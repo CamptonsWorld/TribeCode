@@ -573,7 +573,7 @@
   function openSheet(kind) {
     closeSheet(); st.sheet = kind;
     const sh = document.createElement('div'); sh.id = 'apc-sheet'; sh.className = 'apc-sheet';
-    sh.innerHTML = `<div class="apc-sheet-in"><header><b>${esc(tr({ screens: 'Screens', add: 'Add', look: 'Look', edit: 'Edit', flint: 'Flint' }[kind]))}</b><button class="apc-tb" id="apc-sheet-x" aria-label="Close">${ic('x')}</button></header><div class="apc-pane" data-pane="${kind}"></div></div>`;
+    sh.innerHTML = `<div class="apc-sheet-in"><header><b>${esc(tr({ screens: 'Screens', add: 'Add', look: 'Look', edit: 'Edit', flint: window.TribeStudioAI && st && st.pid && connected() ? 'Talk to' : 'Flint' }[kind]))}</b><button class="apc-tb" id="apc-sheet-x" aria-label="Close">${ic('x')}</button></header><div class="apc-pane" data-pane="${kind}"></div></div>`;
     root.appendChild(sh);
     const pane = sh.querySelector('.apc-pane');
     if (kind === 'edit') paintInsp(pane);
@@ -607,7 +607,10 @@
   const FC = () => window.TribeFlintCreate;
   const CS = () => window.TribeCreatorShell;
   let shell = null, backDone = null;
-  const fcApi = { st: () => st, core: () => A(), apply: op => apply(op), commit: (d, say) => commit(d, say || ''), undo: () => undo(), redo: () => redo(), paint: () => paint(), flint: step => flint(step), note: t => note(t), root: () => root, pid: () => (st && st.pid) || '', close: () => close() };
+  const fcApi = { st: () => st, core: () => A(), apply: op => apply(op), commit: (d, say) => commit(d, say || ''), undo: () => undo(), redo: () => redo(), paint: () => paint(), flint: step => flint(step), note: t => note(t), root: () => root, pid: () => (st && st.pid) || '', close: () => close(),
+    // feat/studioai: what Design Studio's side panel needs (the History sheet, the selected part, a draft that waits for a lead)
+    history: () => { if (P() && P().historySheet) P().historySheet(); }, selLabel: () => (st && st.sel ? partLabel(`${st.screen}|${st.sel.block}`) : ''),
+    draft: () => !!(st && st.pendingDraft && window.TribeChanges && window.TribeChanges.can && !window.TribeChanges.can('app')), suggest: () => { const b = root && root.querySelector('#apc-cr [data-cr-suggest]'); if (b && !b.disabled) b.click(); } };
   async function ask(text) {
     if (FC() && FC().appAsk && st) return FC().appAsk(text, fcApi);
     const N = window.TribeNLU; if (!N) return { text: 'Flint is not loaded.' };
@@ -673,7 +676,7 @@
           catch (e) {   // no AI helper in this project yet: the brief waits as a task the first helper (or person) picks up
             if (!/mention an agent/i.test(e.message || '')) throw e;
             await C.api('/tasks', { method: 'POST', body: { title: `Build “${st.doc.name}” for real`, body: text, type: 'build' } });
-            toast('No AI helper is connected yet, so the brief is a task now.'); note('Saved as a task. Connect your AI (Agents & office) and it can pick it up.'); return { task: true, text };
+            toast('No AI helper is connected yet, so the brief is a task now.'); note('Saved as a task. Connect your AI (AI helpers) and it can pick it up.'); return { task: true, text };
           }
         }
         try { await navigator.clipboard.writeText(text); } catch {}

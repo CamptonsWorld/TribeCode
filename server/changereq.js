@@ -31,7 +31,7 @@ const TOOL_TEXT = {
 };
 const PIC_MAX = 400 * 1024;   // one before/after picture (a data: URL)
 
-module.exports = function changereq({ P, store, perms, groupStyle, approvals, bus, broadcast = () => {}, getMembers, str, id, tools = {}, now = () => Date.now() }) {
+module.exports = function changereq({ P, store, perms, groupStyle, approvals, bus, broadcast = () => {}, getMembers, str, id, tools = {}, onApplied = () => {}, now = () => Date.now() }) {
   const FILE = '.tribe/changes.json';
   let list = store.readJSON(FILE, []); if (!Array.isArray(list)) list = [];
   const save = () => { list = list.slice(-400); store.writeJSON(FILE, list); };
@@ -71,7 +71,7 @@ module.exports = function changereq({ P, store, perms, groupStyle, approvals, bu
     const a = x.approval && approvals.get(x.approval);
     const out = { id: x.id, project: x.project, tool: x.tool, key: x.key || null, title: x.title, why: x.why || '', summary: x.summary || [], by: x.by, byName: nameOf(x.by),
       agent: x.agent || null, agentName: x.agent ? nameOf(x.agent) : null, status: x.status, created: x.created, decidedBy: x.decidedBy || null, decidedByName: x.decidedBy ? nameOf(x.decidedBy) : null,
-      decidedAt: x.decidedAt || null, note: x.note || '', approval: x.approval || null, to: (a && a.to ? a.to : x.to || []).map(nameOf), rule: x.rule, tally: a && a.tally ? a.tally : null,
+      decidedAt: x.decidedAt || null, note: x.note || '', approval: x.approval || null, to: (a && a.to ? a.to : x.to || []).map(nameOf), rule: x.rule, tally: a && a.tally ? a.tally : null, progress: a && a.status === 'pending' ? a.progress || '' : '',
       questions: a && a.questions ? a.questions : [], hasPictures: !!x.pics, undone: !!x.undoneAt,
       mine: !!me && (x.by === me.id || x.agent === me.id), canDecide: !!me && x.status === 'open' && !!a && a.to.includes(me.id) && (x.by !== me.id || !!x.agent),   // pass 4: your own helper's request is yours to answer (it asked on your behalf)
       canUndo: !!me && x.status === 'applied' && !x.undoneAt && mayUndo(x, me) };
@@ -105,6 +105,7 @@ module.exports = function changereq({ P, store, perms, groupStyle, approvals, bu
     // a person who holds the right just makes the change; a helper always asks its person first
     if (me.role !== 'agent' && perms.can(me, T.cap, pid)) {
       tools[tool].apply(pid, b.payload, me, key); broadcast({ type: 'change', project: pid, tool, applied: true, by: me.id });
+      try { onApplied({ project: pid, tool, key, by: me.id, agent: null, summary: (Array.isArray(b.summary) ? b.summary : []).map(x => str(x, 200)), title: str(b.title, 160) }); } catch {}   // feat/studioai: Design Studio's history strip
       return { applied: true };
     }
     let rule, to, need;
@@ -146,9 +147,10 @@ module.exports = function changereq({ P, store, perms, groupStyle, approvals, bu
         {
           const bd = body(x.id) || {};
           const earlier = tools[x.tool].get(x.project, x.key);
-          tools[x.tool].apply(x.project, bd.payload, approver || member(x.by), x.key, { askedBy: x.by });
+          tools[x.tool].apply(x.project, bd.payload, approver || member(x.by), x.key, { askedBy: x.by, agent: x.agent || null });   // feat/studioai: the version names the AI that made it
           keep(x.id, { ...bd, earlier: earlier == null ? null : earlier });
           x.status = 'applied';
+          try { onApplied({ project: x.project, tool: x.tool, key: x.key, by: x.by, agent: x.agent || null, approver: x.decidedBy || null, summary: x.summary || [], title: x.title }); } catch {}
         }
       } catch (e) { x.status = 'failed'; x.note = `Could not apply: ${e.message}`.slice(0, 300); }
     } else if (a.status === 'denied') x.status = 'denied';

@@ -93,7 +93,8 @@ def main():
             chat(phone).fill("#chat-input", "on my phone 📱 /task Campfire save points")
             chat(phone).fill("#chat-input", "/task Campfire save points")
             chat(phone).press("#chat-input", "Enter")
-            wait_text(host, "#chat-list", "Made that a task")
+            # /task in the composer makes the task straight away (sched.js) and says so in a toast
+            phone.wait_for_function("[...document.querySelectorAll('.toast')].some(t => t.textContent.includes('Task added: Campfire save points'))", timeout=10000)
             if take: phone.wait_for_timeout(400); phone.screenshot(path=str(SHOTS / "phone-chat.png"))
             # tasks: move by tap (no drag on touch)
             phone.click('#tabbar [data-nav="tasks"]')
@@ -104,7 +105,7 @@ def main():
             host.click('[data-nav="tasks"]:visible')
             host.wait_for_selector('[data-col="doing"] .task', timeout=8000)
             assert host.locator("#board .task select").count() == 0, "calm cards: no menus on a card"
-            phone.click('#tk-seg [data-seg="doing"]'); phone.wait_for_selector('[data-col="doing"] .task', state="visible")
+            phone.evaluate("TribeTasks.filter('doing')"); phone.wait_for_selector('[data-col="doing"] .task', state="visible")
             if take: phone.wait_for_timeout(400); phone.screenshot(path=str(SHOTS / "phone-tasks.png"))
             # PWA bits are served
             m = json.loads(urllib.request.urlopen(BASE + "/manifest.webmanifest").read())

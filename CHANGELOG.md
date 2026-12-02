@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.51.1
+- **New home**: TribeCode moved to github.com/CamptonsWorld/TribeCode. This update points the app, its updates, the website and the Marketplace there. The demo persona Orion is now Milo.
+- **Phones**: unchanged.
+
 ## v0.51.0
 - **The desktop app hosts again**: the app's built-in server includes every file it needs, so "Putting your tribe on this computer" no longer stops right after starting. A new check runs it the way the desktop app does before every release.
 - **Make a tribe, your way**: "What kind of group?" (Friends, Game studio, Class, Company, Open project) sets who decides, who can add to the main version, AI defaults, roles and the group's words in one tap. Customize adds a colour, a picture and a fuller vision. "Here's how your tribe works" shows the real folder, what friends get and what never leaves. Your invite link is front and centre, with Copy, QR and Share.

@@ -1,0 +1,62 @@
+/* Flint, the guide (flintguide.js): the mascot flies to things, points with a bubble, trails pixel embers. Flat matte. */
+.fg-root { position: fixed; inset: 0; z-index: 985; pointer-events: none; display: none; }
+.fg-root.on { display: block; }
+.fg-scrim { position: absolute; inset: 0; background: transparent; pointer-events: none; }
+.fg-root.dim .fg-scrim { pointer-events: auto; }
+/* whenever Flint points at something, everything around it dims a little (a spotlight: the ring's spread is the dim,
+   the hole is the target), so the eye lands on the right place. With no target, the scrim itself dims. */
+.fg-root.dim:not(:has(.fg-ring.on)) .fg-scrim { background: color-mix(in srgb, #000 38%, transparent); }
+.fg-ring { position: absolute; border: 2px solid var(--accent); border-radius: 12px; opacity: 0; pointer-events: none;
+  box-shadow: 0 0 0 200vmax color-mix(in srgb, #000 38%, transparent);
+  transition: opacity .25s, left .35s, top .35s, width .35s, height .35s; }
+@media (prefers-reduced-motion: reduce) { .fg-ring { transition: opacity .15s; } }
+.fg-ring.on { opacity: 1; }
+.fg-sprite { position: absolute; left: 0; top: 0; width: 44px; height: 44px; image-rendering: pixelated; will-change: transform; animation: fg-bob 1.6s steps(4, end) infinite alternate; }
+@keyframes fg-bob { from { translate: 0 0; } to { translate: 0 -4px; } }
+.fg-bubble { position: absolute; padding: 14px 16px 12px; border: 1px solid var(--edge); border-radius: 12px; background: var(--raised); color: var(--text); opacity: 0; transform: translateY(4px); transition: opacity .18s, transform .18s; pointer-events: auto; }
+.fg-bubble.on { opacity: 1; transform: none; }
+.fg-bubble p { margin: 0 0 12px; font-size: 14.5px; line-height: 1.5; }
+.fg-acts { display: flex; align-items: center; gap: 8px; }
+.fg-steps { font: 12px var(--mono); color: var(--faint); }
+.fg-skip { border: 0; background: none; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; padding: 6px 4px; }
+.fg-skip:hover { color: var(--text); }
+.fg-next { height: 32px; }
+/* the pixel embers */
+.fg-ember { position: absolute; display: block; image-rendering: pixelated; animation: fg-ember 1s steps(6, end) forwards; }
+@keyframes fg-ember { from { opacity: 1; transform: translate(0, 0); } to { opacity: 0; transform: translate(var(--dx), var(--dy)); } }
+@media (prefers-reduced-motion: reduce) { .fg-sprite { animation: none; } .fg-ember { display: none; } }
+
+/* Flint's intro (first click into Ask Flint): one dimmed, skippable card */
+.fg-intro { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(620px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto; z-index: 3; padding: 26px 28px 20px; background: var(--surface); border: 1px solid var(--edge); border-radius: 16px; pointer-events: auto; }
+.fg-intro-face { display: block; width: 64px; height: 64px; image-rendering: pixelated; margin-bottom: 10px; }
+.fg-intro .eyebrow { color: var(--accent-ink, #E58A5E); }
+.fg-intro h2 { margin: 4px 0 4px; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+.fg-intro-p { margin: 0 0 16px; color: var(--muted); font-size: 15px; }
+.fg-intro-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.fg-tile { display: flex; flex-direction: column; gap: 4px; padding: 14px; border: 1px solid var(--edge); border-radius: 12px; background: var(--raised); }
+.fg-tile-e { font-size: 26px; line-height: 1; margin-bottom: 4px; }
+.fg-tile b { font-size: 14.5px; } .fg-tile small { color: var(--muted); font-size: 13px; line-height: 1.45; }
+.fg-intro-try { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 16px 0 6px; }
+.fg-try { height: 32px; padding: 0 12px; border: 1px solid var(--edge); border-radius: 999px; background: none; color: var(--text); font-size: 13.5px; }
+.fg-try:hover { background: var(--hover); border-color: var(--edge-pop, var(--edge)); }
+.fg-intro .fg-acts { display: flex; align-items: center; margin-top: 12px; }
+@media (max-width: 640px) { .fg-intro { padding: 20px 16px 16px; } .fg-intro-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fg-intro h2 { font-size: 21px; } }
+.fg-root:has(#fg-intro) .fg-sprite, .fg-root:has(#fg-intro) .fg-bubble, .fg-root:has(#fg-intro) .fg-ring { display: none; }
+/* Flint's tour (flinttour.js): the small "Inside a project" frame shown before your first project, and the
+   "Continue the tour" chip once you have one. Flat matte: 1px borders, luminance steps only. */
+.ft-mock { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 139; width: min(300px, calc(100vw - 32px)); padding: 14px 12px 12px; border: 1px solid var(--edge); border-radius: var(--r-lg, 14px); background: var(--surface); pointer-events: none; }
+.ft-mk-head { display: flex; flex-direction: column; gap: 3px; padding: 0 6px 10px; border-bottom: 1px solid var(--edge); margin-bottom: 8px; }
+.ft-mk-head small { color: var(--faint); font-size: 12px; }
+.ft-mk-rows { display: flex; flex-direction: column; gap: 2px; }
+.ft-mk-row { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 10px; border-radius: 8px; color: var(--text); font-size: 14px; }
+.ft-mk-row .i { color: var(--muted); }
+.ft-mk-flint { display: flex; align-items: center; gap: 8px; height: 36px; margin-top: 10px; padding: 0 12px; border: 1px solid var(--edge); border-radius: 999px; background: var(--raised); color: var(--faint); font-size: 13.5px; }
+.ft-chip { position: fixed; right: 18px; bottom: 84px; z-index: 120; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 12px; border: 1px solid var(--edge); border-radius: 14px; background: var(--surface); color: var(--text); animation: ft-in var(--dur-base, .2s) var(--ease-out, ease-out) both; }
+.ft-chip-go { border: 0; background: none; color: var(--text); font: inherit; font-weight: 650; font-size: 14px; cursor: pointer; padding: 0; }
+.ft-chip-go:hover { color: var(--accent); }
+.ft-chip-sub { color: var(--faint); font-size: 12.5px; }
+.ft-chip-x { width: 28px; height: 28px; border: 1px solid var(--edge); border-radius: 8px; background: var(--raised); color: var(--muted); font-size: 16px; line-height: 1; cursor: pointer; }
+.ft-chip-x:hover { color: var(--text); background: var(--hover); }
+@keyframes ft-in { from { opacity: 0; transform: translateY(6px); } }
+@media (max-width: 820px) { .ft-chip { left: 12px; right: 12px; bottom: 76px; } .ft-chip-sub { display: none; } .ft-chip-go { flex: 1; text-align: left; } }
+@media (prefers-reduced-motion: reduce) { .ft-chip { animation: none; } }

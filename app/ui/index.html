@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#1D2021">
+<meta name="tribe-version" content="">
+<meta name="tribe-build" content="20261201T003936Z-6f2edd8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TribeCode">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>TribeCode</title>
+<link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+<link rel="icon" type="image/png" href="assets/icon-512.png">
+<script src="selfheal.js?v=0.51.0"></script>
+<link rel="stylesheet" href="tokens.css?v=0.51.0">
+<link rel="stylesheet" href="fonts.css?v=0.51.0">
+<link rel="stylesheet" href="icons.css?v=0.51.0">
+<link rel="stylesheet" href="styles.css?v=0.51.0">
+<link rel="stylesheet" href="updater.css?v=0.51.0">
+<link rel="stylesheet" href="live.css?v=0.51.0">
+<link rel="stylesheet" href="docs.css?v=0.51.0">
+<link rel="stylesheet" href="doclayout.css?v=0.51.0">
+<link rel="stylesheet" href="filegrid.css?v=0.51.0"><link rel="stylesheet" href="filesview.css?v=0.51.0"><!-- feat/files-dash -->
+<link rel="stylesheet" href="designflow.css?v=0.51.0"><!-- feat/design-flow -->
+<link rel="stylesheet" href="motionstudio.css?v=0.51.0"><!-- feat/motion -->
+<link rel="stylesheet" href="shareclip.css?v=0.51.0"><!-- Share a clip -->
+<link rel="stylesheet" href="appcreator.css?v=0.51.0"><link rel="stylesheet" href="appcreator-plus.css?v=0.51.0"><!-- App Creator -->
+<link rel="stylesheet" href="assets.css?v=0.51.0"><link rel="stylesheet" href="assetlib.css?v=0.51.0">
+<link rel="stylesheet" href="inspo.css?v=0.51.0">
+<link rel="stylesheet" href="ledger.css?v=0.51.0"><!-- v0.27 company: Money + seat autopilot -->
+<link rel="stylesheet" href="talent.css?v=0.51.0"><!-- v0.27 company: Work -->
+<link rel="stylesheet" href="workfeeds.css?v=0.51.0"><!-- feat/build-feeds: other tribes' gig feeds -->
+<link rel="stylesheet" href="abilities.css?v=0.51.0"><!-- feat/company-gigs: abilities + gigs for yourself -->
+<link rel="stylesheet" href="workloop.css?v=0.51.0"><link rel="stylesheet" href="doctpl.css?v=0.51.0"><link rel="stylesheet" href="premium.css?v=0.51.0"><link rel="stylesheet" href="plans.css?v=0.51.0"><!-- feat/work-company: Work loop, templates, Premium -->
+<link rel="stylesheet" href="academy.css?v=0.51.0"><link rel="stylesheet" href="legal.css?v=0.51.0"><link rel="stylesheet" href="offload.css?v=0.51.0"><!-- v0.27 company: Academy, Legal, Offload -->
+<link rel="stylesheet" href="crafts.css?v=0.51.0">
+<link rel="stylesheet" href="feedback.css?v=0.51.0">
+<link rel="stylesheet" href="cursors.css?v=0.51.0"><!-- feat/doc-editor -->
+<link rel="stylesheet" href="cowork.css?v=0.51.0"><!-- feat/cowork-editors -->
+<link rel="stylesheet" href="richtext.css?v=0.51.0"><!-- feat/richtext -->
+<link rel="stylesheet" href="mobile.css?v=0.51.0">
+<link rel="stylesheet" href="coedit.css?v=0.51.0">
+<link rel="stylesheet" href="web.css?v=0.51.0">
+<link rel="stylesheet" href="repo.css?v=0.51.0">
+<link rel="stylesheet" href="ship.css?v=0.51.0">
+<link rel="stylesheet" href="notify.css?v=0.51.0">
+<link rel="stylesheet" href="notifgroups.css?v=0.51.0">
+<link rel="stylesheet" href="presence.css?v=0.51.0"><link rel="stylesheet" href="peoplepanel.css?v=0.51.0"><link rel="stylesheet" href="inviteagent.css?v=0.51.0"><link rel="stylesheet" href="inviteone.css?v=0.51.0">
+<link rel="stylesheet" href="cropper.css?v=0.51.0">
+<link rel="stylesheet" href="flint.css?v=0.51.0"><!-- feat/flint --><link rel="stylesheet" href="flintcreate.css?v=0.51.0"><link rel="stylesheet" href="creatorshell.css?v=0.51.0"><link rel="stylesheet" href="creatorwin.css?v=0.51.0"><!-- pass 9 --><!-- pass 4 --><link rel="stylesheet" href="flintpage.css?v=0.51.0"><!-- feat/flint-max --><link rel="stylesheet" href="flintmodel.css?v=0.51.0"><link rel="stylesheet" href="flintsetup.css?v=0.51.0"><link rel="stylesheet" href="flintdevice.css?v=0.51.0"><link rel="stylesheet" href="flintplan.css?v=0.51.0"><link rel="stylesheet" href="flintfacts.css?v=0.51.0"><!-- feat/flint-local --><!-- feat/build-feeds: Flint's local helper -->
+<link rel="stylesheet" href="aibasics.css?v=0.51.0"><link rel="stylesheet" href="aiconsent.css?v=0.51.0"><link rel="stylesheet" href="inspoboard.css?v=0.51.0"><!-- feat/flint-ai: ✦ basics + the inspiration board -->
+<link rel="stylesheet" href="flintrun.css?v=0.51.0"><!-- feat/flint-runthrough -->
+<link rel="stylesheet" href="assist.css?v=0.51.0"><!-- feat/assist -->
+<link rel="stylesheet" href="voice.css?v=0.51.0">
+<link rel="stylesheet" href="plan.css?v=0.51.0"><link rel="stylesheet" href="meetings.css?v=0.51.0">
+<link rel="stylesheet" href="projects.css?v=0.51.0">
+<link rel="stylesheet" href="flintdash.css?v=0.51.0">
+<link rel="stylesheet" href="shell.css?v=0.51.0">
+<link rel="stylesheet" href="accounts.css?v=0.51.0">
+<link rel="stylesheet" href="devlink.css?v=0.51.0">
+<link rel="stylesheet" href="signup.css?v=0.51.0">
+<link rel="stylesheet" href="auth2.css?v=0.51.0">
+<link rel="stylesheet" href="auth3.css?v=0.51.0"><link rel="stylesheet" href="billing.css?v=0.51.0"><!-- feat/auth3-pay: two-step sign-in, passkeys, billing -->
+<link rel="stylesheet" href="settings.css?v=0.51.0"><link rel="stylesheet" href="prefs.css?v=0.51.0"><!-- feat/settings-tabs -->
+<link rel="stylesheet" href="coord.css?v=0.51.0">
+<link rel="stylesheet" href="people.css?v=0.51.0">
+<link rel="stylesheet" href="betakit.css?v=0.51.0">
+<link rel="stylesheet" href="votes.css?v=0.51.0">
+<link rel="stylesheet" href="gists.css?v=0.51.0">
+<link rel="stylesheet" href="flow.css?v=0.51.0">
+<link rel="stylesheet" href="repohero.css?v=0.51.0">
+<link rel="stylesheet" href="mobile2.css?v=0.51.0">
+<link rel="stylesheet" href="workshop.css?v=0.51.0">
+<link rel="stylesheet" href="market.css?v=0.51.0"><!-- v0.27 company: the Marketplace -->
+<link rel="stylesheet" href="browser.css?v=0.51.0"><!-- feat/p10-market: TribeCode's own small browser -->
+<link rel="stylesheet" href="studios.css?v=0.51.0"><!-- v0.27: Studios (free creative tools, linked) -->
+<link rel="stylesheet" href="guide.css?v=0.51.0">
+<link rel="stylesheet" href="help.css?v=0.51.0">
+<link rel="stylesheet" href="screenintro.css?v=0.51.0">
+<link rel="stylesheet" href="hostpill.css?v=0.51.0">
+<link rel="stylesheet" href="tribeladder.css?v=0.51.0"><!-- p15: where your tribe lives: the dot, the words, the ladder -->
+<link rel="stylesheet" href="livingrepo.css?v=0.51.0">
+<link rel="stylesheet" href="sharecard.css?v=0.51.0"><!-- Sharing and backup: the dashboard card in place of the header pills (feat/real-tribe) -->
+<link rel="stylesheet" href="versions.css?v=0.51.0">
+<link rel="stylesheet" href="offline.css?v=0.51.0"><!-- feat/offline-demo -->
+<link rel="stylesheet" href="phonehost.css?v=0.51.0"><!-- phone hosting: where should your tribe live? -->
+<link rel="stylesheet" href="quickguides.css?v=0.51.0"><link rel="stylesheet" href="lessons.css?v=0.51.0"><!-- feat/learn: quick guides and My progress -->
+<link rel="stylesheet" href="nextstep.css?v=0.51.0"><!-- what should I do next (feat/help-next) -->
+<link rel="stylesheet" href="nextopts.css?v=0.51.0"><!-- needs a computer or a host: the next options (feat/mobile-complete) -->
+<link rel="stylesheet" href="ghconnect.css?v=0.51.0"><link rel="stylesheet" href="ghmailbox.css?v=0.51.0"><link rel="stylesheet" href="setuplocal.css?v=0.51.0"><link rel="stylesheet" href="tribenew.css?v=0.51.0"><link rel="stylesheet" href="tribehow.css?v=0.51.0"><link rel="stylesheet" href="tribetype.css?v=0.51.0"><link rel="stylesheet" href="linkhero.css?v=0.51.0"><link rel="stylesheet" href="homegit.css?v=0.51.0"><link rel="stylesheet" href="localfiles.css?v=0.51.0"><!-- feat/setup-local: instant setup on this device, files with no tribe -->
+<link rel="stylesheet" href="showcase.css?v=0.51.0"><!-- feat/showcase-demo -->
+<link rel="stylesheet" href="director.css?v=0.51.0"><!-- feat/demo-tour -->
+<link rel="stylesheet" href="demowatch.css?v=0.51.0"><link rel="stylesheet" href="demointro.css?v=0.51.0"><link rel="stylesheet" href="signupnudge.css?v=0.51.0"><!-- feat/demo-tour2: See how TribeCode works, the hands-off tour -->
+<link rel="stylesheet" href="panes.css?v=0.51.0">
+<link rel="stylesheet" href="logo.css?v=0.51.0">
+<link rel="stylesheet" href="flintguide.css?v=0.51.0"><link rel="stylesheet" href="flintgreet.css?v=0.51.0"><!-- p15: Flint says hello -->
+<link rel="stylesheet" href="flintfly.css?v=0.51.0"><!-- v0.27.2: Flint flies to what he is changing -->
+<link rel="stylesheet" href="welcome.css?v=0.51.0">
+<link rel="stylesheet" href="agentshub.css?v=0.51.0">
+<link rel="stylesheet" href="secretary.css?v=0.51.0">
+<link rel="stylesheet" href="voicenote.css?v=0.51.0">
+<link rel="stylesheet" href="call.css?v=0.51.0">
+<link rel="stylesheet" href="bubbles.css?v=0.51.0"><link rel="stylesheet" href="chatsense.css?v=0.51.0">
+<link rel="stylesheet" href="chatlist.css?v=0.51.0">
+<link rel="stylesheet" href="plusmenu.css?v=0.51.0">
+<link rel="stylesheet" href="sched.css?v=0.51.0"><!-- p16: send later, remind me, slash commands -->
+<link rel="stylesheet" href="preview.css?v=0.51.0">
+<link rel="stylesheet" href="pins.css?v=0.51.0"><!-- P1-E comment pins -->
+<link rel="stylesheet" href="previewflint.css?v=0.51.0">
+<link rel="stylesheet" href="siteshelf.css?v=0.51.0"><link rel="stylesheet" href="sitedesigner.css?v=0.51.0"><link rel="stylesheet" href="sitestudio.css?v=0.51.0"><link rel="stylesheet" href="sitefxui.css?v=0.51.0"><link rel="stylesheet" href="siteparts.css?v=0.51.0"><link rel="stylesheet" href="suggest.css?v=0.51.0"><link rel="stylesheet" href="aiboost.css?v=0.51.0"><link rel="stylesheet" href="aibridge.css?v=0.51.0"><link rel="stylesheet" href="flintlessons.css?v=0.51.0"><!-- feat/flint-site -->
+<link rel="stylesheet" href="hub.css?v=0.51.0"><link rel="stylesheet" href="newcomer.css?v=0.51.0"><!-- feat/newcomer-start -->
+<link rel="stylesheet" href="folders.css?v=0.51.0">
+<link rel="stylesheet" href="website.css?v=0.51.0">
+<link rel="stylesheet" href="captures.css?v=0.51.0"><!-- feat/captures -->
+<link rel="stylesheet" href="filesbrain.css?v=0.51.0"><!-- p13 Files · What we know -->
+<link rel="stylesheet" href="company.css?v=0.51.0"><!-- v0.27 company -->
+<link rel="stylesheet" href="publish.css?v=0.51.0"><!-- v0.27 publish: play links -->
+<link rel="stylesheet" href="wherelives.css?v=0.51.0"><link rel="stylesheet" href="tribecopy.css?v=0.51.0"><link rel="stylesheet" href="tribefolder.css?v=0.51.0"><!-- p13: the tribe folder on the Desktop --><!-- Where it lives: the folder, your friends, online --><link rel="stylesheet" href="homescreen.css?v=0.51.0"><!-- Put it on your phone --><link rel="stylesheet" href="launchkit.css?v=0.51.0"><!-- Launch kit: store screenshots, icons, store text, paywalls, checklist -->
+<link rel="stylesheet" href="jam.css?v=0.51.0"><!-- v0.27 jams -->
+<link rel="stylesheet" href="look.css?v=0.51.0"><!-- feat/customize: Customize -->
+<link rel="stylesheet" href="widgets.css?v=0.51.0"><!-- feat/sidebar-widgets: sidebar widgets + the calmer right panel -->
+<link rel="stylesheet" href="wcards.css?v=0.51.0"><!-- feat/widgets-v2: live widget cards -->
+<link rel="stylesheet" href="whiteboard.css?v=0.51.0"><!-- feat/whiteboard -->
+<link rel="stylesheet" href="canvas/canvas.css?v=0.51.0"><!-- P1-A design canvas --><link rel="stylesheet" href="canvas/code.css?v=0.51.0"><!-- P1-C canvas <-> code --><link rel="stylesheet" href="canvas/flint.css?v=0.51.0"><link rel="stylesheet" href="canvas/flintpane.css?v=0.51.0"><link rel="stylesheet" href="canvas/extras.css?v=0.51.0"><!-- P1-F Flint on the canvas -->
+<link rel="stylesheet" href="dashband.css?v=0.51.0"><link rel="stylesheet" href="homehub.css?v=0.51.0"><link rel="stylesheet" href="dashboard.css?v=0.51.0"><!-- p15: your dashboard --><link rel="stylesheet" href="weekly.css?v=0.51.0"><link rel="stylesheet" href="onboard.css?v=0.51.0"><!-- p16: the weekly digest, the welcome card --><!-- feat/p10-home --><!-- feat/dash-preview: the dashboard preview band + Needs attention -->
+<link rel="stylesheet" href="firstlook.css?v=0.51.0"><!-- pass 6: the first preview from your idea -->
+<link rel="stylesheet" href="sense.css?v=0.51.0"><!-- feat/project-sense: Inspiration card -->
+<link rel="stylesheet" href="setup.css?v=0.51.0"><link rel="stylesheet" href="firstrun.css?v=0.51.0"><link rel="stylesheet" href="personalize.css?v=0.51.0"><link rel="stylesheet" href="sitelib.css?v=0.51.0"><link rel="stylesheet" href="devicelocal.css?v=0.51.0"><!-- feat/setup-flow: vision chips, role cards, task types -->
+<link rel="stylesheet" href="oauth.css?v=0.51.0">
+<link rel="stylesheet" href="connectai.css?v=0.51.0"><!-- feat/any-llm: Connect your AI, Flint's brain, Ask an agent -->
+<link rel="stylesheet" href="mcpdir.css?v=0.51.0"><!-- feat/mcp-directory: TribeCode MCP page -->
+<link rel="stylesheet" href="agentsdash.css?v=0.51.0"><link rel="stylesheet" href="office.css?v=0.51.0"><link rel="stylesheet" href="officespace.css?v=0.51.0"><link rel="stylesheet" href="officelooks.css?v=0.51.0"><link rel="stylesheet" href="fleet.css?v=0.51.0"><link rel="stylesheet" href="agentsoffice.css?v=0.51.0"><link rel="stylesheet" href="officefull.css?v=0.51.0"><link rel="stylesheet" href="chan2.css?v=0.51.0"><!-- p16-chan --><!-- feat/agents-office --><!-- feat/fleet --><!-- feat/agents-dash: the Agents dashboard -->
+<link rel="stylesheet" href="brainpick.css?v=0.51.0"><!-- feat/any-llm -->
+<link rel="stylesheet" href="profiles.css?v=0.51.0"><!-- feat/profiles -->
+<link rel="stylesheet" href="agentprof.css?v=0.51.0"><!-- feat/p15-agents-chat --><link rel="stylesheet" href="aisetup.css?v=0.51.0"><!-- feat/betajoin --><link rel="stylesheet" href="agentyoke.css?v=0.51.0"><!-- feat/agentyoke -->
+<link rel="stylesheet" href="themes.css?v=0.51.0"><!-- themes (themes.js); keep last -->
+<link rel="stylesheet" href="viewers.css?v=0.51.0"><!-- feat/viewers -->
+<link rel="stylesheet" href="codefiles.css?v=0.51.0"><!-- feat/files-code: Files · Code · Docs -->
+<link rel="stylesheet" href="phoneapp.css?v=0.51.0"><!-- feat/viewers -->
+<link rel="stylesheet" href="groupstyle.css?v=0.51.0"><!-- feat/group-styles: how this group decides, who can do what -->
+<link rel="stylesheet" href="roles.css?v=0.51.0"><!-- feat/roles: role badges, mod tools, Roles & privileges -->
+<link rel="stylesheet" href="members.css?v=0.51.0"><!-- p16: Members, leave, ownership, invites, activity -->
+<link rel="stylesheet" href="palette.css?v=0.51.0"><!-- calmer color: burnt rust actions, tonal list buttons; keep last -->
+<link rel="stylesheet" href="e2ee.css?v=0.51.0"><!-- feat/p12-e2ee -->
+<link rel="stylesheet" href="chat2.css?v=0.51.0"><!-- feat/chat2: channels, compact header, rich messages, GIFs, backgrounds -->
+<link rel="stylesheet" href="motion.css?v=0.51.0">
+<link rel="stylesheet" href="readability.css?v=0.51.0"><!-- v0.19: the readability floor for every pane; keep last -->
+<link rel="stylesheet" href="tasks.css?v=0.51.0"><!-- v0.27.2: the calm Task Board (cards, drawer, phone segments) -->
+<link rel="stylesheet" href="pwa.css?v=0.51.0"><link rel="stylesheet" href="moderation.css?v=0.51.0"><!-- feat/appstore -->
+<link rel="stylesheet" href="dropzone.css?v=0.51.0"><!-- feat/dropzone -->
+<link rel="stylesheet" href="rail.css?v=0.51.0"><link rel="stylesheet" href="sidefoot.css?v=0.51.0"><link rel="stylesheet" href="reorder.css?v=0.51.0"><!-- feat/shell-polish: the rail's you-are-here (pill + pressed tile); keep last -->
+<link rel="stylesheet" href="uikit.css?v=0.51.0"><!-- feat/ui-consistent: the shared rules (sheets, type floors, phone targets, empty states); keep last -->
+</head>
+<body class="dark">
+<svg style="display:none" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M8 13h8M8 17h5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="i-tick" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="i-vote" viewBox="0 0 24 24"><path d="M4 21h16M6 21V10l6-6 6 6v11"/><path d="m9 14 2 2 4-4"/></symbol>
+  <symbol id="i-bug" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="13" rx="5"/><path d="M12 7V4M9 4l1.5 3M15 4l-1.5 3M3 12h4M17 12h4M4 18l3-2M20 18l-3-2"/></symbol>
+  <symbol id="i-brain" viewBox="0 0 24 24"><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 1V5a2 2 0 0 0-3-1zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 1"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.5 7.2L4 20l1-4.5A8 8 0 1 1 21 12z"/></symbol>
+  <symbol id="i-git" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="9" r="2.5"/><path d="M6 8.5v7M18 11.5c0 4-6 3-11 5"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M10.3 2.6h3.4l.5 2.6a7.3 7.3 0 0 1 1.9 1.1l2.5-.9 1.7 2.9-2 1.8a7.4 7.4 0 0 1 0 2.2l2 1.8-1.7 2.9-2.5-.9a7.3 7.3 0 0 1-1.9 1.1l-.5 2.6h-3.4l-.5-2.6a7.3 7.3 0 0 1-1.9-1.1l-2.5.9-1.7-2.9 2-1.8a7.4 7.4 0 0 1 0-2.2l-2-1.8 1.7-2.9 2.5.9a7.3 7.3 0 0 1 1.9-1.1z"/><circle cx="12" cy="12" r="2.8"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><path d="M21 11.5 12.6 19.9a5.5 5.5 0 0 1-7.8-7.8l8.5-8.5a3.7 3.7 0 0 1 5.2 5.2l-8.5 8.5a1.8 1.8 0 0 1-2.6-2.6l7.8-7.8"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></symbol>
+  <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.6 6.6l2.8 2.8 4-4a6 6 0 0 1-7.6 7.7L6.9 20a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.7-7.6z"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="m15 8 4 4-4 4M19 12H9"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></symbol>
+  <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.6-4.5M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5M20 20v-4h-4"/></symbol>
+  <symbol id="i-net" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/><path d="M12 9V4M12 15v5M9.4 10.5 5 8M14.6 13.5 19 16M9.4 13.5 5 16M14.6 10.5 19 8"/><circle cx="12" cy="3" r="1.4"/><circle cx="12" cy="21" r="1.4"/><circle cx="4" cy="7.4" r="1.4"/><circle cx="20" cy="16.6" r="1.4"/><circle cx="4" cy="16.6" r="1.4"/><circle cx="20" cy="7.4" r="1.4"/></symbol>
+  <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 2c.6 4.6 2.4 7.3 7 8.5-4.6 1.2-6.4 3.9-7 8.5-.6-4.6-2.4-7.3-7-8.5 4.6-1.2 6.4-3.9 7-8.5z" fill="currentColor" stroke="none"/><path d="M19.5 2.5v3M18 4h3" /></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></symbol>
+  <symbol id="i-robot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 13h.01M15 13h.01M9 17h6"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></symbol>
+  <symbol id="i-merge" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="12" r="2"/><path d="M6 7v10M8 5c6 0 8 3 8 7"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><path d="M7 11V6a1.5 1.5 0 0 1 3 0v4M10 10V4.5a1.5 1.5 0 0 1 3 0V10M13 10V5.5a1.5 1.5 0 0 1 3 0V12M16 9.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L4 14a1.5 1.5 0 0 1 2.5-1.6L7 13"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/></symbol>
+  <symbol id="i-quill" viewBox="0 0 24 24"><path d="M20 4C12 4 7 9 6 18l-2 3M6 18c6 0 10-3 12-8h-5c3-1 5-3 7-6"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3 13h5l1.5 3h5L16 13h5M5.5 5h13L21 13v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6z"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 3h6l-1 6 4 4H6l4-4zM12 13v8"/></symbol>
+  <symbol id="i-photo" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-9 9"/></symbol>
+  <symbol id="i-canvas" viewBox="0 0 24 24"><path d="M7 3v18M17 3v18M3 7h18M3 17h18"/></symbol><!-- P1-A design canvas -->
+  <symbol id="i-whiteboard" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M7 13c1.5-2 2.5-4 4-4s1 3 2.5 3 2-2 3.5-3M9 21l3-4 3 4"/></symbol><!-- feat/whiteboard -->
+</svg>
+
+<!-- ============ App shell ============ -->
+<!-- The nest (shell.js): Chat & Streams · Docs & Files · Tasks & Board · Agents & office, then Settings and Invite. Tasks & Board
+     and Agents & office are tabbed workspaces (#view-tabs at the top of main); with no project selected the rows are the
+     Global ones (Hub · Global docs · All repos · Agents & office). -->
+<!-- Layout: far-left circle rail (projects) | the project's nest | main | right panel (In the room / preview).
+     app/ui/shell.js renders the nest (core rows, Project Hub, Coordinate & Ops, Settings; with no project selected a
+     single Global group), breadcrumbs, Pinned, Recents and the preview panel. app/ui/hub.js renders the Global Hub. -->
+<div class="shell" id="shell">
+  <div class="window">
+    <nav class="rail" id="tour-rail" aria-label="Projects" data-tauri-drag-region>
+      <button class="logo-btn" id="rail-logo" title="Home: your overview of everything" aria-label="Home"><img class="logo" src="assets/icon-mark-animated.svg" alt="TribeCode"></button>
+      <div class="pj-rail" id="pj-rail" role="list" aria-label="Projects"></div>
+      <button class="pj-circle pj-plus" id="pj-plus" title="Start a project" aria-label="Start a project"><svg class="i"><use href="#i-plus"/></svg></button>
+      <button class="nav ws-nav" id="rail-workshop" title="Workshop: skills, recipes, templates and assets" aria-label="Workshop"><svg class="i"><use href="#i-wrench"/></svg></button>
+      <div class="spacer" data-tauri-drag-region></div>
+    </nav>
+
+    <header class="titlebar" data-tauri-drag-region>
+      <button class="menu-btn" id="menu-btn" aria-label="Projects and sections"><svg class="i"><use href="#i-list"/></svg></button>
+      <div class="tb-brand" id="tb-brand"><button class="tb-wm" id="tb-wm" title="Home" aria-label="TribeCode home"><img class="brand-wm" src="assets/wordmark.svg" alt="TribeCode" draggable="false"></button></div>
+      <nav class="crumbs" id="crumbs" aria-label="Breadcrumbs" data-tauri-drag-region>
+        <button class="crumb ws hidden" id="ws-name" title="Tribe">My Tribe</button><span class="sep ws-sep hidden">/</span>
+        <button class="crumb pj-switch hidden" id="pj-switch" aria-haspopup="menu" title="Switch project"></button><span class="sep pj-sep hidden">/</span>
+        <button class="crumb crumb-sec" id="crumb-section" aria-haspopup="menu" title="Go to a section"><span class="faint" id="crumb-label">Home</span><svg class="i chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+      </nav>
+      <button class="search" id="tour-search" title="Command palette"><svg class="i" style="width:14px;height:14px"><use href="#i-search"/></svg>Search or jump to…<span class="kbd">Ctrl K</span></button>
+      <div class="tb-right" data-tauri-drag-region>
+        <button class="update-btn hidden" id="update-btn" aria-haspopup="dialog" title="Update ready" aria-label="Update ready"><svg class="i"><use href="#i-refresh"/></svg><span class="ub-dot"></span><span class="sr" id="update-btn-label">Update ready</span></button>
+        <span class="status pill" id="sync-status"><span class="dot" style="background:var(--accent-2)"></span>local · ready</span>
+        <span class="status pill" id="brain-status"><svg class="i" style="width:15px;height:15px;color:var(--accent)"><use href="#i-net"/></svg><span id="brain-label">brain off</span></span>
+        <button class="tb-icon panel-flint" id="panel-toggle" title="Flint and the side panel" aria-label="Show or hide Flint and the side panel" aria-pressed="true" aria-controls="tour-room"><img class="fl-face" src="assets/flint.svg" alt="" width="22" height="22" aria-hidden="true"></button>
+        <div class="win-ctl" id="win-ctl" aria-label="Window">
+          <button data-w="min" class="tl tl-min" title="Minimize" aria-label="Minimize"><svg viewBox="0 0 12 12"><path d="M3 6h6"/></svg></button>
+          <button data-w="max" class="tl tl-max" title="Maximize" aria-label="Maximize"><svg viewBox="0 0 12 12"><path d="M3.6 8.4V4.8l3.6 3.6zM8.4 3.6v3.6L4.8 3.6z" fill="currentColor" stroke="none"/></svg></button>
+          <button data-w="close" class="tl tl-close" title="Close" aria-label="Close"><svg viewBox="0 0 12 12"><path d="M3.5 3.5l5 5M8.5 3.5l-5 5"/></svg></button>
+        </div>
+      </div>
+    </header>
+
+    <aside class="side" id="tour-side" aria-label="Project">
+      <button class="side-switch" id="side-switch" aria-haspopup="menu" aria-expanded="false" title="Switch project"><span class="ss-face" id="ss-face"></span><span class="ss-t"><b id="ss-name">Home</b><small id="ss-sub">Every project</small></span><svg class="i ss-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+      <div class="pj-strip" id="pj-strip" aria-label="Projects"></div>
+      <div class="nest" id="nest">
+        <div class="nest-head" id="nest-head">
+          <button class="nest-title" id="nest-title" data-nav="home" title="Project home"><span id="nest-face" class="nest-face"></span><span class="nt"><b id="nest-name">Home</b><span class="nest-sub" id="nest-sub"></span></span></button>
+        </div>
+        <div class="nest-group nest-core" id="pj-nav" role="navigation" aria-label="Project sections">
+          <button class="nest-row core" data-nav="home" data-pnav="home" id="nest-overview"><svg class="i"><use href="#i-home"/></svg><span>Dashboard</span></button>
+          <div class="nest-line"><button class="nest-row core" data-nav="chat" data-pnav="chat" id="nest-chat"><svg class="i"><use href="#i-chat"/></svg><span>Messages</span><span class="n" id="nn-chat"></span></button><button class="nest-sub-toggle" id="streams-toggle" aria-expanded="false" aria-controls="nest-streams" title="Channels and direct messages" aria-label="Show channels"><svg class="i"><use href="#i-chev"/></svg></button></div>
+          <div class="nest-streams" id="nest-streams" role="group" aria-label="Channels and direct messages"></div>
+          <button class="nest-row core" data-nav="docs" data-pnav="docs" id="nest-docs"><svg class="i"><use href="#i-doc"/></svg><span>Files</span></button>
+          <button class="nest-row core" data-pnav="canvas" id="nest-canvas" title="Design Studio: make anything, apps, websites, games, designs and more"><svg class="i"><use href="#i-canvas"/></svg><span>Design Studio</span></button>
+          <button class="nest-row core" data-nav="tasks" data-pnav="ws-tasks" id="nest-ws-tasks"><svg class="i"><use href="#i-check"/></svg><span>Board</span><span class="n" id="nn-tasks"></span></button>
+          <button class="nest-row core" data-pnav="ws-agents" id="nest-ws-agents"><svg class="i"><use href="#i-robot"/></svg><span>Agents &amp; office</span><span class="n" id="nn-agents"></span></button>
+          <div class="nest-extra" id="nest-extra" role="group" aria-label="More for this project"></div><!-- feat/sidebar-widgets: Preview · Website · added widgets · + Add (widgets.js) -->
+          <!-- Huddle and Capture to notes have no rows: the huddle starts from the chat header's call button and shows
+               here only while it is live; Capture to notes lives in the profile menu and shows here only while on. -->
+          <div class="nest-huddle" id="nest-huddle">
+            <button class="nest-row" data-pnav="huddle" id="nest-huddle-row" title="Start or join the huddle (Ctrl Shift M)"><svg class="i"><use href="#i-mic"/></svg><span>Huddle</span><span class="nest-live hidden" id="huddle-live"><i></i>Live</span></button>
+            <div class="huddle-sub hidden" id="huddle-sub"></div>
+            <div id="huddle-box" class="huddle-box"></div>
+          </div>
+        </div>
+        <div id="nest-groups"></div>
+        <div class="nest-sec empty" id="nest-pinned" aria-label="Pinned">
+          <div id="pin-repo"></div>
+          <div id="side-pins"><div id="side-pins-list"></div></div>
+          <div id="pin-chats"></div>
+        </div>
+        <div class="nest-add-slot" id="nest-add-slot"></div><!-- the + Add widgets button, below the Repo row (widgets.js) -->
+        <div class="nest-sec empty" id="nest-recents"><h6>Recents</h6><div id="recents-list"></div></div>
+      </div>
+      <div class="nest-foot">
+        <button class="nest-row" id="nest-settings" data-pnav="settings"><svg class="i"><use href="#i-gear"/></svg><span>Settings</span></button>
+        <div class="nest-preview-slot" id="nest-preview-slot"></div><!-- Preview game / app: its own button at the bottom (widgets.js) -->
+        <button class="nest-row sf-invite" id="tour-invite" title="Invite a friend, or your own AI helper"><i class="sf-thumb sf-faces" id="sf-faces" aria-hidden="true"></i><span>Invite</span></button>
+        <button class="nest-row sf-claude" id="sf-claude" hidden data-ic-open title="Invite your own AI agent (Claude, Cursor, Codex…): it joins next to you, with your access"><i class="sf-thumb" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M18 6l-2 2M8 16l-2 2"/></svg></i><span>Invite your agent</span></button>
+        <button class="item local-folder hidden" id="folder-item" title="Workspace folder"><span id="folder-label"></span></button>
+      </div>
+    </aside>
+
+    <main class="main" id="main">
+     <nav class="view-tabs hidden" id="view-tabs" aria-label="Sections of this view"></nav>
+     <section id="view-hub" class="hidden" aria-label="Global hub"></section>
+     <section id="view-home" class="hidden">
+      <div id="pj-overview" class="pj-overview"></div>
+      <div class="home-start sec" id="home-start">
+      <div class="sec-head"><span class="eyebrow">Tools</span><h2>Standup and files</h2></div>
+      <div class="home-grid">
+        <section class="card" id="standup-card">
+          <h3><svg class="i" style="color:var(--accent)"><use href="#i-net"/></svg>Daily standup</h3>
+          <div class="standup" id="standup-text"></div>
+          <button class="btn" id="standup-go">Write today's standup</button>
+        </section>
+        <section class="card" id="tour-drop">
+          <h3><svg class="i" style="color:var(--accent-2)"><use href="#i-upload"/></svg>Drop files</h3>
+          <div class="dropzone" id="dropzone"><svg class="i"><use href="#i-upload"/></svg><div>Drop docs, PDFs or images</div></div>
+          <div class="drops" id="drops"></div>
+        </section>
+      </div>
+      </div>
+     </section>
+     <section id="view-chat" class="hidden">
+      <div class="chat-col">
+        <h6 class="chat-title">Chat · #general</h6>
+        <div class="chat" id="chat-list"><div class="empty-room">Start a tribe server to chat. Type <span class="kbd">/task</span> to turn a message into a task, <span class="kbd">/decide</span> to log a decision.</div></div>
+        <!-- Composer mount: app/ui/composer.js (another branch) replaces the plain form inside it. Keep #chat-form / #chat-input working. -->
+        <div class="composer-dock" id="composer-mount">
+          <form class="compose" id="chat-form"><textarea id="chat-input" rows="1" placeholder="Message the tribe…" maxlength="4000" aria-label="Message" name="tribe-chat-message" autocomplete="off" autocorrect="on" autocapitalize="sentences" spellcheck="true" enterkeyhint="send" inputmode="text" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other"></textarea><span class="kbd">/task</span></form>
+        </div>
+      </div>
+     </section>
+     <section id="view-coord" class="hidden"><div id="coord-root"></div></section>
+     <section id="view-agents-hub" class="hidden"></section>
+     <section id="view-secretary" class="hidden"></section>
+     <section id="view-requests" class="hidden"><div id="pj-requests"></div></section>
+     <section id="view-tasks" class="hidden">
+      <div class="view-head"><h1>Board</h1><span class="faint" id="tasks-sub"></span>
+        <button class="btn sm tk-ideas" id="task-new" title="Add a task, or get suggested ones" style="margin-left:auto"><svg class="i" style="width:14px;height:14px"><use href="#i-check"/></svg>New task</button></div>
+      <div class="board" id="board"></div>
+     </section>
+     <section id="view-docs" class="hidden">
+      <div class="docs-grid">
+        <aside class="doc-side" id="doc-list-wrap">
+          <div id="doc-repo-hero" class="doc-hero"></div>
+          <div class="doc-side-head"><input class="doc-search" id="doc-search" placeholder="Search files" aria-label="Search files" autocomplete="off"><button class="btn primary" id="doc-new" title="New doc">+</button></div>
+          <div id="doc-list"></div>
+          <div class="doc-drop-hint">Drop files here to import</div>
+        </aside>
+        <div class="doc-pane" id="doc-pane"></div>
+      </div>
+     </section>
+     <section id="view-bugs" class="hidden">
+      <div class="view-head"><h1>Bug inbox</h1><span class="faint" id="bugs-sub"></span>
+        <div class="tabs"><button class="on" data-bf="open">Open</button><button data-bf="resolved">Resolved</button></div>
+        <button class="btn primary" id="bug-new" style="margin-left:auto">Report a bug <span class="kbd" style="margin-left:4px">Ctrl Shift B</span></button></div>
+      <div id="bug-list" class="bug-list"></div>
+     </section>
+     <section id="view-board" class="hidden">
+      <div class="view-head"><h1>Approval board</h1>
+        <div class="tabs" id="prop-tabs"><button class="on" data-pt="open">Open</button><button data-pt="approved">Approved</button><button data-pt="parked">Parked</button></div>
+        <button class="btn primary" id="prop-new" style="margin-left:auto">New proposal</button></div>
+      <div class="board-grid">
+        <div id="prop-list"></div>
+        <div>
+          <section class="card" id="vision-card"><h3>VISION.md</h3><div class="lead">What we're building, in a few lines. Proposals are checked against it.</div><div class="vision" id="vision-text"></div></section>
+          <section class="card" style="margin-top:16px" id="radar-card"><h3>Drift radar</h3><div class="lead" id="radar-lead">How far each branch is from the main line, and whether it's tied to a task.</div><div id="radar-list"></div></section>
+          <section class="card" style="margin-top:16px"><h3>Milestones</h3><div class="lead" id="ms-lead">Approved proposals become milestones.</div><div id="ms-list"></div></section>
+        </div>
+      </div>
+     </section>
+    </main>
+
+    <!-- With the right panel hidden: a slim tab at the main column's right edge brings it back (shell.js). -->
+    <aside class="panel" id="tour-room" aria-label="Right panel">
+      <div class="room-pane" id="room-pane">
+        <div class="room-head"><h6>In the room <span id="room-count"></span></h6><button class="tb-icon panel-x" id="panel-close" title="Hide the panel" aria-label="Hide the right panel"><svg class="i"><use href="#i-x"/></svg></button></div>
+        <div class="room-list" id="room-list">
+          <div class="person"><div class="avatar" id="room-me" style="width:28px;height:28px;font-size:11px">?</div><div><span id="room-name">You</span><div class="what">online · Home</div></div></div>
+        </div>
+        <div class="empty-room" id="room-hint">Invite friends to see them here.</div>
+        <div id="room-agents" class="room-agents"></div>
+        <button class="cc-link cc-card" id="cc-connect"><span class="cc-ico"><svg class="i"><use href="#i-sparkle"/></svg></span><span class="cc-t"><b>Connect your AI</b><small>Claude Code, Codex, Gemini CLI, Cursor…</small></span></button>
+        <div id="claims-box" class="hidden"><h6 style="margin-bottom:8px">Claimed files</h6><div id="claims-list"></div></div>
+      </div>
+      <div class="preview-pane" id="preview-pane" aria-live="polite">
+        <header class="preview-head" id="preview-head"><span class="pv-kind" id="preview-kind"></span><b id="preview-title"></b><span class="spacer"></span><span id="preview-actions"></span><button class="tb-icon" id="preview-close" title="Close preview" aria-label="Close preview"><svg class="i"><use href="#i-x"/></svg></button></header>
+        <div class="preview-body" id="preview-body"></div>
+      </div>
+    </aside>
+    <nav class="tabbar" id="tabbar" aria-label="Sections">
+      <button data-nav="home" title="Home"><svg class="i"><use href="#i-home"/></svg><span>Home</span></button>
+      <button data-nav="chat" title="Chat"><svg class="i"><use href="#i-chat"/></svg><span>Chat</span></button>
+      <button data-nav="docs" title="Files"><svg class="i"><use href="#i-doc"/></svg><span>Files</span></button>
+      <button data-nav="tasks" title="Tasks"><svg class="i"><use href="#i-check"/></svg><span>Tasks</span></button>
+      <button data-nav-menu title="All sections"><svg class="i"><use href="#i-list"/></svg><span>Sections</span></button>
+    </nav>
+  </div>
+</div>
+
+
+<div id="huddle-audio" hidden></div>
+
+<!-- ============ Command palette ============ -->
+<div class="modal palette hidden" id="palette"><div class="pal-card"><div class="pal-in"><svg class="i"><use href="#i-search"/></svg><input id="pal-input" placeholder="Type a command, doc, task or person…" autocomplete="off"><span class="kbd">Esc</span></div><div id="pal-list"></div></div></div>
+
+<!-- ============ Invite modal ============ -->
+<div class="modal hidden" id="invite-modal" role="dialog" aria-label="Invite"><div class="modal-card" id="invite-body"></div></div>
+
+<!-- ============ Update popover ============ -->
+<div class="update-pop hidden" id="update-pop" role="dialog" aria-label="Update available"></div>
+
+<!-- ============ Tour ============ -->
+
+<script src="qr.js?v=0.51.0"></script>
+<script src="float.js?v=0.51.0"></script>
+<script src="devslate.js?v=0.51.0"></script><!-- feat/flint-runthrough: ?devslate= clean-slate dev profile (before store.js) -->
+<script src="icons.js?v=0.51.0"></script><!-- feat/shell-polish: the shared stroke icons (TribeIcons, data-icon) -->
+<script src="store.js?v=0.51.0"></script>
+<script src="offline.js?v=0.51.0"></script><script src="devicelocal.js?v=0.51.0"></script><!-- feat/calm-parity: Versions, widgets and notification settings for a project on this device --><!-- feat/offline-demo: the offline demo tribe (before tribe.js) -->
+<script src="cloudhome.js?v=0.51.0"></script><script src="phonehost.js?v=0.51.0"></script><!-- phone hosting chooser + move to a host (docs/PHONE-HOSTING.md) -->
+<script src="demointro.js?v=0.51.0"></script><!-- feat/demo-intro: the slides before the tour -->
+<script src="quickguides.js?v=0.51.0"></script><script src="lessons.js?v=0.51.0"></script><!-- feat/learn: quick guides, learning progress -->
+<script src="nextstep.js?v=0.51.0"></script><!-- what should I do next (feat/help-next) -->
+<script src="nextopts.js?v=0.51.0"></script><!-- needs a computer or a host: the next options (feat/mobile-complete) -->
+<script src="ghphone.js?v=0.51.0"></script><!-- GitHub from a phone with a token: bring a repo in, push commits (no server) -->
+<script src="phonelocal.js?v=0.51.0"></script><!-- phone-only tribes: the rest of the API on this device (docs/MOBILE-COMPLETE.md) -->
+<script src="demowatch.js?v=0.51.0"></script><!-- feat/demo-tour2: See how TribeCode works, ?demo=watch (after offline.js, before tribe.js) -->
+<script src="showcase.js?v=0.51.0"></script><!-- feat/showcase-demo: showcase mode, ?demo=showcase (after offline.js, before tribe.js) -->
+<script src="themes.js?v=0.51.0"></script>
+<script src="addrbook.js?v=0.51.0"></script><!-- feat/stablelinks: the address book (before tribe.js) -->
+<script src="tribe.js?v=0.51.0"></script>
+<script src="devlink.js?v=0.51.0"></script><!-- feat/devicelink: Sign in on another device (reads a #si= link before the router) -->
+<script src="copies.js?v=0.51.0"></script><!-- p12: every friend keeps a copy; send my changes / get the latest -->
+<script src="tribestatus.js?v=0.51.0"></script><!-- p10: one set of words for where the tribe runs and whether you are connected -->
+<script src="tribeladder.js?v=0.51.0"></script><script src="officeops.js?v=0.51.0"></script><!-- p15: where your tribe lives (dot, words, ladder) · local operations shown in the office -->
+<script src="media.js?v=0.51.0"></script><!-- fix/security-2: signed media links (after tribe.js) -->
+<script src="storage.js?v=0.51.0"></script>
+<script src="prefs.js?v=0.51.0"></script><script src="shortcuts.js?v=0.51.0"></script><!-- feat/settings-tabs: preferences, custom shortcuts -->
+<script src="settings.js?v=0.51.0"></script>
+<script src="updater.js?v=0.51.0"></script>
+<script src="md.js?v=0.51.0"></script>
+<script src="doclayout.js?v=0.51.0"></script>
+<script src="filesview.js?v=0.51.0"></script><script src="filegrid.js?v=0.51.0"></script><!-- feat/file-grid, feat/files-dash -->
+<script src="assets.js?v=0.51.0"></script><!-- v0.25: the asset library --><script src="fontlib.js?v=0.51.0"></script><script src="assetlib-data.js?v=0.51.0"></script><script src="assetlib.js?v=0.51.0"></script><!-- feat/asset-libs: the design library -->
+<script src="inspo.js?v=0.51.0"></script><!-- v0.25: the inspiration board -->
+<script src="reco.js?v=0.51.0"></script>
+<script src="companylinks.js?v=0.51.0"></script><!-- v0.27: Company view ↔ Money, Work, Academy, autopilot --><!-- v0.27: recommended next for this project -->
+<script src="ledger.js?v=0.51.0"></script><!-- v0.27 company: Money + seat autopilot (window.TribeLedger, window.TribeSeatPilot) -->
+<script src="talent.js?v=0.51.0"></script><!-- v0.27 company: Work (gigs, hiring, time bank, compute) -->
+<script src="workfeeds.js?v=0.51.0"></script><!-- feat/build-feeds: Gigs › Public from followed tribes, Request, the host's Feeds sheet -->
+<script src="abilities.js?v=0.51.0"></script><!-- feat/company-gigs: abilities, gigs for yourself, profile pages -->
+<script src="workcore.js?v=0.51.0"></script><script src="workloop.js?v=0.51.0"></script><script src="doctpl-data.js?v=0.51.0"></script><script src="doctpl.js?v=0.51.0"></script><script src="premium.js?v=0.51.0"></script><script src="plans.js?v=0.51.0"></script><!-- feat/work-company: Work loop + suggestions, company templates + rituals, Premium gates -->
+<script src="academy.js?v=0.51.0"></script><script src="legal.js?v=0.51.0"></script><script src="offload.js?v=0.51.0"></script><!-- v0.27 company: Academy, Legal, Offload -->
+<script src="cursors.js?v=0.51.0"></script><!-- feat/live-cursors --><!-- feat/doc-editor -->
+<script src="cowork.js?v=0.51.0"></script><script src="changes.js?v=0.51.0"></script><!-- feat/cowork-editors: who is here in the creator tools, and how changes work here -->
+<script src="richtext.js?v=0.51.0"></script><!-- feat/richtext -->
+<script src="tasks.js?v=0.51.0"></script>
+<script src="tasknews.js?v=0.51.0"></script>
+<script src="ot.js?v=0.51.0"></script>
+<script src="coedit.js?v=0.51.0"></script>
+<script src="sheet.js?v=0.51.0"></script><!-- feat/crafts -->
+<script src="deck.js?v=0.51.0"></script><!-- feat/crafts -->
+<script src="feedback.js?v=0.51.0"></script><!-- feat/reviews -->
+<script src="focus.js?v=0.51.0"></script><!-- feat/focus -->
+<script src="docs.js?v=0.51.0"></script>
+<script src="uikit.js?v=0.51.0"></script><!-- feat/ui-consistent: TribeUI.empty + the one Esc rule -->
+<script src="board.js?v=0.51.0"></script>
+<script src="bugs.js?v=0.51.0"></script>
+<script src="palette.js?v=0.51.0"></script>
+<script src="plan.js?v=0.51.0"></script><script src="meetings.js?v=0.51.0"></script><!-- p14: scheduled meetings -->
+<script src="docsx.js?v=0.51.0"></script>
+<script src="visuals.js?v=0.51.0"></script>
+<script src="huddle.js?v=0.51.0"></script>
+<script src="call.js?v=0.51.0"></script>
+<script src="welcome.js?v=0.51.0"></script><!-- feat/welcome: Flint's guided first visit (before web.js) -->
+<script src="web.js?v=0.51.0"></script>
+<script src="repo.js?v=0.51.0"></script>
+<script src="ship.js?v=0.51.0"></script><!-- feat/ship-flow -->
+<script src="speech.js?v=0.51.0"></script>
+<script src="captions.js?v=0.51.0"></script>
+<script src="capture.js?v=0.51.0"></script>
+<script src="e2ee.js?v=0.51.0"></script><!-- feat/p12-e2ee: private messages -->
+<link rel="stylesheet" href="msgsearch.css?v=0.51.0"><script src="msgsearch.js?v=0.51.0"></script><!-- p16: message search (Ctrl K Messages, the search view, jump to a message) -->
+<script src="dm.js?v=0.51.0"></script>
+<script src="chatx.js?v=0.51.0"></script>
+<script src="channels.js?v=0.51.0"></script><!-- feat/chat2 -->
+<script src="chatrich.js?v=0.51.0"></script><!-- feat/chat2 -->
+<link rel="stylesheet" href="offlinechat.css?v=0.51.0"><script src="offlinechat.js?v=0.51.0"></script><!-- p7: offline messages -->
+<script src="emojipick.js?v=0.51.0"></script><!-- feat/chat2: emoji picker for reactions + the composer -->
+<script src="votes.js?v=0.51.0"></script>
+<script src="motion.js?v=0.51.0"></script>
+<script src="app.js?v=0.51.0"></script>
+<script src="modes.js?v=0.51.0" defer></script>
+<script src="personalize.js?v=0.51.0" defer></script>
+<script src="sitelib.js?v=0.51.0" defer></script><!-- website templates: gallery + Customize (Easy, Comfortable, Pro) --><!-- Make it yours: name, icon, theme, language on first launch -->
+<script src="firstrun.js?v=0.51.0" defer></script>
+<script src="mentions.js?v=0.51.0" defer></script>
+<script src="exporter.js?v=0.51.0" defer></script>
+<script src="helpersetup.js?v=0.51.0" defer></script><!-- right panel: Meet Flint, give him an AI, bring your own AI --><!-- Word, Excel, PowerPoint, Google: exports for docs, sheets and slides --><!-- @ picker: people, agents (public commands), @ai --><!-- Beginner · Intermediate · Advanced: how much each person sees -->
+<script src="keyboard.js?v=0.51.0" defer></script><!-- phones: the message bar rides up with the keyboard -->
+<script src="notify.js?v=0.51.0"></script>
+<script src="notifgroups.js?v=0.51.0"></script>
+<script src="chan2.js?v=0.51.0"></script><!-- p16-chan: channel sections, announcements, seen by, tribe emoji, status, old messages -->
+<script src="presence.js?v=0.51.0" defer></script><script src="peoplepanel.js?v=0.51.0" defer></script><script src="aisetup.js?v=0.51.0" defer></script><script src="inviteagent.js?v=0.51.0" defer></script><script src="inviteone.js?v=0.51.0" defer></script><!-- Invite your Claude --><!-- feat/presence: where everyone is, the People panel -->
+<script src="cropper.js?v=0.51.0"></script>
+<script src="userbar.js?v=0.51.0"></script>
+<script src="stage.js?v=0.51.0"></script>
+<script src="projects.js?v=0.51.0"></script>
+<script src="flintdash.js?v=0.51.0"></script>
+<script src="shell.js?v=0.51.0"></script>
+  <script src="router.js?v=0.51.0"></script>
+<script src="coord.js?v=0.51.0"></script>
+<script src="people.js?v=0.51.0"></script>
+<script src="profiles.js?v=0.51.0"></script><!-- feat/profiles: avatars, name colors, status, popout, editor -->
+<script src="agentprof.js?v=0.51.0"></script><script src="agentyoke.js?v=0.51.0" defer></script><!-- feat/agentyoke: You and your AI --><!-- feat/p15-agents-chat: Flint and AI agents as chat members, the Agent profile sheet -->
+<script src="gists.js?v=0.51.0"></script>
+<script src="flow.js?v=0.51.0"></script>
+<script src="repohero.js?v=0.51.0"></script>
+<script src="mobile2.js?v=0.51.0"></script>
+<script src="workshop.js?v=0.51.0"></script>
+<script src="market-art.js?v=0.51.0"></script><script src="browser.js?v=0.51.0"></script><!-- feat/p10-market: drawn pictures, own browser -->
+<script src="market.js?v=0.51.0"></script><!-- v0.27 company: the Marketplace -->
+<script src="studios.js?v=0.51.0"></script><!-- v0.27: Studios -->
+<script src="guide.js?v=0.51.0"></script>
+<script src="help.js?v=0.51.0"></script>
+<script src="screenintro.js?v=0.51.0"></script>
+<link rel="stylesheet" href="permalink.css?v=0.51.0"><script src="permalink.js?v=0.51.0"></script><!-- feat/stablelinks: a permanent link (before hostpill.js) -->
+<script src="hostpill.js?v=0.51.0"></script>
+<script src="livingrepo.js?v=0.51.0"></script>
+<script src="sharecard.js?v=0.51.0"></script><!-- Sharing and backup card, Put this tribe online (feat/real-tribe) -->
+<script src="versions.js?v=0.51.0"></script>
+<link rel="stylesheet" href="requests.css?v=0.51.0"><script src="requests.js?v=0.51.0"></script><!-- feat/requests: Add to main / Ask to add, the Requests list -->
+<link rel="stylesheet" href="lanes.css?v=0.51.0"><script src="lanes-core.js?v=0.51.0"></script><script src="lanes.js?v=0.51.0"></script><!-- feat/board: the Board's lanes, principles, Save to board -->
+<script src="healthpill.js?v=0.51.0"></script><!-- v0.20: reconnecting / offline / waiting to send -->
+<script src="panes.js?v=0.51.0"></script>
+<script src="logo.js?v=0.51.0"></script>
+<script src="flintguide.js?v=0.51.0"></script>
+<script src="flintfly.js?v=0.51.0"></script><!-- v0.27.2 -->
+<script src="flinttour.js?v=0.51.0"></script><!-- v0.28.1: Flint's one guided look around (after Make it yours) -->
+<script src="agentshub.js?v=0.51.0"></script>
+<script src="secsum.js?v=0.51.0"></script>
+<script src="voicenote.js?v=0.51.0"></script>
+<script src="secretary.js?v=0.51.0"></script>
+<script src="profilemenu.js?v=0.51.0"></script>
+<script src="plusmenu.js?v=0.51.0"></script>
+<script src="sched.js?v=0.51.0"></script><!-- p16: send later, remind me, slash commands -->
+<script src="siteedit-core.js?v=0.51.0"></script>
+<script src="creatorshell.js?v=0.51.0"></script><script src="creatorwin.js?v=0.51.0"></script><!-- pass 9: one shell for every creator --><script src="siteshelf.js?v=0.51.0"></script><script src="sitefx.js?v=0.51.0"></script><script src="sitecfg.js?v=0.51.0"></script><script src="sitefxui.js?v=0.51.0"></script><script src="siteimport.js?v=0.51.0"></script><script src="brandkit.js?v=0.51.0"></script><script src="sitestudio.js?v=0.51.0"></script><script src="siteparts.js?v=0.51.0"></script><script src="sitesuggest-core.js?v=0.51.0"></script><script src="sitesuggest.js?v=0.51.0"></script><script src="suggest-core.js?v=0.51.0"></script><script src="suggest.js?v=0.51.0"></script><script src="suggestkinds.js?v=0.51.0"></script><script src="sitedesigner.js?v=0.51.0"></script><script src="aiboost.js?v=0.51.0"></script><script src="aiguide-core.js?v=0.51.0"></script><script src="aibridge-core.js?v=0.51.0"></script><script src="aibridge.js?v=0.51.0"></script><script src="flintlessons.js?v=0.51.0"></script><!-- feat/flint-site: the website designer, the AI-boost card, Flint's lessons -->
+<script src="previewflint.js?v=0.51.0"></script>
+<script src="preview.js?v=0.51.0"></script>
+<script src="pins.js?v=0.51.0"></script><!-- P1-E comment pins + preview presence -->
+<script src="github.js?v=0.51.0"></script>
+<script src="oauth.js?v=0.51.0"></script>
+<script src="auth2.js?v=0.51.0"></script>
+<script src="auth3.js?v=0.51.0"></script><script src="billing.js?v=0.51.0"></script>
+  <script src="accounts.js?v=0.51.0"></script>
+<script src="folders.js?v=0.51.0"></script>
+<script src="newcomer.js?v=0.51.0"></script><!-- feat/newcomer-start: a blank first project and a quiet sidebar -->
+<script src="hub.js?v=0.51.0"></script>
+<script src="localfiles.js?v=0.51.0"></script><script src="browserfolder.js?v=0.51.0"></script><script src="ghconnect.js?v=0.51.0"></script><script src="ghmailcore.js?v=0.51.0"></script><script src="ghmailbox.js?v=0.51.0"></script><script src="setuplocal.js?v=0.51.0"></script><script src="tribenew.js?v=0.51.0"></script><script src="tribehow.js?v=0.51.0"></script><script src="tribetype.js?v=0.51.0"></script><script src="linkhero.js?v=0.51.0"></script><script src="homegit.js?v=0.51.0"></script><script src="sidefoot.js?v=0.51.0"></script><script src="reorder.js?v=0.51.0"></script><!-- feat/setup-local (docs/LIGHT-HOSTING.md) -->
+<script src="signup.js?v=0.51.0"></script>
+<script src="signupnudge.js?v=0.51.0"></script><!-- feat/demo-intro: Ready to make your own? after the tour --><!-- feat/signup: one sign-up sheet, Save your work, Forgot password (docs/ACCOUNTS.md) -->
+<script src="connectai.js?v=0.51.0"></script><!-- feat/any-llm: Connect your AI (any coding agent) -->
+<script src="mcpdir.js?v=0.51.0"></script><!-- feat/mcp-directory: TribeCode MCP page + special connections -->
+<script src="fleet.js?v=0.51.0"></script><!-- feat/fleet: the Agent fleet -->
+<script src="officespace-sets.js?v=0.51.0"></script><script src="officelooks-core.js?v=0.51.0"></script><script src="officespace-art.js?v=0.51.0"></script><script src="officespace.js?v=0.51.0"></script><script src="officelooks.js?v=0.51.0"></script><script src="office.js?v=0.51.0"></script><script src="agentsoffice.js?v=0.51.0"></script><script src="officefull.js?v=0.51.0"></script><script src="agentsdash.js?v=0.51.0"></script><!-- feat/agents-dash: the Agents dashboard + pinned tabs -->
+<script src="brainpick.js?v=0.51.0"></script><!-- feat/any-llm: Flint's brain (built-in WebLLM / Ollama / your key / none) -->
+<script src="askagent.js?v=0.51.0"></script><!-- feat/any-llm: Ask an agent -->
+<script src="flintmax.js?v=0.51.0"></script><script src="flintpage.js?v=0.51.0"></script><script src="flintlang.js?v=0.51.0"></script><!-- feat/languages: everyday requests in seven languages, before the rules --><script src="flintnlu.js?v=0.51.0"></script><script src="flintembed.js?v=0.51.0"></script><script src="flintmodel.js?v=0.51.0"></script><script src="flintsem.js?v=0.51.0"></script><script src="flintmeaning.js?v=0.51.0"></script><!-- feat/flint-meaning: the built-in word table, search by meaning with nothing to download --><script src="flintconv.js?v=0.51.0"></script><script src="flintplan.js?v=0.51.0"></script><script src="flintfacts.js?v=0.51.0"></script><script src="flintllm.js?v=0.51.0"></script><script src="flintsetup.js?v=0.51.0"></script><script src="flintdevice.js?v=0.51.0"></script><!-- feat/flint-local --><!-- feat/build-feeds: Flint tier 1, meaning-based matching on this device --><script src="flintcmds.js?v=0.51.0"></script><script src="flintlocal.js?v=0.51.0"></script><!-- flint-local: Flint understands and acts with no model -->
+<script src="aibasics-core.js?v=0.51.0"></script><script src="localdoc.js?v=0.51.0"></script><script src="flintgrow.js?v=0.51.0"></script><script src="inspoboard.js?v=0.51.0"></script><!-- feat/flint-ai: ✦ rules, grow your idea, the inspiration board -->
+<script src="polish.js?v=0.51.0"></script><script src="flintcreate.js?v=0.51.0"></script><!-- pass 4: Flint in the creators, Polish it -->
+<script src="flint.js?v=0.51.0"></script><!-- feat/flint: the built-in helper --><script src="flintgreet.js?v=0.51.0"></script><!-- p15: Flint says hello -->
+<script src="aiconsent.js?v=0.51.0"></script><script src="aibasics.js?v=0.51.0"></script><!-- feat/flint-ai: the ✦ affordances; polish: ask once before a cloud AI -->
+<script src="flintrun.js?v=0.51.0"></script><!-- feat/flint-runthrough: local doc features, Watch Flint build + proof ZIPs --><!-- feat/flint-ai: the ✦ affordances -->
+<script src="flintmem.js?v=0.51.0"></script><!-- v0.27.1: Flint remembers you, teaches, writes docs, builds, learns skills -->
+<script src="assist.js?v=0.51.0"></script><!-- feat/assist: vision composer + suggested tasks -->
+<script src="website.js?v=0.51.0"></script>
+<script src="captures.js?v=0.51.0"></script><!-- feat/captures: Files › Captures, link reader, voice notes -->
+<script src="filesbrain.js?v=0.51.0"></script><!-- p13 Files · What we know (server/brainhub.js) -->
+<script src="companysetup.js?v=0.51.0"></script><!-- feat/company3: setup by questions -->
+<script src="company.js?v=0.51.0"></script><!-- v0.27 company: Company view, seats, goals, decisions -->
+<script src="pubcore.js?v=0.51.0"></script><script src="publishreal.js?v=0.51.0"></script><script src="publishphone.js?v=0.51.0"></script><!-- feat/publish-real: a zip, a GitHub page, itch.io, an installable app, app packages -->
+<script src="launchkit-core.js?v=0.51.0"></script><script src="launchkit-draw.js?v=0.51.0"></script><script src="launchkit.js?v=0.51.0"></script><script src="homescreen-core.js?v=0.51.0"></script><script src="homescreen.js?v=0.51.0"></script><script src="wherelives.js?v=0.51.0"></script><script src="tribecopy.js?v=0.51.0"></script><!-- fix/p12-copies: save, open, show and move copies of the tribe -->
+<link rel="stylesheet" href="ownserver.css?v=0.51.0"><script src="ownserver.js?v=0.51.0"></script><link rel="stylesheet" href="netmap.css?v=0.51.0"><script src="netmap.js?v=0.51.0"></script><link rel="stylesheet" href="friendinvite.css?v=0.51.0"><script src="friendinvite.js?v=0.51.0"></script><!-- p13: how we're connected, invite from your friends list --><!-- p10: run your own server, peer to peer over Tailscale --><!-- Launch kit (docs/LAUNCH-KIT.md) --><script src="tribefolder.js?v=0.51.0"></script>
+<script src="publish.js?v=0.51.0"></script><!-- v0.27 publish: one-click play links with a safety check -->
+<script src="jam.js?v=0.51.0"></script><!-- v0.27 jams: countdown, entries, voting -->
+<script src="look.js?v=0.51.0"></script><!-- feat/customize: Settings > Look, the project menu's Customize -->
+<script src="wcards.js?v=0.51.0"></script><!-- feat/widgets-v2: live widget cards (before widgets.js) -->
+<script src="widgets.js?v=0.51.0"></script><!-- feat/sidebar-widgets -->
+<script src="whiteboard.js?v=0.51.0"></script><!-- feat/whiteboard -->
+<script src="canvas/scene.js?v=0.51.0"></script><script src="canvas/layers.js?v=0.51.0"></script><script src="canvas/props.js?v=0.51.0"></script><script src="canvas/code.js?v=0.51.0"></script><script src="canvas/canvas.js?v=0.51.0"></script><!-- P1-A/B/D design canvas, P1-C code.js --><script src="canvas/flint.js?v=0.51.0"></script><script src="canvas/flintpane.js?v=0.51.0"></script><script src="canvas/extras.js?v=0.51.0"></script><!-- P1-F -->
+<script src="dashband.js?v=0.51.0"></script><script src="digest.js?v=0.51.0"></script><script src="dashboard.js?v=0.51.0"></script><!-- p15: what needs you + your dashboard --><script src="weekly.js?v=0.51.0"></script><script src="onboard.js?v=0.51.0"></script><!-- p16: the weekly digest, the welcome card --><script src="homehub.js?v=0.51.0"></script><!-- feat/p10-home: Home's previews and Messages --><!-- feat/dash-preview --><script src="firstmake.js?v=0.51.0"></script><!-- pass 9: the first version is built from the sentence --><script src="firstlook.js?v=0.51.0"></script><!-- pass 6: the first preview from your idea -->
+<script src="sense.js?v=0.51.0"></script><!-- feat/project-sense: what the project is + Inspiration -->
+<script src="setup.js?v=0.51.0"></script><!-- feat/setup-flow: role flows + Make the starter -->
+<script src="viewers.js?v=0.51.0"></script><!-- feat/viewers: 3D + pixel-art viewers -->
+<script src="phoneapp.js?v=0.51.0"></script><!-- feat/viewers: phone app mode -->
+<script src="groupstyle.js?v=0.51.0"></script><!-- feat/group-styles: one lead / council / open / own roles, the group's words, Ask them (server/groupstyle.js) -->
+<script src="roles.js?v=0.51.0"></script><!-- feat/roles: roles & privileges (server/perms.js) -->
+<script src="members.js?v=0.51.0"></script><!-- p16: Members (server/team.js) -->
+<script src="betakit.js?v=0.51.0"></script><!-- feat/betakit: remove, links off, feedback, note for new people, start fresh -->
+<script src="codefiles.js?v=0.51.0"></script><!-- feat/files-code: Files · Code · Docs -->
+<script src="i18n.js?v=0.51.0"></script><!-- v0.26: app languages (translates the chrome by exact text) --><script src="i18n-more.js?v=0.51.0"></script><!-- feat/languages: more rows, patterns and plurals, kept apart from the big table -->
+<script src="framerun.js?v=0.51.0"></script><script src="starterkit.js?v=0.51.0"></script><script src="motionkit.js?v=0.51.0"></script><script src="motionsocial.js?v=0.51.0"></script><script src="motionstudio.js?v=0.51.0"></script><script src="shareclip-core.js?v=0.51.0"></script><script src="shareclip.js?v=0.51.0"></script><script src="designflow-data.js?v=0.51.0"></script><script src="appfeatures.js?v=0.51.0"></script><script src="appcreator-data.js?v=0.51.0"></script><script src="appcreator-more.js?v=0.51.0"></script><script src="appcreator-parts.js?v=0.51.0"></script><script src="appcreator-core.js?v=0.51.0"></script><script src="appcreator-plus.js?v=0.51.0"></script><script src="appcreator.js?v=0.51.0"></script><script src="designflow.js?v=0.51.0"></script><!-- feat/design-flow: Design is a creation flow (templates, starters, a plan) -->
+<script src="pwa.js?v=0.51.0"></script><script src="makelink.js?v=0.51.0"></script><!-- feat/site-showcase: the website gallery's Make this links (?ask=, ?make=doc:) --><script src="moderation.js?v=0.51.0"></script><!-- feat/appstore: browser app (share/file/protocol handlers, badge, wake lock, storage) + report/block/delete account -->
+<script src="folderread.js?v=0.51.0"></script><script src="dropzone.js?v=0.51.0"></script><!-- feat/dropzone: one drop system; Flint reads what you drop -->
+<script src="director.js?v=0.51.0"></script><!-- feat/demo-tour: the guided 3-minute showcase tour (last: it drives the other modules) -->
+<script src="chatsense-core.js?v=0.51.0"></script><script src="chatsense.js?v=0.51.0"></script><!-- feat/chatsense: suggestion chips under chat messages -->
+</body>
+</html>

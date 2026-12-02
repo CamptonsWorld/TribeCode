@@ -1,0 +1,103 @@
+/* The one create-a-tribe flow (tribenew.js). Built on the shared sheet (phonehost.css .ph-*), flat matte: 1px borders,
+   luminance steps, no shadow. Fits a 390px phone as a bottom sheet. */
+.tn-sheet { width: min(480px, calc(100vw - 32px)); }
+.tn-sheet .ph-h > div { flex: 1; min-width: 0; }
+.tn-head .ph-back:hover { color: var(--text); border-color: var(--edge-pop); }
+
+/* the progress bar: three equal segments, the current one Ember, done ones a step brighter than empty */
+.tn-prog { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0 0 16px; padding: 0; list-style: none; }
+.tn-prog li { display: grid; gap: 6px; font: 500 10.5px/1.2 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
+.tn-prog li::before { content: ''; height: 3px; border-radius: 2px; background: var(--edge); transition: background-color var(--dur-quick) var(--ease-out); }
+.tn-prog li.done::before { background: var(--muted); }
+.tn-prog li.on::before { background: var(--accent); }
+.tn-prog li.on { color: var(--text); }
+
+/* 1. icon picker */
+.tn-emo { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 2px 0 6px; }
+.tn-emo button { aspect-ratio: 1; min-height: 40px; display: grid; place-items: center; border: 1px solid var(--stroke); border-radius: var(--r-sm); background: var(--surface); font-size: 20px; line-height: 1; color: var(--text);
+  transition: background-color var(--dur-quick) var(--ease-out), border-color var(--dur-quick) var(--ease-out); }
+.tn-emo button:hover { background: var(--surface-2); }
+.tn-emo button[aria-checked="true"] { border-color: var(--accent); background: var(--surface-2); }
+.tn-emo button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* 1. "What are you making?" (feat/vision-create): one optional sentence under the name, with examples to tap */
+.tn-opt { margin-left: 6px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--faint); }
+.tn-sheet textarea.tn-vis { display: block; width: 100%; height: 64px; min-height: 64px; resize: none; line-height: 1.45; }
+.tn-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.tn-chip { min-height: 40px; max-width: 100%; padding: 0 12px; border: 1px solid var(--stroke); border-radius: var(--r-sm); background: var(--surface); color: var(--muted); font: inherit; font-size: 12.5px; line-height: 1.3; text-align: left; cursor: pointer;
+  transition: background-color var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out); }
+.tn-chip:hover { background: var(--surface-2); color: var(--text); }
+.tn-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tn-chip[disabled] { opacity: .6; cursor: default; }
+.tn-hint { margin: 8px 0 4px; color: var(--faint); font-size: 12.5px; line-height: 1.45; }
+
+/* 1b. Customize (feat/flowcreate): color swatches from the token palette, a small square picture, a longer vision */
+.tn-cust { margin-top: 10px; padding: 12px; border: 1px solid var(--stroke); border-radius: var(--r); background: var(--surface); }
+.tn-cust[hidden] { display: none; }
+.tn-cust .ph-lab:first-child { margin-top: 0; }
+.tn-sw { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 6px; }
+.tn-sw button { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--stroke); background: var(--sw, var(--surface-2)); display: grid; place-items: center; color: var(--muted); cursor: pointer;
+  transition: border-color var(--dur-quick) var(--ease-out); }
+.tn-sw button[aria-checked="true"] { outline: 2px solid var(--text); outline-offset: 2px; }
+.tn-sw button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tn-pic { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 2px 0 6px; }
+.tn-pic-prev { width: 44px; height: 44px; flex: none; display: grid; place-items: center; overflow: hidden; border: 1px solid var(--stroke); border-radius: var(--r-sm); background: var(--surface-2); color: var(--faint); }
+.tn-pic-prev img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tn-guide { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 8px; }
+.tn-guide .tn-chip { min-height: 36px; }
+.tn-sheet textarea.tn-more-vis { display: block; width: 100%; min-height: 96px; resize: vertical; line-height: 1.5; }
+.tn-help { margin-top: 6px; }
+.tn-help[hidden] { display: none; }
+.tn-help .linkish { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; }
+
+/* 2. where it lives: radio rows */
+.tn-where { display: grid; gap: 8px; }
+.tn-row[aria-checked="true"] { border-color: var(--accent); background: var(--surface-2); }
+.tn-row[disabled] { opacity: .6; cursor: default; }
+.tn-row[disabled][aria-checked="true"] { opacity: 1; }
+.tn-dot { flex: none; width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--edge-pop); transition: border-color var(--dur-quick) var(--ease-out), border-width var(--dur-quick) var(--ease-out); }
+.tn-row[aria-checked="true"] .tn-dot { border: 5px solid var(--accent); }
+.tn-more-box:not(:empty) { margin-top: 12px; padding: 12px; border: 1px solid var(--stroke); border-radius: var(--r); background: var(--surface); }
+.tn-more-box .ph-lab:first-child { margin-top: 0; }
+.tn-steps { margin: 0 0 8px; padding-left: 18px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.tn-note { margin: 0; }
+.tn-prog-line { display: flex; align-items: center; gap: 8px; margin-top: 12px; color: var(--muted); font-size: 13px; }
+.tn-prog-line[hidden] { display: none; }
+
+/* calm inline errors: a plain note with a hairline, never a red block */
+.tn-err { margin: 12px 0 0; padding: 8px 10px; border: 1px solid var(--edge); border-left: 3px solid var(--alert, var(--edge-pop)); border-radius: var(--r-sm); background: var(--surface); color: var(--text); font-size: 13px; line-height: 1.45; }
+.tn-err[hidden] { display: none; }
+
+/* 3. invite */
+.tn-link { display: flex; gap: 8px; align-items: center; }
+.tn-link .input { flex: 1; min-width: 0; font-family: var(--mono); font-size: 12.5px; }
+
+/* Done: the new tribe's first card on its Dashboard */
+.tn-first { display: flex; align-items: center; gap: 16px; margin: 0 0 20px; padding: 18px 20px; border: 1px solid var(--edge); border-left: 3px solid var(--accent); border-radius: var(--r); background: var(--raised); }
+.tn-first > div:first-child { flex: 1; min-width: 0; }
+.tn-first h2 { margin: 4px 0 4px; font: 700 18px/1.3 var(--display, inherit); color: var(--text); }
+.tn-first p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.5; max-width: 65ch; }
+.tn-first-acts { display: flex; gap: 8px; flex: none; }
+
+@media (max-width: 820px) {
+  .tn-sheet { width: 100%; }
+  .tn-emo button { min-height: 44px; }
+  .tn-sheet[data-step="3"] .ph-acts { flex-wrap: wrap; }   /* feat/flowcreate: three buttons and a long tribe name never clip on a phone */
+  .tn-sheet[data-step="3"] .ph-acts .btn { flex: 1 1 auto; }
+  .tn-sheet[data-step="3"] .ph-acts .btn.primary { flex-basis: 100%; order: -1; }
+  .tn-first { flex-direction: column; align-items: stretch; }
+  .tn-first-acts > .btn { flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .tn-prog li::before, .tn-emo button, .tn-chip, .tn-dot, .tn-sw button { transition: none; } }
+/* feat/folder-sync: the folder home's line under GitHub, and the inline folder picker (livingrepo.js) */
+.tn-later { display: block; margin-top: 4px; font-size: 12px; color: var(--faint); }
+.tn-row[data-off] small { color: var(--faint); }
+#tn-folder .lr-dirs { max-height: 168px; }
+#tn-folder .lr-found { margin-top: 8px; }
+
+/* simplicity pass (people): the title says "Name it and pick an icon", so the Name and Icon labels are for screen
+   readers only; the twelve icons sit in two short rows instead of two rows of big squares. */
+.tn-vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.tn-sheet #tn-name { margin-top: 2px; }
+.tn-sheet #tn-emo-l + .tn-emo { margin-top: 14px; }
+.tn-emo button { aspect-ratio: auto; height: 44px; min-height: 44px; font-size: 19px; }

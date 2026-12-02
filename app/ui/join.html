@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1D2021">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TribeCode">
+<meta name="referrer" content="no-referrer">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<title>Join a tribe · TribeCode</title>
+<link rel="icon" href="/assets/icon-512.png">
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/fonts.css">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/oauth.css">
+<link rel="stylesheet" href="/auth3.css">
+<link rel="stylesheet" href="/themes.css">
+<link rel="stylesheet" href="/cropper.css">
+<style>
+  /* Phone-first join page. Flat matte: luminance steps and 1px borders only. */
+  html, body { min-height: 100%; }
+  .jw { position: relative; z-index: 1; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; }
+  .jc { width: min(440px, 100%); background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r-lg); overflow: hidden; }
+  .jtop { display: flex; align-items: center; gap: 10px; padding: 16px 22px; border-bottom: 1px solid var(--edge); background: var(--canvas); }
+  .jtop img.icon { width: 28px; height: 28px; }
+  .jtop img.brand-wm { height: 15px; width: auto; }
+  .jtop .tag { margin-left: auto; font-family: var(--mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+  .jbody { padding: 26px 22px 22px; }
+  .eyebrow { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+  .eyebrow .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--live); }
+  h1 { font-family: var(--display); font-size: 30px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.08; margin-bottom: 8px; overflow-wrap: anywhere; }
+  .lead { color: var(--muted); font-size: 15px; line-height: 1.5; margin-bottom: 18px; }
+  .faces { display: flex; align-items: center; min-height: 0; margin: -4px 0 20px; }
+  .faces:empty { display: none; }
+  .faces .avatar { width: 34px; height: 34px; margin-left: -8px; border: 2px solid var(--surface); font-size: 12px; }
+  .faces .avatar:first-child { margin-left: 0; }
+  .faces .more { margin-left: 10px; font-size: 13px; color: var(--faint); }
+  .field { margin-bottom: 18px; }
+  .input { height: 50px; font-size: 17px; }   /* 16px+ keeps iOS from zooming in */
+  .swatches { gap: 10px; }
+  .swatch { width: 38px; height: 38px; }
+  .me { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--edge); border-radius: var(--r); background: var(--canvas); margin-bottom: 18px; }
+  .me .avatar { width: 38px; height: 38px; font-size: 13px; }
+  /* feat/betajoin: tap your circle for a picture; the colours sit beside it. Both optional. */
+  .me { align-items: flex-start; flex-wrap: wrap; }
+  .field label { text-transform: none; letter-spacing: 0; font-size: 13.5px; font-weight: 600; color: var(--text); }
+  .alt { min-height: 36px; display: flex; align-items: center; justify-content: center; }
+  .me .me-pick { position: relative; flex: none; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%; font: 700 16px/1 var(--font); cursor: pointer; background-size: cover; background-position: center; }
+  .me .me-pick.has-pic { color: transparent !important; }
+  .me .me-cam { position: absolute; right: -3px; bottom: -3px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: var(--surface-2); border: 1px solid var(--edge); color: var(--text); }
+  .me .me-cam svg { width: 12px; height: 12px; }
+  .me .me-t { flex: 1; min-width: 0; display: grid; gap: 8px; }
+  .me .swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+  .me .swatch { width: 36px; height: 36px; }
+  .me b { display: block; font-size: 14.5px; }
+  .me small { color: var(--faint); font-size: 12px; }
+  .big { width: 100%; height: 54px; font-size: 16.5px; }
+  .next { margin: -4px 0 14px; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+  .next[hidden] { display: none; }
+  .err { color: var(--ember-ink); font-size: 13.5px; margin-top: 12px; min-height: 0; }
+  .err:empty { display: none; }
+  .alt { display: block; text-align: center; margin-top: 14px; font-size: 13.5px; color: var(--muted); }
+  .alt:hover { color: var(--text); }
+  .fine { padding: 12px 22px; border-top: 1px solid var(--edge); background: var(--canvas); font-family: var(--mono); font-size: 11px; color: var(--faint); display: flex; gap: 8px; flex-wrap: wrap; }
+  .fine:empty { display: none; }
+  .fine span + span::before { content: '·'; margin-right: 8px; }
+  .done-ico { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--edge); color: var(--live); margin-bottom: 16px; }
+  .done-ico svg { width: 26px; height: 26px; }
+  .skeleton { height: 14px; border-radius: 4px; background: var(--surface-2); margin-bottom: 10px; }
+  @media (max-width: 520px) {
+    .jw { padding: 0; place-items: stretch; }
+    .jc { border-radius: 0; border: 0; min-height: 100dvh; display: flex; flex-direction: column; }
+    .jtop { padding-top: calc(14px + env(safe-area-inset-top)); }
+    .jbody { flex: 1; padding: 28px 20px; }
+    .fine { padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+    h1 { font-size: 32px; }
+  }
+</style>
+</head>
+<body class="dark">
+<div class="jw"><div class="jc" id="card">
+  <div class="jtop"><img class="icon" src="/assets/icon.svg" alt=""><img class="brand-wm" src="/assets/wordmark.svg" alt="TribeCode"></div>
+  <div class="jbody" id="jbody">
+    <div class="eyebrow" id="eyebrow"><span class="dot"></span>Checking the link</div>
+    <h1 id="title">One moment…</h1>
+    <p class="lead" id="lead"><span class="skeleton" style="display:block;width:90%"></span><span class="skeleton" style="display:block;width:60%"></span></p>
+    <div class="faces" id="faces"></div>
+    <form id="form" class="hidden" autocomplete="off">
+      <div id="oa-box" hidden></div><div class="oa-or hidden" id="oa-or">or pick a name</div><!-- Sign in with Discord/GitHub/Google (oauth.js) -->
+      <div class="field"><label for="name">Your name</label><input class="input" id="name" maxlength="32" placeholder="e.g. Riley" autocomplete="nickname" autocapitalize="words" enterkeyhint="go" required></div>
+      <div class="me"><button type="button" class="avatar me-pick" id="me-av" aria-label="Add a picture (optional)">?<span class="me-cam" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2h6l2 2h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span></button>
+        <div class="me-t"><div><b id="me-name">You</b><small>Tap the circle for a picture</small></div><div class="swatches" id="swatches" role="radiogroup" aria-label="Your color"></div></div></div>
+      <p class="next" id="next" hidden></p>
+      <button class="btn primary big" id="go" type="submit">Join the tribe</button>
+    </form>
+    <div class="err" id="err"></div>
+    <button class="btn primary big hidden" id="again" type="button">Try again now</button>
+    <a class="alt hidden" id="open-app">Have the desktop app? Open it there</a>
+    <a class="alt hidden" id="oa-signin" href="/signin.html">Already in this tribe? Sign in</a>
+    <a class="alt" id="have-code" href="/?skipIntro=1#code">Have a sign-in code?</a><!-- feat/devicelink -->
+  </div>
+  <div class="fine" id="fine"></div>
+</div></div>
+<script src="/inapp.js"></script>
+<script src="/store.js"></script>
+<script src="/oauth.js"></script>
+<script src="/auth3.js"></script>
+<script src="/themes.js"></script>
+<script src="/cropper.js"></script>
+<script>
+(function () {
+  const $ = s => document.querySelector(s);
+  const code = location.pathname.split('/').filter(Boolean)[1] || new URLSearchParams(location.search).get('code');
+  // feat/betajoin: six colors from the tokens (styles.css), so a theme follows
+  const COLORS = (() => { let cs = null; try { cs = getComputedStyle(document.documentElement); } catch {} return [['--accent', '#F26B1D'], ['--peer', '#6C7CFF'], ['--accent-2', '#38C6B1'], ['--amber', '#FFB86B'], ['--ember', '#FF6F8E'], ['--online', '#3BD16F']].map(([v, d]) => { const x = cs ? cs.getPropertyValue(v).trim() : ''; return (/^#[0-9a-f]{6}$/i.test(x) ? x : d).toUpperCase(); }); })();
+  const ink = c => { const n = parseInt(String(c).slice(1), 16), f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(n >> 16 & 255) + 0.7152 * f(n >> 8 & 255) + 0.0722 * f(n & 255) > 0.35 ? '#0B0C10' : '#fff'; };
+  let photo = null;   // a square picture from the cropper (cropper.js), sent right after Join
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const initials = n => (n || '?').trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase() || '?';
+  const ua = navigator.userAgent;
+  const mobile = /iPhone|iPad|iPod|Android/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const st = window.TribeStore.get();
+  let color = st.color && COLORS.includes(String(st.color).toUpperCase()) ? String(st.color).toUpperCase() : COLORS[Math.floor(Math.random() * COLORS.length)];
+  window.TribeThemes.apply(st);   // your theme (Settings › Theme), also on this page
+
+  function me() {
+    const n = $('#name').value.trim();
+    const av = $('#me-av'); av.firstChild.nodeValue = initials(n); av.style.backgroundColor = color; av.style.color = ink(color);
+    av.style.backgroundImage = photo ? `url(${photo})` : ''; av.classList.toggle('has-pic', !!photo);
+    $('#me-name').textContent = n || 'You';
+  }
+  function swatches() {
+    $('#swatches').innerHTML = COLORS.map(c => `<button type="button" class="swatch ${c === color ? 'on' : ''}" data-c="${c}" style="background:${c}" aria-label="Color ${c}" aria-pressed="${c === color}"></button>`).join('');
+    document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { color = b.dataset.c; swatches(); me(); });
+  }
+
+  // ---- Sign in with Discord/GitHub/Google (oauth.js): back from the provider, or offer the buttons ----
+  const OA = window.TribeOAuth;
+  async function oauthBack() {
+    $('#eyebrow').innerHTML = '<span class="dot"></span>Signing you in'; $('#title').textContent = 'One moment…'; $('#lead').textContent = '';
+    const d = await OA.finish();
+    if (d && !d.error) { joined(d.member.name || 'friend'); return OA.enter(d); }
+    await load(true);
+    $('#err').textContent = (d && d.error) || 'Sign-in failed';
+  }
+  async function oauthButtons() {
+    const list = await OA.providers();
+    const draw = () => OA.buttons($('#oa-box'), list, 'Continue with', p => OA.begin(p, 'join', code).catch(e => { $('#err').textContent = e.message; draw(); }));
+    draw();
+    $('#oa-or').classList.toggle('hidden', !list.length); $('#oa-signin').classList.toggle('hidden', !list.length);
+  }
+
+  async function load(skipLanding) {
+    if (!skipLanding && OA.landed()) return oauthBack();
+    if (st.server && st.server.token && st.server.url === location.origin && await joinAsMember()) return;
+    $('#again').classList.add('hidden');
+    try {
+      const r = await fetch('/api/invites/' + encodeURIComponent(code || ''), { cache: 'no-store' });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw Object.assign(new Error(d.error || 'unavailable'), { status: r.status });
+      forget();
+      document.title = `Join ${d.tribe} · TribeCode`;
+      $('#eyebrow').innerHTML = `<span class="dot"></span>${d.role === 'spectator' ? "You're invited to watch" : "You're invited"}`;
+      $('#title').textContent = `Join ${d.tribe}`;
+      // simplicity pass: name the project once (not "My Tribe in My Tribe"), then the one thing to do
+      const where = d.project ? `<b>${esc(d.project.emoji)} ${esc(d.project.name)}</b>${d.project.name !== d.tribe ? ` in ${esc(d.tribe)}` : ''}` : 'build with the tribe';
+      $('#lead').innerHTML = `${esc(d.invitedBy)} invited you to ${where}. Pick a name and you're in. No email or password.`;
+      // feat/flowcreate: one line on what happens next, when the link check says whose computer runs it
+      const host = d.host || {};
+      if (host.place === 'server' || host.name) { const kd = d.kind ? `, ${d.kind},` : ''; $('#next').textContent = host.place === 'server' ? `You'll join ${d.tribe}${kd} on its always-on server, and keep a copy on this device.` : `You'll join ${d.tribe}${kd} on ${host.name}'s computer, and keep a copy on this device.`; $('#next').hidden = false; }
+      info = { tribe: d.tribe, host: host.name || '', place: host.place || 'computer' };
+      $('#faces').innerHTML = d.members.map(m => `<div class="avatar" title="${esc(m.name)}" style="background:${esc(m.color)};color:${ink(m.color)}">${esc(initials(m.name))}</div>`).join('')
+        + (d.members.length ? `<span class="more">${d.members.length === 1 ? esc(d.members[0].name) + ' is' : d.members.length + ' people are'} here</span>` : '');
+      const hrs = Math.max(1, Math.round((Date.parse(d.expires) - Date.now()) / 3600000));
+      $('#fine').innerHTML = `<span>This link works for ${hrs > 48 ? Math.round(hrs / 24) + ' days' : hrs + ' h'}</span>`;   // the code and role are not for the friend to read
+      $('#form').classList.remove('hidden'); swatches(); oauthButtons();
+      if (!mobile) { const oa = $('#open-app'); oa.href = `tribecode://join?server=${encodeURIComponent(location.origin)}&code=${encodeURIComponent(code)}`; oa.classList.remove('hidden'); }
+      $('#name').value = st.name || ''; me();
+      $('#name').addEventListener('input', me);
+      $('#me-av').onclick = async () => { const C2 = window.TribeCropper; if (!C2) return; const url = await C2.pick({ size: 256, title: 'Frame your picture' }); if (url) { photo = url; me(); } };
+      if (!mobile) $('#name').focus();   // on phones, don't pop the keyboard over the invite
+    } catch (e) {
+      // p13: one clear state for each case: expired, turned off, too many tries, or the tribe's computer is off
+      const busy = e.status === 429, gone = e.status === 410, off = !e.status || e.status >= 500;
+      $('#eyebrow').innerHTML = `<span class="dot" style="background:${off ? 'var(--muted)' : 'var(--alert)'}"></span>${off ? 'Waiting for the tribe' : 'Link unavailable'}`;
+      $('#title').textContent = busy ? 'Too many tries' : off ? "This tribe's computer is off right now" : gone ? 'This link has expired' : "This link doesn't work";
+      $('#lead').textContent = busy ? 'Wait a minute, then try again.' : off ? "You'll join as soon as it's back. We'll remember this link and keep checking while this page is open."
+        : gone ? 'Ask your friend for a new one. In TribeCode it takes one tap: Invite.' : 'It was turned off, or part of it is missing. Ask your friend for a new one.';
+      $('#faces').innerHTML = ''; $('#fine').innerHTML = '';
+      if (off || busy) { remember(); $('#again').classList.remove('hidden'); $('#again').onclick = () => { $('#lead').textContent = 'Checking…'; load(true); }; clearTimeout(retryT); retryT = setTimeout(() => load(true), off ? 10000 : 60000); }
+      else forget();
+    }
+  }
+  let retryT = null, info = null;
+  const PEND = 'tribecode.pendingJoin';
+  function remember() { try { localStorage.setItem(PEND, JSON.stringify({ server: location.origin, code, at: Date.now() })); } catch {} }
+  function forget() { try { const p = JSON.parse(localStorage.getItem(PEND) || 'null'); if (p && p.code === code) localStorage.removeItem(PEND); } catch {} }
+
+  // Already signed in here: a project invite adds that project to your account, then opens it.
+  // p13: you're already in: say so and open it. A key that stopped working falls back to the name step (returns false).
+  async function joinAsMember() {
+    try {
+      const r = await fetch('/api/join', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + st.server.token }, body: JSON.stringify({ code }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.existing) return false;
+      if (d.project) { try { localStorage.setItem('tribecode.project:' + location.origin, d.project); } catch {} }
+      $('#eyebrow').innerHTML = '<span class="dot"></span>Already a member';
+      $('#title').textContent = `You're already in ${(d.tribe && d.tribe.name) || 'this tribe'}`;
+      $('#lead').textContent = 'Opening it…';
+      forget(); setTimeout(() => location.replace('/'), 600);
+      return true;
+    } catch { return false; }
+  }
+
+  function joined(name) {
+    $('#jbody').innerHTML = `<div class="done-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></div>
+      <div class="eyebrow"><span class="dot"></span>Joined</div><h1>You're in, ${esc(name.split(' ')[0])}</h1><p class="lead">Opening your tribe…</p>`;
+  }
+
+  $('#form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const name = $('#name').value.trim(); if (!name) return $('#name').focus();
+    $('#go').disabled = true; $('#go').textContent = 'Joining…'; $('#err').textContent = '';
+    try {
+      const r = await fetch('/api/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, name, color }) });
+      const d = await r.json(); if (!r.ok) throw new Error(d.error);
+      window.TribeStore.set({ name, color, server: { url: location.origin, token: d.token } });
+      if (photo) { try { await fetch('/api/profile/avatar', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + d.token }, body: JSON.stringify({ image: photo, still: null }) }); } catch {} }   // feat/betajoin: your picture, saved with the join
+      try { if (d.invitedBy) localStorage.setItem('tribecode.invitedBy', d.invitedBy); } catch {}   // p13: the welcome names who invited you
+      forget();
+      if (d.project) { try { localStorage.setItem('tribecode.project:' + location.origin, d.project); } catch {} }
+      try { localStorage.setItem('tribecode.intro.v1', 'seen'); } catch {}
+      try { localStorage.setItem('tribecode.tribehow.joined', JSON.stringify({ at: Date.now(), ...(info || {}) })); } catch {}   // feat/flowcreate: the first Dashboard says how this tribe works (tribehow.js)
+      joined(name);
+      // Phones: open the app at a private device link (/m/<key>/), so "Add to Home Screen" installs an
+      // app that signs itself in. iOS Home Screen apps don't share storage with Safari.
+      if (mobile) {
+        try {
+          const k = await fetch('/api/device-link', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + d.token }, body: '{}' });
+          const kd = await k.json();
+          if (k.ok && kd.path) { location.replace(kd.path); return; }
+        } catch { /* fall back to the plain app */ }
+      }
+      // A computer: open the app with "Connect your Claude Code" ready, so the same link connects their agent too.
+      try { localStorage.setItem('tribecode.afterJoin', '1'); } catch {}
+      location.replace('/');
+    } catch (err) {
+      const off = err instanceof TypeError;
+      $('#err').textContent = off ? "This tribe's computer is off right now. Your name is kept: press Join again when it's back." : /expired|invalid/i.test(err.message || '') ? 'This link has expired. Ask your friend for a new one.' : (err.message || 'Could not join');
+      $('#go').disabled = false; $('#go').textContent = 'Join the tribe';
+    }
+  });
+  load();
+})();
+</script>
+</body>
+</html>

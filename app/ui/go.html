@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1D2021">
+<meta name="referrer" content="no-referrer">
+<title>Join a tribe · TribeCode</title>
+<link rel="icon" href="assets/icon-512.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="themes.css">
+<style>
+  /* Friend landing on GitHub Pages: go.html#s=<host address>&c=<invite code>.
+     Checks the host is up, then hands off to the host's own /join page (account, Home Screen app, notifications). */
+  * { box-sizing: border-box; }
+  /* Colors follow your theme (themes.js / themes.css): TribeCode Dark and Light here, the others override these. */
+  body { --canvas: #12151A; --surface: #1B2028; --edge: #2A313C; --text: #F8FAFC; --muted: #94A3B8; --live: #38C6B1; --accent-ink: #FF7A33; }
+  body.light { --canvas: #F4F5F7; --surface: #FFFFFF; --edge: #DADFE6; --text: #12151A; --muted: #4B5563; --live: #127A6C; --accent-ink: #A34410; }
+  html, body { margin: 0; min-height: 100%; background: var(--canvas); color: var(--muted); font: 15px/1.5 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  body { display: grid; place-items: center; min-height: 100dvh; padding: max(20px, env(safe-area-inset-top)) 18px max(20px, env(safe-area-inset-bottom)); }
+  .card { width: min(440px, 100%); background: var(--surface); border: 1px solid var(--edge); border-radius: 16px; padding: 26px 22px; }
+  .top { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; }
+  .top img.icon { width: 36px; height: 36px; border-radius: 9px; }
+  .top img.wm { height: 18px; }
+  .k { font: 600 11.5px/1.4 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; text-transform: uppercase; letter-spacing: .08em; color: var(--accent-ink); }
+  .alt { display: flex; align-items: center; justify-content: center; min-height: 40px; margin-top: 8px; font-size: 14px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+  .alt:hover { color: var(--text); }
+  h1 { margin: 6px 0 6px; color: var(--text); font-size: 24px; line-height: 1.2; letter-spacing: -.01em; }
+  p { margin: 0 0 12px; }
+  .row { display: flex; gap: 10px; align-items: center; margin: 14px 0; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--live); flex: none; }
+  .dot.wait { background: var(--muted); animation: pulse 1.2s ease-in-out infinite; }
+  .dot.bad { background: #F26B1D; }
+  @keyframes pulse { 50% { opacity: .35; } }
+  .btn { display: flex; justify-content: center; align-items: center; width: 100%; min-height: 48px; border-radius: 12px; border: 0; background: #F26B1D; color: #fff; font-family: inherit; font-weight: 600; font-size: 16px; text-decoration: none; cursor: pointer; margin-top: 10px; }
+  .btn.sec { background: var(--surface); color: var(--text); border: 1px solid var(--edge); }
+  ol { margin: 8px 0 0; padding-left: 20px; color: var(--text); } ol li { margin: 4px 0; } ol small { color: var(--muted); }
+  .members { display: flex; margin: 4px 0 14px; } .members span { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: #12151A; font-family: inherit; font-weight: 600; font-size: 13px; border: 2px solid var(--surface); margin-right: -6px; }
+  .faint { font-size: 13px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<main class="card" id="card">
+  <div class="top"><img class="icon" src="assets/icon.svg" alt=""><img class="wm brand-wm" src="assets/wordmark.svg" alt="TribeCode"></div>
+  <div id="view"><div class="row"><span class="dot wait"></span><span>Checking the link…</span></div></div>
+</main>
+<script src="themes.js"></script>
+<script src="inapp.js"></script>
+<script src="addrbook.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const ua = navigator.userAgent;
+  const OS = /iPhone|iPod/.test(ua) ? 'iphone' : /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'ipad' : /Android/.test(ua) ? 'android' : /Windows/.test(ua) ? 'windows' : /Mac/.test(ua) ? 'mac' : 'linux';
+  const phone = ['iphone', 'ipad', 'android'].includes(OS);
+  const RELEASES = 'https://github.com/CamptonsWorld/TribeCode/releases/latest';
+
+  // feat/stablelinks: a link may carry up to 3 addresses (s= repeats) and the tribe's id (t=). Each is tried in order;
+  // the first that answers as this tribe wins. Old links have one address and no id.
+  const A = window.TribeAddr;
+  const inv = A ? A.parseInvite(location.hash) : (() => { const q = new URLSearchParams(location.hash.slice(1)), u = (q.get('s') || '').replace(/\/+$/, ''), c = q.get('c') || ''; return { servers: /^https?:\/\/[^/\s]+$/.test(u) ? [u] : [], tribeId: '', code: c, valid: /^https?:\/\/[^/\s]+$/.test(u) && /^[A-Za-z0-9]{3,16}$/.test(c) }; })();
+  const code = inv.code, valid = inv.valid, servers = inv.servers;
+  let server = servers[0] || '';
+  const targetOf = s => `${s}/join/${encodeURIComponent(code)}`;
+  let target = valid ? targetOf(server) : '';
+  const plan = A ? A.planInvite(servers, location.protocol === 'https:') : { check: location.protocol === 'https:' ? servers.filter(u => /^https:/.test(u)) : servers, blind: location.protocol === 'https:' ? servers.filter(u => !/^https:/.test(u)) : [] };
+
+  const nextSteps = () => OS === 'iphone' || OS === 'ipad'
+    ? `<ol><li>Pick a name → <b>Join</b></li><li><b>Share → Add to Home Screen</b> <small>(signed in, opens like an app)</small></li><li>Open it from your Home Screen and tap <b>Turn on notifications</b></li></ol>`
+    : OS === 'android' ? `<ol><li>Pick a name → <b>Join</b></li><li><b>Install app</b> when Chrome offers it</li><li>Allow notifications when asked</li></ol>`
+    : `<ol><li>Pick a name → <b>Join</b></li><li>Want it as an app? <a href="${RELEASES}" style="color:var(--accent-ink)">Download TribeCode</a></li></ol>`;
+
+  function go() { location.replace(target); }
+
+  function show(html) { $('#view').innerHTML = html; }
+
+  // p13: the tribe's computer is off. Remember the link (this browser) and keep checking; join as soon as it's back.
+  const PEND = 'tribecode.pendingJoin';
+  const remember = () => { try { localStorage.setItem(PEND, JSON.stringify({ server, servers, tribeId: inv.tribeId, code, at: Date.now() })); } catch {} };
+  const forget = () => { try { localStorage.removeItem(PEND); } catch {} };
+  let retryT = null;
+  function offline(reason) {
+    remember();
+    show(`<div class="k">Waiting for the tribe</div><h1>This tribe's computer is off right now</h1>
+      <p>You'll join as soon as it's back. We'll remember this link and keep checking while this page is open.</p>
+      <p class="faint">Nothing is lost while it's off: everyone keeps their copy and catches up when it's back.</p>
+      <div class="row faint"><span class="dot wait"></span><span>${esc(reason)}</span></div>
+      <button class="btn" id="retry">Try again now</button>
+      ${plan.blind.length && plan.check.length ? `<a class="btn sec" id="home-addr" href="${esc(targetOf(plan.blind[0]))}">On the same Wi-Fi? Open the home address</a>` : ''}`);
+    $('#retry').onclick = () => { show('<div class="row"><span class="dot wait"></span><span>Checking the link…</span></div>'); check(); };
+    clearTimeout(retryT); retryT = setTimeout(check, 15000);
+  }
+
+  // Ask one address about the invite. Resolves { s, r } when it answers as this tribe, else null.
+  async function ask(s) {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 7000);
+    try {
+      const r = await fetch(`${s}/api/invites/${encodeURIComponent(code)}`, { signal: ctl.signal, cache: 'no-store' });
+      clearTimeout(t);
+      if (inv.tribeId && r.ok) { const j = await r.clone().json().catch(() => ({})); if (j.tribeId && j.tribeId !== inv.tribeId) return null; }   // another tribe lives there now
+      if (!r.ok && r.status !== 404 && r.status !== 410 && r.status !== 429) return null;
+      if (inv.tribeId && !r.ok) { const h = await fetch(`${s}/api/health`, { cache: 'no-store' }).then(x => x.json()).catch(() => ({})); if (h.tribeId && h.tribeId !== inv.tribeId) return null; }
+      return { s, r };
+    } catch (e) { clearTimeout(t); return e.name === 'AbortError' ? { s, timeout: true } : null; }
+  }
+
+  async function check() {
+    // A public https host can be checked from here; a plain http (same Wi-Fi) host can't (mixed content), so go straight there.
+    if (!plan.check.length) { target = targetOf(plan.blind[0]); return go(); }
+    try {
+      const answers = await Promise.all(plan.check.map(ask));
+      const hit = answers.find(x => x && x.r);
+      if (!hit) throw Object.assign(new Error('no answer'), { name: answers.some(x => x && x.timeout) ? 'AbortError' : 'Error' });
+      server = hit.s; target = targetOf(server);
+      const r = hit.r;
+      if (r.status === 404 || r.status === 410) {
+        forget();
+        show(`<div class="k">Link unavailable</div><h1>${r.status === 410 ? 'This link has expired' : "This link doesn't work"}</h1><p>Ask your friend for a new one. In TribeCode it takes one tap: <b>Invite</b>.</p>`);
+        return;
+      }
+      if (r.status === 429) { show(`<div class="k">Invite link</div><h1>Too many tries</h1><p>Wait a minute, then try again.</p><button class="btn" id="retry">Try again</button>`); $('#retry').onclick = () => check(); return; }
+      if (!r.ok) return offline(`The tribe answered with an error (${r.status}).`);
+      const iv = await r.json(); forget();
+      const dots = (iv.members || []).slice(0, 5).map(m => `<span style="background:${esc(m.color || '#6C7CFF')}">${esc((m.name || '?')[0].toUpperCase())}</span>`).join('');
+      show(`<div class="k">${esc(iv.invitedBy)} invited you</div><h1>Join ${iv.project ? `${esc(iv.project.emoji || '')} ${esc(iv.project.name)}` : esc(iv.tribe)}</h1>
+        ${dots ? `<div class="members">${dots}</div>` : ''}
+        <div class="row"><span class="dot"></span><span>${inv.host && inv.host.place === 'server' ? `The tribe is on. You'll join ${esc(inv.tribe)}${inv.kind ? `, ${esc(inv.kind)},` : ''} on its always-on server.` : inv.host && inv.host.name ? `The tribe is on. You'll join ${esc(inv.tribe)}${inv.kind ? `, ${esc(inv.kind)},` : ''} on ${esc(inv.host.name)}'s computer.` : 'The tribe is on. Pick a name next.'}</span></div>
+        ${nextSteps()}
+        <a class="btn" id="go" href="${esc(target)}">Continue</a>`);
+      // Phones skip the extra tap: the next page is where the name goes.
+      // (Not inside Messenger/Instagram: the banner above explains how to get to a real browser first.)
+      if (phone && !(window.TribeInApp && window.TribeInApp.inApp)) setTimeout(go, 900);
+    } catch (e) {
+      offline(e.name === 'AbortError' ? 'No answer after 7 seconds. Checking again soon.' : 'No answer yet. Checking again soon.');
+    }
+  }
+
+  // feat/devicelink: "Have a code?" opens the code box on the tribe's own page (the code goes only to that tribe)
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('#have-code'); if (!a) return;
+    e.preventDefault();
+    if (server) { location.href = `${server}/?skipIntro=1#code`; return; }
+    a.outerHTML = `<p class="faint" id="have-code-msg">Open your tribe's link on this device first, or scan the QR.</p>`;
+  });
+  const _show = show; show = html => _show(html + '<a class="alt" id="have-code" href="#">Have a sign-in code?</a>');   // a quiet link: it never competes with Continue
+  addEventListener('hashchange', () => location.reload());
+  if (!valid) {
+    let pend = null; try { pend = JSON.parse(localStorage.getItem(PEND) || 'null'); } catch {}
+    const again = pend && pend.server && pend.code ? `<a class="btn" href="#${(pend.servers && pend.servers.length ? pend.servers : [pend.server]).map(u => 's=' + encodeURIComponent(u)).join('&')}${pend.tribeId ? '&t=' + encodeURIComponent(pend.tribeId) : ''}&c=${encodeURIComponent(pend.code)}">Try the link you opened before</a>` : '';
+    show(`<div class="k">Invite link</div><h1>This link is missing a piece</h1><p>Ask your friend to copy the invite link again.</p>
+      ${again}<a class="btn sec" href="./">What is TribeCode?</a>`);
+  } else check();
+})();
+</script>
+</body>
+</html>

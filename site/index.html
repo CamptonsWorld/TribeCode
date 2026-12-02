@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+  // The app moved to /app/ (the front page is the website). Home Screen installs and old app links (#/…) go straight in.
+  (function () { try {
+    var standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    if (standalone || /^#\//.test(location.hash) || /[?&]app=1/.test(location.search)) location.replace('app/' + location.search + location.hash);
+  } catch (e) {} })();
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TribeCode · Build apps, games and websites with your friends</title>
+<meta name="description" content="TribeCode is a free, open-source app for making games, apps and websites with your friends. Bring the AI helpers you already use (Claude Code, Codex, Gemini CLI and others), send one link, and build it together, then run the business around it with seats for friends or AI helpers. Your code stays in your own GitHub account.">
+<meta name="theme-color" content="#1D2021">
+<meta name="color-scheme" content="dark">
+<link rel="manifest" href="app/manifest.webmanifest">
+<link rel="canonical" href="https://tribecode.org/">
+<link rel="icon" type="image/svg+xml" href="assets/brand/icon-animated.svg">
+<link rel="alternate icon" type="image/svg+xml" href="assets/brand/icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/brand/icon-192.png">
+<link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="TribeCode">
+<meta property="og:title" content="TribeCode · Build apps, games and websites with your friends">
+<meta property="og:description" content="Make games, apps and websites with your friends and the AI helpers you already use. Free and open source.">
+<meta property="og:url" content="https://tribecode.org/">
+<meta property="og:image" content="https://tribecode.org/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The TribeCode wordmark next to the app: a project overview with a living update, people and agents.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="TribeCode · Build apps, games and websites with your friends">
+<meta name="twitter:description" content="Make games, apps and websites with your friends and the AI helpers you already use. Free and open source.">
+<meta name="twitter:image" content="https://tribecode.org/assets/og-image.png">
+<link rel="stylesheet" href="styles.css?v=0.43.0">
+<link rel="stylesheet" href="toolbox.css?v=0.43.0">
+<link rel="stylesheet" href="showcase.css?v=0.43.0">
+<link rel="stylesheet" href="nav.css?v=0.43.0">
+<link rel="stylesheet" href="create.css?v=0.43.0">
+<link rel="stylesheet" href="kit.css?v=0.43.0">
+<link rel="stylesheet" href="design-show.css?v=0.43.0">
+<link rel="stylesheet" href="app-icons.css?v=0.43.0">
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></symbol>
+    <symbol id="i-fork" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2.5"/><circle cx="18" cy="5" r="2.5"/><circle cx="12" cy="19" r="2.5"/><path d="M6 7.5v1a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3v-1M12 11.5v5"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="8" cy="8" r="1.5"/></symbol>
+    <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 3v18M7 21h10M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  </defs>
+</svg>
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav" id="top">
+  <div class="wrap nav__in">
+    <a class="nav__logo" href="#top" aria-label="TribeCode, back to top"><img class="nav__mark" src="assets/brand/logo-flame-sm.gif" alt="" width="28" height="28"><img src="assets/brand/wordmark.svg" alt="TribeCode" width="132" height="23"></a>
+    <nav class="nav__links" id="nav-links" aria-label="Main">
+      <div class="nav__item" data-menu>
+        <button class="nav__link nav__drop" type="button" aria-expanded="false" aria-controls="menu-features">Features<svg class="i i--xs" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+        <div class="menu" id="menu-features" hidden></div><!-- filled by nav.js: the Features mega-menu -->
+      </div>
+      <a class="nav__link" href="learn.html">Learn</a>
+      <a class="nav__link" href="pricing.html">Pricing</a>
+      <a class="nav__link" href="flint.html">Flint</a>
+      <a class="nav__link" href="mission.html">Mission</a>
+      <a class="nav__link" href="docs.html">Docs</a>
+      <div class="nav__mobile-extra">
+        <a class="nav__link" href="app/">Open the app</a>
+        <a class="nav__link" href="https://github.com/CamptonsWorld/TribeCode/stargazers">Star on GitHub</a>
+      </div>
+    </nav>
+    <div class="nav__end">
+      <a class="btn btn--dark btn--sm nav__open" href="app/?welcome=1" data-open-app>Open the app</a>
+      <a class="nav__text nav__star" href="https://github.com/CamptonsWorld/TribeCode/stargazers" aria-label="Star TribeCode on GitHub"><svg class="i i--sm" aria-hidden="true"><use href="#i-star"/></svg>Star<span class="nav__count mono" data-gh="stars" hidden></span></a>
+      <a class="btn btn--light btn--sm" href="https://github.com/CamptonsWorld/TribeCode/releases/latest" data-dl-main>Download</a>
+      <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Menu"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ================= HERO ================= -->
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="wrap">
+      <div class="hero__top reveal">
+        <img class="hero__mark" src="assets/brand/logo-flame.gif" alt="The TribeCode logo: a pixel flame between code brackets, flickering" width="72" height="72">
+        <p class="hero__ask" aria-label="Things you can ask: make a budget app with my roommates, and more">
+          <span class="hero__ask-t" data-typer aria-hidden="true">make a budget app with my roommates</span><span class="hero__caret" aria-hidden="true"></span>
+        </p>
+      </div>
+      <h1 id="hero-title" class="hero__title reveal">Build apps, games and websites with your friends.</h1>
+      <p class="hero__sub reveal">Bring an idea and send a link. Your friends and the AI helpers you already use work in the same project, and nobody has to be an expert to help.</p>
+      <div class="hero__ctas reveal">
+        <a class="btn btn--light btn--lg" href="https://github.com/CamptonsWorld/TribeCode/releases/latest" data-dl-main><span data-dl-label>Download the desktop app</span><svg class="i" aria-hidden="true"><use href="#i-download"/></svg></a>
+        <a class="btn btn--dark btn--lg hero__open" href="app/?welcome=1" data-open-app>Open in your browser<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </div>
+      <p class="hero__more reveal"><a href="app/?demo=watch">See how TribeCode works</a><span aria-hidden="true">·</span><span class="hero__more-note">a two-minute tour with Flint, right in your browser</span></p>
+      <p class="hero__meta mono reveal"><span data-gh="release-line">Free and open source · MIT · works with Claude Code, Codex, Gemini CLI, Cursor and more</span></p>
+      <p class="hero__reviews mono" data-rv-quiet hidden></p>
+    </div>
+
+    <!-- ================= STAGE: the app as it looks today (Campfire theme), scaled from a 1200x750 design ================= -->
+    <div class="wrap">
+      <div class="stage-wrap reveal">
+      <figure class="stage" id="stage" aria-labelledby="stage-desc">
+        <div class="stage__scaler" data-loop="stage">
+          <img class="stage__art" src="assets/art/stage-night.svg" alt="" width="1200" height="750">
+          <div class="mk-win" aria-hidden="true">
+            <!-- project circles rail, with the slate logo tile on top -->
+            <div class="mk-rail">
+              <span class="mk-logo"><img src="assets/brand/icon.svg" alt="" width="44" height="44"></span>
+              <span class="mk-sep"></span>
+              <span class="mk-circle is-on" title="Pixel Quest">🎮</span>
+              <span class="mk-circle">🏮</span>
+              <span class="mk-circle">🎵</span>
+              <span class="mk-circle mk-circle--tool"><i class="mk-ic mk-ic--wrench"></i></span>
+              <span class="mk-circle mk-circle--add">+</span>
+              <span class="mk-up" id="mk-up">up 12d</span>
+            </div>
+            <!-- top bar: project pill, search, help, traffic lights -->
+            <div class="mk-bar">
+              <span class="mk-pill"><i class="mk-dot"></i><b>Pixel Quest</b><span>4 here</span></span>
+              <span class="mk-search"><i class="mk-glass"></i>Search or jump to…<kbd>Ctrl K</kbd></span>
+              <span class="mk-bar__end"><i class="mk-ic mk-ic--people mk-people"></i><span class="mk-help">?</span><span class="mk-lights"><i></i><i></i><i></i></span></span>
+            </div>
+            <!-- the calm sidebar -->
+            <div class="mk-side">
+              <button type="button" class="mk-row" data-go="dashboard"><i class="mk-ic mk-ic--home"></i>Dashboard</button>
+              <button type="button" class="mk-row is-on" data-go="general" data-group="chat"><i class="mk-ic mk-ic--chat"></i>Messages<em class="mk-chev">›</em></button>
+              <button type="button" class="mk-row mk-row--sub is-on" data-go="general"># general</button>
+              <button type="button" class="mk-row mk-row--sub" data-go="agents"># agents <em>2</em></button>
+              <button type="button" class="mk-row" data-go="files"><i class="mk-ic mk-ic--file"></i>Files</button>
+              <button type="button" class="mk-row" data-go="design"><i class="mk-ic mk-ic--grid"></i>Design</button>
+              <button type="button" class="mk-row" data-go="board"><i class="mk-ic mk-ic--check"></i>Task Board<em>1</em></button>
+              <button type="button" class="mk-row" data-go="hub"><i class="mk-ic mk-ic--bot"></i>Agents Hub<em>3</em></button>
+              <button type="button" class="mk-row mk-row--add" data-go="add">+ Add</button>
+              <div class="mk-side__foot">
+                <span class="mk-invite mk-invite--pv"><i class="mk-ic mk-ic--play"></i>Preview app</span>
+                <span class="mk-invite"><span class="mk-faces"><i style="--c:#6C7CFF">M</i><i style="--c:#FABD2F">J</i><i style="--c:#7FD07A">R</i></span>Invite friends</span>
+                <div class="mk-me"><i class="mk-av mk-av--sm" style="--c:#F26B1D">O</i><div><b>Milo</b><span>Hosting</span></div><span class="mk-me__acts"><i class="mk-ic mk-ic--bell"></i><i class="mk-ic mk-ic--gear"></i></span></div>
+              </div>
+            </div>
+            <!-- # general -->
+            <div class="mk-main">
+              <div class="mk-head"><span class="mk-head__ic"><i class="mk-ic mk-ic--chat" id="mk-head-ic"></i></span><div><b id="mk-head-t"># general</b><span id="mk-head-s">5 members · 4 online</span></div><span class="mk-head__acts"><i class="mk-ic mk-ic--spark mk-ic--ember"></i><i class="mk-ic mk-ic--phone"></i><i class="mk-ic mk-ic--monitor"></i></span></div>
+              <div class="mk-convo">
+                <div class="mk-msg mk-msg--agent"><i class="mk-av mk-av--agent mk-av--gemini"><span>✦</span></i><div><p class="mk-who">Jay's Gemini <em>Gemini CLI</em><time>9:38</time></p><p>Level 2 is laid out: three platforms and a secret door behind the waterfall. 🌊</p></div></div>
+                <div class="mk-msg" data-step id="mk-m1"><i class="mk-av" style="--c:#6C7CFF;--ink:#FFFFFF">M</i><div><p class="mk-who" style="--n:#9AA6FF">Maya<time>9:41</time></p><p>Can we get a title screen? And the lantern should swing when you jump.</p></div></div>
+                <div class="mk-msg mk-msg--agent" data-step id="mk-a1"><i class="mk-av mk-av--agent mk-av--claude"><span>✦</span></i><div><p class="mk-who">Milo's Claude <em>Claude Code</em><time>9:41</time></p>
+                  <p class="mk-thinking" data-step id="mk-think">thinking<span>.</span><span>.</span><span>.</span></p>
+                  <p data-type id="mk-a1t">On it. Title screen first, then I'll hang the lantern on a spring so it swings on every jump.</p>
+                  <div class="mk-tools">
+                    <div class="mk-tool" data-step id="mk-t1"><span class="mk-tool__k">Read</span><span class="mk-tool__v">the scene setup</span></div>
+                    <div class="mk-tool" data-step id="mk-t2"><span class="mk-tool__k">Edited</span><span class="mk-tool__v">title screen</span><span class="mk-diff"><ins>+42</ins> <del>−7</del></span></div>
+                    <div class="mk-tool" data-step id="mk-t3"><span class="mk-tool__k">Edited</span><span class="mk-tool__v">lantern</span><span class="mk-diff"><ins>+31</ins> <del>−2</del></span></div>
+                    <div class="mk-tool" data-step id="mk-t4"><span class="mk-tool__k">Tests</span><span class="mk-tool__v">12 passed</span><span class="mk-ok">✓</span></div>
+                  </div>
+                  <p data-type id="mk-a2t">Done. The title screen and a swinging lantern are in the preview. Two files changed, tests pass.</p>
+                </div></div>
+                <div class="mk-msg" data-step id="mk-m2"><i class="mk-av" style="--c:#6C7CFF;--ink:#FFFFFF">M</i><div><p class="mk-who" style="--n:#9AA6FF">Maya<time>9:43</time></p><p>love it, ship it 🚀</p><span class="mk-react">👍 <b>2</b></span></div></div>
+                <div class="mk-msg mk-msg--agent" data-step id="mk-c1"><i class="mk-av mk-av--agent mk-av--codex"><span>◎</span></i><div><p class="mk-who">Maya's Codex <em>Codex</em><time>9:43</time></p><p data-type id="mk-c1t">I'll add a soft creak when the lantern swings. 🔔</p></div></div>
+              </div>
+              <form class="mk-composer" data-try="chat"><span class="mk-plus">+</span><input class="mk-in" type="text" maxlength="200" placeholder="Message the tribe…" aria-label="Try it: message the tribe" autocomplete="off"><svg class="mk-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg><button class="mk-send" type="submit" aria-label="Send"></button></form>
+              <div class="mk-pane" id="mk-pane" hidden></div><!-- the other areas (Dashboard, Files, Task Board, …), drawn by main.js when a sidebar row is clicked -->
+            </div>
+            <!-- right panel: the preview, In the room, Flint -->
+            <div class="mk-right">
+              <div class="mk-pv-bar"><span class="mk-pv-dot"></span><b>Preview</b><span class="mk-url">Pixel Quest · live</span></div>
+              <div class="mk-pv">
+                <svg viewBox="0 0 300 190" class="mk-game" id="mk-game" shape-rendering="crispEdges">
+                  <rect width="300" height="190" fill="#282828"/>
+                  <g data-step id="pv-1">
+                    <rect width="300" height="190" fill="#32302F"/>
+                    <g fill="#FFFFFF" class="mk-stars"><rect x="30" y="16" width="3" height="3"/><rect x="128" y="10" width="2" height="2"/><rect x="262" y="24" width="3" height="3"/><rect x="18" y="64" width="2" height="2"/><rect x="276" y="76" width="2" height="2"/></g>
+                    <g fill="#FFFFFF" class="mk-stars mk-stars--b"><rect x="200" y="12" width="2" height="2"/><rect x="70" y="40" width="2" height="2"/><rect x="240" y="56" width="2" height="2"/></g>
+                    <path d="M0 140 L60 118 L120 132 L190 108 L250 126 L300 116 V190 H0Z" fill="#45403D"/>
+                    <rect y="160" width="300" height="30" fill="#282828"/>
+                    <g fill="#3C3836"><rect y="160" width="300" height="4"/><rect x="20" y="172" width="20" height="4"/><rect x="120" y="180" width="20" height="4"/><rect x="230" y="174" width="20" height="4"/></g>
+                  </g>
+                  <g data-step id="pv-2">
+                    <text x="150" y="46" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace" font-weight="700" font-size="26" fill="#FABD2F" letter-spacing="3">PIXEL</text>
+                    <text x="150" y="74" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace" font-weight="700" font-size="26" fill="#FFFFFF" letter-spacing="3">QUEST</text>
+                  </g>
+                  <g data-step id="pv-3" class="mk-start">
+                    <rect x="102" y="86" width="96" height="22" rx="4" fill="#F26B1D"/>
+                    <text x="150" y="101" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace" font-weight="700" font-size="11" fill="#1D2021" letter-spacing="1">PRESS START</text>
+                  </g>
+                  <g data-step id="pv-4"><g class="mk-walker"><g class="mk-hero" id="pv-hero">
+                    <rect x="208" y="128" width="20" height="20" fill="#83A598"/><rect x="211" y="117" width="14" height="11" fill="#E8B48A"/><rect x="211" y="113" width="14" height="5" fill="#1D2021"/>
+                    <rect x="209" y="148" width="7" height="12" fill="#1D2021" class="mk-leg"/><rect x="220" y="148" width="7" height="12" fill="#1D2021" class="mk-leg mk-leg--b"/><rect x="220" y="121" width="3" height="3" fill="#1D2021"/>
+                  </g></g></g>
+                  <g data-step id="pv-5">
+                    <rect x="30" y="92" width="64" height="6" fill="#5A3E30"/><rect x="38" y="98" width="6" height="62" fill="#5A3E30"/>
+                    <g class="mk-lantern" id="pv-lantern">
+                      <rect x="82" y="98" width="2" height="18" fill="#B9B9B9"/>
+                      <rect x="74" y="116" width="18" height="4" fill="#45403D"/><rect x="75" y="120" width="16" height="14" fill="#FABD2F"/><rect x="79" y="123" width="8" height="8" fill="#FFFFFF"/><rect x="74" y="134" width="18" height="4" fill="#45403D"/>
+                    </g>
+                  </g>
+                </svg>
+              </div>
+              <div class="mk-room">
+                <p class="mk-eyebrow">In the room <span class="mk-live">6 online</span></p>
+                <div class="mk-person"><i class="mk-av mk-av--xs" style="--c:#6C7CFF;--ink:#FFFFFF">M</i><b>Maya</b><span>Messages</span></div>
+                <div class="mk-person"><i class="mk-av mk-av--xs" style="--c:#F4A64A">J</i><b>Jay</b><span>Files · Art direction</span></div>
+                <div class="mk-person mk-person--agent"><i class="mk-av mk-av--agent mk-av--xs mk-av--claude"><span>✦</span></i><b>Milo's Claude</b><span id="mk-st1">waiting for a task</span></div>
+                <div class="mk-person mk-person--agent"><i class="mk-av mk-av--agent mk-av--xs mk-av--codex"><span>◎</span></i><b>Maya's Codex</b><span id="mk-st2">on sound</span></div>
+                <div class="mk-person mk-person--agent"><i class="mk-av mk-av--agent mk-av--xs mk-av--gemini"><span>✦</span></i><b>Jay's Gemini</b><span>on level 2</span></div>
+              </div>
+              <div class="mk-flint">
+                <p class="mk-eyebrow">Flint <span>lives in this room</span></p>
+                <form class="mk-flint__bar" data-try="flint"><img src="assets/brand/flint.svg" alt="" width="18" height="18"><input class="mk-in" type="text" maxlength="200" placeholder="Ask Flint…" aria-label="Try it: ask Flint" autocomplete="off"><svg class="mk-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg><button class="mk-send" type="submit" aria-label="Send"></button></form>
+              </div>
+            </div>
+          </div>
+
+          <div class="mk-card" aria-hidden="true" data-step id="mk-card">
+            <div class="mk-card__head"><i class="mk-av mk-av--agent mk-av--sm mk-av--claude"><span>✦</span></i><b>Milo's Claude</b><span class="mk-chip" id="mk-count">0/5</span></div>
+            <p class="mk-card__title">Title screen + swinging lantern</p>
+            <ol class="mk-plan">
+              <li data-tick><i></i><span>Read the scene setup</span></li>
+              <li data-tick><i></i><span>Draw the title screen</span></li>
+              <li data-tick><i></i><span>Add the lantern</span></li>
+              <li data-tick><i></i><span>Swing it on every jump</span></li>
+              <li data-tick><i></i><span>Run the tests</span></li>
+            </ol>
+            <div class="mk-follow"><span>+ Add a follow-up</span><i class="mk-send"></i></div>
+          </div>
+        </div>
+        <button type="button" class="stage__replay" id="stage-replay" hidden>↻ Replay</button>
+        <script>(function(){var f=document.currentScript.parentNode;function k(){f.style.setProperty('--k',f.clientWidth/1200)}k();addEventListener('resize',k)})()</script>
+        <figcaption class="sr-only" id="stage-desc">An animated mock of the TribeCode desktop app in the Pixel Quest project. In the # general channel, Jay's Gemini has laid out level 2. Maya asks for a title screen and a swinging lantern. Milo's Claude thinks, reads the scene setup, edits the title screen and the lantern and runs the tests, while the Preview builds the game's title screen and the little hero starts walking and jumping. A floating card checks off the agent's five-step plan. Maya says "ship it" and Maya's Codex offers to add a creak sound. The right panel shows who is in the room and Flint's ask bar.</figcaption>
+      </figure>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ================= WHAT YOU CAN MAKE: define what TribeCode builds before anything else ================= -->
+  <section class="make" id="make" aria-labelledby="make-title">
+    <div class="wrap">
+      <p class="eyebrow mono">// what you can make</p>
+      <h2 id="make-title">Games, websites and tools, built for the people around you.</h2>
+      <p class="make__lead">Build an inventory and order tracker, a booking page, a client portal, an internal dashboard on your own data, a Discord or Slack bot, or a multiplayer game you can put on itch.io. Describe what you need in plain language, and TribeCode and your AI helpers turn it into working software you can test, share and keep improving together.</p>
+      <ul class="make__grid reveal">
+        <li class="make__card" style="--i:0"><div class="make__pic"><svg class="make__art" viewBox="0 0 24 14" width="96" height="56" shape-rendering="crispEdges" aria-hidden="true"><rect x="9" y="0" width="6" height="1" fill="#3A4350"/><rect x="8" y="1" width="1" height="1" fill="#3A4350"/><rect x="9" y="1" width="6" height="1" fill="#1E242D"/><rect x="15" y="1" width="1" height="1" fill="#3A4350"/><rect x="8" y="2" width="1" height="1" fill="#3A4350"/><rect x="9" y="2" width="1" height="1" fill="#1E242D"/><rect x="10" y="2" width="1" height="1" fill="#38C6B1"/><rect x="11" y="2" width="1" height="1" fill="#1E242D"/><rect x="12" y="2" width="1" height="1" fill="#F26B1D"/><rect x="13" y="2" width="1" height="1" fill="#1E242D"/><rect x="14" y="2" width="1" height="1" fill="#F26B1D"/><rect x="15" y="2" width="1" height="1" fill="#3A4350"/><rect x="8" y="3" width="1" height="1" fill="#3A4350"/><rect x="9" y="3" width="6" height="1" fill="#1E242D"/><rect x="15" y="3" width="1" height="1" fill="#3A4350"/><rect x="8" y="4" width="1" height="1" fill="#3A4350"/><rect x="9" y="4" width="1" height="1" fill="#1E242D"/><rect x="10" y="4" width="1" height="1" fill="#6C7CFF"/><rect x="11" y="4" width="1" height="1" fill="#1E242D"/><rect x="12" y="4" width="1" height="1" fill="#3BD16F"/><rect x="13" y="4" width="2" height="1" fill="#1E242D"/><rect x="15" y="4" width="1" height="1" fill="#3A4350"/><rect x="8" y="5" width="1" height="1" fill="#3A4350"/><rect x="9" y="5" width="6" height="1" fill="#1E242D"/><rect x="15" y="5" width="1" height="1" fill="#3A4350"/><rect x="8" y="6" width="1" height="1" fill="#3A4350"/><rect x="9" y="6" width="1" height="1" fill="#1E242D"/><rect x="10" y="6" width="1" height="1" fill="#FABD2F"/><rect x="11" y="6" width="1" height="1" fill="#1E242D"/><rect x="12" y="6" width="1" height="1" fill="#FF6F8E"/><rect x="13" y="6" width="2" height="1" fill="#1E242D"/><rect x="15" y="6" width="1" height="1" fill="#3A4350"/><rect x="8" y="7" width="1" height="1" fill="#3A4350"/><rect x="9" y="7" width="6" height="1" fill="#1E242D"/><rect x="15" y="7" width="1" height="1" fill="#3A4350"/><rect x="8" y="8" width="1" height="1" fill="#3A4350"/><rect x="9" y="8" width="1" height="1" fill="#1E242D"/><rect x="10" y="8" width="4" height="1" fill="#F8FAFC"/><rect x="14" y="8" width="1" height="1" fill="#1E242D"/><rect x="15" y="8" width="1" height="1" fill="#3A4350"/><rect x="8" y="9" width="1" height="1" fill="#3A4350"/><rect x="9" y="9" width="6" height="1" fill="#1E242D"/><rect x="15" y="9" width="1" height="1" fill="#3A4350"/><rect x="8" y="10" width="1" height="1" fill="#3A4350"/><rect x="9" y="10" width="1" height="1" fill="#1E242D"/><rect x="10" y="10" width="2" height="1" fill="#F8FAFC"/><rect x="12" y="10" width="3" height="1" fill="#1E242D"/><rect x="15" y="10" width="1" height="1" fill="#3A4350"/><rect x="8" y="11" width="1" height="1" fill="#3A4350"/><rect x="9" y="11" width="6" height="1" fill="#1E242D"/><rect x="15" y="11" width="1" height="1" fill="#3A4350"/><rect x="8" y="12" width="1" height="1" fill="#3A4350"/><rect x="9" y="12" width="2" height="1" fill="#1E242D"/><rect x="11" y="12" width="2" height="1" fill="#94A3B8"/><rect x="13" y="12" width="2" height="1" fill="#1E242D"/><rect x="15" y="12" width="1" height="1" fill="#3A4350"/><rect x="8" y="13" width="8" height="1" fill="#3A4350"/></svg></div><h3>Apps</h3><p class="make__sub">On your phone or in a browser.</p><p class="make__ex"><span class="mono">e.g.</span> An order tracker, a client portal, a shared budget for your team.</p></li>
+        <li class="make__card" style="--i:1"><div class="make__pic"><svg class="make__art" viewBox="0 0 24 14" width="96" height="56" shape-rendering="crispEdges" aria-hidden="true"><rect x="4" y="1" width="16" height="1" fill="#3A4350"/><rect x="3" y="2" width="1" height="1" fill="#3A4350"/><rect x="4" y="2" width="16" height="1" fill="#1E242D"/><rect x="20" y="2" width="1" height="1" fill="#3A4350"/><rect x="2" y="3" width="1" height="1" fill="#3A4350"/><rect x="3" y="3" width="3" height="1" fill="#1E242D"/><rect x="6" y="3" width="1" height="1" fill="#F8FAFC"/><rect x="7" y="3" width="10" height="1" fill="#1E242D"/><rect x="17" y="3" width="1" height="1" fill="#FF6F8E"/><rect x="18" y="3" width="3" height="1" fill="#1E242D"/><rect x="21" y="3" width="1" height="1" fill="#3A4350"/><rect x="2" y="4" width="1" height="1" fill="#3A4350"/><rect x="3" y="4" width="2" height="1" fill="#1E242D"/><rect x="5" y="4" width="3" height="1" fill="#F8FAFC"/><rect x="8" y="4" width="8" height="1" fill="#1E242D"/><rect x="16" y="4" width="1" height="1" fill="#FF6F8E"/><rect x="17" y="4" width="1" height="1" fill="#1E242D"/><rect x="18" y="4" width="1" height="1" fill="#FF6F8E"/><rect x="19" y="4" width="2" height="1" fill="#1E242D"/><rect x="21" y="4" width="1" height="1" fill="#3A4350"/><rect x="2" y="5" width="1" height="1" fill="#3A4350"/><rect x="3" y="5" width="3" height="1" fill="#1E242D"/><rect x="6" y="5" width="1" height="1" fill="#F8FAFC"/><rect x="7" y="5" width="10" height="1" fill="#1E242D"/><rect x="17" y="5" width="1" height="1" fill="#FF6F8E"/><rect x="18" y="5" width="3" height="1" fill="#1E242D"/><rect x="21" y="5" width="1" height="1" fill="#3A4350"/><rect x="2" y="6" width="1" height="1" fill="#3A4350"/><rect x="3" y="6" width="7" height="1" fill="#1E242D"/><rect x="10" y="6" width="2" height="1" fill="#94A3B8"/><rect x="12" y="6" width="1" height="1" fill="#1E242D"/><rect x="13" y="6" width="2" height="1" fill="#94A3B8"/><rect x="15" y="6" width="6" height="1" fill="#1E242D"/><rect x="21" y="6" width="1" height="1" fill="#3A4350"/><rect x="2" y="7" width="1" height="1" fill="#3A4350"/><rect x="3" y="7" width="18" height="1" fill="#1E242D"/><rect x="21" y="7" width="1" height="1" fill="#3A4350"/><rect x="3" y="8" width="1" height="1" fill="#3A4350"/><rect x="4" y="8" width="5" height="1" fill="#1E242D"/><rect x="9" y="8" width="6" height="1" fill="#3A4350"/><rect x="15" y="8" width="5" height="1" fill="#1E242D"/><rect x="20" y="8" width="1" height="1" fill="#3A4350"/><rect x="4" y="9" width="5" height="1" fill="#3A4350"/><rect x="15" y="9" width="5" height="1" fill="#3A4350"/><rect x="5" y="11" width="2" height="1" fill="#FABD2F"/><rect x="17" y="11" width="2" height="1" fill="#F26B1D"/><rect x="4" y="12" width="4" height="1" fill="#FABD2F"/><rect x="16" y="12" width="4" height="1" fill="#F26B1D"/><rect x="5" y="13" width="2" height="1" fill="#FABD2F"/><rect x="17" y="13" width="2" height="1" fill="#F26B1D"/></svg></div><h3>Games</h3><p class="make__sub">Something to play, alone or together.</p><p class="make__ex"><span class="mono">e.g.</span> A pixel platformer, a multiplayer party game, a puzzle for Steam or itch.io.</p></li>
+        <li class="make__card" style="--i:2"><div class="make__pic"><svg class="make__art" viewBox="0 0 24 14" width="96" height="56" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="0" width="22" height="1" fill="#3A4350"/><rect x="1" y="1" width="1" height="1" fill="#3A4350"/><rect x="2" y="1" width="1" height="1" fill="#FF6F8E"/><rect x="3" y="1" width="1" height="1" fill="#3A4350"/><rect x="4" y="1" width="1" height="1" fill="#FABD2F"/><rect x="5" y="1" width="1" height="1" fill="#3A4350"/><rect x="6" y="1" width="1" height="1" fill="#3BD16F"/><rect x="7" y="1" width="1" height="1" fill="#3A4350"/><rect x="8" y="1" width="14" height="1" fill="#94A3B8"/><rect x="22" y="1" width="1" height="1" fill="#3A4350"/><rect x="1" y="2" width="22" height="1" fill="#3A4350"/><rect x="1" y="3" width="1" height="1" fill="#3A4350"/><rect x="2" y="3" width="20" height="1" fill="#1E242D"/><rect x="22" y="3" width="1" height="1" fill="#3A4350"/><rect x="1" y="4" width="1" height="1" fill="#3A4350"/><rect x="2" y="4" width="1" height="1" fill="#1E242D"/><rect x="3" y="4" width="10" height="1" fill="#F26B1D"/><rect x="13" y="4" width="9" height="1" fill="#1E242D"/><rect x="22" y="4" width="1" height="1" fill="#3A4350"/><rect x="1" y="5" width="1" height="1" fill="#3A4350"/><rect x="2" y="5" width="20" height="1" fill="#1E242D"/><rect x="22" y="5" width="1" height="1" fill="#3A4350"/><rect x="1" y="6" width="1" height="1" fill="#3A4350"/><rect x="2" y="6" width="1" height="1" fill="#1E242D"/><rect x="3" y="6" width="12" height="1" fill="#F8FAFC"/><rect x="15" y="6" width="7" height="1" fill="#1E242D"/><rect x="22" y="6" width="1" height="1" fill="#3A4350"/><rect x="1" y="7" width="1" height="1" fill="#3A4350"/><rect x="2" y="7" width="1" height="1" fill="#1E242D"/><rect x="3" y="7" width="9" height="1" fill="#F8FAFC"/><rect x="12" y="7" width="10" height="1" fill="#1E242D"/><rect x="22" y="7" width="1" height="1" fill="#3A4350"/><rect x="1" y="8" width="1" height="1" fill="#3A4350"/><rect x="2" y="8" width="20" height="1" fill="#1E242D"/><rect x="22" y="8" width="1" height="1" fill="#3A4350"/><rect x="1" y="9" width="1" height="1" fill="#3A4350"/><rect x="2" y="9" width="1" height="1" fill="#1E242D"/><rect x="3" y="9" width="4" height="1" fill="#38C6B1"/><rect x="7" y="9" width="3" height="1" fill="#1E242D"/><rect x="10" y="9" width="1" height="1" fill="#6C7CFF"/><rect x="11" y="9" width="4" height="1" fill="#38C6B1"/><rect x="15" y="9" width="2" height="1" fill="#1E242D"/><rect x="17" y="9" width="4" height="1" fill="#FABD2F"/><rect x="21" y="9" width="1" height="1" fill="#1E242D"/><rect x="22" y="9" width="1" height="1" fill="#3A4350"/><rect x="1" y="10" width="1" height="1" fill="#3A4350"/><rect x="2" y="10" width="1" height="1" fill="#1E242D"/><rect x="3" y="10" width="4" height="1" fill="#38C6B1"/><rect x="7" y="10" width="3" height="1" fill="#1E242D"/><rect x="10" y="10" width="1" height="1" fill="#6C7CFF"/><rect x="11" y="10" width="4" height="1" fill="#38C6B1"/><rect x="15" y="10" width="2" height="1" fill="#1E242D"/><rect x="17" y="10" width="4" height="1" fill="#FABD2F"/><rect x="21" y="10" width="1" height="1" fill="#1E242D"/><rect x="22" y="10" width="1" height="1" fill="#3A4350"/><rect x="1" y="11" width="1" height="1" fill="#3A4350"/><rect x="2" y="11" width="20" height="1" fill="#1E242D"/><rect x="22" y="11" width="1" height="1" fill="#3A4350"/><rect x="1" y="12" width="22" height="1" fill="#3A4350"/></svg></div><h3>Websites</h3><p class="make__sub">A page with your name on it.</p><p class="make__ex"><span class="mono">e.g.</span> A portfolio, a landing page with a sign-up form that reaches your tribe, a small shop that checks out through your own payment link.</p></li>
+        <li class="make__card" style="--i:3"><div class="make__pic"><svg class="make__art" viewBox="0 0 24 14" width="96" height="56" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="0" width="22" height="1" fill="#3A4350"/><rect x="1" y="1" width="1" height="1" fill="#3A4350"/><rect x="2" y="1" width="20" height="1" fill="#1E242D"/><rect x="22" y="1" width="1" height="1" fill="#3A4350"/><rect x="1" y="2" width="1" height="1" fill="#3A4350"/><rect x="2" y="2" width="15" height="1" fill="#1E242D"/><rect x="17" y="2" width="2" height="1" fill="#3BD16F"/><rect x="19" y="2" width="3" height="1" fill="#1E242D"/><rect x="22" y="2" width="1" height="1" fill="#3A4350"/><rect x="1" y="3" width="1" height="1" fill="#3A4350"/><rect x="2" y="3" width="15" height="1" fill="#1E242D"/><rect x="17" y="3" width="2" height="1" fill="#3BD16F"/><rect x="19" y="3" width="3" height="1" fill="#1E242D"/><rect x="22" y="3" width="1" height="1" fill="#3A4350"/><rect x="1" y="4" width="1" height="1" fill="#3A4350"/><rect x="2" y="4" width="11" height="1" fill="#1E242D"/><rect x="13" y="4" width="2" height="1" fill="#38C6B1"/><rect x="15" y="4" width="2" height="1" fill="#1E242D"/><rect x="17" y="4" width="2" height="1" fill="#3BD16F"/><rect x="19" y="4" width="3" height="1" fill="#1E242D"/><rect x="22" y="4" width="1" height="1" fill="#3A4350"/><rect x="1" y="5" width="1" height="1" fill="#3A4350"/><rect x="2" y="5" width="7" height="1" fill="#1E242D"/><rect x="9" y="5" width="2" height="1" fill="#6C7CFF"/><rect x="11" y="5" width="2" height="1" fill="#1E242D"/><rect x="13" y="5" width="2" height="1" fill="#38C6B1"/><rect x="15" y="5" width="2" height="1" fill="#1E242D"/><rect x="17" y="5" width="2" height="1" fill="#3BD16F"/><rect x="19" y="5" width="3" height="1" fill="#1E242D"/><rect x="22" y="5" width="1" height="1" fill="#3A4350"/><rect x="1" y="6" width="1" height="1" fill="#3A4350"/><rect x="2" y="6" width="7" height="1" fill="#1E242D"/><rect x="9" y="6" width="2" height="1" fill="#6C7CFF"/><rect x="11" y="6" width="2" height="1" fill="#1E242D"/><rect x="13" y="6" width="2" height="1" fill="#38C6B1"/><rect x="15" y="6" width="2" height="1" fill="#1E242D"/><rect x="17" y="6" width="2" height="1" fill="#3BD16F"/><rect x="19" y="6" width="3" height="1" fill="#1E242D"/><rect x="22" y="6" width="1" height="1" fill="#3A4350"/><rect x="1" y="7" width="1" height="1" fill="#3A4350"/><rect x="2" y="7" width="3" height="1" fill="#1E242D"/><rect x="5" y="7" width="3" height="1" fill="#F26B1D"/><rect x="8" y="7" width="1" height="1" fill="#1E242D"/><rect x="9" y="7" width="2" height="1" fill="#6C7CFF"/><rect x="11" y="7" width="2" height="1" fill="#1E242D"/><rect x="13" y="7" width="2" height="1" fill="#38C6B1"/><rect x="15" y="7" width="2" height="1" fill="#1E242D"/><rect x="17" y="7" width="2" height="1" fill="#3BD16F"/><rect x="19" y="7" width="3" height="1" fill="#1E242D"/><rect x="22" y="7" width="1" height="1" fill="#3A4350"/><rect x="1" y="8" width="1" height="1" fill="#3A4350"/><rect x="2" y="8" width="3" height="1" fill="#1E242D"/><rect x="5" y="8" width="3" height="1" fill="#F26B1D"/><rect x="8" y="8" width="1" height="1" fill="#1E242D"/><rect x="9" y="8" width="2" height="1" fill="#6C7CFF"/><rect x="11" y="8" width="2" height="1" fill="#1E242D"/><rect x="13" y="8" width="2" height="1" fill="#38C6B1"/><rect x="15" y="8" width="2" height="1" fill="#1E242D"/><rect x="17" y="8" width="2" height="1" fill="#3BD16F"/><rect x="19" y="8" width="3" height="1" fill="#1E242D"/><rect x="22" y="8" width="1" height="1" fill="#3A4350"/><rect x="1" y="9" width="1" height="1" fill="#3A4350"/><rect x="2" y="9" width="1" height="1" fill="#1E242D"/><rect x="3" y="9" width="19" height="1" fill="#94A3B8"/><rect x="22" y="9" width="1" height="1" fill="#3A4350"/><rect x="1" y="10" width="1" height="1" fill="#3A4350"/><rect x="2" y="10" width="20" height="1" fill="#1E242D"/><rect x="22" y="10" width="1" height="1" fill="#3A4350"/><rect x="1" y="11" width="22" height="1" fill="#3A4350"/><rect x="10" y="12" width="4" height="1" fill="#3A4350"/><rect x="8" y="13" width="8" height="1" fill="#3A4350"/></svg></div><h3>Tools and dashboards</h3><p class="make__sub">The boring job, done for you.</p><p class="make__ex"><span class="mono">e.g.</span> A sales dashboard, a shared inventory sheet, a script that tidies files.</p></li>
+        <li class="make__card" style="--i:4"><div class="make__pic"><svg class="make__art" viewBox="0 0 24 14" width="96" height="56" shape-rendering="crispEdges" aria-hidden="true"><rect x="11" y="0" width="2" height="1" fill="#FABD2F"/><rect x="11" y="1" width="2" height="1" fill="#94A3B8"/><rect x="6" y="2" width="12" height="1" fill="#3A4350"/><rect x="5" y="3" width="1" height="1" fill="#3A4350"/><rect x="6" y="3" width="12" height="1" fill="#1E242D"/><rect x="18" y="3" width="1" height="1" fill="#3A4350"/><rect x="5" y="4" width="1" height="1" fill="#3A4350"/><rect x="6" y="4" width="2" height="1" fill="#1E242D"/><rect x="8" y="4" width="2" height="1" fill="#38C6B1"/><rect x="10" y="4" width="4" height="1" fill="#1E242D"/><rect x="14" y="4" width="2" height="1" fill="#38C6B1"/><rect x="16" y="4" width="2" height="1" fill="#1E242D"/><rect x="18" y="4" width="1" height="1" fill="#3A4350"/><rect x="4" y="5" width="1" height="1" fill="#94A3B8"/><rect x="5" y="5" width="1" height="1" fill="#3A4350"/><rect x="6" y="5" width="2" height="1" fill="#1E242D"/><rect x="8" y="5" width="2" height="1" fill="#38C6B1"/><rect x="10" y="5" width="4" height="1" fill="#1E242D"/><rect x="14" y="5" width="2" height="1" fill="#38C6B1"/><rect x="16" y="5" width="2" height="1" fill="#1E242D"/><rect x="18" y="5" width="1" height="1" fill="#3A4350"/><rect x="19" y="5" width="1" height="1" fill="#94A3B8"/><rect x="4" y="6" width="1" height="1" fill="#94A3B8"/><rect x="5" y="6" width="1" height="1" fill="#3A4350"/><rect x="6" y="6" width="12" height="1" fill="#1E242D"/><rect x="18" y="6" width="1" height="1" fill="#3A4350"/><rect x="19" y="6" width="1" height="1" fill="#94A3B8"/><rect x="5" y="7" width="1" height="1" fill="#3A4350"/><rect x="6" y="7" width="3" height="1" fill="#1E242D"/><rect x="9" y="7" width="6" height="1" fill="#F8FAFC"/><rect x="15" y="7" width="3" height="1" fill="#1E242D"/><rect x="18" y="7" width="1" height="1" fill="#3A4350"/><rect x="5" y="8" width="1" height="1" fill="#3A4350"/><rect x="6" y="8" width="12" height="1" fill="#1E242D"/><rect x="18" y="8" width="1" height="1" fill="#3A4350"/><rect x="6" y="9" width="12" height="1" fill="#3A4350"/><rect x="7" y="10" width="1" height="1" fill="#3A4350"/><rect x="8" y="10" width="8" height="1" fill="#F26B1D"/><rect x="16" y="10" width="1" height="1" fill="#3A4350"/><rect x="5" y="11" width="2" height="1" fill="#3A4350"/><rect x="7" y="11" width="9" height="1" fill="#F26B1D"/><rect x="16" y="11" width="2" height="1" fill="#3A4350"/><rect x="5" y="12" width="1" height="1" fill="#3A4350"/><rect x="7" y="12" width="10" height="1" fill="#F26B1D"/><rect x="18" y="12" width="1" height="1" fill="#3A4350"/><rect x="7" y="13" width="3" height="1" fill="#3A4350"/><rect x="14" y="13" width="3" height="1" fill="#3A4350"/></svg></div><h3>Bots and AI helpers</h3><p class="make__sub">Bots that answer and do things.</p><p class="make__ex"><span class="mono">e.g.</span> A Discord or Slack bot, a support assistant, a meeting-notes summarizer.</p></li>
+        <li class="make__card" style="--i:5"><div class="make__pic"><svg class="make__art" viewBox="0 0 24 14" width="96" height="56" shape-rendering="crispEdges" aria-hidden="true"><rect x="10" y="1" width="4" height="1" fill="#12151A"/><rect x="6" y="2" width="12" height="1" fill="#12151A"/><rect x="3" y="3" width="18" height="1" fill="#12151A"/><rect x="6" y="4" width="12" height="1" fill="#12151A"/><rect x="19" y="4" width="1" height="1" fill="#FABD2F"/><rect x="9" y="5" width="6" height="1" fill="#12151A"/><rect x="19" y="5" width="1" height="1" fill="#FABD2F"/><rect x="19" y="6" width="2" height="1" fill="#FABD2F"/><rect x="3" y="7" width="9" height="1" fill="#6C7CFF"/><rect x="13" y="7" width="9" height="1" fill="#38C6B1"/><rect x="3" y="8" width="1" height="1" fill="#6C7CFF"/><rect x="4" y="8" width="7" height="1" fill="#F8FAFC"/><rect x="11" y="8" width="1" height="1" fill="#6C7CFF"/><rect x="13" y="8" width="1" height="1" fill="#38C6B1"/><rect x="14" y="8" width="7" height="1" fill="#F8FAFC"/><rect x="21" y="8" width="1" height="1" fill="#38C6B1"/><rect x="3" y="9" width="1" height="1" fill="#6C7CFF"/><rect x="4" y="9" width="1" height="1" fill="#F8FAFC"/><rect x="5" y="9" width="5" height="1" fill="#94A3B8"/><rect x="10" y="9" width="1" height="1" fill="#F8FAFC"/><rect x="11" y="9" width="1" height="1" fill="#6C7CFF"/><rect x="13" y="9" width="1" height="1" fill="#38C6B1"/><rect x="14" y="9" width="1" height="1" fill="#F8FAFC"/><rect x="15" y="9" width="5" height="1" fill="#94A3B8"/><rect x="20" y="9" width="1" height="1" fill="#F8FAFC"/><rect x="21" y="9" width="1" height="1" fill="#38C6B1"/><rect x="3" y="10" width="1" height="1" fill="#6C7CFF"/><rect x="4" y="10" width="7" height="1" fill="#F8FAFC"/><rect x="11" y="10" width="1" height="1" fill="#6C7CFF"/><rect x="13" y="10" width="1" height="1" fill="#38C6B1"/><rect x="14" y="10" width="7" height="1" fill="#F8FAFC"/><rect x="21" y="10" width="1" height="1" fill="#38C6B1"/><rect x="3" y="11" width="1" height="1" fill="#6C7CFF"/><rect x="4" y="11" width="1" height="1" fill="#F8FAFC"/><rect x="5" y="11" width="5" height="1" fill="#94A3B8"/><rect x="10" y="11" width="1" height="1" fill="#F8FAFC"/><rect x="11" y="11" width="1" height="1" fill="#6C7CFF"/><rect x="13" y="11" width="1" height="1" fill="#38C6B1"/><rect x="14" y="11" width="1" height="1" fill="#F8FAFC"/><rect x="15" y="11" width="5" height="1" fill="#94A3B8"/><rect x="20" y="11" width="1" height="1" fill="#F8FAFC"/><rect x="21" y="11" width="1" height="1" fill="#38C6B1"/><rect x="3" y="12" width="1" height="1" fill="#6C7CFF"/><rect x="4" y="12" width="7" height="1" fill="#F8FAFC"/><rect x="11" y="12" width="1" height="1" fill="#6C7CFF"/><rect x="13" y="12" width="1" height="1" fill="#38C6B1"/><rect x="14" y="12" width="7" height="1" fill="#F8FAFC"/><rect x="21" y="12" width="1" height="1" fill="#38C6B1"/><rect x="3" y="13" width="9" height="1" fill="#6C7CFF"/><rect x="13" y="13" width="9" height="1" fill="#38C6B1"/></svg></div><h3>Learning and events</h3><p class="make__sub">Courses, study tools and sign-ups that run themselves.</p><p class="make__ex"><span class="mono">e.g.</span> A study tool, a course site with quizzes, an event sign-up page.</p></li>
+        <li class="make__card" style="--i:6"><div class="make__pic"><svg class="make__art" viewBox="0 0 24 14" width="96" height="56" shape-rendering="crispEdges" aria-hidden="true"><rect x="4" y="1" width="2" height="1" fill="#F26B1D"/><rect x="20" y="1" width="2" height="1" fill="#F26B1D"/><rect x="3" y="2" width="2" height="1" fill="#F26B1D"/><rect x="20" y="2" width="2" height="1" fill="#F26B1D"/><rect x="2" y="3" width="2" height="1" fill="#F26B1D"/><rect x="9" y="3" width="8" height="1" fill="#38C6B1"/><rect x="21" y="3" width="2" height="1" fill="#F26B1D"/><rect x="1" y="4" width="2" height="1" fill="#F26B1D"/><rect x="8" y="4" width="10" height="1" fill="#38C6B1"/><rect x="22" y="4" width="2" height="1" fill="#F26B1D"/><rect x="0" y="5" width="2" height="1" fill="#F26B1D"/><rect x="8" y="5" width="1" height="1" fill="#38C6B1"/><rect x="9" y="5" width="2" height="1" fill="#F8FAFC"/><rect x="11" y="5" width="4" height="1" fill="#38C6B1"/><rect x="15" y="5" width="2" height="1" fill="#F8FAFC"/><rect x="17" y="5" width="1" height="1" fill="#38C6B1"/><rect x="23" y="5" width="1" height="1" fill="#F26B1D"/><rect x="1" y="6" width="2" height="1" fill="#F26B1D"/><rect x="8" y="6" width="10" height="1" fill="#38C6B1"/><rect x="22" y="6" width="2" height="1" fill="#F26B1D"/><rect x="2" y="7" width="2" height="1" fill="#F26B1D"/><rect x="8" y="7" width="10" height="1" fill="#38C6B1"/><rect x="21" y="7" width="2" height="1" fill="#F26B1D"/><rect x="3" y="8" width="2" height="1" fill="#F26B1D"/><rect x="8" y="8" width="3" height="1" fill="#38C6B1"/><rect x="11" y="8" width="4" height="1" fill="#3BD16F"/><rect x="15" y="8" width="3" height="1" fill="#38C6B1"/><rect x="20" y="8" width="2" height="1" fill="#F26B1D"/><rect x="4" y="9" width="2" height="1" fill="#F26B1D"/><rect x="8" y="9" width="10" height="1" fill="#38C6B1"/><rect x="19" y="9" width="2" height="1" fill="#F26B1D"/><rect x="8" y="10" width="10" height="1" fill="#3A4350"/><rect x="8" y="11" width="1" height="1" fill="#3A4350"/><rect x="9" y="11" width="8" height="1" fill="#1E242D"/><rect x="17" y="11" width="1" height="1" fill="#3A4350"/><rect x="8" y="12" width="10" height="1" fill="#3A4350"/></svg></div><h3>Open source</h3><p class="make__sub">Give it away and see who uses it.</p><p class="make__ex"><span class="mono">e.g.</span> A library, a plugin, an add-on for a tool you love.</p></li>
+        <li class="make__card" style="--i:7"><div class="make__pic"><svg class="make__art" viewBox="0 0 24 14" width="96" height="56" shape-rendering="crispEdges" aria-hidden="true"><rect x="11" y="0" width="2" height="1" fill="#F8FAFC"/><rect x="10" y="1" width="4" height="1" fill="#F8FAFC"/><rect x="9" y="2" width="2" height="1" fill="#F8FAFC"/><rect x="11" y="2" width="2" height="1" fill="#6C7CFF"/><rect x="13" y="2" width="2" height="1" fill="#F8FAFC"/><rect x="9" y="3" width="2" height="1" fill="#F8FAFC"/><rect x="11" y="3" width="2" height="1" fill="#6C7CFF"/><rect x="13" y="3" width="2" height="1" fill="#F8FAFC"/><rect x="9" y="4" width="6" height="1" fill="#F8FAFC"/><rect x="9" y="5" width="6" height="1" fill="#F8FAFC"/><rect x="8" y="6" width="1" height="1" fill="#F26B1D"/><rect x="9" y="6" width="6" height="1" fill="#F8FAFC"/><rect x="15" y="6" width="1" height="1" fill="#F26B1D"/><rect x="7" y="7" width="2" height="1" fill="#F26B1D"/><rect x="9" y="7" width="6" height="1" fill="#F8FAFC"/><rect x="15" y="7" width="2" height="1" fill="#F26B1D"/><rect x="7" y="8" width="2" height="1" fill="#F26B1D"/><rect x="10" y="8" width="4" height="1" fill="#F8FAFC"/><rect x="15" y="8" width="2" height="1" fill="#F26B1D"/><rect x="11" y="9" width="2" height="1" fill="#FABD2F"/><rect x="10" y="10" width="4" height="1" fill="#FABD2F"/><rect x="11" y="11" width="2" height="1" fill="#F26B1D"/><rect x="10" y="12" width="1" height="1" fill="#FABD2F"/><rect x="13" y="12" width="1" height="1" fill="#FABD2F"/></svg></div><h3>Your big idea</h3><p class="make__sub">The one you keep thinking about.</p><p class="make__ex"><span class="mono">e.g.</span> A first product people can sign up for, built with friends.</p></li>
+      </ul>
+      <p class="make__next">Every one of these starts the same way: with an idea. <a href="#story">See how an idea becomes an app ↓</a></p>
+    </div>
+  </section>
+
+  <!-- ================= STORY: how an app comes together (pixel art, six steps) ================= -->
+  <!-- ================= COMPANY MODE (v0.27): run the business around what you build ================= -->
+  <!-- ================= DESIGN (v0.28): the Design canvas with Flint beside it, then Send to app. Played by design-show.js ================= -->
+  <section class="dz" id="design" aria-labelledby="dz-title">
+    <div class="wrap">
+      <div class="dz__top">
+        <div class="dz__intro">
+          <p class="eyebrow mono">// design it, then build it</p>
+          <h2 id="dz-title">Design it with Flint, then send it to your app.</h2>
+          <p class="dz__lead">Every project has a design canvas. Tell Flint what you need and he lays out the screen for you, free, as real layers you can click and change. When it looks right, one button puts it in your app as code.</p>
+          <ol class="dz__steps" aria-label="How it goes">
+            <li data-dz-step="1"><b>Ask</b><span>"Make a sign-in screen for Ember." No AI subscription needed.</span></li>
+            <li data-dz-step="2"><b>Flint designs it</b><span>Real layers with auto layout, from 13 screen templates.</span></li>
+            <li data-dz-step="3"><b>Tweak it</b><span>Click anything for color, size and words. Advanced mode adds layers and properties.</span></li>
+            <li data-dz-step="4"><b>Send to app</b><span>It lands in your project as HTML and CSS, and the preview updates.</span></li>
+          </ol>
+          <a class="dz__docs" href="docs.html#design">How the Design canvas works<svg class="i i--xs" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        </div>
+        <figure class="dzw" id="dzw" aria-labelledby="dz-desc">
+          <div class="dzw__win is-teal" aria-hidden="true">
+            <div class="dzw__bar"><span class="dzw__dots"><i></i><i></i><i></i></span><span class="dzw__back">‹ Back to app</span><b>Ember</b><span class="dzw__crumb">Design</span><span class="dzw__seg"><span class="on">Simple</span><span>Advanced</span></span><span class="dzw__send">Send to app</span></div>
+            <div class="dzw__body">
+              <div class="dzw__cv">
+                <div class="dzw__qb" data-dz="5"><i class="dzw__sw"></i><span>A−</span><span>A+</span><span class="dzw__qf">Ask Flint</span></div>
+                <div class="dzw__frame" data-dz="3">
+                  <p class="dzw__fn">Ember · Sign in</p>
+                  <div class="dzw__screen">
+                    <div class="dzw__l dzw__brand" data-dzl="1"><i></i><b>Ember</b></div>
+                    <div class="dzw__l" data-dzl="2"><b class="dzw__h">Good to see you</b><span class="dzw__sub">Sign in to pick up where you left off.</span></div>
+                    <div class="dzw__l" data-dzl="3"><span class="dzw__lab">Email</span><span class="dzw__in">you@example.com</span></div>
+                    <div class="dzw__l" data-dzl="4"><span class="dzw__lab">Password</span><span class="dzw__in">••••••••••</span></div>
+                    <div class="dzw__l dzw__btn is-sel" data-dzl="5">Sign in</div>
+                  </div>
+                </div>
+                <span class="dzw__cur" data-dz="3"><i></i><b>Flint</b></span>
+              </div>
+              <div class="dzw__fp">
+                <p class="dzw__fh"><img src="assets/brand/flint.svg" alt="" width="16" height="16"><b>Flint</b><span>designs with you</span></p>
+                <p class="dzw__free"><em>FREE</em>Screens, tidy, rename and variants need no AI</p>
+                <div class="dzw__log">
+                  <p class="dzw__me" data-dz="2"><i>C</i><span>make a sign-in screen for Ember</span></p>
+                  <p class="dzw__bot" data-dz="4"><img src="assets/brand/flint.svg" alt="" width="14" height="14"><span>Designed a sign-in screen for Ember, free from a template. Everything is real layers with auto layout.<em>Show · Undo</em></span></p>
+                  <p class="dzw__me" data-dz="5"><i>C</i><span>make the button teal</span></p>
+                  <p class="dzw__bot" data-dz="6"><img src="assets/brand/flint.svg" alt="" width="14" height="14"><span>Done. One step, so Undo puts it back.<em>Undo</em></span></p>
+                </div>
+                <div class="dzw__chips"><span>Dark mode version</span><span>Make variants</span><span>Tidy up</span></div>
+                <p class="dzw__comp"><span class="dzw__typed" data-dz-type></span><i class="dzw__caret"></i></p>
+              </div>
+            </div>
+            <div class="dzw__pv" data-dz="8">
+              <p class="dzw__pvbar"><i></i><b>Preview</b><span>ember / design/sign-in.html</span></p>
+              <div class="dzw__pvbody"><div class="dzw__screen dzw__screen--live"><div class="dzw__brand"><i></i><b>Ember</b></div><b class="dzw__h">Good to see you</b><span class="dzw__in">you@example.com</span><span class="dzw__in">••••••••••</span><div class="dzw__btn">Sign in</div></div></div>
+              <p class="dzw__pvok">✓ Saved to your project as HTML and CSS · 1 commit</p>
+            </div>
+          </div>
+          <figcaption class="sr-only" id="dz-desc">An animated mock of TribeCode's Design canvas in Simple mode. Camp asks Flint, in the chat pane beside the canvas, to make a sign-in screen for Ember. Flint lays out the screen layer by layer: the brand, a heading, email and password fields and a Sign in button. Camp selects the button, a small quick bar appears, and Flint makes it teal. Then Send to app saves the screen into the project as HTML and CSS, and the live preview shows it.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="biz" id="company" aria-labelledby="biz-title">
+    <div class="wrap">
+      <div class="biz__top">
+        <div class="biz__intro">
+          <p class="eyebrow mono">// vibe-run a business</p>
+          <h2 id="biz-title">Run a company, not just a project</h2>
+          <p class="biz__lead">Turn a project into a small business. On your own, AI helpers take the seats you can’t fill yet. With friends, each person takes a role, and you choose how the group decides: one lead, a council, everyone equal, or roles you name yourselves. Either way, every seat has a clear job, and the big decisions stay with people.</p>
+          <p class="biz__note"><span class="biz__dot" aria-hidden="true"></span>Anything outward or costly, like spending money, publishing or emailing customers, waits for a person’s OK.</p>
+        </div>
+        <!-- live mock of a company in the app, played by company-show.js (example data, not TribeCode prices) -->
+        <figure class="cs" id="cs" aria-labelledby="cs-desc">
+          <div class="cs__win" aria-hidden="true">
+            <div class="cs__bar"><span class="cs__dots"><i></i><i></i><i></i></span><b>Lantern Games</b><span class="cs__crumb">Company</span><span class="cs__day mono">Mon · 9:12</span></div>
+            <div class="cs__body">
+              <ul class="cs__seats">
+                <li class="cs__sh mono">Seats <span>4 filled · 1 open</span></li>
+                <li class="cs__seat" data-seat="ceo" style="--c:#F26B1D"><i class="cs__av" style="--a:#F26B1D">C</i><span><b>Camp</b><small>CEO</small><em class="cs__now" data-now="Set this week’s goal">Set this week’s goal</em></span><em class="cs__tag">you</em></li>
+                <li class="cs__seat" data-seat="build" style="--c:#38C6B1"><i class="cs__av cs__av--ai">✦</i><span><b>Camp’s Claude</b><small>Build</small><em class="cs__now" data-now="On the level 3 boss">On the level 3 boss</em></span><em class="cs__tag cs__tag--ai">autopilot</em></li>
+                <li class="cs__seat" data-seat="grow" style="--c:#FABD2F"><i class="cs__av" style="--a:#6C7CFF">M</i><span><b>Maya</b><small>Grow</small><em class="cs__now" data-now="Launch email drafted">Launch email drafted</em></span><em class="cs__tag">friend</em></li>
+                <li class="cs__seat" data-seat="run" style="--c:#94A3B8"><i class="cs__av cs__av--flint"><img src="assets/brand/flint.svg" alt="" width="18" height="18"></i><span><b>Flint</b><small>Run · money</small><em class="cs__now" data-now="Books are up to date">Books are up to date</em></span><em class="cs__tag cs__tag--ai">AI</em></li>
+                <li class="cs__open"><i class="cs__av cs__av--open">+</i><span><b>Support</b><small>open seat</small><em class="cs__now">Invite a friend or let an AI cover it</em></span></li>
+              </ul>
+              <div class="cs__main">
+                <p class="cs__tabs"><span class="is-on">Standup</span><span>Money</span><span>Approvals <i>1</i></span><span>Inbox</span></p>
+                <div class="cs__goal"><span class="cs__goal-k mono">This week</span><b>Launch on Friday</b><span class="cs__goal-bar"><i></i></span><span class="cs__goal-n mono">3 of 5 done</span></div>
+                <p class="cs__h mono">Morning standup <span class="cs__live">live</span></p>
+                <ol class="cs__feed">
+                  <li class="cs__line" data-cs="1" data-for="build"><b style="--c:#38C6B1">Build</b><span data-type>Shipped the save-slot fix. Next up: the level 3 boss.</span></li>
+                  <li class="cs__line" data-cs="2" data-for="grow"><b style="--c:#FABD2F">Grow</b><span data-type>Launch email is ready for 120 customers. Needs an OK to send.</span></li>
+                  <li class="cs__line" data-cs="3" data-for="run"><b style="--c:#94A3B8">Run</b><span data-type>Imported October’s Stripe CSV. Two refunds, both handled.</span></li>
+                  <li class="cs__line" data-cs="4" data-for="ceo"><b style="--c:#F26B1D">CEO</b><span data-type>This week: launch on Friday. Everything else can wait.</span></li>
+                </ol>
+                <div class="cs__money" data-cs="5">
+                  <div class="cs__tile"><small>Revenue this month</small><b class="mono"><span data-count="412" data-pre="$">$412</span></b><span class="cs__bars"><i style="--h:30%"></i><i style="--h:45%"></i><i style="--h:38%"></i><i style="--h:60%"></i><i style="--h:72%"></i><i style="--h:90%"></i></span><em class="cs__src">from Stripe CSV</em></div>
+                  <div class="cs__tile"><small>Runway</small><b class="mono"><span data-count="9">9</span> months</b><span class="cs__meter"><i></i></span><em class="cs__src">from your numbers</em></div>
+                </div>
+              </div>
+            </div>
+            <div class="cs__ask" data-cs="6">
+              <p class="cs__ask-k mono">Approval · waits for a person</p>
+              <p class="cs__ask-t"><i class="cs__av cs__av--sm" style="--a:#6C7CFF">M</i><span><b>Grow</b> wants to email 120 customers about the launch</span></p>
+              <p class="cs__ask-btns"><span class="cs__btn cs__btn--ok">Approve</span><span class="cs__btn">Deny</span></p>
+              <p class="cs__ask-done mono">✓ Approved by Camp · sent 9:14</p>
+            </div>
+            <div class="cs__toast" data-cs="8"><span class="cs__toast-ic">✉</span><span><b>Weekly review is in your Inbox</b><small>3 wins · 1 decision · runway steady</small></span></div>
+          </div>
+          <figcaption class="sr-only" id="cs-desc">An animated mock of a company in TribeCode called Lantern Games. Four seats: Camp is the CEO, Camp’s Claude holds Build on autopilot, Maya holds Grow, and Flint runs operations. A morning standup types in seat by seat while each seat lights up. A Money panel shows 412 dollars of revenue this month from a Stripe CSV and nine months of runway from your own numbers. Then Grow asks to email 120 customers about the launch; it waits for a person, and Camp approves it. Finally the weekly review arrives in the Inbox.</figcaption>
+        </figure>
+      </div>
+
+      <!-- three animated explainers: each cycles through its beats while on screen -->
+      <ul class="bx reveal" role="list" hidden><!-- explainers tucked away for now (too busy); unhide to bring them back -->
+        <li class="bx__card" style="--i:0;--c:#F26B1D" data-bx="4">
+          <span class="biz__k mono">seats</span><h3>How a seat works</h3>
+          <div class="bx__pic" aria-hidden="true">
+            <div class="bx__seat">
+              <p class="bx__row"><i class="cs__av cs__av--ai cs__av--sm">✦</i><b>Grow</b><span class="bx__sub">Maya’s Claude</span></p>
+              <ul class="bx__charter mono" data-b="1"><li>goal · 100 sign-ups</li><li>may · draft posts</li><li>ask first · emails, spending</li></ul>
+              <p class="bx__act" data-b="2">✓ Drafted 3 posts · scheduled 2</p>
+              <p class="bx__wait" data-b="3">⏳ Wants to email 120 people</p>
+              <p class="bx__ok" data-b="4">✓ Approved by you</p>
+            </div>
+          </div>
+          <ol class="bx__beats">
+            <li class="bx__cap">Give the seat a short charter: its goal, what it may do, and what needs your OK.</li>
+            <li class="bx__cap">It works on its own and reports in the standup.</li>
+            <li class="bx__cap">Anything outward or costly waits for a person.</li>
+            <li class="bx__cap">You approve with one tap, and it goes ahead.</li>
+          </ol>
+        </li>
+        <li class="bx__card" style="--i:1;--c:#FABD2F" data-bx="3">
+          <span class="biz__k mono">money</span><h3>Numbers with sources</h3>
+          <div class="bx__pic" aria-hidden="true">
+            <div class="bx__flow">
+              <ul class="bx__srcs mono"><li data-b="1">Stripe CSV</li><li data-b="1">Analytics</li><li data-b="1">Typed in</li></ul>
+              <span class="bx__arrow" data-b="2">→</span>
+              <ul class="bx__nums">
+                <li data-b="2"><span>Revenue</span><b class="mono">$412</b><em data-b="3">Stripe CSV</em></li>
+                <li data-b="2"><span>Visitors</span><b class="mono">2,310</b><em data-b="3">Analytics</em></li>
+                <li data-b="2"><span>Costs</span><b class="mono">$38</b><em data-b="3">typed in</em></li>
+              </ul>
+            </div>
+          </div>
+          <ol class="bx__beats">
+            <li class="bx__cap">Bring numbers from a CSV, a connected tool, or type them in.</li>
+            <li class="bx__cap">They land in one Money view with your runway.</li>
+            <li class="bx__cap">Every number says where it came from. Nothing is made up.</li>
+          </ol>
+        </li>
+        <li class="bx__card" style="--i:2;--c:#6C7CFF" data-bx="3">
+          <span class="biz__k mono">work</span><h3>Work together</h3>
+          <div class="bx__pic" aria-hidden="true">
+            <div class="bx__gig">
+              <p class="bx__row" data-b="1"><span class="bx__pill mono">gig</span><b>Pixel art for level 3</b><span class="bx__sub">about 6 h</span></p>
+              <p class="bx__join" data-b="2"><i class="cs__av cs__av--sm" style="--a:#38C6B1">J</i><span><b>Jay</b> joined the Art seat</span></p>
+              <p class="bx__bank" data-b="3"><span class="mono">time bank</span><b class="mono">+6 h</b><span class="bx__checks">✓ Jay · ✓ Camp</span></p>
+            </div>
+          </div>
+          <ol class="bx__beats">
+            <li class="bx__cap">Post a gig for the seat you can’t fill, or offer your own time.</li>
+            <li class="bx__cap">Someone joins your tribe and takes the seat.</li>
+            <li class="bx__cap">Hours go in a time bank that both sides confirm.</li>
+          </ol>
+        </li>
+      </ul>
+
+      <!-- learn it: how we teach it -->
+      <div class="biz__learn">
+        <a class="biz__lesson" href="learn.html#m5-0" hidden><span class="biz__k mono" style="--c:#38C6B1">learn it</span><b class="biz__sk">From project to business</b><span class="biz__ss">A 10-minute lesson with pictures, free on any phone</span><svg class="i biz__go" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <ul class="biz__strip" role="list" hidden>
+          <li><b class="biz__sk">Learn</b><span class="biz__ss">65 quick guides, and 65 lessons in ten tracks</span></li>
+          <li><b class="biz__sk">Legal starting points</b><span class="biz__ss">drafts to check with a professional</span></li>
+          <li><b class="biz__sk">Offload</b><span class="biz__ss">send simple jobs to free models</span></li>
+          <li><b class="biz__sk">Marketplace</b><span class="biz__ss">550+ add-ons, connectors and skills</span></li>
+        </ul>
+        <a class="biz__docs" href="docs.html#company">Read the Company docs<svg class="i i--xs" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="story" id="story" aria-labelledby="story-title">
+    <div class="wrap">
+      <p class="eyebrow mono">// how it works</p>
+      <h2 id="story-title">How a night of building usually goes</h2>
+      <p class="story__lead">You start with a sentence and end with a link you can send. Knowing how to code helps, but it isn’t the entry fee.</p>
+      <ol class="story__track reveal">
+        <li class="story__step" style="--i:0"><div class="story__pic"><svg class="story__art" viewBox="0 0 24 18" width="96" height="72" shape-rendering="crispEdges" aria-hidden="true"><rect x="10" y="0" width="4" height="1" fill="#FABD2F"/><rect x="9" y="1" width="6" height="1" fill="#FABD2F"/><rect x="4" y="2" width="1" height="1" fill="#FABD2F"/><rect x="9" y="2" width="2" height="1" fill="#FABD2F"/><rect x="11" y="2" width="2" height="1" fill="#F8FAFC"/><rect x="13" y="2" width="2" height="1" fill="#FABD2F"/><rect x="19" y="2" width="1" height="1" fill="#FABD2F"/><rect x="9" y="3" width="6" height="1" fill="#FABD2F"/><rect x="10" y="4" width="4" height="1" fill="#FABD2F"/><rect x="10" y="5" width="4" height="1" fill="#94A3B8"/><rect x="11" y="6" width="2" height="1" fill="#94A3B8"/><rect x="9" y="8" width="6" height="1" fill="#5B3A29"/><rect x="8" y="9" width="8" height="1" fill="#5B3A29"/><rect x="8" y="10" width="8" height="1" fill="#E8B88A"/><rect x="8" y="11" width="1" height="1" fill="#E8B88A"/><rect x="9" y="11" width="1" height="1" fill="#12151A"/><rect x="10" y="11" width="4" height="1" fill="#E8B88A"/><rect x="14" y="11" width="1" height="1" fill="#12151A"/><rect x="15" y="11" width="1" height="1" fill="#E8B88A"/><rect x="8" y="12" width="8" height="1" fill="#E8B88A"/><rect x="9" y="13" width="2" height="1" fill="#E8B88A"/><rect x="11" y="13" width="3" height="1" fill="#FF6F8E"/><rect x="14" y="13" width="2" height="1" fill="#E8B88A"/><rect x="10" y="14" width="4" height="1" fill="#E8B88A"/><rect x="6" y="15" width="12" height="1" fill="#F26B1D"/><rect x="5" y="16" width="14" height="1" fill="#F26B1D"/><rect x="5" y="17" width="14" height="1" fill="#F26B1D"/></svg></div><p class="story__n mono">01</p><h3>Have an idea</h3><p>Say it in a sentence. A game, an app, a site.</p></li>
+        <li class="story__step" style="--i:1"><div class="story__pic"><svg class="story__art" viewBox="0 0 24 18" width="96" height="72" shape-rendering="crispEdges" aria-hidden="true"><rect x="3" y="1" width="3" height="1" fill="#5B3A29"/><rect x="11" y="1" width="3" height="1" fill="#12151A"/><rect x="19" y="1" width="3" height="1" fill="#5B3A29"/><rect x="2" y="2" width="5" height="1" fill="#5B3A29"/><rect x="10" y="2" width="5" height="1" fill="#12151A"/><rect x="18" y="2" width="5" height="1" fill="#5B3A29"/><rect x="2" y="3" width="5" height="1" fill="#E8B88A"/><rect x="10" y="3" width="5" height="1" fill="#E8B88A"/><rect x="18" y="3" width="5" height="1" fill="#E8B88A"/><rect x="2" y="4" width="1" height="1" fill="#E8B88A"/><rect x="3" y="4" width="1" height="1" fill="#12151A"/><rect x="4" y="4" width="1" height="1" fill="#E8B88A"/><rect x="5" y="4" width="1" height="1" fill="#12151A"/><rect x="6" y="4" width="1" height="1" fill="#E8B88A"/><rect x="10" y="4" width="1" height="1" fill="#E8B88A"/><rect x="11" y="4" width="1" height="1" fill="#12151A"/><rect x="12" y="4" width="1" height="1" fill="#E8B88A"/><rect x="13" y="4" width="1" height="1" fill="#12151A"/><rect x="14" y="4" width="1" height="1" fill="#E8B88A"/><rect x="18" y="4" width="1" height="1" fill="#E8B88A"/><rect x="19" y="4" width="1" height="1" fill="#12151A"/><rect x="20" y="4" width="1" height="1" fill="#E8B88A"/><rect x="21" y="4" width="1" height="1" fill="#12151A"/><rect x="22" y="4" width="1" height="1" fill="#E8B88A"/><rect x="2" y="5" width="5" height="1" fill="#E8B88A"/><rect x="10" y="5" width="5" height="1" fill="#E8B88A"/><rect x="18" y="5" width="5" height="1" fill="#E8B88A"/><rect x="3" y="6" width="3" height="1" fill="#E8B88A"/><rect x="11" y="6" width="3" height="1" fill="#E8B88A"/><rect x="19" y="6" width="3" height="1" fill="#E8B88A"/><rect x="1" y="7" width="7" height="1" fill="#F26B1D"/><rect x="9" y="7" width="7" height="1" fill="#38C6B1"/><rect x="17" y="7" width="7" height="1" fill="#6C7CFF"/><rect x="1" y="8" width="7" height="1" fill="#F26B1D"/><rect x="9" y="8" width="7" height="1" fill="#38C6B1"/><rect x="17" y="8" width="7" height="1" fill="#6C7CFF"/><rect x="1" y="9" width="7" height="1" fill="#F26B1D"/><rect x="9" y="9" width="7" height="1" fill="#38C6B1"/><rect x="17" y="9" width="7" height="1" fill="#6C7CFF"/><rect x="1" y="10" width="7" height="1" fill="#F26B1D"/><rect x="9" y="10" width="7" height="1" fill="#38C6B1"/><rect x="17" y="10" width="7" height="1" fill="#6C7CFF"/><rect x="7" y="13" width="4" height="1" fill="#94A3B8"/><rect x="13" y="13" width="4" height="1" fill="#94A3B8"/><rect x="6" y="14" width="1" height="1" fill="#94A3B8"/><rect x="11" y="14" width="2" height="1" fill="#94A3B8"/><rect x="17" y="14" width="1" height="1" fill="#94A3B8"/><rect x="7" y="15" width="4" height="1" fill="#94A3B8"/><rect x="13" y="15" width="4" height="1" fill="#94A3B8"/></svg></div><p class="story__n mono">02</p><h3>Bring friends</h3><p>Text them the link. They join from whatever they’re holding.</p></li>
+        <li class="story__step" style="--i:2"><div class="story__pic"><svg class="story__art" viewBox="0 0 24 18" width="96" height="72" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="1" width="22" height="1" fill="#3A4350"/><rect x="1" y="2" width="1" height="1" fill="#3A4350"/><rect x="2" y="2" width="6" height="1" fill="#1E242D"/><rect x="8" y="2" width="1" height="1" fill="#3A4350"/><rect x="9" y="2" width="6" height="1" fill="#1E242D"/><rect x="15" y="2" width="1" height="1" fill="#3A4350"/><rect x="16" y="2" width="6" height="1" fill="#1E242D"/><rect x="22" y="2" width="1" height="1" fill="#3A4350"/><rect x="1" y="3" width="1" height="1" fill="#3A4350"/><rect x="2" y="3" width="1" height="1" fill="#1E242D"/><rect x="3" y="3" width="4" height="1" fill="#94A3B8"/><rect x="7" y="3" width="1" height="1" fill="#1E242D"/><rect x="8" y="3" width="1" height="1" fill="#3A4350"/><rect x="9" y="3" width="1" height="1" fill="#1E242D"/><rect x="10" y="3" width="4" height="1" fill="#94A3B8"/><rect x="14" y="3" width="1" height="1" fill="#1E242D"/><rect x="15" y="3" width="1" height="1" fill="#3A4350"/><rect x="16" y="3" width="1" height="1" fill="#1E242D"/><rect x="17" y="3" width="4" height="1" fill="#94A3B8"/><rect x="21" y="3" width="1" height="1" fill="#1E242D"/><rect x="22" y="3" width="1" height="1" fill="#3A4350"/><rect x="1" y="4" width="1" height="1" fill="#3A4350"/><rect x="2" y="4" width="6" height="1" fill="#1E242D"/><rect x="8" y="4" width="1" height="1" fill="#3A4350"/><rect x="9" y="4" width="6" height="1" fill="#1E242D"/><rect x="15" y="4" width="1" height="1" fill="#3A4350"/><rect x="16" y="4" width="6" height="1" fill="#1E242D"/><rect x="22" y="4" width="1" height="1" fill="#3A4350"/><rect x="1" y="5" width="1" height="1" fill="#3A4350"/><rect x="2" y="5" width="1" height="1" fill="#1E242D"/><rect x="3" y="5" width="4" height="1" fill="#F8FAFC"/><rect x="7" y="5" width="1" height="1" fill="#1E242D"/><rect x="8" y="5" width="1" height="1" fill="#3A4350"/><rect x="9" y="5" width="1" height="1" fill="#1E242D"/><rect x="10" y="5" width="4" height="1" fill="#F8FAFC"/><rect x="14" y="5" width="1" height="1" fill="#1E242D"/><rect x="15" y="5" width="1" height="1" fill="#3A4350"/><rect x="16" y="5" width="1" height="1" fill="#1E242D"/><rect x="17" y="5" width="4" height="1" fill="#F8FAFC"/><rect x="21" y="5" width="1" height="1" fill="#1E242D"/><rect x="22" y="5" width="1" height="1" fill="#3A4350"/><rect x="1" y="6" width="1" height="1" fill="#3A4350"/><rect x="2" y="6" width="1" height="1" fill="#1E242D"/><rect x="3" y="6" width="1" height="1" fill="#F8FAFC"/><rect x="4" y="6" width="2" height="1" fill="#F26B1D"/><rect x="6" y="6" width="1" height="1" fill="#F8FAFC"/><rect x="7" y="6" width="1" height="1" fill="#1E242D"/><rect x="8" y="6" width="1" height="1" fill="#3A4350"/><rect x="9" y="6" width="1" height="1" fill="#1E242D"/><rect x="10" y="6" width="1" height="1" fill="#F8FAFC"/><rect x="11" y="6" width="2" height="1" fill="#38C6B1"/><rect x="13" y="6" width="1" height="1" fill="#F8FAFC"/><rect x="14" y="6" width="1" height="1" fill="#1E242D"/><rect x="15" y="6" width="1" height="1" fill="#3A4350"/><rect x="16" y="6" width="1" height="1" fill="#1E242D"/><rect x="17" y="6" width="1" height="1" fill="#F8FAFC"/><rect x="18" y="6" width="2" height="1" fill="#3BD16F"/><rect x="20" y="6" width="1" height="1" fill="#F8FAFC"/><rect x="21" y="6" width="1" height="1" fill="#1E242D"/><rect x="22" y="6" width="1" height="1" fill="#3A4350"/><rect x="1" y="7" width="1" height="1" fill="#3A4350"/><rect x="2" y="7" width="1" height="1" fill="#1E242D"/><rect x="3" y="7" width="4" height="1" fill="#F8FAFC"/><rect x="7" y="7" width="1" height="1" fill="#1E242D"/><rect x="8" y="7" width="1" height="1" fill="#3A4350"/><rect x="9" y="7" width="1" height="1" fill="#1E242D"/><rect x="10" y="7" width="4" height="1" fill="#F8FAFC"/><rect x="14" y="7" width="1" height="1" fill="#1E242D"/><rect x="15" y="7" width="1" height="1" fill="#3A4350"/><rect x="16" y="7" width="1" height="1" fill="#1E242D"/><rect x="17" y="7" width="4" height="1" fill="#F8FAFC"/><rect x="21" y="7" width="1" height="1" fill="#1E242D"/><rect x="22" y="7" width="1" height="1" fill="#3A4350"/><rect x="1" y="8" width="1" height="1" fill="#3A4350"/><rect x="2" y="8" width="6" height="1" fill="#1E242D"/><rect x="8" y="8" width="1" height="1" fill="#3A4350"/><rect x="9" y="8" width="6" height="1" fill="#1E242D"/><rect x="15" y="8" width="1" height="1" fill="#3A4350"/><rect x="16" y="8" width="6" height="1" fill="#1E242D"/><rect x="22" y="8" width="1" height="1" fill="#3A4350"/><rect x="1" y="9" width="1" height="1" fill="#3A4350"/><rect x="2" y="9" width="1" height="1" fill="#1E242D"/><rect x="3" y="9" width="4" height="1" fill="#F8FAFC"/><rect x="7" y="9" width="1" height="1" fill="#1E242D"/><rect x="8" y="9" width="1" height="1" fill="#3A4350"/><rect x="9" y="9" width="1" height="1" fill="#1E242D"/><rect x="10" y="9" width="4" height="1" fill="#F8FAFC"/><rect x="14" y="9" width="1" height="1" fill="#1E242D"/><rect x="15" y="9" width="1" height="1" fill="#3A4350"/><rect x="16" y="9" width="6" height="1" fill="#1E242D"/><rect x="22" y="9" width="1" height="1" fill="#3A4350"/><rect x="1" y="10" width="1" height="1" fill="#3A4350"/><rect x="2" y="10" width="1" height="1" fill="#1E242D"/><rect x="3" y="10" width="1" height="1" fill="#F8FAFC"/><rect x="4" y="10" width="2" height="1" fill="#6C7CFF"/><rect x="6" y="10" width="1" height="1" fill="#F8FAFC"/><rect x="7" y="10" width="1" height="1" fill="#1E242D"/><rect x="8" y="10" width="1" height="1" fill="#3A4350"/><rect x="9" y="10" width="1" height="1" fill="#1E242D"/><rect x="10" y="10" width="1" height="1" fill="#F8FAFC"/><rect x="11" y="10" width="2" height="1" fill="#FF6F8E"/><rect x="13" y="10" width="1" height="1" fill="#F8FAFC"/><rect x="14" y="10" width="1" height="1" fill="#1E242D"/><rect x="15" y="10" width="1" height="1" fill="#3A4350"/><rect x="16" y="10" width="6" height="1" fill="#1E242D"/><rect x="22" y="10" width="1" height="1" fill="#3A4350"/><rect x="1" y="11" width="1" height="1" fill="#3A4350"/><rect x="2" y="11" width="1" height="1" fill="#1E242D"/><rect x="3" y="11" width="4" height="1" fill="#F8FAFC"/><rect x="7" y="11" width="1" height="1" fill="#1E242D"/><rect x="8" y="11" width="1" height="1" fill="#3A4350"/><rect x="9" y="11" width="1" height="1" fill="#1E242D"/><rect x="10" y="11" width="4" height="1" fill="#F8FAFC"/><rect x="14" y="11" width="1" height="1" fill="#1E242D"/><rect x="15" y="11" width="1" height="1" fill="#3A4350"/><rect x="16" y="11" width="6" height="1" fill="#1E242D"/><rect x="22" y="11" width="1" height="1" fill="#3A4350"/><rect x="1" y="12" width="1" height="1" fill="#3A4350"/><rect x="2" y="12" width="6" height="1" fill="#1E242D"/><rect x="8" y="12" width="1" height="1" fill="#3A4350"/><rect x="9" y="12" width="6" height="1" fill="#1E242D"/><rect x="15" y="12" width="1" height="1" fill="#3A4350"/><rect x="16" y="12" width="6" height="1" fill="#1E242D"/><rect x="22" y="12" width="1" height="1" fill="#3A4350"/><rect x="1" y="13" width="1" height="1" fill="#3A4350"/><rect x="2" y="13" width="1" height="1" fill="#1E242D"/><rect x="3" y="13" width="4" height="1" fill="#F8FAFC"/><rect x="7" y="13" width="1" height="1" fill="#1E242D"/><rect x="8" y="13" width="1" height="1" fill="#3A4350"/><rect x="9" y="13" width="6" height="1" fill="#1E242D"/><rect x="15" y="13" width="1" height="1" fill="#3A4350"/><rect x="16" y="13" width="6" height="1" fill="#1E242D"/><rect x="22" y="13" width="1" height="1" fill="#3A4350"/><rect x="1" y="14" width="1" height="1" fill="#3A4350"/><rect x="2" y="14" width="1" height="1" fill="#1E242D"/><rect x="3" y="14" width="1" height="1" fill="#F8FAFC"/><rect x="4" y="14" width="2" height="1" fill="#FABD2F"/><rect x="6" y="14" width="1" height="1" fill="#F8FAFC"/><rect x="7" y="14" width="1" height="1" fill="#1E242D"/><rect x="8" y="14" width="1" height="1" fill="#3A4350"/><rect x="9" y="14" width="6" height="1" fill="#1E242D"/><rect x="15" y="14" width="1" height="1" fill="#3A4350"/><rect x="16" y="14" width="6" height="1" fill="#1E242D"/><rect x="22" y="14" width="1" height="1" fill="#3A4350"/><rect x="1" y="15" width="1" height="1" fill="#3A4350"/><rect x="2" y="15" width="1" height="1" fill="#1E242D"/><rect x="3" y="15" width="4" height="1" fill="#F8FAFC"/><rect x="7" y="15" width="1" height="1" fill="#1E242D"/><rect x="8" y="15" width="1" height="1" fill="#3A4350"/><rect x="9" y="15" width="6" height="1" fill="#1E242D"/><rect x="15" y="15" width="1" height="1" fill="#3A4350"/><rect x="16" y="15" width="6" height="1" fill="#1E242D"/><rect x="22" y="15" width="1" height="1" fill="#3A4350"/><rect x="1" y="16" width="22" height="1" fill="#3A4350"/></svg></div><p class="story__n mono">03</p><h3>Make a plan</h3><p>Split it into small jobs everyone can see.</p></li>
+        <li class="story__step" style="--i:3"><div class="story__pic"><svg class="story__art" viewBox="0 0 24 18" width="96" height="72" shape-rendering="crispEdges" aria-hidden="true"><rect x="4" y="1" width="1" height="1" fill="#38C6B1"/><rect x="17" y="1" width="1" height="1" fill="#6C7CFF"/><rect x="4" y="2" width="1" height="1" fill="#38C6B1"/><rect x="17" y="2" width="1" height="1" fill="#6C7CFF"/><rect x="2" y="3" width="5" height="1" fill="#38C6B1"/><rect x="15" y="3" width="5" height="1" fill="#6C7CFF"/><rect x="2" y="4" width="1" height="1" fill="#38C6B1"/><rect x="3" y="4" width="1" height="1" fill="#F8FAFC"/><rect x="4" y="4" width="1" height="1" fill="#38C6B1"/><rect x="5" y="4" width="1" height="1" fill="#F8FAFC"/><rect x="6" y="4" width="1" height="1" fill="#38C6B1"/><rect x="15" y="4" width="1" height="1" fill="#6C7CFF"/><rect x="16" y="4" width="1" height="1" fill="#F8FAFC"/><rect x="17" y="4" width="1" height="1" fill="#6C7CFF"/><rect x="18" y="4" width="1" height="1" fill="#F8FAFC"/><rect x="19" y="4" width="1" height="1" fill="#6C7CFF"/><rect x="2" y="5" width="5" height="1" fill="#38C6B1"/><rect x="15" y="5" width="5" height="1" fill="#6C7CFF"/><rect x="2" y="6" width="1" height="1" fill="#38C6B1"/><rect x="3" y="6" width="3" height="1" fill="#12151A"/><rect x="6" y="6" width="1" height="1" fill="#38C6B1"/><rect x="15" y="6" width="1" height="1" fill="#6C7CFF"/><rect x="16" y="6" width="3" height="1" fill="#12151A"/><rect x="19" y="6" width="1" height="1" fill="#6C7CFF"/><rect x="2" y="7" width="5" height="1" fill="#38C6B1"/><rect x="15" y="7" width="5" height="1" fill="#6C7CFF"/><rect x="3" y="8" width="3" height="1" fill="#38C6B1"/><rect x="16" y="8" width="3" height="1" fill="#6C7CFF"/><rect x="1" y="10" width="8" height="1" fill="#3A4350"/><rect x="14" y="10" width="8" height="1" fill="#3A4350"/><rect x="1" y="11" width="1" height="1" fill="#3A4350"/><rect x="2" y="11" width="2" height="1" fill="#3BD16F"/><rect x="4" y="11" width="1" height="1" fill="#12151A"/><rect x="5" y="11" width="3" height="1" fill="#F26B1D"/><rect x="8" y="11" width="1" height="1" fill="#3A4350"/><rect x="14" y="11" width="1" height="1" fill="#3A4350"/><rect x="15" y="11" width="1" height="1" fill="#12151A"/><rect x="16" y="11" width="2" height="1" fill="#6C7CFF"/><rect x="18" y="11" width="2" height="1" fill="#F8FAFC"/><rect x="20" y="11" width="1" height="1" fill="#12151A"/><rect x="21" y="11" width="1" height="1" fill="#3A4350"/><rect x="1" y="12" width="1" height="1" fill="#3A4350"/><rect x="2" y="12" width="2" height="1" fill="#12151A"/><rect x="4" y="12" width="3" height="1" fill="#3BD16F"/><rect x="7" y="12" width="1" height="1" fill="#12151A"/><rect x="8" y="12" width="1" height="1" fill="#3A4350"/><rect x="14" y="12" width="1" height="1" fill="#3A4350"/><rect x="15" y="12" width="1" height="1" fill="#12151A"/><rect x="16" y="12" width="2" height="1" fill="#F8FAFC"/><rect x="18" y="12" width="2" height="1" fill="#6C7CFF"/><rect x="20" y="12" width="1" height="1" fill="#12151A"/><rect x="21" y="12" width="1" height="1" fill="#3A4350"/><rect x="1" y="13" width="8" height="1" fill="#3A4350"/><rect x="14" y="13" width="8" height="1" fill="#3A4350"/><rect x="0" y="14" width="10" height="1" fill="#94A3B8"/><rect x="13" y="14" width="10" height="1" fill="#94A3B8"/><rect x="3" y="16" width="14" height="1" fill="#3BD16F"/><rect x="17" y="16" width="4" height="1" fill="#94A3B8"/></svg></div><p class="story__n mono">04</p><h3>AI helpers build</h3><p>Each friend’s AI picks up a job. You okay what it changes.</p></li>
+        <li class="story__step" style="--i:4"><div class="story__pic"><svg class="story__art" viewBox="0 0 24 18" width="96" height="72" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="0" width="22" height="1" fill="#3A4350"/><rect x="1" y="1" width="1" height="1" fill="#3A4350"/><rect x="2" y="1" width="20" height="1" fill="#12151A"/><rect x="22" y="1" width="1" height="1" fill="#3A4350"/><rect x="1" y="2" width="1" height="1" fill="#3A4350"/><rect x="2" y="2" width="15" height="1" fill="#12151A"/><rect x="17" y="2" width="2" height="1" fill="#FABD2F"/><rect x="19" y="2" width="3" height="1" fill="#12151A"/><rect x="22" y="2" width="1" height="1" fill="#3A4350"/><rect x="1" y="3" width="1" height="1" fill="#3A4350"/><rect x="2" y="3" width="5" height="1" fill="#12151A"/><rect x="7" y="3" width="1" height="1" fill="#F8FAFC"/><rect x="8" y="3" width="9" height="1" fill="#12151A"/><rect x="17" y="3" width="2" height="1" fill="#FABD2F"/><rect x="19" y="3" width="3" height="1" fill="#12151A"/><rect x="22" y="3" width="1" height="1" fill="#3A4350"/><rect x="1" y="4" width="1" height="1" fill="#3A4350"/><rect x="2" y="4" width="20" height="1" fill="#12151A"/><rect x="22" y="4" width="1" height="1" fill="#3A4350"/><rect x="1" y="5" width="1" height="1" fill="#3A4350"/><rect x="2" y="5" width="11" height="1" fill="#12151A"/><rect x="13" y="5" width="1" height="1" fill="#F26B1D"/><rect x="14" y="5" width="5" height="1" fill="#12151A"/><rect x="19" y="5" width="1" height="1" fill="#F8FAFC"/><rect x="20" y="5" width="2" height="1" fill="#12151A"/><rect x="22" y="5" width="1" height="1" fill="#3A4350"/><rect x="1" y="6" width="1" height="1" fill="#3A4350"/><rect x="2" y="6" width="11" height="1" fill="#12151A"/><rect x="13" y="6" width="1" height="1" fill="#FABD2F"/><rect x="14" y="6" width="8" height="1" fill="#12151A"/><rect x="22" y="6" width="1" height="1" fill="#3A4350"/><rect x="1" y="7" width="1" height="1" fill="#3A4350"/><rect x="2" y="7" width="5" height="1" fill="#12151A"/><rect x="7" y="7" width="2" height="1" fill="#F26B1D"/><rect x="9" y="7" width="13" height="1" fill="#12151A"/><rect x="22" y="7" width="1" height="1" fill="#3A4350"/><rect x="1" y="8" width="1" height="1" fill="#3A4350"/><rect x="2" y="8" width="5" height="1" fill="#12151A"/><rect x="7" y="8" width="2" height="1" fill="#F26B1D"/><rect x="9" y="8" width="13" height="1" fill="#12151A"/><rect x="22" y="8" width="1" height="1" fill="#3A4350"/><rect x="1" y="9" width="1" height="1" fill="#3A4350"/><rect x="2" y="9" width="4" height="1" fill="#12151A"/><rect x="6" y="9" width="4" height="1" fill="#3BD16F"/><rect x="10" y="9" width="3" height="1" fill="#12151A"/><rect x="13" y="9" width="5" height="1" fill="#3BD16F"/><rect x="18" y="9" width="4" height="1" fill="#12151A"/><rect x="22" y="9" width="1" height="1" fill="#3A4350"/><rect x="1" y="10" width="1" height="1" fill="#3A4350"/><rect x="2" y="10" width="9" height="1" fill="#3BD16F"/><rect x="11" y="10" width="2" height="1" fill="#12151A"/><rect x="13" y="10" width="9" height="1" fill="#3BD16F"/><rect x="22" y="10" width="1" height="1" fill="#3A4350"/><rect x="1" y="11" width="22" height="1" fill="#3A4350"/><rect x="9" y="12" width="6" height="1" fill="#3A4350"/><rect x="7" y="13" width="10" height="1" fill="#3A4350"/><rect x="5" y="15" width="2" height="1" fill="#F26B1D"/><rect x="11" y="15" width="2" height="1" fill="#38C6B1"/><rect x="17" y="15" width="2" height="1" fill="#6C7CFF"/><rect x="4" y="16" width="4" height="1" fill="#F26B1D"/><rect x="10" y="16" width="4" height="1" fill="#38C6B1"/><rect x="16" y="16" width="4" height="1" fill="#6C7CFF"/></svg></div><p class="story__n mono">05</p><h3>Try it together</h3><p>Play it right next to the chat, and say what feels off.</p></li>
+        <li class="story__step" style="--i:5"><div class="story__pic"><svg class="story__art" viewBox="0 0 24 18" width="96" height="72" shape-rendering="crispEdges" aria-hidden="true"><rect x="3" y="0" width="1" height="1" fill="#FABD2F"/><rect x="22" y="0" width="1" height="1" fill="#FABD2F"/><rect x="7" y="1" width="9" height="1" fill="#3A4350"/><rect x="7" y="2" width="1" height="1" fill="#3A4350"/><rect x="8" y="2" width="7" height="1" fill="#F8FAFC"/><rect x="15" y="2" width="1" height="1" fill="#3A4350"/><rect x="20" y="2" width="1" height="1" fill="#FABD2F"/><rect x="7" y="3" width="1" height="1" fill="#3A4350"/><rect x="8" y="3" width="1" height="1" fill="#12151A"/><rect x="9" y="3" width="2" height="1" fill="#FF6F8E"/><rect x="11" y="3" width="1" height="1" fill="#12151A"/><rect x="12" y="3" width="2" height="1" fill="#FF6F8E"/><rect x="14" y="3" width="1" height="1" fill="#12151A"/><rect x="15" y="3" width="1" height="1" fill="#3A4350"/><rect x="7" y="4" width="1" height="1" fill="#3A4350"/><rect x="8" y="4" width="7" height="1" fill="#FF6F8E"/><rect x="15" y="4" width="1" height="1" fill="#3A4350"/><rect x="7" y="5" width="1" height="1" fill="#3A4350"/><rect x="8" y="5" width="7" height="1" fill="#FF6F8E"/><rect x="15" y="5" width="1" height="1" fill="#3A4350"/><rect x="7" y="6" width="1" height="1" fill="#3A4350"/><rect x="8" y="6" width="1" height="1" fill="#12151A"/><rect x="9" y="6" width="5" height="1" fill="#FF6F8E"/><rect x="14" y="6" width="1" height="1" fill="#12151A"/><rect x="15" y="6" width="1" height="1" fill="#3A4350"/><rect x="7" y="7" width="1" height="1" fill="#3A4350"/><rect x="8" y="7" width="2" height="1" fill="#12151A"/><rect x="10" y="7" width="3" height="1" fill="#FF6F8E"/><rect x="13" y="7" width="2" height="1" fill="#12151A"/><rect x="15" y="7" width="1" height="1" fill="#3A4350"/><rect x="7" y="8" width="1" height="1" fill="#3A4350"/><rect x="8" y="8" width="3" height="1" fill="#12151A"/><rect x="11" y="8" width="1" height="1" fill="#FF6F8E"/><rect x="12" y="8" width="3" height="1" fill="#12151A"/><rect x="15" y="8" width="1" height="1" fill="#3A4350"/><rect x="7" y="9" width="1" height="1" fill="#3A4350"/><rect x="8" y="9" width="7" height="1" fill="#12151A"/><rect x="15" y="9" width="1" height="1" fill="#3A4350"/><rect x="7" y="10" width="1" height="1" fill="#3A4350"/><rect x="8" y="10" width="7" height="1" fill="#38C6B1"/><rect x="15" y="10" width="1" height="1" fill="#3A4350"/><rect x="7" y="11" width="1" height="1" fill="#3A4350"/><rect x="8" y="11" width="7" height="1" fill="#12151A"/><rect x="15" y="11" width="1" height="1" fill="#3A4350"/><rect x="7" y="12" width="9" height="1" fill="#3A4350"/><rect x="2" y="13" width="1" height="1" fill="#F26B1D"/><rect x="21" y="13" width="1" height="1" fill="#F26B1D"/><rect x="4" y="15" width="1" height="1" fill="#3BD16F"/><rect x="12" y="15" width="1" height="1" fill="#FABD2F"/><rect x="20" y="15" width="1" height="1" fill="#6C7CFF"/></svg></div><p class="story__n mono">06</p><h3>Share it</h3><p>Put it online, send it around, keep fixing things.</p></li>
+      </ol>
+      <p class="story__cta"><a class="btn btn--light" href="app/?welcome=1">Try it in your browser</a><button type="button" class="btn btn--dark" data-story-tour>Show me around</button></p>
+    </div>
+  </section>
+
+  <!-- ================= ONE PLACE (v0.27): docs, Flint, widgets, studios, game and app tools — site/kit.js + kit.css ================= -->
+  <section class="kit" id="kit" aria-labelledby="kit-title">
+    <div class="wrap">
+      <p class="eyebrow mono">// everything in one place</p>
+      <h2 id="kit-title">The whole studio, in one app.</h2>
+      <p class="kit__lead">Your docs, your AI helpers, your tools and your code live side by side, so nobody juggles ten tabs and five logins. Here's what comes with every tribe.</p>
+      <div class="kit__box reveal" data-kit>
+        <div class="kit__tabs" role="tablist" aria-label="What comes with every tribe">
+          <button class="kit__tab" role="tab" id="kt-docs" aria-controls="kp-docs" aria-selected="true"><span class="kit__ti" aria-hidden="true">📄</span><b>Docs</b><small>pages, sheets, slides</small></button>
+          <button class="kit__tab" role="tab" id="kt-design" aria-controls="kp-design" aria-selected="false" tabindex="-1"><span class="kit__ti" aria-hidden="true">📐</span><b>Design</b><small>canvas that's code</small></button>
+          <button class="kit__tab" role="tab" id="kt-sites" aria-controls="kp-sites" aria-selected="false" tabindex="-1"><span class="kit__ti" aria-hidden="true">🌐</span><b>Websites</b><small>16 templates</small></button>
+          <button class="kit__tab" role="tab" id="kt-flint" aria-controls="kp-flint" aria-selected="false" tabindex="-1"><span class="kit__ti" aria-hidden="true"><img src="assets/brand/flint.svg" alt="" width="18" height="18"></span><b>Flint</b><small>the built-in helper</small></button>
+          <button class="kit__tab" role="tab" id="kt-market" aria-controls="kp-market" aria-selected="false" tabindex="-1"><span class="kit__ti" aria-hidden="true">🧩</span><b>Widgets</b><small>550+ add-ons</small></button>
+          <button class="kit__tab" role="tab" id="kt-studio" aria-controls="kp-studio" aria-selected="false" tabindex="-1"><span class="kit__ti" aria-hidden="true">🎨</span><b>Studios</b><small>ArtCraft and friends</small></button>
+          <button class="kit__tab" role="tab" id="kt-game" aria-controls="kp-game" aria-selected="false" tabindex="-1"><span class="kit__ti" aria-hidden="true">🎮</span><b>Games &amp; apps</b><small>assets and engines</small></button>
+        </div>
+
+        <!-- Docs -->
+        <div class="kit__panel" role="tabpanel" id="kp-docs" aria-labelledby="kt-docs">
+          <div class="kit__mock kd" aria-hidden="true">
+            <div class="kd__tree"><p class="kit__eb">Files</p><span class="on"><i class="mk-ic mk-ic--docs"></i>Launch plan</span><span class="sub"><i class="mk-ic mk-ic--check"></i>Checklist</span><span class="sub"><i class="mk-ic mk-ic--notes"></i>Meeting notes · Tue</span><span><i class="mk-ic mk-ic--sheets"></i>Budget</span><span><i class="mk-ic mk-ic--slides"></i>Pitch</span><span><i class="mk-ic mk-ic--board"></i>Whiteboard</span><span><i class="mk-ic mk-ic--spark"></i>Vision</span></div>
+            <div class="kd__page">
+              <div class="kd__crumb">Pixel Quest › Launch plan <span class="kd__who"><i style="--c:#6C7CFF">M</i><i style="--c:#38C6B1">✦</i><i style="--c:#F26B1D">C</i></span></div>
+              <h4>Launch plan</h4>
+              <p class="kd__line" data-k="1">We ship the demo on Friday and post it on itch.io.</p>
+              <div class="kd__todo" data-k="2"><span class="ck on"></span>Title screen <em>@Milo's Claude</em></div>
+              <div class="kd__todo" data-k="3"><span class="ck"></span>Trailer, 20 seconds <em>@Maya</em><span class="kd__cur" style="--c:#6C7CFF"></span></div>
+              <div class="kd__slash" data-k="4"><span class="kd__q">/ta</span><b class="on">▦ Table</b><b>☑ To-do list</b><b>📊 Sheet</b><b>🎞 Slides</b><b>🔗 Link preview</b></div>
+              <table class="kd__tbl" data-k="5"><tr><th>Task</th><th>Who</th><th>Status</th></tr><tr><td>Sound pass</td><td>Maya's Codex</td><td><span class="kd__st kd__st--g">Done</span></td></tr><tr><td>Level 3</td><td>Jay</td><td><span class="kd__st">Doing</span></td></tr></table>
+              <p class="kd__cmt" data-k="6"><b>Jay</b> Can the trailer show the lantern? <span>Reply</span></p>
+            </div>
+          </div>
+          <div class="kit__copy"><h3>Docs that work like Notion, right next to your code</h3><p class="kit__text">Pages inside pages, to-do lists, tables, sheets with formulas, slides, templates, comments, page history and a shared whiteboard. Everyone edits live, AI helpers included, and you can dictate instead of typing.</p><a class="btn btn--light kit__cta" href="app/">Open Docs in the app<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+        </div>
+
+        <!-- Design (v0.28): the canvas and the code stay one thing -->
+        <div class="kit__panel" role="tabpanel" id="kp-design" aria-labelledby="kt-design" hidden>
+          <div class="kit__mock kz" aria-hidden="true">
+            <div class="kz__cv">
+              <div class="kz__frame" data-k="1"><p class="kz__fn">Pricing · Pro card</p><div class="kz__card"><b>Pro</b><span class="kz__price">Unlimited projects</span><i></i><i></i><i></i><span class="kz__btn">Choose Pro</span></div></div>
+              <div class="kz__pin" data-k="3"><span class="kz__pn">1</span><p><b>Maya</b> Can the button say "Start free"?<em>Maya's Codex · On it</em></p></div>
+            </div>
+            <div class="kz__side">
+              <p class="kz__tabs"><span>Design</span><span class="on">Inspect</span></p>
+              <pre class="kz__css" data-k="2"><span class="t-dim">.pro-card {</span>
+  display: <span class="t-live">flex</span>;
+  flex-direction: <span class="t-live">column</span>;
+  gap: <span class="t-ember">12px</span>;
+  padding: <span class="t-ember">24px</span>;
+  background: <span class="t-live">var(--surface)</span>;
+<span class="t-dim">}</span></pre>
+              <p class="kz__sent" data-k="4">✓ Sent to app · pages/pricing.html</p>
+            </div>
+          </div>
+          <div class="kit__copy"><h3>A design canvas that's already code</h3><p class="kit__text">Auto layout is real CSS flex, so what you see is what you get. Send a frame to your app, open anything in the live preview as layers, read any layer's CSS in Inspect, export PNG or SVG, and leave comment pins that friends and their AI can answer.</p><a class="btn btn--light kit__cta" href="#design">See it in action<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+        </div>
+
+        <!-- Websites (v0.28): 16 templates, three skill levels -->
+        <div class="kit__panel" role="tabpanel" id="kp-sites" aria-labelledby="kt-sites" hidden>
+          <div class="kit__mock kw">
+            <div class="kw__bar" aria-hidden="true"><b>Website templates</b><span>16</span><span class="kw__lv"><span class="on">Easy</span><span>Comfortable</span><span>Pro</span></span></div>
+            <div class="kw__grid"><figure class="kw__t" data-k="1"><img src="assets/sites/linkbio.jpg" alt="" width="320" height="200" loading="lazy"><figcaption>Link in bio</figcaption></figure><figure class="kw__t" data-k="1"><img src="assets/sites/merch.jpg" alt="" width="320" height="200" loading="lazy"><figcaption>Merch shop</figcaption></figure><figure class="kw__t" data-k="2"><img src="assets/sites/cafe.jpg" alt="" width="320" height="200" loading="lazy"><figcaption>Café</figcaption></figure><figure class="kw__t" data-k="2"><img src="assets/sites/band.jpg" alt="" width="320" height="200" loading="lazy"><figcaption>Band</figcaption></figure><figure class="kw__t" data-k="3"><img src="assets/sites/portfolio.jpg" alt="" width="320" height="200" loading="lazy"><figcaption>Portfolio</figcaption></figure><figure class="kw__t" data-k="3"><img src="assets/sites/wedding.jpg" alt="" width="320" height="200" loading="lazy"><figcaption>Wedding RSVP</figcaption></figure></div>
+            <p class="kw__note" data-k="4">Pictures are the real templates. Each has its own fonts, layout and colors.</p>
+          </div>
+          <div class="kit__copy"><h3>16 website templates, each with its own look</h3><p class="kit__text">Link in bio, a merch shop with a cart, café, band, portfolio, podcast, wedding RSVP and more. Fill in a short form in Easy, change looks and sections in Comfortable, or open the clean code in Pro. Flint builds any of them free from one sentence.</p><a class="btn btn--light kit__cta" href="docs.html#templates">See all 16<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+        </div>
+
+        <!-- Flint -->
+        <div class="kit__panel" role="tabpanel" id="kp-flint" aria-labelledby="kt-flint" hidden>
+          <div class="kit__mock kf" aria-hidden="true">
+            <div class="kf__msg kf__me" data-k="1">add a jump sound and make the title bigger</div>
+            <div class="kf__msg kf__bot" data-k="2"><img src="assets/brand/flint.svg" alt="" width="22" height="22"><div><b>Flint</b><p>Done. I added <code>jump.wav</code> from the asset library (free to use, credited in CREDITS.md) and made the title 48px. Want it to bounce too?</p>
+              <div class="kf__acts"><span>▶ Play sound</span><span>Undo</span></div></div></div>
+            <div class="kf__msg kf__me" data-k="3">what changed today?</div>
+            <div class="kf__msg kf__bot" data-k="4"><img src="assets/brand/flint.svg" alt="" width="22" height="22"><div><b>Flint</b><p>3 changes: Milo's Claude finished the title screen, Maya added the trailer task, Jay is on level 3. One approval is waiting for you.</p></div></div>
+            <div class="kf__chips" data-k="5"><span>open the whiteboard</span><span>invite Sam</span><span>start a huddle</span><span>make it a company</span></div>
+          </div>
+          <div class="kit__copy"><h3>Flint runs the app for you</h3><p class="kit__text">Flint is TribeCode's own helper. Ask in plain words, typos and all: he understands about 250 everyday actions, builds sites and starters from one sentence, answers how-to questions from the docs and learns the phrases you teach him. All of that needs no AI. Connect one and he does more.</p><a class="btn btn--light kit__cta" href="flint.html">Meet Flint<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+        </div>
+
+        <!-- Widgets & Marketplace -->
+        <div class="kit__panel" role="tabpanel" id="kp-market" aria-labelledby="kt-market" hidden>
+          <div class="kit__mock km" aria-hidden="true">
+            <div class="km__bar"><span class="on">🔥 Hot</span><span>📈 Rising</span><span>✨ New</span><span>🏆 Top</span><span class="km__q">Search 550+ add-ons</span></div>
+            <div class="km__grid">
+              <div class="km__it" data-k="1"><i>💳</i><b>Stripe dashboard</b><small>widget · money</small><span class="km__add">Added ✓</span></div>
+              <div class="km__it" data-k="1"><i>📊</i><b>Plausible</b><small>widget · traffic</small><span class="km__add">Add</span></div>
+              <div class="km__it" data-k="2"><i>💬</i><b>Discord</b><small>connector</small><span class="km__add">Add</span></div>
+              <div class="km__it" data-k="2"><i>🎮</i><b>itch.io</b><small>widget · games</small><span class="km__add">Add</span></div>
+              <div class="km__it" data-k="3"><i>🎨</i><b>Figma</b><small>widget · design</small><span class="km__add">Add</span></div>
+              <div class="km__it" data-k="3"><i>🗄</i><b>Supabase</b><small>connector · data</small><span class="km__add">Add</span></div>
+              <div class="km__it" data-k="4"><i>🧠</i><b>Code review skill</b><small>skill for your AI</small><span class="km__add">Add</span></div>
+              <div class="km__it" data-k="4"><i>🚀</i><b>Launch playbook</b><small>playbook · grow</small><span class="km__add">Add</span></div>
+            </div>
+          </div>
+          <div class="kit__copy"><h3>Shortcuts to the tools you already use</h3><p class="kit__text">Pin Stripe, your analytics, Discord or Figma to the sidebar as one-click shortcuts with the + button, or give your AI new skills. 550+ checked add-ons, a daily "Trending on GitHub" shelf of open-source tools, sorted by what tribes like yours use. Anyone can make one and share it.</p><a class="btn btn--light kit__cta" href="app/">Browse the Marketplace<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+        </div>
+
+        <!-- Creative studios -->
+        <div class="kit__panel" role="tabpanel" id="kp-studio" aria-labelledby="kt-studio" hidden>
+          <div class="kit__mock ks">
+            <div class="ks__hero" data-k="1"><div class="ks__art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><div><p class="kit__eb">Recommended studio</p><b>ArtCraft</b><p>Free, open-source studio for AI images and video. Make the art, then drop it into your project.</p><a class="ks__btn" href="https://getartcraft.com/" target="_blank" rel="noopener">Download ArtCraft ↗</a></div></div>
+            <div class="ks__row"><a class="ks__tool" data-k="2" href="https://www.blender.org/download/" target="_blank" rel="noopener"><i aria-hidden="true">🧊</i><b>Blender</b><small>3D models and animation</small><span class="ks__get">Get it ↗</span></a><a class="ks__tool" data-k="2" href="https://krita.org/en/download/" target="_blank" rel="noopener"><i aria-hidden="true">🖌</i><b>Krita</b><small>painting and concept art</small><span class="ks__get">Get it ↗</span></a><a class="ks__tool" data-k="3" href="https://orama-interactive.itch.io/pixelorama" target="_blank" rel="noopener"><i aria-hidden="true">🟪</i><b>Pixelorama</b><small>pixel art and sprites</small><span class="ks__get">Get it ↗</span></a><a class="ks__tool" data-k="3" href="https://godotengine.org/download/" target="_blank" rel="noopener"><i aria-hidden="true">🤖</i><b>Godot</b><small>game engine</small><span class="ks__get">Get it ↗</span></a><a class="ks__tool" data-k="4" href="https://lmms.io/download" target="_blank" rel="noopener"><i aria-hidden="true">🎹</i><b>LMMS</b><small>music</small><span class="ks__get">Get it ↗</span></a><a class="ks__tool" data-k="4" href="https://www.audacityteam.org/download/" target="_blank" rel="noopener"><i aria-hidden="true">🎙</i><b>Audacity</b><small>sound editing</small><span class="ks__get">Get it ↗</span></a><a class="ks__tool" data-k="5" href="https://kdenlive.org/download/" target="_blank" rel="noopener"><i aria-hidden="true">🎬</i><b>Kdenlive</b><small>video editing</small><span class="ks__get">Get it ↗</span></a><a class="ks__tool" data-k="5" href="https://penpot.app/" target="_blank" rel="noopener"><i aria-hidden="true">📐</i><b>Penpot</b><small>design and prototypes</small><span class="ks__get">Get it ↗</span></a></div>
+            <p class="ks__note">All free and open source. Each link goes to the tool's own download page.</p>
+          </div>
+          <div class="kit__copy"><h3>Bring your own studio</h3><p class="kit__text">TribeCode points you to free, open-source creative tools like ArtCraft, Blender, Krita and Godot. What you make lands in the project's assets folder, with credit to whoever made it.</p><a class="btn btn--light kit__cta" href="app/">See all 22 studios in the app<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+        </div>
+
+        <!-- Games & apps -->
+        <div class="kit__panel" role="tabpanel" id="kp-game" aria-labelledby="kt-game" hidden>
+          <div class="kit__mock kg" data-kg>
+            <div class="kg__cats" role="tablist" aria-label="Asset library" data-k="1">
+              <button type="button" role="tab" class="kg__cat" data-cat="sound" aria-selected="true" aria-controls="kg-view">🔊 Sounds</button><button type="button" role="tab" class="kg__cat" data-cat="model" aria-selected="false" aria-controls="kg-view" tabindex="-1">🧊 3D models</button><button type="button" role="tab" class="kg__cat" data-cat="rigged" aria-selected="false" aria-controls="kg-view" tabindex="-1">🕺 Rigged characters</button><button type="button" role="tab" class="kg__cat" data-cat="texture" aria-selected="false" aria-controls="kg-view" tabindex="-1">🧱 Textures</button><button type="button" role="tab" class="kg__cat" data-cat="pixel" aria-selected="false" aria-controls="kg-view" tabindex="-1">👾 Pixel sprites</button><button type="button" role="tab" class="kg__cat" data-cat="font" aria-selected="false" aria-controls="kg-view" tabindex="-1">🔤 Fonts</button>
+            </div>
+            <div class="kg__view" id="kg-view" role="tabpanel" aria-label="Sounds" data-k="2"><p class="kg__empty">Free sounds, 3D models, rigged characters, textures, pixel sprites and fonts from TribeCode's asset library.</p></div>
+            <div class="kg__eng" data-k="3"><p class="kit__eb">Start in</p><span>Godot</span><span>three.js</span><span>Phaser</span><span>Bevy</span><span>Expo</span><span>Astro</span></div>
+          </div>
+          <div class="kit__copy"><h3>From a pixel game to full 3D</h3><p class="kit__text">A library of free sounds, 3D models, rigged characters, textures and sprites, added in one click with credits written for you. Start from engines and frameworks people already trust, for games, phone apps and websites.</p><a class="btn btn--light kit__cta" href="app/">Open the asset library<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+        </div>
+      </div>
+      <p class="kit__more"><a href="docs.html#together">See everything in the docs →</a></p>
+    </div>
+  </section>
+
+  <!-- ================= NEW (feat/claims): what v0.38 added, each one proven by a test named in docs/CLAIMS.md ================= -->
+  <section class="why" id="create" aria-labelledby="create-title">
+    <div class="wrap">
+      <p class="eyebrow mono">// make it, then show it</p>
+      <h2 id="create-title">Make an app, a clip and a store page.</h2>
+      <p class="gx__lead">Start a phone app from a template, make a looping clip of it for your feed, and get what the app stores ask for. The clip below was drawn by the app’s own motion engine.</p>
+      <div class="cr-home">
+        <figure class="cr-clip" data-clip="assets/create/reel"><img src="assets/create/reel.webp" alt="A looping motion graphic: one shape turns into a button, a loader, a check, a music player, a slider, a toggle, tabs, a chart, a command menu and a toast." width="720" height="720" loading="lazy" decoding="async"></figure>
+        <div class="cr-cards">
+          <a class="cr-card" href="create.html#apps"><h3>App Creator</h3><p>54 apps to start from. Click to edit, link screens, press Play.</p><span class="cr-go">See the apps<svg class="i i--xs" aria-hidden="true"><use href="#i-arrow"/></svg></span></a>
+          <a class="cr-card" href="create.html#motion"><h3>Motion Studio</h3><p>128 motion templates that loop on the beat, with your own song.</p><span class="cr-go">See the clips<svg class="i i--xs" aria-hidden="true"><use href="#i-arrow"/></svg></span></a>
+          <a class="cr-card" href="create.html#share"><h3>Share a clip</h3><p>Your project in 9:16, square or wide, with the words to post.</p><span class="cr-go">How it works<svg class="i i--xs" aria-hidden="true"><use href="#i-arrow"/></svg></span></a>
+          <a class="cr-card" href="create.html#launch"><h3>Launch kit</h3><p>50 screenshot styles, icons and store text for the App Store and Google Play.</p><span class="cr-go">Before and after<svg class="i i--xs" aria-hidden="true"><use href="#i-arrow"/></svg></span></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= TOOLBOX: a compact teaser for toolbox.html (tools drawn by toolbox.js from toolbox-data.json) ================= -->
+  <section class="tbz" id="toolbox" aria-labelledby="tbz-title">
+    <div class="wrap tbz__in">
+      <div>
+        <p class="eyebrow mono">// the free toolbox</p>
+        <h2 class="tbz__title" id="tbz-title">A whole studio of free tools, in one place</h2>
+        <p class="tbz__lead">ArtCraft for AI images and video, Blender for 3D, Godot for games, and more. All open source. TribeCode lists them in the Workshop and opens what they make.</p>
+        <a class="btn btn--light tbz__cta" href="toolbox.html">See the free toolbox<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </div>
+      <div class="tbz__tools" id="tbz-tools"></div>
+    </div>
+  </section>
+
+  <!-- ================= LEARN: one compact course panel (site/learn.html is the course) ================= -->
+  <section class="learn" id="learn" aria-labelledby="learn-title">
+    <div class="wrap">
+      <p class="eyebrow mono">// learn as you build</p>
+      <h2 id="learn-title">New to vibecoding?</h2>
+      <p class="learn__lead">TribeCode teaches as you go. Free, plain-language lessons walk you from what code is to building your first app with friends, and on to running it like a business. Every lesson takes a few minutes, works on your phone, and gives you something real to try in your own tribe.</p>
+      <div class="vf reveal" id="vibecoding" aria-labelledby="vf-title">
+        <p class="vf__k mono" id="vf-title">How vibecoding works</p>
+        <figure class="vs" id="vf-scene" aria-labelledby="vf-desc">
+          <div class="vs__side vs__side--a" aria-hidden="true">
+            <div class="vs-bubbles">
+              <div class="vs-bubble" data-s="a1"><span class="vs-who"><i class="vs-mic"></i>Maya · voice note</span><p data-t>Make a page for our bake sale on Saturday.</p></div>
+              <div class="vs-bubble" data-s="a2"><span class="vs-who"><i class="vs-mic"></i>Maya · voice note</span><p data-t>Add the lemon bars and a reserve button.</p></div>
+            </div>
+            <span class="vs-fig"><svg class="vs-px vs-px--a" viewBox="0 0 26 48" shape-rendering="crispEdges" aria-hidden="true"><rect x="10" y="1" width="7" height="1" fill="#3B2418"/><rect x="8" y="2" width="10" height="2" fill="#3B2418"/><rect x="7" y="4" width="6" height="6" fill="#3B2418"/><rect x="6" y="6" width="5" height="12" fill="#3B2418"/><rect x="5" y="12" width="4" height="12" fill="#3B2418"/><rect x="6" y="24" width="3" height="1" fill="#3B2418"/><rect x="9" y="10" width="2" height="7" fill="#3B2418"/><rect x="11" y="2" width="5" height="1" fill="#7A4E34"/><rect x="9" y="3" width="3" height="1" fill="#7A4E34"/><rect x="7" y="7" width="1" height="6" fill="#5A3826"/><rect x="8" y="13" width="1" height="8" fill="#5A3826"/><rect x="6" y="16" width="1" height="6" fill="#5A3826"/><rect x="12" y="4" width="6" height="10" fill="#E8B48A"/><rect x="18" y="8" width="1" height="3" fill="#E8B48A"/><rect x="19" y="9" width="1" height="1" fill="#E8B48A"/><rect x="12" y="4" width="6" height="1" fill="#5A3826"/><rect x="12" y="5" width="3" height="1" fill="#5A3826"/><rect x="16" y="5" width="2" height="1" fill="#5A3826"/><rect x="17" y="6" width="1" height="1" fill="#5A3826"/><rect x="12" y="7" width="2" height="3" fill="#C98F66"/><rect x="13" y="8" width="1" height="1" fill="#A8724E"/><rect x="15" y="7" width="2" height="1" fill="#3B2418"/><rect class="vs-eye" x="16" y="8" width="1" height="2" fill="#12151A"/><rect x="15" y="11" width="1" height="1" fill="#E59A82"/><rect class="vs-mouth" x="17" y="12" width="1" height="1" fill="#A8564A"/><rect x="12" y="13" width="3" height="1" fill="#C98F66"/><rect x="15" y="13" width="2" height="1" fill="#E8B48A"/><rect x="14" y="14" width="3" height="1" fill="#C98F66"/><rect x="13" y="15" width="3" height="2" fill="#C98F66"/><rect x="9" y="19" width="2" height="8" fill="#4452B8"/><rect x="9" y="27" width="2" height="1" fill="#C98F66"/><rect x="10" y="17" width="8" height="11" fill="#5463D6"/><rect x="10" y="17" width="1" height="11" fill="#4452B8"/><rect x="10" y="27" width="8" height="1" fill="#4452B8"/><rect x="14" y="17" width="3" height="1" fill="#E8B48A"/><rect x="17" y="19" width="1" height="6" fill="#4452B8"/><rect x="13" y="17" width="3" height="6" fill="#6C7CFF"/><rect x="13" y="17" width="1" height="6" fill="#7D8BFF"/><rect x="14" y="23" width="3" height="2" fill="#6C7CFF"/><rect x="14" y="25" width="3" height="1" fill="#4452B8"/><rect x="17" y="22" width="2" height="2" fill="#6C7CFF"/><rect x="18" y="20" width="2" height="2" fill="#6C7CFF"/><rect x="19" y="18" width="2" height="2" fill="#6C7CFF"/><rect x="17" y="24" width="2" height="1" fill="#4452B8"/><rect x="19" y="22" width="1" height="1" fill="#4452B8"/><rect x="20" y="20" width="1" height="1" fill="#4452B8"/><rect x="20" y="17" width="2" height="1" fill="#4452B8"/><rect x="20" y="15" width="2" height="2" fill="#E8B48A"/><rect x="21" y="16" width="1" height="1" fill="#C98F66"/><rect x="22" y="8" width="2" height="9" fill="#0F1216"/><rect x="21" y="8" width="1" height="9" fill="#38C6B1"/><rect x="22" y="8" width="1" height="1" fill="#2A313C"/><rect x="22" y="16" width="1" height="1" fill="#2A313C"/><rect x="21" y="12" width="3" height="3" fill="#E8B48A"/><rect x="21" y="12" width="1" height="1" fill="#C98F66"/><rect x="23" y="13" width="1" height="2" fill="#C98F66"/><rect x="20" y="14" width="1" height="1" fill="#E8B48A"/><rect class="vs-sd vs-sd1" x="19" y="12" width="1" height="1" fill="#38C6B1"/><rect class="vs-sd vs-sd2" x="20" y="11" width="1" height="1" fill="#38C6B1"/><rect x="10" y="28" width="7" height="3" fill="#2F3846"/><rect x="10" y="31" width="3" height="13" fill="#262D38"/><rect x="13" y="31" width="3" height="13" fill="#2F3846"/><rect x="13" y="31" width="1" height="13" fill="#262D38"/><rect x="9" y="44" width="5" height="2" fill="#12151A"/><rect x="13" y="44" width="6" height="2" fill="#12151A"/><rect x="14" y="44" width="3" height="1" fill="#3A4350"/><rect x="10" y="44" width="2" height="1" fill="#3A4350"/><rect x="8" y="47" width="13" height="1" fill="#2A313C"/></svg><span class="vs-vn" aria-hidden="true"><i class="vs-vn__dot"></i><span class="vs-vn__wave"><i></i><i></i><i></i><i></i><i></i><i></i></span></span></span>
+            <span class="vs-name"><b>Maya</b> talks to her phone</span>
+          </div>
+          <div class="vs__mid" aria-hidden="true">
+            <div class="vs-ai">
+              <div class="vs-ai__head"><i class="vs-ai__av">✦</i><b>Flint + Claude</b><span class="vs-ai__st" id="vs-st">Done. It’s live, send the link.</span></div>
+              <div class="vs-tools">
+                <div class="vs-tool" data-s="t1"><span class="vs-tool__k">Read</span><span class="vs-tool__v">the vision</span></div>
+                <div class="vs-tool" data-s="t2"><span class="vs-tool__k">Created</span><span class="vs-tool__v">index.html</span><span class="vs-diff"><ins>+64</ins></span></div>
+                <div class="vs-tool" data-s="t3"><span class="vs-tool__k">Edited</span><span class="vs-tool__v">countdown.js <em>from Jay</em></span><span class="vs-diff"><ins>+18</ins> <del>−2</del></span></div>
+                <div class="vs-tool" data-s="t4"><span class="vs-tool__k">Edited</span><span class="vs-tool__v">index.html</span><span class="vs-diff"><ins>+27</ins> <del>−3</del></span></div>
+                <div class="vs-tool" data-s="t5"><span class="vs-tool__k">Tests</span><span class="vs-tool__v">6 passed</span><span class="vs-ok">✓</span></div>
+              </div>
+            </div>
+            <div class="vs-app vs-app--site">
+              <div class="vs-app__bar"><i></i><i></i><i></i><span class="vs-url"><svg class="vs-lock" viewBox="0 0 10 12" aria-hidden="true"><rect x="1.5" y="5" width="7" height="6" rx="1" fill="#3BD16F"/><path d="M3 5V3.5a2 2 0 0 1 4 0V5" fill="none" stroke="#3BD16F" stroke-width="1.4"/></svg>bakesale.tribe.page</span><span class="vs-live" data-s="live"><i></i>Live · 3 viewing</span></div>
+              <div class="vs-app__body">
+                <p class="vs-empty">Waiting for the first change…</p>
+                <div class="vs-nav" data-s="nav"><span class="vs-logo"><svg class="vs-logo__mark" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><rect x="5" y="1" width="2" height="10" fill="#B23A57"/><rect x="3" y="3" width="2" height="2" fill="#B23A57"/><rect x="7" y="3" width="2" height="2" fill="#B23A57"/><rect x="3" y="6" width="2" height="2" fill="#B23A57"/><rect x="7" y="6" width="2" height="2" fill="#B23A57"/></svg><b>Oak St. Bakers</b></span><span class="vs-nav__l">Menu</span><span class="vs-nav__l">Order</span><span class="vs-nav__l">Find us</span><span class="vs-pill">Order ahead</span></div>
+                <div class="vs-hero" data-s="title"><div class="vs-hero__t"><span class="vs-kicker">This Saturday</span><h4>Saturday Bake Sale</h4><p>Sat 9am · Oak Street Park · every dollar goes to the school library</p></div><svg class="vs-band__art" viewBox="0 0 24 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="10" y="0" width="2" height="1" fill="#C0263A"/><rect x="9" y="1" width="1" height="1" fill="#C0263A"/><rect x="10" y="1" width="1" height="1" fill="#8E1B2B"/><rect x="11" y="1" width="1" height="1" fill="#C0263A"/><rect x="6" y="2" width="11" height="1" fill="#FFF6F2"/><rect x="5" y="3" width="2" height="1" fill="#FFF6F2"/><rect x="7" y="3" width="2" height="1" fill="#F2A9B8"/><rect x="9" y="3" width="5" height="1" fill="#FFF6F2"/><rect x="14" y="3" width="2" height="1" fill="#F2A9B8"/><rect x="16" y="3" width="2" height="1" fill="#FFF6F2"/><rect x="5" y="4" width="5" height="1" fill="#FFF6F2"/><rect x="10" y="4" width="2" height="1" fill="#F2A9B8"/><rect x="12" y="4" width="6" height="1" fill="#FFF6F2"/><rect x="5" y="5" width="14" height="1" fill="#F2D7A6"/><rect x="5" y="6" width="14" height="1" fill="#B23A57"/><rect x="5" y="7" width="14" height="1" fill="#F2D7A6"/><rect x="5" y="8" width="14" height="1" fill="#E3C08A"/><rect x="5" y="9" width="14" height="1" fill="#B23A57"/><rect x="5" y="10" width="14" height="1" fill="#F2D7A6"/><rect x="3" y="11" width="18" height="1" fill="#FFFFFF"/><rect x="3" y="12" width="18" height="1" fill="#E9DCCB"/><rect x="10" y="13" width="2" height="1" fill="#FFFFFF"/><rect x="10" y="14" width="2" height="1" fill="#FFFFFF"/><rect x="8" y="15" width="6" height="1" fill="#FFFFFF"/></svg></div>
+                <div class="vs-count" data-s="count"><em>Sale starts in</em><span><b id="vs-d">1</b>days</span><span><b id="vs-h">14</b>hrs</span><span><b id="vs-m">22</b>min</span><span><b id="vs-s">08</b>sec</span></div>
+                <div class="vs-items">
+                  <div class="vs-item" data-s="i1"><span class="vs-pic" style="--bg:#F8E4E6"><svg class="vs-pic__art" viewBox="0 0 16 12" shape-rendering="crispEdges" aria-hidden="true"><rect x="7" y="0" width="2" height="1" fill="#C0263A"/><rect x="6" y="1" width="1" height="1" fill="#C0263A"/><rect x="7" y="1" width="1" height="1" fill="#8E1B2B"/><rect x="4" y="2" width="7" height="1" fill="#FFF6F2"/><rect x="3" y="3" width="1" height="1" fill="#FFF6F2"/><rect x="4" y="3" width="2" height="1" fill="#F2A9B8"/><rect x="6" y="3" width="3" height="1" fill="#FFF6F2"/><rect x="9" y="3" width="1" height="1" fill="#F2A9B8"/><rect x="10" y="3" width="2" height="1" fill="#FFF6F2"/><rect x="2" y="4" width="5" height="1" fill="#FFF6F2"/><rect x="7" y="4" width="2" height="1" fill="#F2A9B8"/><rect x="9" y="4" width="4" height="1" fill="#FFF6F2"/><rect x="2" y="5" width="1" height="1" fill="#FFF6F2"/><rect x="3" y="5" width="2" height="1" fill="#F2A9B8"/><rect x="5" y="5" width="5" height="1" fill="#FFF6F2"/><rect x="10" y="5" width="2" height="1" fill="#F2A9B8"/><rect x="12" y="5" width="1" height="1" fill="#FFF6F2"/><rect x="3" y="6" width="10" height="1" fill="#FFF6F2"/><rect x="3" y="7" width="1" height="1" fill="#C2593A"/><rect x="4" y="7" width="1" height="1" fill="#E07A55"/><rect x="5" y="7" width="1" height="1" fill="#C2593A"/><rect x="6" y="7" width="1" height="1" fill="#E07A55"/><rect x="7" y="7" width="1" height="1" fill="#C2593A"/><rect x="8" y="7" width="1" height="1" fill="#E07A55"/><rect x="9" y="7" width="1" height="1" fill="#C2593A"/><rect x="10" y="7" width="1" height="1" fill="#E07A55"/><rect x="11" y="7" width="1" height="1" fill="#C2593A"/><rect x="3" y="8" width="1" height="1" fill="#C2593A"/><rect x="4" y="8" width="1" height="1" fill="#E07A55"/><rect x="5" y="8" width="1" height="1" fill="#C2593A"/><rect x="6" y="8" width="1" height="1" fill="#E07A55"/><rect x="7" y="8" width="1" height="1" fill="#C2593A"/><rect x="8" y="8" width="1" height="1" fill="#E07A55"/><rect x="9" y="8" width="1" height="1" fill="#C2593A"/><rect x="10" y="8" width="1" height="1" fill="#E07A55"/><rect x="11" y="8" width="1" height="1" fill="#C2593A"/><rect x="4" y="9" width="1" height="1" fill="#C2593A"/><rect x="5" y="9" width="1" height="1" fill="#E07A55"/><rect x="6" y="9" width="1" height="1" fill="#C2593A"/><rect x="7" y="9" width="1" height="1" fill="#E07A55"/><rect x="8" y="9" width="1" height="1" fill="#C2593A"/><rect x="9" y="9" width="1" height="1" fill="#E07A55"/><rect x="10" y="9" width="1" height="1" fill="#C2593A"/><rect x="4" y="10" width="1" height="1" fill="#C2593A"/><rect x="5" y="10" width="1" height="1" fill="#E07A55"/><rect x="6" y="10" width="1" height="1" fill="#C2593A"/><rect x="7" y="10" width="1" height="1" fill="#E07A55"/><rect x="8" y="10" width="1" height="1" fill="#C2593A"/><rect x="9" y="10" width="1" height="1" fill="#E07A55"/><rect x="10" y="10" width="1" height="1" fill="#C2593A"/></svg></span><b>Cupcakes</b><small>Vanilla bean or double chocolate</small><span class="vs-price">$3 · 4 for $10</span></div>
+                  <div class="vs-item" data-s="i2"><span class="vs-pic" style="--bg:#F3E6D6"><svg class="vs-pic__art" viewBox="0 0 16 12" shape-rendering="crispEdges" aria-hidden="true"><rect x="3" y="1" width="1" height="1" fill="#A86B35"/><rect x="4" y="1" width="5" height="1" fill="#C98A4B"/><rect x="9" y="1" width="1" height="1" fill="#A86B35"/><rect x="2" y="2" width="2" height="1" fill="#C98A4B"/><rect x="4" y="2" width="1" height="1" fill="#4A2C1E"/><rect x="5" y="2" width="4" height="1" fill="#C98A4B"/><rect x="9" y="2" width="1" height="1" fill="#4A2C1E"/><rect x="10" y="2" width="2" height="1" fill="#C98A4B"/><rect x="1" y="3" width="6" height="1" fill="#C98A4B"/><rect x="7" y="3" width="1" height="1" fill="#4A2C1E"/><rect x="8" y="3" width="5" height="1" fill="#C98A4B"/><rect x="1" y="4" width="1" height="1" fill="#C98A4B"/><rect x="2" y="4" width="1" height="1" fill="#4A2C1E"/><rect x="3" y="4" width="7" height="1" fill="#C98A4B"/><rect x="10" y="4" width="1" height="1" fill="#4A2C1E"/><rect x="11" y="4" width="2" height="1" fill="#C98A4B"/><rect x="1" y="5" width="4" height="1" fill="#C98A4B"/><rect x="5" y="5" width="1" height="1" fill="#4A2C1E"/><rect x="6" y="5" width="7" height="1" fill="#C98A4B"/><rect x="2" y="6" width="7" height="1" fill="#C98A4B"/><rect x="9" y="6" width="1" height="1" fill="#4A2C1E"/><rect x="10" y="6" width="2" height="1" fill="#C98A4B"/><rect x="3" y="7" width="7" height="1" fill="#A86B35"/><rect x="11" y="7" width="4" height="1" fill="#C98A4B"/><rect x="10" y="8" width="2" height="1" fill="#C98A4B"/><rect x="12" y="8" width="1" height="1" fill="#4A2C1E"/><rect x="13" y="8" width="3" height="1" fill="#C98A4B"/><rect x="9" y="9" width="5" height="1" fill="#C98A4B"/><rect x="14" y="9" width="1" height="1" fill="#4A2C1E"/><rect x="15" y="9" width="1" height="1" fill="#C98A4B"/><rect x="10" y="10" width="2" height="1" fill="#C98A4B"/><rect x="12" y="10" width="1" height="1" fill="#4A2C1E"/><rect x="13" y="10" width="2" height="1" fill="#C98A4B"/><rect x="11" y="11" width="3" height="1" fill="#A86B35"/></svg></span><b>Cookies</b><small>Brown-butter chocolate chip</small><span class="vs-price">$2 · 3 for $5</span></div>
+                  <div class="vs-item" data-s="i3"><span class="vs-pic" style="--bg:#FBF1CC"><svg class="vs-pic__art" viewBox="0 0 16 12" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="1" width="1" height="1" fill="#F2C94C"/><rect x="2" y="1" width="1" height="1" fill="#FFFFFF"/><rect x="3" y="1" width="2" height="1" fill="#F2C94C"/><rect x="6" y="1" width="3" height="1" fill="#F2C94C"/><rect x="9" y="1" width="1" height="1" fill="#FFFFFF"/><rect x="11" y="1" width="1" height="1" fill="#F2C94C"/><rect x="12" y="1" width="1" height="1" fill="#FFFFFF"/><rect x="13" y="1" width="2" height="1" fill="#F2C94C"/><rect x="1" y="2" width="4" height="1" fill="#F2C94C"/><rect x="6" y="2" width="1" height="1" fill="#F2C94C"/><rect x="7" y="2" width="1" height="1" fill="#FFFFFF"/><rect x="8" y="2" width="2" height="1" fill="#F2C94C"/><rect x="11" y="2" width="3" height="1" fill="#F2C94C"/><rect x="14" y="2" width="1" height="1" fill="#FFFFFF"/><rect x="1" y="3" width="4" height="1" fill="#E0AE2E"/><rect x="6" y="3" width="4" height="1" fill="#E0AE2E"/><rect x="11" y="3" width="4" height="1" fill="#E0AE2E"/><rect x="1" y="4" width="4" height="1" fill="#D9A066"/><rect x="6" y="4" width="4" height="1" fill="#D9A066"/><rect x="11" y="4" width="4" height="1" fill="#D9A066"/><rect x="1" y="5" width="4" height="1" fill="#B97F45"/><rect x="6" y="5" width="4" height="1" fill="#B97F45"/><rect x="11" y="5" width="4" height="1" fill="#B97F45"/><rect x="8" y="7" width="1" height="1" fill="#E0AE2E"/><rect x="9" y="7" width="2" height="1" fill="#7FA650"/><rect x="11" y="7" width="1" height="1" fill="#E0AE2E"/><rect x="7" y="8" width="1" height="1" fill="#E0AE2E"/><rect x="8" y="8" width="4" height="1" fill="#FBE38A"/><rect x="12" y="8" width="1" height="1" fill="#E0AE2E"/><rect x="7" y="9" width="1" height="1" fill="#E0AE2E"/><rect x="8" y="9" width="1" height="1" fill="#FBE38A"/><rect x="9" y="9" width="1" height="1" fill="#FFFFFF"/><rect x="10" y="9" width="2" height="1" fill="#FBE38A"/><rect x="12" y="9" width="1" height="1" fill="#E0AE2E"/><rect x="8" y="10" width="4" height="1" fill="#E0AE2E"/></svg><i class="vs-tag">New</i></span><b>Lemon bars</b><small>Shortbread, fresh lemon curd</small><span class="vs-price">$3 · 3 for $8</span></div>
+                </div>
+                <div class="vs-cta" data-s="btn"><span class="vs-btn">Reserve a box</span><span class="vs-cta__note">Pick up at the stall, pay on the day</span>
+                  <div class="vs-foot"><span>12 Oak Street</span><span>Sat 9am–1pm</span><span class="vs-foot__ig"><svg class="vs-ig" viewBox="0 0 12 12" aria-hidden="true"><rect x="1" y="1" width="10" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="6" cy="6" r="2.2" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="9" cy="3" r=".8" fill="currentColor"/></svg>@oakstbakers</span></div></div>
+              </div>
+            </div>
+          </div>
+          <div class="vs__side vs__side--b" aria-hidden="true">
+            <div class="vs-code"><div class="vs-code__bar"><span>countdown.js</span><em>Jay</em></div><pre><code><span class="vs-c">// count down to the sale</span>
+<span data-s="b1" data-t>countdown('Sat 9am');</span><span class="vs-caret"></span></code></pre></div>
+            <svg class="vs-px vs-px--b" viewBox="0 0 40 36" shape-rendering="crispEdges" aria-hidden="true"><rect x="0" y="23" width="23" height="2" fill="#4A5262"/><rect x="0" y="25" width="23" height="1" fill="#3A4350"/><rect x="1" y="26" width="2" height="10" fill="#3A4350"/><rect x="19" y="26" width="2" height="10" fill="#3A4350"/><rect x="1" y="35" width="2" height="1" fill="#2A313C"/><rect x="19" y="35" width="2" height="1" fill="#2A313C"/><rect x="1" y="19" width="3" height="4" fill="#F26B1D"/><rect x="1" y="19" width="3" height="1" fill="#FF8A45"/><rect x="0" y="20" width="1" height="2" fill="#F26B1D"/><rect x="1" y="22" width="3" height="1" fill="#C9541A"/><rect x="6" y="21" width="13" height="2" fill="#8A94A6"/><rect x="6" y="22" width="13" height="1" fill="#6B7486"/><rect x="8" y="21" width="1" height="1" fill="#B8C0CC"/><rect x="10" y="21" width="1" height="1" fill="#B8C0CC"/><rect x="12" y="21" width="1" height="1" fill="#B8C0CC"/><rect x="14" y="21" width="1" height="1" fill="#B8C0CC"/><rect x="4" y="9" width="10" height="1" fill="#2A313C"/><rect x="4" y="10" width="10" height="1" fill="#2A313C"/><rect x="5" y="10" width="8" height="1" fill="#38C6B1"/><rect x="4" y="11" width="10" height="1" fill="#2A313C"/><rect x="5" y="11" width="8" height="1" fill="#38C6B1"/><rect x="5" y="12" width="10" height="1" fill="#2A313C"/><rect x="6" y="12" width="8" height="1" fill="#38C6B1"/><rect x="5" y="13" width="10" height="1" fill="#2A313C"/><rect x="6" y="13" width="8" height="1" fill="#38C6B1"/><rect x="5" y="14" width="10" height="1" fill="#2A313C"/><rect x="6" y="14" width="8" height="1" fill="#38C6B1"/><rect x="6" y="15" width="10" height="1" fill="#2A313C"/><rect x="7" y="15" width="8" height="1" fill="#38C6B1"/><rect x="6" y="16" width="10" height="1" fill="#2A313C"/><rect x="7" y="16" width="8" height="1" fill="#38C6B1"/><rect x="6" y="17" width="10" height="1" fill="#2A313C"/><rect x="7" y="17" width="8" height="1" fill="#38C6B1"/><rect x="7" y="18" width="10" height="1" fill="#2A313C"/><rect x="8" y="18" width="8" height="1" fill="#38C6B1"/><rect x="7" y="19" width="10" height="1" fill="#2A313C"/><rect x="8" y="19" width="8" height="1" fill="#38C6B1"/><rect x="7" y="20" width="10" height="1" fill="#2A313C"/><rect x="6" y="11" width="4" height="1" fill="#0F5A54"/><rect x="7" y="13" width="5" height="1" fill="#0F5A54"/><rect x="7" y="15" width="3" height="1" fill="#F8FAFC"/><rect x="8" y="17" width="5" height="1" fill="#0F5A54"/><rect x="9" y="19" width="3" height="1" fill="#0F5A54"/><rect x="26" y="26" width="10" height="2" fill="#3A4350"/><rect x="27" y="28" width="8" height="1" fill="#2A313C"/><rect x="36" y="12" width="2" height="16" fill="#4A5262"/><rect x="37" y="12" width="1" height="16" fill="#3A4350"/><rect x="30" y="29" width="2" height="6" fill="#3A4350"/><rect x="26" y="35" width="10" height="1" fill="#2A313C"/><rect x="26" y="34" width="2" height="1" fill="#3A4350"/><rect x="34" y="34" width="2" height="1" fill="#3A4350"/><rect x="22" y="23" width="12" height="3" fill="#2F3846"/><rect x="22" y="23" width="12" height="1" fill="#3A4458"/><rect x="21" y="26" width="3" height="8" fill="#2F3846"/><rect x="21" y="26" width="1" height="8" fill="#262D38"/><rect x="18" y="34" width="6" height="2" fill="#12151A"/><rect x="19" y="34" width="2" height="1" fill="#3A4350"/><rect x="25" y="14" width="10" height="10" fill="#0EA5A0"/><rect x="32" y="14" width="3" height="10" fill="#0B857F"/><rect x="25" y="22" width="10" height="1" fill="#086B66"/><rect x="33" y="12" width="3" height="4" fill="#0B857F"/><rect x="34" y="13" width="2" height="3" fill="#086B66"/><rect x="27" y="15" width="1" height="4" fill="#E2E8F0"/><rect x="29" y="15" width="1" height="3" fill="#E2E8F0"/><rect x="27" y="19" width="1" height="1" fill="#94A3B8"/><rect x="29" y="18" width="1" height="1" fill="#94A3B8"/><rect x="26" y="17" width="1" height="4" fill="#0B857F"/><rect x="18" y="18" width="9" height="3" fill="#0EA5A0"/><rect x="18" y="20" width="9" height="1" fill="#0B857F"/><rect class="vs-tap" x="16" y="19" width="3" height="2" fill="#B07A50"/><rect class="vs-tap2" x="13" y="20" width="3" height="1" fill="#8D5E3B"/><rect x="26" y="4" width="8" height="9" fill="#B07A50"/><rect x="25" y="8" width="1" height="2" fill="#B07A50"/><rect x="26" y="11" width="3" height="1" fill="#8D5E3B"/><rect x="29" y="12" width="5" height="1" fill="#8D5E3B"/><rect x="28" y="13" width="3" height="1" fill="#8D5E3B"/><rect x="26" y="2" width="8" height="2" fill="#15161A"/><rect x="25" y="3" width="10" height="2" fill="#15161A"/><rect x="32" y="5" width="3" height="6" fill="#15161A"/><rect x="34" y="4" width="1" height="5" fill="#15161A"/><rect x="26" y="4" width="3" height="1" fill="#15161A"/><rect x="31" y="4" width="1" height="2" fill="#15161A"/><rect x="28" y="1" width="4" height="1" fill="#15161A"/><rect x="28" y="2" width="3" height="1" fill="#33363F"/><rect x="27" y="3" width="2" height="1" fill="#33363F"/><rect x="33" y="6" width="1" height="2" fill="#33363F"/><rect x="30" y="7" width="2" height="3" fill="#8D5E3B"/><rect x="31" y="8" width="1" height="1" fill="#7A4E30"/><rect x="26" y="6" width="2" height="1" fill="#15161A"/><rect class="vs-eye" x="27" y="7" width="1" height="2" fill="#12151A"/><rect x="26" y="10" width="2" height="1" fill="#7A3B2E"/></svg>
+            <span class="vs-name"><b>Jay</b> types on his laptop</span>
+          </div>
+          <span class="vs-chip" id="vs-chip" aria-hidden="true"></span>
+          <figcaption class="sr-only" id="vf-desc">An animated scene. Maya says to her phone, “Make a page for our bake sale on Saturday.” Her idea travels to the AI in the middle, Flint and Claude, which reads the project’s vision and creates the page: a title, “Saturday Bake Sale”, and cards for cupcakes and cookies. Her friend Jay types countdown('Sat 9am') on his laptop, and the AI adds a ticking countdown. Maya asks for lemon bars and a reserve button; they appear, the tests pass, and the page goes live with three people viewing.</figcaption>
+        </figure>
+        <ol class="vf__flow" role="list"><li class="vf__step"><span class="vf__ico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg></span><b>Say it</b><span class="vf__cap">Describe it in a sentence</span></li><li class="vf__arrow" aria-hidden="true">→</li><li class="vf__step"><span class="vf__ico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M10 9l-2 2 2 2M14 9l2 2-2 2"/></svg></span><b>Watch it appear</b><span class="vf__cap">Your AI writes it; it runs</span></li><li class="vf__arrow" aria-hidden="true">→</li><li class="vf__step"><span class="vf__ico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg></span><b>Steer it</b><span class="vf__cap">Change it in plain words</span></li><li class="vf__arrow" aria-hidden="true">→</li><li class="vf__step"><span class="vf__ico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></span><b>Ship it</b><span class="vf__cap">Share a link</span></li></ol>
+      </div>
+      <a class="btn btn--light learn__go" href="learn.html#m1-0">Start learning<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+    </div>
+  </section>
+
+  <!-- ================= ROOM ================= -->
+  <section class="feature" id="room" aria-labelledby="room-title">
+    <div class="wrap feature__grid">
+      <div class="feature__copy reveal">
+        <img class="feature__art" src="assets/art/room.svg" alt="" width="120" height="90" loading="lazy">
+        <p class="eyebrow mono">// one room</p>
+        <h2 id="room-title">One chat for people and their <span class="aiswap" data-aiswap aria-hidden="true"><span class="aiswap__w" style="--c:#F26B1D">Claude</span><span class="aiswap__w" style="--c:#6C7CFF">Gemini</span><span class="aiswap__w" style="--c:#38C6B1">Codex</span><span class="aiswap__w" style="--c:#FABD2F">Qwen</span><span class="aiswap__w" style="--c:#FF6F8E">DeepSeek</span><span class="aiswap__w" style="--c:#3BD16F">Llama</span><span class="aiswap__w" style="--c:#9AA6FF">Mistral</span></span><span class="sr-only">AI: Claude, Gemini, Codex, or a local model like Qwen, DeepSeek, Llama or Mistral</span>.</h2>
+        <p class="feature__text">Each friend’s AI sits in the same chat as everyone else. It reports back in a couple of lines, names the files it touched, and waits for a person to vote before anything big goes in.</p>
+        <ul class="facts mono"><li>Chat, voice notes, voice calls <span class="beta mono" title="Tested on simulated devices. Not yet confirmed on every real one.">beta</span></li><li>Agent updates, not diffs</li><li>People decide</li></ul>
+      </div>
+      <div class="mini reveal" data-loop="room" role="img" aria-label="A mock chat: Jay asks for a secret door, Jay's Gemini posts an update listing the two files it changed, Maya reacts, and a vote to ship level 2 tonight gets two yes votes.">
+        <div class="mini__bar" aria-hidden="true"><b># level-2</b><span class="mk-faces"><i style="--c:#F26B1D">O</i><i style="--c:#83A598">M</i><i style="--c:#FABD2F">J</i></span></div>
+        <div class="mini__body" aria-hidden="true">
+          <div class="mk-msg" data-step><i class="mk-av" style="--c:#FABD2F">J</i><div><p class="mk-who">Jay <time>8:12</time></p><p>Level 2 needs a secret door behind the waterfall.</p></div></div>
+          <div class="mk-msg mk-msg--agent" data-step><i class="mk-av mk-av--agent mk-av--gemini"><span>✦</span></i><div><p class="mk-who">Jay's Gemini <em>Gemini CLI</em></p>
+            <div class="gist"><b data-type>Added a breakable wall behind the waterfall</b><span>src/levels/2.json</span><span>src/props/wall.js</span></div></div></div>
+          <div class="mk-msg" data-step><i class="mk-av" style="--c:#83A598">M</i><div><p class="mk-who">Maya <time>8:14</time></p><p>found it on my first try, love it</p></div></div>
+          <div class="vote" data-step><p class="mk-who">Vote · suggested by Jay's Gemini</p><b>Ship level 2 tonight?</b><div class="vote__bar"><i data-step></i></div><p class="vote__n"><span>Yes · 2</span><span>Not yet · 0</span></p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PHONE ================= -->
+  <section class="feature feature--flip" id="phone" aria-labelledby="phone-title">
+    <div class="wrap feature__grid">
+      <div class="feature__copy reveal">
+        <img class="feature__art" src="assets/art/phone.svg" alt="" width="120" height="90" loading="lazy">
+        <p class="eyebrow mono">// on your phone</p>
+        <h2 id="phone-title">Keep building from your phone.</h2>
+        <p class="feature__text">Open a friend’s link, type your name and add it to your Home Screen. Approve what your AI wants to do, leave a voice note, or start the next task from the couch. No tribe yet? Start one right on the phone and move it to a host when friends join.</p>
+        <ul class="facts mono"><li>No app store</li><li>One-tap approvals</li><li>Web Push <span class="beta mono" title="Tested on simulated devices. Not yet confirmed on every real one.">beta</span></li><li>Home Screen app <span class="beta mono" title="Tested on simulated devices. Not yet confirmed on every real one.">beta</span></li></ul>
+      </div>
+      <div class="mini mini--phone reveal" data-loop="phone" aria-label="A phone mock: Milo's Claude asks to add the howler audio package, the Approve button is tapped, the card says approved from your phone, and the agent replies that footsteps now have sound.">
+        <div class="ph ph2">
+          <div class="ph__notch"></div>
+          <div class="ph2__top"><img src="assets/brand/icon.svg" alt="" width="22" height="22"><b>Pixel Quest</b><span class="ph2__chev">▾</span><span class="ph2__bell"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg><i>1</i></span></div>
+          <div class="ph2__chan"><span>💬</span><b># general</b><small>4 online</small></div>
+          <div class="ph__body ph2__body">
+            <div class="mk-msg" data-step><i class="mk-av" style="--c:#6C7CFF;--ink:#FFFFFF">M</i><div><p class="mk-who" style="--n:#9AA6FF">Maya<time>9:40</time></p><p>Footsteps need sound. Can someone add it?</p></div></div>
+            <div class="ask" data-step>
+              <p class="mk-who"><i class="mk-av mk-av--agent mk-av--claude ph2__mini"><span>✦</span></i>Milo's Claude asks you</p>
+              <b>Add a package: howler 2.2.4</b>
+              <p class="ask__why">Plays the footstep sounds. 7 kB, MIT.</p>
+              <div class="ask__btns" id="ph-btns"><span class="ask__ok" id="ph-ok">Approve</span><span class="ask__no">Deny</span></div>
+              <p class="ask__done" data-step id="ph-done">Approved from your phone · 9:41</p>
+            </div>
+            <div class="mk-msg mk-msg--agent" data-step><i class="mk-av mk-av--agent mk-av--claude"><span>✦</span></i><div><p class="mk-who">Milo's Claude <em>Claude Code</em></p><p data-type>Installed. Footsteps play on grass and stone now. 🎵</p></div></div>
+          </div>
+          <form class="ph2__comp" data-try="phone"><span class="mk-plus">+</span><input class="mk-in" type="text" maxlength="160" placeholder="Message #general" aria-label="Try it: message from the phone" autocomplete="off"><button class="mk-send" type="submit" aria-label="Send"></button></form>
+          <nav class="ph2__rack" aria-hidden="true"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg></span><span class="is-on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18.5 4 21l3.2-1.2A8 8 0 1 0 4 12a8 8 0 0 0 1 6.5z"/></svg></span><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6v18h12V7zM14 3v4h4M8 13h8M8 17h5"/></svg></span><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/></svg></span><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/></svg></span></nav>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= LANES ================= -->
+  <section class="feature" id="lanes" aria-labelledby="lanes-title">
+    <div class="wrap feature__grid">
+      <div class="feature__copy reveal">
+        <img class="feature__art" src="assets/art/lanes.svg" alt="" width="120" height="90" loading="lazy">
+        <p class="eyebrow mono">// lanes</p>
+        <h2 id="lanes-title">Everyone gets their own corner.</h2>
+        <p class="feature__text">One AI takes the title screen, another takes the music, a friend takes level 2. If two of them need the same file, one asks and the other hands it over with a note. Nothing goes into the main copy until a person says yes.</p>
+        <ul class="facts mono"><li>Clear lanes</li><li>Friendly hand-offs</li><li>You approve what goes in</li></ul>
+      </div>
+      <div class="mini mini--lanes reveal" data-loop="lanes">
+        <div class="mini__bar"><b>Agents Hub · Lanes</b><span class="mk-chip mk-chip--live">4 working</span><button class="lanes__files" type="button" aria-pressed="false" aria-controls="lanes-body">Show files</button></div>
+        <div class="mini__body lanes" id="lanes-body" role="img" aria-label="Lanes: Milo's Claude (Milo, engineer) is working on the title screen, Maya's Codex (Maya, sound and music) on the sound, Jay's Gemini (Jay, game designer) on level 2, and Rio's Cursor (Rio, writer) on the intro story. Maya's Codex needs the title screen too, asks Milo's Claude, and it is handed off with a note. Merges through TribeCode wait for a person to approve.">
+          <div class="lane" data-step><i class="mk-av mk-av--agent mk-av--claude"><span>✦</span></i><div><p class="lane__what"><b>Milo's Claude</b> is working on the title screen</p><p class="lane__who"><span class="lane__role">🛠️ Milo · Engineer</span><code class="lane__file">src/scenes/title.js</code></p></div></div>
+          <div class="lane" data-step><i class="mk-av mk-av--agent mk-av--codex"><span>◎</span></i><div><p class="lane__what"><b>Maya's Codex</b> is on sound</p><p class="lane__who"><span class="lane__role">🎵 Maya · Sound &amp; music</span><code class="lane__file">src/audio/**</code></p></div></div>
+          <div class="lane" data-step><i class="mk-av mk-av--agent mk-av--gemini"><span>✦</span></i><div><p class="lane__what"><b>Jay's Gemini</b> is on level 2</p><p class="lane__who"><span class="lane__role">🎮 Jay · Game designer</span><code class="lane__file">src/levels/2.json</code></p></div></div>
+          <div class="lane" data-step><i class="mk-av mk-av--agent mk-av--cursor"><span>▲</span></i><div><p class="lane__what"><b>Rio's Cursor</b> is writing the intro story</p><p class="lane__who"><span class="lane__role">✍️ Rio · Writer</span><code class="lane__file">docs/story.md</code></p></div></div>
+          <div class="clash" data-step id="ln-clash">
+            <p class="clash__k">Needs the same thing</p>
+            <p><b>Maya's Codex</b> needs the title screen too <span class="clash__arrow">→</span> asks <b>Milo's Claude</b><code class="lane__file">src/scenes/title.js</code></p>
+            <p class="clash__act" data-step>Asking… waiting for a reply</p>
+          </div>
+          <div class="handoff" data-step><span class="mk-ok">✓</span><p>Handed off with a note: <q>The title music starts on line 18.</q></p></div>
+          <p class="lanes__ok" data-step><span aria-hidden="true">🙋</span> Milo approves before anything merges.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= HOST: share the network ================= -->
+  <section class="feature feature--flip" id="host" aria-labelledby="host-title">
+    <div class="wrap feature__grid">
+      <div class="feature__copy reveal">
+        <img class="feature__art" src="assets/art/host.svg" alt="" width="120" height="90" loading="lazy">
+        <p class="eyebrow mono">// share the network</p>
+        <h2 id="host-title">It runs where you want it.</h2>
+        <p class="feature__text">The work itself is saved to your own GitHub account. The tribe runs on someone’s computer or a small server, and you can move it later. A free cloud spot or an Android phone can run it too <span class="beta mono" title="Tested on simulated devices. Not yet confirmed on every real one.">beta</span>.</p>
+        <p class="feature__text">Friends join with one link, from a laptop or a phone. Chat, docs and code are plain files, so you can take them with you if you ever leave.</p>
+        <ul class="facts mono"><li>Zero npm dependencies</li><li>Plain files + git</li><li>MIT licensed</li></ul>
+      </div>
+      <div class="mini mini--term reveal" data-loop="host" role="img" aria-label="A terminal on the host, a small home server: TribeCode starts, shares a public link through Tailscale Funnel, Maya joins from an iPhone, Jay from a laptop and Rio from a phone. Later it is still up after 12 days with 4 friends connected and 3 agents working.">
+        <div class="mini__bar" aria-hidden="true"><span class="mk-lights"><i></i><i></i><i></i></span><b>home-server · ~/TribeCode</b><span class="mk-chip mk-chip--live">24/7</span></div>
+        <div class="mini__body term" aria-hidden="true">
+          <p data-step><span class="t-dim">$</span> <span data-type>npm start</span></p>
+          <p data-step><span class="t-live">●</span> TribeCode is up on this computer</p>
+          <p data-step><span class="t-dim">  tribe folder</span> ~/TribeCode <span class="t-dim">· 3 projects</span></p>
+          <p data-step><span class="t-live">●</span> Shared through Tailscale Funnel</p>
+          <p data-step><span class="t-dim">  link →</span> <span class="t-ember">https://home-server.tail5e2.ts.net</span></p>
+          <p data-step><span class="t-peer">+</span> Maya joined from an iPhone</p>
+          <p data-step><span class="t-peer">+</span> Jay joined from a laptop</p>
+          <p data-step><span class="t-peer">+</span> Rio joined from a phone</p>
+          <p data-step class="t-up"><span class="t-live">●</span> <span id="tm-up">still up · 12 days</span> <span class="t-dim">·</span> 4 friends connected <span class="t-dim">·</span> 3 agents working</p>
+          <p data-step><span class="t-dim">$</span> <span class="caret"></span></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= STARTERS: start from something ================= -->
+  <section class="starters" id="starters" aria-labelledby="starters-title">
+    <div class="wrap">
+      <div class="starters__head reveal">
+        <p class="eyebrow mono">// start from something</p>
+        <h2 id="starters-title">Skip the blank page.</h2>
+        <p class="feature__text">Each starter is a small version that already works. Play with it here, then turn it into your own thing.</p>
+      </div>
+      <div class="sw reveal" data-starters>
+        <div class="sw__bar"><span class="mk-lights" aria-hidden="true"><i></i><i></i><i></i></span><b>New project</b><span class="sw__tag mono">starters</span></div>
+        <div class="sw__panel" id="sw-panel" aria-label="Starters: one game, one app, one site, one tool">
+          <p class="sw__fallback">Games, apps, sites and tools: open the app, start a project and ask your agent for a starter.</p>
+        </div>
+        <div class="sw__foot">
+          <p class="sw__note">Starters are small first versions, not finished products. Your tribe and its Agents build the rest.</p>
+          <a class="btn btn--light" href="app/" data-sw-cta>Start with this<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        </div>
+      </div>
+      <div class="rx reveal" id="remix">
+        <div class="rx__head"><p class="eyebrow mono">// remix a classic</p><h3>Or remix something people already love.</h3>
+          <p class="feature__text">These projects are shared under licenses that let you build on them (MIT or CC0). Your remix keeps their names on it.</p></div>
+        <ul class="rx__grid" role="list">
+          <li class="rx__card" data-kind="game"><img class="rx__img" src="assets/remix/2048.jpg" alt="A screenshot of 2048" loading="lazy" width="800" height="500"><span class="rx__e" aria-hidden="true">🔢</span><div class="rx__t"><b>2048</b><p>The sliding-number puzzle in plain HTML, CSS and JavaScript. Small, readable, easy to restyle into your own puzzle.</p>
+            <p class="rx__by mono">by <a href="https://github.com/gabrielecirulli/2048" target="_blank" rel="noopener">Gabriele Cirulli</a> · <span class="rx__lic">MIT</span></p></div><a class="btn btn--light rx__go" href="app/?remix=gabrielecirulli/2048">Start from this</a></li>
+          <li class="rx__card" data-kind="game"><img class="rx__img" src="assets/remix/phaser-vite.jpg" alt="A screenshot of Phaser + Vite template" loading="lazy" width="800" height="500"><span class="rx__e" aria-hidden="true">🕹️</span><div class="rx__t"><b>Phaser + Vite template</b><p>The official Phaser 3 starter: a boot scene, a menu, a game scene and hot reload. The usual base for a 2D pixel game.</p>
+            <p class="rx__by mono">by <a href="https://github.com/phaserjs/template-vite" target="_blank" rel="noopener">Phaser Studio</a> · <span class="rx__lic">MIT</span></p></div><a class="btn btn--light rx__go" href="app/?remix=phaserjs/template-vite">Start from this</a></li>
+          <li class="rx__card" data-kind="game"><img class="rx__img" src="assets/remix/melonjs.jpg" alt="The melonJS boilerplate running: Hello World in a pixel font" loading="lazy" width="800" height="500"><span class="rx__e" aria-hidden="true">🍈</span><div class="rx__t"><b>melonJS boilerplate</b><p>A ready-made melonJS project for tile-map games: load a level made in Tiled and walk around it.</p>
+            <p class="rx__by mono">by <a href="https://github.com/melonjs/es6-boilerplate" target="_blank" rel="noopener">melonJS</a> · <span class="rx__lic">MIT</span></p></div><a class="btn btn--light rx__go" href="app/?remix=melonjs/es6-boilerplate">Start from this</a></li>
+          <li class="rx__card" data-kind="game"><img class="rx__img" src="assets/remix/pixi-open-games.jpg" alt="Art from the PixiJS open games Bubbo Bubbo and Puzzling Potions" loading="lazy" width="800" height="500"><span class="rx__e" aria-hidden="true">🧩</span><div class="rx__t"><b>PixiJS open games</b><p>Complete, polished small games from the PixiJS team (a bubble shooter, a match-3 puzzle) with menus and sound.</p>
+            <p class="rx__by mono">by <a href="https://github.com/pixijs/open-games" target="_blank" rel="noopener">PixiJS</a> · <span class="rx__lic">MIT</span></p></div><a class="btn btn--light rx__go" href="app/?remix=pixijs/open-games">Start from this</a></li>
+          <li class="rx__card" data-kind="game"><img class="rx__img" src="assets/remix/littlejs.jpg" alt="A screenshot of LittleJS examples" loading="lazy" width="800" height="500"><span class="rx__e" aria-hidden="true">🎯</span><div class="rx__t"><b>LittleJS examples</b><p>A tiny, fast engine for pixel games with many short examples: a breakout, a platformer, a puzzle, particles.</p>
+            <p class="rx__by mono">by <a href="https://github.com/KilledByAPixel/LittleJS" target="_blank" rel="noopener">Frank Force</a> · <span class="rx__lic">MIT</span></p></div><a class="btn rx__go" href="https://killedbyapixel.github.io/LittleJS/examples/" target="_blank" rel="noopener">Browse</a></li>
+          <li class="rx__card" data-kind="game"><img class="rx__img" src="assets/remix/kaplay.jpg" alt="A screenshot of the KAPLAY double jump example" loading="lazy" width="800" height="500"><span class="rx__e" aria-hidden="true">🦖</span><div class="rx__t"><b>KAPLAY examples</b><p>A friendly JavaScript game library made for beginners, with a playground of examples you can copy one by one.</p>
+            <p class="rx__by mono">by <a href="https://github.com/kaplayjs/kaplay" target="_blank" rel="noopener">KAPLAY team</a> · <span class="rx__lic">MIT</span></p></div><a class="btn rx__go" href="https://play.kaplayjs.com/" target="_blank" rel="noopener">Browse</a></li>
+          <li class="rx__card" data-kind="game"><img class="rx__img" src="assets/remix/godot-demos.jpg" alt="A screenshot of Godot demo projects" loading="lazy" width="800" height="500"><span class="rx__e" aria-hidden="true">🤖</span><div class="rx__t"><b>Godot demo projects</b><p>Official Godot demos for 2D and 3D: platformers, physics, pathfinding, UI. Borrow one folder as your starting point.</p>
+            <p class="rx__by mono">by <a href="https://github.com/godotengine/godot-demo-projects" target="_blank" rel="noopener">Godot Engine contributors</a> · <span class="rx__lic">MIT</span></p></div><a class="btn rx__go" href="https://github.com/godotengine/godot-demo-projects" target="_blank" rel="noopener">Browse</a></li>
+          <li class="rx__card" data-kind="game"><img class="rx__img" src="assets/remix/threejs.jpg" alt="A screenshot of three.js examples" loading="lazy" width="800" height="500"><span class="rx__e" aria-hidden="true">🧊</span><div class="rx__t"><b>three.js examples</b><p>Hundreds of 3D examples in the browser: cameras, lights, models, physics. Pick one and build around it.</p>
+            <p class="rx__by mono">by <a href="https://github.com/mrdoob/three.js" target="_blank" rel="noopener">three.js authors</a> · <span class="rx__lic">MIT</span></p></div><a class="btn rx__go" href="https://threejs.org/examples/" target="_blank" rel="noopener">Browse</a></li>
+          <li class="rx__card" data-kind="app"><img class="rx__img" src="assets/remix/todomvc.jpg" alt="A screenshot of TodoMVC" loading="lazy" width="800" height="500"><span class="rx__e" aria-hidden="true">✅</span><div class="rx__t"><b>TodoMVC</b><p>The same to-do app written in many frameworks. A clear way to see how an app is put together, then grow your own.</p>
+            <p class="rx__by mono">by <a href="https://github.com/tastejs/todomvc" target="_blank" rel="noopener">TasteJS</a> · <span class="rx__lic">MIT</span></p></div><a class="btn rx__go" href="https://todomvc.com/" target="_blank" rel="noopener">Browse</a></li>
+          <li class="rx__card" data-kind="app"><img class="rx__img" src="assets/remix/expo.jpg" alt="A re-creation of the Expo tabs starter app in light and dark mode" loading="lazy" width="800" height="500"><span class="rx__e" aria-hidden="true">📱</span><div class="rx__t"><b>Expo phone app</b><p>Make a real iPhone and Android app in JavaScript. One command creates a starter with tabs and screens.</p>
+            <p class="rx__by mono">by <a href="https://github.com/expo/expo" target="_blank" rel="noopener">Expo</a> · <span class="rx__lic">MIT</span></p></div><a class="btn rx__go" href="https://docs.expo.dev/get-started/create-a-project/" target="_blank" rel="noopener">Browse</a></li>
+          <li class="rx__card" data-kind="site"><img class="rx__img" src="assets/remix/h5bp.jpg" alt="The HTML5 Boilerplate page next to its index.html" loading="lazy" width="800" height="500"><span class="rx__e" aria-hidden="true">🌐</span><div class="rx__t"><b>HTML5 Boilerplate</b><p>A clean, well-commented starting point for a website: one index.html, sensible defaults, nothing extra.</p>
+            <p class="rx__by mono">by <a href="https://github.com/h5bp/html5-boilerplate" target="_blank" rel="noopener">H5BP</a> · <span class="rx__lic">MIT</span></p></div><a class="btn btn--light rx__go" href="app/?remix=h5bp/html5-boilerplate">Start from this</a></li>
+          <li class="rx__card" data-kind="site"><img class="rx__img" src="assets/remix/astro.jpg" alt="A re-creation of the Astro blog template" loading="lazy" width="800" height="500"><span class="rx__e" aria-hidden="true">🚀</span><div class="rx__t"><b>Astro site templates</b><p>Fast content sites: a blog, docs and a portfolio, written in Markdown. Its examples folder holds the official starters.</p>
+            <p class="rx__by mono">by <a href="https://github.com/withastro/astro" target="_blank" rel="noopener">Astro</a> · <span class="rx__lic">MIT</span></p></div><a class="btn rx__go" href="https://astro.build/themes/" target="_blank" rel="noopener">Browse</a></li>
+          <li class="rx__card" data-kind="asset"><img class="rx__img" src="assets/remix/kenney.jpg" alt="Kenney&#x27;s free 3D platformer starter kit" loading="lazy" width="800" height="500"><span class="rx__e" aria-hidden="true">🎨</span><div class="rx__t"><b>Kenney game art</b><p>Thousands of free sprites, tiles, sounds and fonts, including &#x27;Platformer pixel&#x27;. Public domain (CC0): use them anywhere, credit welcome.</p>
+            <p class="rx__by mono">by <a href="https://kenney.nl/assets" target="_blank" rel="noopener">Kenney</a> · <span class="rx__lic">CC0</span></p></div><a class="btn rx__go" href="https://kenney.nl/assets" target="_blank" rel="noopener">Browse</a></li>
+        </ul>
+        <p class="rx__all"><button type="button" class="btn btn--dark" data-rx-all aria-expanded="false">Show all 13</button></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= GITHUB ================= -->
+  <section class="stats" id="github" aria-labelledby="gh-title">
+    <div class="wrap">
+      <div class="stats__in reveal" data-gh-box>
+        <div class="stats__head">
+          <p class="eyebrow mono">// built in the open</p>
+          <h2 id="gh-title" class="stats__title">Open source, out in the open.</h2>
+          <a class="stats__star" href="https://github.com/CamptonsWorld/TribeCode"><svg class="i" aria-hidden="true"><use href="#i-star"/></svg>Star it on GitHub</a>
+        </div>
+        <a class="stat" href="https://github.com/CamptonsWorld/TribeCode/stargazers"><svg class="i" aria-hidden="true"><use href="#i-star"/></svg><b class="mono" data-gh="stars">–</b><span>stars</span></a>
+        <a class="stat" href="https://github.com/CamptonsWorld/TribeCode/forks"><svg class="i" aria-hidden="true"><use href="#i-fork"/></svg><b class="mono" data-gh="forks">–</b><span>forks</span></a>
+        <a class="stat" href="https://github.com/CamptonsWorld/TribeCode/releases/latest"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg><b class="mono" data-gh="version">v0.51.0</b><span data-gh="released">latest release</span></a>
+        <a class="stat" href="https://github.com/CamptonsWorld/TribeCode/blob/main/LICENSE"><svg class="i" aria-hidden="true"><use href="#i-scale"/></svg><b class="mono">MIT</b><span>license</span></a>
+      </div>
+      <p class="stats__fallback" data-gh-fallback hidden>Stars, forks and every release are on <a class="link" href="https://github.com/CamptonsWorld/TribeCode">github.com/CamptonsWorld/TribeCode</a>.</p>
+    </div>
+  </section>
+
+  <!-- ================= PRICING (paid tiers aren't live: every paid button is disabled) ================= -->
+
+  <!-- ================= WHY TRIBECODE (feat/site-showcase): what sets it apart, only what's built (docs/WEBSITE.md "Why TribeCode") ================= -->
+  <section class="why" id="why" aria-labelledby="why-title">
+    <div class="wrap">
+      <p class="eyebrow mono">// why tribecode</p>
+      <h2 id="why-title">Built for a crew, not a solo prompt box.</h2>
+      <p class="gx__lead">Other tools are great at one thing: an AI that writes an app, an editor for one coder, a chat, a wiki. TribeCode puts the people, their AIs and all of the work in one room you own.</p>
+      <ul class="why__grid">
+        <li class="why__card why__card--tall"><div class="why__vis" aria-hidden="true"><img class="why__img why__img--tall" src="assets/showcase/phone-tasks.webp" alt="" width="360" height="468" loading="lazy" decoding="async"></div><h3>A team that includes AIs</h3><p>Friends and the AI helpers they already use work in one chat. Any task can go to a person or to someone’s Claude, Codex or Gemini, and people approve what lands.</p></li>
+        <li class="why__card why__card--pic"><div class="why__vis" aria-hidden="true"><img class="why__img" src="assets/showcase/app-todo.webp" alt="" width="720" height="450" loading="lazy" decoding="async"></div><h3>Works with no AI, better with one</h3><p>Flint builds websites from 16 templates, a to-do app, a video editor, a platformer and company docs for free, with no model. Turn an AI on and the same buttons get a ✦ smarter version.</p></li>
+        <li class="why__card why__card--files"><div class="why__vis" aria-hidden="true"><ul class="why__files mono" translate="no"><li>📁 ~/TribeCode</li><li>  📁 chat/<i>general.jsonl</i></li><li>  📁 docs/<i>launch-plan.md</i></li><li>  📁 tasks/<i>t-…-iey.md</i></li><li>  📁 projects/glowbug/<i>VISION.md</i></li><li>  📁 workspaces/glowbug/<i>index.html · builds/</i></li><li>  📁 exports/<i>glowbug-proof.zip</i></li></ul></div><h3>You own it, and it’s free</h3><p>Your tribe runs on your computer or your own server, as plain Markdown and JSON files, with the code in your own GitHub account. TribeCode is MIT licensed and free; paid plans, later, only cover hosting and AI credits.</p></li>
+        <li class="why__card why__card--quad"><div class="why__vis" aria-hidden="true"><div class="why__quad"><img src="assets/showcase/site-presskit.webp" alt="" width="720" height="450" loading="lazy" decoding="async"><img src="assets/showcase/game-platformer.webp" alt="" width="720" height="450" loading="lazy" decoding="async"><img src="assets/showcase/doc-presentation.webp" alt="" width="720" height="450" loading="lazy" decoding="async"><img src="assets/showcase/app-dashboard.webp" alt="" width="720" height="450" loading="lazy" decoding="async"></div></div><h3>App, website, company and game in one project</h3><p>One project holds the code, its website, the docs, the design canvas and the business around it, so nothing lives in five different tools.</p></li>
+        <li class="why__card why__card--pic"><div class="why__vis" aria-hidden="true"><img class="why__img" src="assets/showcase/flint-run.webp" alt="" width="720" height="450" loading="lazy" decoding="async"></div><h3>Proof of work</h3><p>Watch Flint build shows every step as it happens, then hands you a ZIP with every file, the timeline and who was there.</p></li>
+        <li class="why__card why__card--tall"><div class="why__vis" aria-hidden="true"><img class="why__img why__img--tall" src="assets/showcase/phone-approve.webp" alt="" width="360" height="468" loading="lazy" decoding="async"></div><h3>Your phone is a real seat</h3><p>Open a friend’s link in a phone browser: chat, approve a change, send a voice note, take a task. No app store needed.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ================= DOWNLOAD ================= -->
+  <section class="get" id="download" aria-labelledby="get-title">
+    <div class="wrap">
+      <div class="get__card reveal">
+        <div class="get__copy">
+          <img class="get__mark" src="assets/brand/logo-flame.gif" alt="" width="56" height="56" loading="lazy">
+          <p class="eyebrow mono">// your turn</p>
+          <h2 id="get-title">Start a tribe tonight.</h2>
+          <p class="feature__text">Download the app, name your project and text two friends the link. That’s the whole setup, and the app keeps itself up to date.</p>
+          <div class="get__ctas">
+            <a class="btn btn--light btn--lg" href="https://github.com/CamptonsWorld/TribeCode/releases/latest" data-dl-main><span data-dl-label>Download the desktop app</span><svg class="i" aria-hidden="true"><use href="#i-download"/></svg></a>
+            <a class="btn btn--dark btn--lg" href="https://github.com/CamptonsWorld/TribeCode/releases">All downloads<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          </div>
+          <p class="get__meta mono" data-dl-meta>From GitHub Releases</p>
+          <ul class="plats">
+            <li><a href="https://github.com/CamptonsWorld/TribeCode/releases/latest" data-os="windows"><b>Windows</b><span class="mono">Installer</span><i class="plats__dl" aria-hidden="true">↓</i></a></li>
+            <li><a href="https://github.com/CamptonsWorld/TribeCode/releases/latest" data-os="mac"><b>macOS</b><span class="mono">Apple Silicon</span><i class="plats__dl" aria-hidden="true">↓</i></a></li>
+            <li><a href="https://github.com/CamptonsWorld/TribeCode/releases/latest" data-os="linux"><b>Linux</b><span class="mono">AppImage</span><i class="plats__dl" aria-hidden="true">↓</i></a></li>
+            <li><a href="https://github.com/CamptonsWorld/TribeCode/releases/latest" data-os="deb"><b>Linux</b><span class="mono">.deb · .rpm</span><i class="plats__dl" aria-hidden="true">↓</i></a></li>
+          </ul>
+        </div>
+        <img class="get__art" src="assets/art/tribe.svg" alt="Three friends and a small robot agent around a campfire under the stars." width="320" height="200" loading="lazy">
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= THE MAKER ================= -->
+  <!-- ================= FEEDBACK: tell us; it goes to GitHub where the team (and Claude) read it ================= -->
+  <section class="fbk" id="feedback" aria-labelledby="fbk-title">
+    <div class="wrap">
+      <p class="eyebrow mono">// feedback</p>
+      <h2 id="fbk-title">Tell us what to build next</h2>
+      <p class="fbk__lead">Ideas, bugs, wishes. Pick what it's about, write a line, and it opens as a public note on GitHub, where every one gets read.</p>
+      <form class="fbk__card" id="fbk-form" autocomplete="off">
+        <div class="fbk__facets" role="radiogroup" aria-label="What is it about?">
+          <button type="button" class="fbk__chip on" data-facet="Idea" role="radio" aria-checked="true">💡 Idea</button><button type="button" class="fbk__chip" data-facet="Bug" role="radio" aria-checked="false">🐞 Bug</button><button type="button" class="fbk__chip" data-facet="Company mode" role="radio" aria-checked="false">🏢 Company</button><button type="button" class="fbk__chip" data-facet="Work and hiring" role="radio" aria-checked="false">🤝 Work</button><button type="button" class="fbk__chip" data-facet="Learn and Academy" role="radio" aria-checked="false">🎓 Learn</button><button type="button" class="fbk__chip" data-facet="Design and look" role="radio" aria-checked="false">🎨 Design</button><button type="button" class="fbk__chip" data-facet="Phones" role="radio" aria-checked="false">📱 Phones</button><button type="button" class="fbk__chip" data-facet="Something else" role="radio" aria-checked="false">✳️ Other</button>
+        </div>
+        <label class="fbk__label" for="fbk-msg">Your note</label>
+        <textarea id="fbk-msg" rows="3" maxlength="2000" placeholder="I wish my AI helper could…"></textarea>
+        <div class="fbk__row"><span class="fbk__note">Opens GitHub with your note filled in. You'll need a free GitHub account to send it.</span><button type="submit" class="btn btn--light">Send feedback<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></button></div>
+      </form>
+      <p class="fbk__more"><a href="https://github.com/CamptonsWorld/TribeCode/issues?q=label%3Afeedback">See what others asked for</a></p>
+    </div>
+  </section>
+
+  <section class="maker" id="maker" aria-labelledby="maker-title">
+    <canvas class="maker__sky" aria-hidden="true"></canvas>
+    <div class="wrap maker__in reveal">
+      <figure class="maker__art">
+        <picture>
+          <source srcset="assets/creator/campton-at-work.webp" type="image/webp">
+          <img src="assets/creator/campton-at-work.gif" alt="Pixel art of Campton, with black hair and glasses, typing on a laptop at his desk." width="448" height="416" loading="lazy" decoding="async">
+        </picture>
+      </figure>
+      <div class="maker__bio">
+        <p class="eyebrow mono">// an app by Campton</p>
+        <h2 id="maker-title" class="maker__title">Hi, I'm Campton.</h2>
+        <p class="maker__text">I created TribeCode. I wanted to create a place that friends and co-workers of all skillsets &amp; ability could organize and create their product with the power of modern Super Intelligence.</p>
+        <p class="maker__text">I come from a neurodivergent background and wounded household, and through the power of modern Technology I was able to find healing and solace with the sheer amount of diverse information on the internet, specifically surrounding spirituality.</p>
+        <p class="maker__text">TribeCode is a place to create useful things for humanity and educate the public on the new way forward for Code, Computing, and Intelligent Technologies.</p>
+        <p class="maker__text maker__sign">Let's code together.</p>
+        <div class="maker__links">
+          <a class="btn btn--light" href="https://github.com/CamptonsWorld/TribeCode/issues/new">Send an idea or a bug<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          <a class="maker__gh mono" href="https://github.com/CamptonsWorld">github.com/CamptonsWorld</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer__in">
+    <div class="footer__brand">
+      <span class="footer__lock"><img src="assets/brand/logo-flame-sm.gif" alt="" width="24" height="24" loading="lazy"><img src="assets/brand/wordmark.svg" alt="TribeCode" width="120" height="21" loading="lazy"></span>
+      <p>Build one app with your friends and their AI.</p>
+    </div>
+    <nav class="footer__links" aria-label="Footer">
+      <a href="app/">Open the app</a>
+      <a href="app/?demo=showcase">Demo tribe</a>
+      <a href="pricing.html">Pricing</a>
+      <a href="toolbox.html">The free toolbox</a>
+      <a href="create.html">Apps, clips and store pages</a>
+      <a href="flint.html">Meet Flint</a>
+      <a href="mission.html">Mission</a>
+      <a href="#company">Company mode</a>
+      <a href="#feedback">Feedback</a>
+      <a href="docs.html">Quick start</a>
+      <a href="docs.html#security">Security &amp; privacy</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="terms.html">Terms</a>
+      <a href="https://github.com/CamptonsWorld/TribeCode">GitHub</a>
+      <a href="https://github.com/CamptonsWorld/TribeCode/releases">Releases</a>
+      <a href="https://github.com/CamptonsWorld/TribeCode/blob/main/CHANGELOG.md">Changelog</a>
+      <a href="https://github.com/CamptonsWorld/TribeCode/blob/main/LICENSE">MIT License</a>
+    </nav>
+  </div>
+  <div class="wrap footer__legal mono">
+    <p>© 2026 TribeCode contributors · MIT</p>
+    <p>Claude Code, Codex, Gemini CLI, Cursor and the other tools named here belong to their makers. TribeCode is an independent project that works with them.</p>
+  </div>
+</footer>
+
+<script src="main.js?v=0.43.0" defer></script>
+<script src="kit.js?v=0.43.0" defer></script>
+<script src="aiswap.js?v=0.43.0" defer></script>
+<script src="vibe-anim.js?v=0.43.0" defer></script>
+<script src="company-show.js?v=0.43.0" defer></script>
+<script src="design-show.js?v=0.43.0" defer></script>
+<script src="showcase.js?v=0.43.0" defer></script>
+<script src="toolbox.js?v=0.43.0" defer></script>
+<script src="nav.js?v=0.43.0" defer></script>
+<script src="create.js?v=0.43.0" defer></script>
+<script src="i18n.js?v=0.43.0" defer></script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+/* Update ready: a quiet icon next to the profile (refresh glyph + a small Teal dot), and a flat bordered popover. */
+.update-btn { position: relative; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; color: var(--muted); border: 1px solid transparent; background: none; animation: pill-in .18s var(--ease); }
+.update-btn:hover, .update-btn[aria-expanded="true"] { background: var(--hover); border-color: var(--edge); color: var(--text); }
+.update-btn svg.i { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.6; }
+.update-btn .ub-dot { position: absolute; top: 8px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent-2); border: 2px solid var(--nest, #12151A); box-sizing: content-box; }
+.update-btn.downloading { cursor: default; }
+.update-btn.downloading .ub-dot { background: var(--faint); }
+.update-btn.downloading svg.i { animation: spin 1.6s linear infinite; }
+.update-btn.downloading::after { content: ''; position: absolute; left: 8px; right: 8px; bottom: 5px; height: 2px; border-radius: 2px; background: var(--edge); }
+.update-btn.downloading::before { content: ''; position: absolute; z-index: 1; left: 8px; bottom: 5px; height: 2px; border-radius: 2px; width: calc((100% - 16px) * var(--pf, 0)); background: var(--accent-2); }
+.update-btn.quiet .ub-dot { background: var(--nest, #12151A); border-color: var(--accent-2); }
+.update-btn .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@keyframes pill-in { from { transform: translateY(-3px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.update-pop { position: fixed; top: 62px; right: 30px; width: 440px; z-index: 45; background: var(--surface); border: 1px solid var(--edge-pop);
+  border-radius: var(--r-lg); box-shadow: none; padding: 18px 18px 14px; font-size: 13.5px; animation: pill-in .18s var(--ease); }
+.up-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.up-head b { font-size: 15px; letter-spacing: -0.01em; }
+.up-head .faint { font-family: var(--mono); font-size: 12px; margin-top: 3px; }
+.up-badge { width: 34px; height: 34px; border-radius: var(--r-sm); display: grid; place-items: center; background: var(--live-tint); color: var(--live-ink); flex: none; }
+.up-x { margin-left: auto; height: 30px; width: 30px; padding: 0; }
+.up-sec { border-top: 1px solid var(--edge); padding: 12px 0 4px; }
+.up-sec h6 { font-family: var(--mono); font-size: 12px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); margin-bottom: 8px; }
+.up-notes { padding-left: 18px; color: var(--muted); line-height: 1.6; font-size: 13px; }
+.up-step { display: flex; align-items: flex-start; gap: 11px; padding: 8px 0; }
+.up-step small { display: block; color: var(--faint); font-size: 12px; margin-top: 2px; }
+.up-step code { font-family: var(--code); font-size: 12.5px; }
+.up-ic { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--faint); flex: none; margin-top: 1px; position: relative; }
+.up-step.busy .up-ic { border-color: var(--accent-2); border-top-color: transparent; animation: spin .8s linear infinite; }
+.up-step.done .up-ic { background: var(--accent-2); border-color: var(--accent-2); }
+.up-step.done .up-ic::after { content: ''; position: absolute; left: 5px; top: 2px; width: 4px; height: 8px; border: solid var(--on-live); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.up-tell { cursor: pointer; } .up-tell input { width: 16px; height: 16px; accent-color: var(--accent-2); margin-top: 2px; }
+.handoff-to { background: var(--surface-2); border: 1px solid var(--edge); border-radius: 6px; padding: 2px 6px; font-size: 12px; color: var(--text); }
+.up-foot { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--edge); padding-top: 12px; margin-top: 6px; }
+.up-foot .spacer { flex: 1; }
+.up-later { position: relative; }
+.up-menu { position: absolute; bottom: 44px; left: 0; width: 230px; background: var(--surface); border: 1px solid var(--edge-pop); border-radius: var(--r); box-shadow: none; padding: 5px; }
+.up-menu button { display: block; width: 100%; text-align: left; padding: 8px 10px; border-radius: 6px; font-size: 13px; }
+.up-menu button:hover { background: var(--surface-2); }
+
+.update-pop::before { content: ''; position: absolute; top: -7px; left: var(--arrow, auto); right: auto; width: 12px; height: 12px; background: var(--surface); border-left: 1px solid var(--edge-pop); border-top: 1px solid var(--edge-pop); transform: rotate(45deg); }
+
+/* Restart to update / Update available: a small flat pill (updater.js). Ember = the action; a quiet Teal dot = available. */
+.update-btn.pill { width: auto; height: 32px; padding: 0 12px 0 10px; gap: 7px; display: inline-flex; align-items: center; border-radius: 999px;
+  border: 1px solid var(--edge); background: var(--surface-2); color: var(--text); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.update-btn.pill svg.i { width: 15px; height: 15px; }
+.update-btn.pill .ub-dot { display: none; }
+.update-btn.pill .sr { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
+.update-btn.ready { border-color: var(--accent); background: var(--chip); color: var(--accent-ink); }
+.update-btn.ready:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+.update-btn.ready.quiet { border-color: var(--edge); background: var(--surface-2); color: var(--muted); }
+.update-btn.available svg.i { color: var(--live-ink); }
+.update-btn.available:hover { border-color: var(--edge-pop); background: var(--hover); }
+.update-btn.restarting { cursor: progress; color: var(--muted); }
+.update-btn.restarting svg.i { animation: spin 1s linear infinite; }
+@media (max-width: 820px) { .update-btn.pill { height: 30px; padding: 0 10px 0 8px; font-size: 12px; } }

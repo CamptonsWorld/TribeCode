@@ -1,0 +1,30 @@
+/* Website (app/ui/website.js): Files › Website shows the website designer's site. A preview beside its name and the two
+   actions on wide screens, stacked on phones. Flat matte: 1px borders, luminance steps only. */
+.main > #view-website { max-width: 1240px; container-type: inline-size; }
+.wb1 { display: flex; flex-direction: column; gap: 24px; }
+.wb1-card { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(260px, 1fr); gap: 24px; align-items: start; padding: 16px; border: 1px solid var(--edge); border-radius: var(--r); background: var(--surface); min-width: 0; }
+.wb1-none { grid-template-columns: minmax(0, 1fr); max-width: 640px; }
+.wb1-pv { border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--canvas); overflow: hidden; min-width: 0; cursor: pointer; }
+#wb-old .wb1-pv { cursor: default; }
+.wb1-pv:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wb1-frame { display: block; width: 100%; height: min(64vh, 640px); border: 0; background: var(--surface-2); pointer-events: none; }
+.wb1-b { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.wb1-b h2 { margin: 0; overflow-wrap: anywhere; }
+.wb1-meta { margin: 0; font-size: 13px; color: var(--faint); }
+.wb1-online { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; min-height: 40px; }
+.wb1-online a { overflow-wrap: anywhere; min-width: 0; }
+.wb1-live { color: var(--live); font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+#wb-root .btn, #wb-root .ssh-acts .btn { min-height: 40px; height: auto; }
+.wb-acts { display: flex; gap: 10px; flex-wrap: wrap; }
+.wb-note { color: var(--muted); font-size: 13.5px; line-height: 1.6; margin: 0; max-width: 65ch; }
+.wb-note code { font-family: var(--code); font-size: 12px; overflow-wrap: anywhere; }
+.wb-hint { font-size: 12.5px; color: var(--faint); margin: 0; line-height: 1.6; max-width: 65ch; }
+.wb-hint .linkish { min-height: 40px; }
+.wb-wait { color: var(--faint); padding: 24px 0; }
+.pj-site { font-size: inherit; }
+
+@container (max-width: 760px) {   /* a narrow main (right panel open, small window, phone): the preview above */
+  .wb1-card { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 12px; }
+  .wb1-frame { height: 420px; }
+  .wb1 .wb-acts .btn { flex: 1 1 auto; }
+}

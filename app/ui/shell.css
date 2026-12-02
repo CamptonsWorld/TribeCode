@@ -1,0 +1,551 @@
+/* The shell (app/ui/shell.js): circle rail | calm nest | centred main | right panel (room ⇄ preview).
+   Flat matte (docs/DESIGN-SYSTEM.md): luminance steps and 1px borders only. No glows, blur or gradients. */
+body.dark { --raised: #1E242D; --rail: #0D1014; --nest: #12151A; --main: #161A20; --right: #12151A; --hover: #1D222A; --sel: #232A33; }
+body.light { --raised: #FFFFFF; --rail: #E9ECF0; --nest: #F4F5F7; --main: #FFFFFF; --right: #F4F5F7; --hover: #E9ECF0; --sel: #E1E5EA; }
+
+/* ---------- grid ---------- */
+.shell .window { position: relative; display: grid; grid-template-columns: 72px var(--side-w, 260px) minmax(0, 1fr) var(--right-w, 320px); grid-template-rows: 68px minmax(0, 1fr); background: var(--main); }
+body.panel-off .shell .window { grid-template-columns: 72px var(--side-w, 260px) minmax(0, 1fr) 0; }
+body.panel-off .panel { display: none; }
+.window > .rail { grid-column: 1; grid-row: 1 / -1; }
+.window > .titlebar { grid-column: 2 / -1; grid-row: 1; }
+.window > .side { grid-column: 2; grid-row: 2; }
+.window > .main { grid-column: 3; grid-row: 2; }
+.window > .panel { grid-column: 4; grid-row: 2; }
+.tabbar { display: none; }
+
+/* ---------- far-left rail: logo, project circles, +, Workshop ---------- */
+.window .rail { position: static; background: var(--rail); border-right: 1px solid var(--edge); padding: 2px 0 14px; gap: 10px; align-items: center; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
+.window .rail .logo-btn { width: 64px; height: 64px; flex: 0 0 64px; border-radius: 16px; display: grid; place-items: center; margin-bottom: 4px; }
+.window .rail .logo-btn:hover { background: var(--hover); }
+.window .rail .logo { position: static; width: 56px; height: 56px; margin: 0; border-radius: 0; }
+.window .rail .pj-rail { border: 0; padding: 4px 0 0; margin: 0; gap: 10px; border-top: 1px solid var(--edge); width: 44px; padding-top: 12px; }
+.window .rail .pj-circle, .window .rail .pj-face { width: 48px; height: 48px; flex-basis: 48px; }
+.window .rail .pj-face { font-size: 15px; }
+.window .rail .pj-face.emo { font-size: 22px; }
+.window .rail .pj-circle::before { left: -14px; }
+.window .rail .pj-circle.on::before { height: 34px; width: 4px; background: var(--accent); }
+.window .rail .pj-circle:hover .pj-face, .window .rail .pj-circle.on .pj-face { border-radius: 15px; }
+.pj-circle .pj-unread { position: absolute; left: -14px; top: 50%; width: 4px; height: 8px; margin-top: -4px; border-radius: 0 3px 3px 0; background: var(--text); }
+.pj-badge { background: var(--ember); box-shadow: 0 0 0 3px var(--rail); }
+.pj-live-dot { box-shadow: 0 0 0 2px var(--rail); }
+.window .rail .pj-plus { width: 48px; height: 48px; font-size: 24px; color: var(--accent-2); }
+.window .rail .spacer { flex: 1; min-height: 8px; }
+.window .rail .nav { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--faint); }
+.window .rail .nav:hover { background: var(--hover); color: var(--text); }
+
+/* ---------- top bar: crumbs | thick search | bell, status, window buttons (whole bar drags) ---------- */
+.window .titlebar { padding: 0 16px 0 20px; background: var(--nest); border-bottom: 1px solid var(--edge); gap: 14px; -webkit-app-region: drag; }
+.window .titlebar .crumbs { display: flex; align-items: center; gap: 4px; min-width: 0; flex: 0 1 auto; font-size: 14px; }
+.crumbs .crumb { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 8px; border-radius: var(--r-sm); color: var(--muted); white-space: nowrap; max-width: 220px; -webkit-app-region: no-drag; }
+.crumbs .crumb:hover { background: var(--hover); color: var(--text); }
+.crumbs .crumb.ws { color: var(--text); font-weight: 600; }
+.crumbs .pj-switch { display: inline-flex !important; color: var(--text); font-weight: 500; border: 0; background: none; }
+.crumbs .pj-switch.hidden { display: none !important; }
+.crumbs .pj-switch span { overflow: hidden; text-overflow: ellipsis; }
+.crumbs .sep { color: var(--faint); }
+.crumbs .crumb-sec .faint { color: var(--muted); font-family: var(--font); font-size: 14px; }
+.crumbs svg.chev { width: 14px; height: 14px; color: var(--faint); stroke: currentColor; fill: none; stroke-width: 1.8; }
+.window .titlebar .search { margin: 0 auto; flex: 0 1 560px; width: auto; min-width: 200px; height: 40px; border-radius: 12px; background: var(--main); -webkit-app-region: no-drag; }
+.tb-right { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; }
+.tb-right > * { -webkit-app-region: no-drag; }
+.tb-right #brain-status { display: none; }   /* one status pill; the brain lives in Settings */
+.tb-icon { width: 34px; height: 34px; border-radius: var(--r-sm); display: grid; place-items: center; color: var(--faint); }
+.tb-icon:hover { background: var(--hover); color: var(--text); }
+.tb-icon svg.i { stroke: currentColor; fill: none; stroke-width: 2; }
+.ctx-btn span { display: none; }
+
+/* ---------- the nest: Claude-app calm rows ---------- */
+.window .side { background: var(--nest); padding: 0; display: flex; flex-direction: column; overflow: hidden; border-right: 1px solid var(--edge); }
+.nest { flex: 1; overflow-y: auto; padding: 10px 10px 8px; }
+.nest-head { margin: 0 0 6px; padding: 4px 0 10px; border: 0; min-height: 0; }
+.nest-title { display: flex; align-items: center; gap: 11px; width: 100%; padding: 8px; border-radius: 10px; text-align: left; color: var(--text); }
+.nest-title:hover, .nest-title.on { background: var(--hover); }
+.nest-title .nt { display: flex; flex-direction: column; min-width: 0; }
+.nest-title b { font-size: 15px; font-weight: 650; letter-spacing: -0.005em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nest-sub { font-size: 12px; color: var(--faint); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nest-face .pj-face { width: 32px; height: 32px; border-radius: 10px; font-size: 12px; }
+.nest-face .pj-face.emo { font-size: 17px; }
+.nest-group { display: flex; flex-direction: column; gap: 2px; padding: 4px 0 10px; }
+.nest-group + .nest-group { border-top: 1px solid var(--stroke); padding-top: 10px; }
+.nest-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 36px; padding: 0 10px; border-radius: 9px; font-size: 14px; color: var(--muted); text-align: left; transition: background .12s var(--ease), color .12s var(--ease); }
+.nest-row:hover { background: var(--hover); color: var(--text); }
+.nest-row.on { background: var(--sel); color: var(--text); font-weight: 500; }
+.nest-row svg.i { width: 20px; height: 20px; color: var(--muted); flex: none; stroke-width: 2.1; }
+.nest-row.on svg.i, .nest-row[aria-current] svg.i { color: var(--text); stroke-width: 2.5; }   /* like the phone rack's lit icon */
+.nest-row:hover svg.i, .nest-row.on svg.i { color: var(--text); }
+.nest-row > span:nth-of-type(1) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nest-row .kbd { opacity: 0; transition: opacity .12s; }
+.nest-row:hover .kbd { opacity: 1; }
+.nest-row .n { font-family: var(--mono); font-size: 12px; color: var(--faint); min-width: 18px; text-align: center; }
+.nest-row .n:empty { display: none; }
+.nest-row .n.hot { color: #fff; background: var(--accent); border-radius: 9px; padding: 0 6px; line-height: 18px; }
+.nest-row.static { cursor: default; }
+.nest-row.static:hover { background: none; color: var(--muted); }
+.nest-row.static:hover svg.i { color: var(--faint); }
+.nest-row.small { min-height: 32px; font-size: 13px; gap: 10px; }
+.nest-row.small svg.i { width: 15px; height: 15px; }
+/* header: project (home) + a quiet switcher chevron */
+.nest-head { display: flex; align-items: center; gap: 2px; }
+.nest-head .nest-title { flex: 1; min-width: 0; }
+.nest-switch { width: 30px; height: 30px; flex: none; border-radius: 8px; display: grid; place-items: center; color: var(--faint); }
+.nest-switch:hover, .nest-switch[aria-expanded="true"] { background: var(--hover); color: var(--text); }
+.nest-switch svg.i { width: 16px; height: 16px; }
+/* Huddle · Live, inline */
+.nest-live { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--live-ink); flex: none; }
+.nest-live i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent-2); }
+.nest-live.hidden { display: none; }
+.nest-huddle .huddle-sub { margin: -4px 0 4px 40px; font-size: 12px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nest-huddle .huddle-box #h-join, .nest-huddle:not(.in-call) .huddle-box .hrow { display: none; }   /* the Huddle row itself starts or joins */
+/* Capture to notes: a core row with its toggle on the right */
+.nest-core .capture-box { margin: 0; }
+.nest-core #capture-toggle { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 36px; padding: 0 10px; border-radius: 9px; font-size: 14px; color: var(--muted); font-weight: 400; box-shadow: none; background: none; }
+.nest-core #capture-toggle:hover { background: var(--hover); color: var(--text); }
+.nest-core #capture-toggle.on { color: var(--text); }
+.nest-core #capture-toggle svg.i { width: 18px !important; height: 18px !important; color: var(--faint); flex: none; }
+.nest-core #capture-toggle:hover svg.i, .nest-core #capture-toggle.on svg.i { color: var(--text); }
+.nest-core .cap-note { margin: 0 0 6px 40px; font-size: 12px; }
+/* the two collapsible groups */
+.nest-fold { border-top: 1px solid var(--stroke); padding: 8px 0 6px; }
+
+.window .nest-core .nest-huddle { margin: 0; display: flex; flex-direction: column; gap: 2px; }
+.nest-huddle .huddle-box { padding: 0 0 0 30px; }
+.nest-huddle .huddle-box:empty, .nest-huddle:not(.in-call) .huddle-box { padding: 0; }
+.nest-huddle .huddle-box > .item { display: flex; align-items: center; gap: 6px; width: auto; padding: 2px 10px; margin-top: -8px; font-size: 12px; color: var(--faint); border-radius: 6px; }
+.nest-huddle .huddle-box > .item svg { display: none; }
+.nest-huddle .huddle-box > .item::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--accent-2); }
+.nest-huddle .huddle-box > .item:hover { color: var(--text); background: var(--hover); }
+.nest-huddle .huddle-box > .item .n { margin-left: 4px; font-family: var(--mono); font-size: 12px; }
+.nest-huddle .hrow { padding-left: 10px; }
+.nest-sec { padding: 10px 0 4px; border-top: 1px solid var(--stroke); }
+.nest-sec.empty { display: none; }
+.nest-sec h6 { font-family: var(--font); font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--faint); margin: 2px 10px 6px; }
+#side-pins-list .item { display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 0 10px; border-radius: 9px; font-size: 13px; color: var(--muted); width: 100%; text-align: left; }
+#side-pins-list .item:hover { background: var(--hover); color: var(--text); }
+#side-pins-list .item svg { color: var(--faint); }
+.nest-foot { padding: 8px 10px 14px; border-top: 1px solid var(--stroke); display: flex; flex-direction: column; gap: 2px; }
+.nest-foot #nest-settings { min-height: 36px; }
+.side .pj-strip { display: none; }
+/* retire the old cascade/nest bits if any module still draws them */
+.side > h6, .side .nest-label{ display: none; }
+
+/* ---------- main: a centred content column ---------- */
+.window .main { background: var(--main); padding: 32px 40px 40px; }
+.main > section { max-width: 1120px; margin: 0 auto; }
+.main > #view-docs, .main > #view-calendar { max-width: 1320px; }
+.main > #view-tasks { max-width: 1240px; }
+.hi-banner { max-width: 1120px; margin: -8px auto 18px; display: flex; align-items: center; gap: 12px; padding: 11px 14px 11px 16px; border: 1px solid var(--edge); border-radius: var(--r); background: var(--nest); font-size: 14px; }
+.hi-banner .spacer { flex: 1; }
+.hi-banner .linkish { color: var(--accent-ink); font-weight: 600; }
+.hi-x { color: var(--faint); width: 28px; height: 28px; border-radius: 8px; }
+.hi-x:hover { background: var(--hover); color: var(--text); }
+
+/* home = the project overview, tribe tools below it */
+.home-start { margin-top: 18px; }
+.home-start .home-grid { grid-template-columns: 1fr 1fr; }
+.home-start .card h3 { margin-bottom: 10px; }
+#standup-text:empty { display: none; }
+#standup-text { margin-bottom: 12px; }
+.home-start .dropzone { padding: 18px; }
+
+/* chat: a column with the composer docked at the bottom */
+.main > #view-chat:not(.hidden) { display: flex; flex-direction: column; height: 100%; max-width: 860px; }
+body[data-view="chat"] .window .main { padding-bottom: 18px; }
+.chat-col { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.chat-col .chat-title { font-family: var(--font); font-size: 15px; font-weight: 650; letter-spacing: -0.005em; text-transform: none; color: var(--text); margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+.chat-col > .chat { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 2px 12px; border: 0; background: none; }
+.composer-dock { position: sticky; bottom: 0; padding-top: 10px; background: var(--main); }
+.composer-dock .compose { height: 48px; border-radius: 14px; background: var(--nest); border: 1px solid var(--edge); padding: 0 12px 0 16px; }
+.composer-dock .compose:focus-within { border-color: var(--edge-pop); }
+.composer-dock .compose input { font-size: 14.5px; }
+
+/* ---------- right panel: In the room ⇄ preview ---------- */
+.window .panel { background: var(--right); padding: 0; gap: 0; overflow: hidden; display: flex; flex-direction: column; }
+.room-pane { flex: 1; overflow-y: auto; padding: 18px 16px; display: flex; flex-direction: column; gap: 12px; }
+.room-pane > h6 { font-family: var(--font); font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--faint); }
+.room-list { display: flex; flex-direction: column; gap: 2px; }
+.room-list .person { padding: 7px 8px; border-radius: 10px; }
+.room-list .person:hover { background: var(--hover); }
+.room-list .person[title^="Click"] { cursor: pointer; }
+.panel .cc-link { display: flex; align-items: center; gap: 9px; height: 40px; padding: 0 12px; border: 1px solid var(--edge); border-radius: 10px; font-size: 13.5px; font-weight: 600; color: var(--text); }
+.panel .cc-link:hover { background: var(--hover); }
+.preview-pane { display: none; flex: 1; min-height: 0; flex-direction: column; }
+.panel.previewing .room-pane { display: none; }
+.panel.previewing .preview-pane { display: flex; }
+.preview-head { display: flex; align-items: center; gap: 8px; height: 52px; padding: 0 8px 0 16px; border-bottom: 1px solid var(--edge); flex: none; }
+.preview-head .pv-kind { font-size: 12px; color: var(--faint); white-space: nowrap; }
+.preview-head b { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.preview-head .spacer { flex: 1; }
+.preview-head .btn { height: 30px; padding: 0 10px; font-size: 12.5px; }
+#preview-actions { display: flex; gap: 6px; }
+.preview-body { flex: 1; overflow: auto; padding: 16px; font-size: 13.5px; line-height: 1.6; }
+.pv-img { border: 1px solid var(--edge); border-radius: var(--r-sm); overflow: hidden; background: var(--main); }
+.pv-img img { display: block; width: 100%; height: auto; }
+.pv-doc h1 { font-size: 20px; } .pv-doc h2 { font-size: 16px; }
+.pv-ap .md { margin-top: 10px; }
+
+/* ---------- popovers (More, + New, crumbs) ---------- */
+.sh-pop { position: fixed; z-index: 70; min-width: 240px; max-width: 320px; max-height: calc(100vh - 24px); overflow: auto; background: var(--nest); border: 1px solid var(--edge-pop); border-radius: 12px; padding: 6px; animation: rise .12s var(--ease); }
+.sh-menu { display: flex; flex-direction: column; }
+.sh-menu h6 { font-family: var(--font); font-size: 12.5px; font-weight: 500; color: var(--faint); margin: 8px 10px 4px; letter-spacing: 0; text-transform: none; }
+.sh-menu h6:first-child { margin-top: 4px; }
+.sh-menu hr { border: 0; border-top: 1px solid var(--stroke); margin: 6px 4px; }
+.sh-menu button { display: flex; align-items: center; gap: 11px; min-height: 36px; padding: 0 10px; border-radius: 8px; font-size: 13.5px; color: var(--muted); text-align: left; }
+.sh-menu button:hover, .sh-menu button:focus-visible { background: var(--hover); color: var(--text); outline: none; }
+.sh-menu button.on { color: var(--text); background: var(--sel); }
+.sh-menu button svg.i { width: 16px; height: 16px; color: var(--faint); }
+.sh-menu button span:first-of-type { flex: 1; }
+.sh-menu .n.hot { font: 600 12px/18px var(--font); color: #fff; background: var(--accent); border-radius: 9px; padding: 0 6px; }
+.sh-projects button { min-height: 44px; }
+.sh-projects button span small { display: block; font-size: 12.5px; color: var(--faint); }
+.sh-projects button svg.i { color: var(--accent); }
+
+/* project + app settings */
+.ps-row { display: flex; align-items: center; gap: 14px; margin: 4px 0 18px; }
+.set-card { width: min(560px, calc(100vw - 32px)); padding: 0; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; }   /* scrolls when Settings is taller than the window */
+.set-head { display: flex; align-items: center; padding: 16px 16px 12px 22px; border-bottom: 1px solid var(--edge); }
+.set-head h2 { font-size: 17px; margin: 0; flex: 1; }
+.set-row { display: grid; grid-template-columns: 150px 1fr; gap: 16px; align-items: center; padding: 14px 22px; border-bottom: 1px solid var(--stroke); }
+.set-l b { font-size: 13.5px; font-weight: 600; display: block; }
+.set-l small { display: block; font-size: 12px; color: var(--faint); margin-top: 2px; line-height: 1.4; }
+/* qa-qol-2: "More settings" folds the advanced rows away */
+.set-more > summary { display: flex; flex-direction: column; gap: 2px; padding: 14px 22px; cursor: pointer; border-bottom: 1px solid var(--stroke); list-style: none; }
+.set-more > summary::-webkit-details-marker { display: none; }
+.set-more > summary b { font-size: 13.5px; font-weight: 600; }
+.set-more > summary b::after { content: "  \25B8"; color: var(--faint); }
+.set-more[open] > summary b::after { content: "  \25BE"; }
+.set-more > summary small { font-size: 12px; color: var(--faint); line-height: 1.4; }
+.set-more > summary:hover b { color: var(--accent); }
+.set-c .input { height: 38px; font-size: 14px; }
+.set-c .swatches { gap: 10px; }
+.set-c .swatch { width: 24px; height: 24px; }
+.set-c select { margin-left: 8px; height: 32px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--edge); padding: 0 8px; }
+.set-brain { font-size: 13px; color: var(--muted); }
+.set-brain code { font-family: var(--code); font-size: 12px; }
+.set-toggle { border: 0; padding: 0; width: auto; }
+.set-seg { display: inline-flex; }
+@media (max-width: 820px) {   /* phones: Settings was 560px wide in a 390px screen (Done and the hints were cut off) */
+  .set-card { width: 100%; }
+  .set-row { grid-template-columns: 1fr; gap: 8px; padding: 12px 18px; }
+}
+
+.host-err { white-space: pre-wrap; font: 12px/1.5 var(--code); color: var(--body); background: var(--canvas); border: 1px solid var(--border); border-radius: 10px; padding: 10px; max-height: 160px; overflow: auto; margin: 0 0 10px; }
+#invite-body .pj-dropzone { padding: 34px 20px; }
+.toast { z-index: 80; }
+
+/* ---------- phones: the circles become a strip in the drawer, plus the nest ---------- */
+@media (max-width: 820px) {
+  .shell { z-index: auto; }
+  .shell .window, body.panel-off .shell .window { grid-template-columns: 1fr; grid-template-rows: calc(52px + env(safe-area-inset-top)) minmax(0, 1fr); }
+  .window > .rail { display: none; }
+  .window > .titlebar { grid-column: 1; padding: env(safe-area-inset-top) 8px 0 4px; gap: 6px; min-width: 0; overflow: hidden; }   /* a long name or a badge never widens the page */
+  .window > .main { min-width: 0; }
+  .window > .main { grid-column: 1; padding: 18px 14px calc(84px + env(safe-area-inset-bottom)); }
+  .window > .panel { display: none; }
+  .crumbs .crumb.ws, .crumbs .sep, .crumbs .crumb-sec { display: none; }
+  .crumbs .pj-switch { max-width: 52vw; }
+  .window .titlebar .search { flex: 0 0 36px; min-width: 0; width: 36px; height: 34px; margin-left: auto; background: none; border-color: transparent; }
+  .tb-right { gap: 4px; }
+  #panel-toggle, #panel-close { display: none !important; }
+  .window > .side { position: fixed; z-index: 30; top: 0; bottom: 0; left: 0; width: min(88vw, 340px); transform: translateX(-102%); transition: transform .22s var(--ease); padding-top: env(safe-area-inset-top); }
+  body.drawer-open .window > .side { transform: none; }
+  .side .pj-strip { display: flex; gap: 10px; overflow-x: auto; padding: 14px 14px 12px; margin: 0; border-bottom: 1px solid var(--edge); background: var(--rail); scrollbar-width: none; flex: none; }
+  .side .pj-strip .pj-circle, .side .pj-strip .pj-face { width: 46px; height: 46px; flex: 0 0 46px; }
+  .side .pj-strip .pj-circle::before { left: 50%; top: auto; bottom: -12px; transform: translateX(-50%); height: 3px; width: 0; border-radius: 3px 3px 0 0; }
+  .side .pj-strip .pj-circle.on::before { width: 26px; height: 3px; background: var(--accent); }
+  .side .pj-strip .pj-badge { box-shadow: 0 0 0 3px var(--rail); }
+  .nest-row { min-height: 44px; font-size: 15px; }
+  .tabbar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; height: calc(62px + env(safe-area-inset-bottom)); padding: 0 6px env(safe-area-inset-bottom); background: var(--nest); border-top: 1px solid var(--edge); justify-content: space-around; align-items: center; }
+  .tabbar button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 12px; color: var(--faint); padding: 6px 0; }
+  .tabbar button.on { color: var(--text); }
+  .tabbar button.on svg { color: var(--accent); }
+  .main > #view-chat:not(.hidden) { height: calc(100dvh - 52px - 84px - 18px - env(safe-area-inset-top)); }
+  .composer-dock .compose { height: 46px; }
+  body.phone-preview .window > .panel { display: flex; position: fixed; inset: 0; z-index: 40; }
+  .sh-pop.sheet { left: 0 !important; right: 0; bottom: 0; top: auto !important; max-width: none; width: 100%; border-radius: 16px 16px 0 0; padding: 6px 10px calc(12px + env(safe-area-inset-bottom)); max-height: 80dvh; }
+  .sh-pop.sheet .sh-menu button { min-height: 46px; font-size: 15px; }
+  .set-row { grid-template-columns: 1fr; gap: 8px; }
+  .home-start .home-grid { grid-template-columns: 1fr; }
+  .hi-banner { margin-top: 0; }
+}
+
+#claims-box h6 { font-family: var(--font); font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--faint); }
+
+/* ---------- section clarity (design principle, docs/DESIGN-SYSTEM.md) ---------- */
+/* Each section: a small mono eyebrow, then a clear title. Sections sit 40px apart (28px on phones).
+   Levels are luminance steps only: canvas (main) → surface (cards) → raised (#1E242D, hero and pinned). */
+.eyebrow, .nest-sec h6, .room-pane > h6, .room-agents h6, #claims-box h6 { font-family: var(--mono); font-size: 12px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+.sec-head { margin: 0 0 14px; }
+.sec-head .eyebrow { display: block; margin-bottom: 4px; }
+.sec-head h2 { font-family: var(--display); font-size: 19px; font-weight: 700; letter-spacing: -0.015em; margin: 0; }
+.sec { margin-top: 40px; }
+.sec:first-child { margin-top: 0; }
+.room-pane { gap: 14px; }
+.room-pane > h6 + * { margin-top: -6px; }
+.room-agents { margin-top: 18px; }
+/* Hero card: only for the single most important thing on a screen. Raised surface, 1px border, 3px Ember accent. */
+.hero-card { position: relative; background: var(--raised); border: 1px solid var(--edge-pop); border-radius: var(--r); padding: 18px 20px 18px 23px; margin-bottom: 40px; }
+.hero-card::before { content: ''; position: absolute; left: -1px; top: -1px; bottom: -1px; width: 3px; border-radius: var(--r) 0 0 var(--r); background: var(--accent); }
+.hero-card .eyebrow { color: var(--accent-ink); display: block; margin-bottom: 6px; }
+.hero-card h2 { font-family: var(--display); font-size: 20px; font-weight: 700; letter-spacing: -0.015em; margin: 0 0 6px; line-height: 1.3; }
+.hero-card p { color: var(--muted); font-size: 14px; line-height: 1.6; max-width: 65ch; margin: 0; }
+.hero-card .hero-acts { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.hero-card .hero-acts .btn { height: 34px; font-size: 13px; }
+/* Pinned repo: stands out a little (raised, bordered), never as loud as a hero. */
+
+/* Long text is laid out for reading: ~65 characters a line, line-height 1.6, its own calm space. */
+#doc-read, .pv-doc, .ho-ctx, .bug-detail .md, .pv-ap .md, .standup { line-height: 1.6; }
+#doc-read { max-width: 68ch; margin: 0 auto; font-size: 15.5px; padding: 8px 4px 48px; }
+#doc-read p, #doc-read li { max-width: 65ch; }
+.pv-doc { max-width: 65ch; font-size: 14px; }
+.preview-body { padding: 20px 22px; }
+.standup { max-width: 65ch; }
+.pj-overview .pj-grid { gap: 20px; }
+@media (max-width: 820px) { .sec { margin-top: 28px; } .hero-card { margin-bottom: 28px; } #doc-read { font-size: 16px; } }
+.pj-overview:not(:empty) ~ .home-start #upcoming-card { display: none; }
+
+/* Top right (desktop): update (only when one is ready) · bell · profile (rightmost icon) · divider · window lights.
+   The right panel hides with the X in its own corner; the Tribe context drawer is Ctrl Shift K / Ctrl K. */
+@media (min-width: 821px) {
+  .tb-right { gap: 6px; }
+  .tb-right #sync-status { display: none; }   /* the profile button's dot shows the connection now */
+  .tb-right #ctx-btn { display: none !important; }   /* repo.js still inserts it (phones use it); Ctrl Shift K opens the drawer */
+  .tb-right #update-btn { order: 1; }
+  .tb-right #nf-bell { order: 2; }
+  .tb-right #pf-btn { order: 3; }
+  .tb-right #win-ctl { order: 4; }
+  .tb-right #ctx-btn, .tb-right #nf-bell, .tb-right #panel-toggle { width: 40px; height: 40px; padding: 0; border-radius: 10px; border: 1px solid transparent; background: none; display: grid; place-items: center; color: var(--muted); }
+  .tb-right #ctx-btn:hover, .tb-right #nf-bell:hover, .tb-right #panel-toggle:hover { background: var(--hover); border-color: var(--edge); color: var(--text); }
+  .tb-right #ctx-btn.on, .tb-right #panel-toggle[aria-pressed="true"] { color: var(--text); }
+  .tb-right #ctx-btn svg, .tb-right #nf-bell svg, .tb-right #panel-toggle svg { width: 21px !important; height: 21px !important; }
+  .tb-right #ctx-btn span { display: none; }
+  body.tauri .win-ctl { display: flex; gap: 9px; margin-left: 10px; padding-left: 16px; border-left: 1px solid var(--edge); height: 24px; }
+  body.app-window .win-ctl { display: flex; gap: 9px; margin-left: 10px; padding-left: 16px; border-left: 1px solid var(--edge); height: 24px; }
+  body:not(.tauri):not(.app-window) .win-ctl { display: none !important; }
+  body:not(.tauri) .shell { padding: 0; }
+  body:not(.tauri) .shell .window { border-radius: 0; border: 0; }
+  .win-ctl .tl { width: 15px; height: 15px; }
+  .win-ctl svg { width: 9px; height: 9px; }
+}
+
+/* Profile button + menu (app/ui/profilemenu.js) */
+.pf-btn { position: relative; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; border: 1px solid transparent; background: none; }
+.pf-btn:hover, .pf-btn[aria-expanded="true"] { background: var(--hover); border-color: var(--edge); }
+.pf-face { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 600; color: #fff; }
+.pf-face.lg { width: 40px; height: 40px; font-size: 16px; flex: none; }
+.pf-btn .pf-dot { position: absolute; right: 5px; bottom: 5px; border: 2px solid var(--nest, #1B2028); }
+.pf-dot { width: 10px; height: 10px; border-radius: 50%; background: #6B7480; flex: none; }
+.pf-dot.on { background: var(--accent-2, #38C6B1); }
+.pf-menu { position: fixed; z-index: 400; width: 280px; padding: 6px; background: var(--raised, #1E242D); border: 1px solid var(--edge, #2A313C); border-radius: 12px; }
+.pf-head { display: flex; gap: 12px; align-items: center; padding: 10px 10px 8px; }
+.pf-head b { display: block; font-size: 14px; color: var(--text); }
+.pf-head small { font-size: 12px; color: var(--faint); }
+.pf-status { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); padding: 2px 10px 10px; }
+.pf-sep { height: 1px; background: var(--edge, #2A313C); margin: 4px 2px; }
+.pf-item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px; background: none; border: 0; color: var(--text); font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; }
+.pf-item:hover, .pf-item:focus-visible { background: var(--hover); outline: none; }
+.pf-item svg.i { width: 18px; height: 18px; color: var(--muted); stroke: currentColor; fill: none; stroke-width: 2; }
+.pf-item span { flex: 1; }
+.pf-sw { width: 30px; height: 18px; border-radius: 9px; background: var(--edge); position: relative; flex: none !important; }
+.pf-sw i { position: absolute; top: 3px; left: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--muted); }
+.pf-sw.on { background: var(--accent-2, #38C6B1); } .pf-sw.on i { left: 15px; background: #fff; }
+@media (max-width: 820px) { #pf-btn { width: 36px; height: 36px; order: 9; } }
+
+/* Desktop app showing the Working version: a quiet marker so you know which code you're looking at */
+body.ui-working .tb-right #pf-btn::after { content: 'WORKING'; position: absolute; top: -6px; left: 50%; transform: translateX(-50%); font: 600 8.5px/1 var(--mono); letter-spacing: .06em; color: var(--accent-2, #38C6B1); background: var(--nest, #12151A); padding: 1px 3px; border-radius: 3px; }
+
+/* Brighter by default (user: "too grey, make them white"): sidebar rows, header text and icons, the composer */
+body.dark .nest-row { color: #EEF1F5; }
+body.dark .nest-row svg.i { color: var(--muted); }
+body.dark .titlebar, body.dark .crumb, body.dark .titlebar .search { color: #E6EAF0; }
+body.dark .tb-right #nf-bell, body.dark .tb-right #update-btn, body.dark .panel-x { color: #E6EAF0; }
+body.dark #chat-form input::placeholder, body.dark .compose input::placeholder, body.dark textarea::placeholder, body.dark input::placeholder { color: #A9B3C1; }
+body.dark .compose .cx-btn, body.dark .m2-cbtn { color: #D9DFE7; }
+
+/* ---------- right panel: an X in its corner hides it; a slim tab brings it back ---------- */
+.room-head { display: flex; align-items: center; gap: 8px; margin: -6px -6px 0 0; }
+.room-head h6 { flex: 1; min-width: 0; margin: 0; }
+.panel-x { width: 28px; height: 28px; border-radius: 8px; flex: none; }
+.panel-x svg.i { width: 15px; height: 15px; }
+.room-pane > .room-head + * { margin-top: -6px; }
+/* p16: the side panel is shown and hidden by one Flint button in the title bar (right of Help); no floating tab, no X */
+.tb-right #panel-toggle { order: 98; } .tb-right #win-ctl { order: 99; }
+.tb-right #panel-toggle img { width: 22px; height: 22px; image-rendering: pixelated; opacity: .55; filter: grayscale(.6); transition: opacity var(--dur-fast, .12s) var(--ease-out, ease), filter var(--dur-fast, .12s) var(--ease-out, ease); }
+.tb-right #panel-toggle[aria-pressed="true"] img, .tb-right #panel-toggle:hover img { opacity: 1; filter: none; }   /* Flint is showing */
+@media (prefers-reduced-motion: reduce) { .tb-right #panel-toggle img { transition: none; } }
+#panel-close { display: none !important; }
+@media (min-width: 821px) {
+  .panel-reopen svg.i { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; }
+}
+
+/* ---------- the nest: four rows (Chat & Streams · Docs & Files · Tasks & Board · Agents Hub) ---------- */
+.nest-line { position: relative; display: flex; align-items: center; }
+.nest-line > .nest-row { flex: 1; min-width: 0; padding-right: 40px; }
+.nest-sub-toggle { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center; color: var(--muted); }
+.nest-sub-toggle:hover { background: var(--sel); color: var(--text); }
+.nest-sub-toggle svg.i { width: 14px; height: 14px; transition: transform .15s var(--ease); transform: rotate(-90deg); }
+.nest-sub-toggle[aria-expanded="true"] svg.i { transform: none; }
+.nest-streams { display: none; flex-direction: column; gap: 1px; margin: 0 0 4px 22px; padding-left: 8px; border-left: 1px solid var(--stroke); }
+.nest-streams.open { display: flex; }
+.nest-streams .nest-row.small { min-height: 30px; padding: 0 8px; gap: 9px; }
+.nest-streams .hash { width: 14px; text-align: center; font-family: var(--mono); font-size: 13px; color: var(--muted); flex: none !important; }
+.nest-streams .dm-dot { width: 8px; height: 8px; margin: 0 3px; border-radius: 50%; border: 1.5px solid var(--mc, var(--muted)); flex: none !important; box-sizing: border-box; }
+.nest-streams .dm-dot.on { background: var(--mc, var(--accent-2)); }
+.nest-streams .nest-row > span:last-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* the huddle shows here only while it is live (start it from the chat header's call button); Capture only while on */
+#nest-huddle:not(.live):not(.in-call) { display: none; }
+#nest-huddle { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--stroke); }
+#capture-box:not(:has(.cap-toggle.on)) { display: none; }
+body.global #pj-nav .nest-line, body.global #pj-nav > .nest-row.core, body.global #nest-streams { display: none; }
+.nest-global { padding-top: 0; }
+body.huddle-live .cb-btn[data-cb="huddle"] { position: relative; color: var(--live-ink); }
+body.huddle-live .cb-btn[data-cb="huddle"]::after { content: ''; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent-2); border: 2px solid var(--main); }
+
+/* ---------- workspace tabs (Tasks & Board, Agents Hub): mono eyebrow, then a flat tab row ---------- */
+.view-tabs { max-width: 1120px; margin: 0 auto 26px; display: flex; flex-direction: column; gap: 8px; }
+.view-tabs.hidden { display: none; }
+.view-tabs .wt-eye { color: var(--muted); }
+.wt-row { position: relative; display: flex; gap: 2px; border-bottom: 1px solid var(--edge); overflow-x: auto; scrollbar-width: none; }
+.wt { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 9px; font-size: 13.5px; font-weight: 500; color: var(--muted); white-space: nowrap; border-radius: 8px 8px 0 0; }
+.wt:hover { color: var(--text); background: var(--hover); }
+.wt.on { color: var(--text); }
+.wt.on::after { content: ''; position: absolute; left: 8px; right: 8px; bottom: 0; height: 2px; border-radius: 2px; background: var(--accent); }
+.wt .n { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.wt .n.hot { color: #fff; background: var(--accent); border-radius: 9px; padding: 0 6px; line-height: 18px; }
+/* simplicity pass: on the Board the tab row is the title (Linear-style), so each view's own h1 ("Board", "Bug inbox",
+   "Approval board", "Code repository"...) would only repeat it; the counts and the actions beside it stay */
+body.ws-tabbed :is(#view-tasks, #view-bugs, #view-board, #view-calendar, #view-repo, #view-visuals, #view-requests, #view-flow-roles) .view-head h1 { display: none; }
+body.ws-tabbed :is(#view-tasks, #view-bugs, #view-board, #view-calendar, #view-repo, #view-visuals, #view-requests, #view-flow-roles) .view-head { min-height: 40px; }
+.wt-more { margin-left: auto; }
+.wt-more[aria-expanded="true"] { color: var(--text); background: var(--hover); }
+body.ws-tabbed #coord-tabs, body.ws-tabbed #view-coord > #coord-root > .view-head, body.ws-tabbed #coord-root > .view-head { display: none; }   /* the workspace tabs replace the Coordinate view's own */
+@media (max-width: 820px) {
+  .view-tabs { margin: 0 -14px 18px; padding: 0 14px; gap: 6px; }
+  .wt { height: 40px; padding: 0 11px; font-size: 14.5px; }
+}
+
+/* Home (no tribe/project selected): your space, not a room */
+body.global #room-list, body.global #room-hint, body.global .room-head h6, body.global #room-scratch, body.global #claims-box { display: none; }
+body.global .room-head { justify-content: flex-end; margin-bottom: -30px; position: relative; z-index: 2; pointer-events: none; }
+body.global .room-head .panel-x { pointer-events: auto; }
+/* Home's own panel blocks (hub.js homePanel): you, Connect your Claude Code, Share / Invite, AI Insights, then agents
+   and helpers. They exist only on Home. */
+body:not(.global) #home-me, body:not(.global) #home-share, body:not(.global) #home-insights { display: none; }
+body.global .room-pane > .room-head { order: 0; }
+body.global #home-me { order: 1; }
+body.global #cc-connect { order: 2; }
+body.global #home-share { order: 3; }
+body.global #home-insights { order: 4; }
+body.global #room-agents { order: 5; margin-top: 4px; }
+body.global #room-helpers { order: 6; }
+.np-hint { font-size: 12.5px; line-height: 1.5; margin-top: 8px; }
+
+/* No dropdown at the top of the sidebar: a plain title (Home, or the project and its overview) */
+.nest-head .nest-title { background: none; border-color: transparent; }
+.nest-head .nest-title:hover { background: var(--hover); }
+/* Home: no project bubble is lit; the logo is */
+body.global .window .rail .pj-circle.on::before { height: 8px; width: 4px; background: var(--edge-strong, #3A4250); }
+body.global .window .rail .pj-circle.on .pj-face { border-radius: 50%; }
+body.global .window .rail .logo-btn { background: var(--raised); }
+/* Home: channels of every project, under the global rows */
+.nest-enter.below { margin-top: 14px; }
+.nest-chan .pj-face.xs { flex: none; }
+.nest-chan .nest-unread { margin-left: auto; width: 8px; height: 8px; border-radius: 50%; background: var(--text); }
+
+/* One source of truth for where you are: the rail (which project) and the breadcrumb (which page).
+   The sidebar is just the project's tools: no header card, pinned links as plain rows, no status. */
+@media (min-width: 821px) {
+  .nest-head { display: none !important; }
+  .nest .nest-core { margin-top: 6px; }
+  #nest-pinned { margin: 0; padding: 0; border: 0; background: none; }
+  #nest-pinned.empty { display: none; }
+  #nest-pinned h6 { display: none; }
+}
+.pin-row .pin-tag { margin-left: auto; display: inline-flex; color: var(--faint); opacity: .8; }
+.pin-row .pin-tag svg.i { width: 12px; height: 12px; }
+.pin-row code { font-family: var(--code); font-size: 12px; color: var(--faint); margin-left: 4px; }
+/* Hosting status: small, at the bottom of the left rail */
+.rail .rail-status { display: flex; flex-direction: column; align-items: center; gap: 1px; margin-top: auto; padding: 6px 2px 10px; width: 100%; text-align: center; font-family: var(--mono); font-size: 12px; line-height: 1.35; color: var(--faint); }
+.rail .rail-status > span { display: block; max-width: 56px; white-space: normal; }
+.rail .rail-status .pp-sep { display: none; }
+
+/* Home is yours, not a project: no project Settings / Invite rows at the bottom of the sidebar */
+body.global .nest-foot .nest-preview-slot, body.global .nest-foot #folder-item { display: none; }   /* feat/shell-polish: Home keeps Invite friends */
+/* The logo sits inside the top bar's row instead of touching the top edge */
+.window .rail .logo-btn { width: 52px; height: 52px; flex: 0 0 52px; border-radius: 14px; margin: 8px 0 6px; }
+.window .rail .logo { width: 44px; height: 44px; }
+/* Project settings: the one destructive action, quiet until you ask for it */
+.ps-danger { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--edge); }
+.linkish.danger, .btn.danger { color: var(--deny, #FF6F8E); }
+.btn.danger { border-color: color-mix(in srgb, var(--deny, #FF6F8E) 55%, var(--edge)); }
+.btn.danger:disabled { opacity: .5; }
+
+/* Small matte emoji on a few internal labels (never the main icons): desaturated, a touch dim, so they sit in the flat palette. */
+.emo { display: inline-block; margin-right: .4em; font-size: .92em; line-height: 1; filter: saturate(.5) brightness(.92) contrast(.95); font-style: normal; text-transform: none; letter-spacing: 0; vertical-align: -.04em; }
+.eyebrow .emo, h6 .emo { font-size: 1.05em; }
+/* p7: a project's or tribe's face is a main icon, not a label: full colour, never dimmed (its box is .pj-face.emo too) */
+.pj-face.emo, .pj-face .pj-emo, .tribe-face, .tribe-face .emo { filter: none; margin-right: 0; }
+
+/* Bottom-left user bar (userbar.js, desktop): wedged into the corner across the rail and the sidebar, like a chat app's
+   user panel. You (avatar, name, status) on the left; inbox, Friends and Settings on the right. */
+.userbar { position: fixed; left: 0; bottom: 0; z-index: 25; display: flex; align-items: center; gap: 4px; height: 56px; padding: 0 8px 0 12px; border: 0; border-top: 1px solid var(--edge); border-right: 1px solid var(--edge); border-radius: 0; background: var(--rail); }   /* part of the sidebar, not a floating card */
+.userbar .ub-me { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; padding: 4px; border-radius: 9px; }
+.userbar .ub-slot .pf-btn { width: 34px; height: 34px; }
+.userbar .ub-t { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.userbar .ub-t b { font-size: 13.5px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.userbar .ub-t small { font-size: 12.5px; color: var(--faint); }
+.userbar .ub-t small.ub-where { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; transition: color var(--dur-quick) var(--ease-out); }
+.userbar .ub-t small.ub-where:hover, .userbar .ub-t small.ub-where:focus-visible { color: var(--text); }
+.userbar .ub-acts { display: flex; align-items: center; gap: 0; flex: none; }
+.userbar .nf-bell { width: 32px; height: 32px; }
+.userbar .ub-gear .i { width: 21px; height: 21px; stroke-width: 2.1; }
+.userbar .nf-bell svg.i { width: 21px; height: 21px; stroke-width: 2.1; }
+body.has-userbar .window > .side, body.has-userbar .rail { padding-bottom: 56px; }
+body.has-userbar .nest-foot #nest-settings { display: none; }   /* Settings is the gear in the user bar */
+@media (max-width: 820px) {
+  .window > .side > .userbar { position: static; flex: none; width: auto; }
+}
+
+/* feat/side-switch was tried and rolled back: the circle rail stays. The dropdown button stays hidden. */
+.side-switch { display: none !important; }
+
+/* the rail, tighter (like Discord): 40px rounded squares, 8px apart */
+.window .rail { gap: 8px; padding: 6px 0 12px; }
+.window .rail .logo-btn { width: 44px; height: 44px; flex: 0 0 44px; margin: 6px 0 2px; }
+.window .rail .pj-rail { gap: 8px; width: 40px; padding-top: 8px; }
+.window .rail .pj-circle, .window .rail .pj-face { width: 40px; height: 40px; flex-basis: 40px; }
+.window .rail .pj-face, .window .rail .pj-circle:hover .pj-face, .window .rail .pj-circle.on .pj-face { border-radius: 12px; }
+.window .rail .pj-circle { border-radius: 12px; }
+.window .rail .pj-circle::before { left: -11px; }
+.window .rail .pj-plus, .window .rail .ws-nav { width: 40px; height: 40px; flex: 0 0 40px; border-radius: 12px; }
+.window .rail .nav { border-radius: 12px; }
+.window .rail .pj-plus { font-size: 22px; border-radius: 12px; }
+.window .rail .pj-circle .pj-face { border-radius: 12px !important; }
+.window .rail .ws-nav { background: var(--surface); border: 1px solid var(--edge); }
+/* your avatar's online dot: small, tucked on the bottom-right edge with a ring, not over the letter */
+.userbar .ub-slot .pf-btn { position: relative; }
+.userbar .ub-slot .pf-btn .pf-face { width: 32px; height: 32px; }
+.userbar .ub-slot .pf-btn .pf-dot { width: 9px; height: 9px; right: -3px; bottom: -3px; border: 2.5px solid var(--nest, #1B2028); box-sizing: content-box; }
+/* the Home tent: bigger, with room above and below */
+   /* centered on the top bar (68px), level with the flame and the wordmark */
+
+/* the bar's icons: three equal buttons, evenly spaced, one size; the bell's count sits on its corner */
+.userbar .ub-acts { gap: 4px; }
+.userbar .ub-acts > button, .userbar .ub-acts .nf-bell, .userbar .ub-acts .ub-gear { width: 34px; height: 34px; padding: 0; display: grid; place-items: center; border-radius: 9px; position: relative; flex: none; }
+.userbar .ub-acts > button:hover { background: var(--hover); }
+.userbar .ub-acts svg.i, .userbar .ub-acts .i { width: 20px !important; height: 20px !important; stroke-width: 2; }
+.userbar .ub-acts .nf-count { top: -1px; right: -3px; min-width: 14px; height: 14px; padding: 0 3px; font-size: 9.5px; font-weight: 700; line-height: 14px; border-radius: 8px; border: 2px solid var(--nest, #1B2028); box-sizing: content-box; text-align: center; }
+/* the flame is back at the top of the rail (no tile behind it), level with the wordmark in the top bar */
+.window .rail .logo-btn#rail-logo { width: 54px; height: 50px; flex: 0 0 50px; margin: 3px 0 19px; background: none !important; border: 0 !important; border-radius: 12px; position: relative; }
+.window .rail #rail-logo img.logo { width: 46px; height: 46px; image-rendering: pixelated; transition: transform .18s var(--ease, ease); }
+.window .rail #rail-logo:hover img.logo { transform: scale(1.08); }
+.window .rail #rail-logo.is-busy::after { content: ''; position: absolute; right: 6px; bottom: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--live, #38C6B1); }
+.tb-brand .tb-wm { margin-left: -10px; }
+/* the rail's divider runs on the same line as the top bar's bottom edge; the projects sit just under it, a little bigger */
+.window .rail .logo-btn#rail-logo { margin-bottom: 0; }
+.window .rail .pj-rail { width: 44px; padding-top: 10px; }
+.window .rail .pj-circle, .window .rail .pj-face, .window .rail .pj-plus, .window .rail .ws-nav { width: 44px; height: 44px; flex-basis: 44px; }
+
+/* pass 3: the user bar's gear and bell get 36px hit areas on phones */
+@media (max-width: 820px) { .userbar .ub-acts .ub-gear, .userbar .ub-acts .nf-bell { position: relative; } .userbar .ub-acts .ub-gear::after, .userbar .ub-acts .nf-bell::after { content: ''; position: absolute; left: 50%; top: 50%; width: 36px; height: 36px; transform: translate(-50%, -50%); } }
+.nest-row[hidden] { display: none; }   /* simplicity pass: Invite your agent is the Invite sheet's "An AI helper" choice (and Agents & office); its old row stays for links */

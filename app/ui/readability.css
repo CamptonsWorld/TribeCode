@@ -1,0 +1,44 @@
+/* Readability floor (v0.19). The per-pane sizes were raised in place (labels ≥ 12px, captions ≥ 12.5px);
+   this file keeps a few shared rules for long reading text. Loaded last. */
+.fl-msg, .doc-body p, .pj-row-line .t, .ock-sub, .ap-thumb { line-height: 1.55; }
+.eyebrow { letter-spacing: .04em; }
+
+/* Experience modes (app/ui/modes.js): data-mode-min hides a feature below that mode */
+body[data-mode="beginner"] [data-mode-min="intermediate"], body[data-mode="beginner"] [data-mode-min="advanced"],
+body[data-mode="intermediate"] [data-mode-min="advanced"] { display: none !important; }
+.md-pick { display: grid; gap: 8px; }
+.md-opt { display: flex; gap: 12px; align-items: flex-start; text-align: left; padding: 12px 14px; border: 1px solid var(--border, #2A313C); border-radius: 12px; background: var(--surface, #1B2028); color: inherit; cursor: pointer; }
+.md-opt:hover { background: var(--raised, #1E242D); }
+.md-opt.on { border-color: var(--ember, #F26B1D); background: var(--raised, #1E242D); }
+.md-e { font-size: 20px; line-height: 1.2; }
+.md-t { display: grid; gap: 2px; } .md-t small { color: var(--muted, #9AA4B2); font-size: 12.5px; line-height: 1.45; }
+.md-note { margin: 8px 0 0; font-size: 12.5px; }
+.md-roles { display: grid; gap: 8px; } .md-role { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+/* v0.25 settings design pass */
+.md-opt.on { border-color: var(--accent, #F26B1D); background: color-mix(in srgb, var(--accent, #F26B1D) 10%, var(--raised, #1E242D)); box-shadow: inset 0 0 0 1px var(--accent, #F26B1D); position: relative; }
+.md-opt.on::after { content: "✓"; position: absolute; top: 10px; right: 12px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--accent, #F26B1D); color: var(--on-action, #fff); font-size: 11px; font-weight: 800; }
+.md-opt .md-t b { font-size: 15px; }
+#settings-modal .set-row, .set-row { grid-template-columns: 190px minmax(0, 1fr); gap: 20px; padding: 16px 24px; align-items: start; }
+.set-row .set-l b { font-size: 14px; }
+.set-row .set-l small { font-size: 12.5px; color: var(--muted); }
+.set-row:hover { background: color-mix(in srgb, var(--text) 2%, transparent); }
+@media (max-width: 760px) { #settings-modal .set-row, .set-row { grid-template-columns: 1fr; gap: 10px; padding: 14px 18px; } }
+/* v0.27 Company mode in the experience ladder: autopilot, connectors and compute sharing are Advanced; Money and Work Intermediate.
+   A panel someone turned on at their request (TribeMode.unlock) shows anyway: body[data-unlocked~="key"]. */
+body[data-mode="beginner"]:not([data-unlocked~="autopilot"]) #co-autopilot-slot, body[data-mode="intermediate"]:not([data-unlocked~="autopilot"]) #co-autopilot-slot,
+body[data-mode="beginner"]:not([data-unlocked~="autopilot"]) #co-seat-autopilot-slot, body[data-mode="intermediate"]:not([data-unlocked~="autopilot"]) #co-seat-autopilot-slot,
+body[data-mode="beginner"]:not([data-unlocked~="money"]) #co-ledger-slot, body[data-mode="beginner"]:not([data-unlocked~="money"]) #co-seat-ledger-slot { display: none !important; }
+
+/* feat/calm-parity: pictures in a doc (md.js) */
+.md-img { display: block; max-width: 100%; height: auto; margin: 8px 0; border: 1px solid var(--edge); border-radius: 8px; }
+
+/* feat/calm-parity: phone tap targets. These four looked right but were under 28px to the finger (the audit's list):
+   the Home breadcrumb, colour swatches, People's filter chips and the demo pill. They keep their size; an unseen
+   ::after widens what a tap hits to at least 32px. */
+@media (pointer: coarse), (max-width: 820px) {
+  .hub-crumb .hc-home, .swatch, .ppl-chip, .od-pill { position: relative; }
+  .hub-crumb .hc-home::after, .swatch::after, .ppl-chip::after, .od-pill::after { content: ''; position: absolute; inset: -7px 0; }
+  .swatch::after { inset: -5px; }
+  .od-pill::after { inset: -5px 0; }
+}

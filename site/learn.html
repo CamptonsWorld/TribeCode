@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Learn · TribeCode</title>
+<meta name="description" content="Learn to make apps, games and websites with friends, one short lesson at a time: what code is, your first app, building together, coding languages explained simply, and turning a project into a business. Free, with a badge for each module.">
+<meta name="theme-color" content="#1D2021">
+<link rel="icon" type="image/svg+xml" href="assets/brand/icon.svg">
+<link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png">
+<meta property="og:title" content="Learn · TribeCode">
+<meta property="og:description" content="Five short modules: what code is, your first app, building together, languages explained simply, and from project to business. Free, with badges.">
+<meta property="og:image" content="https://tribecode.org/assets/og-image.png">
+<link rel="stylesheet" href="styles.css?v=0.43.0">
+<link rel="stylesheet" href="nav.css?v=0.43.0">
+<style>
+  .lx { max-width: 1120px; margin: 0 auto; padding: 32px 24px 48px; display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 28px; align-items: start; }
+  .lx-side { position: sticky; top: 84px; display: grid; gap: 10px; }
+  .lx-me { padding: 16px; border: 1px solid var(--edge); border-radius: 14px; background: var(--surface); display: grid; grid-template-columns: 56px 1fr; gap: 12px; align-items: center; }
+  .lx-ring { --p: 0; width: 56px; height: 56px; border-radius: 50%; background: conic-gradient(var(--ember) calc(var(--p) * 1%), var(--main, #1D2021) 0); display: grid; place-items: center; }
+  .lx-ring b { width: 44px; height: 44px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; color: var(--text); font: 700 13px/1 var(--mono, ui-monospace, monospace); }
+  .lx-me strong { display: block; color: var(--text); font-size: 15px; } .lx-me span { color: var(--muted); font-size: 13px; }
+  .lx-badges { display: flex; gap: 4px; margin-top: 6px; } .lx-badges i { font-style: normal; font-size: 16px; filter: grayscale(1); opacity: .35; } .lx-badges i.on { filter: none; opacity: 1; }
+  .lx-mods { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .lx-mod { border: 1px solid var(--edge); border-radius: 12px; background: var(--surface); overflow: hidden; }
+  .lx-mod > button { width: 100%; display: grid; grid-template-columns: 34px 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+  .lx-mod > button .e { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: var(--main, #1D2021); font-size: 17px; }
+  .lx-mod > button b { display: block; font-size: 14.5px; } .lx-mod > button small { color: var(--muted); font-size: 12.5px; }
+  .lx-mod .st { font: 600 12px/1 var(--mono, ui-monospace, monospace); color: var(--muted); } .lx-mod.done .st { color: #3BD16F; }
+  .lx-mod.open { border-color: color-mix(in srgb, var(--ember) 55%, var(--edge)); }
+  .lx-less { list-style: none; margin: 0; padding: 0 8px 8px; display: none; } .lx-mod.open .lx-less { display: grid; gap: 2px; }
+  .lx-less a { display: grid; grid-template-columns: 18px 1fr; gap: 8px; align-items: center; padding: 7px 8px; border-radius: 8px; color: var(--muted); text-decoration: none; font-size: 14px; }
+  .lx-less a:hover { background: var(--main, #1D2021); color: var(--text); }
+  .lx-less a.cur { background: var(--main, #1D2021); color: var(--text); font-weight: 600; }
+  .lx-less a i { font-style: normal; font-size: 12px; color: var(--edge); } .lx-less a.done i { color: #3BD16F; }
+  .lx-main { min-width: 0; }
+  .lx-top { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .lx-top .crumb { color: var(--muted); font: 500 12.5px/1.2 var(--mono, ui-monospace, monospace); letter-spacing: .04em; text-transform: uppercase; }
+  .lx-bar { flex: 1; height: 6px; border-radius: 99px; background: var(--surface); overflow: hidden; } .lx-bar span { display: block; height: 100%; background: var(--ember); transition: width .3s ease; }
+  .lx-card { padding: 28px 30px; border: 1px solid var(--edge); border-radius: 18px; background: var(--surface); min-height: 340px; animation: lx-in .25s ease both; }
+  @keyframes lx-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .lx-card h1 { margin: 6px 0 12px; color: var(--text); font-size: clamp(26px, 3vw, 34px); line-height: 1.15; letter-spacing: -.02em; }
+  .lx-card .k { color: var(--ember); font: 600 12px/1 var(--mono, ui-monospace, monospace); letter-spacing: .06em; text-transform: uppercase; }
+  .lx-card p, .lx-card li { color: var(--muted); font-size: 16.5px; line-height: 1.65; max-width: 66ch; }
+  .lx-card pre { margin: 14px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--main, #1D2021); border: 1px solid var(--edge); overflow-x: auto; font: 13.5px/1.6 var(--mono, ui-monospace, monospace); color: var(--text); }
+  .lx-card details { margin-top: 14px; border: 1px solid var(--edge); border-radius: 12px; padding: 10px 14px; background: var(--main, #1D2021); }
+  .lx-card summary { cursor: pointer; color: var(--text); font-weight: 600; font-size: 14.5px; }
+  .lx-card > p { margin: 0; } .lx-card > p + p { margin-top: 12px; }
+  .lx-fig { margin: 4px 0 18px; }
+  .lx-fig svg { display: block; width: 100%; height: auto; }
+  .lx-fig figcaption { margin-top: 8px; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+  .lx-tip { margin-top: 16px; padding: 12px 14px; border-left: 3px solid var(--ember); background: var(--main, #1D2021); border-radius: 0 10px 10px 0; color: var(--muted); font-size: 15px; }
+  .lx-nav { display: flex; gap: 10px; margin-top: 16px; align-items: center; }
+  .lx-nav .sp { flex: 1; }
+  .lx-q { margin: 0 0 18px; } .lx-q > b { display: block; margin-bottom: 8px; color: var(--text); font-size: 16px; }
+  .lx-opts { display: grid; gap: 8px; }
+  .lx-opts button { text-align: left; padding: 11px 14px; border: 1px solid var(--edge); border-radius: 10px; background: var(--main, #1D2021); color: var(--text); font: inherit; font-size: 15px; cursor: pointer; }
+  .lx-opts button:hover:not(:disabled) { border-color: var(--ember); }
+  .lx-opts button.right { border-color: #3BD16F; background: color-mix(in srgb, #3BD16F 16%, var(--main, #1D2021)); }
+  .lx-opts button.wrong { border-color: #FF6F8E; background: color-mix(in srgb, #FF6F8E 14%, var(--main, #1D2021)); }
+  .lx-why { margin: 8px 0 0; font-size: 14.5px; color: var(--muted); }
+  .lx-badge { display: inline-flex; align-items: center; gap: 10px; margin-top: 8px; padding: 10px 16px; border-radius: 999px; border: 2px solid #FABD2F; color: var(--text); font-weight: 700; background: color-mix(in srgb, #FABD2F 12%, var(--main, #1D2021)); }
+  .lx-words { margin-top: 18px; } .lx-words summary { color: var(--muted); cursor: pointer; }
+  .lx-words dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 18px; margin: 10px 0 0; }
+  .lx-words dt { color: var(--text); font-weight: 600; font-size: 14.5px; } .lx-words dd { margin: 2px 0 8px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+  @media (max-width: 860px) {
+    .lx { grid-template-columns: 1fr; padding: 16px 16px 40px; gap: 14px; }
+    .lx-side { position: static; }
+    .lx-card { padding: 20px 18px; min-height: 0; }
+    .lx-words dl { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) { .lx-card { animation: none; } }
+  /* quick guides: the same cards the app shows (site/quick-guides.json, written by scripts/dev/site-quick.js) */
+  .qk { max-width: 1120px; margin: 0 auto; padding: 8px 24px 64px; }
+  .qk-h { display: flex; align-items: end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
+  .qk-h .k { color: var(--ember); font: 600 12px/1 var(--mono, ui-monospace, monospace); letter-spacing: .06em; text-transform: uppercase; }
+  .qk-h h2 { margin: 6px 0 4px; color: var(--text); font-size: clamp(22px, 2.4vw, 28px); letter-spacing: -.02em; }
+  .qk-h p { margin: 0; color: var(--muted); font-size: 15px; max-width: 60ch; line-height: 1.6; }
+  .qk-q { flex: 1; min-width: 220px; max-width: 360px; height: 44px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-size: 15px; }
+  .qk-q:focus-visible { outline: 2px solid var(--ember); outline-offset: 2px; }
+  .qk-lp { margin: 0 0 12px; color: var(--muted); max-width: 65ch; line-height: 1.6; }
+  .qk-g { margin: 22px 0 8px; color: var(--muted); font: 600 12px/1 var(--mono, ui-monospace, monospace); letter-spacing: .06em; text-transform: uppercase; }
+  .qk-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: start; }
+  .qk-card { border: 1px solid var(--edge); border-radius: 12px; background: var(--surface); }
+  .qk-card summary { cursor: pointer; list-style: none; padding: 13px 16px; color: var(--text); font-weight: 600; font-size: 15px; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .qk-card summary::-webkit-details-marker { display: none; }
+  .qk-card summary small { color: var(--muted); font: 500 12px/1 var(--mono, ui-monospace, monospace); white-space: nowrap; }
+  .qk-card[open] { border-color: color-mix(in srgb, var(--ember) 55%, var(--edge)); }
+  .qk-b { padding: 0 16px 14px; }
+  .qk-b p { margin: 0 0 10px; color: var(--muted); font-size: 14.5px; line-height: 1.6; }
+  .qk-b ol { margin: 0 0 12px; padding-left: 20px; color: var(--text); font-size: 14.5px; line-height: 1.6; }
+  .qk-b a { color: var(--ember); font-weight: 600; font-size: 14px; }
+  .qk-none { color: var(--muted); font-size: 15px; }
+  @media (max-width: 980px) { .qk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 640px) { .qk { padding: 8px 16px 48px; } .qk-grid { grid-template-columns: 1fr; } .qk-q { max-width: none; flex-basis: 100%; } }
+  /* ===== lesson scenes (learn-art.js): the hero widget's look, small ===== */
+  .lv { position: relative; overflow: hidden; border: 1px solid #2A313C; border-radius: 16px; background: #0F1318 url(assets/art/stage-night.svg) center 78% / cover no-repeat; padding: 14px 16px 18px; isolation: isolate; font-family: Inter, system-ui, sans-serif; }
+  .lv::before { content: ""; position: absolute; inset: 0; background: rgba(12, 15, 20, .55); z-index: -1; }
+  .lv-eyebrow { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; color: #9AA4B2; font: 600 11px/1.2 var(--mono, ui-monospace, monospace); letter-spacing: .06em; text-transform: uppercase; }
+  .lv-eyebrow i { width: 7px; height: 7px; border-radius: 50%; background: #F26B1D; }
+  .lv-stage { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: center; min-height: 196px; }
+  .lx-card .lv p, .lx-card .lv li { margin: 0; color: inherit; font-size: inherit; line-height: inherit; max-width: none; }
+  .lv-win { flex: 1 1 300px; max-width: 520px; min-width: 0; border: 1px solid #2A313C; border-radius: 12px; background: #1B2028; color: #E8EAED; font-size: 13px; line-height: 1.45; overflow: hidden; }
+  .lv-win.wide { max-width: 600px; } .lv-win.sm { flex: 1 1 220px; max-width: 300px; }
+  .lv-bar { display: flex; align-items: center; gap: 10px; padding: 7px 10px; background: #161A21; border-bottom: 1px solid #2A313C; font-size: 12.5px; color: #C7CED8; white-space: nowrap; overflow: hidden; }
+  .lv-bar small { color: #7C8796; margin-left: 6px; }
+  .lv-lights { display: flex; gap: 5px; flex: none; } .lv-lights i { width: 9px; height: 9px; border-radius: 50%; background: #FF6F8E; } .lv-lights i:nth-child(2) { background: #FABD2F; } .lv-lights i:nth-child(3) { background: #3BD16F; }
+  .lv-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; } .lv-right { margin-left: auto; flex: none; }
+  .lv-file { font: 500 12px/1 var(--mono, ui-monospace, monospace); color: #E8EAED; }
+  .lv-sep { color: #4A5361; margin: 0 6px; }
+  .lv-body { padding: 12px 14px; }
+  .lv-pill { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border: 1px solid #2A313C; border-radius: 999px; background: #12151A; font-size: 11.5px; font-weight: 600; color: #E8EAED; } .lv-pill i { width: 6px; height: 6px; border-radius: 50%; }
+  .lv-branch, .lv-dev { font: 500 11px/1 var(--mono, ui-monospace, monospace); color: #9AA4B2; padding: 3px 7px; border: 1px solid #2A313C; border-radius: 6px; }
+  .lv-av { width: 28px; height: 28px; border-radius: 50%; display: inline-grid; place-items: center; flex: none; color: #12151A; font: 700 12px/1 Inter, sans-serif; font-style: normal; }
+  .lv-av.sm { width: 20px; height: 20px; font-size: 10px; }
+  .lv-av--agent { background: #232A35; border: 1px solid #2A313C; font-size: 13px; } .lv-av--agent.sm { font-size: 10px; }
+  .lv-chip { margin-left: 6px; padding: 1px 6px; border: 1px solid #2D4A3A; border-radius: 6px; background: #13241C; color: #9BD49B; font: 500 10.5px/1.5 var(--mono, ui-monospace, monospace); }
+  .lv-msg { display: grid; grid-template-columns: 28px 1fr; gap: 10px; padding: 6px 0; }
+  .lv-who { display: flex; align-items: center; flex-wrap: wrap; gap: 0 6px; font-size: 12.5px; } .lv-who time { color: #7C8796; font: 500 11px/1 var(--mono, ui-monospace, monospace); }
+  .lv-msg p + p { color: #D5DAE1; }
+  .lv code { font: 500 11.5px/1.4 var(--mono, ui-monospace, monospace); color: #F5C77E; background: #12151A; border: 1px solid #2A313C; border-radius: 5px; padding: 0 5px; }
+  .lv-files { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; } .lv-files span { font: 500 11px/1.6 var(--mono, ui-monospace, monospace); color: #C7CED8; padding: 1px 7px; border: 1px solid #2A313C; border-radius: 6px; background: #161A21; }
+  .lv .add { color: #3BD16F; font-style: normal; } .lv .del { color: #FF6F8E; font-style: normal; }
+  .lv-compose { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; padding: 7px 8px 7px 12px; border: 1px solid #2A313C; border-radius: 10px; background: #12151A; color: #7C8796; font-size: 12px; }
+  .lv-compose i { width: 22px; height: 22px; border-radius: 7px; background: #F26B1D; color: #12151A; display: grid; place-items: center; font-style: normal; font-weight: 800; }
+  .lv-code { margin: 0 !important; padding: 10px 0 !important; background: #12151A !important; border: 0 !important; border-radius: 0 !important; font: 12px/1.65 var(--mono, ui-monospace, monospace) !important; color: #E8EAED !important; overflow: hidden !important; white-space: pre; }
+  .lv-ed .lv-body { padding: 0; }
+  .lv-code .ln { display: block; padding-right: 12px; } .lv-code .ln i { display: inline-block; width: 28px; margin-right: 10px; text-align: right; color: #3A4452; font-style: normal; }
+  .lv-code em { font-style: normal; } .lv-code .tk { color: #C792EA; } .lv-code .ts { color: #C3E88D; } .lv-code .tn { color: #F78C6C; } .lv-code .tc { color: #637082; }
+  .lv-diff .add { background: rgba(59, 209, 111, .1); color: #C9F2D6; } .lv-diff .del { background: rgba(255, 111, 142, .1); color: #FFD0DA; }
+  .lv-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: 100%; max-width: 640px; } .lv-grid2 .lv-win { max-width: none; }
+  .lv-split { display: grid; grid-template-columns: 170px 1fr; gap: 14px; }
+  .lv-tree { list-style: none; margin: 0; padding: 6px 0; border-right: 1px solid #2A313C; font: 500 12px/1.9 var(--mono, ui-monospace, monospace); color: #C7CED8; }
+  .lv-tree li { display: flex; gap: 6px; border-radius: 6px; } .lv-tree li.cur { background: #232A35; color: #F8FAFC; }
+  .lv-k { color: #F26B1D !important; font: 600 10.5px/1.4 var(--mono, ui-monospace, monospace) !important; letter-spacing: .07em; text-transform: uppercase; margin-bottom: 8px !important; }
+  .lv-hist { list-style: none; margin: 0; padding: 0; position: relative; }
+  .lv-hist li { display: grid; grid-template-columns: 12px 20px 1fr auto; gap: 8px; align-items: center; padding: 6px 0; position: relative; }
+  .lv-hist li + li::before { content: ""; position: absolute; left: 5px; top: -8px; height: 16px; width: 2px; background: #2A313C; }
+  .lv-node { width: 10px; height: 10px; border-radius: 50%; border: 2px solid #38C6B1; background: #12151A; } .lv-hist li.on .lv-node { border-color: #F26B1D; background: #F26B1D; }
+  .lv-cm { min-width: 0; } .lv-cm b { display: block; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .lv-cm small { color: #7C8796; font-size: 11px; }
+  .lv-hist code { background: none; border: 0; color: #637082; }
+  .lv-big { font-size: 19px !important; font-weight: 700; line-height: 1.35 !important; color: #F8FAFC; margin: 2px 0 12px !important; letter-spacing: -.01em; }
+  .lv-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .lv-tagbig { padding: 4px 10px; border: 1px solid color-mix(in srgb, var(--c) 50%, #2A313C); border-radius: 999px; color: var(--c); font: 600 11.5px/1.4 var(--mono, ui-monospace, monospace); background: color-mix(in srgb, var(--c) 10%, #12151A); }
+  .lv-saved { display: flex; align-items: center; gap: 8px; margin-top: 12px !important; color: #7C8796; font-size: 11.5px; }
+  .lv-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .lv-col { font: 600 11px/1 var(--mono, ui-monospace, monospace); color: #9AA4B2; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 8px !important; } .lv-col em { font-style: normal; color: #4A5361; margin-left: 4px; }
+  .lv-card { padding: 8px 9px; margin-bottom: 8px; border: 1px solid #2A313C; border-radius: 9px; background: #232A35; }
+  .lv-card p { font-size: 12.5px; font-weight: 600; margin: 4px 0 6px !important; }
+  .lv-tag { display: inline-block; padding: 0 6px; border: 1px solid; border-radius: 5px; font: 600 10px/1.6 var(--mono, ui-monospace, monospace); }
+  .lv-card-f { display: flex; align-items: center; justify-content: space-between; gap: 6px; } .lv-un { color: #637082; font-size: 11px; } .lv-st { color: #9BD49B; font: 500 10.5px/1 var(--mono, ui-monospace, monospace); }
+  .lv-agent { display: grid; grid-template-columns: 28px 1fr; gap: 10px; }
+  .lv-live { margin-left: 6px; color: #38C6B1; font: 600 10.5px/1 var(--mono, ui-monospace, monospace); }
+  .lv-sub { color: #9AA4B2 !important; font-size: 12px !important; } .lv-sub b { color: #E8EAED; }
+  .lv-gap { margin-top: 10px !important; }
+  .lv-steps { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; font-size: 12.5px; }
+  .lv-steps li { display: flex; align-items: center; gap: 8px; } .lv-steps li::before { content: ""; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #2A313C; flex: none; }
+  .lv-steps li.ok::before { content: "✓"; display: grid; place-items: center; font-size: 9px; font-weight: 800; color: #12151A; background: #3BD16F; border-color: #3BD16F; }
+  .lv-steps li.now { color: #38C6B1; } .lv-steps li.now::before { border-color: #38C6B1; border-top-color: transparent; }
+  .lv-site { padding: 10px; border-radius: 8px; background: #F4EFE6; color: #2A2320; } .lv-site-h { font: 800 16px/1.2 Inter, sans-serif; margin-bottom: 8px !important; }
+  .lv-site-cards { display: flex; gap: 6px; margin-bottom: 8px; overflow: hidden; } .lv-site-cards span { flex: none; padding: 8px 10px; border-radius: 8px; background: #fff; border: 1px solid #E3DACB; font-size: 12px; font-weight: 600; }
+  .lv-site-cards .cut { outline: 2px dashed #FF6F8E; outline-offset: 2px; margin-right: -30px; }
+  .lv-site-btn { display: inline-block; padding: 5px 12px; border-radius: 999px; background: #F26B1D; color: #12151A; font-size: 12px; font-weight: 700; } .lv-site-btn.g { background: #3BD16F; }
+  .lv-note { display: flex; gap: 8px; align-items: flex-start; max-width: 210px; padding: 10px; border: 1px solid #FF6F8E66; border-radius: 12px 12px 12px 4px; background: #1B2028; color: #E8EAED; font-size: 12.5px; } .lv-note b { font-size: 12px; color: #F5A35C; }
+  .lv-link { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid #38C6B1; border-radius: 10px; background: #12151A; font: 500 12.5px/1 var(--mono, ui-monospace, monospace); } .lv-link span { color: #38C6B1; font-family: Inter, sans-serif; font-weight: 600; font-size: 12px; }
+  .lv-qr { display: grid; grid-template-columns: repeat(7, 9px); gap: 1px; margin-top: 10px; padding: 6px; width: max-content; background: #F8FAFC; border-radius: 6px; } .lv-qr i { width: 9px; height: 9px; } .lv-qr i.on { background: #12151A; }
+  .lv-toasts { display: grid; gap: 8px; } .lv-toast { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid #2A313C; border-left: 3px solid #3BD16F; border-radius: 10px; background: #1B2028; color: #D5DAE1; font-size: 12.5px; }
+  .lv-repo-h { display: flex; align-items: center; gap: 8px; font-size: 14px; } .lv-gh { color: #9AA4B2; } .lv-pub { margin-left: 4px; padding: 0 6px; border: 1px solid #2A313C; border-radius: 999px; color: #9AA4B2; font-size: 10.5px; }
+  .lv-stack { display: flex; align-items: center; margin: 10px 0; } .lv-stack .lv-av { margin-right: -5px; box-shadow: 0 0 0 2px #1B2028; } .lv-stack span { margin-left: 14px; color: #9AA4B2; font-size: 12px; }
+  .lv-graph { position: relative; flex: 1 1 320px; max-width: 420px; } .lv-graph svg { display: block; width: 100%; height: auto; }
+  .lv-gl { position: absolute; font: 600 11px/1 var(--mono, ui-monospace, monospace); color: #38C6B1; } .lv-gl.o { color: #F26B1D; }
+  .lv-ok { padding: 3px 8px; border-radius: 999px; background: #13241C; border: 1px solid #2D4A3A; color: #9BD49B; font-size: 11.5px; margin-top: 8px; }
+  .lv-lanes { display: grid; gap: 6px; } .lv-lane { display: grid; grid-template-columns: 96px 20px 120px 1fr 16px; gap: 8px; align-items: center; padding: 6px 8px; border: 1px solid #2A313C; border-radius: 8px; background: #161A21; font-size: 12px; } .lv-lane small { color: #7C8796; } .lv-lane em { font-style: normal; font-size: 11px; }
+  .lv-phone { flex: none; width: 128px; padding: 7px; border: 1px solid #2A313C; border-radius: 20px; background: #1B2028; } .lv-phone--big { width: 190px; }
+  .lv-ph-screen { position: relative; height: 196px; border-radius: 14px; background: #12151A; overflow: hidden; }
+  .lv-ph-game { background: linear-gradient(#141826, #141826); } .lv-ph-hud { position: absolute; left: 8px; top: 8px; color: #F8FAFC; font: 700 9px/1 var(--mono, ui-monospace, monospace); }
+  .lv-ph-plat { position: absolute; height: 6px; background: #38C6B1; border-radius: 2px; } .lv-ph-plat.a { left: 8px; right: 30px; bottom: 34px; } .lv-ph-plat.b { left: 70px; right: 8px; bottom: 80px; }
+  .lv-ph-hero { position: absolute; left: 22px; bottom: 40px; font-size: 18px; }
+  .lv-ph-app { padding: 12px 10px; display: flex; flex-direction: column; gap: 8px; color: #E8EAED; font-size: 12px; }
+  .lv-ph-t { display: flex; gap: 6px; align-items: flex-start; font-weight: 700; font-size: 13px; line-height: 1.35 !important; }
+  .lv-yn { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .lv-yn span { padding: 7px 0; text-align: center; border-radius: 9px; font-weight: 700; font-size: 12px; } .lv-yn .y { background: #3BD16F; color: #0E2416; } .lv-yn .n { border: 1px solid #FF6F8E; color: #FF6F8E; }
+  .lv-ph-c { padding: 6px 8px; border: 1px solid #2A313C; border-radius: 8px; color: #637082; font-size: 11px; }
+  .lv-site--card { flex: 1 1 200px; max-width: 260px; padding: 16px; } .lv-css { display: block; margin-top: 10px; background: #12151A !important; color: #C3E88D !important; }
+  .lv-counter { display: grid; justify-items: center; gap: 6px; padding: 16px 22px; border: 1px solid #2A313C; border-radius: 12px; background: #1B2028; } .lv-counter b { font: 800 40px/1 Inter, sans-serif; color: #F8FAFC; } .lv-counter small { color: #7C8796; font-size: 11.5px; }
+  .lv-term { flex: 1 1 200px; max-width: 280px; padding: 12px 14px; border: 1px solid #2A313C; border-radius: 12px; background: #0B0E12; font: 500 12.5px/1.75 var(--mono, ui-monospace, monospace); color: #C3E88D; }
+  .lv-term em { color: #F26B1D; font-style: normal; } .lv-term .dim { color: #7C8796; } .lv-term .t { color: #38C6B1; }
+  .lv-term--big { max-width: 560px; color: #E8EAED; } .lv-tbar { display: flex; gap: 5px; align-items: center; color: #4A5361; font-size: 11px; margin-bottom: 6px !important; } .lv-tbar i { width: 9px; height: 9px; border-radius: 50%; background: #2A313C; }
+  .lv .caret { display: inline-block; width: 8px; height: 15px; background: #38C6B1; vertical-align: -3px; animation: lvblink 1s steps(1) infinite; } @keyframes lvblink { 50% { opacity: 0; } }
+  .lv-engines { display: grid; gap: 8px; } .lv-engines span { display: flex; justify-content: space-between; gap: 18px; padding: 8px 12px; border: 1px solid #2A313C; border-radius: 10px; background: #1B2028; color: #E8EAED; font-size: 12.5px; } .lv-engines small { color: #9AA4B2; font-family: var(--mono, ui-monospace, monospace); } .lv-engines .on { border-color: #38C6B1; }
+  .lv-table { flex: 1 1 220px; max-width: 280px; padding: 10px; border: 1px solid #2A313C; border-radius: 12px; background: #1B2028; } .lv-table table { width: 100%; border-collapse: collapse; font-size: 12px; color: #C7CED8; }
+  .lv-table th { text-align: left; color: #7C8796; font: 600 10.5px/1 var(--mono, ui-monospace, monospace); padding: 6px; border-bottom: 1px solid #2A313C; } .lv-table td { padding: 6px; border-bottom: 1px solid #222832; } .lv-table .hit td { background: rgba(242, 107, 29, .12); color: #F8C9A8; }
+  .lv-reacts { display: flex; gap: 6px; margin-top: 4px; } .lv-reacts span { padding: 1px 8px; border: 1px solid #F8FAFC55; border-radius: 999px; font-size: 11.5px; background: #161A21; }
+  .lv-badge { display: grid; justify-items: center; gap: 6px; padding: 18px 30px; border: 1px solid #2A313C; border-radius: 16px; background: #1B2028; } .lv-badge span { display: grid; place-items: center; width: 74px; height: 74px; border-radius: 50%; border: 2px dashed #F26B1D; font-size: 36px; } .lv-badge b { color: #F8FAFC; font-size: 15px; } .lv-badge small { color: #9AA4B2; font-size: 12px; }
+  /* v0.27 company scenes (m5) */
+  .lv-seats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .lv-seat { display: grid; gap: 6px; padding: 8px 9px; border: 1px solid #2A313C; border-top: 3px solid var(--c); border-radius: 9px; background: #161A21; min-width: 0; }
+  .lv-seat-k { color: var(--c); font: 600 11px/1 var(--mono, ui-monospace, monospace); letter-spacing: .06em; text-transform: uppercase; }
+  .lv-seat-h { display: flex; align-items: center; gap: 6px; min-width: 0; } .lv-seat-h small { color: #C7CED8; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lv-charter { display: grid; gap: 1px; border: 1px solid #2A313C; border-radius: 9px; overflow: hidden; background: #2A313C; }
+  .lv-ch-row { display: grid; grid-template-columns: 128px 1fr; gap: 10px; align-items: center; padding: 7px 10px; background: #161A21; font-size: 12.5px; }
+  .lv-ch-row b { color: #9AA4B2; font: 600 10.5px/1.3 var(--mono, ui-monospace, monospace); letter-spacing: .05em; text-transform: uppercase; }
+  .lv-ch-row span { display: flex; align-items: center; gap: 6px; color: #E8EAED; } .lv-ch-row .lv-yes { color: #9BD49B; } .lv-ch-row .lv-no { color: #FFB3C3; }
+  .lv-may { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; font-size: 12.5px; }
+  .lv-may li { display: flex; align-items: center; gap: 8px; } .lv-may li::before { width: 16px; text-align: center; font-size: 11px; }
+  .lv-may .lv-yes::before { content: "✓"; color: #3BD16F; font-weight: 800; } .lv-may .lv-no::before { content: "🔒"; } .lv-may .lv-no { color: #FFB3C3; }
+  .lv-mt { width: 100%; border-collapse: collapse; font-size: 12.5px; color: #E8EAED; }
+  .lv-mt th { text-align: left; color: #7C8796; font: 600 10.5px/1 var(--mono, ui-monospace, monospace); text-transform: uppercase; letter-spacing: .05em; padding: 6px 8px; border-bottom: 1px solid #2A313C; }
+  .lv-mt td { padding: 7px 8px; border-bottom: 1px solid #222832; } .lv-mt td:nth-child(2) { font: 700 13px/1 var(--mono, ui-monospace, monospace); }
+  .lv-mt .off td { color: #637082; font-style: italic; }
+  .lv-src { display: inline-flex; align-items: center; gap: 5px; padding: 1px 7px; border: 1px solid #2A313C; border-radius: 6px; background: #12151A; color: #9AA4B2; font: 500 11px/1.6 var(--mono, ui-monospace, monospace); }
+  .lv-docs { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 12.5px; }
+  .lv-docs li { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid #2A313C; border-radius: 8px; background: #161A21; } .lv-docs em { margin-left: auto; font-style: normal; color: #FABD2F; font: 500 10.5px/1 var(--mono, ui-monospace, monospace); }
+  @media (max-width: 640px) { .lv { padding: 12px 10px 14px; } .lv-split { grid-template-columns: 1fr; } .lv-tree { border-right: 0; border-bottom: 1px solid #2A313C; } .lv-cols { grid-template-columns: 1fr 1fr; } .lv-cols > div:nth-child(3) { display: none; } .lv-grid2 { grid-template-columns: 1fr; } .lv-grid2 .lv-win:nth-child(n+3) { display: none; } .lv-lane { grid-template-columns: 84px 20px 1fr 16px; } .lv-lane small { display: none; } .lv-phone--big { width: 170px; } .lv-seats { grid-template-columns: 1fr 1fr; } .lv-ch-row { grid-template-columns: 1fr; gap: 3px; } .lv-mt th:nth-child(3), .lv-mt td:nth-child(3) { font-size: 11px; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><defs>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></symbol>
+</defs></svg>
+<header class="nav" id="top">
+  <div class="wrap nav__in">
+    <a class="nav__logo" href="index.html" aria-label="TribeCode home"><img class="nav__mark" src="assets/brand/logo-flame-sm.gif" alt="" width="28" height="28"><img src="assets/brand/wordmark.svg" alt="TribeCode" width="132" height="23"></a>
+    <nav class="nav__links" id="nav-links" aria-label="Main">
+      <div class="nav__item" data-menu>
+        <button class="nav__link nav__drop" type="button" aria-expanded="false" aria-controls="menu-features">Features<svg class="i i--xs" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+        <div class="menu" id="menu-features" hidden></div><!-- filled by nav.js: the Features mega-menu -->
+      </div>
+      <a class="nav__link" href="learn.html">Learn</a>
+      <a class="nav__link" href="pricing.html">Pricing</a>
+      <a class="nav__link" href="flint.html">Flint</a>
+      <a class="nav__link" href="mission.html">Mission</a>
+      <a class="nav__link" href="docs.html">Docs</a>
+      <div class="nav__mobile-extra">
+        <a class="nav__link" href="app/">Open the app</a>
+        <a class="nav__link" href="https://github.com/CamptonsWorld/TribeCode/stargazers">Star on GitHub</a>
+      </div>
+    </nav>
+    <div class="nav__end">
+      <a class="btn btn--dark btn--sm nav__open" href="app/?welcome=1" data-open-app>Open the app</a>
+      <a class="nav__text nav__star" href="https://github.com/CamptonsWorld/TribeCode/stargazers" aria-label="Star TribeCode on GitHub"><svg class="i i--sm" aria-hidden="true"><use href="#i-star"/></svg>Star<span class="nav__count mono" data-gh="stars" hidden></span></a>
+      <a class="btn btn--light btn--sm" href="https://github.com/CamptonsWorld/TribeCode/releases/latest" data-dl-main>Download</a>
+      <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Menu"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg></button>
+    </div>
+  </div>
+</header>
+<main class="lx" id="lx">
+  <aside class="lx-side" aria-label="Modules">
+    <div class="lx-me"><div class="lx-ring" id="lx-ring"><b id="lx-pct">0%</b></div><div><strong>Learn TribeCode</strong><span id="lx-sum">5 modules · about 55 min</span><div class="lx-badges" id="lx-badges"></div></div></div>
+    <ol class="lx-mods" id="lx-mods"></ol>
+  </aside>
+  <section class="lx-main" aria-live="polite">
+    <div class="lx-top"><span class="crumb" id="lx-crumb"></span><div class="lx-bar" aria-hidden="true"><span id="lx-bar"></span></div></div>
+    <article class="lx-card" id="lx-card"></article>
+    <div class="lx-nav"><button class="btn btn--dark" id="lx-back" type="button">← Back</button><span class="sp"></span><button class="btn btn--light" id="lx-next" type="button">Next →</button></div>
+    <details class="lx-words"><summary>📖 Words to know</summary><dl id="lx-words"></dl></details>
+  </section>
+</main>
+<section class="qk" id="quick" aria-labelledby="qk-title">
+  <div class="qk-h"><div><span class="k">Quick guides</span><h2 id="qk-title">How do I…?</h2><p>One screen each: a few steps, then you are done. In the app every card also has a button that does it for you and a Show me that points at the real thing.</p></div>
+    <input class="qk-q" id="qk-q" type="search" placeholder="Search: invite, publish, undo…" aria-label="Search quick guides" autocomplete="off"></div>
+  <div id="qk-lessons"></div>
+  <div id="qk-out" aria-live="polite"></div>
+</section>
+<script>
+(function () {
+  'use strict';
+  // the same cards as the app: site/quick-guides.json is generated from templates/quickguides.json.
+  // Titles are translated (site/lang/*.json); the steps are English for now, so they are marked data-no-i18n.
+  const out = document.getElementById('qk-out'), box = document.getElementById('qk-q');
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const card = g => `<details class="qk-card" data-qk="${esc(g.id)}"><summary>${esc(g.title)}</summary><div class="qk-b"><div data-no-i18n lang="en"><p>${esc(g.intro)}</p><ol>${g.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div><a href="app/?welcome=1" data-open-app>Try it in the app</a></div></details>`;
+  fetch('quick-guides.json').then(r => r.json()).then(d => {
+    const draw = () => {
+      const q = box.value.trim().toLowerCase(), hit = g => !q || q.split(/\s+/).every(w => `${g.title} ${g.asks.join(' ')} ${g.intro} ${g.steps.join(' ')}`.toLowerCase().includes(w));
+      const list = d.guides.filter(hit);
+      out.innerHTML = !list.length ? '<p class="qk-none">Nothing for that yet. Try another word.</p>'
+        : q ? `<div class="qk-grid">${list.map(card).join('')}</div>`
+        : d.groups.map(([id, name]) => { const gs = list.filter(g => g.group === id); return gs.length ? `<h3 class="qk-g">${esc(name)}</h3><div class="qk-grid">${gs.map(card).join('')}</div>` : ''; }).join('');
+      document.documentElement.dataset.quickShown = String(list.length);
+    };
+    // the lessons (tracks) from the same file: what each one covers, step by step. In the app each step shows you where to click.
+    const les = document.getElementById('qk-lessons'), tr = d.tracks || [];
+    if (les && tr.length) les.innerHTML = `<h3 class="qk-g">Lessons: step by step</h3><p class="qk-lp">Short lessons you do in the real tool. Each step shows you where to click and ticks itself when you have done it.</p><div class="qk-grid">${tr.map(t => `<details class="qk-card" data-lesson="${esc(t.id)}"><summary>${esc(t.title)}<small data-no-i18n>${t.steps.length} · ${t.mins} min</small></summary><div class="qk-b"><p>${esc(t.intro)}</p><ol>${t.steps.map(x => `<li><b>${esc(x.title)}</b> <span>${esc(x.text)}</span></li>`).join('')}</ol><a href="app/?welcome=1">Open the app</a></div></details>`).join('')}</div>`;
+    document.documentElement.dataset.lessons = String(tr.length);
+    box.addEventListener('input', draw); draw();
+    document.documentElement.dataset.quick = String(d.guides.length);
+    const h = /^#quick-([a-z-]+)$/.exec(location.hash), el = h && out.querySelector(`[data-qk="${h[1]}"]`); if (el) { el.open = true; el.scrollIntoView({ block: 'center' }); }
+  }).catch(() => { out.innerHTML = '<p class="qk-none">The quick guides could not load. They are also in the app, under the ? button.</p>'; });
+})();
+</script>
+<footer class="footer"><div class="wrap footer__legal mono"><p>© 2026 TribeCode contributors · MIT</p><p>Claude and Claude Code are products of Anthropic. TribeCode is an independent project that works with them.</p></div></footer>
+<script src="learn-art.js?v=0.43.0"></script>
+<script>
+(function () {
+  'use strict';
+  // the course: five modules of short lessons; finishing a module’s lessons earns its badge
+  const M = [
+    { id: 'm1', e: '💡', t: 'What code is', min: 8, badge: '🔥', bname: 'First Spark', lessons: [
+      ['Computers follow instructions exactly', '<p>Computers don’t guess what you meant. “When someone taps Start, show level 1” has to be spelled out, step by step. That spelled-out version is <b>code</b>.</p><div class="lx-tip">Every app, game and website you use is made of these steps.</div>'],
+      ['Languages are ways to write the steps', '<p>Like spoken languages, each coding language has its own words and grammar. Some are best for web pages, some for phones, some for data. You can start with any of them.</p>'],
+      ['Code lives in files and folders', '<p>A small website might be three files. A big game might be thousands. A project’s folder of code, with every saved change, is its <b>code repository</b>.</p>'],
+      ['AI helpers can do the typing', '<p>Tools like Claude Code, Codex and Gemini CLI read your project and write code when you describe what you want in plain words.</p><div class="lx-tip">You still decide what to build and check that it works. That part is the craft.</div>'],
+    ] },
+    { id: 'm2', e: '🧱', t: 'Your first app', min: 12, badge: '🧱', bname: 'Builder', lessons: [
+      ['Write the idea down', '<p>One or two sentences: what it is and who it’s for. “A recipe app for our family, so everyone can add their favorites.” That’s your <b>vision</b>.</p>'],
+      ['Break it into small tasks', '<p>“Show a list of recipes.” “Add a recipe.” “Search by name.” Small tasks are easier to finish and easier to share out.</p>'],
+      ['Connect an AI helper', '<p>Give it one task at a time. It writes the code, runs it, and tells you what it changed.</p>'],
+      ['Try it in the preview', '<p>Click around like a user would. If something looks wrong, say what you saw. Fixing is part of making.</p>'],
+      ['Save the change', '<p>Each working step is saved in the code repository with a short note, so you can always go back.</p>'],
+      ['Share it', '<p>Send friends a link, put the website online, or publish the app. Then start the next small task.</p><div class="lx-tip">In TribeCode, the Getting started checklist walks you through the first four steps.</div>'],
+    ] },
+    { id: 'm3', e: '🤝', t: 'Building together', min: 10, badge: '🤝', bname: 'Teammate', lessons: [
+      ['One shared folder', '<p>Everyone works from the same <b>code repository</b> on GitHub, so nobody emails files around.</p>'],
+      ['Save small and often', '<p>Save a change each time something works, with a note saying what changed. The history shows who did what.</p>'],
+      ['Branches: your own copy', '<p>A <b>branch</b> is a side copy where you try things. When it works, it’s <b>merged</b> back into the main version.</p>'],
+      ['Claim your part', '<p>Say which files or features you’re working on. Your AI helper stays in that part, so changes don’t collide.</p>'],
+      ['A second pair of eyes', '<p>Before a change joins the main version, someone looks and approves. In TribeCode that’s one tap, or a vote.</p>'],
+      ['Ask, don’t assume', '<p>Post what you’re doing, ask before changing someone else’s part, and thank people for reviews.</p>'],
+    ] },
+    { id: 'm4', e: '🗣️', t: 'Languages, simply', min: 15, badge: '🗣️', bname: 'Polyglot', lessons: [
+      ['HTML and CSS · websites', '<p>HTML says what’s on a page (a heading, a button). CSS says how it looks (colors, sizes, layout).</p><pre>&lt;button class="go"&gt;Start&lt;/button&gt;\n.go { background: orange; }</pre><details><summary>Deeper</summary><p>Every web page is built on these two. They describe structure and style; JavaScript makes decisions.</p></details>'],
+      ['JavaScript · websites and apps', '<p>Makes web pages do things: react to clicks, load data, run games in the browser.</p><pre>button.onclick = () =&gt; { score = score + 1; };</pre><details><summary>Deeper</summary><p>It runs in every browser, and with Node.js on servers too. TypeScript adds labels for kinds of data, which catches mistakes early.</p></details>'],
+      ['Python · data, AI, tools', '<p>Reads almost like English. Popular for data, AI, automation and first programs.</p><pre>for name in friends:\n    print("Hi", name)</pre><details><summary>Deeper</summary><p>Great for scripts that tidy files, analyze spreadsheets or talk to AI models.</p></details>'],
+      ['Swift and Kotlin · phone apps', '<p>Swift makes iPhone apps; Kotlin makes Android apps.</p><pre>Text("Hello, tribe!")</pre><details><summary>Deeper</summary><p>React Native or Flutter build for both from one codebase. Publishing to the App Store needs a Mac.</p></details>'],
+      ['C#, GDScript, Phaser · games', '<p>C# powers Unity games. GDScript is the simple language of the free Godot engine. Phaser makes browser games in JavaScript.</p><pre>func _on_jump():\n    velocity.y = -400</pre>'],
+      ['SQL · saving data', '<p>Asks questions of a database: “show every recipe with chocolate in it.”</p><pre>SELECT name FROM recipes WHERE name LIKE \'%chocolate%\';</pre>'],
+      ['The terminal · glue', '<p>A text window where you type commands. AI helpers like Claude Code run there.</p><pre>cd my-game\ngit status</pre>'],
+    ] },
+    { id: 'm5', e: '🏢', t: 'From project to business', min: 10, badge: '🏢', bname: 'Founder', lessons: [
+      ['A company is a project with roles', '<p>In TribeCode, a <b>company</b> is a project with a few extra pieces: a name and a mission, <b>seats</b> for the jobs a business needs, a goal or two, and short check-ins that come round on their own.</p><p>Your app, game or website stays at the center. Company mode adds the work around it: telling people about it, looking after the people who use it, and keeping an eye on money.</p><div class="lx-tip">One tribe can run more than one company. Each one is its own project.</div>'],
+      ['Seats and charters', '<p>A <b>seat</b> is a job, not a person. Most companies start with four: <b>CEO</b> (where we’re going), <b>Build</b> (making the product), <b>Grow</b> (finding people who want it) and <b>Run</b> (keeping things working). Add Design, Sales, Support, Finance or Legal when you need them.</p><p>Every seat has a <b>charter</b>: a few lines that say its goal this month, what it looks after, what it may do on its own, and what needs someone’s OK first.</p>'],
+      ['Giving a seat to an AI helper, safely', '<p>An AI helper can hold a seat. Give Grow to your Claude and it can draft posts, sort feedback and suggest ideas all week.</p><p>The charter is the fence. Anything outward or costly, like publishing, spending money, emailing customers, signing something or changing the live site, comes to a person as an <b>approval</b> first. You tap Approve or Deny, from your phone if you like.</p><div class="lx-tip">Start small: one goal and a short “may do” list. Read what it does for a week, then give it a little more. If you wouldn’t let a new teammate do it on day one, put it under “needs an OK”.</div>'],
+      ['Rhythms instead of dashboards', '<p>Businesses run on habits. Three come built in: a short <b>standup</b> (what each seat did, what’s next, what’s stuck), a <b>weekly review</b> against your goals, and a <b>board update</b> you could send to a friend, a mentor or an investor.</p><p>Each seat writes its own part. You read it in a minute, answer what needs you, and get back to building. Turn off any rhythm you don’t find useful.</p>'],
+      ['Real numbers, with sources', '<p>The <b>Money</b> view shows things like sign-ups, income and costs, but only numbers that come from somewhere: a tool you connected, like Stripe for payments or Plausible for visitors, or a number a person typed in, with their name next to it.</p><p>A number with no source isn’t shown. AI helpers can explain your numbers. They don’t invent them.</p><div class="lx-tip">Each connection uses your own account with that tool, and you can disconnect it any time.</div>'],
+      ['Legal and work basics', '<p>Company mode includes <b>starting points</b> for common documents, like a privacy policy, terms of use or an agreement between co-founders. They are drafts to read, adapt and check with a professional where you live. They are not legal advice.</p><p>When you want more hands, the <b>Work</b> area helps you find vibecoding work, invite people into your tribe, or trade time with other builders.</p><div class="lx-tip">Laws differ from place to place. When money, contracts or people’s personal data are involved, ask someone qualified.</div>'],
+    ] },
+  ];
+  const WORDS = [['Seat', 'A job in a company, like Build or Grow, held by a person or an AI helper.'], ['Charter', 'A few lines for a seat: its goal, what it may do on its own, and what needs a person’s OK.'], ['Approval', 'A yes or no from a person before anything outward or costly happens.'], ['Code repository', 'The shared online folder with a project’s code and every saved change. Often on GitHub.'], ['Saved change (commit)', 'A snapshot of the code with a short note about what changed.'], ['Branch', 'A side copy for trying things without touching the main version.'], ['Merge', 'Bringing a branch’s changes back into the main version.'], ['AI helper (agent)', 'An AI tool that reads your project and writes code from plain words.'], ['Preview', 'A live view of your app that updates as the code changes.'], ['Bug', 'Something that doesn’t work as it should. Fixing bugs is normal.'], ['Open source', 'Code anyone can read, use and improve. TribeCode is open source (MIT).']];
+
+  // progress on this device: lessons done, checks passed, where you were
+  const KEY = 'tribecode.learn.v2';
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } };
+  const P = Object.assign({ done: {}, passed: {}, at: 'm1-0' }, load());
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch {} };
+  // v0.26: no quiz at the end; finishing a module's lessons earns its badge
+  const steps = M.flatMap(m => m.lessons.map((_, i) => `${m.id}-${i}`));
+  const finished = m => m.lessons.every((_, i) => P.done[`${m.id}-${i}`]);
+  const $ = s => document.querySelector(s);
+  const modOf = k => M.find(m => k.startsWith(m.id + '-'));
+  const total = steps.length, doneCount = () => steps.filter(k => P.done[k]).length;
+
+  function side(cur) {
+    const pct = Math.round(doneCount() / total * 100);
+    $('#lx-ring').style.setProperty('--p', pct); $('#lx-pct').textContent = pct + '%';
+    const nPass = M.filter(finished).length;
+    $('#lx-sum').textContent = `${nPass} of ${M.length} modules · about ${M.reduce((n, m) => n + m.min, 0)} min`;
+    $('#lx-badges').innerHTML = M.map(m => `<i class="${finished(m) ? 'on' : ''}" title="${m.bname}${finished(m) ? ' · earned' : ''}">${m.badge}</i>`).join('');
+    const cm = modOf(cur);
+    $('#lx-mods').innerHTML = M.map(m => {
+      const n = m.lessons.filter((_, i) => P.done[`${m.id}-${i}`]).length, all = finished(m);
+      return `<li class="lx-mod ${m === cm ? 'open' : ''} ${all ? 'done' : ''}"><button type="button" data-mod="${m.id}"><span class="e">${m.e}</span><span><b>${m.t}</b><small>${m.lessons.length} lessons · ${m.min} min</small></span><span class="st">${all ? '✓ ' + m.badge : n ? `${n}/${m.lessons.length}` : 'Start'}</span></button>
+        <ol class="lx-less">${m.lessons.map((l, i) => `<li><a href="#${m.id}-${i}" class="${cur === `${m.id}-${i}` ? 'cur' : ''} ${P.done[`${m.id}-${i}`] ? 'done' : ''}"><i>●</i>${l[0]}</a></li>`).join('')}</ol></li>`;
+    }).join('');
+    $('#lx-mods').querySelectorAll('[data-mod]').forEach(b => b.onclick = () => { const m = M.find(x => x.id === b.dataset.mod); const first = m.lessons.findIndex((_, i) => !P.done[`${m.id}-${i}`]); go(`${m.id}-${first < 0 ? 0 : first}`); });
+  }
+
+  function go(k, push = true) {
+    if (!steps.includes(k)) k = steps[0];
+    P.at = k; save(); if (push) history.replaceState(null, '', '#' + k);
+    const m = modOf(k), i = steps.indexOf(k), card = $('#lx-card');
+    $('#lx-crumb').textContent = `Module ${M.indexOf(m) + 1} · ${m.t}`;
+    $('#lx-bar').style.width = Math.round(doneCount() / total * 100) + '%';
+    card.style.animation = 'none'; void card.offsetWidth; card.style.animation = '';
+    {
+      const li = +k.split('-')[1], l = m.lessons[li];
+      card.innerHTML = `<span class="k">Lesson ${li + 1} of ${m.lessons.length} · ${m.min} min module</span><h1>${l[0]}</h1>${window.TribeLearnArt ? window.TribeLearnArt(k, m, l[0]) : ''}${l[1]}`;
+    }
+    $('#lx-back').disabled = i === 0;
+    const lastOfMod = +k.split('-')[1] === m.lessons.length - 1;
+    $('#lx-next').textContent = i === total - 1 ? 'Finish 🎉' : lastOfMod ? 'Next module →' : 'Got it, next →';
+    side(k);
+    if (matchMedia('(max-width: 860px)').matches && push) $('#lx-crumb').scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
+  $('#lx-next').onclick = () => {
+    const k = P.at, i = steps.indexOf(k);
+    P.done[k] = true;
+    save();
+    if (i < total - 1) go(steps[i + 1]); else location.href = 'app/?welcome=1';
+  };
+  $('#lx-back').onclick = () => { const i = steps.indexOf(P.at); if (i > 0) go(steps[i - 1]); };
+  addEventListener('hashchange', () => { const h = location.hash.slice(1); if (steps.includes(h) && h !== P.at) go(h, false); });
+  addEventListener('keydown', e => { if (e.target.closest && e.target.closest('input, textarea')) return; if (e.key === 'ArrowRight') $('#lx-next').click(); if (e.key === 'ArrowLeft') $('#lx-back').click(); });
+  $('#lx-words').innerHTML = WORDS.map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join('');
+  const h = location.hash.slice(1);
+  go(steps.includes(h) ? h : (steps.includes(P.at) ? P.at : 'm1-0'), false);
+  window.TribeLearn = { M, steps, progress: () => P };
+})();
+</script>
+<script src="main.js?v=0.43.0" defer></script>
+<script src="nav.js?v=0.43.0" defer></script>
+<script src="i18n.js?v=0.43.0" defer></script>
+</body>
+</html>

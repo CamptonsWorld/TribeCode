@@ -1,0 +1,60 @@
+/* Flint's pane beside the design canvas (app/ui/canvas/flintpane.js): Simple = canvas + Flint, Advanced = the full
+   editor with Flint as a tab. Flat matte: 1px borders, luminance steps, tokens only. */
+
+/* ---------- the Simple · Advanced switch in the top bar ---------- */
+.cv-mode { display: inline-flex; flex: none; padding: 2px; border: 1px solid var(--edge); border-radius: 9px; background: var(--surface); }
+.cv-mode button { height: 28px; padding: 0 12px; border: 0; border-radius: 7px; background: none; color: var(--muted); font: 600 12.5px/1 var(--font, Inter, system-ui, sans-serif); cursor: pointer; transition: background var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out); }
+.cv-mode button:hover { color: var(--text); }
+.cv-mode button.on { background: var(--surface-2); color: var(--text); }
+
+/* ---------- Simple: canvas + Flint only (desktop) ---------- */
+@media (min-width: 821px) {
+  .cv.cv.mode-simple .cv-left, .cv.cv.mode-simple .cv-right { display: none; }
+  .cv.cv.mode-simple .cv-body { grid-template-columns: minmax(0, 1fr) 360px; }
+  .cv.cv.mode-simple.no-right .cv-body { grid-template-columns: minmax(0, 1fr); }
+  .cv.cv.mode-simple.no-right .cv-fpane { display: none; }
+  .cv.mode-simple #cv-tog-left { display: none; }
+}
+
+/* ---------- the pane: the one Flint chat (TribeFlint.mount, flint.css) fills it ---------- */
+.cv-fpane > .flint-mount { flex: 1; min-height: 0; }
+.cv.mode-adv .cv-fpane [data-fp="hide"] { display: none; }
+.flm-note { font: 600 12px var(--font); padding: 0 4px; }
+.fp-x.sm { display: inline-grid; place-items: center; width: 22px; height: 22px; border: 0; border-radius: var(--r-sm); background: none; color: var(--faint); font-size: 11px; cursor: pointer; }
+.fp-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.cv-fpane { display: flex; flex-direction: column; min-height: 0; min-width: 0; border-left: 1px solid var(--edge); background: var(--surface); }
+.cv-fpane[hidden] { display: none !important; }
+.cv.mode-adv .cv-fpane { border-left: 0; flex: 1; }
+.cv-right.fp-on { display: flex; flex-direction: column; overflow: hidden; }
+.cv-right.fp-on > .cv-rtabs { flex: none; }
+.cv-rtabs [data-rtab="flint"] img { vertical-align: -2px; }
+
+
+
+
+.fp-notes { flex: none; padding: 8px 14px; border-top: 1px solid var(--edge); }
+.fp-notes ol { margin: 0 0 8px; padding: 0 0 0 18px; display: grid; gap: 4px; color: var(--muted); font-size: 12.5px; }
+.fp-notes li span { display: inline; }
+.fp-notes .fp-row { margin: 0; }
+
+
+/* ---------- the quick bar over a selection (Simple) ---------- */
+.fp-quick { position: absolute; left: 0; top: 0; z-index: 4; display: flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid var(--edge); border-radius: 10px; background: var(--surface); }
+.fp-quick[hidden] { display: none; }
+.fp-qb { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 32px; height: 30px; padding: 0 8px; border: 0; border-radius: 7px; background: none; color: var(--muted); font: 600 12.5px/1 var(--font, Inter, system-ui, sans-serif); cursor: pointer; }
+.fp-qb:hover { background: var(--surface-2); color: var(--text); }
+.fp-qcol { position: relative; }
+.fp-qcol input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+.fp-qcol i { width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--edge); background: transparent; }
+.fp-qalign { display: inline-flex; align-items: center; gap: 2px; }
+.fp-qalign[hidden] { display: none; }
+.fp-qsep { width: 1px; height: 18px; margin: 0 3px; background: var(--edge); }
+.fp-qask { color: var(--text); }
+
+/* ---------- phones: Flint is a bottom sheet over the full-screen canvas ---------- */
+@media (max-width: 820px) {
+  .cv-mode { display: none; }
+  .cv-fpane { position: absolute; left: 0; right: 0; bottom: 0; z-index: 21; height: 62%; border: 0; border-top: 1px solid var(--edge); border-radius: var(--r-lg) var(--r-lg) 0 0; transform: translateY(102%); visibility: hidden; transition: transform var(--dur-base) var(--ease-in); }
+  .cv.sheet-flint .cv-fpane { transform: none; visibility: visible; transition-timing-function: var(--ease-out); }
+}
+@media (prefers-reduced-motion: reduce) { .cv-mode button, .cv-fpane { transition: none; } }

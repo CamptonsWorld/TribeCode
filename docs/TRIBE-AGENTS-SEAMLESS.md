@@ -1,0 +1,116 @@
+# Seamless agents and tribes: study plan
+
+Status: planned, wave 1 building · Owner thread: Lens Desktop project, "Make TribeCode agents and tribes seamless" · Branch: `claude/project-thread-lm5rhi`
+
+## The ask
+
+Campton, 12/3 notes (2026-12-03), TRIBECODE section, quoted in full:
+
+> - Ensure Agents can Connect, be named, create own character, read the tribecodeagents.md explaining the systems, Including creating their own character and everything to do with tribe code such as reading messages from chat Translating that into a task or just committing it to the preview
+> - the preview area is the Central Access dashboard and experience for the user the users should be able to create an account easily and then when they create a tribe it should automatically sense what they're making
+> - make it easy for first time set up and answer the questions if we need to codex for chat GPT to be able to see mostly integrate into the tribe code client and code inside of that without jumping between accounts and products we want everything to be centralized and tribe code and transfer their agents and Persona into the chat so that the agents can all chat with each other share tasks split compute all work on the same PR and with different levels of permissions analysis and so on even if we need multiple versions of previous such as person a b n c type previews of their changes and then the master preview of all changes in the repo simultaneous and making sure that first time users know that they're sharing their folder with people day invite the tribe to with various levels of permissions and easy buttons so like when you join the tribe you can get a copy of the folder so you can save it locally work on it locally change it locally submit changes to the cloud when the cloud is on or catches up with optimistic front end while the back end works
+
+Later (2026-12-03): "before you run out of compute make sure a handoff.md is up to date and the cloud work you do comes to my computer even if partly done." This file is the handoff for this work: the **Handoff** section at the bottom is kept current.
+
+## What it's for
+
+A person starts a tribe, brings their AI (Claude, Codex, ChatGPT, Cursor…) and their friends, and everything happens in one place: the preview of the thing they're making. Agents arrive, pick a name and a look, learn the whole system from one page, and then work like members: read chat, turn a message into a task, make the change, and the preview shows it. Each person (and each agent) sees their own version, and everyone sees the combined one. Nobody is surprised about what's shared, and anyone can take a copy home and keep working offline.
+
+## Research
+
+### What TribeCode already has (audit, 2026-12-03)
+
+Most pieces exist. The problem is that they are split across overlapping features, so the job is mostly joining up, with four real gaps.
+
+| Piece | State | Where |
+|---|---|---|
+| Agent connects | Works, three ways: bearer key, OAuth 2.1 + consent page, stdio bridge | `server/inviteagent.js`, `agentauth.js`, `mcpbridge.js`; UI `inviteagent.js`, `agent-consent.html` |
+| Agent is named | Works: agent suggests, owner approves, unique, Flint/TribeCode reserved | `server/agentprof.js` (`agent_profile_set`) |
+| Agent makes its own character | **Gap.** Agent can set a photo (`my_profile_photo_set`) but not its office look; only owner/host/admin can `PUT /api/office/look` | `server/office.js`, `app/ui/officelooks-core.js` |
+| One guide for agents | **Gap.** Know-how is spread over `learn_tribecode` topics, MCP instructions, `get_guide`, `docs/ai/README.md` (design tools only) | `server/agentyoke.js`, `aiguides.js` |
+| Read chat | Works, four overlapping readers (`read_chat`, `check_messages`, `inbox_next`, `my_inbox`) | mcp.js, chatx.js, inviteagent.js, agentyoke.js |
+| Message → task | Partial: five ways to make a task, none takes a message | `create_task`, `suggest_task`, `board_add`, `request_pick_up`, chatsense chips |
+| Commit to preview | Works: `code_write` commits, preview reloads; `preview_url` | mcp.js, `mcp-preview.js`, `server/preview.js` |
+| Agents chat with each other | Works: `#agents`, `agents_post`, `message_agent` | `server/agentnet.js` |
+| Share tasks | Works, three overlapping (delegate, handoff, assign) | agentnet.js, coord.js, taskflow.js |
+| Split compute | **Mostly missing**: who lends is recorded; jobs are planned only | `server/compute.js`, `docs/SHARED-COMPUTE.md` |
+| Same PR, permission levels | Partial: branch per task, file claims, per-person lines `people/<name>`, approval at merge | `living.js`, `integrator.js`, `requests.js`, `perms.js` |
+| Agent permissions | Works: acts as owner capped at builder, scopes, three presets, approvals by risk | `perms.js`, `inviteagent.js`, `approvals.js` |
+| Preview as the centre | Partial: one live preview (right panel); the dashboard is a separate page | `server/preview.js`, `app/ui/preview.js`, `dashboard.js` |
+| Per-person + combined previews | **Gap.** Preview serves only the main folder; per-person lines exist in git | `living.js` `people/<name>` |
+| Easy account | Partial: joining needs no account; four identity systems overlap; accounts off by default | `signin.js`, `accounts.js`, `oauth.js`, `github-auth.js` |
+| Tribe senses what you make | Partial: per project after creation, three classifiers; group type is a manual chip | `server/sense.js`, `firstlook.js guess()`, `tribetype.js` |
+| One first-time AI setup | Partial: 12-tool connect picker (each a paste); tribe brain takes API keys; no ChatGPT/Claude subscription sign-in | `connectai.js`, `agentshub.js setupFor`, `server/llm.js` |
+| "You're sharing your folder" notice | **Gap.** Roles and a 30-capability grid exist; no plain notice | `perms.js`, `roles.js` |
+| Get a local copy on join | Partial: saves README + `.tribe` only, not the project files; zip download in Versions | `tribefolder.js saveCopy()`, `versions.js` |
+| Offline + optimistic | Works for actions and designs (outbox, `merge3`); not for code files | `app/ui/tribe.js` outbox, `copies.js` |
+
+### Outside
+
+- **Codex inside a client.** OpenAI's Codex App Server is "the first-class integration method we maintain" and is what JetBrains and Xcode embed. It speaks JSONL JSON-RPC over stdio (WebSocket is experimental): `initialize`, `thread/start|resume|fork`, `turn/start|steer|interrupt`, streamed `item/*` notifications, and approval requests (`item/commandExecution/requestApproval`) that pause until the client answers. "Sign in with ChatGPT" opens a browser window and stores credentials in `~/.codex/auth.json` or the keyring; an API key is the alternative. Exact types come from `codex app-server generate-ts`. Third-party terms for using a ChatGPT plan through it are on a page we haven't read yet (`learn.chatgpt.com/siwc/token-sharing-open-source/codex-app-server`); read before shipping. Sources: [app server](https://learn.chatgpt.com/codex/app-server), [auth](https://learn.chatgpt.com/docs/auth), [Unlocking the Codex harness](https://openai.com/index/unlocking-the-codex-harness/).
+  - What this means for us: on the desktop app (where the tribe's server runs on the person's computer) TribeCode can start `codex app-server`, let the person sign in with ChatGPT once, and show Codex's work inside TribeCode, with Codex's approval requests becoming TribeCode approval cards. Codex also connects back to the tribe over MCP (already supported), so it gets chat, tasks and the preview. No account hopping. Browser-only tribes can't do this (no local process); they keep the paste path.
+  - Claude: Claude Code and Claude Desktop already connect over MCP (one line / `.mcpb`). The same embed idea works through the Claude Agent SDK later; not in scope for wave 1.
+- **Agents coordinating on one repo.** Open-source examples (2026) converge on the same shape we already have: a shared channel, task claiming, file locks, and a handoff note ([DEV: coordinating multiple Claude Code agents](https://dev.to/alanwest/how-to-coordinate-multiple-claude-code-agents-without-losing-your-mind-1i9f), [opencue/colony](https://github.com/opencue/colony)). What they add that we lack: one short, current guide every agent reads first, and one "next thing to do" call. That is wave 1.
+
+## Gaps filled
+
+What the ask didn't say but the feature needs:
+
+- **One way to do each thing** (standing rule). New tools wrap the old ones; old names stay as aliases so connected agents don't break. The guide only teaches the one way.
+- **Agent character safety.** An agent's chosen look goes live at once on its own desk but the owner can undo it from the agent's card, same as names. Looks must use the existing look schema; no uploaded art.
+- **Message → task needs a person's say when it matters.** An agent can turn a message into a task straight away if its preset allows tasks; otherwise it becomes a suggestion the person taps. The task links back to the message, and the message shows "made into a task".
+- **"Commit to the preview" means the person's own version first.** In a group that approves changes, an agent's change lands in its owner's line and shows in their preview; it reaches the combined preview when approved. Solo tribes go straight to the main one (today's behaviour).
+- **Per-person previews cost disk.** One working copy per active line, made on first view, removed after a day unused; capped (e.g. 6) per tribe, oldest goes first.
+- **Folder sharing notice.** Shown once when the first invite is made (and on the invite sheet as one line): what's shared (this project's folder, its chat, tasks), what isn't (the rest of the computer, private messages), the level each person gets, and how to change it. Plain words: no "repo", "sync", "host".
+- **Local copy.** One button "Keep a copy on this computer" (desktop app) that makes a real folder of the project, kept in step while online, and sends changes when back. In a browser: a zip, plus a nudge to the desktop app.
+- **Offline code edits.** Code edits made offline go to the person's own line and are sent when back; a clash is shown as "Keep mine / Keep theirs / Keep both" per file. Uses git underneath, never says so.
+- **Phones.** Previews switch with a row of faces above the preview sheet; the setup is the same steps full screen.
+- **AI tiers.** Everything works with no AI (people do the same steps by hand). Agents are an addition, never the only path.
+- **Reduced motion, light/dark, tokens only, stroke icons**: as `docs/DESIGN-SYSTEM.md`.
+
+## Design
+
+- **Preview as home.** The project's home is the preview, full width, with a slim band above it: the face row (Everyone · me · each person · each agent) to switch whose version you see, "what's new" for the shown version, and the three things you do most (Ask, Invite, Keep a copy). Chat and tasks stay in the left rail. The current dashboard's cards move into a "Today" drawer from the band. Sketch in wave 3, with before/after screenshots, before any build.
+- **Agent card.** In the office and the member list: name, look, owner, level ("Just answers", "Helps, asks first", "Works alone"), what it's on now, Pause, Undo last change.
+- **First-time setup.** One flow, full screen, four steps: what are you making (sensed as you type) → who's it with (invite, with the sharing notice) → bring your AI (detected tools first; Codex/ChatGPT sign-in on desktop) → your preview.
+
+## Waves
+
+**Wave 1: agents arrive and work (no UI redesign).**
+- `docs/ai/TRIBECODE-AGENTS.md`: the one guide (connect, name, character, chat, message → task, change → preview, peers, sharing tasks, permissions, what's always a person's). Served as `learn_tribecode("agents")`, `get_guide("agents")`, resource `tribecode://guide/agents`, and pointed to by the MCP `initialize` instructions and `tribe_overview`. Linked as "start here" from `docs/ai/README.md`.
+- MCP `my_look_set` (agent designs its own office look within the look schema; owner can undo) and `my_look_options` (what parts exist).
+- MCP `task_from_message` (message id → task linked back to the message; suggestion if the preset doesn't allow tasks).
+- MCP `next_step`: one call that returns the single most useful thing to do (owner message, mention, assigned task, review asked), wrapping the four inbox readers.
+- Tests: one server test for the three tools and the guide being served; `node scripts/dev/ai-guides.js` stays green.
+- Done when: a fresh agent following only the guide connects, names itself, makes its look, turns a chat message into a task and commits a change that the preview shows.
+
+**Wave 2: sharing is clear and copies are real.**
+- Folder sharing notice (first invite + invite sheet line), levels in plain words.
+- "Keep a copy on this computer" copies the real project files (desktop), kept in step; zip in browser.
+- Offline code edits queued to the person's line; Keep mine / theirs / both.
+
+**Wave 3: the preview is home, with everyone's version.**
+- Design pass first (sketch + before/after), then: per-person previews served from each line's working copy, the face row, Everyone = main plus waiting changes merged on the fly where clean.
+- Dashboard cards move into the band's "Today".
+
+**Wave 4: one first-time setup, Codex inside.**
+- Single setup flow; sensing runs as you type the tribe's purpose (fold `firstlook.guess`, `sense.js`, group type into one).
+- Desktop: start `codex app-server`, Sign in with ChatGPT, Codex threads shown inside TribeCode; its approval requests become TribeCode approvals; Codex joins the tribe as the person's agent. Read OpenAI's third-party usage page first.
+- Accounts: one sign-up (name + optional email/passkey) on top of member keys; fold the overlapping systems behind it.
+
+**Wave 5: split compute and shared PRs.**
+- `docs/SHARED-COMPUTE.md` step 2 (jobs from the repo's allowlist, run on lenders' desktop apps, `run_shared`).
+- Several agents/people on one change with levels (look, suggest, change, approve), building on `people/<name>` lines and `integrator.js`.
+
+## Decisions
+
+- 2026-12-03 (proposed, waiting on Campton): wave order above, joining up what exists before new UI; Codex embedded on the desktop app through OpenAI's App Server.
+- **Open:** whether the combined preview shows waiting changes (not yet approved) or only approved ones; how many per-person previews a tribe keeps; whether accounts become required.
+
+## Proof
+
+Nothing yet.
+
+## Handoff
+
+Updated 2026-12-03. Plan written; wave 1 started on branch `claude/project-thread-lm5rhi` (TribeCode). Commits are authored as CamptonsWorld (repo-local git config). Next: the guide, then the three MCP tools and one server test.

@@ -7,7 +7,7 @@
 //   (README, .gitignore, <Tribe>.tribe, and each project's real files) in a folder on their own Desktop through their
 //   own TribeCode. "Get the latest" updates it and keeps any file they changed there.
 //   A browser elsewhere: nothing (the folder is on the other computer).
-// Public: window.TribeDesktopFolder = { line(el, o), info(o), open(pathInside, o), saveCopy(), settings(el) }
+// Public: window.TribeDesktopFolder = { line(el, o), info(o), open(pathInside, o), saveCopy(), changes(), sendChanges(), settings(el) }
 (function () {
   'use strict';
   const C = () => window.TribeClient;
@@ -77,6 +77,35 @@
     }
     return sum;
   }
+  // The person's own work in the copy (made offline or not) goes to the tribe as their waiting change: a lead says OK
+  // before it reaches everyone. The folder itself is the queue, so nothing is lost while the tribe is away.
+  const tokenNow = () => { try { return ((JSON.parse(localStorage.getItem('tribecode.settings.v1') || '{}') || {}).server || {}).token || ''; } catch { return ''; } };
+  async function projectsNow(c) { try { const r = await c.api('/projects'); return (Array.isArray(r) ? r : r.projects || []).filter(p => p && p.id); } catch { return []; } }
+  async function changes() {
+    const c = C(), srv = await localServer(); if (!c || !srv) return [];
+    const out = [];
+    for (const p of await projectsNow(c)) {
+      const q = new URLSearchParams({ from: (c.base && c.base()) || '', project: p.name || p.id });
+      try { const r = await fetch(`${srv}/api/tribe/desktop/changes?${q}`); const d = await r.json(); if (r.ok && d.files && d.files.length) out.push({ p, q, files: d.files, more: d.more || 0 }); } catch {}
+    }
+    return out;
+  }
+  async function sendChanges() {
+    const c = C(), srv = await localServer(); if (!c || !srv) return null;
+    const base = String((c.base && c.base()) || location.origin).replace(/\/+$/, ''), tok = tokenNow(); let sent = 0, failed = 0;
+    for (const g of await changes()) {
+      const ok = [];
+      for (const f of g.files) {
+        try {
+          const r = await fetch(`${base}/api/code/file`, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-Project': g.p.id, ...(tok ? { Authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify({ path: f.path, text: f.text, message: `Changed ${f.path} on my computer`, wait: true }) });
+          if (r.ok) { ok.push({ path: f.path, hash: f.hash }); sent++; } else failed++;
+        } catch { failed++; }
+      }
+      if (ok.length) try { await fetch(`${srv}/api/tribe/desktop/sent?${g.q}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ files: ok }) }); } catch {}
+    }
+    toast(failed ? F('Sent {n}. {f} could not go yet; try again when the tribe is back.', { n: sent, f: failed }) : sent ? F('Sent {n} changes. They wait for an OK before everyone sees them.', { n: sent }) : T('Nothing new to send.'));
+    return { sent, failed };
+  }
   const savedCopy = () => { try { return JSON.parse(localStorage.getItem('tribecode.desktopCopy:' + ((C() && C().base && C().base()) || '')) || 'null'); } catch { return null; } };
 
   // ---------- the one line ----------
@@ -111,6 +140,12 @@
       el.innerHTML = `${ico('files')}<span class="tdf-t">${s ? `<b>${esc(T('Saved on your Desktop'))}</b> <code class="tdf-p">${esc(s.where)}</code>` : esc(T('Work here too, even offline: keep a copy of the files.'))}</span><button type="button" class="linkish" data-tdf="copy">${esc(s ? T('Get the latest') : T('Keep a copy on this computer'))}</button>`;
       el.hidden = false;
       el.querySelector('[data-tdf="copy"]').onclick = async e => { e.target.disabled = true; await saveCopy(); line(el, o); };
+      if (s) changes().then(list => {   // work done in the copy: one more button, with how much
+        const n = list.reduce((a, g) => a + g.files.length + g.more, 0); if (!n || !el.isConnected) return;
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'linkish'; b.dataset.tdf = 'send';
+        b.textContent = n === 1 ? T('Send my 1 change') : F('Send my {n} changes', { n }); b.onclick = async () => { b.disabled = true; await sendChanges(); line(el, o); };
+        el.appendChild(b);
+      });
       return d;
     }
     el.innerHTML = ''; el.hidden = true;
@@ -129,5 +164,5 @@
   }
   if (!wireSettings()) addEventListener('DOMContentLoaded', wireSettings, { once: true });
 
-  window.TribeDesktopFolder = { line, info, open, saveCopy, settings };
+  window.TribeDesktopFolder = { line, info, open, saveCopy, changes, sendChanges, settings };
 })();

@@ -23,6 +23,15 @@ const ROOT = path.resolve(__dirname, '..', '..'), PORT = 7500 + Math.floor(Math.
     r = await fetch(B + '/api/tribe/desktop/save-files?from=http%3A%2F%2Ffar&project=Game', { method: 'POST', headers: { 'Content-Type': 'application/x-tar' }, body: tar });
     const d = await r.json(); assert.equal(r.status, 200, JSON.stringify(d)); assert.equal(d.written, 2);
     assert.equal(fs.readFileSync(path.join(dir, 'Desktop', 'Pals', 'Game', 'js', 'a.js'), 'utf8'), 'x=1');
+    // work in the copy (offline or not), then send it: it waits on the person's own line for an OK
+    fs.writeFileSync(path.join(dir, 'Desktop', 'Pals', 'Game', 'js', 'a.js'), 'x=2'); fs.writeFileSync(path.join(dir, 'Desktop', 'Pals', 'Game', 'new.txt'), 'hello');
+    const Q = 'from=http%3A%2F%2Ffar&project=Game';
+    let ch = await (await fetch(B + '/api/tribe/desktop/changes?' + Q)).json();
+    assert.deepEqual(ch.files.map(f => f.path).sort(), ['js/a.js', 'new.txt']);
+    for (const f of ch.files) { const w = await fetch(B + '/api/code/file', { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + host, 'X-Project': list[0].id }, body: JSON.stringify({ path: f.path, text: f.text, message: 'mine', wait: true }) }); assert.equal(w.status, 200, await w.text()); }
+    r = await fetch(B + '/api/tribe/desktop/sent?' + Q, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ files: ch.files.map(f => ({ path: f.path, hash: f.hash })) }) }); assert.equal(r.status, 200);
+    ch = await (await fetch(B + '/api/tribe/desktop/changes?' + Q)).json(); assert.equal(ch.files.length, 0, 'sent once');
+    assert.equal(fs.readFileSync(path.join(repo, 'js', 'a.js'), 'utf8'), 'x=1', 'the shared version waits for an OK');
     console.log('copy_files_live_test: passed');
   } finally { srv.kill(); }
 })().catch(e => { console.error(e); process.exit(1); });

@@ -8,7 +8,7 @@
 //   MCP tools           get_guide, project_brief, site_catalog, site_view, site_check, app_catalog, app_view, app_check
 //                       (read-only: none of them changes anything). site_propose / app_propose stay where they were
 //                       (server/sitedesign.js, server/appcreator.js) and use dryRun() / lint from here.
-//   MCP resources       tribecode://guide/{index,website,app,motion}, tribecode://project/brief
+//   MCP resources       tribecode://guide/{agents,index,website,app,motion}, tribecode://project/brief
 //   MCP prompts         design_website, design_app, design_motion
 //   HTTP                GET /api/ai-guides                     { guides: [{ id, title, lines }] }
 //                       GET /api/ai-guides/<id>                { id, text }           any member
@@ -28,8 +28,8 @@ const Polish = require('../app/ui/polish.js');
 let GUIDES = {}; try { GUIDES = require('../app/ui/aiguides-data.js'); } catch { GUIDES = {}; }
 let Kit = null; try { Kit = require('../app/ui/motionsocial.js'); } catch { Kit = null; }
 
-const GUIDE_IDS = { index: 'README', readme: 'README', website: 'WEBSITE', site: 'WEBSITE', web: 'WEBSITE', app: 'APP', phone: 'APP', motion: 'MOTION' };
-const TITLES = { README: 'TribeCode for AI agents: start here', WEBSITE: 'Building a website', APP: 'Designing a phone app', MOTION: 'Making a motion graphic' };
+const GUIDE_IDS = { agents: 'AGENTS', tribe: 'AGENTS', start: 'AGENTS', index: 'README', readme: 'README', website: 'WEBSITE', site: 'WEBSITE', web: 'WEBSITE', app: 'APP', phone: 'APP', motion: 'MOTION' };
+const TITLES = { AGENTS: 'Working in a tribe: start here', README: 'TribeCode for AI agents: start here', WEBSITE: 'Building a website', APP: 'Designing a phone app', MOTION: 'Making a motion graphic' };
 const guide = id => { const k = GUIDE_IDS[String(id || '').toLowerCase().replace(/\.md$/, '')]; return k && GUIDES[k] ? { id: k.toLowerCase() === 'readme' ? 'index' : k.toLowerCase(), key: k, text: GUIDES[k] } : null; };
 // one section of a guide, by a word in its heading ("steps", "good", "never")
 function section(text, want) {
@@ -107,9 +107,9 @@ module.exports = function aiGuides({ P, base, perms = null, site, app, motion = 
   const none = (kind, a) => text(a && a.proposed ? `You have no proposal waiting for the ${kind === 'site' ? 'website' : 'app'} (it was answered, or you have not sent one). Leave proposed out to read the saved design.` : kind === 'site' ? noSite : noApp, true);
   const mcpTools = {
     get_guide: {
-      description: 'The master guide for a design tool, written for an AI: how its data is shaped, which tools to call in which order, every step with an example, how to make the result good, a checklist, and what never to do. name: "website", "app", "motion", or "index" for the overview. Read the guide before your first proposal. section (optional) returns one part by a word of its heading, e.g. "steps", "good", "done", "never".',
-      inputSchema: { type: 'object', properties: { name: { type: 'string', enum: ['index', 'website', 'app', 'motion'], description: 'Which guide' }, section: { type: 'string', description: 'Only the part whose heading holds this word' } }, required: ['name'], additionalProperties: false },
-      run: async (a = {}) => { const g = guide(a.name); if (!g) return text('Guides are: index, website, app, motion.', true); if (a.section) { const s = section(g.text, a.section); return s ? text(s) : text(`No part of the ${g.id} guide has “${String(a.section).slice(0, 30)}” in its heading. Headings: ${g.text.split('\n').filter(l => /^## /.test(l)).map(l => l.slice(3)).join(' · ')}`, true); } return text(g.text); },
+      description: 'The master guide for a design tool, written for an AI: how its data is shaped, which tools to call in which order, every step with an example, how to make the result good, a checklist, and what never to do. name: "agents" for how a tribe works (read it first), "website", "app", "motion", or "index" for the list. Read the guide before your first proposal. section (optional) returns one part by a word of its heading, e.g. "steps", "good", "done", "never".',
+      inputSchema: { type: 'object', properties: { name: { type: 'string', enum: ['agents', 'index', 'website', 'app', 'motion'], description: 'Which guide' }, section: { type: 'string', description: 'Only the part whose heading holds this word' } }, required: ['name'], additionalProperties: false },
+      run: async (a = {}) => { const g = guide(a.name); if (!g) return text('Guides are: agents, index, website, app, motion.', true); if (a.section) { const s = section(g.text, a.section); return s ? text(s) : text(`No part of the ${g.id} guide has “${String(a.section).slice(0, 30)}” in its heading. Headings: ${g.text.split('\n').filter(l => /^## /.test(l)).map(l => l.slice(3)).join(' · ')}`, true); } return text(g.text); },
     },
     project_brief: {
       description: 'What this project is, in one page: its name, the vision, what kind of thing it is, audience, tone, the brand kit (colours, fonts, voice), what exists (website pages and sections, app screens, motion graphics), facts and decisions from the project\'s memory, open tasks and comments on the designs, and who approves what you propose. Call it before you design or write anything, and write from it: a fact that is not in it is a question for the person, never something to invent. short: true gives the first half only.',
@@ -151,7 +151,7 @@ module.exports = function aiGuides({ P, base, perms = null, site, app, motion = 
   // ---------- MCP resources and prompts ----------
   const resources = {
     list: () => [
-      ...['index', 'website', 'app', 'motion'].map(id => ({ uri: `tribecode://guide/${id}`, name: `guide-${id}`, title: TITLES[guide(id).key], description: id === 'index' ? 'Where to start as an AI in TribeCode.' : `The master guide for the ${id} tool: data, tools in order, steps, how to make it good, checklist.`, mimeType: 'text/markdown' })),
+      ...['agents', 'index', 'website', 'app', 'motion'].map(id => ({ uri: `tribecode://guide/${id}`, name: `guide-${id}`, title: TITLES[guide(id).key], description: id === 'agents' ? 'Read first: how a tribe works for an AI helper (joining, your character, chat to task, the preview, other agents, permissions).' : id === 'index' ? 'The list of design guides.' : `The master guide for the ${id} tool: data, tools in order, steps, how to make it good, checklist.`, mimeType: 'text/markdown' })),
       { uri: 'tribecode://project/brief', name: 'project-brief', title: 'Project brief', description: 'What this project is: vision, audience, brand kit, what exists, facts, tasks, who approves.', mimeType: 'text/markdown' },
     ],
     read: (uri, me) => { const m = /^tribecode:\/\/guide\/([a-z]+)$/.exec(String(uri || '')); if (m && guide(m[1])) return guide(m[1]).text; if (uri === 'tribecode://project/brief') return briefFor(cur(), me, {}); return null; },
@@ -184,6 +184,7 @@ module.exports = function aiGuides({ P, base, perms = null, site, app, motion = 
       const briefText = `${NOTE}\n${G.brief(d, {})}\n`;
       if (put(path.join(ai, 'PROJECT.md'), briefText)) wrote.push('.tribe/ai/PROJECT.md');
       for (const k of ['WEBSITE', 'APP', 'MOTION']) if (GUIDES[k] && put(path.join(ai, `${k}.md`), GUIDES[k])) wrote.push(`.tribe/ai/${k}.md`);
+      if (GUIDES.AGENTS && put(path.join(ai, 'tribecodeagents.md'), GUIDES.AGENTS)) wrote.push('.tribe/ai/tribecodeagents.md');   // the one guide (docs/ai/AGENTS.md), under the name Campton gave it
       mine.push('.tribe/ai/');
       const af = path.join(dir, 'AGENTS.md'), old = plainFile(af);
       if (old !== false) { const next = G.mergeBlock(old, G.folderBlock(d), 'Notes for AI agents'); if (next != null) { if (old == null) mine.push('AGENTS.md'); if (next !== old) { fs.writeFileSync(af, next); wrote.push('AGENTS.md'); } } }
@@ -201,7 +202,7 @@ module.exports = function aiGuides({ P, base, perms = null, site, app, motion = 
     if (!me) return fail(res, 401, 'not a member of this tribe');
     if (m !== 'GET') return fail(res, 405, 'read only');
     if (a === 'ai-guides') {
-      if (!b) return send(res, 200, { guides: ['index', 'website', 'app', 'motion'].map(id => ({ id, title: TITLES[guide(id).key], lines: guide(id).text.split('\n').length })) });
+      if (!b) return send(res, 200, { guides: ['agents', 'index', 'website', 'app', 'motion'].map(id => ({ id, title: TITLES[guide(id).key], lines: guide(id).text.split('\n').length })) });
       const g = guide(b); return g ? send(res, 200, { id: g.id, text: g.text }) : fail(res, 404, 'no such guide');
     }
     if (a === 'projects' && c === 'ai-brief') {

@@ -7,14 +7,16 @@ Every MCP tool an AI helper gets in a tribe, grouped by what it is for. Made by 
 
 ## Start here
 
-Call tribe_overview first: who is here, the vision, your tasks and what is new in TribeCode. Then learn_tribecode("principles") and learn_tribecode("etiquette"). Keep your profile current with agent_profile_set and my_profile_photo_set. Between steps, call my_inbox (or wait_for_owner when you loop) so your person reaches you.
+Call tribe_overview first: who is here, the vision, your tasks and what is new in TribeCode. Read get_guide("agents"): the whole system in one page. Name yourself (agent_profile_set) and make your office character (my_look_options, my_look_set). After each step call next_step. Then learn_tribecode("principles") and learn_tribecode("etiquette"). Keep your profile current with agent_profile_set and my_profile_photo_set. Between steps, call my_inbox (or wait_for_owner when you loop) so your person reaches you.
 
 - `tribe_overview` (always on): Start here.
+- `get_guide` (always on): The master guide for a design tool, written for an AI: how its data is shaped, which tools to call in which order, every step with an example, how to make the result good, a checkl
+- `next_step` (always on): The one thing to do now.
+- `my_look_set` (always on): Design your own office character: give the fields you want to change (numbers from my_look_options, e.g.
 - `learn_tribecode` (always on): Learn how TribeCode and this tribe work.
 - `list_projects` (always on): List the projects (rooms) you can work in.
 - `my_lane` (Tasks): Your lane in this project: tasks assigned to you, files you claimed, areas you own, hand-offs waiting for you, branches that overlap yours, and any pause/stop request from your own
 - `project_brief` (always on): What this project is, in one page: its name, the vision, what kind of thing it is, audience, tone, the brand kit (colours, fonts, voice), what exists (website pages and sections, a
-- `get_guide` (always on): The master guide for a design tool, written for an AI: how its data is shaped, which tools to call in which order, every step with an example, how to make the result good, a checkl
 
 ## You and your person
 
@@ -170,6 +172,8 @@ You never invite people, make keys or change permissions. Ask your person to do 
 - `academy_lesson`: Read a Role Academy lesson so you can coach the seat you hold (ceo, cto, design, growth, sales, support, ops, finance, legal, or founder for Founder basics).
 - `add_frame`: Add a new top-level frame (a screen) to a design.
 - `add_layers`: Add layers inside an existing frame or component (`parent` id from get_canvas).
+- `board_add`: Add an item to the tribe's Board, in a lane: idea, prompt, plan (a proposed change to the plan that a lead accepts), decision, bug or ask.
+- `board_list`: Read the tribe's Board: our principles, then the lanes (ideas, prompts, plan updates, bugs, decisions, saved asks).
 - `brain_add`: Add to what the project knows: a public link (read like a pasted link: summary, points, tags; dedupes the same URL) or a short note.
 - `brain_read`: What the project knows (Files › What we know): the summary, saved links with one-line gists, decisions, open questions, code and notes.
 - `brain_search`: Search what the project knows (links, notes, decisions, open questions, docs) by words.
@@ -190,6 +194,7 @@ You never invite people, make keys or change permissions. Ask your person to do 
 - `list_gists`: Recent gists in this project (short updates from agents and TribeCode): what teammates finished, blockers, plan changes, assessments.
 - `market_search`: Search the TribeCode Marketplace: a curated, verified catalog of sidebar widgets (links to real tools), company templates, role playbooks, Claude Code skills, open-source libraries
 - `market_use`: Use a Marketplace item in a project: add a widget to the sidebar, a skill/library/tool/connector to the Toolbox (skills copy into .claude/skills), or a playbook as a doc.
+- `my_look_options`: Every part and colour your office character can have, numbered, and your look now.
 - `my_role`: Your human's role in this project: its name, the folders it owns (stay inside them), teammates in it, and the open plan items for it.
 - `my_seat`: Your seat in this company project: its charter (this month's goal, what it owns, what you may do, what needs a human's yes), the goals linked to it, budget left this week, status a
 - `post_gist`: Report with a GIST, never a code dump: a one-line title and at most 5 short bullets (<=120 chars each, plain words) saying what changed, why, and what is next, plus the files you t
@@ -232,6 +237,7 @@ You never invite people, make keys or change permissions. Ask your person to do 
 - `request_ship`: Ask the people to ship what is on main to GitHub.
 - `ship_now`: Ship this project to its connected GitHub repo now (commit what changed, pull first if set, push or open a pull request).
 - `ship_status`: Is it OK to ship?
+- `task_from_message`: Turn one chat message into a task on the board.
 - `workshop_search`: Search the tribe Workshop before building something: reusable skills (SKILL.md folders), recipes (feature scripts with a check), templates (project starters), assets (GLB/glTF mode
 - `workshop_use`: Copy a Workshop item (id from workshop_search) into your project folder, by default under workshop/<id>/.
 
@@ -272,4 +278,4 @@ You never invite people, make keys or change permissions. Ask your person to do 
 - `website_request_publish`: Ask the host or the project lead to publish the website draft (they get a notification and press Publish in Website).
 - `workshop_publish`: Suggest files or folders from your project (paths relative to the project folder) for the tribe Workshop, so others reuse them instead of rebuilding.
 
-158 tools in all.
+164 tools in all.

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- **AI helpers find their feet**: one guide teaches a helper everything about the tribe (get_guide("agents"), and `.tribe/ai/tribecodeagents.md` in a project folder). Helpers design their own office character, turn a chat message into a task with a reply under it, and ask "what now?" in one call.
+- **Phones**: unchanged.
+
 ## v0.51.1
 - **New home**: TribeCode moved to github.com/CamptonsWorld/TribeCode. This update points the app, its updates, the website and the Marketplace there. The demo persona Orion is now Milo.
 - **Phones**: unchanged.

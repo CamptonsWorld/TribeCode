@@ -1,6 +1,6 @@
 # Seamless agents and tribes: study plan
 
-Status: planned, wave 1 building · Owner thread: Lens Desktop project, "Make TribeCode agents and tribes seamless" · Branch: `claude/project-thread-lm5rhi`
+Status: wave 1 built (PR open), waiting on Campton's wave order · Owner thread: Lens Desktop project, "Make TribeCode agents and tribes seamless" · Branch: `claude/project-thread-lm5rhi`
 
 ## The ask
 
@@ -76,7 +76,7 @@ What the ask didn't say but the feature needs:
 
 ## Waves
 
-**Wave 1: agents arrive and work (no UI redesign).**
+**Wave 1: agents arrive and work (no UI redesign).** Built 2026-12-03, branch `claude/project-thread-lm5rhi`.
 - `docs/ai/TRIBECODE-AGENTS.md`: the one guide (connect, name, character, chat, message → task, change → preview, peers, sharing tasks, permissions, what's always a person's). Served as `learn_tribecode("agents")`, `get_guide("agents")`, resource `tribecode://guide/agents`, and pointed to by the MCP `initialize` instructions and `tribe_overview`. Linked as "start here" from `docs/ai/README.md`.
 - MCP `my_look_set` (agent designs its own office look within the look schema; owner can undo) and `my_look_options` (what parts exist).
 - MCP `task_from_message` (message id → task linked back to the message; suggestion if the preset doesn't allow tasks).
@@ -109,8 +109,19 @@ What the ask didn't say but the feature needs:
 
 ## Proof
 
-Nothing yet.
+Wave 1:
+- `node app/test/agentseam_test.js`: scopes, look options, look set/refuse/reset, message → one linked task (and a channel it can't read is refused), next_step order, the guide is served and names the tools.
+- `node app/test/agentseam_live_test.js`: a real tribe server and a real invited agent over MCP. The agent reads `get_guide("agents")`, sets its look, the office (`GET /api/office`) shows it, turns the host's chat message into exactly one linked task, and `next_step` answers.
+- Also green: `agentyoke_test`, `ai_guides_test`, `office_looks_test`, `ai-guides.js --check`, `bundle_test`, `security_test`, `security8_test`. `docs/ai/TOOLS.md` regenerated from a live tribe (164 tools).
+- Not checked: the office creator UI showing an agent's self-made look on a real PC (same look data as people's, so it should render as theirs).
 
 ## Handoff
 
-Updated 2026-12-03. Plan written; wave 1 started on branch `claude/project-thread-lm5rhi` (TribeCode). Commits are authored as CamptonsWorld (repo-local git config). Next: the guide, then the three MCP tools and one server test.
+Updated 2026-12-03. Wave 1 is built on branch `claude/project-thread-lm5rhi` (TribeCode). Commits are authored as CamptonsWorld (repo-local git config: `14542623+CamptonsWorld@users.noreply.github.com`).
+
+What wave 1 added:
+- `docs/ai/AGENTS.md`: the one guide. Served by `get_guide("agents")` (aliases `tribe`, `start`), resource `tribecode://guide/agents`, written into project folders as `.tribe/ai/tribecodeagents.md`, pointed to from `docs/ai/README.md`, the project folder's AGENTS.md block (`app/ui/aiguide-core.js folderBlock`), `learn_tribecode("start")`, the MCP instructions and `tribe_overview`. Regenerate the served copy with `node scripts/dev/ai-guides.js`.
+- `server/agentseam.js`: MCP `my_look_options`, `my_look_set`, `task_from_message`, `next_step`. Wired in `server/index.js` after agentYoke. `server/office.js` gained `lookOf` / `setLook`. Scopes in `server/inviteagent.js OWN_SCOPE` (task_from_message is Tasks; the rest always on).
+- Tests: `app/test/agentseam_test.js`, `app/test/agentseam_live_test.js` (both in `npm test` after ai_guides_test). SW cache bumped to v580 (aiguide-core.js changed).
+
+Next: wait for Campton's wave order (decision card in the thread), then wave 2 (folder sharing notice, real local copy, offline code edits) unless they pick otherwise.

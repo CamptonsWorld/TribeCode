@@ -2,10 +2,13 @@
 
 TribeCode is where a small group builds a project together: chat, tasks, docs, code, and three design tools (a website designer, App Creator for phone apps, and Motion Studio). You were invited by one of its people and work with their access, never more. This page tells you where to look; each tool has its own master guide.
 
+**New here? Read [AGENTS.md](AGENTS.md) first** (`get_guide("agents")`): how a tribe works for you, from joining and making your character to turning chat into tasks and getting your work into the preview.
+
 ## The guides
 
 | Guide | Read it when you are asked to | Get it with |
 | --- | --- | --- |
+| [AGENTS.md](AGENTS.md) | do anything in a tribe (read it first) | `get_guide("agents")` |
 | [WEBSITE.md](WEBSITE.md) | build, restyle, rewrite or fix the project's website | `get_guide("website")` |
 | [APP.md](APP.md) | design or change the project's phone app | `get_guide("app")` |
 | [MOTION.md](MOTION.md) | make or change a motion graphic | `get_guide("motion")` |

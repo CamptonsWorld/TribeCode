@@ -1223,7 +1223,7 @@ async function apiInProject(req, res, url) {
   if (a === 'site-library' && parts[2] === 'thumb.png') return siteLib.route(req, res, ctx());   // template thumbnails are public (gallery <img> tags carry no key)
   if (a === 'github' && b === 'detect' && m === 'GET' && !me) { const h = await githubAuth.route(req, res, ctx()); if (h !== null) return; }   // feat/tasks-company: setup on the host computer, before a tribe exists
   if (a === 'folders') return folderHome.route(req, res, ctx());
-  if (a === 'tribe' && b === 'desktop' && c === 'save-copy') return tribeFolder.route(req, res, { ...ctx(), isLocal });   // p13: a friend's copy as a folder on their own Desktop (this computer only)   // feat/folder-sync: the folder picker (host computer only, server/folderhome.js)
+  if (a === 'tribe' && b === 'desktop' && (c === 'save-copy' || c === 'save-files')) return tribeFolder.route(req, res, { ...ctx(), isLocal });   // p13: a friend's copy as a folder on their own Desktop (this computer only)   // feat/folder-sync: the folder picker (host computer only, server/folderhome.js)
   if (a === 'work' && b === 'feed.json' && m === 'GET' && !me) return workFeed.route(req, res, ctx());   // feat/build-feeds: the gig feed, readable without sign-in only when the host published it openly
   if (!need()) return;
   if (a === 'projects' && c === 'sync') return syncHub.route(req, res, ctx());   // feat/folder-sync: GitHub sync (server/sync.js)

@@ -1,0 +1,49 @@
+// The project's home is its preview (docs/TRIBE-AGENTS-SEAMLESS.md wave 3 part two), in a real tribe in Chromium: Home
+// shows the band, the live app and the side column; Today folds the dashboard away and opens it again; whose version
+// appears once a change waits; it fits a phone. TRIBE_SHOTS_DIR=<dir> keeps frames (f000.png…) for a GIF.
+// Usage: node app/test/project_home_test.js
+'use strict';
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright');
+const { spawn, execFileSync } = require('node:child_process'); const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
+const ROOT = path.resolve(__dirname, '..', '..'), PORT = 7650 + Math.floor(Math.random() * 300), B = `http://localhost:${PORT}`, OUT = process.env.TRIBE_SHOTS_DIR || '';
+let n = 0; const shot = async (pg, k = 1) => { if (!OUT) return; for (let i = 0; i < k; i++) await pg.screenshot({ path: path.join(OUT, `f${String(n++).padStart(3, '0')}.png`) }); };
+(async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'phome-'));
+  const repo = path.join(dir, 'repo'); fs.mkdirSync(repo);
+  const page = (t, c) => `<!doctype html><body style="margin:0;font:600 30px system-ui;background:${c};color:#fff;display:grid;place-items:center;height:100vh"><div style="text-align:center">Lantern Run<br><span style="font-size:17px;font-weight:400">${t}</span></div></body>`;
+  fs.writeFileSync(path.join(repo, 'index.html'), page('The shared version', '#1d3557'));
+  const g = (...a) => execFileSync('git', ['-c', 'user.name=Sam', '-c', 'user.email=s@t', ...a], { cwd: repo }); g('init', '-q', '-b', 'main'); g('add', '-A'); g('commit', '-qm', 'First playable level');
+  const srv = spawn(process.execPath, [ROOT + '/server/index.js', '--port', String(PORT), '--dir', dir + '/tribe', '--ollama', 'http://localhost:9', '--repo', repo], { env: { ...process.env, HOME: dir, TRIBE_TEST: '1', TRIBE_NO_GH: '1', TRIBE_NO_DOWNLOAD: '1' }, stdio: 'ignore' });
+  const b = await chromium.launch();
+  try {
+    for (let i = 0; i < 120; i++) { try { await fetch(B + '/api/health'); break; } catch { await new Promise(r => setTimeout(r, 150)); } }
+    let pg; const folded = () => pg.evaluate(() => [...document.querySelector('#pj-overview').children].filter(e => !e.matches('.ph-slot') && e.offsetParent !== null && e.offsetHeight > 0).length === 0);
+    pg = await b.newPage({ viewport: { width: 1280, height: 800 } }); const errs = []; pg.on('pageerror', e => errs.push(String(e)));
+    await pg.addInitScript(() => { try { if (!localStorage.getItem('tribecode.settings.v1')) localStorage.setItem('tribecode.settings.v1', JSON.stringify({ name: 'Maya', onboarded: true, tour: { done: true } })); } catch (e) {} });
+    await pg.goto(B + '/?skipIntro=1'); await pg.waitForFunction('window.TribeClient && TribeClient.connected() && window.TribeProjectHome', null, { timeout: 25000 });
+    await pg.waitForSelector('#pj-home-slot .ph-frame', { timeout: 20000 }); await pg.waitForTimeout(1200);
+    assert.ok(await pg.$eval('#pj-overview', e => e.classList.contains('has-home')), 'home is the preview');
+    assert.equal(await folded(), true, 'Today is folded');
+    assert.match(await pg.$eval('.ph-side', e => e.textContent), /First playable level/, 'what is new lists the latest change');
+    await shot(pg, 6);
+    await pg.click('.ph-band [data-ph="today"]'); await pg.waitForTimeout(500);
+    assert.equal(await folded(), false, 'Today opens');
+    await shot(pg, 5);
+    await pg.evaluate(() => scrollTo(0, 0)); await pg.click('.ph-band [data-ph="today"]'); await pg.waitForTimeout(400);
+    assert.equal(await folded(), true, 'and folds again');
+    await pg.evaluate(p => TribeClient.api('/code/file', { method: 'PUT', body: { path: 'index.html', text: p, message: 'Brighter lanterns', wait: true } }), page('Maya’s change: brighter lanterns', '#c2410c'));
+    await pg.waitForFunction(() => document.querySelectorAll('.ph-whos [data-ph-who]').length === 2, null, { timeout: 15000 }); await pg.waitForTimeout(1000);
+    await shot(pg, 6);
+    const before = await pg.$eval('.ph-frame', f => f.src);
+    await pg.click('.ph-whos [data-ph-who]:not([data-ph-who=""])'); await pg.waitForFunction(was => { const f = document.querySelector('.ph-frame'); return f && f.src !== was; }, before, { timeout: 10000 }); await pg.waitForTimeout(1200);
+    assert.match(await (await fetch((await pg.$eval('.ph-frame', f => f.src)).replace(/^http:\/\/[^/]+/, B))).text(), /brighter lanterns/);
+    await shot(pg, 8);
+    await pg.click('.ph-whos [data-ph-who=""]'); await pg.waitForTimeout(1500); await shot(pg, 6);
+    await pg.setViewportSize({ width: 390, height: 844 }); await pg.waitForTimeout(700);
+    assert.equal(await pg.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'fits a phone');
+    if (OUT) await pg.screenshot({ path: path.join(OUT, 'phone.png') });
+    assert.deepEqual(errs, []);
+    console.log('project_home_test: passed');
+  } finally { await b.close(); srv.kill(); }
+})().catch(e => { console.error(e); process.exit(1); });

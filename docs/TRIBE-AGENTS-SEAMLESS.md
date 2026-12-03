@@ -1,6 +1,6 @@
 # Seamless agents and tribes: study plan
 
-Status: waves 1 and 2 built, wave 3 part one built (PR 2 open) · Owner thread: Lens Desktop project, "Make TribeCode agents and tribes seamless" · Branch: `claude/project-thread-lm5rhi`
+Status: waves 1, 2 and 3 built (PR 2 open) · Owner thread: Lens Desktop project, "Make TribeCode agents and tribes seamless" · Branch: `claude/project-thread-lm5rhi`
 
 ## The ask
 
@@ -90,7 +90,7 @@ What the ask didn't say but the feature needs:
 - Offline code edits queued to the person's line; Keep mine / theirs / both.
 - As built: the notice is a fold in the invite sheet (open the first time per tribe on this device). The copy is `versions/latest/tar` from the tribe, unpacked by the friend's own TribeCode (`save-files`); a file changed in the copy is kept, never overwritten. Work in the copy is the offline queue: "Send my N changes" sends each changed text file as the person's waiting change (`PUT /api/code/file` with `wait`), so a lead OKs it; clashes then use the existing approval card (Keep mine / theirs / both is `living.js` resolve). Not done: deleted files aren't sent (safer), binary files aren't sent, and the new button words have no translations yet.
 
-**Wave 3: the preview is home, with everyone's version.** Part one built 2026-12-03: per-person previews and the whose-version row. Part two (the home layout) is next.
+**Wave 3: the preview is home, with everyone's version.** Part one built 2026-12-03: per-person previews and the whose-version row. Part two built 2026-12-03 (Campton chose "Build it like the sketch"): the project's dashboard opens on the live app with the band and side cards; Today folds the old dashboard back in.
 - Design pass first (sketch + before/after), then: per-person previews served from each line's working copy, the face row, Everyone = main plus waiting changes merged on the fly where clean.
 - Dashboard cards move into the band's "Today".
 - As built (part one): `POST /api/preview/token { line }` mints a preview token bound to one waiting line (`people/<key>`, checked against `living.js` on every request; a draft only for its owner). The line's files at its latest commit are unpacked once into `.tribe/previews/<pid>/<key>-<sha>` with `tarlite` and served exactly like the main folder (same web root, same sandbox); at most 6 lines kept per project. The preview pane shows a row (Everyone · Mine · each person or helper with a change waiting) only when something waits; picking one reloads the frame with that version. Everyone is the shared version (approved changes only): showing waiting changes merged on the fly stays open. Live reload follows the main folder only.
@@ -125,6 +125,8 @@ Wave 2:
 Wave 3 part one:
 - `node app/test/preview_lines_live_test.js`: a waiting change has its own preview; the main preview still shows the shared version; unknown or unsafe lines are refused.
 - `node app/test/preview_who_test.js` (Chromium, a real tribe): the row is hidden while nothing waits, shows Everyone and Mine once a change waits, and Mine loads that version. Screenshot `tribecode-agents/screens/preview-whose-version.png`.
+Wave 3 part two:
+- `node app/test/project_home_test.js` (Chromium, a real tribe with a repo): the dashboard opens on the live app, the old cards are folded, What's new lists the latest change, Today opens and folds them, the whose chips appear once a change waits and switch the live app, it fits a 390px phone, no page errors. GIF `tribecode-agents/project-home.gif`, phone `project-home-phone.png`.
 - Not checked: the desktop app on a real PC (the Tauri page talking to the friend's own TribeCode); the office creator UI showing an agent's self-made look on a real PC (same look data as people's, so it should render as theirs).
 
 ## Handoff
@@ -145,4 +147,8 @@ Wave 3 part one added:
 - `app/ui/preview.js`: `who`, `paintWho`, `setWho`, the `#pvw-who` row (styles at the end of `preview.css`); refreshes on the `living` broadcast.
 - Tests: `preview_lines_live_test`, `preview_who_test`. SW cache v583.
 
-Next: wave 3 part two, the home layout (sketch + before/after first: the project's home is the preview with a slim band, dashboard cards into a Today drawer). Then wave 4 (one first-time setup, Codex inside on desktop: read OpenAI's third-party usage page first). Keep cloud work small: Campton's weekly limits are close, so refresh `Desktop\TribeCode-agents-handoff` after each step.
+Wave 3 part two added:
+- `app/ui/projecthome.js` + `projecthome.css` (`window.TribeProjectHome`): the band (name, whose chips, Ask, Invite, Keep a copy on desktop, Today), the sandboxed live app, the side cards (What's new, Waiting for an OK with Look/Approve, Today). Mounted at the top of the project dashboard by `app/ui/projects.js` (`#pj-home-slot`, kept across redraws so the app never reloads). Today = class `today-open` on `#pj-overview`, remembered per project in localStorage `tribecode.home.today:<pid>`. A project with nothing to run keeps the old dashboard. SW cache v584.
+- Known gaps: the band's new words aren't translated yet; a person's version doesn't live-reload on each save (it refreshes on the living/versions broadcast).
+
+Next: wave 4 (one first-time setup, Codex inside on desktop: read OpenAI's third-party usage page first). Keep cloud work small: Campton's weekly limits are close, so refresh `Desktop\TribeCode-agents-handoff` after each step.

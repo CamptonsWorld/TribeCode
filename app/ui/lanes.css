@@ -98,5 +98,7 @@
   .ln-add-row { flex-direction: column; }
 }
 @media (prefers-reduced-motion: reduce) { .ln-chip { transition: none; } }
-/* simplicity pass: the eight lanes fit one row in the Board column */
-@media (min-width: 821px) { .ln-chip { padding: 0 11px; gap: 6px; } .ln-chips .ln-chip .ln-i { display: none; } }   /* words only: like filter chips in Linear */
+/* simplicity pass: the eight lanes, each with its icon, fit one row in the Board column */
+@media (min-width: 821px) { .ln-chip { padding: 0 10px 0 8px; gap: 5px; } }
+/* every lane pill leads with its icon: a bold, minimal line in the brightest ink (white on dark), before the word */
+.ln-chips .ln-chip .ln-i { width: 13px; height: 13px; color: var(--text); stroke-width: 3.2px; }

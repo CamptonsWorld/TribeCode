@@ -22,7 +22,8 @@
 //
 // API (members of the project):
 //   GET  /api/preview            -> { mode, root, candidates, hasIndex, port, canConfigure }
-//   POST /api/preview/token      -> { url, path, share, shareKind, expires, mode, hasIndex }
+//   POST /api/preview/token      { line? } -> { url, path, share, shareKind, expires, mode, hasIndex }   line: a person's
+//                                   waiting version (people/<line>, server/living.js), served from its own files
 //   PUT  /api/preview/settings   { root?: 'auto'|'<subfolder>', port?: number|null }   (host only)
 'use strict';
 const fs = require('node:fs');
@@ -112,7 +113,7 @@ window.addEventListener('scroll',sc,{passive:true});window.addEventListener('res
 window.addEventListener('message',function(e){if(!up||e.source!==up||!e.data)return;var d=e.data;if(d.tc==='pins')pinOn(!!d.on);else if(d.tc==='pinpos')say({tc:'pinpos',items:where(d.items)});else if(d.tc==='repick'){var t=null,cur=window.__tcPicked;try{if(d.path)t=document.querySelector(d.path)}catch(_){}if(!t&&!d.path&&cur&&cur.isConnected&&(!d.tag||cur.tagName.toLowerCase()===d.tag))t=cur;if(t&&d.tag&&t.tagName.toLowerCase()!==d.tag)t=null;if(!t){var all=document.getElementsByTagName(d.tag||'*'),want=String(d.text||'').trim().slice(0,80);for(var i=0;i<all.length;i++){if(want&&all[i].textContent.trim().slice(0,80)===want){t=all[i];break}}}if(t)rePick(t);else say({tc:'pick',none:true,re:true})}else if(d.tc==='scrollto'){try{window.scrollTo({top:(+d.fy||0)*Math.max(0,document.documentElement.scrollHeight-window.innerHeight),behavior:d.instant?'auto':'smooth'})}catch(_){}}});
 })();</script>`;
 
-module.exports = function preview({ P, store, getMembers, broadcast, share, lanUrls = () => [], port: tribePort, log = () => {}, llm = null }) {
+module.exports = function preview({ P, store, getMembers, broadcast, share, lanUrls = () => [], port: tribePort, log = () => {}, llm = null, lines = () => null }) {
   // ---------- per-tribe secret + per-project settings (kept apart from projects.js) ----------
   const SECRET_FILE = '.tribe/preview-secret';
   let key = null;
@@ -129,9 +130,9 @@ module.exports = function preview({ P, store, getMembers, broadcast, share, lanU
   // ---------- tokens ----------
   const b64 = b => Buffer.from(b).toString('base64url');
   const sign = s => crypto.createHmac('sha256', key).update('preview:' + s).digest('base64url');
-  function mint(pid, member, ttl = TTL_MS) {
+  function mint(pid, member, ttl = TTL_MS, line = null) {
     const exp = Date.now() + ttl;
-    const body = b64(JSON.stringify({ p: pid, m: member.id, e: exp }));
+    const body = b64(JSON.stringify({ p: pid, m: member.id, e: exp, ...(line ? { l: line } : {}) }));
     return { pt: `pv1.${body}.${sign(body)}`, expires: new Date(exp).toISOString() };
   }
   // -> { member, pid } or { error, status }
@@ -146,7 +147,41 @@ module.exports = function preview({ P, store, getMembers, broadcast, share, lanU
     const member = getMembers().find(x => x.id === d.m);
     if (!member || (member.role === 'agent' && !member.tokenHash)) return { status: 403, error: 'this preview link is no longer valid' };
     if (!P.canSee(member, pid)) return { status: 403, error: 'you are not in this project' };
-    return { member, pid };
+    if (d.l && !lineOk(pid, d.l, member)) return { status: 403, error: 'that version is not waiting any more: open the preview again' };
+    return { member, pid, line: d.l || null };
+  }
+
+  // ---------- one person's version (docs/TRIBE-AGENTS-SEAMLESS.md wave 3) ----------
+  // A change that waits for an OK lives on that person's own line, people/<key> (server/living.js). Its preview is the
+  // line's files at its latest commit, unpacked once into .tribe/previews/<pid>/<key>-<sha> (server/tarlite.js) and
+  // served exactly like the main folder. Old copies of a line are removed; at most 6 lines are kept per project.
+  const LINE_RE = /^[a-z0-9][a-z0-9-]{0,60}$/;
+  function lineOk(pid, key, member) {
+    if (!LINE_RE.test(String(key || ''))) return false;
+    const L = lines(); if (!L || !L.load) return false;
+    const r = (L.load(pid).waiting || {})[key]; if (!r) return false;
+    if (r.status === 'draft') { const owner = (getMembers().find(x => x.id === r.by) || {}).owner; if (r.by !== member.id && owner !== member.id) return false; }
+    return true;
+  }
+  const lineCache = new Map();   // `${pid}/${key}` -> { sha, dir }
+  function lineRootOf(pid, key) {
+    const main = rootOf(pid); if (!main.repo) return { repo: null, root: null };
+    const { execFileSync } = require('node:child_process');
+    let sha = ''; try { sha = execFileSync('git', ['rev-parse', '--verify', '--quiet', `refs/heads/people/${key}^{commit}`], { cwd: main.repo, windowsHide: true }).toString().trim(); } catch { return { repo: null, root: null }; }
+    const base = store.p(path.join('.tribe', 'previews', String(pid).replace(/[^\w-]/g, ''))), dir = path.join(base, `${key}-${sha.slice(0, 12)}`);
+    const was = lineCache.get(`${pid}/${key}`);
+    if (!fs.existsSync(path.join(dir, '.done'))) {
+      const tar = execFileSync('git', ['archive', '--format=tar', sha, '--', '.', ':(exclude).tribe'], { cwd: main.repo, windowsHide: true, maxBuffer: 256 * 1024 * 1024 });
+      for (const e of require('./tarlite').entries(tar)) { const f = path.join(dir, ...e.path.split('/')); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, e.data); }
+      fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, '.done'), sha);
+    }
+    if (was && was.dir !== dir) try { fs.rmSync(was.dir, { recursive: true, force: true }); } catch {}
+    lineCache.set(`${pid}/${key}`, { sha, dir, at: Date.now() });
+    const mine = [...lineCache.entries()].filter(([k]) => k.startsWith(pid + '/')).sort((a, b) => b[1].at - a[1].at);
+    for (const [k, v] of mine.slice(6)) { try { fs.rmSync(v.dir, { recursive: true, force: true }); } catch {} lineCache.delete(k); }
+    const sub = main.sub || '';
+    const root = path.resolve(dir, sub || '.');
+    return { repo: dir, root: hasIndex(root) ? root : (hasIndex(dir) ? dir : root), sub, sha };
   }
 
   // ---------- web root ----------
@@ -285,13 +320,14 @@ h1{margin:4px 0 8px;font-size:18px;color:#F8FAFC}code{font:12.5px ui-monospace,m
     if (!q || !q.pid) return deny(res, 404, 'There is no preview here.');
     const v = verify(q.pt, q.pid);
     if (v.error) return deny(res, v.status, v.error);
+    q.line = v.line;
     // ?pt= → path form, so the page's relative URLs carry the token.
     if (q.bare || q.legacy) {
       const sp = new URLSearchParams(url.search); sp.delete('pt'); const qs = sp.toString();
       res.writeHead(302, { ...baseHeaders('static'), Location: `/preview/${q.pid}/${q.pt}/${q.rest || ''}${qs ? '?' + qs : ''}` }); return res.end();
     }
     if (q.rest === `${RESERVED}/live`) return live(req, res, q.pid, url);
-    if (modeOf(q.pid) === 'dev') return proxy(req, res, url, q);
+    if (modeOf(q.pid) === 'dev' && !q.line) return proxy(req, res, url, q);   // a person's own version is always its files
     if (req.method !== 'GET' && req.method !== 'HEAD') return deny(res, 405, 'Static previews only answer GET.');
     return serveFile(req, res, url, q);
   }
@@ -309,7 +345,7 @@ h1{margin:4px 0 8px;font-size:18px;color:#F8FAFC}code{font:12.5px ui-monospace,m
   }
 
   function serveFile(req, res, url, q) {
-    const r = rootOf(q.pid);
+    let r; try { r = q.line ? lineRootOf(q.pid, q.line) : rootOf(q.pid); } catch (e) { log('preview line: ' + e.message); return deny(res, 404, 'That version could not be opened.'); }
     if (!r.root || !hasIndex(r.root)) { watch(q.pid); return page(res, 404, 'No index.html yet', 'This project has no web page to show yet. Ask your Claude to start one: an <code>index.html</code> at the repo root (or in <code>public/</code>). This page shows it by itself the moment it exists.', {}, q.prefix, q.pid); }
     let rel; try { rel = decodeURIComponent(q.rest || ''); } catch { return deny(res, 400, 'Bad path.'); }
     if (rel.includes('\0')) return deny(res, 400, 'Bad path.');
@@ -411,7 +447,10 @@ h1{margin:4px 0 8px;font-size:18px;color:#F8FAFC}code{font:12.5px ui-monospace,m
     const pid = P.current() || P.defaultId();
     if (!b && m === 'GET') return send(res, 200, { preview: status(pid, me) });
     if (b === 'token' && m === 'POST') {
-      const t = mint(pid, me); watch(pid);
+      const body = await readBody(req).catch(() => ({})) || {};
+      const line = body.line ? String(body.line) : null;
+      if (line && !lineOk(pid, line, me)) return fail(res, 404, 'that version is not waiting any more');
+      const t = mint(pid, me, TTL_MS, line); watch(pid);
       return send(res, 200, { ...links(pid, t.pt, req), expires: t.expires, ...status(pid, me) });
     }
     if (b === 'settings' && (m === 'PUT' || m === 'POST')) {

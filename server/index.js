@@ -610,7 +610,7 @@ plan.guardRitual(me => rituals.mayStart(me), rituals.NO_AGENTS);   // harden: ag
 const docsx = makeDocsX({ store, id, str, slug, broadcast, docs, getMembers: () => members, nameOf });
 const visuals = makeVisuals({ store, slug, str, broadcast, nameOf });
 const thumb = require('./thumb')({ P, visuals });
-const preview = makePreview({ P, store: baseStore, getMembers: () => members, broadcast, share, lanUrls, port: PORT, log: m => console.error('  ' + m), llm });   // app preview (server/preview.js)   // the pinned repo's thumbnail: README image → screenshot → tile
+const preview = makePreview({ P, store: baseStore, getMembers: () => members, broadcast, share, lanUrls, port: PORT, log: m => console.error('  ' + m), llm, lines: () => livingHub });   // app preview (server/preview.js)   // the pinned repo's thumbnail: README image → screenshot → tile
 // Home Screen app links (server/applink.js) and Desktop folders: export, live copy, shortcut (server/export.js).
 const applink = require('./applink')({ P, store: baseStore, getMembers: () => members, preview, shareBase: () => share.publicUrl() || (lanUrls().find(u => u.kind === 'lan') || lanUrls()[0] || {}).url || null, log: m => console.error('  ' + m) });
 const exporter = require('./export')({ P, W, store: baseStore, applink, isLocal, port: PORT, getMembers: () => members, log: m => console.log('  ' + m) });

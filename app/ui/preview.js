@@ -46,12 +46,32 @@
   let info = null, infoAt = 0, pane = null, frame = null, device = lsGet('tribecode.preview.device', 'desktop'), helperAlive = false, lastHref = '', shots = new Map(), ro = null, sheet = null;
   if (!DEVICES[device]) device = 'desktop';
 
+  // ---------- whose version (docs/TRIBE-AGENTS-SEAMLESS.md wave 3) ----------
+  // Everyone's is the shared version. Each change that waits for an OK (server/living.js) has its own: tap a name to
+  // see the app with just that person's (or helper's) changes. The row only shows when something is waiting.
+  let who = '', whoList = [], whoAt = 0;
+  async function paintWho(force) {
+    const row = pane && pane.querySelector('#pvw-who'); if (!row) return;
+    if (force || Date.now() - whoAt > 20_000) { whoAt = Date.now(); try { const r = await C.api(`/projects/${encodeURIComponent(C.project())}/living`); whoList = (r.waiting || []).filter(w => w.key); } catch { whoList = []; } }
+    if (who && !whoList.some(w => w.key === who)) { who = ''; info = null; }
+    row.classList.toggle('hidden', src === 'site' || !whoList.length);
+    if (!whoList.length) return;
+    const chip = (key, name, sub) => `<button type="button" role="tab" class="pvw-whob" data-who="${esc(key)}" aria-selected="${String(key === who)}"><b>${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</button>`;
+    row.innerHTML = chip('', 'Everyone', 'shared') + whoList.map(w => chip(w.key, w.mine ? 'Mine' : (w.byName || w.key), `${w.files} ${w.files === 1 ? 'change' : 'changes'} waiting`)).join('');
+  }
+  async function setWho(key) {
+    if (key === who) return; who = key; info = null;
+    try { await token(true); } catch (e) { toast(e.message); }
+    paintWho(); if (frame) load(url()); else render();
+  }
   const absUrl = p => (/^https?:/.test(p) ? p : C.base() + p);
   async function token(force) {
-    const fresh = info && Date.parse(info.expires) - Date.now() > 10 * 60_000 && info.project === C.project();
+    const fresh = info && Date.parse(info.expires) - Date.now() > 10 * 60_000 && info.project === C.project() && (info.line || '') === who;
     if (!force && fresh && Date.now() - infoAt < 60_000) return info;
     if (!force && fresh) { status().catch(() => {}); return info; }
-    info = await C.api('/preview/token', { method: 'POST' }); infoAt = Date.now();
+    try { info = await C.api('/preview/token', { method: 'POST', body: who ? { line: who } : {} }); }
+    catch (e) { if (!who) throw e; who = ''; info = await C.api('/preview/token', { method: 'POST', body: {} }); }   // that version was approved or dropped: back to everyone's
+    info.line = who; infoAt = Date.now();
     return info;
   }
   async function status() { const r = await C.api('/preview'); if (info) Object.assign(info, r.preview); return r.preview; }
@@ -111,12 +131,14 @@
           </span></span>
       </div>
       <form class="pvw-set hidden" id="pvw-set"></form>
+      <div class="pvw-who hidden" id="pvw-who" role="tablist" aria-label="Whose version"></div>
       <form class="pvw-edbar hidden" id="pvw-edbar" autocomplete="off"><span class="pvw-edhint" id="pvw-edhint"><b>Editing.</b> Double-click any text to change it. Or click something and tell Flint what to change.</span>
         <span class="pvw-edpick hidden" id="pvw-edpick"></span><input class="input pvw-edask" id="pvw-edask" placeholder="Click something on the page first" disabled maxlength="600" aria-label="What should Flint change?"><button class="btn sm primary" id="pvw-edgo" disabled>Ask Flint</button><button type="button" class="btn sm" data-act="edit">Done</button></form>
       <div class="pvw-body"><div class="pvw-stage" id="pvw-stage"><div class="pvw-frame" id="pvw-frame"></div><div class="pvw-zoom hidden" id="pvw-zoom" aria-hidden="true"></div><span class="pvw-zl hidden" id="pvw-zl"></span><span class="pvw-edge" id="pvw-edge" aria-hidden="true"></span></div></div>
       <nav class="pvw-ph" id="pvw-ph" aria-label="Page or edit"><button type="button" data-ph="page" aria-pressed="true">${ico(I.app)}<span>Page</span></button><button type="button" data-ph="edit" aria-pressed="false"><img src="assets/flint.svg" alt="" width="16" height="16"><span>Edit</span></button><button type="button" data-ph="saved" aria-pressed="false">${ico(I.saved)}<span>Saved</span></button></nav>`;
     el.addEventListener('click', e => {
       const d = e.target.closest('[data-dev]'); if (d) return setDevice(d.dataset.dev);
+      const wb = e.target.closest('[data-who]'); if (wb) return setWho(wb.dataset.who);
       const sv = e.target.closest('[data-src]'); if (sv) return setSource(sv.dataset.src);
       const ph = e.target.closest('[data-ph]'); if (ph) return phoneTab(ph.dataset.ph);
       const j = e.target.closest('[data-jump]'); if (j) return jump(j.dataset.jump);
@@ -333,6 +355,7 @@
     pane.querySelector('.pvw-saved').classList.toggle('hidden', src !== 'site');
     pane.querySelectorAll('.pvw-design').forEach(d => d.classList.toggle('hidden', src !== 'site'));
     paintPh();
+    paintWho();
     if (src === 'site') return renderSite();
     pane.querySelectorAll('[data-dev]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.dev === (phone ? pdev : device))));
     pane.querySelector('[data-act="gear"]').classList.toggle('hidden', !info.canConfigure);
@@ -642,6 +665,7 @@
   // ---------- live updates ----------
   C.on('ws', m => {
     if (m && m.type === 'website' && pane && pane.isConnected && m.project === C.project()) { if (src === 'site') siteChanged(); }
+    if (m && m.type === 'living' && pane && pane.isConnected && m.project === C.project()) paintWho(true);
     if (!m || !info || m.project && m.project !== info.project) return;
     if (m.type === 'preview') {
       if (!pane) return;

@@ -1,6 +1,6 @@
 # Seamless agents and tribes: study plan
 
-Status: waves 1 and 2 built (PR 2 open) · Owner thread: Lens Desktop project, "Make TribeCode agents and tribes seamless" · Branch: `claude/project-thread-lm5rhi`
+Status: waves 1 and 2 built, wave 3 part one built (PR 2 open) · Owner thread: Lens Desktop project, "Make TribeCode agents and tribes seamless" · Branch: `claude/project-thread-lm5rhi`
 
 ## The ask
 
@@ -90,9 +90,11 @@ What the ask didn't say but the feature needs:
 - Offline code edits queued to the person's line; Keep mine / theirs / both.
 - As built: the notice is a fold in the invite sheet (open the first time per tribe on this device). The copy is `versions/latest/tar` from the tribe, unpacked by the friend's own TribeCode (`save-files`); a file changed in the copy is kept, never overwritten. Work in the copy is the offline queue: "Send my N changes" sends each changed text file as the person's waiting change (`PUT /api/code/file` with `wait`), so a lead OKs it; clashes then use the existing approval card (Keep mine / theirs / both is `living.js` resolve). Not done: deleted files aren't sent (safer), binary files aren't sent, and the new button words have no translations yet.
 
-**Wave 3: the preview is home, with everyone's version.**
+**Wave 3: the preview is home, with everyone's version.** Part one built 2026-12-03: per-person previews and the whose-version row. Part two (the home layout) is next.
 - Design pass first (sketch + before/after), then: per-person previews served from each line's working copy, the face row, Everyone = main plus waiting changes merged on the fly where clean.
 - Dashboard cards move into the band's "Today".
+- As built (part one): `POST /api/preview/token { line }` mints a preview token bound to one waiting line (`people/<key>`, checked against `living.js` on every request; a draft only for its owner). The line's files at its latest commit are unpacked once into `.tribe/previews/<pid>/<key>-<sha>` with `tarlite` and served exactly like the main folder (same web root, same sandbox); at most 6 lines kept per project. The preview pane shows a row (Everyone · Mine · each person or helper with a change waiting) only when something waits; picking one reloads the frame with that version. Everyone is the shared version (approved changes only): showing waiting changes merged on the fly stays open. Live reload follows the main folder only.
+- Part two (next): the project's home becomes the preview with a slim band (the same row, what's new, Ask / Invite / Keep a copy) and the dashboard cards move into a Today drawer. Sketch and before/after screenshots first.
 
 **Wave 4: one first-time setup, Codex inside.**
 - Single setup flow; sensing runs as you type the tribe's purpose (fold `firstlook.guess`, `sense.js`, group type into one).
@@ -119,6 +121,9 @@ Wave 2:
 - `node app/test/copy_files_test.js`: git archive tars read (long names), links and `.tribe` skipped, unsafe paths refused, size cap, a file changed in the copy is kept and the rest updated.
 - `node app/test/copy_files_live_test.js`: a tribe with a real repo serves `versions/latest/tar` (members only); the copy folder gets the files; changes in the copy are listed, sent as a waiting change (the shared version is untouched until an OK), and not listed again.
 - Also green after wave 2: `security_test`, `bundle_test`.
+Wave 3 part one:
+- `node app/test/preview_lines_live_test.js`: a waiting change has its own preview; the main preview still shows the shared version; unknown or unsafe lines are refused.
+- `node app/test/preview_who_test.js` (Chromium, a real tribe): the row is hidden while nothing waits, shows Everyone and Mine once a change waits, and Mine loads that version. Screenshot `tribecode-agents/screens/preview-whose-version.png`.
 - Not checked: the desktop app on a real PC (the Tauri page talking to the friend's own TribeCode); the office creator UI showing an agent's self-made look on a real PC (same look data as people's, so it should render as theirs).
 
 ## Handoff
@@ -132,6 +137,11 @@ Wave 1 added:
 Wave 2 added:
 - Invite sheet notice: `app/ui/inviteone.js shareNote()`, styles in `inviteone.css` (`.io-note`).
 - Real copies: `server/tarlite.js` (safe tar reader), `server/versions.js` `GET versions/:sha|latest/tar`, `server/tribefolder.js` `saveFiles` / `changedFiles` / `markSent` and local-only routes `save-files`, `changes`, `sent` (wired in `server/index.js` beside `save-copy`). Client: `app/ui/tribefolder.js` `copyFiles`, `changes`, `sendChanges`; the line now says "Keep a copy on this computer" / "Get the latest" / "Send my N changes".
-- Tests in `npm test`: `agentseam_test`, `agentseam_live_test`, `invite_note_test`, `copy_files_test`, `copy_files_live_test`. SW cache v582 (after merging main's PR 3).
+- Tests in `npm test`: `agentseam_test`, `agentseam_live_test`, `invite_note_test`, `copy_files_test`, `copy_files_live_test`.
 
-Next (wave 3, "the preview is home"): design pass first (sketch + before/after screenshots), then per-person previews served from each `people/<name>` line's working copy (`server/preview.js` only serves main today), a face row to switch, and "Everyone" = main plus waiting changes. Keep cloud work small: Campton's weekly limits are close, so refresh `Desktop\TribeCode-agents-handoff` after each step.
+Wave 3 part one added:
+- `server/preview.js`: `lineOk`, `lineRootOf`, the `line` in the token (`l`), `serveFile` serving a line's own files; wired with `lines: () => livingHub` in `server/index.js`.
+- `app/ui/preview.js`: `who`, `paintWho`, `setWho`, the `#pvw-who` row (styles at the end of `preview.css`); refreshes on the `living` broadcast.
+- Tests: `preview_lines_live_test`, `preview_who_test`. SW cache v583.
+
+Next: wave 3 part two, the home layout (sketch + before/after first: the project's home is the preview with a slim band, dashboard cards into a Today drawer). Then wave 4 (one first-time setup, Codex inside on desktop: read OpenAI's third-party usage page first). Keep cloud work small: Campton's weekly limits are close, so refresh `Desktop\TribeCode-agents-handoff` after each step.

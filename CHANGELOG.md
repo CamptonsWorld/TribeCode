@@ -4,6 +4,7 @@
 - **AI helpers find their feet**: one guide teaches a helper everything about the tribe (get_guide("agents"), and `.tribe/ai/tribecodeagents.md` in a project folder). Helpers design their own office character, turn a chat message into a task with a reply under it, and ask "what now?" in one call.
 - **Say what's shared**: the invite sheet says plainly what people you invite can see and do, open the first time.
 - **Keep a copy on this computer**: in the desktop app, a friend's copy now holds the project's real files. "Get the latest" keeps any file they changed, and "Send my changes" sends their work (made offline too) for an OK.
+- **Everyone's version**: when changes wait for an OK, the preview shows Everyone, Mine and each person or helper. Tap one to see the app with just their changes.
 - **Phones**: unchanged.
 
 ## v0.51.1

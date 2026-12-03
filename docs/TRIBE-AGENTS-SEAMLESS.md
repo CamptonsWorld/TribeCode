@@ -149,6 +149,7 @@ Wave 3 part one added:
 
 Wave 3 part two added:
 - `app/ui/projecthome.js` + `projecthome.css` (`window.TribeProjectHome`): the band (name, whose chips, Ask, Invite, Keep a copy on desktop, Today), the sandboxed live app, the side cards (What's new, Waiting for an OK with Look/Approve, Today). Mounted at the top of the project dashboard by `app/ui/projects.js` (`#pj-home-slot`, kept across redraws so the app never reloads). Today = class `today-open` on `#pj-overview`, remembered per project in localStorage `tribecode.home.today:<pid>`. A project with nothing to run keeps the old dashboard. SW cache v584.
+- Not run here (no Python Playwright in the cloud): the Python dashboard e2e tests (`e2e_dash_preview`, `e2e_living_preview`, `e2e_overview2` and others that open a project with an index.html). They may expect the old cards on screen; if one fails, open Today first in the test (localStorage `tribecode.home.today:<pid>` = `1`) rather than changing the home.
 - Known gaps: the band's new words aren't translated yet; a person's version doesn't live-reload on each save (it refreshes on the living/versions broadcast).
 
 Next: wave 4 (one first-time setup, Codex inside on desktop: read OpenAI's third-party usage page first). Keep cloud work small: Campton's weekly limits are close, so refresh `Desktop\TribeCode-agents-handoff` after each step.

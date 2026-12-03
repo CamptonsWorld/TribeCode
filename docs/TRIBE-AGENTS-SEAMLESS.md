@@ -104,7 +104,7 @@ What the ask didn't say but the feature needs:
 
 ## Decisions
 
-- 2026-12-03 (proposed, waiting on Campton): wave order above, joining up what exists before new UI; Codex embedded on the desktop app through OpenAI's App Server.
+- 2026-12-03 **decided** (Campton, decision card): wave order above, joining up what exists before new UI; Codex embedded on the desktop app through OpenAI's App Server.
 - **Open:** whether the combined preview shows waiting changes (not yet approved) or only approved ones; how many per-person previews a tribe keeps; whether accounts become required.
 
 ## Proof

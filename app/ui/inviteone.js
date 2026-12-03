@@ -151,6 +151,20 @@
     friendPane(p);
   }
 
+  // ---------- What inviting shares (docs/TRIBE-AGENTS-SEAMLESS.md wave 2) ----------
+  // Open the first time someone invites from this tribe on this device, one line after that. Plain words: what comes
+  // along, what never does, and that the level each person gets can change later.
+  const noteKey = () => { try { return 'tribecode.sharenote:' + (C.base() || location.origin); } catch { return 'tribecode.sharenote'; } };
+  const noteSeen = () => { try { return localStorage.getItem(noteKey()) === '1'; } catch { return true; } };
+  function shareNote() {
+    const first = !noteSeen(); try { localStorage.setItem(noteKey(), '1'); } catch {}
+    const what = st.proj && st.pid ? `${esc(projName(st.pid))}: its files, chat, tasks and the preview` : 'this tribe’s folder: its files, chat, tasks and the preview';
+    return `<details class="io-note" id="io-note"${first ? ' open' : ''}><summary><b>You’re sharing ${st.proj && st.pid ? esc(projName(st.pid)) : 'this tribe’s folder'}</b><small>What people you invite can see and do</small></summary>
+        <ul><li>They work in ${what}, together with you.</li><li>They never see the rest of your computer, your other folders or your private messages.</li>
+        <li>Friends can build: change files and designs. A one-time link can let them only watch. If your group asks for an OK first, their changes wait for it.</li>
+        <li>You can change what anyone can do, or remove them, any time in Settings › Roles & privileges.</li></ul></details>`;
+  }
+
   // ---------- A friend ----------
   function friendPane(p) {
     const pre = st.preset ? 'ii' : 'inv', scope = canScope();
@@ -163,6 +177,7 @@
         <div class="io-kind" id="io-kind" hidden></div>
         <div class="io-qr${pre === 'ii' && !wide() ? ' hidden' : ''}" id="${pre}-qr"></div><p class="faint io-net" id="inv-net"></p>
         ${navigator.share ? '<div class="io-acts"><button type="button" class="btn" id="io-share">Share…</button></div>' : ''}</section>
+      ${shareNote()}
       <div class="io-switches">
         <details class="tl-more io-once" id="io-once-box"${st.once ? ' open' : ''}><summary class="toggle io-sw" role="switch" id="io-once" aria-checked="${!!st.once}"><span class="io-swt"><b>A one-time link instead</b><small>Pick how long it lasts and how many can use it.</small></span><span class="switch"></span></summary>
           <div class="opts"><select id="inv-uses" title="How many people can use it" aria-label="How many people can use it"><option value="1">Just 1 person</option><option value="5">Up to 5 people</option><option value="20">Up to 20 people</option></select>

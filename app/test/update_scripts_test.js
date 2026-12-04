@@ -92,6 +92,17 @@ const sh = (cwd, cmd, ...a) => { const r = spawnSync(cmd, a, { cwd, encoding: 'u
   }
   assert.ok(fs.readFileSync(path.join(ROOT, 'scripts/desktop/Tools/Start-Stable-From-Source.bat'), 'utf8').includes('--serve'), 'stable from source restarts when asked');
   console.log('ok  the .bat files update through update-from-source.js');
+  // Set up TribeCode Dev.bat: two clear shortcuts (Dev + Release) from CamptonsWorld, with their own icons
+  {
+    const D = path.join(ROOT, 'scripts/desktop'), ps = fs.readFileSync(path.join(D, 'Tools/Setup-TribeCode-Dev.ps1'), 'utf8');
+    assert.ok(fs.readFileSync(path.join(D, 'Set up TribeCode Dev.bat'), 'utf8').includes('Tools\\Setup-TribeCode-Dev.ps1'), 'the .bat runs the setup');
+    for (const w of ["'TribeCode Dev'", "'TribeCode Release'", 'Open-TribeCode-Release.ps1', 'Start-Working.bat', 'tribecode-update.ps1', 'tribecode-dev.ico', 'tribecode-release.ico']) assert.ok(ps.includes(w), w);
+    for (const i of ['tribecode-dev.ico', 'tribecode-release.ico']) assert.deepStrictEqual([...fs.readFileSync(path.join(D, 'Tools/icons', i)).subarray(0, 4)], [0, 0, 1, 0], i + ' is an .ico');
+    for (const f of ['Tools/tribecode-update.ps1', 'Working/Start-Working.bat']) assert.ok(!fs.readFileSync(path.join(D, f), 'utf8').includes('orionopenwow'), f + ' uses CamptonsWorld');
+    assert.ok(fs.readFileSync(path.join(D, 'Working/Start-Working.bat'), 'utf8').includes('tribecode://working'), 'Dev opens in the frameless app window, not under a Windows title bar');
+    assert.ok(fs.readFileSync(path.join(D, 'Tools/Open-TribeCode-Release.ps1'), 'utf8').includes('tribecode://installed'), 'Release switches the window back');
+    console.log('ok  Set up TribeCode Dev makes the Dev and Release shortcuts');
+  }
   fs.rmSync(tmp, { recursive: true, force: true });
   console.log('update_scripts_test: all ok');
 })().catch(e => { console.error(e); process.exit(1); });

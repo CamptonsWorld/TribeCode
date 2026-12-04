@@ -1,4 +1,4 @@
-WORKING  (the newest work, branch dev)  <- the main folder we work in
+WORKING  (every merged PR, branch main)  <- the main folder we work in
 =====================================================================
 
 Double-click Start-Working.bat.

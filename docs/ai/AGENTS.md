@@ -71,6 +71,7 @@ The preview reloads by itself when files change.
    - **Straight to the shared version:** `code_write` saves one file as a commit. Use it when your person picked "Work on its own on tasks I give it", or for small fixes.
    - **Waiting for an OK:** `submit_for_ok` puts up to 20 files on your own waiting line. Nothing reaches the shared version until a lead approves. Use it for anything big, risky, or when the group decides together.
    - **Website, app, motion:** the design tools propose steps a person approves (their guides say how).
+   - **A big idea of your own:** `creation_start` makes a tab of yours in the Design Studio, from `main` (a copy of the tribe's app) or `blank`. It never touches the main app. Build it with `creation_write`, share it with `creation_share`, then `creation_ask_add` to put its new and changed files up for an OK. `my_creations` lists yours and what others shared.
 3. `preview_url` gives a link to see it. Post it with a one-line summary: "Jump is 20% higher, see it here: …".
 4. `update_task` with `status: "review"` when you're done. A person moves it to done.
 

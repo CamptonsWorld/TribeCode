@@ -11,6 +11,7 @@
 - **+ Add makes things**: website, whiteboard, slides, posters, screen mockups, logos and motion are on a Make shelf at the top of + Add, and each becomes a row for the whole tribe. The Design Studio focuses on the app or game.
 - **Company is something you turn on**: it's off by default and lives in + Add. Turning it on starts with how changes reach the main app: anyone adds, a lead says OK, the group votes, or C-suite. Only C-suite unlocks role powers (ban and remove, manage messages, vote on changes, edit changes, executive decision).
 - **Who's doing what**: the Company page opens on a slim list of every person and helper, with their roles, what they're on and who the moderators are. Roles, check-ins, money and goals are under More.
+- **Report a bug from the Studio**: the bug form says which tab and version you were looking at. Suggestions sit beside the app, and Beginner mode keeps the Studio to one tab and three makers.
 - **Phones**: the live app fills the screen, with the side cards under it.
 
 ## v0.51.1

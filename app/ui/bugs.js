@@ -161,7 +161,7 @@
       actions: [{ label: 'Copy for your AI', run: () => copyMd(bid) }] });
   }
 
-  function capture() {
+  function capture(opts = {}) {   // opts.context: where it was seen (the Design Studio says which tab and version)
     const body = $('#invite-body');
     body.innerHTML = `<h2>Report a bug</h2>
       <div class="field"><label for="bug-what">What went wrong?</label><textarea class="input" id="bug-what" style="height:120px;font-family:var(--font);line-height:1.5" placeholder="Describe the bug in your own words: what you did, what happened, what you expected."></textarea></div>
@@ -173,7 +173,7 @@
       <div class="modal-foot"><button class="btn" data-close>Cancel</button><span style="flex:1"></span><button class="btn" id="bug-save" type="button">Save to a file</button><button class="btn" id="bug-team" type="button" title="Opens a GitHub page with your report filled in. It is public, and you press Submit there.">Send to TribeCode</button><button class="btn primary" id="bug-go">Send report</button></div>`;
     $('#invite-modal').classList.remove('hidden'); $('#bug-what').focus();
     // One box (Camp, 2026-11-20): the first line becomes the title, the rest the description.
-    const said = () => { const t = ($('#bug-what').value || '').trim(); const first = t.split('\n')[0].trim(); return { title: first.slice(0, 120) || '', body: t }; };
+    const said = () => { const t = ($('#bug-what').value || '').trim(); const first = t.split('\n')[0].trim(); return { title: first.slice(0, 120) || '', body: opts.context ? `${t}\n\nSeen in: ${opts.context}` : t }; };
     let files = [];
     const show = () => {
       const box = $('#bug-files'); if (!box) return;

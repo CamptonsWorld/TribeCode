@@ -47,8 +47,10 @@
 
   // super wave 6b: the Studio's tabs. The tribe's app first, then your creations, then the ones others shared.
   const curMake = () => [...makes.mine, ...makes.shared].find(m => m.id === tab) || null;
+  // super wave 6d: Beginner sees one tab (the tribe's app) until they have a creation of their own; tabs come with Intermediate
+  const tabsOn = () => !(window.TribeMode && window.TribeMode.get && window.TribeMode.get() === 'beginner') || makes.mine.length > 0;
   function tabsHtml() {
-    if (!opts.studio) return '';
+    if (!opts.studio || !tabsOn()) return '';
     const tb = (id, name, sub) => `<button type="button" role="tab" class="ph-tab" data-ph-tab="${esc(id)}" aria-selected="${String(id === tab)}"><b>${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</button>`;
     const add = adding ? `<form class="ph-newtab" data-ph-new><input class="input" name="t" maxlength="60" placeholder="${esc(t('Name your idea'))}" aria-label="${esc(t('Name your idea'))}" required>
         <button type="submit" class="btn sm primary" name="from" value="main">${esc(t('Copy the tribe’s app'))}</button><button type="submit" class="btn sm" name="from" value="blank">${esc(t('Start blank'))}</button><button type="button" class="btn sm" data-ph="newx">${esc(t('Cancel'))}</button></form>`
@@ -71,14 +73,15 @@
     const copy = window.__TAURI__ && window.TribeDesktopFolder ? `<button type="button" class="btn sm" data-ph="copy">${esc(t('Keep a copy'))}</button>` : '';
     const n = (window.TribeDigest && window.TribeDigest.facts) ? window.TribeDigest.facts().length : 0;
     return `<div class="ph-band"><h2 class="ph-name">${esc(p.name || t('This project'))}</h2>${whoRow}<span class="ph-sp"></span>
-      <button type="button" class="btn sm" data-ph="ask">${esc(t('Ask'))}</button><button type="button" class="btn sm" data-ph="invite">${esc(t('Invite'))}</button>${copy}
+      ${opts.studio && window.TribeBugs ? `<button type="button" class="btn sm" data-ph="bug">${esc(t('Report a bug'))}</button>` : ''}<button type="button" class="btn sm" data-ph="ask">${esc(t('Ask'))}</button><button type="button" class="btn sm" data-ph="invite">${esc(t('Invite'))}</button>${copy}
       ${opts.studio ? `<button type="button" class="btn sm" data-ph="dash">${esc(t('Dashboard'))}</button>` : `<button type="button" class="btn sm primary" data-ph="today" aria-expanded="false">${esc(t('Today'))}${n ? ` · ${n}` : ''}</button>`}</div>`;
   }
   function sideHtml() {
     const waiting = (living.waiting || []).filter(w => w.key), lead = !!(living.can && living.can.decide);
     const nw = news.length ? news.map(v => `<li><span>${esc(v.message || v.subject || '')}</span><small>${esc(v.author || '')}${v.at ? ` · ${esc(ago(v.at))}` : ''}</small></li>`).join('') : `<li class="ph-calm">${esc(t('Nothing new yet.'))}</li>`;
     const wt = waiting.length ? waiting.map(w => `<li><span><b>${esc(w.mine ? t('Mine') : (w.byName || w.key))}</b> · ${w.files} ${esc(w.files === 1 ? t('change') : t('changes'))}</span><span class="ph-acts"><button type="button" class="linkish" data-ph-look="${esc(w.key)}">${esc(t('Look'))}</button>${lead && !w.mine ? `<button type="button" class="linkish" data-ph-ok="${esc(w.key)}">${esc(t('Approve'))}</button>` : ''}</span></li>`).join('') : `<li class="ph-calm">${esc(t('Nothing is waiting.'))}</li>`;
-    return `<aside class="ph-side">${makeCard()}<section class="ph-card"><h3>${esc(t('What’s new in this version'))}</h3><ul>${nw}</ul></section>
+    const sg = opts.studio && !tab && window.TribeSuggest && window.TribeSuggest.count && window.TribeSuggest.count() ? '<section class="ph-card ph-sugg" id="ph-sugg-slot"></section>' : '';   // super wave 6d: the tribe's suggestions beside the app
+    return `<aside class="ph-side">${makeCard()}${sg}<section class="ph-card"><h3>${esc(t('What’s new in this version'))}</h3><ul>${nw}</ul></section>
       <section class="ph-card"><h3>${esc(t('Waiting for an OK'))}</h3><ul>${wt}</ul></section>
       ${opts.studio ? '' : `<section class="ph-card"><h3>${esc(t('Today'))}</h3><p>${esc(t('What needs you, messages, your projects, helpers and friends.'))}</p><button type="button" class="linkish" data-ph="today">${esc(t('Open Today'))}</button></section>`}</aside>`;
   }
@@ -93,6 +96,7 @@
     slot.hidden = false;
     slot.innerHTML = `<div class="ph">${tabsHtml()}${bandHtml()}<div class="ph-body"><div class="ph-stage"><iframe class="ph-frame" title="${esc(t('Your app, live'))}" sandbox="${SANDBOX}" referrerpolicy="no-referrer" allow="fullscreen; gamepad; autoplay"></iframe></div>${sideHtml()}</div></div>`;
     slot.querySelector('.ph-frame').src = abs(tk.path || tk.url);
+    { const sg = slot.querySelector('#ph-sugg-slot'); if (sg && window.TribeSuggest.panel) window.TribeSuggest.panel(sg, { compact: true, max: 2, title: t('Suggestions') }); }
     if (hub) { hub.classList.add('has-home'); hub.classList.toggle('today-open', open); }
     slot.querySelectorAll('[data-ph="today"]').forEach(b => b.setAttribute('aria-expanded', String(open)));
   }
@@ -134,6 +138,7 @@
       if (k === 'today') return today();
       if (k === 'new') { adding = true; paint().then(() => { const i = slot.querySelector('[data-ph-new] input'); if (i) i.focus(); }); return; }
       if (k === 'newx') { adding = false; return paint(); }
+      if (k === 'bug') { const m = curMake(); return window.TribeBugs.capture({ context: `Design Studio · ${m ? `${m.title} (${m.mine ? 'my tab' : (m.byName || '') + '’s tab'}, ${m.id})` : 'the tribe’s app'}${who ? ` · ${who}’s waiting version` : ''}` }); }   // super wave 6d
       if (k === 'dash') return window.TribeApp && window.TribeApp.show && window.TribeApp.show('home');
       if (k === 'invite') return window.TribeInvite && window.TribeInvite.open({ who: 'friend' });
       if (k === 'copy') return window.TribeDesktopFolder && window.TribeDesktopFolder.saveCopy();

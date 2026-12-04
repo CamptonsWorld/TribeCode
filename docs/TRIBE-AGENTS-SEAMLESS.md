@@ -1,6 +1,6 @@
 # Seamless agents and tribes: study plan
 
-Status: waves 1, 2 and 3 built (PR 2 open); super wave (Studio is the centre) planned, Campton chose Studio beside Dashboard; 6a, 6b, 6c built; wave 7 built; 6d next; wave 7 (Company opt-in) planned · Owner thread: Lens Desktop project, "Make TribeCode agents and tribes seamless" · Branch: `claude/project-thread-lm5rhi`
+Status: waves 1, 2 and 3 built (PR 2 open); super wave (Studio is the centre) planned, Campton chose Studio beside Dashboard; 6a, 6b, 6c built; super wave and wave 7 built; wave 7 (Company opt-in) planned · Owner thread: Lens Desktop project, "Make TribeCode agents and tribes seamless" · Branch: `claude/project-thread-lm5rhi`
 
 ## The ask
 
@@ -135,6 +135,7 @@ Sub-waves (each lean, tested, and shippable on its own):
 - **6c. + Add holds the makers.** The "Make" group in the picker; Website, Whiteboard, Slides, Poster, Logo and Motion as rows; a smaller Studio start screen; AI guides regenerated (`node scripts/dev/ai-guides.js`). Test: add a whiteboard from + Add and it shows for a second member live.
   Built 2026-12-04: + Add has a "Make" shelf first (Website, Whiteboard, Slides, Poster, Screen mockup, Logo & brand, Motion & clips; `app/ui/widgets.js MAKE`, new builtins in `server/widgets.js`), each a left-pane row for the whole tribe that opens its own templates (`TribeDesignFlow.open({ kind })`, Motion Studio). In a project the Studio's "What are you making?" shows App and Game only, with the others as small chips under them ("Something else? These live under + Add"), so nothing is lost and older tests that click `[data-kind=website]` still find it. Test: `project_home_test` (Make shelf, Slides becomes a row). SW cache v588. Gap: Home (no project) still shows all eight kinds, on purpose.
 - **6d. Tie-ins.** Mode gating, Report a bug from the stage, the suggestions card, and Requests in the side column. Test: one Chromium test per tie-in, plus the Python dashboard tests on Campton's PC.
+  Built 2026-12-04 (6d): "Report a bug" in the Studio band opens the bug form with "Seen in: Design Studio · <tab or the tribe's app> · <waiting version>" added (`bugs.js capture({ context })`); the tribe's suggestions show as a card beside the tribe's app (`TribeSuggest.panel`); Beginner sees no tabs until they own a creation, and only Website, Whiteboard and Slides on the Make shelf; Waiting for an OK in the side column already is the Requests list. `docs/ai/AGENTS.md` §6 teaches the creation tools; `docs/ai/TOOLS.md` regenerated (169 tools). SW cache v591.
 
 **Wave 7 (asked 2026-12-04): Company is something a tribe turns on, not the default.** Campton: "Company shouldn't be default. It should be something that's activated and gone through an iteration process, such as how the group wants to navigate the approval process for changes for the main app." The first screen hides the board options. The board is redone as the slimmest view of who's doing what, plus who the moderators are. If the group picks C-suite, roles get powers (ban, remove, manage messages, vote on changes, edit changes, executive decision), locked until chosen.
 

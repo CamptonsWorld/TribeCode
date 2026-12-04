@@ -45,6 +45,10 @@ let n = 0; const shot = async (pg, k = 1) => { if (!OUT) return; for (let i = 0;
     await pg.click('#nest-canvas'); await pg.waitForSelector('#dfl-home-slot .ph-frame', { state: 'visible', timeout: 15000 }); await pg.waitForTimeout(1200);
     assert.ok(await pg.$('#dfl-home-slot [data-ph="dash"]'), 'the Studio band goes back to the Dashboard');
     assert.ok(await pg.$('#dfl [data-kind]'), 'making something new sits under the app');
+    // super wave 6d: Report a bug from the stage says where it was seen
+    await pg.click('#dfl-home-slot [data-ph="bug"]'); await pg.waitForSelector('#bug-what', { state: 'visible', timeout: 8000 });
+    await pg.fill('#bug-what', 'The lantern flickers'); await shot(pg, 3);
+    await pg.click('#invite-modal [data-close]'); await pg.waitForTimeout(300);
     // super wave 6c: the Studio makes apps and games; website, whiteboard, slides and the rest are under + Add
     assert.deepEqual(await pg.$$eval('#dfl .dfl-kinds [data-kind]', b => b.map(x => x.dataset.kind).sort()), ['app', 'game']);
     await pg.click('#dfl-add'); await pg.waitForSelector('#wg-picker [data-cat="make"][data-wadd="slides"]', { state: 'visible', timeout: 8000 });

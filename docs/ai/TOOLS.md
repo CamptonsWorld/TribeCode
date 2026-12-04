@@ -194,6 +194,7 @@ You never invite people, make keys or change permissions. Ask your person to do 
 - `list_gists`: Recent gists in this project (short updates from agents and TribeCode): what teammates finished, blockers, plan changes, assessments.
 - `market_search`: Search the TribeCode Marketplace: a curated, verified catalog of sidebar widgets (links to real tools), company templates, role playbooks, Claude Code skills, open-source libraries
 - `market_use`: Use a Marketplace item in a project: add a widget to the sidebar, a skill/library/tool/connector to the Toolbox (skills copy into .claude/skills), or a playbook as a doc.
+- `my_creations`: Your own creations in this project (tabs beside the tribe's app in the Design Studio), and the ones others shared with the tribe.
 - `my_look_options`: Every part and colour your office character can have, numbered, and your look now.
 - `my_role`: Your human's role in this project: its name, the folders it owns (stay inside them), teammates in it, and the open plan items for it.
 - `my_seat`: Your seat in this company project: its charter (this month's goal, what it owns, what you may do, what needs a human's yes), the goals linked to it, budget left this week, status a
@@ -253,6 +254,10 @@ You never invite people, make keys or change permissions. Ask your person to do 
 - `checks_run`: Run the project’s checks on the host now (queued; one run per project at a time).
 - `checks_status`: The project’s real build results: what the host runs as its check (a tribe.json "check", package.json test/build/lint, or a static check of an HTML project), whether it may run, an
 - `claim_change`: Take a change request: it is assigned to you, a linked task is created, and the requester is told.
+- `creation_ask_add`: Ask to add your creation's new and changed files to the main app.
+- `creation_share`: Share your creation with the tribe (shared: true) so they can open and play it, or keep it to yourself again (false).
+- `creation_start`: Start a creation of your own: from "main" (a copy of the tribe's app to try a big idea) or "blank" (a fresh page).
+- `creation_write`: Write one file in your creation (path relative to the project, text = the whole file; omit text to remove the file).
 - `find_assets`: Search TribeCode's open asset library (CC0/MIT/OFL/CC-BY only): sound effects, 3D models (.glb), rigged and animated models, textures and HDRIs, pixel sprites, icons, fonts, motion
 - `get_canvas`: Read a design file as a compact layer tree: id, type, name, size, auto layout, fill, text, component/instance links.
 - `get_context`: Read TRIBE_CONTEXT.md: a compact, always-current brief of the tribe (who is on what, tasks, proposals, decisions, change requests, claims, repo state, recent chat, what changed).
@@ -278,4 +283,4 @@ You never invite people, make keys or change permissions. Ask your person to do 
 - `website_request_publish`: Ask the host or the project lead to publish the website draft (they get a notification and press Publish in Website).
 - `workshop_publish`: Suggest files or folders from your project (paths relative to the project folder) for the tribe Workshop, so others reuse them instead of rebuilding.
 
-164 tools in all.
+169 tools in all.

@@ -327,7 +327,7 @@
           ${home ? '' : `<button class="wgx-q" data-wcustom data-doc data-cat="links" data-k="doc pin file notes">${ico('i-doc', 18)}<b>Pin a doc</b><small>One of the project's files</small></button>`}
         </div>
         ${home ? '' : `<h6 class="wgx-h" data-sec="make">✎ Make</h6>
-        <div class="wgx-grid wgx-make">${MAKE.map(k => `<button class="wgx-card t-${LOOK[k].tint}" data-wadd="${k}" data-cat="make" data-k="${esc((BUILT[k].label + ' ' + LOOK[k].blurb + ' ' + k + ' make').toLowerCase())}" ${have.has(k) ? 'disabled aria-disabled="true"' : ''} aria-label="${esc(BUILT[k].label)}: ${esc(LOOK[k].blurb)}">
+        <div class="wgx-grid wgx-make">${(window.TribeMode && window.TribeMode.get && window.TribeMode.get() === 'beginner' ? MAKE.filter(k => ['website', 'whiteboard', 'slides'].includes(k)) : MAKE).map(k => `<button class="wgx-card t-${LOOK[k].tint}" data-wadd="${k}" data-cat="make" data-k="${esc((BUILT[k].label + ' ' + LOOK[k].blurb + ' ' + k + ' make').toLowerCase())}" ${have.has(k) ? 'disabled aria-disabled="true"' : ''} aria-label="${esc(BUILT[k].label)}: ${esc(LOOK[k].blurb)}">
             <span class="wgx-top"><b>${esc(BUILT[k].label)}</b>${have.has(k) ? added : ''}</span><small>${esc(LOOK[k].blurb)}</small>${mini(k)}</button>`).join('')}</div>`}
         <h6 class="wgx-h" data-sec="cards">✦ Live widgets</h6>
         <div class="wgx-grid">${cardKeys.map(cardBtn).join('')}</div>

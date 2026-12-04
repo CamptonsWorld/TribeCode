@@ -279,10 +279,14 @@
       if (window.TribeNextOpts) return window.TribeNextOpts.sheet('screenshare');
       return toast('Screen sharing needs a computer: phones can watch a share but not start one. Open TribeCode on a laptop to present.', 'warn');
     }
-    try { screen = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 15 }, audio: !!(opts.audio ?? pref('shareAudio', false)) }); }
+    // tribe chat (voiceroom.js share picker): what to share (a hint for the browser's own picker) and the quality
+    const Q = { smooth: { h: 720, fps: 30, hint: 'motion' }, sharp: { h: 1080, fps: 30, hint: 'motion' }, text: { h: 1080, fps: 5, hint: 'detail' } }[opts.quality] || { h: 0, fps: 15, hint: 'detail' };
+    const video = { frameRate: { ideal: Q.fps, max: Q.fps }, ...(Q.h ? { height: { ideal: Q.h } } : {}), ...(/^(window|monitor|browser)$/.test(opts.surface || '') ? { displaySurface: opts.surface } : {}) };
+    try { screen = await navigator.mediaDevices.getDisplayMedia({ video, audio: !!(opts.audio ?? pref('shareAudio', false)), selfBrowserSurface: 'exclude', surfaceSwitching: 'include' }); }
     catch { return; }
+    if (opts.quality) setPref('shareQuality', opts.quality);
     const [track] = screen.getVideoTracks(); track.onended = () => stopShare();
-    try { track.contentHint = 'detail'; } catch {}
+    try { track.contentHint = Q.hint; } catch {}
     syncAll(); sendState(); renderBar(); emit('video', { id: meId() }); emit('share', { on: true });
   }
   function stopShare(silent) {

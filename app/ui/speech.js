@@ -9,7 +9,9 @@
   const HINT = 'Voice typing needs Chrome, Edge or Safari. Firefox does not support speech recognition yet.';
   const consumers = new Map();     // key -> { label, onFinal, onInterim, onStop }
   const watchers = [];
-  let rec = null, running = false, restartTimer = null, fails = 0, interim = '';
+  let rec = null, running = false, restartTimer = null, fails = 0, netFails = 0, interim = '', problem = '';
+  const HINT_SERVICE = 'Speech to text can\u2019t reach its service here. Open TribeCode in Chrome or Edge to caption your voice; you still see everyone else\u2019s captions.';
+  function setProblem(p) { if (problem === p) return; problem = p; document.dispatchEvent(new CustomEvent('tribe:speech', { detail: { problem } })); }
 
   const supported = () => !!SR();
   const toast = t => window.TribeApp && window.TribeApp.toast(t);
@@ -34,12 +36,15 @@
         if (res.isFinal) dispatch('onFinal', t); else partial += (partial ? ' ' : '') + t;
       }
       if (partial !== interim) { interim = partial; dispatch('onInterim', partial); renderPill(); }
-      fails = 0;
+      fails = 0; netFails = 0; setProblem('');
     };
     r.onerror = e => {
-      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') stopAll('blocked');
+      // tribe chat: remember why, so captions can say it plainly. 'network' / 'service-not-allowed' = this app or
+      // browser has speech recognition but can't reach its speech service (the desktop app's WebView2 does this).
+      if (e.error === 'not-allowed') stopAll('blocked');
+      else if (e.error === 'service-not-allowed' || e.error === 'language-not-supported') { setProblem('service'); stopAll('service'); }
       else if (e.error === 'audio-capture') stopAll('no-mic');
-      else if (e.error !== 'no-speech' && e.error !== 'aborted') fails++;
+      else if (e.error !== 'no-speech' && e.error !== 'aborted') { fails++; if (e.error === 'network' && ++netFails >= 3) { netFails = 0; setProblem('service'); stopAll('service'); } }
     };
     r.onend = () => {
       if (rec !== r) return;
@@ -59,7 +64,7 @@
   }
   function stopAll(reason) {
     const list = [...consumers.values()]; consumers.clear(); end();
-    toast(reason === 'blocked' ? 'Microphone access was blocked. Allow it in the address bar to use voice features.' : 'No microphone found.');
+    toast(reason === 'blocked' ? 'Microphone access was blocked. Allow it in the address bar to use voice features.' : reason === 'service' ? HINT_SERVICE : 'No microphone found.');
     list.forEach(c => c.onStop && c.onStop(reason));
   }
 
@@ -141,7 +146,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
   window.TribeSpeech = {
-    supported, use, release, dictate, stopDictation, insertText, HINT,
+    supported, use, release, dictate, stopDictation, insertText, HINT, HINT_SERVICE, problem: () => problem,
     active: () => [...consumers.keys()], running: () => running, interim: () => interim,
     onChange: fn => watchers.push(fn),
   };

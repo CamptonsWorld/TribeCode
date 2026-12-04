@@ -72,8 +72,8 @@ def main():
             B.evaluate("TribeApp.show('docs')")
             B.wait_for_function(f"(TribePresence.of('{aid}') || {{}}).id === '{slug}'", timeout=10000)
             B.wait_for_function(f"[...document.querySelectorAll(\"[data-slug='{slug}'] .pz-stack[data-pz-ids*='{aid}']\")].some(e => e.getClientRects().length)", timeout=10000)
-            assert B.evaluate("document.querySelector('#ppl-btn').closest('.titlebar') !== null"), "People sits in the top bar"
-            assert not B.evaluate("!!document.querySelector('#ppl-btn').closest('#tour-side, .side, #userbar')"), "not in the left pane"
+            assert B.evaluate("!!document.querySelector('#ppl-btn').closest('#userbar')"), "People (Friends) sits in the user bar at the bottom left (Campton, 2026-12-04: away from Report a bug and Help)"
+            assert not B.evaluate("!!document.querySelector('#ppl-btn').closest('.titlebar')"), "not in the top bar"
             B.wait_for_function("document.querySelector('#ppl-n') && !document.querySelector('#ppl-n').hidden && +document.querySelector('#ppl-n').textContent >= 1")
             B.click("#ppl-btn"); B.wait_for_selector("#ppl-panel:not([hidden])")
             row = f"#ppl-body .ppl-row[data-mid='{aid}']"

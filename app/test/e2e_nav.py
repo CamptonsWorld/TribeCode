@@ -218,10 +218,12 @@ def main():
             # v0.26: the Task Board badge counts others' task updates you haven't seen (e2e_counts.py), never your own
             host.wait_for_timeout(800); assert host.evaluate("document.querySelector('#nn-tasks').textContent") == '', "own tasks don't count"
             # Chat & Streams: #general, #agents and DMs fold out, remembered
-            assert host.locator("#nest-streams").is_hidden()
-            host.click("#streams-toggle"); host.wait_for_selector("#nest-streams [data-stream='general']", state="visible")
+            # tribe chat (docs/TRIBE-CHAT.md): the tree shows by default, the toggle hides it, and that is remembered
+            host.wait_for_selector("#nest-streams [data-stream='general']", state="visible")
             host.wait_for_selector("#nest-streams [data-stream='agents']")
-            host.reload(); host.wait_for_selector("#nest-streams [data-stream='general']", state="visible")
+            host.click("#streams-toggle"); host.wait_for_selector("#nest-streams [data-stream='general']", state="detached")
+            host.reload(); host.wait_for_selector("#streams-toggle"); host.wait_for_timeout(600); assert host.locator("#nest-streams [data-stream='general']").count() == 0, "hidden stays hidden"
+            host.click("#streams-toggle"); host.wait_for_selector("#nest-streams [data-stream='general']", state="visible")
             host.click("#nest-streams [data-stream='general']"); host.wait_for_selector("#view-chat:not(.hidden)")
             host.wait_for_function("document.querySelector('#nest-chat').classList.contains('on')")
             # the huddle: started from the chat header; the nest shows it only while live, the call button gets a Teal dot

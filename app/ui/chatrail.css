@@ -1,0 +1,64 @@
+/* Tribe chat (docs/TRIBE-CHAT.md): the conversation tree under Messages, voice channels, the voice bar, mute / deafen.
+   Flat matte: 1px borders, luminance steps, tokens only. */
+.nest-streams.crl-tree { margin: 2px 0 6px 10px; padding-left: 0; border-left: 0; gap: 0; }
+.crl-sec { display: flex; align-items: center; gap: 2px; margin: 10px 0 2px; padding: 0 2px 0 6px; }
+.crl-sec:first-child { margin-top: 4px; }
+.crl-h { flex: 1; display: inline-flex; align-items: center; gap: 4px; min-width: 0; height: 22px; padding: 0; border: 0; background: none; color: var(--faint); font: 600 11.5px/1 var(--mono); letter-spacing: .02em; text-align: left; cursor: pointer; transition: color var(--dur-quick) var(--ease-out); }
+.crl-h:hover, .crl-h:focus-visible { color: var(--text); outline: none; }
+.crl-chev { display: inline-grid; transition: transform var(--dur-quick) var(--ease-out); }
+.crl-chev .i { width: 12px; height: 12px; }
+.crl-h[aria-expanded="false"] .crl-chev { transform: rotate(-90deg); }
+.crl-add { width: 22px; height: 22px; display: grid; place-items: center; border: 0; border-radius: 6px; background: none; color: var(--faint); cursor: pointer; }
+.crl-add:hover, .crl-add:focus-visible { color: var(--text); background: var(--surface-2); outline: none; }
+.crl-row { position: relative; display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 6px 0 8px; border-radius: var(--r-sm); color: var(--faint); font-size: 13.5px; cursor: pointer; border: 1px solid transparent; transition: background var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out); }
+.crl-row:hover, .crl-row:focus-visible { background: var(--surface-2); color: var(--text); outline: none; }
+.crl-row.on { background: var(--surface-3); color: var(--text); }
+.crl-ic { width: 16px; flex: none; display: grid; place-items: center; font-size: 15px; color: var(--faint); }
+.crl-ic .i { width: 16px; height: 16px; }
+.crl-row .crl-n { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crl-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text); flex: none; }
+.crl-acts { display: none; gap: 0; flex: none; }
+.crl-row:hover .crl-acts, .crl-row.on .crl-acts, .crl-row:focus-within .crl-acts { display: inline-flex; }
+.crl-row:hover .crl-dot { display: none; }
+.crl-act { width: 22px; height: 22px; display: grid; place-items: center; border: 0; border-radius: 6px; background: none; color: var(--faint); cursor: pointer; }
+.crl-act .i { width: 14px; height: 14px; }
+.crl-act:hover, .crl-act:focus-visible { color: var(--text); background: var(--surface-3); outline: none; }
+.crl-voice.live { color: var(--text); }
+.crl-voice.live .crl-ic { color: var(--online); }
+.crl-time { font-size: 11.5px; font-variant-numeric: tabular-nums; color: var(--online); flex: none; }
+.crl-vlist { display: flex; flex-direction: column; margin: 2px 0 2px 24px; }
+.crl-vm { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 0 6px; border-radius: var(--r-sm); font-size: 13px; color: var(--muted); }
+.crl-vm small { color: var(--faint); font-size: 11.5px; }
+.crl-av { width: 22px; height: 22px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--c); color: #FFFFFF; font: 700 9.5px/1 var(--font); border: 2px solid transparent; transition: border-color var(--dur-quick) var(--ease-out); }
+.crl-vm.speaking .crl-av { border-color: var(--online); }
+.crl-vm .crl-n { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crl-vi { display: inline-flex; gap: 4px; align-items: center; color: var(--faint); flex: none; }
+.crl-vi .i { width: 13px; height: 13px; }
+.crl-vi .off { color: var(--ember-ink); }
+.crl-live { font: 700 9.5px/1 var(--font); font-style: normal; letter-spacing: .04em; padding: 3px 5px; border-radius: 4px; background: var(--ember); color: #FFFFFF; text-transform: uppercase; }
+.crl-row.crl-sub { margin-left: 24px; min-height: 28px; font-size: 13px; }
+
+/* the voice bar: above the user bar, across the rail and the sidebar */
+.voice-bar { position: fixed; left: 0; bottom: 56px; z-index: 25; display: flex; flex-direction: column; gap: 6px; padding: 8px 8px 8px 12px; background: var(--rail); border-top: 1px solid var(--edge); border-right: 1px solid var(--edge); box-sizing: border-box; }
+.vb-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.vb-sig { color: var(--online); display: grid; place-items: center; flex: none; }
+.vb-t { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 2px 4px; border: 0; border-radius: 6px; background: none; text-align: left; cursor: pointer; line-height: 1.25; }
+.vb-t b { font-size: 13px; color: var(--online); }
+.vb-t small { font-size: 12px; color: var(--faint); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vb-t:hover small, .vb-t:focus-visible small { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.vb-t:focus-visible { outline: none; }
+.vb-acts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.vb-b { height: 32px; display: grid; place-items: center; border-radius: var(--r-sm); border: 1px solid var(--edge); background: var(--surface-2); color: var(--muted); cursor: pointer; transition: background var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out); }
+.vb-b:hover, .vb-b:focus-visible { background: var(--surface-3); color: var(--text); outline: none; }
+.vb-b.on { color: var(--text); border-color: var(--online); }
+.vb-leave { width: 32px; flex: none; background: none; border-color: transparent; }
+.vb-leave:hover, .vb-leave:focus-visible { color: var(--ember-ink); background: var(--ember-tint); }
+body.has-userbar.in-voice .window > .side, body.has-userbar.in-voice .rail { padding-bottom: 142px; }
+
+/* user bar toggles */
+.userbar .ub-tog .i { width: 20px; height: 20px; }
+.userbar .ub-tog.off { color: var(--ember-ink); }
+.userbar #ppl-btn { width: 32px; height: 32px; }
+.userbar #ppl-btn .i { width: 20px; height: 20px; }
+@media (prefers-reduced-motion: reduce) { .crl-chev, .crl-row, .crl-h, .vb-b, .crl-av { transition: none; } }
+.userbar .ub-t small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

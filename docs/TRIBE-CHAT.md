@@ -79,7 +79,8 @@ Best fit for "optimistic front end, clever back end, cloud option":
 |---|---|---|
 | 1 | Friends button bottom left; channel tree in the sidebar; Voice channels section (huddle = General); voice bar; mute/deafen in the user bar (also before joining); voice channel page (empty + join); chat beside the stage; camera that opens the page; captions on the stage with a plain failure line; screen share picker with quality; tests | built |
 | 2 | Captions inside the desktop app (on-device Whisper in a worker, or Windows speech through Tauri); several voice channels per project (server: per-room rosters) with a lasting text chat each; channel status; welcome checklist; friend codes; private messages optimistic + peer to peer | planned |
-| 3 | Cloud relay (needs Campton's pick), passkeys on by default, relay-backed friends across tribes | needs a decision |
+| 2a | Cloudflare relay for calls: Settings › Tribe & admin › Calls between homes (Turn Token ID + API Token, Save and test); server fetches 24 h credentials and caches them; token in `.tribe/secrets/cloudflare-turn.json` | built |
+| 3 | Cloudflare relay for offline sealed messages and friends across tribes (Worker + Durable Objects, shared with Lens Relay), passkeys on by default | planned (Campton picked Cloudflare) |
 
 ## 7. Tests
 
@@ -88,7 +89,7 @@ Best fit for "optimistic front end, clever back end, cloud option":
 
 ## 8. What Campton needs to do (seamless for users)
 
-1. **Calls between different homes need a relay (TURN).** Without one, two people behind ordinary home routers often can't connect at all. Pick one: Cloudflare Realtime TURN (free up to 1,000 GB a month, shared with the planned Lens Relay), or a small coturn server you run. Then paste its address and key in TribeCode › Settings › Calls (stored on the tribe's computer only).
+1. **Calls between different homes need a relay.** Campton picked Cloudflare. Steps: free account at dash.cloudflare.com › Realtime › TURN Server › Create (name it Lens Relay) › copy the Turn Token ID and API Token › TribeCode on the tribe's computer › Settings › Tribe & admin › Calls between homes › paste both › Save and test. The token stays on that computer.
 2. **The tribe's computer must be reachable.** Today that is your PC with Tailscale. For friends to chat when your PC sleeps, turn on the GitHub mailbox (updates every minute) now, or choose the cloud relay in wave 3.
 3. **Desktop app permissions:** the first time someone turns on the camera, Windows may ask. If nothing shows, Windows Settings › Privacy › Camera must allow desktop apps.
 4. **Code signing** (already on the list): unsigned installers make Windows warn on first open, which scares new users away.
@@ -97,6 +98,7 @@ Best fit for "optimistic front end, clever back end, cloud option":
 
 - 2026-12-04: functional parity with the recording, TribeCode's look; no paid upsell copied.
 - 2026-12-04: wave 1 keeps one voice channel per project (the existing call); several voice channels need server changes (wave 2).
+- 2026-12-04: Campton picked the Cloudflare relay, shared with Lens.
 - 2026-12-04: the chat beside the stage is the call's chat (saved with the call), until voice channels get their own lasting chat in wave 2.
 
 ## 10. Hand-off

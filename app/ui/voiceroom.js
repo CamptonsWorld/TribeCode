@@ -270,5 +270,32 @@
   new MutationObserver(() => { if (open && document.body.dataset.view !== 'chat') close(); }).observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && open && !$('#vx-share')) { const p = el && $('.vx-pop', el); if (p && !p.hidden) closePop(); } });
 
+  // ---------- Settings › Tribe & admin › Calls between homes (the Cloudflare relay, server/calls.js) ----------
+  function relaySection() {
+    if (!window.TribeSettings || !window.TribeSettings.addSection) return;
+    window.TribeSettings.addSection('admin', { id: 'callrelay', title: T('Calls between homes'), async render(box) {
+      let cfg = {}; try { cfg = await C.api('/calls/config'); } catch { box.innerHTML = `<p class="set-note">${esc(T('Connect to your tribe to set this up.'))}</p>`; return; }
+      const cf = cfg.cloudflare || null, on = !!(cf && cf.keyId && cf.token);
+      box.innerHTML = `<p class="set-note">${esc(T('Friends on different home networks often can\u2019t reach each other in a call without a relay. Cloudflare\u2019s is free up to 1,000 GB a month. In the Cloudflare dashboard: Realtime › TURN Server › Create, then copy the two values here. The token stays on this computer.'))}</p>
+        <div class="vx-relay"><label>${esc(T('Turn Token ID'))}<input class="input" id="vx-cf-key" autocomplete="off" spellcheck="false" value="${esc(cf ? cf.keyId : '')}"></label>
+        <label>${esc(T('API Token'))}<input class="input" id="vx-cf-tok" type="password" autocomplete="off" placeholder="${esc(on ? T('Saved. Paste a new one to replace it.') : '')}"></label></div>
+        <div class="vx-relay-acts"><button type="button" class="btn primary sm" id="vx-cf-save">${esc(T('Save and test'))}</button>${cf ? `<button type="button" class="btn ghost sm" id="vx-cf-del">${esc(T('Remove'))}</button>` : ''}<span class="vx-relay-st" id="vx-cf-st" role="status">${on ? esc(T('Relay on')) : esc(T('No relay yet'))}</span></div>`;
+      const st = box.querySelector('#vx-cf-st');
+      box.querySelector('#vx-cf-save').onclick = async () => {
+        const keyId = box.querySelector('#vx-cf-key').value.trim(), token = box.querySelector('#vx-cf-tok').value.trim();
+        st.textContent = T('Testing…');
+        try {
+          await C.api('/calls/config', { method: 'PUT', body: { cloudflare: { keyId, ...(token ? { token } : {}) } } });
+          const r = await C.api('/calls/relay-test', { method: 'POST', body: {} });
+          st.textContent = r.ok ? T('Relay on. Calls between homes can connect now.') : r.error; st.dataset.ok = r.ok ? '1' : '0';
+          box.querySelector('#vx-cf-tok').value = '';
+        } catch (e) { st.textContent = e.message; st.dataset.ok = '0'; }
+      };
+      const del = box.querySelector('#vx-cf-del');
+      if (del) del.onclick = async () => { try { await C.api('/calls/config', { method: 'PUT', body: { cloudflare: null } }); relaySection(); st.textContent = T('Relay removed'); box.querySelector('#vx-cf-key').value = ''; del.remove(); } catch (e) { st.textContent = e.message; } };
+    } });
+  }
+  if (document.readyState === 'complete') relaySection(); else addEventListener('load', relaySection);
+
   window.TribeVoiceRoom = { open: o => { if (window.TribeApp && window.TribeApp.view && window.TribeApp.view() !== 'chat') window.TribeApp.show('chat'); openRoom(o); }, close, isOpen: () => open, sharePicker, toggleChat: on => { chatOn = on == null ? !chatOn : !!on; render(); } };
 })();

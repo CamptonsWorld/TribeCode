@@ -463,7 +463,7 @@
     const n = e.detail.name;
     if (n === 'leave') { closeStage(); knocks = []; panel = panel === 'history' ? panel : null; if (rec) stopRec(); warn = null; notice = null; noticeSeen = ''; }
     else if (n === 'join') { C.send({ type: 'call-sync' }); const cs = CAP() && CAP().state(); if (cs && cs.on && cs.meeting) { noticeSeen = cs.meeting; notice = cs.meeting; toast('Notes is on in this call: what you say is transcribed for the meeting notes. Pause yours from Notes.'); } }
-    else if (n === 'relay-needed') { warn = `Couldn't connect to ${nameOf(e.detail.id)}. ${e.detail.relay ? 'Their network may be blocking calls; try Wi-Fi.' : 'Calls over cellular or strict networks may need a relay (TURN) server; the host can add one in Settings.'}`; renderWarn(); toast(warn, 'warn'); }
+    else if (n === 'relay-needed') { warn = `Couldn't connect to ${nameOf(e.detail.id)}. ${e.detail.relay ? 'Their network may be blocking calls; try Wi-Fi.' : 'Calls between different homes or over cellular need a relay. The tribe owner can turn one on in Settings › Tribe & admin › Calls between homes.'}`; renderWarn(); toast(warn, 'warn'); }
     else if (n === 'reconnecting') toast(`Reconnecting to ${nameOf(e.detail.id)}…`);
     else if (n === 'screen-win') drawInk();
     if (open) { if (n === 'levels' && view === 'speaker') renderGrid(); else if (n !== 'levels') render(); else renderGrid(); }

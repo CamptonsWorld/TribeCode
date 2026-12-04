@@ -17,7 +17,7 @@ Two people (Milo, Maya) in one tribe, fake camera + mic, a fake speech recognize
  - 390px phone: no sideways scroll, People stays in the top bar.
 Usage: python app/test/e2e_tribe_chat.py [--shots]
 """
-import json, os, subprocess, sys, tempfile, time, urllib.request, urllib.error
+import http.server, json, os, subprocess, sys, tempfile, threading, time, urllib.request, urllib.error
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -25,6 +25,19 @@ ROOT = Path(__file__).resolve().parents[2]
 OFF = int(os.environ.get('TRIBE_PORT_OFFSET', '0'))
 PORT = 5290 + OFF
 BASE = f"http://localhost:{PORT}"
+CFP = 5390 + OFF   # a fake Cloudflare Realtime TURN API
+seen = []
+
+
+class FakeCF(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def do_POST(self):
+        n = int(self.headers.get('Content-Length') or 0); body = json.loads(self.rfile.read(n) or b'{}')
+        seen.append((self.path, self.headers.get('Authorization'), body))
+        if self.headers.get('Authorization') != 'Bearer good-token-1234567890':
+            self.send_response(401); self.end_headers(); return
+        out = json.dumps({"iceServers": [{"urls": ["stun:stun.cloudflare.com:3478"]}, {"urls": ["turn:turn.cloudflare.com:3478?transport=udp", "turns:turn.cloudflare.com:5349?transport=tcp"], "username": "u-short", "credential": "c-short"}]}).encode()
+        self.send_response(201); self.send_header('Content-Type', 'application/json'); self.end_headers(); self.wfile.write(out)
 SHOTS = "--shots" in sys.argv
 SHOT_DIR = Path(os.environ.get('TRIBE_SHOT_DIR', str(ROOT / 'docs' / 'screenshots' / 'tribe-chat')))
 errors = []
@@ -86,7 +99,8 @@ def until(page, js, what, timeout=8000):
 
 def main():
     tmp = tempfile.mkdtemp(prefix="tribe-chat-", dir="/tmp")
-    env = {**os.environ, "TRIBE_TEST": "1", "TRIBE_NO_DOWNLOAD": "1"}
+    cf = http.server.ThreadingHTTPServer(("127.0.0.1", CFP), FakeCF); threading.Thread(target=cf.serve_forever, daemon=True).start()
+    env = {**os.environ, "TRIBE_TEST": "1", "TRIBE_NO_DOWNLOAD": "1", "TRIBE_TEST_CF_API": f"http://127.0.0.1:{CFP}/v1/turn/keys"}
     srv = subprocess.Popen(["node", str(ROOT / "server" / "index.js"), "--port", str(PORT), "--dir", tmp, "--ollama", "http://localhost:9", "--name", "Pixel Crew"],
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env)
     try:
@@ -97,12 +111,27 @@ def main():
         milo = ok(api("/bootstrap", "POST", {"name": "Milo", "color": "#F26B1D"}), "bootstrap")["token"]
         inv = ok(api("/invites", "POST", {"hours": 1, "maxUses": 3}, token=milo))["invite"]
         maya = ok(api("/join", "POST", {"code": inv["code"], "name": "Maya", "color": "#6C7CFF"}))["token"]
+
+        # ---- the Cloudflare relay (server/calls.js): owner only, token never leaves the tribe's computer ----
+        assert api("/calls/config", "PUT", {"cloudflare": {"keyId": "key-abcdef12", "token": "good-token-1234567890"}}, token=maya)[0] == 403
+        assert ok(api("/calls/relay-test", "POST", {}, token=milo))["ok"] is False, "nothing to test yet"
+        ok(api("/calls/config", "PUT", {"cloudflare": {"keyId": "key-abcdef12", "token": "bad-token-1234567890xx"}}, token=milo))
+        t = ok(api("/calls/relay-test", "POST", {}, token=milo)); assert t["ok"] is False and "did not accept" in t["error"], t
+        ok(api("/calls/config", "PUT", {"cloudflare": {"keyId": "key-abcdef12", "token": "good-token-1234567890"}}, token=milo))
+        assert ok(api("/calls/relay-test", "POST", {}, token=milo)) == {"ok": True, "servers": 2}
+        cfgm = ok(api("/calls/config", token=maya)); assert cfgm["cloudflare"] == {"keyId": "", "token": True}, cfgm
+        assert "good-token" not in json.dumps(ok(api("/calls/config", token=milo))), "the token never goes to a browser"
+        sec = list(Path(tmp).rglob("cloudflare-turn.json")); assert sec and oct(sec[0].stat().st_mode)[-3:] == "600" and ".tribe/secrets" in str(sec[0]), sec
+        ice = ok(api("/calls/ice", token=maya)); urls = [u for x in ice["iceServers"] for u in x["urls"]]
+        assert ice["relay"] is True and any(u.startswith("turns:") for u in urls) and any(x.get("username") == "u-short" for x in ice["iceServers"]), ice
+        n = len(seen); ok(api("/calls/ice", token=milo)); assert len(seen) == n, "credentials are cached, not fetched per call"
+        assert seen[-1][0] == "/v1/turn/keys/key-abcdef12/credentials/generate-ice-servers" and seen[-1][2] == {"ttl": 86400}, seen[-1]
         with sync_playwright() as p:
             b = p.chromium.launch(args=["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--autoplay-policy=no-user-gesture-required"])
             a = login(b, "Milo", milo); c = login(b, "Maya", maya)
 
             # ---- Friends sits in the user bar, away from Report a bug and Help ----
-            assert a.evaluate("!!document.querySelector('#ub-acts #ppl-btn')"), "Friends is in the user bar"
+            until(a, "!!document.querySelector('#ub-acts #ppl-btn')", "Friends is in the user bar")
             assert not a.evaluate("!!document.querySelector('.titlebar #ppl-btn')"), "Friends left the top bar"
             r = a.evaluate("(() => { const p = document.querySelector('#ppl-btn').getBoundingClientRect(), g = document.querySelector('#bug-top').getBoundingClientRect(); return { px: p.left, py: p.top, gy: g.top }; })()")
             assert r["px"] < 400 and r["py"] > 600 and r["gy"] < 60, r
@@ -215,7 +244,7 @@ def main():
             assert not ph.evaluate("!!document.querySelector('#ub-acts #ppl-btn')"), "phones keep People in the top bar"
             b.close()
         assert not errors, "\n".join(errors)
-        print("e2e_tribe_chat: OK (friends in the user bar, channel tree, voice join/timer/mute/deafen, voice bar, voice page + chat, camera, captions + plain failure, share picker, disconnect, phone 390)")
+        print("e2e_tribe_chat: OK (Cloudflare relay, friends in the user bar, channel tree, voice join/timer/mute/deafen, voice bar, voice page + chat, camera, captions + plain failure, share picker, disconnect, phone 390)")
     finally:
         srv.terminate()
 

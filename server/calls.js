@@ -11,7 +11,11 @@
 //   call-lock    { on }  call-admit { id }  a lobby: when locked, newcomers knock and someone in the call lets them in
 // HTTP:
 //   GET  /api/calls/ice        -> { iceServers, lanOnly }  what peers use to connect (TURN for phones on cellular)
-//   GET  /api/calls/config     PUT (host): { lanOnly, stun: [url], turn: [{ urls, username, credential }] }
+//   GET  /api/calls/config     PUT (host): { lanOnly, stun: [url], turn: [{ urls, username, credential }], cloudflare: { keyId, token } | null }
+//   POST /api/calls/relay-test (host)  -> { ok, servers } | { ok:false, error }   tries the Cloudflare relay now
+// The Cloudflare relay (tribe chat wave 2, docs/TRIBE-CHAT.md; the same Realtime TURN key Lens Relay uses): the key id
+// sits in .tribe/calls.json, the API token in .tribe/secrets/cloudflare-turn.json (0600, never sent to a browser).
+// /ice asks Cloudflare for short-lived credentials (24 h) and keeps them until an hour before they run out.
 //   GET  /api/calls/history    -> { calls: [{ id, project, started, ended, people, chat, recordings, polls }] }
 'use strict';
 
@@ -29,21 +33,52 @@ module.exports = function calls({ store, id, str, huddle, sendTo, broadcast, pos
   const toCall = msg => { for (const mid of members()) sendTo(mid, msg); };
   const chan = () => (cur && cur.dm) || getDm() || 'general';   // p13b: a DM call's notices stay in that DM
 
-  function ice() {
+  const CF_SECRET = '.tribe/secrets/cloudflare-turn.json';
+  const CF_API = process.env.TRIBE_TEST_CF_API || 'https://rtc.live.cloudflare.com/v1/turn/keys';
+  const fsx = require('node:fs'), pathx = require('node:path');
+  const cfToken = () => { try { return String(JSON.parse(fsx.readFileSync(store.p(CF_SECRET), 'utf8')).token || ''); } catch { return ''; } };
+  function cfSaveToken(tok) {
+    const file = store.p(CF_SECRET), dir = pathx.dirname(file);
+    fsx.mkdirSync(dir, { recursive: true, mode: 0o700 }); try { fsx.chmodSync(dir, 0o700); } catch {}
+    if (!tok) { try { fsx.unlinkSync(file); } catch {} return; }
+    fsx.writeFileSync(file, JSON.stringify({ token: tok }), { mode: 0o600 }); try { fsx.chmodSync(file, 0o600); } catch {}
+  }
+  let cfCache = null;   // { at, until, servers }
+  async function cfServers(force = false) {
+    const key = cfg.cloudflare && cfg.cloudflare.keyId, tok = cfToken(); if (!key || !tok) return null;
+    if (!force && cfCache && cfCache.key === key && Date.now() < cfCache.until - 3600_000) return cfCache.servers;
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 6000);
+    let r; try { r = await fetch(`${CF_API}/${encodeURIComponent(key)}/credentials/generate-ice-servers`, { method: 'POST', signal: ctl.signal, headers: { Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ ttl: 86400 }) }); } finally { clearTimeout(t); }
+    if (!r.ok) throw Object.assign(new Error(r.status === 401 || r.status === 403 ? 'Cloudflare did not accept the token. Check the Turn Token ID and API Token.' : `Cloudflare answered ${r.status}`), { status: 502 });
+    const j = await r.json(), raw = Array.isArray(j.iceServers) ? j.iceServers : j.iceServers ? [j.iceServers] : [];
+    const servers = raw.filter(x => x && x.urls).map(x => ({ urls: [].concat(x.urls).map(u => String(u).slice(0, 200)).filter(u => /^(stun|turns?):/.test(u)).slice(0, 8), ...(x.username ? { username: String(x.username).slice(0, 300), credential: String(x.credential || '').slice(0, 300) } : {}) })).filter(x => x.urls.length);
+    cfCache = { key, until: Date.now() + 86400_000, servers };
+    return servers;
+  }
+  async function ice() {
     if (cfg.lanOnly) return { iceServers: [], lanOnly: true };
     const s = [];
     if (cfg.stun && cfg.stun.length) s.push({ urls: cfg.stun.slice(0, 4) });
     for (const t of cfg.turn || []) if (t && t.urls) s.push({ urls: t.urls, username: t.username || undefined, credential: t.credential || undefined });
-    return { iceServers: s, lanOnly: false };
+    let relay = false;
+    try { const cf = await cfServers(); if (cf && cf.length) { s.push(...cf); relay = true; } } catch (e) { console.error('  calls: Cloudflare relay: ' + e.message); }
+    return { iceServers: s, lanOnly: false, relay: relay || (cfg.turn || []).length > 0 };
   }
   function setConfig(b = {}) {
     if (typeof b.lanOnly === 'boolean') cfg.lanOnly = b.lanOnly;
     if (Array.isArray(b.stun)) cfg.stun = b.stun.map(u => str(u, 200)).filter(u => /^stuns?:/.test(u)).slice(0, 4);
     if (Array.isArray(b.turn)) cfg.turn = b.turn.filter(t => t && typeof t === 'object').map(t => ({ urls: [].concat(t.urls || []).map(u => str(u, 200)).filter(u => /^turns?:/.test(u)).slice(0, 4), username: str(t.username || '', 120), credential: str(t.credential || '', 200) })).filter(t => t.urls.length).slice(0, 3);
+    if (b.cloudflare === null) { delete cfg.cloudflare; cfSaveToken(''); cfCache = null; }
+    else if (b.cloudflare && typeof b.cloudflare === 'object') {
+      const keyId = str(b.cloudflare.keyId || '', 80).trim();
+      if (/^[A-Za-z0-9_-]{8,80}$/.test(keyId)) { cfg.cloudflare = { keyId }; cfCache = null; }
+      const tok = str(b.cloudflare.token || '', 200).trim();
+      if (tok && /^[A-Za-z0-9_.-]{16,200}$/.test(tok)) { cfSaveToken(tok); cfCache = null; }
+    }
     store.writeJSON(CFG, cfg);
     return publicCfg(true);
   }
-  const publicCfg = host => ({ lanOnly: cfg.lanOnly, stun: cfg.stun, turn: (cfg.turn || []).map(t => ({ urls: t.urls, username: t.username, credential: host ? t.credential : (t.credential ? '••••' : '') })) });
+  const publicCfg = host => ({ lanOnly: cfg.lanOnly, stun: cfg.stun, cloudflare: cfg.cloudflare ? { keyId: host ? cfg.cloudflare.keyId : '', token: !!cfToken() } : null, turn: (cfg.turn || []).map(t => ({ urls: t.urls, username: t.username, credential: host ? t.credential : (t.credential ? '••••' : '') })) });
 
   // ---------- the call's lifetime (index.js tells us when the roster changes) ----------
   function changed() {
@@ -145,7 +180,11 @@ module.exports = function calls({ store, id, str, huddle, sendTo, broadcast, pos
 
   function route(req, res, { m, a, b, me, readBody, send, fail }) {
     if (a !== 'calls') return null;
-    if (m === 'GET' && b === 'ice') return send(res, 200, ice());
+    if (m === 'GET' && b === 'ice') return ice().then(x => send(res, 200, x));
+    if (m === 'POST' && b === 'relay-test') {
+      if (me.role !== 'host') return fail(res, 403, 'only the tribe owner sets up the relay');
+      return cfServers(true).then(sv => send(res, 200, sv ? { ok: true, servers: sv.length } : { ok: false, error: 'Add the Turn Token ID and API Token first.' })).catch(e => send(res, 200, { ok: false, error: e.message }));
+    }
     if (b === 'config') {
       if (m === 'GET') return send(res, 200, publicCfg(me.role === 'host'));
       if (m === 'PUT') { if (me.role !== 'host') return fail(res, 403, 'only the host sets up call relays'); return readBody(req).then(body => send(res, 200, setConfig(body))); }

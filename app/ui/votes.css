@@ -151,22 +151,19 @@
 .vt-stage svg.i { width: 15px; height: 15px; color: var(--live); flex: none; }
 .vt-stage.st-released svg.i { color: var(--ok, var(--live)); }
 .vt-stage small { margin-left: auto; color: var(--faint); font-size: 12px; }
-/* Approve / Not yet as two solid keys (Campton 2026-12-04): full green and full amber, flat matte, a thick border with a
-   deeper bottom edge for a button feel, compact. The share bar is dropped: the count sits on the key. Your pick presses
-   in (the deep edge moves to the top); after the vote the losing key fades. */
+/* Approve / Not yet as two solid keys (Campton 2026-12-04): whole blocks of green and amber, flat matte, no bevel and no
+   darker edge, compact. The share bar is dropped: the count sits on the key. Your pick is a touch deeper; after the vote
+   the losing key fades. */
 .vt-opts.two { gap: 8px; }
-.vt-o.yes, .vt-o.no { --k: var(--online); justify-content: center; min-height: 36px; padding: 0 12px; border: 2px solid color-mix(in srgb, var(--k) 62%, #000); border-bottom-width: 4px;
-  background: var(--k); color: #0E1013; font-weight: 700; font-size: 13.5px; transition: border-color .12s var(--ease), transform .08s var(--ease), opacity .12s var(--ease); }
+.vt-o.yes, .vt-o.no { --k: var(--online); justify-content: center; min-height: 38px; padding: 0 12px; border: 0; border-radius: var(--r-sm);
+  background: var(--k); color: #0E1013; font-weight: 700; font-size: 13.5px; transition: background-color .12s var(--ease), opacity .12s var(--ease); }
 .vt-o.no { --k: var(--amber); }
 .vt-o.yes .vt-fill, .vt-o.no .vt-fill { display: none; }
 .vt-o.yes .vt-l, .vt-o.no .vt-l { flex: 0 1 auto; }
 .vt-o.yes .vt-ic, .vt-o.no .vt-ic, .vt-o.yes .vt-n, .vt-o.no .vt-n, .vt-o.yes.mine .vt-ic, .vt-o.no.mine .vt-ic, .vt-o.yes.mine .vt-n, .vt-o.no.mine .vt-n,
   .vt-o.yes.win .vt-ic, .vt-o.yes.win .vt-n { color: #0E1013; }
 .vt-o.yes .vt-n, .vt-o.no .vt-n { margin-left: 4px; padding: 0 6px; border-radius: 999px; background: color-mix(in srgb, #0E1013 16%, transparent); }
-.vt-o.yes:hover:not(:disabled), .vt-o.no:hover:not(:disabled) { border-color: color-mix(in srgb, var(--k) 45%, #000); }
-.vt-o.yes:active:not(:disabled), .vt-o.no:active:not(:disabled), .vt-o.yes.mine, .vt-o.no.mine { border-bottom-width: 2px; border-top-width: 4px; border-color: color-mix(in srgb, var(--k) 45%, #000); }
-.vt-o.yes.mine, .vt-o.yes.win { border-color: color-mix(in srgb, var(--k) 45%, #000); }
-.vt-o.no.mine { border-color: color-mix(in srgb, var(--k) 45%, #000); }
+.vt-o.yes:hover:not(:disabled), .vt-o.no:hover:not(:disabled), .vt-o.yes.mine, .vt-o.no.mine { background: color-mix(in srgb, var(--k) 86%, #000); }
 .vt.closed .vt-o.yes:not(.win), .vt.closed .vt-o.no:not(.win) { color: #0E1013; opacity: .38; }
 .vt-o.yes .vt-faces, .vt-o.no .vt-faces { margin-left: 2px; }
 @media (prefers-reduced-motion: reduce) { .vt-o.yes, .vt-o.no { transition: none; } }

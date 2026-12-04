@@ -78,7 +78,8 @@ def main():
             assert pg.locator("#home-pill:visible, #host-pill:visible, #demo-pill:visible").count() == 0, "no pill in the header"
             pg.locator("#share-card").scroll_into_view_if_needed(); pg.mouse.move(5, 5); time.sleep(0.3)
             pg.screenshot(path=str(SHOTS / "rt-1-card-desktop.png"))
-            pg.click("#sc-more"); pg.wait_for_selector("#home-pop #hp-github", state="visible")
+            pg.click("#sc-more"); pg.wait_for_selector("#tlv-sheet .tlv-q", state="visible"); pg.click("#tlv-more > summary"); pg.click("#tlv-sheet [data-tlv='folder']")   # docs/ONLINE-AND-SHARING.md: More options is the one Sharing sheet
+            pg.wait_for_selector("#home-pop #hp-github", state="visible")
             acts = pg.inner_text("#home-pop"); assert "sharing and backup" in acts.lower() and "Backup settings" in acts and "Who can reach this computer" in acts, acts
             pg.keyboard.press("Escape")
             pg.click("#sc-invite"); pg.wait_for_selector("#tl-link", state="visible", timeout=10000)
@@ -100,7 +101,7 @@ def main():
             assert ph.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "no sideways scroll"
             ph.locator("#share-card").scroll_into_view_if_needed(); time.sleep(0.3)
             ph.screenshot(path=str(SHOTS / "rt-2-card-phone.png"))
-            ph.click("#sc-more"); ph.wait_for_selector("#demo-pop", state="visible"); assert "Share this tribe" in ph.inner_text("#demo-pop"); ph.keyboard.press("Escape")
+            ph.click("#sc-more"); ph.wait_for_selector("#tlv-sheet .tlv-q", state="visible"); assert "Share this tribe" in ph.inner_text("#tlv-sheet"); ph.keyboard.press("Escape")
             # the invite sheet: why, and the one button
             ph.evaluate("TribeApp.openInvite({ who: 'friend' })"); ph.wait_for_selector("#io-where", state="visible", timeout=8000)
             assert ph.inner_text("#io-where") == "Share this tribe" and "just you here" in ph.evaluate("document.querySelector('#io-where').parentElement.innerText").lower()

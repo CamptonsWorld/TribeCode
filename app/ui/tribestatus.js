@@ -231,6 +231,6 @@
     setInterval(() => { if (input().status !== 'online') refresh(); }, 3000);
     learnCloud(); refresh();
   }
-  root.TribeStatus = { describe, now, refresh, open, close, on, copyLine, panel, wire, act };
+  root.TribeStatus = { describe, now, refresh, open, close, on, copyLine, copySection, panel, wire, act };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1,7 +1,7 @@
 """Creating a tribe and joining one, end to end (feat/flowcreate).
 1. Desktop, a computer where TribeCode runs: Create (with Customize: a color from the palette, a square picture and the
    longer vision) ends on "Here's how your tribe works" inside the same sheet: the real folder path with Copy and Open
-   folder, what friends get, what never leaves, Backup on GitHub (optional), Got it. The color and picture are the
+   a short picture (this computer, one link, friends), the folder, what never leaves, Got it. The color and picture are the
    tribe's look after a reload; the longer vision is the project's vision.
 2. A friend on a computer: the join page says whose computer they join; after Join the Dashboard shows "How this tribe
    works" once (netmap.js's words: Camp's computer, a copy, catches up), and not again after a reload.
@@ -81,8 +81,8 @@ def main():
             assert pg.locator("#tn-hero .lh-link").count() == 1
             path = pg.inner_text("#tnh-path"); assert f"tribe{p1}" in path, path   # the real folder on this computer
             how = pg.inner_text("#tn-how")
-            for want in ("Your files are in a folder on this computer", "Open folder", "Copy", "Friends get a copy of what they can see",
-                         "catches up by itself", "Sign-ins, keys and private messages never leave this computer", "Backup on GitHub", "optional", "Got it"):
+            for want in ("This computer", "One link", "Friends", "catches up", "Your folder", "Open folder", "Copy",   # docs/ONLINE-AND-SHARING.md: a short picture, not a page of text
+                         "Sign-ins and keys never leave this device", "Got it"):
                 assert want in how, (want, how)
             assert pg.locator("#tn-invite").is_visible(), "the invite part stays on the same step"
             plain(pg.inner_text("#tn"), "how it works")
@@ -154,7 +154,7 @@ def main():
             m.fill("#tn-name", "Pocket Crew"); m.click("#tn-create")
             m.wait_for_selector("#tn[data-step='3'] #tn-how .tnh-row[data-tnh='files']", timeout=15000)
             how = m.inner_text("#tn-how")
-            assert "Your tribe is saved in this browser" in how and "Put it online" in how and "never leave this browser" in how, how
+            assert "This browser" in how and "Put it online" in how and "never leave this device" in how, how
             assert m.locator("#tn-online").is_visible() and health(p2)["members"] == 0
             assert m.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "no sideways scroll"
             assert m.evaluate("localStorage.getItem('tribecode.tribehow.look')") is None, "skipping Customize changes nothing"

@@ -6,6 +6,8 @@
 #                       http://localhost:4848 in its own window. No .exe to build: it pulls new work every 20 s
 #                       and reloads by itself. Uses a test tribe (Desktop\TribeCode\Working\tribe-data).
 #                       Teal flame with a DEV tag.
+#   TribeCode Test      a 24-hour test tribe for friends (docs/TEST-LINK.md): the same code as Dev, its own folder
+#                       (%USERPROFILE%\TribeCode-Test) and port (4949), in its own window. Amber flame with a TEST tag.
 #   TribeCode Release   the installed app (%LOCALAPPDATA%\TribeCode), the newest GitHub release, exactly what a
 #                       stranger downloads. Updates itself (Restart to update). Uses your real tribe. Orange flame.
 #
@@ -38,7 +40,7 @@ function Shortcut([string]$name, [string]$target, [string]$arguments, [string]$w
   $l.Save()
   Write-Host "  Shortcut: $name"
 }
-Write-Host ""; Write-Host "  Setting up TribeCode Dev and TribeCode Release" -ForegroundColor White; Write-Host ""
+Write-Host ""; Write-Host "  Setting up TribeCode Dev, TribeCode Test and TribeCode Release" -ForegroundColor White; Write-Host ""
 
 # 1. Fresh launchers in Desktop\TribeCode (scripts only; Working\TribeCode and tribe-data are left alone).
 if ((Resolve-Path $src).Path -ne (Join-Path $desk 'TribeCode')) {
@@ -66,9 +68,13 @@ Shortcut 'TribeCode Release' $ps "-NoProfile -WindowStyle Hidden -ExecutionPolic
 $work = Join-Path $home2 'Working'
 Shortcut 'TribeCode Dev' (Join-Path $env:WINDIR 'System32\cmd.exe') "/c `"$work\Start-Working.bat`"" $work `
   (Join-Path $icons 'tribecode-dev.ico') "TribeCode Dev: every merged PR (main), live from source. Test tribe." 7
+$test = Join-Path $home2 'Test'
+Shortcut 'TribeCode Test' (Join-Path $env:WINDIR 'System32\cmd.exe') "/c `"$test\Start-Test.bat`"" $test `
+  (Join-Path $icons 'tribecode-test.ico') "TribeCode Test: a 24-hour test tribe for friends, separate from your real tribes (port 4949)." 7
 
 Write-Host ""
 Write-Host "  TribeCode Release: v$ver" -ForegroundColor Green
 Write-Host "  TribeCode Dev: main, pulls new work every 20 s (needs Node.js and Git)" -ForegroundColor Green
+Write-Host "  TribeCode Test: a 24-hour test tribe for friends at http://localhost:4949" -ForegroundColor Green
 if (-not $NoStart) { Start-Process (Join-Path $desk 'TribeCode Dev.lnk'); Write-Host "  Starting TribeCode Dev (the first start downloads it, about a minute)." }
 Write-Host "  Done."

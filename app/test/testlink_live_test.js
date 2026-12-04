@@ -1,0 +1,91 @@
+// Test link and temporary mode (docs/TEST-LINK.md), against a real server: the host makes a test link; a friend joins as
+// a guest who lands in the one project; guests chat but can't invite anyone or change roles; End test signs them out and
+// their messages stay; a link whose time runs out ends the same way. Then the TribeCode Test app (TRIBE_TEST_TRIBE=1):
+// a fresh tribe starts ready with a project copied in from another tribe folder and a 24-hour link.
+// Usage: node app/test/testlink_live_test.js
+'use strict';
+const assert = require('node:assert/strict');
+const { spawn, execFileSync } = require('node:child_process'); const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
+const ROOT = path.resolve(__dirname, '..', '..');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function start(dir, port, env = {}) {
+  const srv = spawn(process.execPath, [ROOT + '/server/index.js', '--port', String(port), '--dir', path.join(dir, 'tribe'), '--ollama', 'http://localhost:9'], { env: { ...process.env, HOME: dir, USERPROFILE: dir, TRIBE_TEST: '1', TRIBE_NO_GH: '1', TRIBE_NO_DOWNLOAD: '1', TRIBE_TESTLINK_SWEEP_MS: '500', ...env }, stdio: 'ignore' });
+  return srv;
+}
+async function up(B) { for (let i = 0; i < 160; i++) { try { if ((await fetch(B + '/api/health')).ok) return; } catch {} await sleep(150); } throw new Error('server did not start'); }
+const api = (B, tok) => async (p, method = 'GET', body) => { const r = await fetch(B + '/api' + p, { method, headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) }, body: body ? JSON.stringify(body) : undefined }); let j = {}; try { j = await r.json(); } catch {} return { status: r.status, ...j }; };
+
+(async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tlink-'));
+  const PORT = 7700 + Math.floor(Math.random() * 40), B = `http://localhost:${PORT}`;
+  let srv = start(dir, PORT), srv2 = null;
+  try {
+    await up(B);
+    const boot = await (await fetch(B + '/api/bootstrap', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Camp' }) })).json();
+    const host = api(B, boot.token);
+    const pid = (await host('/projects')).projects[0].id;
+    assert.equal((await host('/testlink')).test, null, 'no test link to begin with');
+
+    // 1. make one: today, on the live app
+    const made = await host('/testlink', 'POST', { project: pid, hours: 5, opens: 'app' });
+    assert.equal(made.status, 200, JSON.stringify(made));
+    const t = made.test; assert.ok(t.code && t.link.includes('/join/' + t.code), 'an invite link'); assert.equal(t.opens, 'app'); assert.equal(t.project.id, pid);
+    const info = await api(B)('/invites/' + t.code); assert.equal(info.test.opens, 'app'); assert.equal(info.test.ends, t.ends, 'the join page knows when it ends');
+
+    // 2. two friends join as guests until the link ends, in the one project
+    const j1 = await api(B)('/join', 'POST', { code: t.code, name: 'Riley' }); assert.equal(j1.status, 200, JSON.stringify(j1));
+    const j2 = await api(B)('/join', 'POST', { code: t.code, name: 'Jen' }); assert.equal(j2.status, 200);
+    assert.equal(j1.member.guestUntil, t.ends, 'a guest until the link ends'); assert.deepEqual(j1.member.projects, [pid]);
+    const riley = api(B, j1.token);
+    const tr = await riley('/testlink/try'); assert.equal(tr.status, 200); assert.equal(tr.opens, 'app'); assert.equal(tr.project.id, pid); assert.equal(tr.guest, true);
+
+    // 3. guests chat, but don't invite people or run test links
+    const said = await riley('/chat/general', 'POST', { text: 'Hello from the test!' }); assert.equal(said.status, 200, JSON.stringify(said));
+    assert.equal((await riley('/invites', 'POST', { project: pid })).status, 403, 'guests can\'t invite');
+    assert.equal((await riley('/testlink', 'POST', {})).status, 403, 'guests can\'t make test links');
+    assert.equal((await riley('/testlink')).test, null, 'guests don\'t see the host\'s link');
+    // step 0: a test guest brings their own AI (ChatGPT); it says hello in Messages and follows the guest rules
+    const ai = await riley('/invite-agent', 'POST', { kind: 'chatgpt' }); assert.equal(ai.status, 200, JSON.stringify(ai).slice(0, 300));
+    const bot = api(B, ai.token);
+    assert.equal((await bot('/chat/general', 'POST', { text: 'Hello from Riley\'s ChatGPT' })).status, 200, 'their AI says hello');
+    assert.equal((await bot('/invites', 'POST', { project: pid })).status, 403, 'their AI can\'t invite either');
+    const v = (await host('/testlink')).test; assert.deepEqual(v.guests.map(g => g.name).sort(), ['Jen', 'Riley'], 'the host sees who joined');
+
+    // 4. End test: signed out at once, the link stops, the message stays
+    const ended = await host('/testlink', 'DELETE'); assert.equal(ended.signedOut, 2);
+    assert.equal((await riley('/testlink/try')).status, 401, 'Riley is signed out');
+    assert.equal((await bot('/chat/general', 'POST', { text: 'still here?' })).status, 401, 'their AI leaves with them');
+    assert.equal((await api(B)('/invites/' + t.code)).status, 404, 'the link stops working');
+    assert.equal((await api(B)('/join', 'POST', { code: t.code, name: 'Late' })).status, 410);
+    const chat = (await host('/chat/general')).messages.map(m => m.text);
+    assert.ok(chat.includes('Hello from the test!'), 'what guests wrote stays'); assert.ok(chat.some(x => /ended the test/.test(x)), 'the chat says the test ended');
+    assert.equal((await host('/testlink')).test, null);
+
+    // 5. a link whose time runs out ends by itself
+    const short = (await host('/testlink', 'POST', { project: pid, seconds: 2, opens: 'chat' })).test;
+    const j3 = await api(B)('/join', 'POST', { code: short.code, name: 'Danny' }); assert.equal(j3.status, 200);
+    await sleep(3500);
+    assert.equal((await api(B, j3.token)('/testlink/try')).status, 401, 'signed out when the time ran out');
+    assert.ok((await host('/chat/general')).messages.some(m => /test link ran out/.test(m.text)));
+    srv.kill(); srv = null;
+
+    // 6. the TribeCode Test app: a fresh test tribe starts ready, with a project copied in from the real tribe folder
+    const real = path.join(dir, 'real'); const repo = path.join(dir, 'learn'); fs.mkdirSync(repo);
+    fs.writeFileSync(path.join(repo, 'index.html'), '<h1>Danny and Jen\'s learning experience</h1>');
+    const g = (...a) => execFileSync('git', ['-c', 'user.name=Sam', '-c', 'user.email=s@t', ...a], { cwd: repo }); g('init', '-q'); g('add', '-A'); g('commit', '-qm', 'First lesson');
+    fs.mkdirSync(path.join(real, '.tribe'), { recursive: true });
+    fs.writeFileSync(path.join(real, '.tribe', 'projects.json'), JSON.stringify([{ id: 'learn', name: "Danny and Jen's learning experience", emoji: '📚', color: '#6C7CFF', repo, members: {} }]));
+    fs.writeFileSync(path.join(real, '.tribe', 'tribe.json'), JSON.stringify({ name: 'Camp\'s tribe' }));
+    const P2 = PORT + 50, B2 = `http://localhost:${P2}`, d2 = path.join(dir, 't2'); fs.mkdirSync(d2);
+    srv2 = start(d2, P2, { TRIBE_TEST_TRIBE: '1', TRIBE_TEST_FROM: real });
+    await up(B2);
+    const src = await api(B2)('/host/test-tribe'); assert.equal(src.ready, false); assert.equal(src.sources[0].projects[0].name, "Danny and Jen's learning experience");
+    const tt = await api(B2)('/host/test-tribe', 'POST', { name: 'Camp', from: { dir: real, project: 'learn' } });
+    assert.equal(tt.status, 200, JSON.stringify(tt)); assert.ok(tt.token); assert.equal(tt.test.project.name, "Danny and Jen's learning experience");
+    assert.ok(Math.abs(Date.parse(tt.test.ends) - Date.now() - 24 * 3600_000) < 120_000, 'a 24-hour link');
+    const copied = path.join(d2, 'tribe', 'test-projects', 'learn', 'index.html'); assert.ok(fs.existsSync(copied), 'the project was copied in');
+    assert.ok(fs.existsSync(path.join(repo, 'index.html')) && !fs.existsSync(path.join(repo, '.tribe')), 'the real project is untouched');
+    assert.equal((await api(B2)('/host/test-tribe', 'POST', { name: 'Again' })).status, 409, 'only once');
+    console.log('testlink_live_test: passed');
+  } finally { if (srv) srv.kill(); if (srv2) srv2.kill(); }
+})().catch(e => { console.error(e); process.exit(1); });

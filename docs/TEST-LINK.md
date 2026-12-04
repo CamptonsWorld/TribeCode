@@ -47,7 +47,7 @@ in is a guest until the link ends, it opens on one project, and it ends early wi
 
 Guests are builders with `guestUntil` and `testLink`, so every existing guest check applies (no AI brain of the host's,
 no ledger, no checks). On top of that `perms.can` refuses test guests (and their AIs) every capability except
-**calls.start**, **agents.add** and **tasks.triage** is off too. So they look, chat, call, react and suggest (a refused
+**calls.start** and **agents.add**. So they look, chat, call, react and suggest (a refused
 change becomes a request, `server/changereq.js`), and can't change the main app or invite anyone. The tribe's "Who
 decides" setting still applies to everyone else. Guests see only the project the link opens on.
 
@@ -116,13 +116,27 @@ Settings › Tribe & admin › **Calls** (host only):
 `GET /api/calls/ice` adds the relay's servers to the STUN list. Short-lived passwords live up to 24 h and are refreshed
 an hour before they end.
 
+## Status (2026-12-04, wave 1 built)
+
+Built and tested in the cloud: the server (`server/testlink.js`), the sheet and strip (`app/ui/testlink.js`), the join
+page words, the guest page (`app/ui/trytest.html`), the Test app's first screen (`app/ui/test-start.html`,
+`POST /api/host/test-tribe`), the launcher and icon (`scripts/desktop/Test/`, `Tools/icons/tribecode-test.*`), the relay
+(`server/calls.js`, `app/ui/relaysettings.js`) and ChatGPT's ready prompts (`app/ui/inviteagent.js`).
+
+Not yet proven on real devices: the Edge app window and Tailscale on CAMPTOP, a call between two networks through
+Cloudflare, ChatGPT's custom MCP sign-in from a guest account, iPhone Safari on `/try`.
+
+Gotchas found while building: `#tl-*` ids belong to talent.js (its Escape handler removes `#tl-sheet`), so this feature
+uses `tst-`. The live app iframe stays sandboxed without `allow-same-origin`, like the Dashboard's, so a project's code
+can't read the guest's key.
+
 ## Tests
 
 - `app/test/testlink_live_test.js`: make a link, join as a guest, guest can chat but not edit the app or invite, End
   test signs them out, time running out does the same.
 - `app/test/calls_relay_test.js`: the relay config, a fake Cloudflare and Metered, Test, credentials never in public
   config.
-- `app/test/e2e_test_link.py`: the sheet, the join page words, the `/try` page with its bar; screenshots.
+- `app/test/test_link_ui_test.js`: the sheet, the strip, the join page words, the `/try` page with its bar and chat drawer, a phone, End test, Settings › Calls, the Test app's first screen; screenshots with `TRIBE_SHOTS_DIR`.
 
 ## Not in this wave
 

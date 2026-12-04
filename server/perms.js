@@ -61,6 +61,7 @@ const CAPS = [
   { id: 'tribe.owner', group: 'Host only', label: 'Backup, transfer or delete the tribe', locked: true },
 ];
 const CAP = Object.fromEntries(CAPS.map(c => [c.id, c]));
+const TEST_GUEST_CAPS = new Set(['calls.start', 'agents.add']);
 const MAX_MUTE_MIN = 7 * 24 * 60;
 
 function perms({ P, store, getMembers, saveMembers, bus, broadcast, pushPresence, pushProjects = () => {}, postChat = () => {}, str, now = () => Date.now(), ownerId = () => null }) {
@@ -72,6 +73,10 @@ function perms({ P, store, getMembers, saveMembers, bus, broadcast, pushPresence
   const err = (status, msg) => Object.assign(new Error(msg), { status });
   const member = mid => getMembers().find(m => m.id === mid) || null;
   const expired = m => !!m.guestUntil && Date.parse(m.guestUntil) < now();
+  // feat/test-link (server/testlink.js): someone a test link let in, or their AI. They may start calls and bring their own
+  // AI; everything else (changing the app, inviting, moderating, settings) stays with members. A refused change still
+  // becomes a request for the people who decide (server/changereq.js).
+  const testGuest = m => !!m && (!!m.testLink || (m.role === 'agent' && !!m.owner && !!(member(m.owner) || {}).testLink));
   // p16 members: the tribe's owner. By default the person whose computer runs it (role 'host'); after "Hand over
   // ownership" (server/team.js) another member. The owner acts at the top rank; a host computer's person who handed
   // ownership over acts as an admin. Host-only (locked) rows stay hard-coded to the computer where they are checked.
@@ -120,6 +125,7 @@ function perms({ P, store, getMembers, saveMembers, bus, broadcast, pushPresence
   function can(m, cap, pid = P.current()) {
     if (!m || !CAP[cap] || expired(m)) return false;
     if (CAP[cap].locked && m.role !== 'host') return false;
+    if (testGuest(m) && !TEST_GUEST_CAPS.has(cap)) { lastNo.set(m.id, { cap, pid: pid || null, at: now() }); return false; }   // feat/test-link: look, chat, call, react, suggest
     const base = allowed(cap, actingRole(m, pid));
     const ok = style && !CAP[cap].locked ? !!style.hook(m, cap, pid, base) : base;
     if (!ok) lastNo.set(m.id, { cap, pid: pid || null, at: now() });

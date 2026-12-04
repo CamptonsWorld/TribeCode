@@ -230,7 +230,7 @@ function joinByInvite(inv, { name, color: c, extra }) {
   const proj = inv.project && P.get(inv.project);
   inv.uses++; saveInvites();
   const out = newMember({ name, color: c, role: inv.role, projects: proj ? [proj.id] : undefined, extra });
-  if (inv.guest) { out.member.guestUntil = new Date(Date.now() + (inv.guestHours || 24) * 3600_000).toISOString(); saveMembers(); }   // one-time guest pass
+  if (inv.guest) { out.member.guestUntil = new Date(Date.now() + (inv.guestHours || 24) * 3600_000).toISOString(); if (inv.test) testLinks.onJoin(inv, out.member); saveMembers(); }   // one-time guest pass (a test link: until it ends, server/testlink.js)
   if (proj) P.addMember(proj.id, out.member.id, inv.role);
   P.inProject(proj ? proj.id : P.defaultId(), () => postChat('general', 'tribecode', `${name} joined ${proj ? proj.name : 'the tribe'} 👋`));
   try { perms.audit(out.member, 'joined', out.member, { project: proj ? proj.id : null, projectName: proj ? proj.name : undefined }); } catch {}   // p16: the activity log
@@ -867,6 +867,9 @@ const teamHub = require('./team')({ P, base: baseStore, perms, tribe, saveTribe:
   kick: ids => { for (const x of ids) { const o = online.get(x); if (o) for (const s of [...o.sockets]) { try { s.send({ type: 'team-removed' }); s.close(4003); } catch {} } } },
   revokeAgent: x => claudeAuth && claudeAuth.revokeAgent(x), isOnline: mid => online.has(mid), pushPresence, pushProjects: () => rooms.pushProjects(), broadcast: m => broadcast(m), postChat: (...x) => postChat(...x), bus, str });
 const betaKit = require('./betakit')({ P, base: baseStore, store, perms, team: teamHub, bugs, bus, broadcast: m => broadcast(m), getMembers: () => members, invites: () => invites, saveInvites, makeInvite, tribeLink: c => tribeLink(c), tlFile: TL_FILE, linkFor, slug, str });   // feat/betakit: remove + links off, feedback, the note for new people (server/betakit.js)
+const testLinks = require('./testlink')({ P, getInvites: () => invites, saveInvites, code, getMembers: () => members, saveMembers, memberById, nameOf, perms, postChat: (...x) => postChat(...x), pushPresence,
+  kick: ids => { for (const x of ids) { const o = online.get(x); if (o) for (const s of [...o.sockets]) { try { s.send({ type: 'test-ended' }); s.close(4003); } catch {} } } if (claudeAuth) for (const x of ids) try { claudeAuth.revokeAgent(x); } catch {} },
+  linkFor: c => linkFor(c), str, testTribe: !!process.env.TRIBE_TEST_TRIBE, dir: DIR, log: m => console.error('  ' + m) });   // feat/test-link: a test link, temporary guests, End test (server/testlink.js, docs/TEST-LINK.md)
 tribeFolder = require('./tribefolder')({ P, baseStore, tribe, folderHome, tribeCopy, members: () => members, dataDir: DIR, cloud: CLOUD, log: m => console.log('  ' + m) });   // p13: Desktop/<Tribe>/ with a folder per project
 { const make = P.create; P.create = (...a) => { const p = make(...a); try { if (p && p.id) aiGuides.queueFolder(p.id, 2500); } catch {} try { if (p && p.id) tribeFolder.onProject(p.id); } catch {} return p; }; }
 if (members.length && tribeFolder.state().path) tribeFolder.wireAll().catch(() => {});   // a project made while the server was off
@@ -1087,6 +1090,28 @@ async function apiInProject(req, res, url) {
       hostOpen, host: host.name, tribe: tribe.name, expires: inv.expires });
   }
 
+  // feat/test-link: the TribeCode Test app (TRIBE_TEST_TRIBE=1) starts ready: host, a project copied in, a 24-hour link.
+  // This computer only, from this server's own page or the desktop app, and only on a test tribe.
+  if (a === 'host' && b === 'test-tribe') {
+    const o = req.headers.origin, own = o === undefined || /^(tauri:\/\/localhost|https?:\/\/tauri\.localhost)$/i.test(o) || new RegExp(`^http://(localhost|127\\.0\\.0\\.1|\\[::1\\]):${PORT}$`, 'i').test(o);
+    if (!process.env.TRIBE_TEST_TRIBE || !isLocal(req) || !own) return fail(res, 403, 'only the TribeCode Test app on this computer');
+    const host = members.find(x => x.role === 'host');
+    if (m === 'GET') return send(res, 200, { ready: !!host, tribe: tribe.name, sources: host ? [] : testLinks.sources() });
+    if (m !== 'POST') return fail(res, 405, 'GET or POST');
+    if (host) return fail(res, 409, 'This test tribe is already set up. Open it, or press Start over in the test window.');
+    const body = await readBody(req);
+    const name = str(body.name, 32); if (!name) return fail(res, 400, 'name required');
+    let proj; try { proj = testLinks.copyIn(body.from || 'example', path.join(__dirname, '..')); } catch (e) { return fail(res, e.status || 500, e.message); }
+    tribe.name = str(body.tribe || 'Test tribe', 48); store.writeJSON('.tribe/tribe.json', tribe);
+    const out = newMember({ name, color: body.color, role: 'host' });
+    const pid = P.defaultId();
+    P.update(pid, { name: proj.name, emoji: proj.emoji, color: proj.color, repo: proj.repo });
+    P.addMember(pid, out.member.id, 'host');
+    rooms.pushProjects();
+    postChat('general', 'tribecode', `${name} started a test of ${proj.name}. Guests can join for a day with the test link.`, { icon: 'flame' });
+    const inv = testLinks.make(out.member, { project: pid, hours: Number(body.hours) || 24, opens: body.opens || 'app' });
+    return send(res, 200, { member: publicMember(out.member), token: out.token, tribe, test: testLinks.view(inv) });
+  }
   if (a === 'host' && b === 'demo-tribe') return require('./demo')({ P, rooms, flow, shelf, docs, docsx, chatx, hubFor, resetHub, getMembers: () => members, newMember, saveMembers, pushPresence, devices, share, site, lanUrls, makeInvite, linkFor, isLocal, endpoints: agentEndpoints, id, hash, slug, postChat, str, port: PORT }).route(req, res, ctx());   // the demo tribe, local only (server/demo.js)
 
   if (a === 'dev' && b === 'mem' && m === 'GET' && process.env.TRIBE_TEST === '1' && isLocal(req)) return send(res, 200, { hits: hits.size, hitsMax: HITS_MAX, sockets: Object.fromEntries([...online].map(([k, o]) => [k, o.sockets.size])), places: places ? places.size || null : null });   // harden: tests read the in-memory caps
@@ -1180,6 +1205,7 @@ async function apiInProject(req, res, url) {
     return send(res, 200, { tribe: tribe.name, tribeId: tribe.id, invitedBy: by ? by.name : 'someone', role: inv.role, expires: inv.expires,
       project: proj ? { name: proj.name, emoji: proj.emoji } : null,
       host: (() => { const h = members.find(x => x.role === 'host'); return { name: h ? String(h.name || '').split(' ')[0] : '', place: CLOUD ? 'server' : 'computer' }; })(),
+      test: testLinks.inviteInfo(inv),   // feat/test-link: the join page says it's a test and how long it lasts
       kind: groupStyle.typeInfo().word || '',   // feat/tribetype: "a game studio" on the join page (empty for friends)
       members: (proj ? members.filter(x => proj.members[x.id]) : members).slice(0, 6).map(x => ({ name: x.name, color: x.color })) });
   }
@@ -1225,6 +1251,7 @@ async function apiInProject(req, res, url) {
   if (a === 'folders') return folderHome.route(req, res, ctx());
   if (a === 'tribe' && b === 'desktop' && ['save-copy', 'save-files', 'changes', 'sent'].includes(c)) return tribeFolder.route(req, res, { ...ctx(), isLocal });   // p13: a friend's copy as a folder on their own Desktop (this computer only)   // feat/folder-sync: the folder picker (host computer only, server/folderhome.js)
   if (a === 'work' && b === 'feed.json' && m === 'GET' && !me) return workFeed.route(req, res, ctx());   // feat/build-feeds: the gig feed, readable without sign-in only when the host published it openly
+  if (a === 'testlink') return testLinks.route(req, res, { m, b, me, readBody, send, fail });   // feat/test-link (server/testlink.js)
   if (!need()) return;
   if (a === 'projects' && c === 'sync') return syncHub.route(req, res, ctx());   // feat/folder-sync: GitHub sync (server/sync.js)
   if (a === 'projects' && c === 'folder') return folderHome.route(req, res, ctx());
@@ -1642,6 +1669,7 @@ function serveStatic(req, res, url) {
   if (jm && (jm[2] || /text\/markdown/i.test(req.headers.accept || '') && !/text\/html/i.test(req.headers.accept || ''))) return joinGuideMd(req, res, jm[1]);
   let joinCode = '';
   if (jm) { joinCode = jm[1]; rel = '/join.html'; }
+  if (/^\/try\/[A-Za-z0-9]{3,16}\/?$/.test(rel)) rel = '/trytest.html';   // feat/test-link: a guest's page, the live app with a slim bar
   const tm = rel.match(/^\/t\/([a-z0-9-]{1,40})\/?$/i);   // v0.26 tribe link: /t/<name> -> this tribe's join page
   if (tm) {
     const t = tribeLink(false);

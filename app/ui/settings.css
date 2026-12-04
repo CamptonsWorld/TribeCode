@@ -127,3 +127,20 @@
 @media (prefers-reduced-motion: reduce) {
   .set-tab, .set-saved, .set-seg button, .set-row.set-hl { transition: none; }
 }
+/* feat/calls-relay: Settings › Tribe & admin › Calls (relaysettings.js) */
+.set-relay { display: grid; gap: 10px; }
+.set-relay .rl-pick { display: grid; gap: 6px; }
+.set-relay .rl-opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--canvas); cursor: pointer; }
+.set-relay .rl-opt:has(input:checked) { background: var(--surface-2); }
+.set-relay .rl-opt small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.set-relay .rl-rec { font-style: normal; font-family: var(--mono); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--live); margin-left: 6px; }
+.set-relay .rl-form { display: grid; gap: 8px; }
+.set-relay .rl-form .input { font-family: var(--mono); font-size: 13px; }
+.set-relay .rl-help, .set-relay .rl-line { color: var(--faint); font-size: 12.5px; line-height: 1.5; margin: 0; }
+.set-relay .rl-line:empty { display: none; }
+.set-relay .rl-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.set-relay .rl-on { display: flex; gap: 10px; align-items: center; }
+.set-relay .rl-on small { display: block; color: var(--muted); font-size: 12.5px; }
+.set-relay .rl-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex: none; }
+.set-relay .rl-dot[data-ok="yes"] { background: var(--live); }
+.set-relay .rl-dot[data-ok="no"] { background: var(--alert); }

@@ -113,3 +113,10 @@
 .ic-cur { display: inline-flex; align-items: center; gap: 8px; flex: 1; font-size: 15px; color: var(--text); }
 .ic-change { font-size: 13px; min-height: 36px; }
 .ic-scope { min-height: 36px; }   /* feat/betajoin: a tap target on phones */
+/* feat/test-link: ready prompts for ChatGPT and Claude on the web */
+.ic-prompts { display: grid; gap: 8px; margin: 6px 0 12px; }
+.ic-plist { display: grid; gap: 6px; }
+.ic-prompt { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--canvas); }
+.ic-prompt > div { flex: 1; min-width: 0; }
+.ic-prompt b { display: block; font-size: 13.5px; }
+.ic-prompt small { display: block; color: var(--muted); font-size: 12px; line-height: 1.45; }

@@ -365,12 +365,12 @@
   }
   function drawEmpty(sec) {
     const d = st.d, lead = d && d.canLead;
-    sec.innerHTML = `<div class="co-wrap"><section class="card co-empty co-hero co-ig" aria-labelledby="co-ig-t">
-      <div class="co-ig-top"><div class="co-ig-intro"><span class="eyebrow">Company</span><h1 id="co-ig-t">Run this project like a small business</h1>
-        <p class="co-lead">Give each job to a friend or an AI helper, check in once a day and keep track of money. A person OKs anything that costs money or goes public.</p></div>
-        <div class="co-ig-cta">${lead ? '<button class="btn primary lg" id="co-make">Set it up in 4 questions</button><button class="btn ghost" id="co-quick">Skip the questions</button>' : ''}<button class="btn ${lead ? 'ghost' : ''}" id="co-example">See an example</button></div></div>
-      ${infographic()}
-      ${lead ? '<p class="faint co-note">Takes about a minute. You can change every answer later.</p>' : '<p class="faint co-note">Ask your host or a project lead to set this project up as a company.</p>'}
+    // wave 7: the first screen is only the choice to turn it on; roles, money and the board come after the group decides how changes get in
+    sec.innerHTML = `<div class="co-wrap"><section class="card co-empty co-hero co-off" aria-labelledby="co-ig-t">
+      <div class="co-ig-top"><div class="co-ig-intro"><span class="eyebrow">Company · off</span><h1 id="co-ig-t">Run this project like a company</h1>
+        <p class="co-lead">Company is off until your group turns it on. It starts with one question: how should changes reach the main app? Anyone adds, a lead says OK, the group votes, or C-suite roles with powers decide.</p></div>
+        <div class="co-ig-cta">${lead ? '<button class="btn primary lg" id="co-make">Turn on Company</button>' : ''}<button class="btn ${lead ? 'ghost' : ''}" id="co-example">See an example</button></div></div>
+      ${lead ? '<p class="faint co-note">About a minute. You can change every answer later, or turn it off again.</p>' : '<p class="faint co-note">Ask your host or a project lead to turn on Company.</p>'}
     </section></div>`;
     const mk = sec.querySelector('#co-make'); if (mk) mk.onclick = () => { ui.setup = true; draw(); };
     const qk = sec.querySelector('#co-quick'); if (qk) qk.onclick = () => create(guessTpl(), qk);
@@ -625,8 +625,8 @@
     const after = $('#nest-ws-agents'); if (!after) return;
     let row = $('#nest-company');
     const c = co(), lead = !!(st.d && st.pid === pid() && st.d.canLead);
-    const want = !!c || lead;   // polish: until it's a company, leads see a quiet "Set up company" row that opens the setup
-    if (!want) { if (row) row.classList.add('hidden'); return; }
+    const want = !!c;   // wave 7: Company is turned on, never the default: no row until it is on (turn it on from + Add)
+    if (!want || document.getElementById('wg-company')) { if (row) row.classList.add('hidden'); return; }   // the + Add row already opens it
     if (!row) { row = document.createElement('button'); row.className = 'nest-row core'; row.id = 'nest-company'; row.dataset.pnav = 'company'; after.after(row); }
     const html = `<svg class="i"><use href="#i-flag"/></svg><span>${c ? 'Company' : 'Set up company'}</span>${c && c.seats.some(x => x.status === 'needs-you' || x.status === 'blocked') ? '<span class="n hot">!</span>' : ''}`;
     if (row.innerHTML !== html) row.innerHTML = html;

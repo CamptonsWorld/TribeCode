@@ -52,6 +52,7 @@ const CAPS = [
   // p16 members: two rows the plain "What each role can do" grid needs (server/team.js), checked where calls start and helpers are added
   { id: 'calls.start', group: 'Community', label: 'Start calls', roles: ['admin', 'mod', 'builder'] },
   { id: 'agents.add', group: 'Community', label: 'Add AI helpers', roles: ['admin', 'mod', 'builder'] },
+  { id: 'changes.final', group: 'Work', label: 'Settle a vote on a change (executive decision)', roles: [] },   // wave 7 C-suite: off for everyone until a role is given it
   { id: 'group.decide', group: 'Community', label: 'Change how the group decides, its roles and words', roles: ['admin'] },   // feat/group-styles (server/groupstyle.js)
   // Host only, hard-coded where they are checked, never overridable.
   { id: 'tribe.hosting', group: 'Host only', label: 'Hosting, sharing and tunnels', locked: true },

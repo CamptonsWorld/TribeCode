@@ -1,6 +1,6 @@
 # Seamless agents and tribes: study plan
 
-Status: waves 1, 2 and 3 built (PR 2 open); super wave (Studio is the centre) planned, Campton chose Studio beside Dashboard; 6a, 6b and 6c built, wave 7 next (then 6d); wave 7 (Company opt-in) planned · Owner thread: Lens Desktop project, "Make TribeCode agents and tribes seamless" · Branch: `claude/project-thread-lm5rhi`
+Status: waves 1, 2 and 3 built (PR 2 open); super wave (Studio is the centre) planned, Campton chose Studio beside Dashboard; 6a, 6b, 6c built; wave 7a, 7b, 7d built, 7c (slim board) next, then 6d; wave 7 (Company opt-in) planned · Owner thread: Lens Desktop project, "Make TribeCode agents and tribes seamless" · Branch: `claude/project-thread-lm5rhi`
 
 ## The ask
 
@@ -159,6 +159,7 @@ The flow we propose:
 Sub-waves:
 - **7a. Locked by default.** Hide the sidebar row unless Company is on; a "Turn on Company" entry in + Add and Settings. Test: a fresh tribe shows no Company row; turning it on shows it.
 - **7b. The first screen is the approval choice.** It writes the living rule and group style. Test: each choice sets the right rule, and a waiting change follows it (vote counted for "The group votes").
+  Built 2026-12-04 (7a, 7b, 7d): no Company row until it is on (`company.js nav`), "Company" in + Add (`widgets.js` builtin `company`), the first screen is only "Turn on Company" (no board, roles or money). `companysetup.js` starts with "How should changes reach the main app?" (Anyone can add / A lead says OK / The group votes / C-suite) and `applyHow` writes the living rule + `vote` flag (`server/living.js`: a voted change is a high-risk approval sent to the council) and the group style together. C-suite adds a "Who holds which powers?" step: three roles (Executive, Build lead, Moderator) with switches mapped to real caps (Ban and remove = `members.mute` + `members.remove`; Manage messages = `chat.moderate`; Vote on changes = the role's holder joins the council; Edit changes = `tasks.triage`, `site.edit`, `app.edit`, `motion.edit`; Executive decision = new cap `changes.final` + `approvals.approve` + `repo.merge`). `server/approvals.js canSettle` lets a `changes.final` holder settle a vote on a change; `groupstyle.counting` also counts under custom roles once a council is set. Tests: `company_powers_live_test` (vote waits for the council, no power = refused, Executive decision settles it), `company_optin_test` (Chromium). Gap: Ban is project-level (mute + remove), not a tribe-wide block yet. SW cache v589.
 - **7c. The slim board.** Rows of who's doing what, plus moderators. Test: Chromium at desktop and phone widths.
 - **7d. C-suite powers.** Role switches; new caps `members.ban` (tribe-wide ban, rejoin blocked), `changes.edit` (edit a waiting change), `changes.final` (settle a vote). Test: server tests for each new cap, plus the switches in Chromium.
 

@@ -46,10 +46,11 @@
     poster: { label: 'Poster', icon: 'i-photo', run: () => window.TribeDesignFlow && window.TribeDesignFlow.open({ scope: 'project', kind: 'poster' }) },
     screen: { label: 'Screen mockup', icon: 'i-canvas', run: () => window.TribeDesignFlow && window.TribeDesignFlow.open({ scope: 'project', kind: 'screen' }) },
     logo: { label: 'Logo & brand', icon: 'i-sparkle', run: () => window.TribeDesignFlow && window.TribeDesignFlow.open({ scope: 'project', kind: 'logo' }) },
+    company: { label: 'Company', icon: 'i-flag', run: () => window.TribeCompany && window.TribeCompany.open() },   // wave 7: Company is turned on from here, never the default
     motion: { label: 'Motion & clips', icon: 'i-play', run: () => window.TribeMotionStudio && window.TribeMotionStudio.open() },
   };
   const MAKE = ['website', 'whiteboard', 'slides', 'poster', 'screen', 'logo', 'motion'];   // the "Make" shelf at the top of + Add
-  const ORDER = ['calendar', 'bugs', 'board', 'milestones', 'repo', 'visuals', 'preview', 'workshop', 'plan', 'secretary', 'captures', 'assets', 'mcp', 'market'];
+  const ORDER = ['company', 'calendar', 'bugs', 'board', 'milestones', 'repo', 'visuals', 'preview', 'workshop', 'plan', 'secretary', 'captures', 'assets', 'mcp', 'market'];
 
   let st = { widgets: [], canEdit: false, preview: { show: false, label: 'Preview' }, website: { show: false } }, forPid = '', seq = 0;
   // feat/widgets-v2: Home has its own cards (one list per member, GET /api/widgets/home); a project's cards sit with its rows
@@ -263,6 +264,7 @@
     assets: { tint: 'green', emo: '🎨', blurb: 'Open art, sounds, icons and fonts', cols: ['Asset', 'Kind', 'License'], pills: ['CC0', 'MIT', 'OFL'] },
     mcp: { tint: 'teal', emo: '🔌', blurb: 'Connect Claude and other apps to the tribe', cols: ['App', 'Status', 'Tools'], pills: ['Claude', 'Ready', 'Cursor'] },
     market: { tint: 'ember', emo: '🛍️', blurb: 'Hundreds of widgets, skills and templates', cols: ['Item', 'Kind', 'License'], pills: ['Widget', 'Skill', 'MIT'] },
+    company: { tint: 'amber', emo: '🏢', blurb: 'Turn on roles, powers and how changes get approved', cols: ['Role', 'Who', 'Powers'], pills: ['Executive', 'Moderator', 'Vote'] },
     slides: { tint: 'indigo', emo: '🖥️', blurb: 'A deck to pitch or teach', cols: ['Slide', 'Title', 'Notes'], pills: ['Intro', 'Demo', 'Thanks'] },
     poster: { tint: 'rose', emo: '🖼️', blurb: 'A poster, cover or social post', cols: ['Size', 'Style', 'Text'], pills: ['Square', 'Story', 'Print'] },
     screen: { tint: 'violet', emo: '📱', blurb: 'Mock up a screen before it is built', cols: ['Screen', 'Device', 'State'], pills: ['Home', 'Phone', 'Draft'] },

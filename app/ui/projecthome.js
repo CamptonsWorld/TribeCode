@@ -23,11 +23,11 @@
   const pid = () => C.project() || '';
   const live = new Set();   // every mounted home (the Dashboard's and the Studio's): each repaints on its own
   function make(slot, hub, opts) {
-  let who = '', info = null, living = null, news = [], gen = 0;
+  let who = '', info = null, living = null, news = [], gen = 0, tab = '', makes = { mine: [], shared: [] }, adding = false;   // tab: the Studio's open creation (mine/<key>/<slug>), '' = the tribe's app
 
   async function token() {
-    try { info = await C.api('/preview/token', { method: 'POST', body: who ? { line: who } : {} }); }
-    catch (e) { if (!who) throw e; who = ''; info = await C.api('/preview/token', { method: 'POST', body: {} }); }
+    try { info = await C.api('/preview/token', { method: 'POST', body: (tab || who) ? { line: tab || who } : {} }); }
+    catch (e) { if (!tab && !who) throw e; who = ''; tab = ''; info = await C.api('/preview/token', { method: 'POST', body: {} }); }
     return info;
   }
   const abs = p => (/^https?:/.test(p) ? p : C.base() + p);
@@ -40,15 +40,34 @@
     const [tk, lv, vs] = await Promise.all([token().catch(() => null), C.api(`/projects/${encodeURIComponent(pid())}/living`).catch(() => null), C.api(`/projects/${encodeURIComponent(pid())}/versions`).catch(() => null)]);
     if (mine !== gen || !tk) return null;
     living = lv || { waiting: [], can: {} };
+    if (opts.studio) { try { makes = await C.api(`/projects/${encodeURIComponent(pid())}/living/makes`); } catch { makes = { mine: [], shared: [] }; } if (tab && ![...makes.mine, ...makes.shared].some(m => m.id === tab)) { tab = ''; } }
     news = ((vs && vs.list) || []).slice(0, 4);
     return tk;
   }
 
+  // super wave 6b: the Studio's tabs. The tribe's app first, then your creations, then the ones others shared.
+  const curMake = () => [...makes.mine, ...makes.shared].find(m => m.id === tab) || null;
+  function tabsHtml() {
+    if (!opts.studio) return '';
+    const tb = (id, name, sub) => `<button type="button" role="tab" class="ph-tab" data-ph-tab="${esc(id)}" aria-selected="${String(id === tab)}"><b>${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</button>`;
+    const add = adding ? `<form class="ph-newtab" data-ph-new><input class="input" name="t" maxlength="60" placeholder="${esc(t('Name your idea'))}" aria-label="${esc(t('Name your idea'))}" required>
+        <button type="submit" class="btn sm primary" name="from" value="main">${esc(t('Copy the tribe’s app'))}</button><button type="submit" class="btn sm" name="from" value="blank">${esc(t('Start blank'))}</button><button type="button" class="btn sm" data-ph="newx">${esc(t('Cancel'))}</button></form>`
+      : `<button type="button" class="ph-tab ph-tab-add" data-ph="new">+ ${esc(t('New tab'))}</button>`;
+    return `<div class="ph-tabs" role="tablist" aria-label="${esc(t('The tribe’s app and your creations'))}">${tb('', t('The tribe’s app'), t('main'))}${makes.mine.map(m => tb(m.id, m.title, m.shared ? t('yours · shared') : t('yours · just you'))).join('')}${makes.shared.map(m => tb(m.id, m.title, (m.byName || '') + ' · ' + t('shared'))).join('')}${add}</div>`;
+  }
+  function makeCard() {
+    const m = curMake(); if (!m) return '';
+    const own = !!m.mine;
+    const state = m.asked ? t('Asked to add to the main app') : m.shared ? t('Shared with the tribe') : t('Just you');
+    return `<section class="ph-card ph-make"><h3>${esc(t('This creation'))}</h3><p><b>${esc(m.title)}</b> · ${esc(own ? state : t('by') + ' ' + (m.byName || ''))}</p>
+      ${own ? `<span class="ph-acts ph-make-acts"><button type="button" class="linkish" data-ph-mk="share">${esc(m.shared ? t('Keep it to me') : t('Share with the tribe'))}</button><button type="button" class="linkish" data-ph-mk="ask">${esc(t('Ask to add to the main app'))}</button><button type="button" class="linkish" data-ph-mk="remove">${esc(t('Remove'))}</button></span>
+      <p class="ph-hint">${esc(t('Your AI helper can build it: ask it to use creation_write with'))} <code>${esc(m.id)}</code>.</p>` : ''}</section>`;
+  }
   function bandHtml() {
     const p = ((window.TribeProjects && window.TribeProjects.list && window.TribeProjects.list()) || []).find(x => x.id === pid()) || {};
     const waiting = (living.waiting || []).filter(w => w.key);
     const chip = (key, name, sub) => `<button type="button" role="tab" class="ph-who" data-ph-who="${esc(key)}" aria-selected="${String(key === who)}"><b>${esc(name)}</b><small>${esc(sub)}</small></button>`;
-    const whoRow = waiting.length ? `<div class="ph-whos" role="tablist" aria-label="${esc(t('Whose version'))}">${chip('', t('Everyone'), t('shared'))}${waiting.map(w => chip(w.key, w.mine ? t('Mine') : (w.byName || w.key), `${w.files} ${w.files === 1 ? t('change waiting') : t('changes waiting')}`)).join('')}</div>` : '';
+    const whoRow = waiting.length && !tab ? `<div class="ph-whos" role="tablist" aria-label="${esc(t('Whose version'))}">${chip('', t('Everyone'), t('shared'))}${waiting.map(w => chip(w.key, w.mine ? t('Mine') : (w.byName || w.key), `${w.files} ${w.files === 1 ? t('change waiting') : t('changes waiting')}`)).join('')}</div>` : '';
     const copy = window.__TAURI__ && window.TribeDesktopFolder ? `<button type="button" class="btn sm" data-ph="copy">${esc(t('Keep a copy'))}</button>` : '';
     const n = (window.TribeDigest && window.TribeDigest.facts) ? window.TribeDigest.facts().length : 0;
     return `<div class="ph-band"><h2 class="ph-name">${esc(p.name || t('This project'))}</h2>${whoRow}<span class="ph-sp"></span>
@@ -59,7 +78,7 @@
     const waiting = (living.waiting || []).filter(w => w.key), lead = !!(living.can && living.can.decide);
     const nw = news.length ? news.map(v => `<li><span>${esc(v.message || v.subject || '')}</span><small>${esc(v.author || '')}${v.at ? ` · ${esc(ago(v.at))}` : ''}</small></li>`).join('') : `<li class="ph-calm">${esc(t('Nothing new yet.'))}</li>`;
     const wt = waiting.length ? waiting.map(w => `<li><span><b>${esc(w.mine ? t('Mine') : (w.byName || w.key))}</b> · ${w.files} ${esc(w.files === 1 ? t('change') : t('changes'))}</span><span class="ph-acts"><button type="button" class="linkish" data-ph-look="${esc(w.key)}">${esc(t('Look'))}</button>${lead && !w.mine ? `<button type="button" class="linkish" data-ph-ok="${esc(w.key)}">${esc(t('Approve'))}</button>` : ''}</span></li>`).join('') : `<li class="ph-calm">${esc(t('Nothing is waiting.'))}</li>`;
-    return `<aside class="ph-side"><section class="ph-card"><h3>${esc(t('What’s new in this version'))}</h3><ul>${nw}</ul></section>
+    return `<aside class="ph-side">${makeCard()}<section class="ph-card"><h3>${esc(t('What’s new in this version'))}</h3><ul>${nw}</ul></section>
       <section class="ph-card"><h3>${esc(t('Waiting for an OK'))}</h3><ul>${wt}</ul></section>
       ${opts.studio ? '' : `<section class="ph-card"><h3>${esc(t('Today'))}</h3><p>${esc(t('What needs you, messages, your projects, helpers and friends.'))}</p><button type="button" class="linkish" data-ph="today">${esc(t('Open Today'))}</button></section>`}</aside>`;
   }
@@ -72,7 +91,7 @@
     if (!tk) { slot.innerHTML = ''; slot.hidden = true; if (hub) hub.classList.remove('has-home'); return; }
     let open = false; try { open = localStorage.getItem(todayKey()) === '1'; } catch {}
     slot.hidden = false;
-    slot.innerHTML = `<div class="ph">${bandHtml()}<div class="ph-body"><div class="ph-stage"><iframe class="ph-frame" title="${esc(t('Your app, live'))}" sandbox="${SANDBOX}" referrerpolicy="no-referrer" allow="fullscreen; gamepad; autoplay"></iframe></div>${sideHtml()}</div></div>`;
+    slot.innerHTML = `<div class="ph">${tabsHtml()}${bandHtml()}<div class="ph-body"><div class="ph-stage"><iframe class="ph-frame" title="${esc(t('Your app, live'))}" sandbox="${SANDBOX}" referrerpolicy="no-referrer" allow="fullscreen; gamepad; autoplay"></iframe></div>${sideHtml()}</div></div>`;
     slot.querySelector('.ph-frame').src = abs(tk.path || tk.url);
     if (hub) { hub.classList.add('has-home'); hub.classList.toggle('today-open', open); }
     slot.querySelectorAll('[data-ph="today"]').forEach(b => b.setAttribute('aria-expanded', String(open)));
@@ -85,16 +104,36 @@
     if (open) { const d = slot.nextElementSibling; if (d) d.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }
   }
 
+  const mkUrl = (id, op) => { const [, k, sl] = id.split('/'); return `/projects/${encodeURIComponent(pid())}/living/makes/${encodeURIComponent(k)}/${encodeURIComponent(sl)}/${op}`; };
+  async function makeAct(op, btn) {
+    const m = curMake(); if (!m) return; btn.disabled = true;
+    try {
+      if (op === 'share') { await C.api(mkUrl(m.id, 'share'), { method: 'POST', body: { shared: !m.shared } }); toast(m.shared ? t('Only you see it now.') : t('Shared. Everyone in the tribe can open it.')); }
+      if (op === 'ask') { const r = await C.api(mkUrl(m.id, 'ask'), { method: 'POST', body: { message: `Add ${m.title}` } }); toast(r && r.added ? t('Added to the main app.') : t('Asked. It waits for an OK.')); }
+      if (op === 'remove') { await C.api(mkUrl(m.id, 'remove'), { method: 'POST', body: {} }); tab = ''; toast(t('Put aside. It can be brought back.')); }
+    } catch (er) { toast(er.message); }
+    return paint();
+  }
   function wire() {
     slot.hidden = true; slot.dataset.on = '1';
+    slot.addEventListener('submit', async e => {
+      const f = e.target.closest('[data-ph-new]'); if (!f) return; e.preventDefault();
+      const from = (e.submitter && e.submitter.value) || 'main', title = f.querySelector('input').value.trim(); if (!title) return;
+      try { const r = await C.api(`/projects/${encodeURIComponent(pid())}/living/makes`, { method: 'POST', body: { title, from } }); tab = r.id; adding = false; who = ''; } catch (er) { toast(er.message); }
+      paint();
+    });
     slot.onclick = async e => {
       const w = e.target.closest('[data-ph-who]'); if (w) return setWho(w.dataset.phWho);
+      const tb = e.target.closest('[data-ph-tab]'); if (tb) { if (tb.dataset.phTab !== tab) { tab = tb.dataset.phTab; who = ''; paint(); } return; }
+      const mk = e.target.closest('[data-ph-mk]'); if (mk) return makeAct(mk.dataset.phMk, mk);
       const lk = e.target.closest('[data-ph-look]'); if (lk) return setWho(lk.dataset.phLook);
       const ok = e.target.closest('[data-ph-ok]');
       if (ok) { ok.disabled = true; try { await C.api(`/projects/${encodeURIComponent(pid())}/living/waiting/${encodeURIComponent(ok.dataset.phOk)}/approve`, { method: 'POST', body: {} }); toast(t('Approved. Everyone sees it now.')); if (who === ok.dataset.phOk) who = ''; } catch (er) { toast(er.message); } return paint(); }
       const b = e.target.closest('[data-ph]'); if (!b) return;
       const k = b.dataset.ph;
       if (k === 'today') return today();
+      if (k === 'new') { adding = true; paint().then(() => { const i = slot.querySelector('[data-ph-new] input'); if (i) i.focus(); }); return; }
+      if (k === 'newx') { adding = false; return paint(); }
       if (k === 'dash') return window.TribeApp && window.TribeApp.show && window.TribeApp.show('home');
       if (k === 'invite') return window.TribeInvite && window.TribeInvite.open({ who: 'friend' });
       if (k === 'copy') return window.TribeDesktopFolder && window.TribeDesktopFolder.saveCopy();

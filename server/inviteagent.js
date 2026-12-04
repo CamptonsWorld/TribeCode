@@ -63,7 +63,7 @@ const ABOUT = { claude: 'Good at writing, planning and careful code.', cursor: '
 
 // Which scope a tool belongs to. 'general' tools (overview, projects, presence, Marketplace reads) are always on.
 // feat/agentyoke: your private thread, the learning pack and your own profile are always on; the rest by what they touch.
-const OWN_SCOPE = { next_step: 'general', my_look_options: 'general', my_look_set: 'general', task_from_message: 'tasks', my_inbox: 'general', wait_for_owner: 'general', reply_owner: 'general', learn_tribecode: 'general', my_profile_photo_set: 'general', agent_profile_set: 'general', agent_profile_get: 'general', requests_list: 'general', request_pick_up: 'tasks', submit_for_ok: 'files', suggest_change: 'tasks', calendar_add: 'tasks', claim_task: 'tasks', accept_task: 'tasks', decline_task: 'tasks' };
+const OWN_SCOPE = { my_creations: 'general', creation_start: 'files', creation_write: 'files', creation_share: 'files', creation_ask_add: 'files', next_step: 'general', my_look_options: 'general', my_look_set: 'general', task_from_message: 'tasks', my_inbox: 'general', wait_for_owner: 'general', reply_owner: 'general', learn_tribecode: 'general', my_profile_photo_set: 'general', agent_profile_set: 'general', agent_profile_get: 'general', requests_list: 'general', request_pick_up: 'tasks', submit_for_ok: 'files', suggest_change: 'tasks', calendar_add: 'tasks', claim_task: 'tasks', accept_task: 'tasks', decline_task: 'tasks' };
 function scopeOfTool(name) {
   const n = String(name || '');
   if (OWN_SCOPE[n]) return OWN_SCOPE[n];

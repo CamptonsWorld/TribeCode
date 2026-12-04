@@ -156,7 +156,9 @@ module.exports = function preview({ P, store, getMembers, broadcast, share, lanU
   // line's files at its latest commit, unpacked once into .tribe/previews/<pid>/<key>-<sha> (server/tarlite.js) and
   // served exactly like the main folder. Old copies of a line are removed; at most 6 lines are kept per project.
   const LINE_RE = /^[a-z0-9][a-z0-9-]{0,60}$/;
+  const MAKE_RE = /^mine\/[a-z0-9][a-z0-9-]{0,79}\/[a-z0-9][a-z0-9-]{0,39}$/;   // super wave 6b: a person's own creation (living.js makes)
   function lineOk(pid, key, member) {
+    if (MAKE_RE.test(String(key || ''))) { const L = lines(); return !!(L && L.makeOk && L.makeOk(pid, key, member)); }
     if (!LINE_RE.test(String(key || ''))) return false;
     const L = lines(); if (!L || !L.load) return false;
     const r = (L.load(pid).waiting || {})[key]; if (!r) return false;
@@ -167,8 +169,8 @@ module.exports = function preview({ P, store, getMembers, broadcast, share, lanU
   function lineRootOf(pid, key) {
     const main = rootOf(pid); if (!main.repo) return { repo: null, root: null };
     const { execFileSync } = require('node:child_process');
-    let sha = ''; try { sha = execFileSync('git', ['rev-parse', '--verify', '--quiet', `refs/heads/people/${key}^{commit}`], { cwd: main.repo, windowsHide: true }).toString().trim(); } catch { return { repo: null, root: null }; }
-    const base = store.p(path.join('.tribe', 'previews', String(pid).replace(/[^\w-]/g, ''))), dir = path.join(base, `${key}-${sha.slice(0, 12)}`);
+    let sha = ''; try { sha = execFileSync('git', ['rev-parse', '--verify', '--quiet', `refs/heads/${key.startsWith('mine/') ? key : 'people/' + key}^{commit}`], { cwd: main.repo, windowsHide: true }).toString().trim(); } catch { return { repo: null, root: null }; }
+    const base = store.p(path.join('.tribe', 'previews', String(pid).replace(/[^\w-]/g, ''))), dir = path.join(base, `${key.replace(/\//g, '__')}-${sha.slice(0, 12)}`);
     const was = lineCache.get(`${pid}/${key}`);
     if (!fs.existsSync(path.join(dir, '.done'))) {
       const tar = execFileSync('git', ['archive', '--format=tar', sha, '--', '.', ':(exclude).tribe'], { cwd: main.repo, windowsHide: true, maxBuffer: 256 * 1024 * 1024 });

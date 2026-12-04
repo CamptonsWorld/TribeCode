@@ -7,6 +7,7 @@
 - **Everyone's version**: when changes wait for an OK, the preview shows Everyone, Mine and each person or helper. Tap one to see the app with just their changes.
 - **The app is the home page**: a project with something to run opens on the live app, with what's new, what's waiting for an OK, and whose version you're seeing beside it. Today brings back the rest of the dashboard.
 - **Design Studio, right under Dashboard**: it opens on your tribe's app, live, with everything you can make below it. A new game or app lands there as soon as it's made.
+- **Tabs of your own**: in the Design Studio, "+ New tab" starts something of yours (a copy of the tribe's app or a blank page), kept apart from the main app. Share it with the tribe, then ask to add it; the project's rule decides. AI helpers get the same tabs.
 - **Phones**: the live app fills the screen, with the side cards under it.
 
 ## v0.51.1

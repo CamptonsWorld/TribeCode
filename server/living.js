@@ -419,6 +419,89 @@ module.exports = function living({ P, W, base, perms, approvals, broadcast, post
   }
   function patchRec(pid, k, o) { const s = load(pid); if (!s.waiting[k]) return null; Object.assign(s.waiting[k], o); save(pid, s); const a = s.waiting[k].approval; if (a && approvals.update) approvals.update(a, { req: { pr: s.waiting[k].pr || null, gh: s.waiting[k].gh || '' } }); tell(pid); return s.waiting[k]; }
 
+
+  // ---------- super wave 6b: your own creations (docs/TRIBE-AGENTS-SEAMLESS.md) ----------
+  // A creation is a tab of its own in the Design Studio: a fresh app, or a copy of the tribe's app to try a big idea. It
+  // lives on mine/<key>/<slug>, never main and never the person's waiting line. Just me -> shared with the tribe (others
+  // can open and play it) -> asked to add (its new and changed files go onto the person's waiting line and the project's
+  // rule decides, exactly like any other change; nothing is ever deleted from main this way).
+  //   GET  /api/projects/:id/living/makes                       { mine: [...], shared: [...] }
+  //   POST /api/projects/:id/living/makes                       { title, from: 'main' | 'blank' } -> the creation
+  //   PUT  /api/projects/:id/living/makes/:key/:slug/file       { path, text } the owner writes a file
+  //   POST /api/projects/:id/living/makes/:key/:slug/share      { shared } the owner
+  //   POST /api/projects/:id/living/makes/:key/:slug/ask        { message? } the owner: ask to add it to the main app
+  //   POST /api/projects/:id/living/makes/:key/:slug/remove     the owner: put aside under refs/tribe/discarded/
+  const makesFile = pid => `.tribe/living/makes-${String(pid).replace(/[^\w-]/g, '_')}.json`;
+  const makesLoad = pid => (base.readJSON(makesFile(pid), null) || {}).list || [];
+  const makesSave = (pid, list) => { fs.mkdirSync(base.p('.tribe/living'), { recursive: true }); base.writeJSON(makesFile(pid), { list }); };
+  const ownsMake = (r, me) => !!(r && me && (r.by === me.id || (member(r.by) || {}).owner === me.id));
+  function makeOk(pid, id, me) {   // preview.js: may this member see that creation?
+    const r = makesLoad(pid).find(x => x.id === id); return !!r && (r.shared || ownsMake(r, me));
+  }
+  const BLANK_PAGE = t => `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${String(t).replace(/[<>&"]/g, '')}</title></head>\n<body style="margin:0;font:600 28px system-ui;background:#1d2433;color:#fff;display:grid;place-items:center;height:100vh"><div>${String(t).replace(/[<>&"]/g, '')}</div></body></html>\n`;
+  async function makeCreate(pid, me, { title, from } = {}) {
+    if (!me) throw fail(401, 'not a member');
+    const w = where(pid); if (!w) throw fail(400, 'This project has no folder or code yet.');
+    await versions.ensure(w);
+    const t = String(title || '').replace(/[\r\n<>]/g, ' ').trim().slice(0, 60) || 'My idea', key = keyOf(me), list = makesLoad(pid);
+    let sl = slug(t), i = 2; while (list.some(x => x.id === `mine/${key}/${sl}`)) sl = `${slug(t).slice(0, 28)}-${i++}`;
+    const id = `mine/${key}/${sl}`, wh = { ...who(me), key };
+    let head = (await git(w, ['rev-parse', '--verify', '--quiet', 'HEAD^{commit}'])).out || null;
+    let c;
+    if (from === 'blank' || !head) {
+      const blob = await must(w, ['hash-object', '-w', '--stdin'], { input: BLANK_PAGE(t) });
+      const idx = path.join(await gitDir(w), `tribe-make-${process.pid}.index`), env = { GIT_INDEX_FILE: idx };
+      try { await must(w, ['read-tree', '--empty'], { env }); await must(w, ['update-index', '--add', '--cacheinfo', `100644,${blob},index.html`], { env }); const tree = await must(w, ['write-tree'], { env }); c = await must(w, ['commit-tree', tree, '-m', `${wh.short} started ${t}\n\nTribe-By: ${key}\n`], { env: authorEnv(wh) }); }
+      finally { try { fs.unlinkSync(idx); } catch {} }
+    } else c = head;
+    await must(w, ['update-ref', `refs/heads/${id}`, c]);
+    const r = { id, key, slug: sl, title: t, by: me.id, byName: wh.name, agent: me.role === 'agent', from: from === 'blank' || !head ? 'blank' : 'main', shared: false, at: new Date().toISOString(), last: new Date().toISOString() };
+    makesSave(pid, [...list, r]); tell(pid);
+    return r;
+  }
+  function makeOf(pid, id, me) { const r = makesLoad(pid).find(x => x.id === id); if (!r || !(r.shared || ownsMake(r, me))) throw fail(404, 'That creation is gone.'); return r; }
+  function makePatch(pid, id, o) { const list = makesLoad(pid), r = list.find(x => x.id === id); Object.assign(r, o, { last: new Date().toISOString() }); makesSave(pid, list); tell(pid); return r; }
+  async function makeWrite(pid, me, id, rel, text) {
+    const r = makeOf(pid, id, me); if (!ownsMake(r, me)) throw fail(403, 'Only its maker changes this creation. Make your own tab to try something.');
+    return serial(pid, async () => {
+      const w = where(pid); rel = relOk(rel); if (SECRET.test(rel.split('/').pop())) throw fail(403, 'that file can’t be changed here');
+      const tip = await tipOf(w, id); if (!tip) throw fail(404, 'That creation is gone.');
+      const wh = { ...who(me), key: keyOf(me) }, idx = path.join(await gitDir(w), `tribe-make-${process.pid}.index`), env = { GIT_INDEX_FILE: idx };
+      try {
+        await must(w, ['read-tree', tip], { env });
+        if (text == null) await git(w, ['update-index', '--force-remove', '--', rel], { env });
+        else { const blob = await must(w, ['hash-object', '-w', '--stdin'], { input: String(text) }); await must(w, ['update-index', '--add', '--cacheinfo', `100644,${blob},${rel}`], { env }); }
+        const tree = await must(w, ['write-tree'], { env });
+        if (tree === await must(w, ['rev-parse', `${tip}^{tree}`])) return { same: true };
+        const c = await must(w, ['commit-tree', tree, '-p', tip, '-m', `${wh.short} edited ${path.basename(rel)} in ${r.title}\n\nTribe-By: ${wh.key}\n`], { env: authorEnv(wh) });
+        await must(w, ['update-ref', `refs/heads/${id}`, c]);
+      } finally { try { fs.unlinkSync(idx); } catch {} }
+      makePatch(pid, id, {});
+      return { saved: true };
+    });
+  }
+  async function makeAsk(pid, me, id, message) {
+    const r = makeOf(pid, id, me); if (!ownsMake(r, me)) throw fail(403, 'Only its maker asks to add it.');
+    const w = where(pid), tip = await tipOf(w, id); if (!tip) throw fail(404, 'That creation is gone.');
+    const head = (await git(w, ['rev-parse', '--verify', '--quiet', 'HEAD^{commit}'])).out || '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
+    const ns = await git(w, ['diff', '--name-status', '--no-renames', head, tip, ...exclude]);
+    const files = ns.out.split('\n').filter(Boolean).map(l => l.split('\t')).filter(([st]) => st === 'A' || st === 'M').map(x => x[1]);   // new and changed files only: nothing leaves main this way
+    if (!files.length) throw fail(409, 'This creation has nothing the main app doesn’t already have.');
+    for (const f of files) { const buf = await raw(w, ['show', `${tip}:${f}`]); if (buf != null) await write(pid, me, f, buf.toString('utf8'), { label: path.basename(f) }); }
+    const out = human(me) ? await serial(pid, () => sendNow(pid, me, message || `Add ${r.title}`)) : { asked: true };
+    makePatch(pid, id, { asked: new Date().toISOString(), shared: true });
+    return { ...out, files: files.length };
+  }
+  async function makesState(pid, me) {
+    const w = where(pid), list = makesLoad(pid), out = { mine: [], shared: [] };
+    for (const r of list) {
+      const own = ownsMake(r, me); if (!own && !r.shared) continue;
+      const tip = w ? await tipOf(w, r.id) : null; if (!tip) continue;
+      (own ? out.mine : out.shared).push({ ...r, tip: tip.slice(0, 12), mine: own });
+    }
+    return out;
+  }
+
   async function route(req, res, { m, b, c, parts, me, readBody, send, fail: f }) {
     if (c !== 'living') return null;
     if (!me) return f(res, 401, 'not a member of this tribe');
@@ -433,6 +516,18 @@ module.exports = function living({ P, W, base, perms, approvals, broadcast, post
         save(b, s); tell(b);
         return send(res, 200, await state(b, me));
       }
+      if (sub === 'makes') {
+        const id = k && act ? `mine/${k}/${act}` : '', op = parts[6];
+        if (!k && m === 'GET') return send(res, 200, await makesState(b, me));
+        if (!k && m === 'POST') { const body = await readBody(req).catch(() => ({})); return send(res, 200, await serial(b, () => makeCreate(b, me, body))); }
+        if (!id || !/^[a-z0-9-]{1,80}$/.test(k) || !/^[a-z0-9-]{1,40}$/.test(act)) return f(res, 404, 'not found');
+        const body = m === 'GET' ? {} : await readBody(req).catch(() => ({}));
+        if (op === 'file' && (m === 'PUT' || m === 'POST')) return send(res, 200, await makeWrite(b, me, id, body.path, body.text == null ? null : String(body.text)));
+        if (op === 'share' && m === 'POST') { const r = makeOf(b, id, me); if (!ownsMake(r, me)) return f(res, 403, 'Only its maker shares it.'); return send(res, 200, makePatch(b, id, { shared: body.shared !== false })); }
+        if (op === 'ask' && m === 'POST') return send(res, 200, await makeAsk(b, me, id, body.message));
+        if (op === 'remove' && m === 'POST') { const r = makeOf(b, id, me); if (!ownsMake(r, me)) return f(res, 403, 'Only its maker removes it.'); const w = where(b), tip = await tipOf(w, id); if (tip) { await must(w, ['update-ref', `refs/tribe/discarded/${id.replace(/\//g, '-')}-${Date.now()}`, tip]); await must(w, ['update-ref', '-d', `refs/heads/${id}`]); } makesSave(b, makesLoad(b).filter(x => x.id !== id)); tell(b); return send(res, 200, { removed: true }); }
+        return f(res, 404, 'not found');
+      }
       if (sub === 'send' && m === 'POST') { const body = await readBody(req).catch(() => ({})); return send(res, 200, await serial(b, () => sendNow(b, me, body.message))); }
       if (sub === 'check' && m === 'POST') { const r = requests(); return send(res, 200, r && r.check ? await r.check(b, me) : { checked: 0 }); }
       if (sub === 'waiting' && k && !act && m === 'GET') return send(res, 200, await lineView(b, k, (new URL(req.url, 'http://x')).searchParams.get('path')));
@@ -446,5 +541,5 @@ module.exports = function living({ P, W, base, perms, approvals, broadcast, post
     } catch (e) { return f(res, e.status || 500, e.message); }
   }
 
-  return { route, saved, savedNow, write, peek, serial, canMain, isLead, state, onDecided, load, keyOf, sendNow, mineOf, external, patchRec, titleOf: (me, n, pid) => titleOf(who(me), n, pid) };
+  return { route, makeOk, makeCreate, makeWrite, makeAsk, makesState, makeOf, makePatch, ownsMake, saved, savedNow, write, peek, serial, canMain, isLead, state, onDecided, load, keyOf, sendNow, mineOf, external, patchRec, titleOf: (me, n, pid) => titleOf(who(me), n, pid) };
 };

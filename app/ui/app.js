@@ -498,6 +498,11 @@
         const d = await r.json(); if (!r.ok) throw new Error(d.error);
         S.set({ name, server: { url: inv.server, token: d.token }, hosting: false });
         try { localStorage.setItem('tribecode.afterJoin', '1'); localStorage.setItem('tribecode.tribehow.joined', JSON.stringify({ at: Date.now() })); if (d.invitedBy) localStorage.setItem('tribecode.invitedBy', d.invitedBy); if (d.project) localStorage.setItem('tribecode.project:' + inv.server, d.project); } catch {}   // p13: land on the dashboard with the welcome that names who invited you
+        // Phones: open at a private device link, like join.html, so Add to Home Screen installs an app that signs itself
+        // in (iOS Home Screen apps don't share Safari's storage) and the Home Screen and notifications sheet shows.
+        if (window.TribeWeb && window.TribeWeb.mobile && inv.server === location.origin) {
+          try { const k = await C.api('/device-link', { method: 'POST', body: {} }); if (k && k.path) { location.replace(k.path); return; } } catch {}
+        }
         closeInvite(); C.connect(); refresh();
       } catch (e) { toast(e.message); $('#jn-go').disabled = false; }
     };
@@ -513,8 +518,12 @@
     window.dispatchEvent(new CustomEvent('tribe-fresh'));
   }
   // The one way to make your first tribe: the desktop app starts its server; a local server page claims it (host).
+  // fix/host-blocked: the desktop window showing a page served by a TribeCode server (the Working lane on :4848) already
+  // has its server: that one is "this computer". Such a page can't reach the app's own commands (Tauri never lets a remote
+  // page call them), so starting the bundled server from it always failed, and the failure read as antivirus.
+  const servedPage = () => /^https?:$/.test(location.protocol) && !/(^|\.)tauri\.localhost$/i.test(location.hostname);
   async function startFirst() {
-    if (window.TribeHost.isDesktop && window.__TAURI__) return hostHere();
+    if (window.TribeHost.isDesktop && window.__TAURI__ && !servedPage()) return hostHere();
     const st = S.get();
     const r = await C.ensureMember({ name: st.name, color: st.color });
     if (r) window.__tribeFresh = false;   // ensureMember connects on success
@@ -530,6 +539,13 @@
     const before = S.get().server;
     const st = S.get(), inv = window.__TAURI__ && window.__TAURI__.core;
     if (!inv) return;
+    if (servedPage()) {   // fix/host-blocked: use the server this page comes from
+      const url = location.origin, role = await C.ensureMember({ name: st.name, color: st.color, reclaim: true });
+      if (role && role !== 'signedout') { C.connect(); refresh(); return { ok: true, url, role }; }
+      const m = `This window couldn't sign in to the TribeCode server at ${url}.\n${window.__authError || ''}`.trim();
+      if (!silent) showHostError(m);
+      return { ok: false, error: m };
+    }
     const btn = $('#host-here'); if (btn) { btn.disabled = true; btn.textContent = 'Starting…'; }
     const reset = () => { if (btn) { btn.disabled = false; btn.textContent = 'Host a tribe on this computer'; } };
     const say = t => { try { if (opts && opts.step) opts.step(t); } catch {} };
@@ -565,7 +581,12 @@
       for (let i = 0; i < PORTS.length && !ok; i++) {
         if (i) { say('That spot on this computer is taken. Trying another one…'); await inv.invoke('host_stop').catch(() => {}); }
         try { url = await inv.invoke('host_start', { port: PORTS[i], dir: folder, name: tribeName }); }
-        catch (e) { last = { launch: true, log: [String((e && e.message) || e)] }; break; }   // the helper program itself would not launch: another spot does not help
+        catch (e) {
+          // fix/host-blocked: once more after a moment (a first start can meet a file the computer is still checking)
+          await new Promise(r => setTimeout(r, 1500));
+          try { url = await inv.invoke('host_start', { port: PORTS[i], dir: folder, name: tribeName }); }
+          catch (e2) { last = { launch: true, log: [String((e2 && e2.message) || e2)] }; break; }   // the helper program itself would not launch: another spot does not help
+        }
         last = await waitUp(url, i ? 25000 : 60000);
         if ((ok = last.ok)) break;
         const text = (last.log || []).join('\n');
@@ -596,7 +617,7 @@
       if (!ok) {
         const log = ((last && last.log) || []).slice(-8).join('\n');
         const head = last && last.launch ? 'The tribe server could not be launched.' : last && last.slow ? 'The tribe server took too long to start.' : last && last.nobody ? 'The tribe server did not start: no free spot answered.' : 'The tribe server did not start.';
-        throw new Error(head + (log ? '\n\n' + log : last && (last.slow || last.nobody) ? '' : ' It printed nothing. Your antivirus may have blocked tribecode-server.exe.'));
+        throw new Error(head + (log ? '\n\n' + log : last && (last.slow || last.nobody) ? '' : ' It printed nothing.'));
       }
       // The OS user name is only known once the server runs: replace the placeholder name with it.
       if (!st.name || st.name === 'Me') {
@@ -628,7 +649,12 @@
     const t = String(raw || ''), P = (kind, what, tryThis) => ({ kind, what, tryThis, details: t });
     if (/isn't this app's server|Another TribeCode/i.test(t)) return P('other', 'Another copy of TribeCode is already running on this computer.', 'Close the other TribeCode window, then press Try again.');
     if (/could not sign in/i.test(t)) return P('signin', 'TribeCode started on this computer, but this window could not sign in to it.', 'Close TribeCode completely, open it again, then press Try again.');
-    if (/could not be launched|could not start the tribe server|os error (2|5|193|225|1260)\b|Access is denied|virus|printed nothing/i.test(t)) return P('blocked', 'Your computer blocked TribeCode’s background service.', 'This is usually antivirus. Allow TribeCode in it (the file is called tribecode-server), then press Try again. If that doesn’t help, install TribeCode again.');
+    // fix/host-blocked: "blocked" only on what Windows itself says when it refuses to run a program (access denied, a
+    // virus was found, an app control policy). Any other failure to launch used to read as antivirus, which sent people
+    // hunting in security settings for nothing.
+    if (/not allowed by ACL|not allowed on this origin|remote context/i.test(t)) return P('window', 'This window can’t start TribeCode’s background service.', 'Close TribeCode, open it again from its usual shortcut, then press Try again.');
+    if (/os error (5|225|1260|4551)\b|Access is denied|contains a virus|potentially unwanted|blocked by (your|group|an? app)/i.test(t)) return P('blocked', 'Windows stopped TribeCode’s background service from running.', 'Open Windows Security, then Protection history, and choose Allow for tribecode-server. Then press Try again.');
+    if (/os error (2|3|193|216)\b|cannot find the (file|path)|not a valid Win32/i.test(t)) return P('missing', 'Part of TribeCode is missing on this computer.', 'Install TribeCode again from tribecode.org (your tribe stays where it is), then press Try again.');
     if (/already in use|EADDRINUSE|no free (port|spot)/i.test(t)) return P('busy', 'Other programs on this computer are using the spots TribeCode needs.', 'Restart your computer, then press Try again.');
     if (/tribe folder|EPERM|EACCES|EROFS|ENOSPC|ENOTDIR/i.test(t)) return P('folder', 'TribeCode could not save into its folder on this computer.', /ENOSPC/.test(t) ? 'The disk is full. Free some space, then press Try again.' : 'Pick another folder in Settings › Storage, then press Try again.');
     if (/took too long/i.test(t)) return P('slow', 'TribeCode is taking longer than usual to start on this computer.', 'The first start can be slow while your computer checks the app. Press Try again; it keeps waiting where it left off.');

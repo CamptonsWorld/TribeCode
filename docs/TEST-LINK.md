@@ -56,7 +56,7 @@ person does. Ordinary one-time guest passes still can't bring an AI.
 
 ### The friend's side
 
-1. `/join/<code>` (the same join page): "Camp invited you to test Danny and Jen's learning experience", the time left,
+1. `/join/<code>` (the same join page): "Camp invited you to test Dani and Jen's learning experience", the time left,
    one name field, an optional picture, Join. No account, no download.
 2. Join opens `/try/<code>` (`app/ui/trytest.html`): the project's live app full screen, with a slim bar on top:
    who's here, **Join call**, **Chat**, **Bring your AI**, and the time left.
@@ -115,6 +115,29 @@ Settings › Tribe & admin › **Calls** (host only):
 
 `GET /api/calls/ice` adds the relay's servers to the STUN list. Short-lived passwords live up to 24 h and are refreshed
 an hour before they end.
+
+## The meeting test (wave 2, Campton 2026-12-04)
+
+Campton wants the Test tribe ready for a meeting today: Dani's UCPS Theater (one HTML file, made outside this repo) as
+"Dani and Jen's learning experience", office pets that work, an approval board, and a link that reads tribecode.org.
+TribeCode is pasting inspiration, chatting, and living notes from meetings, all starting from Messages, so the test turns
+those on rather than adding new ones.
+
+- **One-file experiences.** The start screen lists the newest .html files in Downloads and on the Desktop
+  (`TRIBE_TEST_HTML` replaces where to look), named from their `<title>`. Picking one makes a project whose live app is
+  that page (`test-projects/<name>/index.html`, a fresh git repo). A file named like UCPS is picked first. The file is
+  never committed to this repo. "Call the project" renames it.
+- **Office pets.** Gitcat and Claudio are AI helpers that belong to the host (`role: 'agent'`, `pet: true`), so they
+  stand on the office floor like any helper. `@gitcat …` in Messages gets an answer from the pet, using the tribe's AI.
+  A request ("add a starfield", "can you fix the title") becomes a Board task assigned to the pet, and the pet says so.
+  Changes still reach the main app through How we decide (server/flintchat.js).
+- **Approval board.** Setup asks "Everyone votes" (the council style with the whole group, majority) or "One person
+  decides" (lead). It is the same group style the tribe already has (server/groupstyle.js).
+- **AI and relay.** The Test tribe copies the real tribe's AI settings (`.tribe/llm.json` and the key file) and call
+  relay, on this computer only, unless it already has its own.
+- **tribecode.org link.** Setup starts a Cloudflare quick tunnel and so does every later start while a test runs. Once
+  the tribe has an https address, invite links go through `https://tribecode.org/app/go.html#…` (server/site.js).
+  The address behind it changes with each start. The strip always shows the current link.
 
 ## Status (2026-12-04, wave 1 built)
 

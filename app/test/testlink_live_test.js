@@ -9,7 +9,7 @@ const { spawn, execFileSync } = require('node:child_process'); const fs = requir
 const ROOT = path.resolve(__dirname, '..', '..');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 function start(dir, port, env = {}) {
-  const srv = spawn(process.execPath, [ROOT + '/server/index.js', '--port', String(port), '--dir', path.join(dir, 'tribe'), '--ollama', 'http://localhost:9'], { env: { ...process.env, HOME: dir, USERPROFILE: dir, TRIBE_TEST: '1', TRIBE_NO_GH: '1', TRIBE_NO_DOWNLOAD: '1', TRIBE_TESTLINK_SWEEP_MS: '500', ...env }, stdio: 'ignore' });
+  const srv = spawn(process.execPath, [ROOT + '/server/index.js', '--port', String(port), '--dir', path.join(dir, 'tribe'), '--ollama', 'http://localhost:9'], { env: { ...process.env, HOME: dir, USERPROFILE: dir, TRIBE_TEST: '1', TRIBE_NO_GH: '1', TRIBE_NO_DOWNLOAD: '1', TRIBE_TESTLINK_SWEEP_MS: '500', ...env }, stdio: process.env.TL_DEBUG ? 'inherit' : 'ignore' });
   return srv;
 }
 async function up(B) { for (let i = 0; i < 160; i++) { try { if ((await fetch(B + '/api/health')).ok) return; } catch {} await sleep(150); } throw new Error('server did not start'); }
@@ -71,23 +71,45 @@ const api = (B, tok) => async (p, method = 'GET', body) => { const r = await fet
 
     // 6. the TribeCode Test app: a fresh test tribe starts ready, with a project copied in from the real tribe folder
     const real = path.join(dir, 'real'); const repo = path.join(dir, 'learn'); fs.mkdirSync(repo);
-    fs.writeFileSync(path.join(repo, 'index.html'), '<h1>Danny and Jen\'s learning experience</h1>');
+    fs.writeFileSync(path.join(repo, 'index.html'), '<h1>Dani and Jen\'s learning experience</h1>');
     const g = (...a) => execFileSync('git', ['-c', 'user.name=Sam', '-c', 'user.email=s@t', ...a], { cwd: repo }); g('init', '-q'); g('add', '-A'); g('commit', '-qm', 'First lesson');
     fs.mkdirSync(path.join(real, '.tribe'), { recursive: true });
-    fs.writeFileSync(path.join(real, '.tribe', 'projects.json'), JSON.stringify([{ id: 'learn', name: "Danny and Jen's learning experience", emoji: '📚', color: '#6C7CFF', repo, members: {} }]));
+    fs.writeFileSync(path.join(real, '.tribe', 'projects.json'), JSON.stringify([{ id: 'learn', name: "Dani and Jen's learning experience", emoji: '📚', color: '#6C7CFF', repo, members: {} }]));
     fs.writeFileSync(path.join(real, '.tribe', 'tribe.json'), JSON.stringify({ name: 'Camp\'s tribe' }));
     fs.writeFileSync(path.join(real, '.tribe', 'calls.json'), JSON.stringify({ relay: { provider: 'metered', app: 'camp-test', apiKey: 'fakekey1234567890abcdef' } }));   // the real tribe's relay
     const P2 = PORT + 50, B2 = `http://localhost:${P2}`, d2 = path.join(dir, 't2'); fs.mkdirSync(d2);
-    srv2 = start(d2, P2, { TRIBE_TEST_TRIBE: '1', TRIBE_TEST_FROM: real });
+    const htm = path.join(dir, 'downloads'); fs.mkdirSync(htm);   // a one-file experience someone was sent
+    fs.writeFileSync(path.join(htm, 'ucps-theater-v1.html'), '<!doctype html><html><head><title>UCPS Theater</title></head><body><h1>Build the equation of Reality</h1>' + 'x'.repeat(300) + '</body></html>');
+    fs.writeFileSync(path.join(real, '.tribe', 'llm.json'), JSON.stringify({ provider: 'ollama', model: 'qwen3:4b' }));
+    srv2 = start(d2, P2, { TRIBE_TEST_TRIBE: '1', TRIBE_TEST_FROM: real, TRIBE_TEST_HTML: htm });
     await up(B2);
-    const src = await api(B2)('/host/test-tribe'); assert.equal(src.ready, false); assert.equal(src.sources[0].projects[0].name, "Danny and Jen's learning experience");
+    const src = await api(B2)('/host/test-tribe'); assert.equal(src.ready, false); assert.equal(src.sources[0].projects[0].name, "Dani and Jen's learning experience");
     const tt = await api(B2)('/host/test-tribe', 'POST', { name: 'Camp', from: { dir: real, project: 'learn' } });
-    assert.equal(tt.status, 200, JSON.stringify(tt)); assert.ok(tt.token); assert.equal(tt.test.project.name, "Danny and Jen's learning experience");
+    assert.equal(tt.status, 200, JSON.stringify(tt)); assert.ok(tt.token); assert.equal(tt.test.project.name, "Dani and Jen's learning experience");
     assert.ok(Math.abs(Date.parse(tt.test.ends) - Date.now() - 24 * 3600_000) < 120_000, 'a 24-hour link');
     const copied = path.join(d2, 'tribe', 'test-projects', 'learn', 'index.html'); assert.ok(fs.existsSync(copied), 'the project was copied in');
     assert.ok(fs.existsSync(path.join(repo, 'index.html')) && !fs.existsSync(path.join(repo, '.tribe')), 'the real project is untouched');
     assert.equal((await api(B2)('/host/test-tribe', 'POST', { name: 'Again' })).status, 409, 'only once');
     const rc = (await api(B2, tt.token)('/calls/config')).relay; assert.equal(rc.on, true, 'the test tribe uses the real tribe\'s relay'); assert.equal(rc.provider, 'metered'); assert.ok(!JSON.stringify(rc).includes('fakekey'), 'the key never reaches a browser');
+    srv2.kill(); srv2 = null;
+
+    // 7. the meeting test: Dani's one-file experience preloaded, everyone votes, office pets that pick up requests in Messages
+    const P3 = PORT + 90, B3 = `http://localhost:${P3}`, d3 = path.join(dir, 't3'); fs.mkdirSync(d3);
+    srv2 = start(d3, P3, { TRIBE_TEST_TRIBE: '1', TRIBE_TEST_FROM: real, TRIBE_TEST_HTML: htm });
+    await up(B3);
+    const s3 = await api(B3)('/host/test-tribe'); const hs = s3.sources.find(x => x.html); assert.ok(hs, 'HTML files are offered'); assert.equal(hs.projects[0].name, 'UCPS Theater', 'named from its <title>');
+    const t3 = await api(B3)('/host/test-tribe', 'POST', { name: 'Camp', from: { file: hs.projects[0].id }, project: "Dani and Jen's learning experience", decide: 'everyone', online: false });
+    assert.equal(t3.status, 200, JSON.stringify(t3)); assert.equal(t3.test.project.name, "Dani and Jen's learning experience");
+    assert.ok(fs.existsSync(path.join(d3, 'tribe', 'test-projects', 'ucps-theater', 'index.html')), 'the page is the live app');
+    const h3 = api(B3, t3.token);
+    assert.equal((await h3('/groupstyle')).style, 'council', 'everyone votes');
+    assert.equal(JSON.parse(fs.readFileSync(path.join(d3, 'tribe', '.tribe', 'llm.json'), 'utf8')).model, 'qwen3:4b', 'the real tribe\'s AI settings came along');
+    const pets = (await h3('/members')).members.filter(x => x.role === 'agent'); assert.deepEqual(pets.map(x => x.name).sort(), ['Claudio', 'Gitcat'], 'two office pets');
+    const g3 = await api(B3)('/join', 'POST', { code: t3.test.code, name: 'Dani' }); const dani = api(B3, g3.token);
+    assert.equal((await dani('/chat/general', 'POST', { text: '@gitcat add a starfield behind the title' })).status, 200);
+    let picked = null; for (let i = 0; i < 40 && !picked; i++) { await sleep(250); picked = (await h3('/chat/general')).messages.find(x => x.by === pets.find(p => p.name === 'Gitcat').id); }
+    assert.ok(picked && /Board/.test(picked.text), 'Gitcat answers in Messages: ' + (picked && picked.text));
+    const tasks = (await h3('/tasks')).tasks || []; assert.ok(tasks.some(x => /starfield/i.test(x.title)), 'the request is a task on the Board');
     console.log('testlink_live_test: passed');
   } finally { if (srv) srv.kill(); if (srv2) srv2.kill(); }
 })().catch(e => { console.error(e); process.exit(1); });

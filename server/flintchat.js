@@ -10,7 +10,12 @@ const RE = /(^|[\s(])@flint\b/i;
 const PER_MIN = 5, CH_GAP = 1500;
 const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 
-module.exports = function flintChat({ store, llm, kb, facts, loadTasks, plan, brainHub, postChat, sendTo, getMembers, dms, P, chans, nameOf, log = () => {} }) {
+// Office pets (feat/test-link): AI helpers that live on the office floor (members with role 'agent' and pet: true, made by
+// the TribeCode Test app or the host). Write @gitcat (their first name) in Messages and the pet answers as itself, with the
+// tribe's AI. A request ("add a starfield", "can you fix the title") becomes a task on the Board, assigned to the pet, and
+// the pet says so: changes still reach the main app through How we decide, never straight from chat.
+const ASKS = /^(please\s+)?(can|could|would)\s+you\b|^(please\s+)?(add|make|change|fix|build|create|put|move|remove|rename|turn|show|write|draw|give|set|update|replace|swap)\b/i;
+module.exports = function flintChat({ store, llm, kb, facts, loadTasks, createTask = null, plan, brainHub, postChat, sendTo, getMembers, dms, P, chans, nameOf, log = () => {} }) {
   const seen = new Set(), recent = new Map(), busy = new Map(), warned = new Map();
   const human = m => !!m && m.role !== 'agent' && m.role !== 'spectator';
   const who = id => (id === 'flint' ? 'Flint' : id === 'tribecode' ? 'TribeCode' : id === 'brain' ? 'Local Brain' : nameOf(id));
@@ -80,9 +85,37 @@ module.exports = function flintChat({ store, llm, kb, facts, loadTasks, plan, br
     postChat(ch, 'flint', reply.length > 3000 ? reply.slice(0, 2999) + '…' : reply, { ai: true, ...(via ? { via: clip(via, 60) } : { basic: true }), replyTo: { id: msg.id, by: me.id, text: clip(text, 120) } });
   }
 
+  // ---------- office pets ----------
+  const pets = () => getMembers().filter(m => m && m.role === 'agent' && m.pet);
+  const petFor = text => { const t = String(text || ''); return pets().find(p => new RegExp(`(^|[\\s(])@${String(p.name).split(/\s+/)[0].replace(/[^\w-]/g, '')}\\b`, 'i').test(t)) || null; };
+  async function petAnswer(ch, pet, me, text, msg) {
+    const tag = new RegExp(`@${String(pet.name).split(/\s+/)[0].replace(/[^\w-]/g, '')}\\b`, 'ig');
+    const q = clip(String(text).replace(tag, ' '), 1500) || 'Hi';
+    const typingAs = stop => { const proj = P.byChannel(ch), pid = proj ? proj.id : chans && chans.projectOf(ch); for (const m of getMembers()) if (human(m) && (!pid || P.canSee(m, pid))) sendTo(m.id, { type: 'typing', by: pet.id, name: pet.name, stop: !!stop, channel: proj ? 'general' : ch }); };
+    typingAs(); const beat = setInterval(() => typingAs(), 3000);
+    let task = null;
+    if (ASKS.test(q.trim()) && createTask) {
+      try { task = createTask({ title: clip(q.replace(/^(please\s+)?(can|could|would)\s+you\s+/i, '').replace(/[?.!]+$/, ''), 90).replace(/^./, c => c.toUpperCase()), by: me.id, assignee: pet.id, status: 'backlog', source: 'chat', body: `${who(me.id)} asked ${pet.name} in Messages: ${clip(text, 400)}` }); } catch (e) { log('pet task: ' + String(e.message || e).slice(0, 120)); }
+    }
+    let reply = '', via = '';
+    try {
+      const ctx = store.readJSONL(`chat/${ch}.jsonl`, 16).filter(x => x && !x.deleted && !x.enc && x.text && x.id !== msg.id).map(x => `${who(x.by)}: ${clip(x.text, 300)}`).join('\n');
+      const system = `You are ${pet.name}, a small, cheerful office pet and AI helper in TribeCode, a place where friends build one app together. ${pet.petBio || ''} ` +
+        'Answer in 1-3 short sentences, plain words, a little playful, no headings. Never claim to be a person.' + (task ? ' You just put their request on the Board as a task; say you picked it up and that the group approves changes before they reach the main app.' : '');
+      const run = () => llm.stream({ system, prompt: `Recent messages:\n${ctx || '(none)'}\n\n${who(me.id)} says to you: ${q}`, maxTokens: 220, timeoutMs: 45_000, me });
+      const r = llm.asCaller ? await llm.asCaller(me, run) : await run();
+      reply = (r && r.text || '').trim(); via = r && r.via || '';
+    } catch (e) { if (e && e.status && e.status !== 503) log(`pet chat: ${String(e.message || e).slice(0, 120)}`); }
+    clearInterval(beat); typingAs(true);
+    if (!reply) reply = task ? `Picked it up: "${task.title}" is on the Board now. The group approves it before it reaches the main app.` : `Hi! I'm ${pet.name}. Ask me to add or change something and I'll put it on the Board. With an AI on (Settings › Plan & AI) I can chat too.`;
+    postChat(ch, pet.id, reply.length > 2000 ? reply.slice(0, 1999) + '…' : reply, { ai: true, ...(via ? { via: clip(via, 60) } : { basic: true }), replyTo: { id: msg.id, by: me.id, text: clip(text, 120) }, ...(task ? { task: task.id } : {}) });
+  }
+
   // From chatx.onPost: true when this message was for Flint (so @ai / agent commands don't also run on it).
   function onPost(ch, me, text, msg) {
-    if (!msg || msg.enc || !RE.test(String(text || '')) || !human(me)) return false;
+    if (!msg || msg.enc || !human(me)) return false;
+    const pet = !RE.test(String(text || '')) && petFor(text);
+    if (!RE.test(String(text || '')) && !pet) return false;
     if (seen.has(msg.id)) return true; seen.add(msg.id); if (seen.size > 4000) seen.delete(seen.values().next().value);
     if (dms.isDm(ch) && !dms.canRead(ch, me)) return true;
     const now = Date.now(), list = (recent.get(me.id) || []).filter(t => now - t < 60_000);
@@ -91,8 +124,9 @@ module.exports = function flintChat({ store, llm, kb, facts, loadTasks, plan, br
       return true;
     }
     list.push(now); recent.set(me.id, list); busy.set(ch, now);
+    if (pet) { petAnswer(ch, pet, me, text, msg).catch(e => log('pet chat failed: ' + String(e && e.message || e).slice(0, 120))); return true; }
     answer(ch, me, text, msg).catch(e => { log('flint chat failed: ' + String(e && e.message || e).slice(0, 120)); typing(ch, true); });
     return true;
   }
-  return { onPost, local };
+  return { onPost, local, pets };
 };

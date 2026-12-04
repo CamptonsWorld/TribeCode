@@ -85,7 +85,27 @@ module.exports = function testLink({ P, getInvites, saveInvites, code, getMember
       const projects = list.filter(p => p && p.id && p.repo && fs.existsSync(p.repo)).map(p => ({ id: p.id, name: p.name, emoji: p.emoji || '', color: p.color || '' }));
       if (projects.length) out.push({ dir: d, label: /Working/.test(d) ? 'TribeCode Dev' : (tribeName || 'Your tribe'), projects });
     }
+    const files = htmlFiles(); if (files.length) out.push({ html: true, label: 'HTML file', projects: files });
     return out;
+  }
+  // One-file experiences (an .html someone made or was sent) in Downloads and on the Desktop, newest first. A file becomes a
+  // project with that page as its live app. TRIBE_TEST_HTML (folders, path-delimited) replaces where to look.
+  const titleOf = f => { try { const m = fs.readFileSync(f, 'utf8').slice(0, 20000).match(/<title[^>]*>([^<]{1,80})</i); return m ? m[1].trim() : ''; } catch { return ''; } };
+  function htmlFiles() {
+    const home = os.homedir();
+    const where = (process.env.TRIBE_TEST_HTML || '').split(path.delimiter).filter(Boolean);
+    if (!where.length) where.push(path.join(home, 'Downloads'), path.join(home, 'Desktop'), path.join(home, 'OneDrive', 'Desktop'));
+    const all = [];
+    for (const w of where) {
+      let names = []; try { names = fs.readdirSync(w); } catch { continue; }
+      for (const n of names) {
+        if (!/\.html?$/i.test(n)) continue;
+        const f = path.join(w, n); let st; try { st = fs.statSync(f); } catch { continue; }
+        if (!st.isFile() || st.size < 200 || st.size > 25e6) continue;
+        all.push({ f, n, t: st.mtimeMs });
+      }
+    }
+    return all.sort((a, b) => b.t - a.t).slice(0, 8).map(x => ({ id: 'file:' + Buffer.from(x.f).toString('base64url'), name: titleOf(x.f) || x.n.replace(/\.html?$/i, ''), file: x.n, emoji: '✨', from: path.basename(path.dirname(x.f)) }));
   }
   const git = (cwd, ...a) => execFileSync('git', a, { cwd, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, encoding: 'utf8' });
   // Copy the project's app into the test tribe (a clone: the real one is never touched). -> { name, emoji, color, repo }
@@ -103,6 +123,18 @@ module.exports = function testLink({ P, getInvites, saveInvites, code, getMember
         catch { fs.cpSync(p.repo, to, { recursive: true, filter: s => !/[\\/](node_modules|\.git)([\\/]|$)/.test(s) }); try { git(to, 'init', '-q'); git(to, 'add', '-A'); git(to, '-c', 'user.name=TribeCode', '-c', 'user.email=test@tribecode.local', 'commit', '-qm', 'Copied for the test'); } catch {} }
       }
       return { name: p.name, emoji: p.emoji || '🧪', color: p.color, repo: to };
+    }
+    if (from && typeof from.file === 'string') {   // a one-file experience: it becomes the project's index.html
+      const hit = htmlFiles().find(x => x.id === from.file);
+      if (!hit) throw Object.assign(new Error('That file is not there any more. Pick another.'), { status: 404 });
+      const src = Buffer.from(hit.id.slice(5), 'base64url').toString();
+      const id = (hit.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'page').slice(0, 40);
+      const to = path.join(dest, id);
+      if (!fs.existsSync(to)) {
+        fs.mkdirSync(to, { recursive: true }); fs.copyFileSync(src, path.join(to, 'index.html'));
+        try { git(to, 'init', '-q'); git(to, 'add', '-A'); git(to, '-c', 'user.name=TribeCode', '-c', 'user.email=test@tribecode.local', 'commit', '-qm', 'Copied ' + hit.file + ' for the test'); } catch {}
+      }
+      return { name: hit.name, emoji: '✨', color: '#9B7BFF', repo: to };
     }
     const to = path.join(dest, 'example');
     if (!fs.existsSync(to)) {
@@ -133,13 +165,17 @@ module.exports = function testLink({ P, getInvites, saveInvites, code, getMember
     return fail(res, 405, 'GET, POST or DELETE');
   }
 
+  // the tribe folders the test copies from, the real tribe first
+  const fromDirs = () => [...new Set(sources().filter(x => x.dir).map(x => x.dir).concat((process.env.TRIBE_TEST_FROM || '').split(path.delimiter).filter(Boolean)))];
+  // the first one that set up an AI (server/llm.js adopt copies its settings in)
+  const aiFrom = () => fromDirs().find(d => fs.existsSync(path.join(d, '.tribe', 'llm.json'))) || null;
   // the first relay key found in the tribes the test copies from (server/calls.js keeps it; it never reaches a browser)
   function relayFrom() {
-    for (const s of sources().map(x => x.dir).concat((process.env.TRIBE_TEST_FROM || '').split(path.delimiter).filter(Boolean))) {
+    for (const s of fromDirs()) {
       try { const c = JSON.parse(fs.readFileSync(path.join(s, '.tribe', 'calls.json'), 'utf8')); if (c && c.relay && c.relay.provider && c.relay.provider !== 'none') return c.relay; } catch {}
     }
     return null;
   }
-  return { relayFrom, route, onJoin, inviteInfo, sweep, end, make, view, running, sources, copyIn, isTest: m => !!(m && (m.testLink || (m.role === 'agent' && m.owner && (memberById(m.owner) || {}).testLink))) };
+  return { relayFrom, aiFrom, route, onJoin, inviteInfo, sweep, end, make, view, running, sources, copyIn, isTest: m => !!(m && (m.testLink || (m.role === 'agent' && m.owner && (memberById(m.owner) || {}).testLink))) };
 };
 module.exports.OPENS = OPENS;

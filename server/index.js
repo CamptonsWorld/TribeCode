@@ -835,7 +835,7 @@ mcpFlow = makeMcpFlow({ flow, P });
 // feat/ai-guides: the master guides, the project brief and the read tools an AI helper designs with (server/aiguides.js),
 // and the AGENTS.md a project folder gets (when the project is made, and whenever a design is written into the folder)
 aiGuides = require('./aiguides')({ P, base: baseStore, perms, site: siteDesign, app: appCreator, motion: motionStudio, requests: () => changeReq, files: designFiles, readVision: () => readVision(), facts: () => flintFacts.load(), tasks: () => loadTasks(), brain: pid => (brainHub ? brainHub.agentsLines(pid) : []), nameOf, members: () => members, log: m => console.error('  ' + m) });
-flintChat = require('./flintchat')({ store, llm, kb: flintKB, facts: flintFacts, loadTasks: () => loadTasks(), plan, brainHub: { search: (...x) => (brainHub ? brainHub.search(...x) : []) }, postChat: (...x) => postChat(...x), sendTo, getMembers: () => members, dms, P, chans, nameOf, log: m => console.error('  ' + m) });   // feat/p15-agents-chat
+flintChat = require('./flintchat')({ store, llm, kb: flintKB, facts: flintFacts, loadTasks: () => loadTasks(), createTask: o => createTask(o), plan, brainHub: { search: (...x) => (brainHub ? brainHub.search(...x) : []) }, postChat: (...x) => postChat(...x), sendTo, getMembers: () => members, dms, P, chans, nameOf, log: m => console.error('  ' + m) });   // feat/p15-agents-chat
 brainHub = require('./brainhub')({ P, store, captures, docs, dms, llm, nameOf, loadTasks: () => loadTasks(), facts: () => flintFacts.load(), repoStatus: pid => { const h = hubFor(pid); return h && h.status ? h.status() : null; }, broadcast: m => broadcast(m), log: m => console.error('  ' + m),
   changed: pid => brainChanged(pid) });   // p13 Files · What we know
 brainChanged = pid => { try { const h = hubFor(pid); if (h && h.context) h.context.touch(); } catch {} try { aiGuides.queueFolder(pid, 4000); } catch {} };
@@ -1105,11 +1105,21 @@ async function apiInProject(req, res, url) {
     tribe.name = str(body.tribe || 'Test tribe', 48); store.writeJSON('.tribe/tribe.json', tribe);
     const out = newMember({ name, color: body.color, role: 'host' });
     const pid = P.defaultId();
-    P.update(pid, { name: proj.name, emoji: proj.emoji, color: proj.color, repo: proj.repo });
+    P.update(pid, { name: str(body.project, 48) || proj.name, emoji: proj.emoji, color: proj.color, repo: proj.repo }); proj.name = str(body.project, 48) || proj.name;
     P.addMember(pid, out.member.id, 'host');
     rooms.pushProjects();
     postChat('general', 'tribecode', `${name} started a test of ${proj.name}. Guests can join for a day with the test link.`, { icon: 'flame' });
     try { calls.adoptRelay(testLinks.relayFrom()); } catch {}   // calls that work anywhere, if the real tribe has a relay key
+    try { llm.adopt(testLinks.aiFrom()); } catch {}               // the AI the real tribe uses, so helpers answer in Messages
+    // two office pets that pick up requests in Messages (server/flintchat.js): AI helpers that belong to the host
+    for (const [pn, pc, bio] of [['Gitcat', '#9B7BFF', 'You love tidy code and small, careful changes.'], ['Claudio', '#38C6B1', 'You love bold ideas, colors and space.']]) {
+      try { const pm = newMember({ name: pn, color: pc, role: 'agent', projects: [pid], extra: { owner: out.member.id, pet: true, petBio: bio, label: 'Office pet', agentProfile: { role: 'Office pet', avatar: 'mono' } } }).member; P.addMember(pid, pm.id, 'builder'); } catch (e) { console.error('  test tribe pet: ' + e.message); }
+    }
+    pushPresence();
+    // the approval board: everyone votes (a council of the whole group) or one person decides (the host)
+    if (body.decide === 'everyone') { try { groupStyle.set(pid, out.member, { style: 'council' }); groupStyle.set(null, out.member, { style: 'council' }); } catch (e) { console.error('  test tribe: ' + e.message); } }
+    // online now, so the link works for friends anywhere and reads tribecode.org/app/go.html#… (server/site.js)
+    if (body.online !== false) { try { await Promise.race([share.start('cloudflare'), new Promise(r => setTimeout(r, 45_000))]); } catch {} }
     const inv = testLinks.make(out.member, { project: pid, hours: Number(body.hours) || 24, opens: body.opens || 'app' });
     return send(res, 200, { member: publicMember(out.member), token: out.token, tribe, test: testLinks.view(inv) });
   }
@@ -1859,6 +1869,8 @@ function start() {
     if (CLOUD) console.log(`  Cloud:    ${share.publicUrl() || 'your cloud address'} · first visitor claims the tribe with setup code ${members.length ? '(already claimed)' : SETUP_CODE}`);
     if (lan) console.log(`  Friends:  http://${lan.address}:${PORT}  (same network, or use Tailscale)`);
     console.log('');
+    // the TribeCode Test app: a test still running goes back online when the window opens again (a new address each time)
+    if (process.env.TRIBE_TEST_TRIBE && testLinks.running()) share.start('cloudflare').catch(() => {});
   });
 }
 if (require.main === module) start();

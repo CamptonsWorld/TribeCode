@@ -10,6 +10,7 @@
 - **Tabs of your own**: in the Design Studio, "+ New tab" starts something of yours (a copy of the tribe's app or a blank page), kept apart from the main app. Share it with the tribe, then ask to add it; the project's rule decides. AI helpers get the same tabs.
 - **+ Add makes things**: website, whiteboard, slides, posters, screen mockups, logos and motion are on a Make shelf at the top of + Add, and each becomes a row for the whole tribe. The Design Studio focuses on the app or game.
 - **Company is something you turn on**: it's off by default and lives in + Add. Turning it on starts with how changes reach the main app: anyone adds, a lead says OK, the group votes, or C-suite. Only C-suite unlocks role powers (ban and remove, manage messages, vote on changes, edit changes, executive decision).
+- **Who's doing what**: the Company page opens on a slim list of every person and helper, with their roles, what they're on and who the moderators are. Roles, check-ins, money and goals are under More.
 - **Phones**: the live app fills the screen, with the side cards under it.
 
 ## v0.51.1

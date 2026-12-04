@@ -223,13 +223,16 @@
         <span class="co-h-acts"><button class="btn ghost" id="co-whocan">${icon('shield', 16)}<span>Who can do what</span></button>${lead ? `<button class="btn ghost" id="co-settings" aria-label="Company settings">${icon('gear', 16)}<span>Settings</span></button>` : d.propose && !sample ? `<button class="btn primary" id="co-propose" data-gs-ask="settings.edit">${icon('edit', 16)}Propose a change</button>` : ''}</span></header>
       ${!lead && d.propose && !sample ? `<p class="co-propose-note" id="co-propose-note">${esc(window.TribeI18n ? window.TribeI18n.t('co.propose', 'The council decides changes here. Propose one; when enough of the council say yes, the edit buttons open for you for a day.') : '')}</p>` : ''}
       ${sample ? '' : factsHtml(c, d, lead)}</div>
+      ${sample || !window.TribeCompanyBoard ? '' : '<div id="co-board-slot"></div>'}<!-- wave 7c: the slim board first; the rest under More -->
       ${sample ? '' : nextHtml(c, d)}
+      ${sample || !window.TribeCompanyBoard ? '' : `<details class="co-more" id="co-more"${ui.more ? ' open' : ''}><summary>${esc('More: roles, check-ins, money and goals')}</summary>`}
       ${sec('seats', 'users', 'Roles', `Who does what <span class="co-n">${c.seats.length}</span>`, `${held.length ? `<div class="co-seats">${held.map(x => seatCard(x, x === ceo, d)).join('')}</div>` : ''}${openRoles(openL, d, lead)}`, seatsX)}
       ${sec('week', 'calendar', 'This week', 'Updates, OKs and decisions', `<div class="co-week-g">${todayCard(c, d)}${approvalsCard(c, d)}${decisionsCard(c, d, sample)}</div>`)}
       ${sec('money', 'coins', 'Money', 'Money in and out this month', `<div id="co-money" class="co-money">${sample ? moneyHtml(SAMPLE_MONEY()) : '<p class="faint">Loading the ledger…</p>'}</div>`, `<button class="btn sm ghost" id="co-money-open"${sample ? '' : ' hidden'}>Open Money</button>`)}
       ${sec('goals', 'target', 'Goals', 'This month’s goals', goalsCard(c, d))}
       ${sec('rituals', 'repeat', 'Check-ins', 'When the team checks in', ritualsCard(c, d, sample))}
-      ${sec('activity', 'activity', 'Activity', 'What happened lately', activityCard(c, d))}`;
+      ${sec('activity', 'activity', 'Activity', 'What happened lately', activityCard(c, d))}
+      ${sample || !window.TribeCompanyBoard ? '' : '</details>'}`;
   }
   function draw() {
     const sec = section(); if (!sec || !open) return;
@@ -242,6 +245,8 @@
     const d = st.d;
     sec.innerHTML = `<div class="co-wrap co-v2">${report(c, d, false)}</div>`;
     wire(sec, c, d);
+    if (window.TribeCompanyBoard) window.TribeCompanyBoard.mount(sec.querySelector('#co-board-slot'), c);
+    { const mo = sec.querySelector('#co-more'); if (mo) mo.addEventListener('toggle', () => { ui.more = mo.open; }); }
     const dec = $('#co-dec');
     if (dec) { dec.open = ui.dec; dec.addEventListener('toggle', () => { ui.dec = dec.open; }); }
     money($('#co-money'), st.pid);

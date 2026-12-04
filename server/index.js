@@ -406,9 +406,10 @@ function flooding(s) {
 const huddle = new Map(); // memberId -> { muted, sharing, joined }
 let huddleProject = null;   // fix/security-2: the project the huddle started in; only people who can see it get its state, captions and audio
 const huddleState = () => [...huddle].map(([mid, h]) => ({ id: mid, muted: h.muted, sharing: h.sharing, joined: h.joined, deaf: !!h.deaf, hand: h.hand || null, video: !!h.video, cam: h.cam || null, scr: h.scr || null }));
+let huddleEnded = 0;   // fix/meeting: when the huddle last emptied; a rejoin within a minute is the same huddle, not a new announcement
 let huddleDm = null;   // p13b: a 1:1 call from a DM, a person's card or the office: only those two see it, its notes stay in that DM
 const seesHuddle = mem => !!mem && (!huddleProject || P.canSee(mem, huddleProject)) && (!huddleDm || dms.canRead(huddleDm, mem));
-const pushHuddle = () => { broadcast({ type: 'huddle', members: huddleState(), dm: huddleDm }); voice.huddleChanged(); calls.changed(); if (!huddle.size) { huddleProject = null; huddleDm = null; } };
+const pushHuddle = () => { broadcast({ type: 'huddle', members: huddleState(), dm: huddleDm }); voice.huddleChanged(); calls.changed(); if (!huddle.size) { huddleProject = null; huddleDm = null; huddleEnded = Date.now(); } };
 function sendTo(mid, msg) { const o = online.get(mid); if (o) for (const s of o.sockets) s.send(msg); }
 
 // ---------- chat ----------
@@ -876,8 +877,12 @@ const teamHub = require('./team')({ P, base: baseStore, perms, tribe, saveTribe:
   kick: ids => { for (const x of ids) { const o = online.get(x); if (o) for (const s of [...o.sockets]) { try { s.send({ type: 'team-removed' }); s.close(4003); } catch {} } } },
   revokeAgent: x => claudeAuth && claudeAuth.revokeAgent(x), isOnline: mid => online.has(mid), pushPresence, pushProjects: () => rooms.pushProjects(), broadcast: m => broadcast(m), postChat: (...x) => postChat(...x), bus, str });
 const betaKit = require('./betakit')({ P, base: baseStore, store, perms, team: teamHub, bugs, bus, broadcast: m => broadcast(m), getMembers: () => members, invites: () => invites, saveInvites, makeInvite, tribeLink: c => tribeLink(c), tlFile: TL_FILE, linkFor, slug, str });   // feat/betakit: remove + links off, feedback, the note for new people (server/betakit.js)
+// session links: SESSION.md grows in the project's own folder (server/sessionmd.js, docs/SESSION-LINKS.md)
+const sessionMd = require('./sessionmd')({ P, nameOf: x => (x === 'flint' ? 'Flint' : nameOf(x)), log: m => console.error('  ' + m) });
+chatx.votes.hooks.request = (m, stage, pid) => sessionMd.request(pid, m, stage);
 const testLinks = require('./testlink')({ P, getInvites: () => invites, saveInvites, code, getMembers: () => members, saveMembers, memberById, nameOf, perms, postChat: (...x) => postChat(...x), pushPresence,
   kick: ids => { for (const x of ids) { const o = online.get(x); if (o) for (const s of [...o.sockets]) { try { s.send({ type: 'test-ended' }); s.close(4003); } catch {} } } if (claudeAuth) for (const x of ids) try { claudeAuth.revokeAgent(x); } catch {} },
+  onEvent: (kind, inv, x) => { if (kind === 'started') sessionMd.started(inv, x); else if (kind === 'joined') sessionMd.joined(inv, x); else if (kind === 'ended') sessionMd.ended(inv, x); },
   linkFor: c => linkFor(c), str, testTribe: !!process.env.TRIBE_TEST_TRIBE, dir: DIR, log: m => console.error('  ' + m) });   // feat/test-link: a test link, temporary guests, End test (server/testlink.js, docs/TEST-LINK.md)
 tribeFolder = require('./tribefolder')({ P, baseStore, tribe, folderHome, tribeCopy, members: () => members, dataDir: DIR, cloud: CLOUD, log: m => console.log('  ' + m) });   // p13: Desktop/<Tribe>/ with a folder per project
 { const make = P.create; P.create = (...a) => { const p = make(...a); try { if (p && p.id) aiGuides.queueFolder(p.id, 2500); } catch {} try { if (p && p.id) tribeFolder.onProject(p.id); } catch {} return p; }; }
@@ -1862,8 +1867,9 @@ server.on('upgrade', (req, sock) => {
       huddle.set(me.id, { muted: !!msg.muted, sharing: false, joined: new Date().toISOString(), socket: s });
       pushHuddle();
       if (meetings) meetings.onHuddleJoin(me, s);   // p14: a meeting joined from its card turns on Notes when it asks for it
-      if (first && !huddleDm) postChat('general', 'tribecode', `🎙️ ${me.name} started a huddle. Jump in from the sidebar.`);
-      if (first && !huddleDm) bus.notify({ type: 'huddle', priority: 'low', from: me.id, title: `${me.name} started a huddle`, body: 'Jump in from the sidebar.', view: 'home' });
+      const fresh = first && !huddleDm && Date.now() - huddleEnded > 60_000;
+      if (fresh) postChat('general', 'tribecode', `🎙️ ${me.name} started a huddle. Jump in from the sidebar.`);
+      if (fresh) bus.notify({ type: 'huddle', priority: 'low', from: me.id, title: `${me.name} started a huddle`, body: 'Jump in from the sidebar.', view: 'home' });
     }
     if (msg.type === 'huddle-leave' && huddle.has(me.id)) { huddle.delete(me.id); pushHuddle(); }
     if (msg.type === 'huddle-state' && huddle.has(me.id)) {

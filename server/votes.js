@@ -22,6 +22,7 @@
 
 const APPROVE = [{ id: 'yes', label: 'Approve' }, { id: 'no', label: 'Not yet' }];
 const MAX_OPTS = 6, MAX_DAYS = 30;
+const REQUEST_MIN = Math.max(1, Number(process.env.TRIBE_REQUEST_MINUTES) || 30);   // fix/meeting: how long a test-meeting request stays open
 const RATE = { n: Number(process.env.TRIBE_VOTE_RATE) || 3, ms: 10 * 60_000 };   // agent suggestions
 const OPEN_PER_AGENT = 2;
 const REMIND_GAP = 15 * 60_000;
@@ -74,8 +75,13 @@ module.exports = function votes({ store, id, str, slug, find, update, postChat, 
 
   // feat/group-styles: a vote with `council` has a FIXED list of deciders and its own pass mark (server/groupstyle.js).
   // The list is set by the server when the vote is made (never from a request body). Only people on it count, each once.
-  const hooks = { decided: null, counting: null };   // counting(): the group's one counting rule (server/groupstyle.js), null = every person
-  const deciders = v => { const ok = new Set(v.council.electorate); return getMembers().filter(m => ok.has(m.id) && isHuman(m) && (!m.guestUntil || !!m.testLink)); };
+  const hooks = { decided: null, counting: null, request: null };   // request(m, stage, pid): a request card moved (asked | approved | declined | released)
+  const fire = (m, stage) => { if (hooks.request) try { hooks.request(m, stage, project()); } catch (e) { console.error('votes request hook', e); } };   // session links: SESSION.md (server/sessionmd.js)
+   // counting(): the group's one counting rule (server/groupstyle.js), null = every person
+  // fix/meeting: a vote under the group's own council rule (not a hand-picked list) takes in people who join while it is open,
+  // so a friend who arrives mid-meeting can still vote. The list only grows: nobody already on it is dropped.
+  const grow = v => { if (!v || !v.council || v.council.rule !== 'council' || v.status !== 'open' || !hooks.counting) return v; try { const r = hooks.counting(); if (r && r.ids && r.ids.some(id => !v.council.electorate.includes(id))) { v.council.electorate = [...new Set([...v.council.electorate, ...r.ids])]; v.eligible = v.council.electorate; } } catch {} return v; };
+  const deciders = v => { grow(v); const ok = new Set(v.council.electorate); return getMembers().filter(m => ok.has(m.id) && isHuman(m) && (!m.guestUntil || !!m.testLink)); };
   const passMark = (v, n) => (v.council.need === 'all' ? n : v.council.need === 'two' ? Math.min(2, n) : v.council.need === 'one' ? 1 : Math.floor(n / 2) + 1);
   function tally(v) {
     const ppl = v.council ? deciders(v) : voters(), ids = new Set(ppl.map(m => m.id));
@@ -156,10 +162,15 @@ module.exports = function votes({ store, id, str, slug, find, update, postChat, 
     if (pt) vote.pitch = pt;
     // Approve / Not yet votes follow the group's counting rule: under a council, the council decides (polls stay open to all).
     const rule = !council && !opts.length && hooks.counting ? hooks.counting() : null;
-    if (rule && rule.ids.length) { vote.council = { electorate: rule.ids.slice(), need: rule.need, tie: rule.tie, ai: false, rule: 'council', ask: null }; vote.eligible = vote.council.electorate; }
+    if (rule && rule.ids.length) {
+      vote.council = { electorate: rule.ids.slice(), need: rule.need, tie: rq ? 'more-yes' : rule.tie, ai: false, rule: 'council', ask: null }; vote.eligible = vote.council.electorate;
+      // fix/meeting: a council vote always ends. A request in a test meeting gets REQUEST_MIN minutes, else the council's hours.
+      if (!vote.deadline) { const mins = rq && process.env.TRIBE_TEST_TRIBE ? REQUEST_MIN : Math.max(1, Number(rule.hours) || 48) * 60; vote.deadline = iso(now() + mins * 60_000); }
+    }
     if (council && !agent && !opts.length) { vote.council = { electorate: [...new Set(council.electorate || [])], need: council.need, tie: council.tie, ai: council.ai === true, rule: council.rule, ask: council.ask || null }; vote.eligible = vote.council.electorate; }
     const msg = postChat(ch, me.id, q, { vote });
     saveIdx([...idx(), { project: project(), ch, id: msg.id, by: me.id, deadline: vote.deadline }]);
+    if (rq) fire(msg, 'asked');
     if (agent && !rq) bus.notify({ type: 'vote', priority: 'normal', to: voters().map(m => m.id), from: me.id, title: `${me.owner && member(me.owner) ? `${member(me.owner).name}'s Claude` : me.name} suggests a vote`, body: q, view: 'chat', ref: msg.id });
     return msg;
   }
@@ -219,7 +230,8 @@ module.exports = function votes({ store, id, str, slug, find, update, postChat, 
       if (option !== 'clear' && !v.options.some(o => o.id === option)) throw err(400, 'unknown option');
       update(chan(ch), m.id, x => {
         const b = { ...(x.vote.ballots || {}) }, ba = { ...(x.vote.byAgent || {}) };
-        if (option === 'clear' || (b[as.id] === option && as === me)) { delete b[as.id]; delete ba[as.id]; } else { b[as.id] = option; if (as !== me) ba[as.id] = me.id; else delete ba[as.id]; }
+        const keep = x.vote.request && x.vote.request.by === as.id && option === 'yes';   // fix/meeting: the asker pressing Approve on their own request keeps their yes
+        if (option === 'clear' || (b[as.id] === option && as === me && !keep)) { delete b[as.id]; delete ba[as.id]; } else { b[as.id] = option; if (as !== me) ba[as.id] = me.id; else delete ba[as.id]; }
         x.vote.ballots = b; x.vote.byAgent = ba; return x;
       });
       return settle(ch, m.id, false, as.id);
@@ -262,10 +274,11 @@ module.exports = function votes({ store, id, str, slug, find, update, postChat, 
   function requestDecided(ch, m) {
     const v = m.vote, rq = v.request, pet = member(rq.pet);
     const everyone = voters().map(x => x.id);
-    if (v.status !== 'passed') { update(ch, m.id, x => { x.vote.request.stage = 'declined'; return x; }); bus.notify({ type: 'decision', priority: 'low', to: everyone, from: rq.pet, title: `Not yet: ${clip(v.q, 120)}`, body: 'The group said not yet.', view: 'chat', ref: m.id }); return; }
+    if (v.status !== 'passed') { update(ch, m.id, x => { x.vote.request.stage = 'declined'; return x; }); fire(m, 'declined'); bus.notify({ type: 'decision', priority: 'low', to: everyone, from: rq.pet, title: `Not yet: ${clip(v.q, 120)}`, body: 'The group said not yet.', view: 'chat', ref: m.id }); return; }
     let t = null;
     try { t = createTask({ title: clip(cap(v.q.replace(/[?]+$/, '')), 200), by: rq.by, assignee: rq.pet, status: 'doing', source: 'vote', body: `${nameOf(rq.by)} asked ${pet ? pet.name : 'a helper'} in Messages. Approved: ${resultLine(v).counts}.${rq.text && rq.text.length > v.q.length + 4 ? `\n\nWhat they said:\n${rq.text}` : ''}`, extra: { request: { ch, vote: m.id } } }); } catch (e) { console.error('request task', e); }
     update(ch, m.id, x => { x.vote.request.stage = 'working'; if (t) x.vote.task = { id: t.id, title: t.title }; return x; });
+    fire(find(ch, m.id) || m, 'approved');
     bus.notify({ type: 'decision', priority: 'normal', to: everyone, from: rq.pet, title: `Being worked on: ${clip(v.q, 120)}`, body: `${pet ? pet.name : 'A helper'} picked it up.`, view: 'chat', ref: m.id });
   }
   // A lead asked, and the group lets one person decide: it goes through at once.
@@ -281,6 +294,7 @@ module.exports = function votes({ store, id, str, slug, find, update, postChat, 
     const r = t && t.request; if (!r || !r.ch || !r.vote) return;
     const m = find(r.ch, r.vote); if (!m || !m.vote || !m.vote.request || m.vote.request.stage === 'released') return;
     update(r.ch, m.id, x => { x.vote.request.stage = 'released'; x.vote.request.released = iso(now()); return x; });
+    fire(m, 'released');
     bus.notify({ type: 'decision', priority: 'normal', to: voters().map(x => x.id), from: m.vote.request.pet, title: `Released: ${clip(m.vote.q, 120)}`, body: 'It is in the main app now.', view: 'chat', ref: m.id });
   }
 

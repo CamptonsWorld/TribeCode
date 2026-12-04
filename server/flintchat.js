@@ -18,7 +18,9 @@ const ASKS0 = /^(please\s+)?(can|could|would)\s+you\b|^(please\s+)?(add|make|cha
 // A long message that names changes anywhere (a feature list) is a request too (UCPS meeting: a list got a Guide snippet).
 const VERBS = /\b(add|make|change|fix|build|create|move|remove|rename|update|replace|swap|redesign|improve)\b/i;
 const titleOf = q => { const t = String(q || '').trim().replace(/^(please\s+)?(can|could|would)\s+you\s+/i, '').replace(/^please\s+/i, ''); const one = (t.split(/\n|(?<=[.!?])\s/)[0] || t).replace(/[?.!:]+$/, ''); return clip(one, 120); };
-const ASKS = { test: t => { t = String(t || '').trim(); return ASKS0.test(t) || (t.length > 120 && VERBS.test(t)); } };
+// fix/meeting: a feature list ("Ability to click the letters…", several lines, a "- " list) is a request too, not a question.
+const LISTY = q => { const ls = String(q || '').split(/\n+/).map(l => l.trim()).filter(l => l && l !== '-'); return /^(ability to|i want|i'd like|we need|we want|let'?s|it should|new order)\b/i.test(ls[0] || '') || (ls.length >= 2 && String(q).length > 40 && !ls.some(l => /\?$/.test(l))); };
+const ASKS = { test: (t, raw) => { t = String(t || '').trim(); return ASKS0.test(t) || (t.length > 120 && VERBS.test(t)) || (raw != null && LISTY(raw)); } };
 module.exports = function flintChat({ store, llm, kb, facts, loadTasks, createTask = null, votes = () => null, leadDecides = () => false, plan, brainHub, postChat, sendTo, getMembers, dms, P, chans, nameOf, log = () => {} }) {
   const seen = new Set(), recent = new Map(), busy = new Map(), warned = new Map();
   const human = m => !!m && m.role !== 'agent' && m.role !== 'spectator';
@@ -70,20 +72,21 @@ module.exports = function flintChat({ store, llm, kb, facts, loadTasks, createTa
   // own AI helper (their Claude, connected through TribeCode MCP) does the work when there is one, else Flint holds it.
   const FLINT = { id: 'flint', name: 'Flint', role: 'agent' };
   const worker = () => { const ms = getMembers(), hosts = new Set(ms.filter(m => m && (m.role === 'host' || m.role === 'admin')).map(m => m.id)); const h = ms.find(m => m && m.role === 'agent' && !m.pet && !m.removed && hosts.has(m.owner)); return h ? h.id : null; };
-  function flintRequest(ch, me, q) {
-    const V = votes(); if (!V || !ASKS.test(q.trim()) || dms.isDm(ch)) return false;
-    const title = titleOf(q).replace(/^./, c => c.toUpperCase());
+  // raw: the message as typed (lines kept), so a feature list counts as a request and its first line is the title
+  function flintRequest(ch, me, q, raw = null) {
+    const V = votes(); if (!V || !ASKS.test(q.trim(), raw) || dms.isDm(ch)) return false;
+    const title = titleOf(raw || q).replace(/^./, c => c.toUpperCase());
     try {
       const proj = P.byChannel(ch), pid = proj ? proj.id : (chans && chans.projectOf(ch)) || null;
-      const card = V.create(ch, FLINT, { question: title, why: `${who(me.id)} asked`, request: { by: me.id, worker: worker(), text: q } });
+      const card = V.create(ch, FLINT, { question: title, why: `${who(me.id)} asked`, request: { by: me.id, worker: worker(), text: raw ? String(raw).trim().slice(0, 2000) : q } });
       if (leadDecides(me, pid)) V.approveNow(ch, card.id, me); else V.cast(ch, card.id, me, 'yes');
       return true;
     } catch (e) { log('flint request: ' + String(e.message || e).slice(0, 120)); return false; }
   }
 
   async function answer(ch, me, text, msg) {
-    const q = clip(text.replace(/@flint\b/ig, ' '), 1500) || 'Hi';
-    if (flintRequest(ch, me, q)) return;
+    const raw = String(text).replace(/@flint\b/ig, ' ').trim(), q = clip(raw, 1500) || 'Hi';
+    if (flintRequest(ch, me, q, raw)) return;
     typing(ch); const beat = setInterval(() => typing(ch), 3000);
     let reply = '', via = '';
     const known = local(me, q);
@@ -160,8 +163,21 @@ module.exports = function flintChat({ store, llm, kb, facts, loadTasks, createTa
   }
 
   // From chatx.onPost: true when this message was for Flint (so @ai / agent commands don't also run on it).
+  // fix/meeting: "@my-claude" from someone with no Claude of their own, only an office pet or nothing, went
+  // to the pet, offline, and nobody did it. Now it is a request card the host's Claude works on (Flint holds it if none).
+  const MYC = /(^|[\s(])@my[-_]?(claude|agent)\b/i;   // a plain @claude is the host's Claude itself (helperRequest)
+  const ownHelper = mid => getMembers().some(m => m && m.role === 'agent' && !m.pet && !m.removed && m.owner === mid);
+  function borrowedClaude(ch, me, text, msg) {
+    if (!MYC.test(String(text || '')) || ownHelper(me.id) || dms.isDm(ch) || seen.has(msg.id)) return false;
+    const raw = String(text).replace(/@my[-_]?(claude|agent)\b/ig, ' ').trim(); if (!raw) return false;
+    seen.add(msg.id);
+    if (!flintRequest(ch, me, clip(raw, 1500), raw)) postChat(ch, 'flint', `@${String(me.name).split(/\s+/)[0]} you don't have a Claude of your own here. Ask for a change ("make the title gold") and the host's Claude picks it up once the group approves.`, { ai: true, basic: true, replyTo: { id: msg.id, by: me.id, text: clip(text, 120) } });
+    return true;
+  }
+
   function onPost(ch, me, text, msg) {
     if (!msg || msg.enc || !human(me)) return false;
+    if (borrowedClaude(ch, me, text, msg)) return true;
     if (helperRequest(ch, me, text, msg)) return true;
     const pet = !RE.test(String(text || '')) && petFor(text);
     if (!RE.test(String(text || '')) && !pet) return false;

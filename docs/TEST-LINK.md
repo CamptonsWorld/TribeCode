@@ -164,3 +164,8 @@ can't read the guest's key.
 ## Not in this wave
 
 Free cloud as the test tribe's home (runs while the PC is off); ChatGPT widgets; voice channels beyond one call.
+
+## Session links
+
+Anyone can turn a folder on their own computer into a session that friends join, with the folder as the app and a
+growing SESSION.md: see docs/SESSION-LINKS.md (`node scripts/session-link.js start "<folder>"`).

@@ -282,7 +282,18 @@ module.exports = function makeLLM({ brain, store, log = () => {}, canUseHost = (
     return fail(res, 404, 'no such brain route');
   }
 
-  return { route, stream, streamTo, generate, status, view, chain, asCaller: (me, fn) => als.run(me || null, fn), caller, PROVIDERS, pretty };
+  // feat/test-link: the TribeCode Test tribe uses the AI the real tribe set up (its settings and key file, copied on this
+  // computer only), unless this tribe already chose one.
+  function adopt(fromDir) {
+    if (!fromDir || fs.existsSync(store.p(CFG))) return false;
+    try {
+      const c = JSON.parse(fs.readFileSync(path.join(fromDir, CFG), 'utf8')); if (!c || !PROVIDERS[c.provider]) return false;
+      cfg = Object.assign(cfg, c); save();
+      const k = path.join(fromDir, SECRET); if (fs.existsSync(k)) { const key = String(JSON.parse(fs.readFileSync(k, 'utf8')).key || ''); if (key) writeKey(key); }
+      return true;
+    } catch { return false; }
+  }
+  return { adopt, route, stream, streamTo, generate, status, view, chain, asCaller: (me, fn) => als.run(me || null, fn), caller, PROVIDERS, pretty };
 };
 module.exports.PROVIDERS = PROVIDERS;
 module.exports.pretty = pretty;

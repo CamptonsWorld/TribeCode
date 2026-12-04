@@ -16,7 +16,7 @@ async function up(B) { for (let i = 0; i < 160; i++) { try { if ((await fetch(B 
   if (OUT) fs.mkdirSync(OUT, { recursive: true });
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tlui-'));
   const repo = path.join(dir, 'learn'); fs.mkdirSync(repo);
-  fs.writeFileSync(path.join(repo, 'index.html'), `<!doctype html><meta charset="utf-8"><title>Learn</title><body style="margin:0;font:18px system-ui;background:#FFF8EE;color:#2B2118"><header style="padding:28px 40px;background:#FFB86B"><h1 style="margin:0">Danny and Jen's learning experience</h1></header><main style="padding:32px 40px;display:grid;grid-template-columns:repeat(3,1fr);gap:18px">${['Fractions', 'Planets', 'Spanish'].map(t => `<div style="padding:22px;border:2px solid #2B2118;border-radius:14px;background:#fff"><h2 style="margin:0 0 6px">${t}</h2><p style="margin:0">Lesson 1 · 5 min</p></div>`).join('')}</main></body>`);
+  fs.writeFileSync(path.join(repo, 'index.html'), `<!doctype html><meta charset="utf-8"><title>Learn</title><body style="margin:0;font:18px system-ui;background:#FFF8EE;color:#2B2118"><header style="padding:28px 40px;background:#FFB86B"><h1 style="margin:0">Dani and Jen's learning experience</h1></header><main style="padding:32px 40px;display:grid;grid-template-columns:repeat(3,1fr);gap:18px">${['Fractions', 'Planets', 'Spanish'].map(t => `<div style="padding:22px;border:2px solid #2B2118;border-radius:14px;background:#fff"><h2 style="margin:0 0 6px">${t}</h2><p style="margin:0">Lesson 1 · 5 min</p></div>`).join('')}</main></body>`);
   const g = (...a) => execFileSync('git', ['-c', 'user.name=Sam', '-c', 'user.email=s@t', ...a], { cwd: repo }); g('init', '-q', '-b', 'main'); g('add', '-A'); g('commit', '-qm', 'First lessons');
   const PORT = 7800 + Math.floor(Math.random() * 40), B = `http://localhost:${PORT}`;
   const srv = serve(dir, PORT, ['--repo', repo]); let srv2 = null;
@@ -26,7 +26,7 @@ async function up(B) { for (let i = 0; i < 160; i++) { try { if ((await fetch(B 
     const boot = await (await fetch(B + '/api/bootstrap', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Camp' }) })).json();
     const H = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + boot.token };
     const pid = (await (await fetch(B + '/api/projects', { headers: H })).json()).projects[0].id;
-    await fetch(B + '/api/projects/' + pid, { method: 'PATCH', headers: H, body: JSON.stringify({ name: "Danny and Jen's learning experience", emoji: '📚' }) }).catch(() => {});
+    await fetch(B + '/api/projects/' + pid, { method: 'PATCH', headers: H, body: JSON.stringify({ name: "Dani and Jen's learning experience", emoji: '📚' }) }).catch(() => {});
     // the host
     const pg = await b.newPage({ viewport: { width: 1280, height: 800 } }); const errs = []; pg.on('pageerror', e => errs.push(String(e)));
     await pg.addInitScript(([bb, t, p]) => { localStorage.setItem('tribecode.settings.v1', JSON.stringify({ name: 'Camp', onboarded: true, theme: 'dark', server: { url: bb, token: t }, checklist: { setup: true }, tour: { done: true } })); localStorage.setItem('tribecode.project:' + bb, p); localStorage.setItem('tribecode.intro.v1', 'seen'); }, [B, boot.token, pid]);
@@ -63,13 +63,18 @@ async function up(B) { for (let i = 0; i < 160; i++) { try { if ((await fetch(B 
     await pg.keyboard.press('Escape');
     // the TribeCode Test app's first screen
     const real = path.join(dir, 'real'); fs.mkdirSync(path.join(real, '.tribe'), { recursive: true });
-    fs.writeFileSync(path.join(real, '.tribe', 'projects.json'), JSON.stringify([{ id: 'learn', name: "Danny and Jen's learning experience", emoji: '📚', repo, members: {} }, { id: 'lantern', name: 'Lantern Run', emoji: '🏮', repo, members: {} }]));
+    fs.writeFileSync(path.join(real, '.tribe', 'projects.json'), JSON.stringify([{ id: 'learn', name: "Dani and Jen's learning experience", emoji: '📚', repo, members: {} }, { id: 'lantern', name: 'Lantern Run', emoji: '🏮', repo, members: {} }]));
     const P2 = PORT + 50, B2 = `http://localhost:${P2}`, d2 = path.join(dir, 't2'); fs.mkdirSync(d2);
-    srv2 = serve(d2, P2, [], { TRIBE_TEST_TRIBE: '1', TRIBE_TEST_FROM: real }); await up(B2);
+    const htm = path.join(dir, 'downloads'); fs.mkdirSync(htm); fs.writeFileSync(path.join(htm, 'ucps-theater-v1.html'), '<!doctype html><html><head><title>UCPS Theater</title><style>body{background:#07060a;color:#e8b84a;font:28px serif;display:grid;place-items:center;height:100vh;margin:0}</style></head><body><h1>Build the equation of Reality</h1></body></html>');
+    srv2 = serve(d2, P2, [], { TRIBE_TEST_TRIBE: '1', TRIBE_TEST_FROM: real, TRIBE_TEST_HTML: htm }); await up(B2);
     const tp = await b.newPage({ viewport: { width: 1280, height: 800 } }); tp.on('pageerror', e => errs.push('test app: ' + e));
-    await tp.goto(B2 + '/test-start.html'); await tp.waitForSelector('#go'); await tp.fill('#nm', 'Camp'); await shot(tp, '11-test-app-start');
+    await tp.goto(B2 + '/test-start.html'); await tp.waitForSelector('#go'); await tp.fill('#nm', 'Camp'); await tp.fill('#pn', "Dani and Jen's learning experience"); await shot(tp, '11-test-app-start');
     await tp.click('#go'); await tp.waitForFunction('window.TribeClient && TribeClient.connected() && document.querySelector("#tst-strip")', null, { timeout: 30000 }); await sleep(1800);
     assert.match(await tp.textContent('#tst-strip'), /Test tribe/); await shot(tp, '12-test-app-ready');
+    // the office pets pick up a request in Messages
+    await tp.evaluate(() => TribeTestLink.close()); await tp.evaluate(() => window.TribeShell && TribeShell.go('chat')); await sleep(1200);
+    await tp.evaluate(() => TribeClient.api('/chat/general', { method: 'POST', body: { text: '@gitcat add a starfield behind the title' } }));
+    await tp.waitForFunction(() => /Board/.test(document.body.innerText) && /Gitcat/.test(document.body.innerText), null, { timeout: 15000 }); await sleep(800); await shot(tp, '13-pet-picks-up-request');
     assert.deepEqual(errs.filter(e => !/sandboxed and lacks the 'allow-same-origin'/.test(e)), []);   // the live app runs sandboxed (as on the Dashboard); its own storage reads fail there
     console.log('test_link_ui_test: passed');
   } finally { await b.close(); srv.kill(); if (srv2) srv2.kill(); }

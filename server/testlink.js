@@ -16,7 +16,7 @@ const path = require('node:path');
 const os = require('node:os');
 const { execFileSync } = require('node:child_process');
 
-const OPENS = ['app', 'chat', 'call'];
+const OPENS = ['tribe', 'app', 'chat', 'call'];   // tribe: the whole TribeCode for this one tribe, on Messages (session links)
 const MAX_GUESTS = 30;
 
 module.exports = function testLink({ P, getInvites, saveInvites, code, getMembers, saveMembers, memberById, nameOf, perms, postChat, pushPresence, kick, linkFor, str, now = () => Date.now(), testTribe = false, dir = '', log = () => {}, onEvent = () => {} }) {   // onEvent(kind, inv, x): started | joined | ended (SESSION.md)
@@ -30,16 +30,26 @@ module.exports = function testLink({ P, getInvites, saveInvites, code, getMember
     const p = inv.project && P.get(inv.project);
     const guests = guestsOf(inv.code).filter(m => m.role !== 'agent');
     const lf = linkFor(inv.code) || {};
-    return { code: inv.code, link: lf.link || '', reach: lf.kind || 'local', project: p ? { id: p.id, name: p.name, emoji: p.emoji } : null, opens: inv.opens || 'app',
+    // a named session link (code "ucps"): tribecode.org/ucps, through site/links.json (site/s.js); base is where it points
+    const sm = String(lf.link || '').match(/^(https:\/\/[^#]+?)\/(?:app\/go\.html#s=([^&]+)|j#([a-z0-9-]+)\/)/i);
+    const short = inv.named && sm ? `${sm[1]}/${inv.code}` : '', base = sm ? (sm[2] ? decodeURIComponent(sm[2]) : `https://${sm[3]}.trycloudflare.com`) : '';
+    return { code: inv.code, link: lf.link || '', short, base, named: !!inv.named, reach: lf.kind || 'local', project: p ? { id: p.id, name: p.name, emoji: p.emoji } : null, opens: inv.opens || 'app',
       created: inv.created, ends: inv.expires, by: nameOf(inv.by), guests: guests.map(m => ({ id: m.id, name: m.name, color: m.color })), max: inv.maxUses };
   }
 
-  function make(me, { project, hours, opens, seconds } = {}) {
+  // A session tribe (testTribe) may keep its link for up to 30 days (days) and pick its own short code ("ucps"), so the
+  // link reads tribecode.org/ucps and stays the same across restarts. Elsewhere a test link lasts at most 3 days.
+  const CODE = /^[a-z0-9]{3,16}$/i;
+  function make(me, { project, hours, days, opens, seconds, code: want } = {}) {
     const pid = project && P.get(project) ? project : (P.current() || P.defaultId());
-    const h = process.env.TRIBE_TEST === '1' && Number(seconds) > 0 ? Number(seconds) / 3600 : Math.min(Math.max(Number(hours) || 24, 0.25), 24 * 3);   // seconds: tests only
+    const maxH = testTribe ? 24 * 30 : 24 * 3, ask = Number(days) > 0 ? Number(days) * 24 : Number(hours) || 24;
+    const h = process.env.TRIBE_TEST === '1' && Number(seconds) > 0 ? Number(seconds) / 3600 : Math.min(Math.max(ask, 0.25), maxH);   // seconds: tests only
     const old = running(); if (old) end(me, { quiet: true });
-    const inv = { code: code(8), by: me.id, role: 'builder', maxUses: MAX_GUESTS, uses: 0, created: new Date(now()).toISOString(), expires: new Date(now() + h * 3600_000).toISOString(),
-      project: pid, guest: true, test: true, opens: OPENS.includes(opens) ? opens : 'app' };
+    const mine = testTribe && CODE.test(String(want || '')) ? String(want).toLowerCase() : '';
+    if (mine && getInvites().some(i => i.code === mine && !i.revoked && Date.parse(i.expires) > now())) throw Object.assign(new Error('That link name is in use.'), { status: 409 });
+    if (mine) for (const i of getInvites()) if (i.code === mine) i.code = i.code + '-' + Date.parse(i.created || 0).toString(36);   // an old ended one gives its name back
+    const inv = { code: mine || code(8), by: me.id, role: 'builder', maxUses: MAX_GUESTS, uses: 0, created: new Date(now()).toISOString(), expires: new Date(now() + h * 3600_000).toISOString(),
+      project: pid, guest: true, test: true, opens: OPENS.includes(opens) ? opens : 'tribe', ...(mine ? { named: true } : {}) };
     getInvites().push(inv); saveInvites();
     emit('started', inv, me ? me.id : null);
     try { perms.audit(me, 'test-link', null, { project: pid, hours: Math.round(h * 10) / 10 }); } catch {}

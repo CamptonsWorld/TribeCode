@@ -6,6 +6,10 @@
 //
 //   node scripts/session-link.js start  <folder> [--name "Camp"] [--project "UCPS Theater"] [--hours 24]
 //                                                [--decide everyone|one] [--port 4960] [--local] [--detach]
+//                                                [--code ucps] [--days 30] [--claude]
+//     --code  the link's own short name: tribecode.org/ucps once this computer has a permanent address (Tailscale)
+//     --days  how long the link lasts (up to 30), the same link across restarts
+//     --claude  the host's Claude works in the background (scripts/claude-helper.js): approved cards become edits
 //   node scripts/session-link.js status <folder>
 //   node scripts/session-link.js end    <folder>      End test: the link stops, guests are signed out, messages stay
 //   node scripts/session-link.js claude <folder>      the `claude mcp add …` line for the host's own Claude
@@ -65,14 +69,14 @@ async function start(folder, o) {
   if (ready.status !== 200) die('This server is not a session server: ' + (ready.error || ready.status));
   let link = null;
   if (!ready.ready) {
-    const made = await anon('/host/test-tribe', 'POST', { name: String(o.name || os.userInfo().username || 'Host').slice(0, 32), from: { folder }, project: o.project || undefined, hours: Number(o.hours) || 24, decide: o.decide === 'one' ? 'one' : 'everyone', online: !o.local });
+    const made = await anon('/host/test-tribe', 'POST', { name: String(o.name || os.userInfo().username || 'Host').slice(0, 32), from: { folder }, project: o.project || undefined, hours: Number(o.hours) || 24, days: Number(o.days) || undefined, code: o.code || undefined, decide: o.decide === 'one' ? 'one' : 'everyone', online: !o.local });
     if (made.status !== 200) die('Could not start the session: ' + (made.error || made.status));
     st = { ...st, hostToken: made.token, hostId: made.member && made.member.id }; saveState(folder, st);
     link = made.test;
   } else {
     if (!st || !st.hostToken) die(`This session was started somewhere else; its host key is not in ${stateFile(folder)}.`);
     const host = api(port, st.hostToken), cur = await host('/testlink');
-    link = cur.test || (await host('/testlink', 'POST', { hours: Number(o.hours) || 24, opens: 'app' })).test;
+    link = cur.test || (await host('/testlink', 'POST', { hours: Number(o.hours) || 24, days: Number(o.days) || undefined, code: o.code || undefined, opens: 'tribe' })).test;
   }
   const host = api(port, st.hostToken);
   const dev = await host('/device-link', 'POST', { label: 'Session host' });
@@ -82,6 +86,12 @@ async function start(folder, o) {
   console.log('  Notes for every AI: ' + path.join(folder, 'SESSION.md'));
   console.log('  Your Claude:        node scripts/session-link.js claude "' + folder + '"');
   console.log('  End it:             node scripts/session-link.js end "' + folder + '"\n');
+  if (link && link.short) console.log('  Short link:         ' + link.short + '   (add it to site/links.json once: ' + link.code + ' -> ' + link.base + ')');
+  if (o.claude) {   // the host's Claude in the background: approved request cards become edits in this folder
+    const out = fs.openSync(path.join(tribeDir, 'claude-helper.log'), 'a');
+    const ch = spawn(process.execPath, [path.join(ROOT, 'scripts', 'claude-helper.js'), '--port', String(port)], { cwd: ROOT, detached: true, stdio: ['ignore', out, out], windowsHide: true });
+    ch.unref(); console.log('  Your Claude:        working in the background (log: ' + path.join(tribeDir, 'claude-helper.log') + ')');
+  }
   if (!o.detach && st.pid) console.log('  Keep this window open while the session runs. Close it to stop the server.');
 }
 

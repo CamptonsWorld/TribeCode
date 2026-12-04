@@ -62,6 +62,9 @@ const CAPS = [
 ];
 const CAP = Object.fromEntries(CAPS.map(c => [c.id, c]));
 const TEST_GUEST_CAPS = new Set(['calls.start', 'agents.add']);
+// A session tribe (TRIBE_TEST_TRIBE: the tribe exists only for this session) gives its friends the tribe's everyday tools
+// too: the Board, tasks, widgets and motion. Changing the app itself still goes through a request card the group approves.
+const SESSION_GUEST_CAPS = new Set([...TEST_GUEST_CAPS, 'board.manage', 'tasks.triage', 'widgets.edit', 'motion.edit']);
 const MAX_MUTE_MIN = 7 * 24 * 60;
 
 function perms({ P, store, getMembers, saveMembers, bus, broadcast, pushPresence, pushProjects = () => {}, postChat = () => {}, str, now = () => Date.now(), ownerId = () => null }) {
@@ -125,7 +128,7 @@ function perms({ P, store, getMembers, saveMembers, bus, broadcast, pushPresence
   function can(m, cap, pid = P.current()) {
     if (!m || !CAP[cap] || expired(m)) return false;
     if (CAP[cap].locked && m.role !== 'host') return false;
-    if (testGuest(m) && !TEST_GUEST_CAPS.has(cap)) { lastNo.set(m.id, { cap, pid: pid || null, at: now() }); return false; }   // feat/test-link: look, chat, call, react, suggest
+    if (testGuest(m) && !(process.env.TRIBE_TEST_TRIBE ? SESSION_GUEST_CAPS : TEST_GUEST_CAPS).has(cap)) { lastNo.set(m.id, { cap, pid: pid || null, at: now() }); return false; }   // feat/test-link: look, chat, call, react, suggest
     const base = allowed(cap, actingRole(m, pid));
     const ok = style && !CAP[cap].locked ? !!style.hook(m, cap, pid, base) : base;
     if (!ok) lastNo.set(m.id, { cap, pid: pid || null, at: now() });

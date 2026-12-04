@@ -1,0 +1,4 @@
+{
+  "_about": "Named session links: tribecode.org/<name> opens that session (site/s.js). s is the host's permanent https address (Tailscale Funnel), or t a Cloudflare quick tunnel name; c is the link's code. scripts/session-link.js prints the line to add.",
+  "ucps": { "name": "UCPS Theater", "s": "", "t": "", "c": "ucps" }
+}

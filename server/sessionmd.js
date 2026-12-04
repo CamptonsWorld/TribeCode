@@ -58,6 +58,11 @@ module.exports = function sessionMd({ P, nameOf = id => id, now = () => Date.now
       else if (stage === 'declined') line(pid, `Not yet: "${safe(clip(v.q, 200))}"${v.reason === 'no quorum' ? ' (too few votes before it closed)' : ''}.`);
       else if (stage === 'released') line(pid, `**Released**: "${safe(clip(v.q, 200))}" is in the app now.`);
     },
+    // the host's control panel: meeting notes and raw data, and chat summaries, for every AI working in the folder
+    notes(pid, by, title, text) {
+      return write(pid, `\n### ${safe(clip(title || 'Notes', 80))} (${safe(nameOf(by))}, ${hhmm(now())})\n\n` + safe(String(text || '').slice(0, 20000)).split('\n').map(l => l.trimEnd()).join('\n') + '\n');
+    },
+    helper(pid, owner, agent, bio, brain) { line(pid, `Helper **${safe(clip(agent, 32))}** (${safe(nameOf(owner))}'s${brain ? ', thinks with ' + safe(brain) : ''})${bio ? ': ' + safe(clip(bio, 160)) : ''}`); },
     ended(inv, why) { if (inv) line(inv.project, why === 'time' ? 'The session link ran out. Guests were signed out; their messages stay.' : 'The host ended the session. Guests were signed out; their messages stay.'); },
   };
 };

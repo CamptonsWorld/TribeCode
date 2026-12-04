@@ -13,9 +13,9 @@
   const toast = (m, k) => (window.TribeApp && window.TribeApp.toast ? window.TribeApp.toast(m, k) : null);
   const ico = (n, s) => (window.TribeIcons && window.TribeIcons.has && window.TribeIcons.has(n) ? window.TribeIcons.svg(n, s || 16) : '');
   let st = { test: null, canRun: false, testTribe: false }, sh = null, strip = null, tick = 0;
-  const OPENS = [['app', 'Live app'], ['chat', 'Chat'], ['call', 'A call']];
+  const OPENS = [['tribe', 'The tribe'], ['app', 'Live app'], ['call', 'A call']];   // the tribe: the whole TribeCode on Messages, one tribe (session links)
   const LASTS = [['2h', '2 hours'], ['today', 'Today'], ['3d', '3 days']];
-  let pick = { opens: 'app', lasts: 'today' };
+  let pick = { opens: 'tribe', lasts: 'today' };
   // "today" runs to midnight here (at least an hour, so a late-night test still gets one)
   const hoursFor = k => (k === '2h' ? 2 : k === '3d' ? 72 : Math.max(1, (new Date(new Date().setHours(24, 0, 0, 0)) - Date.now()) / 3600000));
   function left(iso) {

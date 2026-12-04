@@ -289,6 +289,14 @@ module.exports = function votes({ store, id, str, slug, find, update, postChat, 
     if (closed) afterClose(chan(ch), closed);
     return find(chan(ch), m.id);
   }
+  // The host's control panel: "Not yet" closes a request card at once (the reverse of approveNow).
+  function declineNow(ch, vid, me) {
+    const m = get(ch, vid); if (m.vote.status !== 'open') return m;
+    let closed = null;
+    update(chan(ch), m.id, x => { const v = x.vote; v.ballots = { ...(v.ballots || {}), [me.id]: 'no' }; const t = tally(v); Object.assign(v, { status: 'failed', result: 'no', reason: 'lead', closed: iso(now()), closedBy: me.id, voters: t.n, final: t.counts }); closed = x; return x; });
+    if (closed) afterClose(chan(ch), closed);
+    return find(chan(ch), m.id);
+  }
   // The task is done: the card says Released, and everyone hears.
   function released(t) {
     const r = t && t.request; if (!r || !r.ch || !r.vote) return;
@@ -356,7 +364,7 @@ module.exports = function votes({ store, id, str, slug, find, update, postChat, 
   }
   if (tick) setInterval(sweep, SWEEP_MS).unref();
 
-  return { hooks, create, approveNow, released, cast, close, seen, remind, toTask, toBoard, list, tally, sweep, parseCommand, looksLikeDecision, draftFrom };
+  return { hooks, create, approveNow, declineNow, released, cast, close, seen, remind, toTask, toBoard, list, tally, sweep, parseCommand, looksLikeDecision, draftFrom };
 };
 module.exports.parseCommand = parseCommand;
 module.exports.looksLikeDecision = looksLikeDecision;

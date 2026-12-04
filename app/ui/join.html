@@ -199,6 +199,12 @@
         const ms = Date.parse(testInfo.ends) - Date.now(), mins = Math.max(1, Math.round(ms / 60000));
         $('#fine').innerHTML = `<span>${mins < 60 ? mins + ' min' : mins < 2880 ? Math.floor(mins / 60) + ' h' : Math.round(mins / 1440) + ' days'} left in this test</span><span>Guest</span>`;
         $('#go').textContent = 'Join the test'; $('#have-code').classList.add('hidden'); $('#for-agents').classList.add('hidden');
+        if (testInfo.opens === 'tribe') {   // session links: the whole TribeCode for this one tribe
+          $('#eyebrow').innerHTML = '<span class="dot"></span>You\'re invited';
+          $('#lead').innerHTML = `${esc(d.invitedBy)} invited you to build <b>${esc(pn)}</b> together. Pick a name and a picture and you're in. No account and no download.`;
+          $('#next').textContent = 'Next you bring your AI helper: give it a name, a face and a personality, and @ it in the chat.';
+          $('#go').textContent = 'Join';
+        }
       }
       $('#form').classList.remove('hidden'); swatches(); if (!testInfo) oauthButtons();
       if (!mobile && !testInfo) { const oa = $('#open-app'); oa.href = `tribecode://join?server=${encodeURIComponent(location.origin)}&code=${encodeURIComponent(code)}`; oa.classList.remove('hidden'); }
@@ -294,7 +300,8 @@
       try { localStorage.setItem('tribecode.intro.v1', 'seen'); } catch {}
       try { localStorage.setItem('tribecode.tribehow.joined', JSON.stringify({ at: Date.now(), ...(info || {}) })); } catch {}   // feat/flowcreate: the first Dashboard says how this tribe works (tribehow.js)
       joined(name);
-      if (testInfo) { await petStep(d.token, name); location.replace('/try/' + encodeURIComponent(code)); return; }   // feat/test-link: your pet, then straight onto what you're testing
+      if (testInfo && testInfo.opens !== 'tribe') { await petStep(d.token, name); location.replace('/try/' + encodeURIComponent(code)); return; }
+      if (testInfo) { try { localStorage.setItem('tribecode.session.new', '1'); } catch {} }   // session links: the app opens on Messages with the short guide and Your AI helper (session.js)   // feat/test-link: your pet, then straight onto what you're testing
       // Phones: open the app at a private device link (/m/<key>/), so "Add to Home Screen" installs an
       // app that signs itself in. iOS Home Screen apps don't share storage with Safari.
       if (mobile) {
@@ -305,7 +312,7 @@
         } catch { /* fall back to the plain app */ }
       }
       // A computer: open the app with "Connect your Claude Code" ready, so the same link connects their agent too.
-      try { localStorage.setItem('tribecode.afterJoin', '1'); } catch {}
+      if (!testInfo) try { localStorage.setItem('tribecode.afterJoin', '1'); } catch {}
       location.replace('/');
     } catch (err) {
       const off = err instanceof TypeError;

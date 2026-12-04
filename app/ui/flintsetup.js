@@ -8,6 +8,9 @@
 // Never blocking: Download now or Later, remembered on this device. It looks at the connection (Network Information
 // API, where the browser has it) and free space (StorageManager.estimate) and says why it would wait. The download
 // shows progress, can be cancelled, and resumes where it stopped. Nothing is fetched until the person presses Download.
+// feat/live-preview (Campton: "remove this and just bundle it"): the model now ships with TribeCode and loads by itself
+// from the tribe's host (flintmodel.js autoload), so nobody is offered a download: no Home banner, no Getting started
+// row, no re-offer in chat. Settings › Plan & AI keeps the card (on, or a manual download where a host has no model).
 //   window.TribeFlintSetup = { state(), advise(), mount(el, where), offer(), missed(H), act(arg), later(), stepRow() }
 (function () {
   'use strict';
@@ -80,33 +83,17 @@
   });
   document.addEventListener('flintmodel', redraw);
 
-  // ---------- Home: the banner after sign-up or a first tribe ----------
-  function banner() {
-    const hub = document.querySelector('#view-hub'), old = document.getElementById('fs-step');
-    if (!hub || !ls.get(OFFER) || state().choice === 'later' || !FM()) { if (old && !(state().installed && ls.get(OFFER))) old.remove(); return; }
-    if (old && old.isConnected) return;
-    const el = Object.assign(document.createElement('section'), { id: 'fs-step', className: 'fs-step' }); el.setAttribute('aria-label', 'Give Flint a local brain');
-    const after = hub.querySelector('#sg-next') || hub.querySelector('.hub-home > .hub-head');   // p13: never above the page's own header (it pushed Home's title down on phones)
-    if (after) after.after(el); else hub.insertBefore(el, hub.firstChild);
-    mount(el, 'home');
-  }
-  function offer() { if (decided()) return; ls.set(OFFER, 1); setTimeout(banner, 80); }
-  addEventListener('tribe-project-created', () => offer());
-  addEventListener('tribe-account-created', () => offer());
-  function boot() { const hub = document.querySelector('#view-hub'); if (hub) new MutationObserver(() => { if (ls.get(OFFER) && !hub.querySelector('#fs-step')) banner(); }).observe(hub, { childList: true }); if (ls.get(OFFER)) banner(); }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else setTimeout(boot, 0);
+  // ---------- Home: no banner any more (feat/live-preview); the old one, if a page still has it, goes ----------
+  function banner() { const o = document.getElementById('fs-step'); if (o) o.remove(); }
+  function offer() { ls.set(OFFER, null); banner(); }
+  ls.set(OFFER, null); banner();
 
-  // ---------- the project dashboard: an extra row under Getting started (projects.js) ----------
-  const stepRow = () => { const s = state(); return !FM() || s.choice === 'later' || (s.installed && s.choice === 'done' && !ls.get(OFFER)) ? '' : '<div class="ock-row ock-flint" data-step="flint" data-fs-slot="steps"></div>'; };
+  // ---------- the project dashboard: no Getting started row any more ----------
+  const stepRow = () => '';   // feat/live-preview: not a step any more
   new MutationObserver(() => { document.querySelectorAll('[data-fs-slot]:not(.fsu-mount)').forEach(el => mount(el, el.dataset.fsSlot)); }).observe(document.documentElement, { childList: true, subtree: true });
 
-  // ---------- Flint's chat: one re-offer, the first time he misses something ----------
-  function missed(H) {
-    const s = state(); if (s.installed || s.reoffered || s.choice !== 'later' || !FM() || !H || !H.say) return false;   // only someone who said Later is asked again, once
-    save({ reoffered: true });
-    H.say('I’d have understood that with my local brain. Set it up? It is a small download that runs on this device, and nothing you type is sent anywhere.', [H.act('Set it up', 'flintsetup', 'get'), H.act('Not now', 'flintsetup', 'later')]);
-    return true;
-  }
+  // ---------- Flint's chat: no re-offer any more ----------
+  function missed() { return false; }   // feat/live-preview: never offered in chat; the model comes with TribeCode
   function act(arg) { if (arg === 'later') return later(); const M = FM(); if (M) M.open(); if (arg === 'get') setTimeout(() => { const b = document.querySelector('#fmd-get'); if (b) b.focus(); }, 60); }
 
   // ---------- Settings › Plan & AI ----------

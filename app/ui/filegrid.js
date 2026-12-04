@@ -77,7 +77,7 @@
     }
     // feat/setup-github: the project's website, once someone started it (a draft, a built page, or one in the code)
     const w = !at && siteOf();
-    if (w) out.push({ src: 'site', id: 'site', cat: 'sites', type: 'Website', title: w.title, at: w.at, loc: here, mine: true, lead: true, thumb: w.url ? `<div class="fg-th fx-th-site"><span class="fx-bar"><i></i><i></i><i></i></span><iframe src="${esc(w.url)}" sandbox="" referrerpolicy="no-referrer" loading="lazy" tabindex="-1" aria-hidden="true"></iframe></div>` : T.site('', w.title), cls: 'fg-card', attrs: 'data-site="1"', acts: ['open'] });
+    if (w) out.push({ src: 'site', id: 'site', cat: 'sites', type: 'Website', title: w.title, at: w.at, loc: here, mine: true, lead: true, thumb: T.site(w.html || '', w.title, w.url) /* feat/live-preview: the designer's site renders live, else its preview address */, cls: 'fg-card', attrs: 'data-site="1"', acts: ['open'] });
     if (!at) for (const s of (shots || []).slice(0, 24)) { const u = media(`/api/visuals/${s.latest.screen}/${s.latest.ts}.png`);
       out.push({ src: 'shot', id: 'shot:' + s.name, url: u, cat: 'pics', type: `Screenshot · ${s.count} version${s.count === 1 ? '' : 's'}`, title: s.name, at: s.latest.at || '', loc: { key: 'shots', label: 'Screenshots of the app' }, mine: true, thumb: T.img(u), cls: 'fg-card', attrs: `data-shot="${esc(u)}"`, acts: ['open', 'download'] }); }
     if (!at && FB()) out.push(...FB().items());   // p13: saved links and notes (Files › What we know)

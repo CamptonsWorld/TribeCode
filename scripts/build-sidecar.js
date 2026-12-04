@@ -12,6 +12,9 @@ const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { stdio: 'inherit'
 const triple = process.argv[2] || execFileSync('rustc', ['-vV'], { encoding: 'utf8' }).match(/host: (\S+)/)[1];
 const win = triple.includes('windows'), mac = triple.includes('apple');
 
+// feat/live-preview: Flint's local model goes in the install (app/ui/flint-model), so nobody is asked to download it
+// (a build with no network still finishes: the app then offers the download in Settings, as before)
+try { run(process.execPath, ['scripts/fetch-flint-model.js']); } catch { console.warn('Flint model not bundled: the app will offer it in Settings.'); }
 run(process.execPath, ['scripts/bundle-server.js']);
 run(process.execPath, ['--experimental-sea-config', 'dist/sea-config.json']);
 

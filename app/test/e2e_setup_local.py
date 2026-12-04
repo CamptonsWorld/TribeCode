@@ -93,7 +93,7 @@ def main():
             pg.wait_for_selector("#tn #tn-name", state="visible")
             pg.fill("#tn-name", "Pixel Quest")
             if SHOTS: pg.screenshot(path=str(SHOT_DIR / "setup-optimistic.png"))
-            pg.click("#tn-options"); pg.wait_for_selector("#tn[data-step='2']")
+            pg.evaluate("TribeNew.open({ name: document.querySelector('#tn-name').value, where: TribeNew.recommended() })"); pg.wait_for_selector("#tn[data-step='2']")
             if SHOTS: time.sleep(0.3); pg.screenshot(path=str(SHOT_DIR / "setup-where.png"))
             t0 = time.time(); pg.click("#tn [data-tn-where='device']"); pg.click("#tn-go")
             pg.wait_for_function("TribeOffline.solo() && TribeClient.connected()", timeout=5000)

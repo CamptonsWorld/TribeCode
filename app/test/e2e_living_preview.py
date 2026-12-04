@@ -130,7 +130,7 @@ def server_tribe(p):
         # a website sentence: a page mock with its headline and sections
         dash(pg, bakery)
         assert pick(pg) == "sketch" and pg.get_attribute(BAND, "data-kind") == "site"
-        mock = pg.inner_text(f"{BAND} .db-site")
+        mock = pg.text_content(f"{BAND} .db-site")
         assert "Sunrise Bakery" in mock and pg.locator(f"{BAND} .db-site-cols small").count() >= 2, mock
         assert "WEBSITE" in pg.inner_text(f"{BAND} .db-sk-chips").upper()
         # a game sentence: a game frame with the project's name
@@ -181,7 +181,7 @@ def server_tribe(p):
         if take: pg.wait_for_timeout(500); pg.screenshot(path="/tmp/living-preview-tabs.png")
         pg.click(f"{BAND} [role=tab][data-show=site]")
         pg.wait_for_function(f"document.querySelector('{BAND}').dataset.pick === 'site'", timeout=8000)
-        assert "Trail Mates online" in pg.inner_text(f"{BAND} .db-site") and "Open designer" in acts(pg) and "Open App Creator" not in acts(pg), acts(pg)
+        assert "Trail Mates online" in pg.text_content(f"{BAND} .db-site") and "Open designer" in acts(pg) and "Open App Creator" not in acts(pg), acts(pg)
         assert sel() == [["false", -1], ["true", 0]] and "Website" in pg.inner_text(f"{BAND} .db-tab[aria-selected=true]")
         assert api("/dash/band", token=tok, project=both)["band"]["pick"] == "phone", "the choice is this device's, not the tribe's"
         # the actions act on the tab shown: Open designer opens the website designer
@@ -212,7 +212,7 @@ def server_tribe(p):
 
         # ---- (d) a website only: the website, no tabs
         dash(pg, siteonly)
-        assert pick(pg) == "site" and tabs(pg) == [] and "Corner Cafe" in pg.inner_text(f"{BAND} .db-site") and "Open designer" in acts(pg)
+        assert pick(pg) == "site" and tabs(pg) == [] and "Corner Cafe" in pg.text_content(f"{BAND} .db-site") and "Open designer" in acts(pg)
         pg.context.close()
 
         # ---- (f) 390px

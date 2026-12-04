@@ -45,3 +45,7 @@ desktop.ini
 # Explorer raw dumps (findings.json is kept: the Insights feed and the nightly run read it)
 .explore/*
 !.explore/findings.json
+
+# Flint's local model: fetched by scripts/fetch-flint-model.js, shipped in the install (only the README is kept)
+app/ui/flint-model/*
+!app/ui/flint-model/README.md

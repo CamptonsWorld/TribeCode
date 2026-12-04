@@ -71,7 +71,7 @@
     if (kind === 'site') {
       const sub = SUBS.find(([, rx]) => rx.test(t)) || SUBS[SUBS.length - 1], [def, more] = SITE_TPL[sub[0]];
       if (sub[0] === 'business' && !SITE_NOUN.test(t) && !PAGE_FOR.test(t) && !SITE_HINT.test(t)) sure = false;
-      return { kind, sub: sub[0], tpl: pick(more, t) || def, label: sub[2], sure };
+      return { kind, sub: sub[0], tpl: pick(more, t) || (sub[0] === 'business' && !sure ? 'tt-landing-page' : def), label: sub[2], sure };   // feat/live-preview: an unknown subject gets a plain page with honest placeholders, never another business's
     }
     if (kind === 'app') return { kind, sub: 'app', tpl: pick(APP_TPL, t) || 'todo', label: 'Phone app', sure };
     return { kind, sub: 'game', tpl: pick(GAME_TPL, t) || 'platformer', label: 'Game', sure };
@@ -131,6 +131,7 @@
     const tl = line(idea);
     if (S.fill) { const f = S.fill(cfg, { name: siteName(name), ...(tl ? { tagline: tl } : {}) }); cfg = (f && f.cfg) || cfg; }
     const M = root.TribeFirstMake, b = M ? M.brief(idea) : null;   // pass 9: the words, sections and look come from the sentence
+    if (b && !b.domain && !g.sure) { b.generic = true; if (!b.subject && String(idea).trim().split(/\s+/).length <= 6) b.subject = String(idea).trim().replace(/[.!?]+$/, ''); }   // feat/live-preview: an unknown subject never keeps the template's business
     if (b) { b.line = tl; try { cfg = S.normalize(M.site(S, cfg, b, siteName(name), g.tpl)); } catch (e) { try { console.warn('first make (site)', e); } catch {} } }
     cfg.seo = { ...(cfg.seo || {}), title: siteName(name), description: tl || (cfg.seo || {}).description || '' };
     return cfg;
@@ -386,5 +387,5 @@
   }
   const failed = pid => ls.get(FAIL(pid)) || '';
   async function retry(pid) { const idea = failed(pid); if (!idea) return; const p = root.TribeProjects && root.TribeProjects.cur ? root.TribeProjects.cur() : null; return start({ pid, idea, name: (p && p.name) || 'My project' }); }
-  return { ...PURE, start, open, update, draft, last, failed, retry, close, isOpen: () => !!(box && box.isConnected), state: () => cur };
+  return { ...PURE, start, open, update, draft, last, failed, retry, close, rendered, isOpen: () => !!(box && box.isConnected), state: () => cur };
 });

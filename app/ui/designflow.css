@@ -180,3 +180,7 @@ body.dfl-side #wdz { right: 300px; }
 .dfl-chip:hover { border-color: var(--brand); }
 .dfl-chip:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
 @media (prefers-reduced-motion: reduce) { .dfl-chip { transition: none; } }
+
+/* feat/live-preview: the Studio opens on what the project made (dashband.js mountStudio), live, above the makers */
+.dfl-band { margin: 0 0 24px; }
+.dfl-band[hidden] { display: none; }

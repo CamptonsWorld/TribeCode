@@ -60,7 +60,7 @@ function draftFrom(text) {
 module.exports = function votes({ store, id, str, slug, find, update, postChat, getMembers, voters, bus, createTask, board,
   channelOf, project, inProject, isDm, now = () => Date.now(), tick = true }) {
   const member = mid => getMembers().find(m => m.id === mid) || null;
-  const nameOf = mid => (mid === 'tribecode' ? 'TribeCode' : (member(mid) || {}).name || 'someone');
+  const nameOf = mid => (mid === 'tribecode' ? 'TribeCode' : mid === 'flint' ? 'Flint' : (member(mid) || {}).name || 'someone');
   const err = (status, msg) => Object.assign(new Error(msg), { status });
   const iso = t => new Date(t).toISOString();
   const chan = ch => (!ch || ch === 'general' ? channelOf() : ch);
@@ -140,7 +140,7 @@ module.exports = function votes({ store, id, str, slug, find, update, postChat, 
     else if (Number(minutes) > 0) dl = now() + Math.round(Number(minutes)) * 60_000;
     if (dl && dl > now() + MAX_DAYS * 86400_000) throw err(400, `deadlines up to ${MAX_DAYS} days`);
     const agent = me.role === 'agent';
-    const rq = request && agent && member(request.by) && isHuman(member(request.by)) ? { by: request.by, pet: me.id, stage: 'vote' } : null;
+    const rq = request && agent && member(request.by) && isHuman(member(request.by)) ? { by: request.by, pet: request.worker && member(request.worker) ? request.worker : me.id, stage: 'vote', ...(request.worker && member(request.worker) ? { via: me.id } : {}) } : null;   // meeting mode: Flint posts the card, a helper (the host's Claude) does the work
     if (rq) { options = []; }
     if (agent && !rq) {
       const t = (recent.get(me.id) || []).filter(x => now() - x < RATE.ms);

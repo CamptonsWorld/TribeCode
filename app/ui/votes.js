@@ -13,7 +13,7 @@
   const me = () => (C.state().me || {}).id;
   const members = () => C.state().members || [];
   const member = id => members().find(m => m.id === id);
-  const nameOf = id => { const m = member(id); if (!m) return id === 'tribecode' ? 'TribeCode' : 'someone'; if (m.role === 'agent' && !m.pet && member(m.owner)) return `${member(m.owner).name}'s Claude`; return m.name; };
+  const nameOf = id => { const m = member(id); if (!m) return id === 'tribecode' ? 'TribeCode' : id === 'flint' ? 'Flint' : 'someone'; if (m.role === 'agent' && !m.pet && member(m.owner)) return `${member(m.owner).name}'s Claude`; return m.name; };
   const colorOf = id => (member(id) || {}).color || '#6C7CFF';
   const humans = () => members().filter(m => m.role !== 'agent' && m.role !== 'spectator');
   const cur = () => (window.TribeDM ? window.TribeDM.current() : 'general');
@@ -83,7 +83,7 @@
       <div class="vt-q">${esc(v.pitch ? v.pitch.title : v.q)}</div>
       ${v.pitch && v.pitch.body ? `<div class="vt-pitch">${window.TribeMD ? window.TribeMD.render(v.pitch.body) : esc(v.pitch.body)}</div>` : ''}
       ${v.pitch && open ? `<div class="vt-board">${icon('i-flag')}Goes to the Board if approved: milestone, tasks from its checklist</div>` : ''}
-      ${rq ? `<div class="vt-sug">${icon('i-sparkle')}${esc(nameOf(rq.by))} asked ${esc(nameOf(rq.pet))}</div>` : suggested ? `<div class="vt-sug">${icon('i-sparkle')}Suggested by ${esc(nameOf(v.suggested.agent))}${v.why ? ` · <span>${esc(v.why)}</span>` : ''}</div>` : ''}
+      ${rq ? `<div class="vt-sug">${icon('i-sparkle')}${esc(nameOf(rq.by))} asked ${esc(nameOf(rq.via || rq.pet))}</div>` : suggested ? `<div class="vt-sug">${icon('i-sparkle')}Suggested by ${esc(nameOf(v.suggested.agent))}${v.why ? ` · <span>${esc(v.why)}</span>` : ''}</div>` : ''}
       ${rq && !open && v.reason === 'lead' ? '' : `<div class="vt-opts ${approve ? 'two' : ''}">${opts}</div>`}
       ${foot}${seen}</div>`;
   }

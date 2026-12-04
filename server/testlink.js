@@ -129,12 +129,18 @@ module.exports = function testLink({ P, getInvites, saveInvites, code, getMember
       if (!hit) throw Object.assign(new Error('That file is not there any more. Pick another.'), { status: 404 });
       const src = Buffer.from(hit.id.slice(5), 'base64url').toString();
       const id = (hit.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'page').slice(0, 40);
-      const to = path.join(dest, id);
-      if (!fs.existsSync(to)) {
+      // Meeting mode: a one-file experience gets a folder of its own on the Desktop ("UCPS Theater"), so the host (or their
+      // Claude) edits it in place and everyone in the call sees the change live in the preview, through the tunnel.
+      // TRIBE_TEST_LIVE_DIR picks another parent folder; TRIBE_TEST_LIVE=0 keeps the copy inside the test tribe.
+      const desk = () => { const h = os.homedir(), od = path.join(h, 'OneDrive', 'Desktop'); return fs.existsSync(od) ? od : path.join(h, 'Desktop'); };
+      const liveParent = process.env.TRIBE_TEST_LIVE === '0' ? null : (process.env.TRIBE_TEST_LIVE_DIR || desk());
+      const safe = hit.name.replace(/[<>:"/\\|?*\x00-\x1f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 48) || 'Test project';
+      const to = liveParent && fs.existsSync(liveParent) ? path.join(liveParent, safe) : path.join(dest, id);
+      if (!fs.existsSync(path.join(to, 'index.html'))) {
         fs.mkdirSync(to, { recursive: true }); fs.copyFileSync(src, path.join(to, 'index.html'));
-        try { git(to, 'init', '-q'); git(to, 'add', '-A'); git(to, '-c', 'user.name=TribeCode', '-c', 'user.email=test@tribecode.local', 'commit', '-qm', 'Copied ' + hit.file + ' for the test'); } catch {}
       }
-      return { name: hit.name, emoji: '✨', color: '#9B7BFF', repo: to };
+      if (!fs.existsSync(path.join(to, '.git'))) try { git(to, 'init', '-q'); git(to, 'add', '-A'); git(to, '-c', 'user.name=TribeCode', '-c', 'user.email=test@tribecode.local', 'commit', '-qm', 'Copied ' + hit.file + ' for the test'); } catch {}
+      return { name: hit.name, emoji: '✨', color: '#9B7BFF', repo: to, live: to.startsWith(dest) ? null : to };
     }
     const to = path.join(dest, 'example');
     if (!fs.existsSync(to)) {

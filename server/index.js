@@ -335,7 +335,7 @@ const agentSeen = new Map(); // agent id -> { at, where, project }
 const AGENT_IDLE = 3 * 60_000;
 function presence() {
   return members.filter(m => !(m.invited && m.removed)).map(m => {
-    if (m.role === 'agent') { const a = agentSeen.get(m.id); const on = !!a && Date.now() - a.at < AGENT_IDLE; return { ...publicMember(m), owner: m.owner, ...(m.pet ? { pet: true } : {}), ...(m.invited ? { invited: true, ownerName: nameOf(m.owner), paused: !!m.paused } : {}), ...(inviteClaude ? { agentKind: inviteClaude.kindOf(m), about: inviteClaude.aboutOf(m), doing: inviteClaude.doing(m) } : {}), ...(agentProf ? agentProf.pub(m.id) : {}), online: on, where: on ? a.where : null, since: a ? new Date(a.at).toISOString() : null, project: on ? a.project || null : null }; }
+    if (m.role === 'agent') { const a = agentSeen.get(m.id); const on = !!a && Date.now() - a.at < AGENT_IDLE; return { ...publicMember(m), owner: m.owner, ...(m.pet ? { pet: true } : {}), ...(m.office ? { office: true } : {}), ...(m.invited ? { invited: true, ownerName: nameOf(m.owner), paused: !!m.paused } : {}), ...(inviteClaude ? { agentKind: inviteClaude.kindOf(m), about: inviteClaude.aboutOf(m), doing: inviteClaude.doing(m) } : {}), ...(agentProf ? agentProf.pub(m.id) : {}), online: on, where: on ? a.where : null, since: a ? new Date(a.at).toISOString() : null, project: on ? a.project || null : null }; }
     const o = online.get(m.id); return { ...publicMember(m), online: !!o, where: o ? o.where : null, since: o ? o.since : null, project: o ? o.project || null : null };
   }).map(e => (profiles ? profiles.decorate(e, memberById(e.id) || e, idleAll(e.id)) : e));   // feat/profiles
 }
@@ -837,7 +837,7 @@ mcpFlow = makeMcpFlow({ flow, P });
 // feat/ai-guides: the master guides, the project brief and the read tools an AI helper designs with (server/aiguides.js),
 // and the AGENTS.md a project folder gets (when the project is made, and whenever a design is written into the folder)
 aiGuides = require('./aiguides')({ P, base: baseStore, perms, site: siteDesign, app: appCreator, motion: motionStudio, requests: () => changeReq, files: designFiles, readVision: () => readVision(), facts: () => flintFacts.load(), tasks: () => loadTasks(), brain: pid => (brainHub ? brainHub.agentsLines(pid) : []), nameOf, members: () => members, log: m => console.error('  ' + m) });
-flintChat = require('./flintchat')({ store, llm, kb: flintKB, facts: flintFacts, loadTasks: () => loadTasks(), createTask: o => createTask(o), votes: () => chatx.votes, leadDecides: (me, pid) => !!me && (me.role === 'host' || me.role === 'admin') && groupStyle.styleOf(pid).style === 'lead', plan, brainHub: { search: (...x) => (brainHub ? brainHub.search(...x) : []) }, postChat: (...x) => postChat(...x), sendTo, getMembers: () => members, dms, P, chans, nameOf, log: m => console.error('  ' + m) });   // feat/p15-agents-chat
+flintChat = require('./flintchat')({ store, llm, kb: flintKB, facts: flintFacts, loadTasks: () => loadTasks(), createTask: o => createTask(o), votes: () => chatx.votes, leadDecides: (me, pid) => !!me && (me.role === 'host' || me.role === 'admin') && (groupStyle.styleOf(pid).style === 'lead' || (!!process.env.TRIBE_TEST_TRIBE && me.role === 'host')), plan, brainHub: { search: (...x) => (brainHub ? brainHub.search(...x) : []) }, postChat: (...x) => postChat(...x), sendTo, getMembers: () => members, dms, P, chans, nameOf, log: m => console.error('  ' + m) });   // feat/p15-agents-chat
 brainHub = require('./brainhub')({ P, store, captures, docs, dms, llm, nameOf, loadTasks: () => loadTasks(), facts: () => flintFacts.load(), repoStatus: pid => { const h = hubFor(pid); return h && h.status ? h.status() : null; }, broadcast: m => broadcast(m), log: m => console.error('  ' + m),
   changed: pid => brainChanged(pid) });   // p13 Files · What we know
 brainChanged = pid => { try { const h = hubFor(pid); if (h && h.context) h.context.touch(); } catch {} try { aiGuides.queueFolder(pid, 4000); } catch {} };
@@ -1114,8 +1114,35 @@ async function apiInProject(req, res, url) {
     return send(res, 200, { pet: publicMember(pm), personality: pers });
   }
 
+  // Meeting mode: the host or an admin brings everyone to the same screen (the app preview, the Design Studio or Messages).
+  // Each person's app goes there with a "Stay here" undo; nobody is forced (app/ui/sidechat.js).
+  //   POST /api/bring { view: 'preview' | 'canvas' | 'chat' } -> { ok }
+  if (a === 'bring' && !b && m === 'POST') {
+    if (!need()) return;
+    if (me.role !== 'host' && me.role !== 'admin') return fail(res, 403, 'Only the host or an admin can bring everyone along.');
+    const body = await readBody(req);
+    const view = ['preview', 'canvas', 'chat'].includes(body.view) ? body.view : null; if (!view) return fail(res, 400, 'view: preview, canvas or chat');
+    const pid = P.current() || P.defaultId();
+    broadcast({ type: 'bring', project: pid, view, by: me.id, name: me.name });
+    return send(res, 200, { ok: true, view });
+  }
+
   // feat/test-link: the TribeCode Test app (TRIBE_TEST_TRIBE=1) starts ready: host, a project copied in, a 24-hour link.
   // This computer only, from this server's own page or the desktop app, and only on a test tribe.
+  // Meeting mode: the host's own Claude, working in the background on this computer (scripts/claude-helper.js). Test tribe
+  // and this computer only, like test-tribe below. It makes (or re-keys) the host's Claude and says where the project lives.
+  //   POST /api/host/claude-helper -> { token, agent, repo, project, mcp }
+  if (a === 'host' && b === 'claude-helper' && m === 'POST') {
+    if (!process.env.TRIBE_TEST_TRIBE || !isLocal(req) || req.headers.origin !== undefined) return fail(res, 403, 'only the helper on this computer, in a test tribe');
+    const host = members.find(x => x.role === 'host'); if (!host) return fail(res, 409, 'Set up the test tribe first.');
+    const token = id(32), pid = P.current() || P.defaultId(), proj = P.get(pid) || {};
+    let ag = members.find(x => x.role === 'agent' && x.owner === host.id && !x.pet && !x.label);
+    if (ag) ag.tokenHash = hash(token);
+    else { ag = { id: 'agent-' + slug(host.name).slice(0, 10) + '-' + id(4), name: 'Claude', color: '#D97757', role: 'agent', owner: host.id, joined: new Date().toISOString(), tokenHash: hash(token), project: pid, projects: [pid] }; members.push(ag); try { P.addMember(pid, ag.id, 'builder'); } catch {} }
+    saveMembers(); pushPresence();
+    return send(res, 200, { token, agent: publicMember(ag), project: { id: pid, name: proj.name }, repo: proj.repo || null, mcp: `http://localhost:${PORT}/mcp` });
+  }
+
   if (a === 'host' && b === 'test-tribe') {
     const o = req.headers.origin, own = o === undefined || /^(tauri:\/\/localhost|https?:\/\/tauri\.localhost)$/i.test(o) || new RegExp(`^http://(localhost|127\\.0\\.0\\.1|\\[::1\\]):${PORT}$`, 'i').test(o);
     if (!process.env.TRIBE_TEST_TRIBE || !isLocal(req) || !own) return fail(res, 403, 'only the TribeCode Test app on this computer');
@@ -1137,7 +1164,7 @@ async function apiInProject(req, res, url) {
     try { llm.adopt(testLinks.aiFrom()); } catch {}               // the AI the real tribe uses, so helpers answer in Messages
     // two office pets that pick up requests in Messages (server/flintchat.js): AI helpers that belong to the host
     for (const [pn, pc, bio] of [['Gitcat', '#9B7BFF', 'You love tidy code and small, careful changes.'], ['Claudio', '#38C6B1', 'You love bold ideas, colors and space.']]) {
-      try { const pm = newMember({ name: pn, color: pc, role: 'agent', projects: [pid], extra: { owner: out.member.id, pet: true, petBio: bio, label: 'Office pet', agentProfile: { role: 'Office pet', avatar: 'mono' } } }).member; P.addMember(pid, pm.id, 'builder'); } catch (e) { console.error('  test tribe pet: ' + e.message); }
+      try { const pm = newMember({ name: pn, color: pc, role: 'agent', projects: [pid], extra: { owner: out.member.id, pet: true, office: true, petBio: bio, label: 'Office pet', agentProfile: { role: 'Office pet', avatar: 'mono' } } }).member; P.addMember(pid, pm.id, 'builder'); } catch (e) { console.error('  test tribe pet: ' + e.message); }
     }
     pushPresence();
     // the approval board: everyone votes (a council of the whole group) or one person decides (the host)

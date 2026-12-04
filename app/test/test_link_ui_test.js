@@ -77,6 +77,17 @@ async function up(B) { for (let i = 0; i < 160; i++) { try { if ((await fetch(B 
     await tp.evaluate(() => TribeTestLink.close()); await tp.evaluate(() => window.TribeShell && TribeShell.go('chat')); await sleep(1200);
     await tp.evaluate(() => TribeClient.api('/chat/general', { method: 'POST', body: { text: '@gitcat add a starfield behind the title' } }));
     await tp.waitForFunction(() => /Gitcat is working on it/.test(document.body.innerText), null, { timeout: 15000 }).catch(async e => { await shot(tp, 'zz-fail'); console.log(await tp.evaluate(() => document.querySelector('#main') ? document.querySelector('#main').innerText.slice(-600) : '')); throw e; }); await sleep(800); await shot(tp, '13-pet-picks-up-request');
+    // meeting mode: the side chat's Main tab is the group chat; the host asks Flint and it goes straight through
+    await tp.evaluate(() => TribeSideChat.tab('main')); await tp.waitForSelector('#flint .sc-in');
+    assert.equal(await tp.isVisible('#flint .sc-bring'), true, 'the host can bring everyone along');
+    await sleep(1700); await tp.fill('#flint .sc-in', '@flint make the stars bigger'); await tp.press('#flint .sc-in', 'Enter');
+    await tp.waitForFunction(() => /Flint is working on it/.test((document.querySelector('#flint .sc-list') || {}).innerText || ''), null, { timeout: 15000 }).catch(async e => { await shot(tp, 'zz-fail-sc'); console.log(await tp.evaluate(() => (document.querySelector('#flint') || {}).outerHTML.slice(0, 3000))); throw e; }); await sleep(600);
+    await shot(tp, '18-side-chat-main');
+    assert.equal(await tp.evaluate(() => [...document.querySelectorAll('#flint .sc-tab')].map(t => t.textContent).join('|')), 'Main|Flint');
+    // ...and beside the preview: the host brings everyone there, and the group chat is one tab away from Flint
+    await tp.click('#flint [data-bring="preview"]'); await tp.waitForSelector('.flint-mount[data-flctx="preview"] .sc-tabs', { timeout: 15000 });
+    await tp.click('.flint-mount[data-flctx="preview"] [data-sct="main"]'); await tp.waitForFunction(() => /Make the stars bigger/.test((document.querySelector('.flint-mount[data-flctx="preview"] .sc-list') || {}).innerText || ''), null, { timeout: 8000 });
+    await sleep(1200); await shot(tp, '19-preview-with-group-chat');
     assert.deepEqual(errs.filter(e => !/sandboxed and lacks the 'allow-same-origin'/.test(e)), []);   // the live app runs sandboxed (as on the Dashboard); its own storage reads fail there
     console.log('test_link_ui_test: passed');
   } finally { await b.close(); srv.kill(); if (srv2) srv2.kill(); }

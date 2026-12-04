@@ -217,10 +217,10 @@ def main():
             for t in ["One", "Two"]: assert api("/tasks", "POST", {"title": f"Task {t}"}, token=token, project=pid)[0] == 200
             # v0.26: the Task Board badge counts others' task updates you haven't seen (e2e_counts.py), never your own
             host.wait_for_timeout(800); assert host.evaluate("document.querySelector('#nn-tasks').textContent") == '', "own tasks don't count"
-            # Chat & Streams: #general, #agents and DMs fold out, remembered
+            # Chat & Streams: #general and DMs fold out, remembered
             # tribe chat (docs/TRIBE-CHAT.md): the tree shows by default, the toggle hides it, and that is remembered
             host.wait_for_selector("#nest-streams [data-stream='general']", state="visible")
-            host.wait_for_selector("#nest-streams [data-stream='agents']")
+            assert host.locator("#nest-streams [data-stream='agents']").count() == 0, "the Agents row is its own room, not a channel"
             host.click("#streams-toggle"); host.wait_for_selector("#nest-streams [data-stream='general']", state="detached")
             host.reload(); host.wait_for_selector("#streams-toggle"); host.wait_for_timeout(600); assert host.locator("#nest-streams [data-stream='general']").count() == 0, "hidden stays hidden"
             host.click("#streams-toggle"); host.wait_for_selector("#nest-streams [data-stream='general']", state="visible")

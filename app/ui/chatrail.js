@@ -72,7 +72,6 @@
     if (!collapsed('text')) {
       html += row('general', '#', 'general', inChat && view === 'general', dot('general') + hoverActs('general'));
       html += chans.map(c => row('ch:' + c.id, c.emoji ? esc(c.emoji) : '#', c.name, inChat && view === c.id, dot(c.id) + hoverActs(c.id))).join('');
-      html += row('agents', '#', 'agents', false);
     }
     // voice
     const r = roster(), live = r.length > 0 && !dmCall(), here = inCall() && !dmCall(), roomOpen = document.body.classList.contains('voice-room-open');

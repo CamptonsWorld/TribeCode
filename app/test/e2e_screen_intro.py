@@ -1,15 +1,15 @@
 """Screen intros (feat/p13b-intro: app/ui/screenintro.js + screenintro.css).
 
-Every main screen shows a short set of slides the first time it opens on a device. Automated browsers never see them
-unless the address has ?screenintro=1, so every other test is unaffected (checked first here).
+Only Home's welcome opens by itself, once per device (review 2026-12-04: no Skip-only card on every screen). Every
+other screen's slides are in Help › Tour this screen. Automated browsers never see them unless the address has
+?screenintro=1, so every other test is unaffected (checked first here).
   - Without ?screenintro=1: nothing shows and TribeIntro.maybe() resolves false.
   - With ?screenintro=1: the first screen's intro shows; Esc skips it. Home's first open shows 3 slides: Next, Back,
     arrow keys, the dots, Get started on the last; remembered after a reload.
-  - Messages' first open shows its one slide (no dots); Skip closes it.
+  - Dashboard, Messages, Files, Task Board, Design Studio, Code, Work, Settings and App Creator open with no intro.
+  - Help › Tour this screen on Messages shows its one slide (no dots); Skip closes it.
   - No stacking: a screen opened under an intro, and a maybe() called while one is up, wait their turn.
-  - Settings: its own intro shows over the Settings window, Esc closes only the intro; "Show intros again" brings
-    the screen's intro back. Help › Tour this screen shows the intro for where you are.
-  - Files, Task Board, Design Studio, Code, Work and App Creator each show their own intro once.
+  - "Show intros again" brings Home's welcome back.
   - 390px phone: a full-width bottom sheet, a swipe moves between slides, nothing scrolls sideways.
 Usage: python app/test/e2e_screen_intro.py [--shots DIR]"""
 import os, subprocess, sys, tempfile, time, urllib.request
@@ -56,15 +56,10 @@ def main():
             # ---- desktop (the same browser, now asking for intros)
             ctx.add_init_script(COUNT)
             pg.goto(BASE + "/?skipIntro=1&screenintro=1"); pg.wait_for_function("window.TribeClient && TribeClient.connected() && window.TribeIntro", timeout=20000)
-            first = pg.evaluate("TribeIntro.current()")
-            wait_intro(pg, first, 12000)
-            pg.wait_for_function("document.activeElement && document.activeElement.closest('#sci') !== null", timeout=3000)   # focus is in the intro
-            pg.keyboard.press("Escape"); wait_gone(pg)
-            assert pg.evaluate(f"TribeIntro.seen('{first}')"), "Esc did not remember the intro"
-            print(f"ok  the first screen ({first}) shows its intro; Esc skips it and it is remembered")
-
+            pg.evaluate("TribeHub.open('home')")
             # Home: 3 slides
-            pg.evaluate("TribeHub.open('home')"); wait_intro(pg, 'home')
+            wait_intro(pg, 'home', 12000)
+            pg.wait_for_function("document.activeElement && document.activeElement.closest('#sci') !== null", timeout=3000)   # focus is in the intro
             assert pg.locator("#sci .sci-dot").count() == 3 and slide(pg) == 0
             assert pg.locator("#sci .sci-back").is_hidden(), "Back shows on the first slide"
             assert pg.locator("#sci .sci-art img, #sci .sci-art .sci-m").count() >= 1, "no art"
@@ -91,56 +86,43 @@ def main():
             assert pg.locator("#sci").count() == 0, "Home's intro came back after a reload"
             print("ok  remembered after a reload")
 
-            # Messages: one slide
-            pg.evaluate("TribeApp.show('chat')"); wait_intro(pg, 'messages')
+            # every other screen opens straight onto the screen: no Skip-only card
+            for name, js in [('dashboard', "TribeApp.show('home')"), ('messages', "TribeApp.show('chat')"), ('files', "TribeApp.show('docs')"), ('tasks', "TribeApp.show('tasks')"),
+                             ('design', "TribeHub.open('design')"), ('code', "TribeHub.open('repos')"), ('work', "TribeTalent.open()"), ('settings', "TribeSettings.open('about')")]:
+                pg.evaluate(js); time.sleep(1.6)
+                assert pg.locator("#sci").count() == 0, f"{name} opened an intro by itself"
+                if name == 'settings': pg.keyboard.press("Escape"); time.sleep(0.3)
+            pg.evaluate("TribeAppCreator.open({})"); time.sleep(2.5)
+            assert pg.locator("#sci").count() == 0, "App Creator opened an intro by itself"
+            pg.evaluate("TribeAppCreator.close && TribeAppCreator.close()"); time.sleep(0.5)
+            print("ok  Dashboard, Messages, Files, Board, Design Studio, Code, Work, Settings and App Creator open with no intro")
+
+            # Help › Tour this screen: Messages' one slide
+            pg.evaluate("TribeApp.show('chat')"); time.sleep(0.5)
+            pg.click("#tb-help"); pg.click("#help-menu [data-help='screen']"); wait_intro(pg, 'messages')
             assert not pg.locator("#sci .sci-dots").is_visible() and pg.inner_text("#sci .sci-next").strip() == "Get started"
             shot(pg, "messages-1440")
             pg.click("#sci .sci-skip"); wait_gone(pg)
-            assert pg.evaluate("TribeIntro.seen('messages')")
-            print("ok  Messages: its one slide on first open; Skip closes it")
+            print("ok  Help › Tour this screen shows Messages' one slide; Skip closes it")
 
-            # No stacking
-            pg.evaluate("TribeIntro.reset('files'); TribeIntro.reset('home'); window.__sciMax = 0")
+            # No stacking: a maybe() called while Home's welcome is up waits its turn
+            pg.evaluate("TribeIntro.reset('home'); window.__sciMax = 0")
             pg.evaluate("TribeHub.open('home')"); wait_intro(pg, 'home')
             pg.evaluate("() => { window.__q = null; TribeIntro.maybe('extra', [{eyebrow:'Test', title:'Queued', body:'Waits its turn.'}]).then(v => { window.__q = v; }); }")
-            pg.evaluate("TribeApp.show('docs')"); time.sleep(1.5)
-            assert pg.locator(".sci-wrap").count() == 1 and key(pg) == 'home', "an intro stacked on another"
+            time.sleep(1.0); assert pg.locator(".sci-wrap").count() == 1 and key(pg) == 'home', "an intro stacked on another"
             pg.keyboard.press("Escape")
             wait_intro(pg, 'extra'); assert pg.locator(".sci-wrap").count() == 1
-            pg.keyboard.press("Escape"); pg.wait_for_function("window.__q === true", timeout=5000)
-            wait_intro(pg, 'files')   # the screen that opened underneath gets its turn
-            pg.keyboard.press("Escape"); wait_gone(pg)
+            pg.keyboard.press("Escape"); pg.wait_for_function("window.__q === true", timeout=5000); wait_gone(pg)
             assert pg.evaluate("window.__sciMax") == 1, pg.evaluate("window.__sciMax")
-            print("ok  no stacking: the queued maybe() and the screen opened underneath wait their turn")
+            print("ok  no stacking: a queued maybe() waits its turn")
 
-            # Settings: its own intro over the window; Show intros again
-            pg.evaluate("TribeSettings.open('about')"); wait_intro(pg, 'settings')
-            shot(pg, "settings-1440")
-            pg.keyboard.press("Escape"); wait_gone(pg)
-            assert pg.evaluate("TribeSettings.isOpen()"), "Esc on the intro closed Settings too"
-            pg.wait_for_selector("#set-intros", timeout=5000)
+            # Settings › Show intros again: Home's welcome comes back
+            pg.evaluate("TribeSettings.open('about')"); pg.wait_for_selector("#set-intros", timeout=5000)
             pg.click("#set-intros")
-            assert pg.evaluate("!TribeIntro.seen('home') && !TribeIntro.seen('messages')")
-            wait_intro(pg, pg.evaluate("TribeIntro.current()") or 'files')
+            assert pg.evaluate("!TribeIntro.seen('home')")
+            pg.evaluate("TribeHub.open('home')"); wait_intro(pg, 'home', 12000)
             pg.keyboard.press("Escape"); wait_gone(pg)
-            print("ok  Settings: its intro over the window (Esc keeps Settings open); Show intros again brings them back")
-
-            # Help › Tour this screen
-            pg.click("#tb-help"); pg.click("#help-menu [data-help='screen']")
-            wait_intro(pg, pg.evaluate("TribeIntro.current()") or 'home')
-            pg.keyboard.press("Escape"); wait_gone(pg)
-            print("ok  Help › Tour this screen")
-
-            # the other main screens, once each
-            for name, js in [('tasks', "TribeApp.show('tasks')"), ('design', "TribeHub.open('design')"), ('code', "TribeHub.open('repos')"), ('work', "TribeTalent.open()")]:
-                pg.evaluate(js); wait_intro(pg, name, 12000)
-                assert pg.locator("#sci h2").inner_text().strip(), name
-                pg.keyboard.press("Escape"); wait_gone(pg)
-            pg.evaluate("TribeAppCreator.open({})"); wait_intro(pg, 'appcreator', 15000)
-            shot(pg, "appcreator-1440")
-            pg.keyboard.press("Escape"); wait_gone(pg)
-            assert pg.evaluate("document.body.classList.contains('apc-open')"), "Esc on the intro closed App Creator"
-            print("ok  Task Board, Design Studio, Code, Work and App Creator show their own intro")
+            print("ok  Show intros again brings Home's welcome back")
             state = ctx.storage_state(); ctx.close()
 
             # ---- phone (same person, a fresh intro memory)

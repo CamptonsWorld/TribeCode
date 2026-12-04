@@ -137,7 +137,7 @@
     const pv = `<div class="set-pv" aria-hidden="true"><div class="set-pv-who"><span class="set-pv-av" style="background:${esc(st.color)}">${initial}</span><span><b style="color:${esc(st.color)}">${esc(st.name || 'You')}</b><small>${esc(window.TribeThemes ? (window.TribeThemes.byId(window.TribeThemes.resolve(st)) || {}).name || '' : '')} · ${den === 'compact' ? 'Compact' : 'Comfortable'}</small></span></div>
       <div class="set-pv-msgs"><span class="set-pv-b other">Saved the new title screen.</span><span class="set-pv-b mine">Looks great. Let’s share it.</span></div><span class="btn primary sm">Share it</span></div>`;
     return sec('How others see you', `${pv}
-      ${on() && window.TribeProfiles ? row('Profile', '<button class="btn" id="set-profile">Edit profile</button>', 'Avatar, name color, bio, status and your profile icon.', { keys: 'avatar bio status picture photo' }) : ''}
+      ${on() && window.TribeProfiles ? row('Profile', '<button class="btn" id="set-profile">Open your profile</button>', 'Your picture, name and a line about you. Click your picture there to change it.', { keys: 'avatar bio status picture photo name' }) : ''}
       ${row('Name', `<input class="input" id="set-name" maxlength="32" value="${esc(st.name)}" autocomplete="off" aria-label="Name">`, 'What your tribe sees.', { id: 'set-name-row' })}
       ${row('Color', `<div class="swatches">${COLORS.map(c => `<button class="swatch ${c === st.color ? 'on' : ''}" data-color="${c}" style="background:${c}" aria-label="Color ${c}" aria-pressed="${c === st.color}"></button>`).join('')}</div>`, 'Your name color in chat and on the rail.', { id: 'set-color-row', keys: 'name color' })}
       ${on() && window.TribePersonalize ? row('Personalize', '<button class="btn" id="set-personalize">Make it yours…</button>', 'Name, profile icon, theme, accent, language and text size, step by step with a live preview.', { keys: 'profile icon accent wizard' }) : ''}`)
@@ -263,7 +263,7 @@
       ${row('What\'s new', '<a class="btn" href="https://github.com/CamptonsWorld/TribeCode/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changelog</a>', 'Every release, what changed.', { keys: 'changelog release notes' })}`)
     + sec('Help', `${window.TribeGuide ? row('Guide', '<button class="btn set-guide" id="set-guide" title="How to TribeCode"><span aria-hidden="true">?</span> Open the guide</button>', 'How to TribeCode, page by page.', { keys: 'docs manual how' }) : ''}
       ${row('Tour with Flint', '<button class="btn" id="set-tour">Start the tour</button>', 'A short walk around the app.', { keys: 'tour onboarding' })}
-      ${window.TribeIntro ? row('Screen intros', '<button class="btn" id="set-intros">Show intros again</button>', 'The short slides each screen shows the first time you open it.', { id: 'set-intros-row', keys: 'intro slides welcome tour first time again' }) : ''}
+      ${window.TribeIntro ? row('Screen intros', '<button class="btn" id="set-intros">Show intros again</button>', 'The welcome slides show again. Any screen’s slides are in Help › Tour this screen.', { id: 'set-intros-row', keys: 'intro slides welcome tour first time again' }) : ''}
       ${window.TribeOffline ? row('Demo', `<button class="btn" id="set-demo">${esc(window.TribeOffline.label())}</button>`, 'A pretend tribe that lives only in this tab.', { keys: 'demo try' }) : ''}
       ${row('Keyboard shortcuts', '<button class="btn" id="set-keysheet">Show all</button>', 'Ctrl / opens them anywhere.', { id: 'set-keysheet-row', keys: 'shortcuts keys' })}
       ${row('Report a bug', '<button class="btn" id="set-bug">Report a bug</button>', 'A screenshot, what you did, and the recent logs go to the bug inbox.', { keys: 'bug problem broken feedback' })}
@@ -501,7 +501,7 @@
     click('#set-ownserver', () => window.TribeOwnServer && window.TribeOwnServer.open());
     click('#set-clearcache', () => { const b = q('#set-clearcache'); if (b) { b.disabled = true; b.textContent = window.TribeI18n ? window.TribeI18n.t('Repairing…', 'Repairing…') : 'Repairing…'; } window.TribeSelfHeal && window.TribeSelfHeal.repair({ why: 'Settings' }); });
     click('#set-tour', () => { close(); window.TribeFlintTour && window.TribeFlintTour.start(); });
-    click('#set-intros', () => { window.TribeIntro.reset(); close(); });   // p13b: every screen's intro shows again on its next open
+    click('#set-intros', () => { window.TribeIntro.reset(); close(); });   // p13b: the welcome shows again on Home (the other screens' slides live in Help)
     click('#set-demo', () => { close(); window.TribeOffline.toggle(); });   // feat/offline-demo
     click('#set-guide', () => { close(); window.TribeGuide.open(); });   // feat/vision-guide
     click('#set-keysheet', () => { close(); window.TribeHelp ? window.TribeHelp.shortcuts() : null; });

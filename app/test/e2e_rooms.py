@@ -143,7 +143,7 @@ def main():
             host.wait_for_selector("#view-home:not(.hidden) #pj-overview h1")
             host.wait_for_selector("#share-card", state="visible")   # feat/real-tribe: no pill; the dashboard card says where it is saved and who sees it
             shot(host, "first-launch")
-            host.click("#sc-more"); host.click("#home-pop #hp-host"); host.wait_for_selector("#host-pop #hpo-invite"); host.keyboard.press("Escape")
+            host.click("#sc-more"); host.click("#tlv-more > summary"); host.click("#tlv-sheet [data-tlv='folder']"); host.click("#home-pop #hp-host"); host.wait_for_selector("#host-pop #hpo-invite"); host.keyboard.press("Escape")
             assert host.evaluate("TribeStore.get().firstRun") is False
             wait_text(host, "#chat-list", "legacy hello from the campfire")
             st, r = api("/tasks", token=token)

@@ -41,6 +41,15 @@ body.light {
 .cb-btn { width: 36px; height: 36px; display: grid; place-items: center; border: 0; border-radius: 10px; background: none; color: var(--muted); cursor: pointer; }
 .cb-btn svg.i { width: 21px; height: 21px; }
 .cb-btn:hover, .cb-btn:focus-visible { background: var(--surface-2); color: var(--text); outline: none; }
+.cb-inv { display: inline-flex; align-items: center; gap: 6px; align-self: center; margin-right: 6px; }
+.cb-inv svg.i { width: 16px; height: 16px; }
+/* Just you in the tribe: one line under the header that invites (chatx.js alone()) */
+.chat-alone { display: flex; align-items: center; gap: 12px; margin: 8px 0 4px; padding: 10px 12px; border: 1px solid var(--edge); border-radius: var(--r-card); background: var(--surface); }
+.chat-alone .ca-ic { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--surface-2); color: var(--muted); }
+.chat-alone .ca-ic svg.i { width: 17px; height: 17px; }
+.chat-alone .ca-t { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; font-size: 13px; color: var(--muted); }
+.chat-alone .ca-t b { color: var(--text); font-weight: 650; font-size: 14px; }
+@media (max-width: 820px) { .cb-inv span { display: none; } .cb-inv { margin-right: 0; } }
 
 /* ---------- rows ---------- */
 .msg.dx { position: relative; display: flex; align-items: flex-end; gap: 8px; padding: 0; margin-top: 2px; border-radius: 0; font-size: 14px; }

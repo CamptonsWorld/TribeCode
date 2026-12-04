@@ -1,10 +1,12 @@
 // How your tribe works (feat/flowcreate): the same plain words for the person who makes a tribe and for a friend who joins.
-//   Creator: three short lines inside the create sheet's last step (tribenew.js), never a new modal:
+//   Creator: a short picture inside the create sheet's last step (tribenew.js), never a new modal: this computer, one
+//   link, friends (one line each), then the folder. It replaced a page of four rows (Campton, 2026-12-04: too much text).
+//   The rows it had:
 //     where the files are   the real folder on this computer (the Desktop folder, server/tribefolder.js, else the tribe's
 //                           own folder, /api/tribe/folder) with Open folder and Copy; "in this browser" with Put it online
 //     what friends get      a copy of what they can see; it works when your computer is off and catches up
 //     what never leaves     sign-ins, keys and private messages
-//   plus "Backup on GitHub (optional)", which opens the one Connect GitHub sheet (ghconnect.js), and Got it.
+//   Backup on GitHub now lives in the Sharing sheet's "Backup and more" (tribeladder.js), not here. Got it closes it.
 //   Friend: after Join (join.html / go.html / the in-app join leave a note), the first Dashboard shows a one-time "How this
 //   tribe works" card with netmap.js's own sentences (whose computer runs it, everyone keeps a copy, it catches up) and,
 //   on a phone that hasn't installed it, Add to Home Screen. Shown once per tribe.
@@ -51,20 +53,23 @@
     return { kind: 'away' };
   }
 
-  // ---------- the creator's three lines ----------
+  // ---------- the creator's picture (docs/ONLINE-AND-SHARING.md): three stops and one line each, instead of a page of text ----------
+  //   [this computer] —— [one link] —— [friends]     then the folder, with Open folder and Copy
   const row = (k, icon, title, sub, extra) => `<li class="tnh-row" data-tnh="${k}"><span class="tnh-ic" aria-hidden="true">${ico(icon)}</span><div class="tnh-tt"><b>${title}</b>${sub ? `<span>${sub}</span>` : ''}${extra || ''}</div></li>`;
+  const stop = (k, icon, title, sub) => `<li class="tnh-stop" data-tnh-stop="${k}"><span class="tnh-ic" aria-hidden="true">${ico(icon, 20)}</span><b>${esc(T(title))}</b><span>${esc(T(sub))}</span></li>`;
   function rows(p, o) {
-    const here = p.kind === 'browser' ? T('this browser') : T('this computer');
+    const browser = p.kind === 'browser';
+    const flow = `<ol class="tnh-flow" aria-label="${esc(T('Where your tribe lives'))}">
+      ${stop('home', browser ? 'device' : 'monitor', browser ? 'This browser' : 'This computer', browser ? 'Your tribe lives here for now.' : 'Your tribe lives here.')}
+      ${stop('link', 'link', 'One link', 'Friends join with it.')}
+      ${stop('friends', 'people', 'Friends', 'Each keeps a copy that catches up.')}
+    </ol>`;
     const files = p.kind === 'folder'
-      ? row('files', 'tribe', esc(T('Your files are in a folder on this computer')), '', `<code class="tnh-path" id="tnh-path">${esc(p.show)}</code><span class="tnh-acts">${p.canOpen && !phone() ? `<button type="button" class="linkish" data-tnh-do="open">${esc(T('Open folder'))}</button><span aria-hidden="true">·</span>` : ''}<button type="button" class="linkish" data-tnh-do="copy">${esc(T('Copy'))}</button></span>`)
-      : p.kind === 'browser'
-        ? row('files', 'device', esc(T('Your tribe is saved in this browser')), esc(T('Friends can join once your tribe is online.')), o.onOnline ? `<span class="tnh-acts"><button type="button" class="linkish" data-tnh-do="online">${esc(T('Put it online'))}</button></span>` : '')
-        : row('files', 'tribe', esc(T('Your files are on the computer that runs your tribe')), p.show ? `<code class="tnh-path">${esc(p.show)}</code>` : '');
-    return `<ul class="tnh-list">${files}
-      ${row('friends', 'people', esc(p.kind === 'browser' ? T('Once your tribe is online, friends get a copy of what they can see') : T('Friends get a copy of what they can see')), esc(T('Their copy works when your computer is off, and catches up by itself.')))}
-      ${row('private', 'lock', esc(T('Sign-ins, keys and private messages never leave {here}', { here })), esc(T('They are never put in a friend’s copy or a backup.')))}
-      ${o.github === false ? '' : row('github', 'github', `${esc(T('Backup on GitHub'))} <em class="tnh-opt">${esc(T('optional'))}</em>`, esc(T('A safe copy online that friends can get any time.')), `<span class="tnh-acts"><button type="button" class="linkish" data-tnh-do="github">${esc(T('Set up backup'))}</button></span>`)}
-    </ul>`;
+      ? row('files', 'tribe', esc(T('Your folder')), '', `<code class="tnh-path" id="tnh-path">${esc(p.show)}</code><span class="tnh-acts">${p.canOpen && !phone() ? `<button type="button" class="linkish" data-tnh-do="open">${esc(T('Open folder'))}</button><span aria-hidden="true">·</span>` : ''}<button type="button" class="linkish" data-tnh-do="copy">${esc(T('Copy'))}</button></span>`)
+      : browser
+        ? row('files', 'device', esc(T('Put it online to invite friends')), '', o.onOnline ? `<span class="tnh-acts"><button type="button" class="linkish" data-tnh-do="online">${esc(T('Put it online'))}</button></span>` : '')
+        : (p.show ? row('files', 'tribe', esc(T('Your folder')), '', `<code class="tnh-path">${esc(p.show)}</code>`) : '');
+    return `${flow}${files ? `<ul class="tnh-list">${files}</ul>` : ''}<p class="tnh-note">${ico('lock', 14)}<span>${esc(T('Sign-ins and keys never leave this device.'))}</span></p>`;
   }
   // mount(el, { server, token, where, onOnline(), onGithub(), onDone(), done: 'Got it' | false })
   async function mount(el, o = {}) {
@@ -143,7 +148,7 @@
     const UI = window.TribeUI; if (!UI || !UI.sheet) return null;
     const c = C(), me = (c && c.state && c.state().me) || {};
     const mine = solo() || me.role === 'host';
-    const sh = UI.sheet({ id: 'th-sheet', eyebrow: T('Your tribe'), title: T('How your tribe works'), body: '<div id="th-body"></div>' });
+    const sh = UI.sheet({ id: 'th-sheet', eyebrow: T('Your tribe'), title: T('Where your tribe lives'), body: '<div id="th-body"></div>' });
     const body = sh.body.querySelector('#th-body');
     if (mine) mount(body, { where: solo() ? 'device' : '', done: false, onOnline: () => { sh.close(); if (window.TribeShare) window.TribeShare.online('friends'); }, onGithub: () => { sh.close(); github(); } });
     else {

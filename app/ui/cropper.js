@@ -1,17 +1,17 @@
 // Picture cropper (Discord-style): pick an image, drag to frame it, zoom with the slider / wheel / pinch, see it as
-// the round rail bubble and the rounded square, then Apply. Limits: PNG, JPEG, WebP or GIF, up to 10 MB, at least
+// the round rail bubble and the rounded square, then Apply. Limits: any picture the browser can open, up to 25 MB, at least
 // 64 px. The result is a square (256 px by default) WebP (PNG if the browser can't), small enough for the server's
 // 300 KB limit. Used for project pictures (projects.js: new project setup and the overview's camera badge).
 //   window.TribeCropper.pick({ size, title }) -> Promise<dataURL | null>
 (() => {
   'use strict';
-  const MAX_BYTES = 10 * 1024 * 1024, MIN_PX = 64, TYPES = /^image\/(png|jpeg|webp|gif)$/;
+  const MAX_BYTES = 25 * 1024 * 1024, MIN_PX = 64, TYPES = /^image\//;   // any picture the browser can open (2026-12: phone photos, AVIF, BMP…)
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const toast = m => window.TribeApp && window.TribeApp.toast(m);
 
   function chooseFile() {
     return new Promise(res => {
-      const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/png,image/jpeg,image/webp,image/gif';
+      const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
       inp.onchange = () => res(inp.files[0] || null);
       inp.addEventListener('cancel', () => res(null));
       inp.click();
@@ -19,9 +19,9 @@
   }
   async function load(file) {
     if (!file) return null;
-    if (!TYPES.test(file.type)) throw new Error('Use a PNG, JPEG, WebP or GIF picture.');
-    if (file.size > MAX_BYTES) throw new Error('That picture is over 10 MB. Pick a smaller one.');
-    const img = await createImageBitmap(file);
+    if (!TYPES.test(file.type)) throw new Error('That isn’t a picture. Pick a PNG, JPEG or any photo.');
+    if (file.size > MAX_BYTES) throw new Error('That picture is over 25 MB. Pick a smaller one.');
+    let img; try { img = await createImageBitmap(file); } catch { throw new Error('That picture can’t be opened here. Try a PNG or JPEG.'); }
     if (Math.min(img.width, img.height) < MIN_PX) throw new Error(`That picture is too small (at least ${MIN_PX} × ${MIN_PX} px).`);
     return img;
   }

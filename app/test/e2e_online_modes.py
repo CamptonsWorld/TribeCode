@@ -1,7 +1,7 @@
 """Online and offline in one set of words (p10, docs/ONLINE-MODES.md, app/ui/tribestatus.js).
   - the host's line under the name says "Just you · on this computer" while nobody else is in (p15); a friend's says
     "1 friend here" (Camp's computer, where it runs, is the sub line);
-  - tapping the line opens "Where your tribe lives" (tribeladder.js) with what it means and Run your own server;
+  - tapping the line opens "Sharing and backup" (tribeladder.js) with what it means and Run your own server;
   - the host's computer goes off: the friend's line, the top pill and the offline line all say the same thing, with the
     waiting count ("Offline · 1 waiting"), and the invite sheet shows one friendly line with Try again (never
     "Couldn't open this"), for a friend and for an AI helper;
@@ -49,8 +49,8 @@ def main():
             host.wait_for_function("(document.querySelector('#ub-st') || {}).textContent === 'Just you · on this computer'", timeout=10000)
             assert host.get_attribute("#ub-st", "data-ring") == "local"
             assert host.evaluate("TribeStatus.now().key") == "here"
-            host.click("#ub-st"); host.wait_for_selector("#tlv-sheet .tlv-step")
-            pop = host.inner_text("#tlv-sheet"); assert "Just you · on this computer" in pop and "Run your own server" in pop and "Share this tribe" in pop, pop
+            host.click("#ub-st"); host.wait_for_selector("#tlv-sheet .tlv-q")
+            pop = host.inner_text("#tlv-sheet"); assert "Just you · on this computer" in pop and "Your own server" in pop and "Share this tribe" in pop, pop
             shot(host, "host-card")
             host.click("#tlv-sheet [data-tlv='server']"); host.wait_for_selector("#os-sheet")
             code = host.inner_text("#os-code").strip(); cmd = host.inner_text("#os-cmd-text")

@@ -56,7 +56,7 @@ def main():
             assert pg.locator("#home-pill:visible, #host-pill:visible, #demo-pill:visible").count() == 0, "no pill in the header: the dashboard card says it"
 
             # ---------- 1. an empty folder, made in the picker: start fresh, edit, on disk ----------
-            pg.click("#sc-more"); pg.click("#hp-move"); pg.wait_for_selector("#lr-folder .lr-dir")
+            pg.click("#sc-more"); pg.click("#tlv-more > summary"); pg.click("#tlv-sheet [data-tlv='folder']"); pg.click("#hp-move"); pg.wait_for_selector("#lr-folder .lr-dir")
             pg.click("#lr-folder [data-open$='Projects']"); pg.wait_for_selector("#lr-folder [data-dir$='OldSite']")
             pg.fill("#lr-mk-name", "Jiddles"); pg.click("#lr-mk button")
             pg.wait_for_function("document.querySelector('#lr-folder-go') && document.querySelector('#lr-folder-go').textContent.includes('Start fresh')", timeout=10000)

@@ -524,7 +524,7 @@
     const lead = hosted ? `Friends join ${esc(st.name)} with a link, and your AI agent can come too.${near ? ' Links work on this Wi-Fi while this computer is on. For friends anywhere, open Sharing and backup on the dashboard.' : ''}`
       : c.where === 'github' ? 'Friends can follow it on GitHub right away. To build together at the same time, keep it on this computer or a free cloud later, from Sharing and backup.'
       : `${esc(st.name)} is ready and saved in this browser. Friends and AI agents join once it is online.`;
-    el.innerHTML = `${head(how ? `${st.name} is ready` : 'Invite friends · optional', hero ? 'Invite friends with this link' : how ? 'Here’s how your tribe works' : 'Who’s building with you?')}
+    el.innerHTML = `${head(how ? `${st.name} is ready` : 'Invite friends · optional', hero ? 'Invite friends with this link' : how ? 'Here’s where your tribe lives' : 'Who’s building with you?')}
       ${hero ? '<div id="tn-hero" class="tn-hero"></div><span class="eyebrow tn-how-eye">How your tribe works</span>' : ''}
       ${how ? `<div id="tn-how" class="tnh"${st.howDone ? ' data-done="1"' : ''}></div><button type="button" class="linkish tnh-again" id="tn-how-again">How your tribe works</button>` : ''}
       ${hero ? '' : `<div class="${how ? 'tn-inv' : ''}">${how ? '<span class="eyebrow">Invite friends · optional</span>' : ''}<p class="ph-lead">${lead}</p>

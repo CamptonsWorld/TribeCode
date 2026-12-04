@@ -137,15 +137,16 @@
   // Answers { noApp } (no TribeCode here: get the app), { alreadyTribe }, or the import's answer { server, token, … }.
   async function hostComputer(o = {}) {
     const say = o.step || (() => {});
-    if (desktopApp()) {
+    // A page served by a TribeCode server (npm start, the Working version, also inside the desktop app): that server is
+    // "this computer". fix/host-blocked: the desktop app showing the Working version used to try its own bundled server.
+    const served = /^https?:$/.test(location.protocol) && !/(^|\.)tauri\.localhost$/i.test(location.hostname);
+    if (desktopApp() && !served) {
       say('Starting the tribe server on this computer…');
       const r = A() && A().hostHere ? await A().hostHere({ silent: true, step: say }) : { ok: false, error: 'The app did not load. Reload it.' };
       if (!r || !r.ok) throw new Error((r && r.error) || 'The tribe server did not start.');
       const st = S().get();
       return await importTo(r.url, st.server.token, { hosting: true, step: say, noReload: o.noReload });
     }
-    // A browser page served by a TribeCode server (npm start, the Working version): that server is "this computer".
-    const served = /^https?:$/.test(location.protocol) && !/(^|\.)tauri\.localhost$/i.test(location.hostname);
     let h = null;
     if (served) { say('Looking for TribeCode on this computer…'); h = await realFetch(location.origin + '/api/health', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null); }
     if (!h || h.offlineDemo) return { noApp: true };

@@ -804,14 +804,31 @@
     const kids = [...h.childNodes];
     h.classList.add('cb');
     const np = (pinsBy.get(ch) || []).length;
-    h.innerHTML = `${av}<span class="cb-tt"></span><span class="cb-acts">${window.TribeNotifGroups ? window.TribeNotifGroups.chatBell(ch) : ''}
+    // review 2026-12-04: inviting is one obvious tap from Messages, not hidden behind ⓘ (a channel, not a DM)
+    const inv = peer ? '' : `<button type="button" class="btn sm cb-inv" data-cb-inv title="Invite someone to this tribe">${icon('i-users')}<span>Invite</span></button>`;
+    h.innerHTML = `${av}<span class="cb-tt"></span><span class="cb-acts">${inv}${window.TribeNotifGroups ? window.TribeNotifGroups.chatBell(ch) : ''}
       <button type="button" class="cb-btn cb-pins ${np ? 'has' : ''}" data-cb="pins" title="Pinned messages" aria-label="Pinned messages${np ? `, ${np}` : ''}" aria-haspopup="dialog">${icon('i-pin')}${np ? `<span class="cb-n">${np}</span>` : ''}</button>
       <button type="button" class="cb-btn" data-cb="huddle" title="${peer && peer.role !== 'agent' ? 'Call' : 'Start or join the huddle'}" aria-label="${peer && peer.role !== 'agent' ? 'Call' : 'Huddle'}">${icon('i-phone')}</button>
       <!-- simplicity pass: Share screen lives in the call bar (huddle.js #h-share), one tap after Call -->
       <button type="button" class="cb-btn" data-cb="info" title="${peer ? 'Profile' : 'Who is here'}" aria-label="Details">${icon('i-info')}</button></span>`;
     const tt = h.querySelector('.cb-tt'); kids.forEach(k => tt.appendChild(k));
     tt.insertAdjacentHTML('beforeend', `<span class="cb-sub">${esc(sub)}</span>`);
+    alone(!peer && humans.length <= 1);
   }
+  // Just you in the tribe: one quiet line under the header says so and invites, until someone joins.
+  function alone(on) {
+    let a = $('#chat-alone');
+    if (!on) { if (a) a.remove(); return; }
+    if (a) return;
+    const l = $('#chat-list'); if (!l) return;
+    a = document.createElement('div'); a.id = 'chat-alone'; a.className = 'chat-alone';
+    a.innerHTML = `<span class="ca-ic" aria-hidden="true">${icon('i-users')}</span><span class="ca-t"><b>Just you here so far</b><span>Invite friends and you can talk with them here.</span></span><button type="button" class="btn sm primary" data-cb-inv>Invite someone</button>`;
+    const strip = $('#pin-strip'); (strip && strip.nextElementSibling === l ? strip : l).insertAdjacentElement('beforebegin', a);
+  }
+  document.addEventListener('click', e => {
+    if (!(e.target.closest && e.target.closest('[data-cb-inv]'))) return;
+    if (window.TribeApp && window.TribeApp.openInvite) window.TribeApp.openInvite();
+  });
   document.addEventListener('click', async e => {
     const b = e.target.closest && e.target.closest('.cb-btn[data-cb]'); if (!b) return;
     const H = window.TribeHuddle, ch = cur(), peer = ch === 'general' ? null : dmPeer(ch);

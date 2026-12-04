@@ -73,6 +73,7 @@ Commit messages end with a `Co-Authored-By` line for the model and a `Claude-Ses
 - **Email sign-in links** need the host's own mail server.
 - **Phone push notifications** need Apple and Google developer accounts.
 - **Screenshots** are 62 MB of the repo; 294 of them exist only because tests rewrite them. Deleting them needs edits to 34 tests; the owner hasn't decided.
+- **"Blocked background service" (fixed 2026-12-04, fix/host-blocked):** on CAMPTOP nothing was blocked (Defender clean, Smart App Control off, the installed `tribecode-server.exe` v0.51.1 starts fine by hand). The desktop window showing the Working version (:4848) tried to start the bundled server, Tauri refuses `host_start` from a remote page, and every launch failure read as antivirus. Now a served page uses its own server, launch failures retry once, and "blocked" shows only when Windows itself refused. The sidecar is still unsigned: Authenticode would quiet SmartScreen on other people's PCs, but it was not the cause here. Test: `app/test/e2e_host_blocked.py`.
 - **Open decisions for the owner:** which session owns `main`; whether cancelling a plan gets a grace period; whether passkeys stay visible while two-step is off; deleting the test-only screenshots.
 
 ## Where to look

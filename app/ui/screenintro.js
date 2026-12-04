@@ -1,5 +1,7 @@
-// Screen intros (feat/p13b-intro): the first time someone opens a main screen on this device, a short set of 1-3 slides
-// says what the screen is for and what it can do. Home's three slides double as the app's welcome for demos.
+// Screen intros (feat/p13b-intro): a short set of 1-3 slides that says what a screen is for and what it can do.
+// Review 2026-12-04 ("people should know where to go"): only Home's welcome opens by itself, once per device. Every
+// other screen's slides wait in Help › Tour this screen, so a new tribe no longer meets a Skip-only card on the
+// Dashboard, then Design Studio, then Messages. Home's three slides double as the app's welcome for demos.
 //   window.TribeIntro = {
 //     maybe(key, slides, opts) -> Promise<boolean>   once per device per key (localStorage 'tribecode.intro.v1'); waits
 //                                                   while another sheet or dialog is open (or skips this time); never in
@@ -293,10 +295,11 @@
 
   // ---------- watching the main screens ----------
   let tick = 0;
+  const AUTO = new Set(['home']);   // the only intro that opens by itself; the rest are one tap away in Help
   function watchTick() {
     if (open || waiting || !allowed() || !document.body) return;
     const key = current();
-    if (!key || seen(key) || !SLIDES[key]) return;
+    if (!key || !AUTO.has(key) || seen(key) || !SLIDES[key]) return;
     maybe(key, SLIDES[key], { still: () => current() === key });
   }
   const soon = () => { if (!tick) tick = setTimeout(() => { tick = 0; watchTick(); }, 700); };

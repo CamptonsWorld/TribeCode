@@ -135,15 +135,17 @@ def main():
                 pg.wait_for_selector(f"#invite-modal:not(.hidden) .modal-card.io #io-pane[data-who='{who}']", timeout=10000)
                 stt = pg.evaluate("TribeInvite.state()")
                 assert stt and stt["who"] == who and stt["project"] == project, (what, stt)
-                assert pg.get_attribute(f"#io-who-{who}", "aria-selected") == "true", what
+                assert (pg.locator("#io-who-friend").count() == 0) == (who == "friend"), f"{what}: a way back from the guest pass and AI helper panes"
                 assert pg.locator(".modal-card.io").count() == 1 and pg.locator("#ic-modal").count() == 0, "one sheet, no second modal"
                 pg.evaluate("TribeInvite.close()"); pg.wait_for_selector("#invite-modal", state="hidden")
 
             # ================= A: every entry point, the right choice =================
             invites0 = len(ok(api("/invites", token=htok))["invites"])
             pg.click("#tour-invite"); pg.wait_for_selector("#invite-modal:not(.hidden) #tl-link")
-            assert "Who are you inviting?" in pg.text_content("#io-title") and pg.locator("[data-io-who]").count() == 3
-            assert [x.strip() for x in pg.locator("[data-io-who] b").all_text_contents()] == ["A friend", "A guest for a day", "An AI helper"]
+            # one step (2026-12): straight to the link; the same link works for a friend and an AI helper, the guest pass is a link away
+            assert "Invite people and AI helpers" in pg.text_content("#io-title") and pg.locator(".io-who").count() == 0
+            assert [x.strip() for x in pg.locator(".io-work b").all_text_contents()] == ["Send it to a friend", "Paste it to an AI helper"]
+            assert pg.locator("#io-who-agent").is_visible() and pg.locator("#io-who-guest").is_visible()
             pg.wait_for_function("/\\/t\\//.test(document.querySelector('#tl-link').textContent)", timeout=10000)
             assert pg.locator("#io-made").is_hidden() and pg.locator("#tl-box").is_visible()
             time.sleep(1.5); pg.screenshot(path=str(SHOTS / "invite-one.png"))
@@ -512,7 +514,7 @@ def main():
                 ph.evaluate(f"TribeApp.openInvite({{ who: '{who}' }})"); ph.wait_for_selector(f"#invite-modal:not(.hidden) #io-pane[data-who='{who}']")
                 ph.wait_for_selector("#tl-link" if who == "friend" else "#io-guest-make" if who == "guest" else "#ic-body .ic-q"); time.sleep(0.5)
                 assert ph.evaluate(fits), f"the {who} pane fits 390px"
-                assert all(ph.locator(f"#io-who-{w}").is_visible() for w in ("friend", "guest", "agent"))
+                assert all(ph.locator(f"#io-who-{w}").is_visible() for w in (("guest", "agent") if who == "friend" else ("friend",)))
                 if who == "friend":
                     ph.tap("#io-once"); ph.wait_for_function("/\\/join\\//.test(document.querySelector('#inv-link').textContent)", timeout=10000); time.sleep(0.3); assert ph.evaluate(fits), "the one-time link fits 390px"
                     ph.screenshot(path=str(SHOTS / "invite-one-phone.png"))

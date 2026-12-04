@@ -1611,12 +1611,37 @@ function uiBuild() {
 }
 // The app's own files: always revalidated (no-cache), so an update shows on the next load; an ETag makes that cheap (304).
 // No long cache even for ?v= files: a host running from source changes files without changing the ?v= stamp.
+// The invite link, for an AI helper (feat/invite-one-step). Plain markdown: what this is, and the one safe way in. An agent
+// never joins with the person's code itself: it connects to this tribe's MCP address, signs in in the browser, and its
+// person says yes on TribeCode's consent page (server/agentauth.js), so it gets that person's access and never more.
+function joinGuideMd(req, res, code) {
+  const host = String(req.headers.host || '').replace(/[^\w.:\[\]-]/g, '');
+  const proto = req.socket && req.socket.encrypted ? 'https' : (String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https' ? 'https' : 'http');
+  const base = host ? `${proto}://${host}` : '', ok = !!findInvite(code), name = String(tribe.name || 'a tribe').replace(/[\r\n#*_`\[\]<>]/g, ' ').trim();
+  const md = `# Join ${name} on TribeCode\n\n`
+    + (ok ? '' : '> This invite has expired or was turned off. Ask the person who sent it for a new one.\n\n')
+    + `This is an invite to a tribe: a shared project with its files, chat, tasks and a live preview.\n\n`
+    + `## If you are a person\n\nOpen ${base}/join/${code} in a browser, pick a name, and you're in.\n\n`
+    + `## If you are an AI helper (Claude, Cursor, Codex, ChatGPT, Gemini…)\n\n`
+    + `1. Your person needs to be in the tribe. If they aren't yet, they join with the link above, in their browser.\n`
+    + `2. Add this MCP server to your client: \`${base}/mcp\` (streamable HTTP). Don't send the invite code or ask for a key.\n`
+    + `3. Your client opens a sign-in page. Your person approves it there, and you join as their helper, with their access and never more.\n`
+    + `4. Then call \`get_guide\` with \`"agents"\` and read it first: how the tribe works, chat to task, the preview and what you may do.\n\n`
+    + `If your client can't add MCP servers, ask your person to open TribeCode, then Invite, then "Step by step" under AI helper, and paste the setup it gives you.\n`;
+  res.writeHead(ok ? 200 : 410, { 'Content-Type': 'text/markdown; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' });
+  res.end(md);
+}
 function serveStatic(req, res, url) {
   if (applink.serve(req, res, url)) return;   // /app/<key>/: a project's app for the Home Screen (server/applink.js)
   if (devices.serveApp(req, res, url, UI)) return;
   let rel; try { rel = decodeURIComponent(url.pathname); } catch { return fail(res, 400, 'bad path'); }
   if (rel === '/' ) rel = '/index.html';
-  if (/^\/join\/[A-Za-z0-9]+\/?$/.test(rel)) rel = '/join.html';
+  // feat/invite-one-step: the same invite link works for AI helpers. An agent asking for text (/join/<code>.md, or
+  // Accept: text/markdown on the link itself) gets a short plain guide instead of the join page's script.
+  const jm = rel.match(/^\/join\/([A-Za-z0-9]+)(\.md)?\/?$/);
+  if (jm && (jm[2] || /text\/markdown/i.test(req.headers.accept || '') && !/text\/html/i.test(req.headers.accept || ''))) return joinGuideMd(req, res, jm[1]);
+  let joinCode = '';
+  if (jm) { joinCode = jm[1]; rel = '/join.html'; }
   const tm = rel.match(/^\/t\/([a-z0-9-]{1,40})\/?$/i);   // v0.26 tribe link: /t/<name> -> this tribe's join page
   if (tm) {
     const t = tribeLink(false);
@@ -1634,7 +1659,7 @@ function serveStatic(req, res, url) {
     fs.readFile(file, (err, data) => {
       if (err) return fail(res, 404, 'not found');
       res.writeHead(200, head);
-      res.end(stampHtml(file, data));
+      res.end(joinCode && rel === '/join.html' ? Buffer.from(stampHtml(file, data).toString().split('__JOIN_MD__').join(`/join/${joinCode}.md`)) : stampHtml(file, data));
     });
   });
 }

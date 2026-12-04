@@ -61,5 +61,4 @@ body.has-userbar.in-voice .window > .side, body.has-userbar.in-voice .rail { pad
 .userbar #ppl-btn { width: 32px; height: 32px; }
 .userbar #ppl-btn .i { width: 20px; height: 20px; }
 @media (prefers-reduced-motion: reduce) { .crl-chev, .crl-row, .crl-h, .vb-b, .crl-av { transition: none; } }
-@media (min-width: 821px) { body.has-chatrail #nest-huddle { display: none; } }   /* the voice channel in the tree replaces the old huddle card */
 .userbar .ub-t small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -1,5 +1,5 @@
 /* The project's home is its preview (projecthome.js, wave 3). Flat matte: 1px borders, luminance steps, tokens only. */
-.ph-slot { margin: 0 0 16px; }
+.ph-slot { margin: 0 0 16px; container-type: inline-size; container-name: ph; }
 .ph { border: 1px solid var(--border); border-radius: var(--r-panel); background: var(--surface); overflow: hidden; }
 .ph-band { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
 .ph-name { margin: 0 6px 0 0; font-size: 15px; font-weight: 700; color: var(--white); }
@@ -25,7 +25,7 @@
 /* Today: the rest of Home folds away while the preview is home  */
 .pj-overview.has-home:not(.today-open) > :not(.ph-slot) { display: none; }
 /* a narrow dashboard column (the Flint panel open): the side cards go under the live app, which keeps the full width */
-@container ov (max-width: 760px) {
+@container ph (max-width: 760px) {
   .ph-body { grid-template-columns: 1fr; }
   .ph-side { border-left: 0; border-top: 1px solid var(--border); grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
 }

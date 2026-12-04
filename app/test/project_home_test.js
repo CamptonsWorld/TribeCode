@@ -40,6 +40,13 @@ let n = 0; const shot = async (pg, k = 1) => { if (!OUT) return; for (let i = 0;
     assert.match(await (await fetch((await pg.$eval('.ph-frame', f => f.src)).replace(/^http:\/\/[^/]+/, B))).text(), /brighter lanterns/);
     await shot(pg, 8);
     await pg.click('.ph-whos [data-ph-who=""]'); await pg.waitForTimeout(1500); await shot(pg, 6);
+    // super wave 6a: the Design Studio row sits right under Dashboard and opens on the same live app
+    assert.equal(await pg.$eval('#nest-overview', e => e.nextElementSibling && e.nextElementSibling.id), 'nest-canvas', 'Studio is right under Dashboard');
+    await pg.click('#nest-canvas'); await pg.waitForSelector('#dfl-home-slot .ph-frame', { state: 'visible', timeout: 15000 }); await pg.waitForTimeout(1200);
+    assert.ok(await pg.$('#dfl-home-slot [data-ph="dash"]'), 'the Studio band goes back to the Dashboard');
+    assert.ok(await pg.$('#dfl [data-kind]'), 'making something new sits under the app');
+    await shot(pg, 6);
+    await pg.click('#dfl-home-slot [data-ph="dash"]'); await pg.waitForSelector('#pj-home-slot .ph-frame', { state: 'visible', timeout: 10000 });
     await pg.setViewportSize({ width: 390, height: 844 }); await pg.waitForTimeout(700);
     assert.equal(await pg.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'fits a phone');
     if (OUT) await pg.screenshot({ path: path.join(OUT, 'phone.png') });

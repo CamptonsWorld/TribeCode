@@ -211,7 +211,10 @@
   function close() {
     if (!box) return; if (fshell) { fshell.destroy(); fshell = null; } box.remove(); box = null; document.body.classList.remove('fpv-open');
     try { root.dispatchEvent(new CustomEvent('tribe:firstlook-close')); } catch {}
-    if (App() && App().show) App().show('home');
+    // super wave 6a: a new app or game lands in the Design Studio, live in the middle; a website goes to the Dashboard as before
+    const madeKind = cur && cur.saved !== false ? cur.kind : '';
+    if ((madeKind === 'app' || madeKind === 'game') && root.TribeDesignFlow && root.TribeDesignFlow.open && root.TribeClient && root.TribeClient.project && root.TribeClient.project()) root.TribeDesignFlow.open({ scope: 'project' });
+    else if (App() && App().show) App().show('home');
     if (root.TribeProjects && root.TribeProjects.refresh) root.TribeProjects.refresh();
   }
   const CS = () => root.TribeCreatorShell;

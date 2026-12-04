@@ -1117,7 +1117,11 @@ async function apiInProject(req, res, url) {
     }
     pushPresence();
     // the approval board: everyone votes (a council of the whole group) or one person decides (the host)
-    if (body.decide === 'everyone') { try { groupStyle.set(pid, out.member, { style: 'council' }); groupStyle.set(null, out.member, { style: 'council' }); } catch (e) { console.error('  test tribe: ' + e.message); } }
+    // the same answers as Company's "How should changes reach the main app?": The group votes, or A lead says OK
+    try {
+      if (body.decide === 'everyone') { livingHub.setRule(pid, { rule: 'nobody', vote: true }); groupStyle.set(pid, out.member, { style: 'council', main: 'nobody', council: { members: [], need: 'majority' } }); groupStyle.set(null, out.member, { style: 'council', main: 'nobody', council: { members: [], need: 'majority' } }); }
+      else if (body.decide === 'one') { livingHub.setRule(pid, { rule: 'leads', vote: false }); groupStyle.set(pid, out.member, { style: 'lead', main: 'leads' }); }
+    } catch (e) { console.error('  test tribe: ' + e.message); }
     // online now, so the link works for friends anywhere and reads tribecode.org/app/go.html#… (server/site.js)
     if (body.online !== false) { try { await Promise.race([share.start('cloudflare'), new Promise(r => setTimeout(r, 45_000))]); } catch {} }
     const inv = testLinks.make(out.member, { project: pid, hours: Number(body.hours) || 24, opens: body.opens || 'app' });

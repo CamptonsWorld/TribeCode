@@ -103,6 +103,7 @@ const api = (B, tok) => async (p, method = 'GET', body) => { const r = await fet
     assert.ok(fs.existsSync(path.join(d3, 'tribe', 'test-projects', 'ucps-theater', 'index.html')), 'the page is the live app');
     const h3 = api(B3, t3.token);
     assert.equal((await h3('/groupstyle')).style, 'council', 'everyone votes');
+    const lv = await h3('/projects/' + encodeURIComponent(t3.test.project.id) + '/living'); assert.equal(lv.vote, true, 'every change to the main app is voted on'); assert.equal(lv.rule, 'nobody');
     assert.equal(JSON.parse(fs.readFileSync(path.join(d3, 'tribe', '.tribe', 'llm.json'), 'utf8')).model, 'qwen3:4b', 'the real tribe\'s AI settings came along');
     const pets = (await h3('/members')).members.filter(x => x.role === 'agent'); assert.deepEqual(pets.map(x => x.name).sort(), ['Claudio', 'Gitcat'], 'two office pets');
     const g3 = await api(B3)('/join', 'POST', { code: t3.test.code, name: 'Dani' }); const dani = api(B3, g3.token);

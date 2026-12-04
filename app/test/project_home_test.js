@@ -46,7 +46,7 @@ let n = 0; const shot = async (pg, k = 1) => { if (!OUT) return; for (let i = 0;
     assert.ok(await pg.$('#dfl-home-slot [data-ph="dash"]'), 'the Studio band goes back to the Dashboard');
     assert.ok(await pg.$('#dfl [data-kind]'), 'making something new sits under the app');
     // super wave 6c: the Studio makes apps and games; website, whiteboard, slides and the rest are under + Add
-    assert.deepEqual(await pg.$$eval('#dfl [data-kind]', b => b.map(x => x.dataset.kind).sort()), ['app', 'game']);
+    assert.deepEqual(await pg.$$eval('#dfl .dfl-kinds [data-kind]', b => b.map(x => x.dataset.kind).sort()), ['app', 'game']);
     await pg.click('#dfl-add'); await pg.waitForSelector('#wg-picker [data-cat="make"][data-wadd="slides"]', { state: 'visible', timeout: 8000 });
     assert.equal(await pg.$$eval('#wg-picker .wgx-make [data-wadd]', b => b.length), 7, 'seven makers on the Make shelf');
     await shot(pg, 4);

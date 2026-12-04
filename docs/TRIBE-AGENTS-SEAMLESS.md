@@ -1,6 +1,6 @@
 # Seamless agents and tribes: study plan
 
-Status: waves 1, 2 and 3 built (PR 2 open); super wave (Studio is the centre) planned, waiting on Campton's choice · Owner thread: Lens Desktop project, "Make TribeCode agents and tribes seamless" · Branch: `claude/project-thread-lm5rhi`
+Status: waves 1, 2 and 3 built (PR 2 open); super wave (Studio is the centre) planned, Campton chose Studio beside Dashboard; building 6a · Owner thread: Lens Desktop project, "Make TribeCode agents and tribes seamless" · Branch: `claude/project-thread-lm5rhi`
 
 ## The ask
 
@@ -136,7 +136,7 @@ Sub-waves (each lean, tested, and shippable on its own):
 ## Decisions
 
 - 2026-12-03 **decided** (Campton, decision card): wave order above, joining up what exists before new UI; Codex embedded on the desktop app through OpenAI's App Server.
-- **Open (super wave, asked on a card 2026-12-04):** whether the Studio replaces Dashboard as the project's home, or sits beside it.
+- 2026-12-04 **decided** (Campton, decision card): Studio beside Dashboard. Dashboard stays the first page (with the wave 3 live app on top); the Studio is its own row, a new app opens in it right after it's made, and tabs and + Add work as planned. So 6a becomes: create → Studio, the Studio row first under Dashboard, and no Dashboard → Today rename.
 - **Open:** whether the combined preview shows waiting changes (not yet approved) or only approved ones; how many per-person previews a tribe keeps; whether accounts become required.
 
 ## Proof

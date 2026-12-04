@@ -43,6 +43,11 @@
   .tt-end p { color: var(--muted); line-height: 1.5; margin: 0; }
   @media (max-width: 720px) {
     .tt-faces, .tt-lbl { display: none; }
+    .tt-bar { gap: 6px; }
+    .tt-t { min-width: 0; flex: 1; overflow: hidden; }
+    .tt-t b, .tt-t small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tt-sp { display: none; }
+    .tt-bar .btn { padding: 0 10px; flex: none; }
     .tt-body { grid-template-columns: 1fr; }
     .tt-side { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
     .tt-side.open { display: block; width: 100%; border-left-width: 0; }
@@ -149,8 +154,8 @@
     $('#tt-name').textContent = info.project ? `${info.project.emoji ? info.project.emoji + ' ' : ''}${info.project.name}` : 'Test';
     document.title = `${info.project ? info.project.name : 'Test'} · TribeCode`;
     left(); setInterval(left, 30000); faces(); setInterval(faces, 20000);
-    const hasApp = info.opens === 'app' ? await liveApp() : (await liveApp(), true);
-    if (info.opens === 'chat' || info.opens === 'call') drawer(info.opens); else if (!hasApp) drawer('chat');
+    await liveApp();
+    drawer(info.opens === 'call' ? 'call' : 'chat');   // straight into Messages (the live app sits beside it on a computer); the call is one tap away
   })();
 })();
 </script>

@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1D2021">
+<meta name="referrer" content="no-referrer">
+<title>Test · TribeCode</title>
+<link rel="icon" href="/assets/icon-512.png">
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/fonts.css">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/themes.css">
+<style>
+  /* A test link's page (docs/TEST-LINK.md): the project's live app full screen, a slim bar on top, and the real
+     TribeCode in a drawer for chat, the call and bringing your AI. Flat matte: luminance steps and 1px borders. */
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+  body { display: grid; grid-template-rows: auto 1fr; background: var(--canvas); color: var(--text); font-family: var(--font); }
+  .tt-bar { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 12px; padding-top: calc(6px + env(safe-area-inset-top)); border-bottom: 1px solid var(--edge); background: var(--surface); }
+  .tt-bar img { width: 22px; height: 22px; flex: none; }
+  .tt-t { min-width: 0; display: grid; line-height: 1.2; }
+  .tt-t b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tt-t small { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+  .tt-faces { display: flex; align-items: center; margin-left: 6px; }
+  .tt-faces .avatar { width: 26px; height: 26px; font-size: 10.5px; margin-left: -6px; border: 2px solid var(--surface); }
+  .tt-faces .avatar:first-child { margin-left: 0; }
+  .tt-faces .avatar.on { box-shadow: none; outline: 2px solid var(--live); outline-offset: -2px; }
+  .tt-sp { flex: 1; }
+  .tt-bar .btn { display: inline-flex; align-items: center; gap: 6px; height: 34px; white-space: nowrap; }
+  .tt-bar .btn svg { width: 16px; height: 16px; }
+  .tt-bar .btn[aria-pressed="true"] { background: var(--surface-2); }
+  .tt-body { position: relative; min-height: 0; display: grid; grid-template-columns: 1fr auto; }
+  .tt-app { position: relative; min-width: 0; background: #fff; }
+  .tt-app iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .tt-empty { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; background: var(--canvas); color: var(--muted); }
+  .tt-empty h2 { color: var(--text); font-size: 20px; margin: 0 0 8px; }
+  .tt-side { width: 0; overflow: hidden; border-left: 0 solid var(--edge); background: var(--canvas); transition: width var(--dur-base) var(--ease-out); }
+  .tt-side.open { width: min(420px, 42vw); border-left-width: 1px; }
+  .tt-side iframe { width: min(420px, 42vw); height: 100%; border: 0; display: block; }
+  .tt-end { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; background: var(--canvas); z-index: 10; }
+  .tt-end .card { max-width: 420px; padding: 24px; border: 1px solid var(--edge); border-radius: var(--r-lg); background: var(--surface); }
+  .tt-end h1 { font-size: 24px; margin: 0 0 8px; }
+  .tt-end p { color: var(--muted); line-height: 1.5; margin: 0; }
+  @media (max-width: 720px) {
+    .tt-faces, .tt-lbl { display: none; }
+    .tt-body { grid-template-columns: 1fr; }
+    .tt-side { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
+    .tt-side.open { display: block; width: 100%; border-left-width: 0; }
+    .tt-side iframe { width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) { .tt-side { transition: none; } }
+</style>
+</head>
+<body class="dark">
+<header class="tt-bar">
+  <img src="/assets/icon.svg" alt="TribeCode">
+  <div class="tt-t"><b id="tt-name">Loading…</b><small id="tt-left"></small></div>
+  <div class="tt-faces" id="tt-faces" aria-label="Who's here"></div>
+  <span class="tt-sp"></span>
+  <button type="button" class="btn" id="tt-chat" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span class="tt-lbl">Chat</span></button>
+  <button type="button" class="btn primary" id="tt-call" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h12v10H3z"/><path d="m15 11 6-3v8l-6-3"/></svg><span>Join call</span></button>
+  <button type="button" class="btn" id="tt-ai" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2"/><circle cx="12" cy="12" r="3"/></svg><span class="tt-lbl">Bring your AI</span></button>
+</header>
+<div class="tt-body">
+  <main class="tt-app" id="tt-app"><div class="tt-empty" id="tt-empty"><div><h2>Opening…</h2><p>The live app is starting.</p></div></div></main>
+  <aside class="tt-side" id="tt-side" aria-label="TribeCode"></aside>
+</div>
+<script src="/store.js"></script>
+<script src="/themes.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const initials = n => (n || '?').trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase() || '?';
+  const code = location.pathname.split('/').filter(Boolean)[1] || '';
+  const st = window.TribeStore.get(); try { window.TribeThemes.apply(st); } catch {}
+  const token = st.server && st.server.url === location.origin ? st.server.token : '';
+  if (!token) { location.replace('/join/' + encodeURIComponent(code)); return; }
+  let info = null, pid = '', frame = null, mode = '';
+  const api = async (p, o = {}) => {
+    const r = await fetch('/api' + p, { method: o.method || 'GET', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token, ...(pid ? { 'X-Project': pid } : {}) }, body: o.body ? JSON.stringify(o.body) : undefined });
+    const d = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(d.error || 'unavailable'), { status: r.status }); return d;
+  };
+  function ended(why) {
+    const d = document.createElement('div'); d.className = 'tt-end';
+    d.innerHTML = `<div class="card"><h1>This test has ended</h1><p>${esc(why || 'Thanks for testing! Everything you wrote stays with the project.')}</p></div>`;
+    document.body.appendChild(d);
+  }
+  function left() {
+    if (!info) return;
+    const ms = Date.parse(info.ends) - Date.now(); if (ms <= 0) return ended();
+    const m = Math.round(ms / 60000);
+    $('#tt-left').textContent = `Guest · ${m < 60 ? m + ' min' : Math.floor(m / 60) + ' h'} left in this test`;
+  }
+  async function faces() {
+    try {
+      const d = await api('/members');
+      const ppl = (d.members || []).filter(x => x.role !== 'agent' || x.online).slice(0, 6);
+      $('#tt-faces').innerHTML = ppl.map(x => `<span class="avatar${x.online ? ' on' : ''}" title="${esc(x.name)}${x.guest ? ' (guest)' : ''}${x.online ? ', here now' : ''}" style="background:${esc(x.color || '#38C6B1')};color:#0B0C10">${esc(initials(x.name))}</span>`).join('');
+    } catch (e) { if (e.status === 401) ended(); }
+  }
+  // the live app: the project's preview (or its website draft); none yet opens the chat instead
+  async function liveApp() {
+    let url = '';
+    try { const r = await api('/preview/token', { method: 'POST', body: {} }); if (r.path) url = r.path; } catch {}
+    if (!url) { try { const w = (await api(`/projects/${encodeURIComponent(pid)}/website`)).website || {}; url = (w.gen && w.gen.draftUrl) || w.previewUrl || ''; } catch {} }
+    if (!url) { $('#tt-empty').innerHTML = `<div><h2>${esc(info.project ? info.project.name : 'This project')}</h2><p>There's no live app to show yet. Say hello in the chat.</p></div>`; return false; }
+    const f = document.createElement('iframe'); f.title = (info.project ? info.project.name : 'Project') + ': live app';
+    f.setAttribute('sandbox', 'allow-scripts allow-forms allow-pointer-lock allow-popups');
+    f.setAttribute('allow', 'autoplay; fullscreen; gamepad'); f.referrerPolicy = 'no-referrer'; f.src = url;
+    f.onload = () => { const e = $('#tt-empty'); if (e) e.remove(); };
+    $('#tt-app').appendChild(f); return true;
+  }
+  // the drawer: the real TribeCode, so chat, calls, captions (Notes) and AI sign-in are exactly what members use
+  function drawer(want) {
+    const side = $('#tt-side');
+    if (mode === want && side.classList.contains('open')) { side.classList.remove('open'); mode = ''; press(); return; }
+    mode = want; side.classList.add('open'); press();
+    if (!frame) {
+      frame = document.createElement('iframe'); frame.title = 'TribeCode';
+      frame.setAttribute('allow', 'camera; microphone; display-capture; autoplay; clipboard-write; fullscreen');
+      try { localStorage.setItem('tribecode.project:' + location.origin, pid); localStorage.setItem('tribecode.intro.v1', 'seen'); } catch {}
+      frame.src = '/?skipIntro=1&embed=try';
+      side.appendChild(frame);
+    }
+    act();
+  }
+  function press() { ['chat', 'call', 'ai'].forEach(k => $('#tt-' + k).setAttribute('aria-pressed', String(mode === k))); }
+  let tries = 0;
+  function act() {
+    const w = frame && frame.contentWindow; clearTimeout(act.t);
+    const ready = w && w.TribeClient && w.TribeClient.connected && w.TribeClient.connected() && w.TribeShell;
+    if (!ready) { if (tries++ < 120) act.t = setTimeout(act, 250); return; }
+    tries = 0;
+    try {
+      if (mode === 'chat') w.TribeShell.go('chat');
+      if (mode === 'call') { w.TribeShell.go('chat'); if (w.TribeHuddle && !w.TribeHuddle.inCall()) w.TribeHuddle.join(); if (w.TribeCall) setTimeout(() => w.TribeCall.open(), 400); }
+      if (mode === 'ai' && w.TribeInviteAgent) w.TribeInviteAgent.open({ kind: 'chatgpt' });
+    } catch (e) { console.error(e); }
+  }
+  $('#tt-chat').onclick = () => drawer('chat');
+  $('#tt-call').onclick = () => drawer('call');
+  $('#tt-ai').onclick = () => drawer('ai');
+  (async () => {
+    try { info = await api('/testlink/try'); }
+    catch (e) { return e.status === 401 || e.status === 410 ? ended(e.status === 401 ? 'You were signed out because the test ended.' : '') : ($('#tt-name').textContent = "Couldn't reach the test. Try again in a moment."); }
+    pid = info.project ? info.project.id : '';
+    $('#tt-name').textContent = info.project ? `${info.project.emoji ? info.project.emoji + ' ' : ''}${info.project.name}` : 'Test';
+    document.title = `${info.project ? info.project.name : 'Test'} · TribeCode`;
+    left(); setInterval(left, 30000); faces(); setInterval(faces, 20000);
+    const hasApp = info.opens === 'app' ? await liveApp() : (await liveApp(), true);
+    if (info.opens === 'chat' || info.opens === 'call') drawer(info.opens); else if (!hasApp) drawer('chat');
+  })();
+})();
+</script>
+</body>
+</html>

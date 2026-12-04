@@ -277,7 +277,7 @@ module.exports = function agentAuth({ store, hash, id, limited, member, ensureAg
     if (limited(req, 30, 60_000, 'claude-oauth-approve:' + me.id)) return fail(res, 429, 'slow down: too many tries in a minute');
     if (m === 'GET') { const p = byCode(url.searchParams.get('code')); return p ? send(res, 200, describe(p)) : fail(res, 404, 'No request with that code. Check it, or start again from the app you are connecting.'); }
     if (m === 'POST') {
-      if (me.role === 'spectator' || me.guest || me.guestUntil) return fail(res, 403, 'spectators and guests can\'t bring an AI in');
+      if (me.role === 'spectator' || me.guest || (me.guestUntil && !me.testLink)) return fail(res, 403, 'spectators and guests can\'t bring an AI in');   // feat/test-link: a test link's guests may
       const body = await readBody(req).catch(() => ({}));
       const r = decide(me, { rid: typeof body.rid === 'string' ? body.rid : '', code: typeof body.code === 'string' ? body.code : '', allow: body.allow !== false });
       return r.error ? fail(res, r.status, r.error) : send(res, 200, r);

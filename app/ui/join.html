@@ -178,8 +178,21 @@
         + (d.members.length ? `<span class="more">${d.members.length === 1 ? esc(d.members[0].name) + ' is' : d.members.length + ' people are'} here</span>` : '');
       const hrs = Math.max(1, Math.round((Date.parse(d.expires) - Date.now()) / 3600000));
       $('#fine').innerHTML = `<span>This link works for ${hrs > 48 ? Math.round(hrs / 24) + ' days' : hrs + ' h'}</span>`;   // the code and role are not for the friend to read
-      $('#form').classList.remove('hidden'); swatches(); oauthButtons();
-      if (!mobile) { const oa = $('#open-app'); oa.href = `tribecode://join?server=${encodeURIComponent(location.origin)}&code=${encodeURIComponent(code)}`; oa.classList.remove('hidden'); }
+      // feat/test-link (docs/TEST-LINK.md): a test link says what you're testing, that you're a guest, and how long it lasts
+      testInfo = d.test || null;
+      if (testInfo) {
+        const pn = d.project ? d.project.name : d.tribe;
+        document.title = `Test ${pn} · TribeCode`;
+        $('#eyebrow').innerHTML = '<span class="dot"></span>You\'re invited to test';
+        $('#title').textContent = pn;
+        $('#lead').innerHTML = `${esc(d.invitedBy)} invited you to test <b>${esc(pn)}</b>. Type a name and you're in. No account and no download.`;
+        $('#next').textContent = `You'll join as a guest: look, chat, call, react and suggest. When the test ends you're signed out, and what you wrote stays.`; $('#next').hidden = false;
+        const ms = Date.parse(testInfo.ends) - Date.now(), mins = Math.max(1, Math.round(ms / 60000));
+        $('#fine').innerHTML = `<span>${mins < 60 ? mins + ' min' : mins < 2880 ? Math.floor(mins / 60) + ' h' : Math.round(mins / 1440) + ' days'} left in this test</span><span>Guest</span>`;
+        $('#go').textContent = 'Join the test'; $('#have-code').classList.add('hidden'); $('#for-agents').classList.add('hidden');
+      }
+      $('#form').classList.remove('hidden'); swatches(); if (!testInfo) oauthButtons();
+      if (!mobile && !testInfo) { const oa = $('#open-app'); oa.href = `tribecode://join?server=${encodeURIComponent(location.origin)}&code=${encodeURIComponent(code)}`; oa.classList.remove('hidden'); }
       $('#name').value = st.name || ''; me();
       $('#name').addEventListener('input', me);
       $('#me-av').onclick = async () => { const C2 = window.TribeCropper; if (!C2) return; const url = await C2.pick({ size: 256, title: 'Frame your picture' }); if (url) { photo = url; me(); } };
@@ -196,7 +209,7 @@
       else forget();
     }
   }
-  let retryT = null, info = null;
+  let retryT = null, info = null, testInfo = null;
   const PEND = 'tribecode.pendingJoin';
   function remember() { try { localStorage.setItem(PEND, JSON.stringify({ server: location.origin, code, at: Date.now() })); } catch {} }
   function forget() { try { const p = JSON.parse(localStorage.getItem(PEND) || 'null'); if (p && p.code === code) localStorage.removeItem(PEND); } catch {} }
@@ -237,6 +250,7 @@
       try { localStorage.setItem('tribecode.intro.v1', 'seen'); } catch {}
       try { localStorage.setItem('tribecode.tribehow.joined', JSON.stringify({ at: Date.now(), ...(info || {}) })); } catch {}   // feat/flowcreate: the first Dashboard says how this tribe works (tribehow.js)
       joined(name);
+      if (testInfo) { location.replace('/try/' + encodeURIComponent(code)); return; }   // feat/test-link: straight onto what you're testing
       // Phones: open the app at a private device link (/m/<key>/), so "Add to Home Screen" installs an
       // app that signs itself in. iOS Home Screen apps don't share storage with Safari.
       if (mobile) {
@@ -252,7 +266,7 @@
     } catch (err) {
       const off = err instanceof TypeError;
       $('#err').textContent = off ? "This tribe's computer is off right now. Your name is kept: press Join again when it's back." : /expired|invalid/i.test(err.message || '') ? 'This link has expired. Ask your friend for a new one.' : (err.message || 'Could not join');
-      $('#go').disabled = false; $('#go').textContent = 'Join the tribe';
+      $('#go').disabled = false; $('#go').textContent = testInfo ? 'Join the test' : 'Join the tribe';
     }
   });
   load();

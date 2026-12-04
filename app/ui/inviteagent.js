@@ -170,6 +170,19 @@
     if (alt === 'free') return `<h3 class="ic-qt">A free one</h3><p class="lead">Two ways that need no account here.</p>${browser}${bridge}`;
     return `<h3 class="ic-qt">No AI yet? You can still start.</h3><p class="lead">Pick any of these. You can bring an AI of your own later.</p>${flint}${browser}${bridge}`;
   }
+  // feat/test-link (docs/TEST-LINK.md): ChatGPT and Claude on the web answer when their person talks to them, so the
+  // integration is a few ready prompts to paste there. Its tribe tools do the rest (reply posts in Messages).
+  function promptsHtml(k) {
+    if (k !== 'chatgpt' && pick !== 'web') return '';
+    const where = k === 'chatgpt' ? 'ChatGPT' : 'Claude';
+    const s0 = C.state && C.state(), pid = C.project && C.project(), proj = ((s0 && s0.projects) || []).find(x => x.id === pid);
+    const P = [['Say hello', 'Say hello in our TribeCode chat, and tell everyone in one line what you can help with.'],
+      ['Summarize the chat', 'Read our TribeCode chat and summarize what people talked about, in three short bullets.'],
+      ['Suggest an idea', `Look at ${proj ? proj.name : 'our project'} in TribeCode and suggest one idea to make it better. Post it in the chat.`]];
+    return `<section class="ic-prompts" id="ic-prompts"><div class="ic-step"><span class="eyebrow">Ready prompts</span></div>
+      <p class="faint ic-small">Copy one and paste it in ${where}. It asks you to confirm the first message, then it shows here with an AI tag.</p>
+      <div class="ic-plist">${P.map(([t, q], i) => `<div class="ic-prompt"><div><b>${esc(t)}</b><small>${esc(q)}</small></div><button type="button" class="btn sm" data-ic-prompt="${i}" data-q="${esc(q)}">Copy</button></div>`).join('')}</div></section>`;
+  }
   // After its hello: its face, a first job to watch, the first-day list and where to find it.
   function welcomeHtml(c) {
     const d = dayGet(c.id), n = esc(c.name);
@@ -266,6 +279,7 @@
       ${setupShown(k) ? eyebrow(has ? 2 : AIS() ? 4 : 3, 'Connect it') : ''}
       ${topStatus()}
       ${hello ? welcomeHtml(hello) : ''}
+      ${has ? promptsHtml(k) : ''}
       ${list.length > 1 ? `<div class="ic-merge" id="ic-merge"><b>You have two ${esc(plural)}.</b> Both keep working. One is enough: pick the one you use with <b>Keep only this one</b>, and the other is removed.</div>` : ''}
       <div class="ic-setup" id="ic-setup">${setupHtml()}</div>
       ${list.map((c, i) => accessHtml(c, i === 0, list.length > 1, list.length > 1)).join('')}
@@ -293,6 +307,7 @@
     const wa = body.querySelector('#ic-want [data-ic-wadmin]'); if (wa) wa.onchange = () => { wadmin[kind()] = wa.checked; };
     const pr = body.querySelector('#ic-prof [data-ais]'); if (pr && AIS() && pr.dataset.ais === 'draft') AIS().wire(body.querySelector('#ic-prof'), { draft: draftOf(kind()) });
     const wl = body.querySelector('[data-ic-welcome]'); if (wl) wireWelcome(wl, wl.dataset.icWelcome);
+    body.querySelectorAll('[data-ic-prompt]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.q); } catch { const t = document.createElement('textarea'); t.value = b.dataset.q; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch {} t.remove(); } b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy'; }, 1600); });
     if (stage !== 'tool') { body.querySelectorAll('[data-ic-kind]').forEach(b => b.onclick = () => { stage = 'tool'; pick = b.dataset.icKind; ask = null; copiedCode = false; try { localStorage.setItem(KEY, pick); } catch {} draw(); watch(); }); const o2 = body.querySelector('#ic-other'); if (o2) o2.onclick = () => { const A = window.TribeApp; close(); if (A && A.connectClaude) A.connectClaude({ tool: 'codex', fresh: true }); }; return; }
     const chg = body.querySelector('#ic-change'); if (chg) chg.onclick = () => { stage = 'ask'; alt = ''; draw(); };
     body.querySelectorAll('.ic-kinds [data-ic-kind]').forEach(b => b.onclick = () => { pick = b.dataset.icKind; ask = null; copiedCode = false; try { localStorage.setItem(KEY, pick); } catch {} draw(); });

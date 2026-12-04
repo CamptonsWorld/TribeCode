@@ -126,6 +126,7 @@
       <div class="tlv-qt"><h4>${esc(T(title))}${state || ''}</h4><p>${esc(T(line1))}</p></div>
       <div class="tlv-qa">${act || ''}</div>${body ? `<div class="tlv-qb">${body}</div>` : ''}</section>`;
   }
+  const runsTests = () => { const me = (C() && C().state && C().state().me) || {}; return me.role === 'host' || me.role === 'admin'; };   // feat/test-link (testlink.js)
   const btn = (k, t, primary, attr) => `<button type="button" class="btn${primary ? ' primary' : ''}" ${attr || 'data-tlv'}="${k}">${esc(T(t))}</button>`;
   function draw() {
     if (!sh || !sh.el) return;
@@ -141,7 +142,7 @@
     // 1 friends: one link, from anywhere
     const friends = row('friends', 'people', 'Friends',
       shared ? (people > 1 ? T('{n} people are in. Anyone with your link can join.', { n: people }) : 'Anyone with your link can join.') : 'Just you for now. Friends join with one link.',
-      shared ? btn('invite', 'Invite a friend', true) : btn('friends', 'Share this tribe', true, 'data-tlv-share'),
+      (shared ? btn('invite', 'Invite a friend', true) : btn('friends', 'Share this tribe', true, 'data-tlv-share')) + (window.TribeTestLink && hasTok && runsTests() ? btn('testlink', 'Test link') : ''),
       shared && window.TribePermalink ? window.TribePermalink.card() : '');
     // 2 open while this computer is off: the only real choice, and only two answers
     const always = cur === 'd';
@@ -172,6 +173,7 @@
     go('load', () => window.TribeCopy.open());
     go('invite', () => (window.TribeInvite ? window.TribeInvite.open() : window.TribeApp && window.TribeApp.openInvite && window.TribeApp.openInvite()));
     go('net', () => window.TribeNetMap && window.TribeNetMap.open());
+    go('testlink', () => window.TribeTestLink.open());   // feat/test-link: a link for a group chat that ends by itself
     go('folder', () => setTimeout(() => window.TribeShare.list(), 0));   // after the sheet closes, so its outside-click doesn't shut the list
     go('github', () => window.TribeLocalSetup.choose('github'));
     go('server', () => window.TribeOwnServer && window.TribeOwnServer.open());

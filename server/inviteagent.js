@@ -376,7 +376,7 @@ module.exports = function inviteAgent({ pendingBy = () => false, P, getMembers, 
     return ag;
   }
   function ensure(me, kind = 'claude') {
-    if (!me || me.role === 'agent' || me.role === 'spectator' || me.guest || me.guestUntil) return null;
+    if (!me || me.role === 'agent' || me.role === 'spectator' || me.guest || (me.guestUntil && !me.testLink)) return null;   // feat/test-link: a test link's guests may bring their own AI (it follows the guest rules)
     const K = AGENT_KINDS[kind] ? kind : 'other';
     let ag = primary(me, K);
     if (!ag) { ag = make(me, K); perms.audit(me, 'invite-agent', ag, { kind: K }); }
@@ -411,7 +411,7 @@ module.exports = function inviteAgent({ pendingBy = () => false, P, getMembers, 
   async function route(req, res, { m, b, c, me, url, readBody, send, fail }) {
     if (!me) return fail(res, 401, 'not a member of this tribe');
     if (me.role === 'agent') return fail(res, 403, 'people only');
-    if (me.role === 'spectator' || me.guest || me.guestUntil) { if (m !== 'GET') return fail(res, 403, 'spectators and guests can\'t invite an AI'); }
+    if (me.role === 'spectator' || me.guest || (me.guestUntil && !me.testLink)) { if (m !== 'GET') return fail(res, 403, 'spectators and guests can\'t invite an AI'); }   // feat/test-link: a test link's guests may bring their own AI
     if (m === 'GET') return send(res, 200, view(req, me));
     const body = m === 'DELETE' ? {} : await readBody(req).catch(() => ({}));
     const pickScopes = v => (Array.isArray(v) ? [...new Set(v.filter(s => SCOPES.includes(s)))] : null);

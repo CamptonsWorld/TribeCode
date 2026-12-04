@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>TribeCode Test</title>
+<link rel="icon" href="/assets/icon-512.png">
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/fonts.css">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/themes.css">
+<style>
+  /* The TribeCode Test app's first screen (docs/TEST-LINK.md): your name and the project to copy in, then a 24-hour
+     test link. Only on a test tribe, on this computer. Flat matte: luminance steps and 1px borders. */
+  body { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; background: var(--canvas); color: var(--text); font-family: var(--font); }
+  .ts { width: min(480px, 100%); border: 1px solid var(--edge); border-radius: var(--r-lg); background: var(--surface); overflow: hidden; }
+  .ts-top { display: flex; align-items: center; gap: 10px; padding: 14px 20px; border-bottom: 1px solid var(--edge); background: var(--canvas); }
+  .ts-top img { width: 26px; height: 26px; }
+  .ts-top .tag { margin-left: auto; font-family: var(--mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--amber, var(--muted)); border: 1px solid var(--edge); border-radius: 4px; padding: 2px 6px; }
+  .ts-b { padding: 22px 20px 20px; display: grid; gap: 16px; }
+  h1 { font-family: var(--display); font-size: 26px; margin: 0; letter-spacing: -0.02em; }
+  .lead { color: var(--muted); line-height: 1.5; margin: 0; font-size: 14.5px; }
+  label.l { font-size: 13px; font-weight: 600; display: block; margin-bottom: 6px; }
+  .pick { display: grid; gap: 6px; max-height: 300px; overflow: auto; }
+  .pick label { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--canvas); cursor: pointer; font-size: 14px; }
+  .pick label:has(input:checked) { background: var(--surface-2); border-color: var(--muted); }
+  .pick small { margin-left: auto; color: var(--faint); font-size: 12px; white-space: nowrap; }
+  .err { color: var(--ember-ink, var(--alert)); font-size: 13.5px; min-height: 0; }
+  .err:empty { display: none; }
+  .btn.big { width: 100%; height: 48px; font-size: 15.5px; }
+</style>
+</head>
+<body class="dark">
+<div class="ts">
+  <div class="ts-top"><img src="/assets/icon.svg" alt=""><b>TribeCode Test</b><span class="tag">24-hour test</span></div>
+  <div class="ts-b" id="b"><h1>One moment…</h1></div>
+</div>
+<script src="/store.js"></script>
+<script src="/themes.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const S = window.TribeStore; try { window.TribeThemes.apply(S.get()); } catch {}
+  const go = () => location.replace('/?skipIntro=1&testlink=1');
+  const enter = d => { S.set({ name: d.member.name, server: { url: location.origin, token: d.token }, hosting: false, onboarded: true, tour: { done: true } }); try { localStorage.setItem('tribecode.intro.v1', 'seen'); } catch {} go(); };
+  const call = async (p, body) => { const r = await fetch('/api' + p, { method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Something went wrong'); return d; };
+  (async () => {
+    let d; try { d = await call('/host/test-tribe'); } catch (e) { $('#b').innerHTML = `<h1>Not a test tribe</h1><p class="lead">${esc(e.message)}. Start it from the TribeCode Test icon on your Desktop.</p>`; return; }
+    if (d.ready) {   // already set up: sign back in on this computer and open it
+      const st = S.get(); if (st.server && st.server.url === location.origin && st.server.token) return go();
+      try { return enter(await call('/host/reclaim', {})); } catch (e) { $('#b').innerHTML = `<h1>Couldn't open the test tribe</h1><p class="lead">${esc(e.message)}</p>`; return; }
+    }
+    const opts = [];
+    for (const s of d.sources || []) for (const p of s.projects) opts.push({ v: JSON.stringify({ dir: s.dir, project: p.id }), name: `${p.emoji ? p.emoji + ' ' : ''}${p.name}`, from: s.label });
+    opts.push({ v: 'example', name: '🧪 Example project', from: 'A small website' });
+    const first = opts.find(o => /learn/i.test(o.name)) || opts[0];
+    $('#b').innerHTML = `<h1>Start a test tribe</h1>
+      <p class="lead">A tribe just for testing, separate from your real ones. Pick a project to copy in, and friends get a link that lasts 24 hours.</p>
+      <div><label class="l" for="nm">Your name</label><input class="input" id="nm" maxlength="32" value="${esc(S.get().name || '')}" placeholder="e.g. Camp"></div>
+      <div><span class="l">Project to test</span><div class="pick" role="radiogroup">${opts.map(o => `<label><input type="radio" name="p" value="${esc(o.v)}"${o === first ? ' checked' : ''}><span>${esc(o.name)}</span><small>${esc(o.from)}</small></label>`).join('')}</div></div>
+      <div class="err" id="err"></div>
+      <button class="btn primary big" id="go" type="button">Start the test</button>
+      <p class="lead" style="font-size:12.5px">Your real tribe isn't touched. The project's files are copied.</p>`;
+    $('#go').onclick = async () => {
+      const name = $('#nm').value.trim(); if (!name) return $('#nm').focus();
+      const v = (document.querySelector('input[name=p]:checked') || {}).value || 'example';
+      $('#go').disabled = true; $('#go').textContent = 'Copying the project…'; $('#err').textContent = '';
+      try { enter(await call('/host/test-tribe', { name, color: S.get().color, from: v === 'example' ? 'example' : JSON.parse(v) })); }
+      catch (e) { $('#err').textContent = e.message; $('#go').disabled = false; $('#go').textContent = 'Start the test'; }
+    };
+  })();
+})();
+</script>
+</body>
+</html>

@@ -11,14 +11,18 @@
 //   call-lock    { on }  call-admit { id }  a lobby: when locked, newcomers knock and someone in the call lets them in
 // HTTP:
 //   GET  /api/calls/ice        -> { iceServers, lanOnly }  what peers use to connect (TURN for phones on cellular)
-//   GET  /api/calls/config     PUT (host): { lanOnly, stun: [url], turn: [{ urls, username, credential }] }
+//   GET  /api/calls/config     PUT (host): { lanOnly, stun: [url], turn: [{ urls, username, credential }], relay }
+//   POST /api/calls/relay-test (host) -> { ok, provider, turn, error }   asks the relay for passwords now (docs/TEST-LINK.md)
+// Calls that work anywhere: a relay key (Cloudflare TURN, recommended; or Metered Open Relay) lives only here. The server
+// trades it for short-lived relay passwords and hands those out with /ice, so the key never reaches anyone's browser.
+//   relay: { provider: 'cloudflare', keyId, token } | { provider: 'metered', app, apiKey } | { provider: 'none' }
 //   GET  /api/calls/history    -> { calls: [{ id, project, started, ended, people, chat, recordings, polls }] }
 'use strict';
 
 const DEFAULT_STUN = ['stun:stun.l.google.com:19302'];
 const EMOJI = new Set(['👍', '👏', '🎉', '😂', '❤️', '🔥', '🙌', '🤔', '✋', '👀', '🚀', '✅']);
 
-module.exports = function calls({ store, id, str, huddle, sendTo, broadcast, postChat, bus, nameOf, getProject, canSee, getDm = () => null, dmName = null }) {
+module.exports = function calls({ store, id, str, huddle, sendTo, broadcast, postChat, bus, nameOf, getProject, canSee, getDm = () => null, dmName = null, fetchImpl = (...a) => fetch(...a), now = () => Date.now() }) {
   const CFG = '.tribe/calls.json';
   const HIST = 'calls/history.jsonl';
   try { require('node:fs').mkdirSync(store.p('calls'), { recursive: true }); } catch {}
@@ -39,11 +43,86 @@ module.exports = function calls({ store, id, str, huddle, sendTo, broadcast, pos
   function setConfig(b = {}) {
     if (typeof b.lanOnly === 'boolean') cfg.lanOnly = b.lanOnly;
     if (Array.isArray(b.stun)) cfg.stun = b.stun.map(u => str(u, 200)).filter(u => /^stuns?:/.test(u)).slice(0, 4);
+    if (b.relay) setRelay(b.relay);   // may throw a plain-words 400
     if (Array.isArray(b.turn)) cfg.turn = b.turn.filter(t => t && typeof t === 'object').map(t => ({ urls: [].concat(t.urls || []).map(u => str(u, 200)).filter(u => /^turns?:/.test(u)).slice(0, 4), username: str(t.username || '', 120), credential: str(t.credential || '', 200) })).filter(t => t.urls.length).slice(0, 3);
     store.writeJSON(CFG, cfg);
     return publicCfg(true);
   }
-  const publicCfg = host => ({ lanOnly: cfg.lanOnly, stun: cfg.stun, turn: (cfg.turn || []).map(t => ({ urls: t.urls, username: t.username, credential: host ? t.credential : (t.credential ? '••••' : '') })) });
+  const publicCfg = host => ({ lanOnly: cfg.lanOnly, stun: cfg.stun, turn: (cfg.turn || []).map(t => ({ urls: t.urls, username: t.username, credential: host ? t.credential : (t.credential ? '••••' : '') })), relay: relayView(host) });
+
+  // ---------- the relay (feat/calls-relay) ----------
+  const RELAY_BASE = { cloudflare: process.env.TRIBE_TEST === '1' && process.env.TRIBE_RELAY_CF_BASE || 'https://rtc.live.cloudflare.com', metered: app => (process.env.TRIBE_TEST === '1' && process.env.TRIBE_RELAY_METERED_BASE) || `https://${app}.metered.live` };
+  const TOKEN_RE = /^[A-Za-z0-9_\-.]{8,200}$/;
+  let relayCache = { servers: null, until: 0, err: '' };
+  const relayOn = () => { const r = cfg.relay || {}; return r.provider === 'cloudflare' ? !!(r.keyId && r.token) : r.provider === 'metered' ? !!(r.app && r.apiKey) : false; };
+  function relayView(host) {
+    const r = cfg.relay || {}; if (!relayOn()) return { provider: 'none', on: false };
+    const out = { provider: r.provider, on: true, checked: r.checked || null, ok: r.ok === undefined ? null : !!r.ok };
+    if (host) { if (r.provider === 'cloudflare') out.keyId = r.keyId; else out.app = r.app; out.secret = 'saved'; }   // the token or API key itself never leaves this server
+    return out;
+  }
+  function setRelay(b) {
+    if (!b || typeof b !== 'object') return;
+    const prev = cfg.relay || {};
+    if (b.provider === 'none') { cfg.relay = { provider: 'none' }; relayCache = { servers: null, until: 0, err: '' }; return; }
+    if (b.provider === 'cloudflare') {
+      const keyId = str(b.keyId || prev.keyId || '', 80).trim(), token = String(b.token || '').trim() || (prev.provider === 'cloudflare' ? prev.token : '');
+      if (!TOKEN_RE.test(keyId)) throw Object.assign(new Error('That Turn Token ID doesn\'t look right. Copy it again from Cloudflare.'), { status: 400 });
+      if (!TOKEN_RE.test(token || '')) throw Object.assign(new Error('That API token doesn\'t look right. Copy it again from Cloudflare.'), { status: 400 });
+      cfg.relay = { provider: 'cloudflare', keyId, token };
+    } else if (b.provider === 'metered') {
+      const app = str(b.app || prev.app || '', 63).trim().toLowerCase().replace(/\.metered\.live.*$/, '').replace(/^https?:\/\//, ''), apiKey = String(b.apiKey || '').trim() || (prev.provider === 'metered' ? prev.apiKey : '');
+      if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(app)) throw Object.assign(new Error('Use the app name from your Metered address (the part before .metered.live).'), { status: 400 });
+      if (!TOKEN_RE.test(apiKey || '')) throw Object.assign(new Error('That API key doesn\'t look right. Copy it again from Metered.'), { status: 400 });
+      cfg.relay = { provider: 'metered', app, apiKey };
+    } else return;
+    relayCache = { servers: null, until: 0, err: '' };
+  }
+  const urlsOf = s => [].concat(s && (s.urls || s.url) || []).map(String);
+  // Cloudflare: POST …/v1/turn/keys/<id>/credentials/generate-ice-servers { ttl } -> { iceServers: [...] } (201)
+  // Metered:    GET https://<app>.metered.live/api/v1/turn/credentials?apiKey=<key> -> [...]
+  async function fetchRelay() {
+    const r = cfg.relay || {}, ac = new AbortController(), t = setTimeout(() => ac.abort(), 8000);
+    try {
+      let list;
+      if (r.provider === 'cloudflare') {
+        const res = await fetchImpl(`${RELAY_BASE.cloudflare}/v1/turn/keys/${encodeURIComponent(r.keyId)}/credentials/generate-ice-servers`, { method: 'POST', headers: { Authorization: `Bearer ${r.token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ ttl: 86400 }), signal: ac.signal });
+        if (res.status === 401 || res.status === 403 || res.status === 404) throw new Error('Cloudflare didn\'t accept the key. Check the Turn Token ID and API token.');
+        if (!res.ok) throw new Error(`Cloudflare answered ${res.status}. Try again in a minute.`);
+        const d = await res.json(); list = Array.isArray(d.iceServers) ? d.iceServers : d.iceServers ? [d.iceServers] : [];
+      } else {
+        const res = await fetchImpl(`${RELAY_BASE.metered(r.app)}/api/v1/turn/credentials?apiKey=${encodeURIComponent(r.apiKey)}`, { signal: ac.signal });
+        if (res.status === 401 || res.status === 400) throw new Error('Metered didn\'t accept the API key. Check it and the app name.');
+        if (!res.ok) throw new Error(`Metered answered ${res.status}. Try again in a minute.`);
+        const d = await res.json(); list = Array.isArray(d) ? d : Array.isArray(d.iceServers) ? d.iceServers : [];
+      }
+      // browsers refuse port 53, so those addresses only slow the connection down
+      list = list.map(s => ({ ...s, urls: urlsOf(s).filter(u => /^(stuns?|turns?):/.test(u) && !/:53(\?|$)/.test(u)) })).filter(s => s.urls.length)
+        .map(s => ({ urls: s.urls, ...(s.username ? { username: String(s.username) } : {}), ...(s.credential ? { credential: String(s.credential) } : {}) }));
+      if (!list.some(s => s.urls.some(u => /^turns?:/.test(u)) && s.credential)) throw new Error('The relay answered without relay passwords.');
+      return list;
+    } catch (e) { throw new Error(e.name === 'AbortError' ? 'The relay didn\'t answer in 8 seconds. Check this computer\'s internet.' : /fetch failed|ENOTFOUND|ECONN/i.test(e.message) ? 'Couldn\'t reach the relay. Check this computer\'s internet.' : e.message); }
+    finally { clearTimeout(t); }
+  }
+  // passwords last a day (Cloudflare) or the account's setting (Metered); ask again well before they end
+  async function relayServers(force = false) {
+    if (!relayOn()) return [];
+    if (!force && relayCache.servers && now() < relayCache.until) return relayCache.servers;
+    if (!force && relayCache.err && now() < relayCache.until) return [];
+    try { const list = await fetchRelay(); relayCache = { servers: list, until: now() + (cfg.relay.provider === 'cloudflare' ? 20 : 6) * 3600_000, err: '' }; return list; }
+    catch (e) { relayCache = { servers: null, until: now() + 60_000, err: e.message }; throw e; }
+  }
+  async function iceWithRelay() {
+    const base = ice(); if (base.lanOnly || !relayOn()) return { ...base, relay: false };
+    try { const r = await relayServers(); return { iceServers: [...base.iceServers, ...r], lanOnly: false, relay: r.length > 0 }; }
+    catch { return { ...base, relay: false }; }
+  }
+  async function testRelay() {
+    if (!relayOn()) return { ok: false, provider: 'none', error: 'Add a relay key first.' };
+    const r = cfg.relay;
+    try { const list = await relayServers(true); r.checked = new Date(now()).toISOString(); r.ok = true; store.writeJSON(CFG, cfg); return { ok: true, provider: r.provider, turn: list.reduce((n, s) => n + s.urls.filter(u => /^turns?:/.test(u)).length, 0) }; }
+    catch (e) { r.checked = new Date(now()).toISOString(); r.ok = false; store.writeJSON(CFG, cfg); return { ok: false, provider: r.provider, error: e.message }; }
+  }
 
   // ---------- the call's lifetime (index.js tells us when the roster changes) ----------
   function changed() {
@@ -145,11 +224,12 @@ module.exports = function calls({ store, id, str, huddle, sendTo, broadcast, pos
 
   function route(req, res, { m, a, b, me, readBody, send, fail }) {
     if (a !== 'calls') return null;
-    if (m === 'GET' && b === 'ice') return send(res, 200, ice());
+    if (m === 'GET' && b === 'ice') return iceWithRelay().then(x => send(res, 200, x));
     if (b === 'config') {
       if (m === 'GET') return send(res, 200, publicCfg(me.role === 'host'));
-      if (m === 'PUT') { if (me.role !== 'host') return fail(res, 403, 'only the host sets up call relays'); return readBody(req).then(body => send(res, 200, setConfig(body))); }
+      if (m === 'PUT') { if (me.role !== 'host') return fail(res, 403, 'only the host sets up call relays'); return readBody(req).then(body => send(res, 200, setConfig(body))).catch(e => fail(res, e.status || 400, e.message)); }
     }
+    if (b === 'relay-test' && m === 'POST') { if (me.role !== 'host') return fail(res, 403, 'only the host sets up call relays'); return testRelay().then(x => send(res, 200, x)); }
     if (m === 'GET' && b === 'history') {
       const list = store.readJSONL(HIST, 200).filter(c => !c.project || canSee(me.id, c.project)).filter(c => c.people.includes(me.id) || (me.role === 'host' && !c.dm)).reverse().slice(0, 50)
         .map(c => ({ ...c, names: c.people.map(nameOf) }));
@@ -158,5 +238,7 @@ module.exports = function calls({ store, id, str, huddle, sendTo, broadcast, pos
     return null;
   }
 
-  return { handle, route, changed, canJoin, ice, state };
+  // feat/test-link: the TribeCode Test app starts with the relay the real tribe already has (the key stays on this computer)
+  function adoptRelay(r) { if (!r || relayOn()) return false; try { setRelay(r); store.writeJSON(CFG, cfg); return relayOn(); } catch { return false; } }
+  return { handle, route, changed, canJoin, ice, iceWithRelay, testRelay, adoptRelay, state };
 };

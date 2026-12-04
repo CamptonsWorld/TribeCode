@@ -7,7 +7,7 @@ The top-level design philosophy behind **Lens**, **Tribe Code** and **ThumbDesk*
 | Who it's for | Campton first. Then every person or AI agent who builds on a Campton product. |
 | Where it lives | The root of [CamptonsWorld/LensUI](https://github.com/CamptonsWorld/LensUI/blob/main/CAMPTON_PHILOSOPHY.md) and [CamptonsWorld/TribeCode](https://github.com/CamptonsWorld/TribeCode/blob/main/CAMPTON_PHILOSOPHY.md) (the same file), plus a copy on Campton's desktop. |
 | Rank | Below each product's own rules. Where a product doc says something more specific (Lens `DESIGN.md`, Tribe Code `docs/DESIGN-SYSTEM.md`), the product doc wins. Where a product doc is silent, this decides. |
-| Last reviewed | 3 December 2026 |
+| Last reviewed | 4 December 2026 |
 | How to change it | Change it in the same PR as the decision, in both repos. Mark anything undecided as **open**. |
 
 Related: Lens [`DESIGN.md`](https://github.com/CamptonsWorld/LensUI/blob/main/DESIGN.md) (surface rules), [`docs/brain/IDENTITY.md`](https://github.com/CamptonsWorld/LensUI/blob/main/docs/brain/IDENTITY.md) (mission and promises), [`AGENTS.md`](https://github.com/CamptonsWorld/LensUI/blob/main/AGENTS.md) (safety contract), [`LENS_FOR_AGENTS.md`](https://github.com/CamptonsWorld/LensUI/blob/main/LENS_FOR_AGENTS.md) (everything Lens can do, for AI agents), [`docs/VOICE_AND_STYLE.md`](https://github.com/CamptonsWorld/LensUI/blob/main/docs/VOICE_AND_STYLE.md) (how the words sound), `brand/README.md` (the visual kit). Tribe Code: [`docs/VISION.md`](https://github.com/CamptonsWorld/TribeCode/blob/main/docs/VISION.md), [`docs/DESIGN-SYSTEM.md`](https://github.com/CamptonsWorld/TribeCode/blob/main/docs/DESIGN-SYSTEM.md), [`docs/FLINT-TIERS.md`](https://github.com/CamptonsWorld/TribeCode/blob/main/docs/FLINT-TIERS.md), [`docs/ai/`](https://github.com/CamptonsWorld/TribeCode/blob/main/docs/ai).
@@ -160,6 +160,19 @@ An automatic calm-down drops any level to Resting (or hidden) for fullscreen app
 
 Every level respects reduced motion, never steals focus, and never covers what you are working on.
 
+### 7.4 Sensing: cameras, microphones and hands
+
+When a product watches or listens (Lens camera gestures and voice), the same rules hold every time. They came out of the camera gestures study plan (Lens `docs/plans/gestures.md`), which has the research behind each.
+
+1. **Off until the person turns it on, and an AI can never turn it on.** The switch is the person's alone.
+2. **Sensing is not telemetry.** What a camera or microphone picks up is used on the device, in memory, and dropped. Nothing is stored or sent, and a test proves it.
+3. **On only when it needs to be.** The person picks when (while music plays, while a key is held, always). It closes for calls, games, the lock screen and battery saver without being asked.
+4. **Always visible.** An on-screen chip shaped like the sensor, whenever it is on, as well as the hardware light. Most people never notice the light.
+5. **A clutch, then a short list.** Nothing happens until a deliberate "wake" (a pose, a word, a key). After it, only a short, fixed list of low-risk actions can run. Sensing can't click, type, approve or run commands, and a yes that matters is always a deliberate press.
+6. **Show what's possible when the person hesitates,** and say what just happened. People who know the moves see nothing extra.
+7. **Never the only way.** Every sensed action has a key, a click or a tap that does the same thing, and works for either hand and any voice.
+8. **Proved on a real device before it is called done.** Synthetic tests check the rules; only a real camera in a real room shows the false triggers.
+
 ---
 
 ## 8. Backend and architecture
@@ -266,6 +279,7 @@ Things that were implied across the projects but never written, now decided here
 - **The presence ladder** for AI and desktop pets: Off, Resting, Passive, Lively, Showtime (§7.3).
 - **Agent guides are part of the product:** each product ships a map for AI agents, kept true in the same PR as the feature (§7.1, rule 8).
 - **Study plans are required** for every suggested feature (§12).
+- **Sensing rules** for anything that watches or listens: off by default, on-device, visible, a clutch and a short low-risk list (§7.4).
 - **Open:** where ThumbDesk's repo lives and whether it adopts this file as-is.
 - **Open:** a shared "made by Campton" site and GitHub organisation linking all three products.
 - **Open:** whether living context (opt-in memory the assistant can read) becomes a Lens Magic feature, and where it would be stored and shown.

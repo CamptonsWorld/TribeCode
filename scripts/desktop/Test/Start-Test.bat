@@ -2,6 +2,10 @@
 setlocal
 title TribeCode TEST (24-hour test tribe) - http://localhost:4949
 cd /d "%~dp0"
+rem Opens in Google Chrome when it is installed, else Microsoft Edge.
+set "BROWSER=msedge"
+reg query "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe" >nul 2>nul && set "BROWSER=chrome"
+reg query "HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe" >nul 2>nul && set "BROWSER=chrome"
 rem TribeCode Test (docs/TEST-LINK.md): the same TribeCode as TribeCode Dev, with its own test tribe and its own port,
 rem so it never touches your real tribes. Friends join with a test link that ends by itself after 24 hours.
 where node >nul 2>nul
@@ -34,7 +38,7 @@ echo  TribeCode Test: http://localhost:4949   (test tribe: %TRIBE_DIR%)
 echo  Keep this window open while friends test. Close it to stop.
 echo  It goes online by itself, so the test link works for friends anywhere (it reads tribecode.org).
 rem Its own Edge app window, so it never takes over the TribeCode desktop app's window.
-start "" /b cmd /c "timeout /t 4 >nul && (start msedge --app=http://localhost:4949/test-start.html --user-data-dir="%LOCALAPPDATA%\TribeCode-Test\edge" || start http://localhost:4949/test-start.html)"
+start "" /b cmd /c "timeout /t 4 >nul && (start %BROWSER% --app=http://localhost:4949/test-start.html --user-data-dir="%LOCALAPPDATA%\TribeCode-Test\%BROWSER%" || start http://localhost:4949/test-start.html)"
 node scripts\live.js --port 4949 --no-open --no-pull
 echo.
 echo  The test server stopped. If there is an error above, send it to Claude.

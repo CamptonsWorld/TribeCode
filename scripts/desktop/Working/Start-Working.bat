@@ -2,6 +2,10 @@
 setlocal
 title TribeCode WORKING (main, live) - http://localhost:4848
 cd /d "%~dp0"
+rem Opens in Google Chrome when it is installed, else Microsoft Edge.
+set "BROWSER=msedge"
+reg query "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe" >nul 2>nul && set "BROWSER=chrome"
+reg query "HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe" >nul 2>nul && set "BROWSER=chrome"
 where node >nul 2>nul
 if errorlevel 1 (
   echo.
@@ -49,7 +53,7 @@ rem re-run on every page load) and shows this server because "Open the Working v
 rem the desktop app it opens in an Edge app window.
 set "TC_EXE=%LOCALAPPDATA%\TribeCode\tribecode.exe"
 if /i not "%~1"=="--no-window" if exist "%TC_EXE%" start "" /b cmd /c "timeout /t 4 >nul & taskkill /F /IM tribecode.exe >nul 2>nul & timeout /t 1 >nul & start "" "%TC_EXE%""
-if /i not "%~1"=="--no-window" if not exist "%TC_EXE%" start "" /b cmd /c "timeout /t 4 >nul && (start msedge --app=http://localhost:4848 || start http://localhost:4848)"
+if /i not "%~1"=="--no-window" if not exist "%TC_EXE%" start "" /b cmd /c "timeout /t 4 >nul && (start %BROWSER% --app=http://localhost:4848 || start http://localhost:4848)"
 node scripts\live.js --port 4848 --no-open
 echo.
 echo  The server stopped. If there is an error above, send it to Claude.

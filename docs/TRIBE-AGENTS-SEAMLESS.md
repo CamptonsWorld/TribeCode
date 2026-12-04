@@ -1,6 +1,6 @@
 # Seamless agents and tribes: study plan
 
-Status: waves 1, 2 and 3 built (PR 2 open) · Owner thread: Lens Desktop project, "Make TribeCode agents and tribes seamless" · Branch: `claude/project-thread-lm5rhi`
+Status: waves 1, 2 and 3 built (PR 2 open); super wave (Studio is the centre) planned, waiting on Campton's choice · Owner thread: Lens Desktop project, "Make TribeCode agents and tribes seamless" · Branch: `claude/project-thread-lm5rhi`
 
 ## The ask
 
@@ -106,9 +106,37 @@ What the ask didn't say but the feature needs:
 - `docs/SHARED-COMPUTE.md` step 2 (jobs from the repo's allowlist, run on lenders' desktop apps, `run_shared`).
 - Several agents/people on one change with levels (look, suggest, change, approve), building on `people/<name>` lines and `integrator.js`.
 
+**Super wave (asked 2026-12-04): the Studio is the centre.** Campton: "when we create an app, it is in the design studio immediately as the center product", each person gets their own creations in a new tab, kept apart from the tribe's app but shareable in the tribe, and website, whiteboard and the rest move under the left pane's + Add. Everything ties in with modes, rules, suggestions, requests and bug reports.
+
+What exists today (checked 2026-12-04):
+- Design Studio (`app/ui/designflow.js`, `designflow-data.js`): a "What are you making?" flow with eight kinds (Website, App, Game, Screen, Slides, Poster, Whiteboard, Logo). Each opens its own editor; apps and games open a workspace with the running starter and a Plan card.
+- The project home from wave 3 (`app/ui/projecthome.js`): the live app with whose-version chips, What's new and Waiting for an OK, at the top of Dashboard.
+- + Add in the left pane (`app/ui/widgets.js`): built-in views (Calendar, Bugs, Board…), links and pinned docs, saved per project for the whole tribe. Website already gets its own row once it is set up.
+- Waiting changes live on `people/<key>` branches (`server/living.js`), and Requests (`app/ui/requests.js`) is the one way into main. Bugs (`app/ui/bugs.js`), suggestions (`suggest.js`) and modes (`modes.js`: Beginner, Intermediate, Advanced) are all separate today.
+
+The flow we propose:
+1. **Make an app → you land in the Studio.** Creating a project (or picking App or Game) opens the Studio straight away, with the tribe's app live in the middle. The Studio is the wave 3 home grown up: the band (whose version, Ask, Invite, Today), the live app, and the side cards. The left-pane "Design Studio" row becomes "Studio" and is the first row; Dashboard becomes Today (the same cards, one click away).
+2. **Tabs across the top of the Studio: the tribe's app, then yours.** The first tab is always the tribe's app (main). "+ New tab" makes something of your own: a fresh app, or a copy of the tribe's app to try a big idea. Your creations live on your own line (`mine/<key>/<slug>` branches, beside `people/<key>`), so they never touch main. Each tab has three states: Just me → Shared with the tribe (others can open it, play it and comment) → Asked to add to the main app (it becomes a Request, and the project's rule decides who says OK).
+3. **The tribe sees everyone's creations in one place.** A "Tribe's creations" strip in the Studio's side column (and in Today) lists shared tabs with their maker's face, so "the tribe's app vs. each person's creations" is always clear.
+4. **+ Add holds everything else.** Website, Whiteboard, Slides, Poster, Logo and Motion move out of the Studio's first screen and into + Add (the existing picker in `widgets.js`, which gets a "Make" group at the top). Added ones become left-pane rows for the whole tribe and open in their own editor, the way Website does now. The Studio's "What are you making?" step shrinks to App or Game, with "Something else? Use + Add" underneath.
+5. **Everything ties in through the Studio.**
+   - Modes: Beginner sees the Studio, one tab and three Add items (Website, Whiteboard, Slides). Intermediate sees tabs and all of Add. Advanced also sees branches, agents per tab and the Plan card.
+   - Rules: the project's request rule (Add to main or Ask to add) is the same button on every tab.
+   - Requests: Waiting for an OK in the side column is the Requests list. Look opens that person's version in the stage.
+   - Bug reports: a "Report a bug" button on the stage (and Ctrl+Shift+B) takes a screenshot of the live app and records which tab and version it came from. Bugs on a shared tab go to its maker; bugs on the tribe's app go to the Bugs board.
+   - Suggestions: the tribe's suggestions show as one card in the side column, each with "Try it in a new tab".
+   - Agents: an AI helper can be given a tab of its own. It works on its own line and asks to add like a person.
+
+Sub-waves (each lean, tested, and shippable on its own):
+- **6a. The Studio is home.** Create → Studio; the left-pane row order and labels; Dashboard → Today; move `projecthome.js` into the Studio view. Test: create a project in Chromium, land in the Studio with the app live, and fit a phone.
+- **6b. Your own tabs.** `mine/<key>/<slug>` lines on the server (create from blank or from main, list, share, unshare, ask to add), Studio tabs, the Tribe's creations strip, and MCP tools so agents can do the same. Test: a live server test for the lines, plus a Chromium test for the tabs.
+- **6c. + Add holds the makers.** The "Make" group in the picker; Website, Whiteboard, Slides, Poster, Logo and Motion as rows; a smaller Studio start screen; AI guides regenerated (`node scripts/dev/ai-guides.js`). Test: add a whiteboard from + Add and it shows for a second member live.
+- **6d. Tie-ins.** Mode gating, Report a bug from the stage, the suggestions card, and Requests in the side column. Test: one Chromium test per tie-in, plus the Python dashboard tests on Campton's PC.
+
 ## Decisions
 
 - 2026-12-03 **decided** (Campton, decision card): wave order above, joining up what exists before new UI; Codex embedded on the desktop app through OpenAI's App Server.
+- **Open (super wave, asked on a card 2026-12-04):** whether the Studio replaces Dashboard as the project's home, or sits beside it.
 - **Open:** whether the combined preview shows waiting changes (not yet approved) or only approved ones; how many per-person previews a tribe keeps; whether accounts become required.
 
 ## Proof

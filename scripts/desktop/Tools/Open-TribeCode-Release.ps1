@@ -1,11 +1,20 @@
-# The "TribeCode Release" shortcut: opens the installed TribeCode on the released version.
-# TribeCode Dev shows the newest work in the same window (tribecode://working), and the app remembers that.
-# So when the Dev server is running, this asks the window to go back to the installed version.
+# The "TribeCode Release" shortcut: the installed TribeCode on the released version.
+# TribeCode Dev shows the Working server in the same window, and the app opens it whenever that server is up.
+# So this stops the Dev server first, then (re)starts the app plainly. Never pass a tribecode:// link here:
+# released builds re-run the launch link on every page load, which loops.
 $exe = Join-Path $env:LOCALAPPDATA 'TribeCode\tribecode.exe'
 if (-not (Test-Path $exe)) { exit 1 }
-$running = [bool](Get-Process -Name tribecode -ErrorAction SilentlyContinue)
-$devUp = $false
-try { $devUp = (Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 'http://localhost:4848/api/health').StatusCode -eq 200 } catch {}
-if ($running) { if ($devUp) { Start-Process $exe 'tribecode://installed' } else { Start-Process $exe }; exit 0 }
+$dev = Get-NetTCPConnection -LocalPort 4848 -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique
+foreach ($id in $dev) {
+  $p = Get-CimInstance Win32_Process -Filter "ProcessId=$id" -ErrorAction SilentlyContinue
+  if ($p -and $p.ParentProcessId) {   # scripts\live.js restarts the server, so stop it too
+    $parent = Get-CimInstance Win32_Process -Filter "ProcessId=$($p.ParentProcessId)" -ErrorAction SilentlyContinue
+    if ($parent -and $parent.Name -eq 'node.exe') { Stop-Process -Id $parent.ProcessId -Force -ErrorAction SilentlyContinue }
+  }
+  Stop-Process -Id $id -Force -ErrorAction SilentlyContinue
+}
+if ($dev -and (Get-Process -Name tribecode -ErrorAction SilentlyContinue)) {
+  Get-Process -Name tribecode -ErrorAction SilentlyContinue | Stop-Process -Force
+  Start-Sleep -Seconds 1
+}
 Start-Process $exe
-if ($devUp) { Start-Sleep -Seconds 4; Start-Process $exe 'tribecode://installed' }   # after the app's own start-up, so it wins

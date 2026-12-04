@@ -43,10 +43,12 @@ for /f "tokens=5" %%p in ('netstat -ano ^| findstr /r /c:":4848 .*LISTENING"') d
 echo.
 echo  Working TribeCode: http://localhost:4848   (test tribe: %TRIBE_DIR%)
 echo  Keep this window open while you test. Close it to stop.
-rem Open it a few seconds after the server starts: in the installed TribeCode window (the same frameless window as the
-rem Release, so no Windows title bar on top), or in an Edge app window when the desktop app isn't installed.
+rem Open it a few seconds after the server starts: in the installed TribeCode window (frameless, like the Release, so
+rem no Windows title bar on top). The app is restarted plainly (never with a tribecode:// link, which older builds
+rem re-run on every page load) and shows this server because "Open the Working version" is remembered. Without
+rem the desktop app it opens in an Edge app window.
 set "TC_EXE=%LOCALAPPDATA%\TribeCode\tribecode.exe"
-if /i not "%~1"=="--no-window" if exist "%TC_EXE%" start "" /b cmd /c "timeout /t 4 >nul && start "" "%TC_EXE%" tribecode://working"
+if /i not "%~1"=="--no-window" if exist "%TC_EXE%" start "" /b cmd /c "timeout /t 4 >nul & taskkill /F /IM tribecode.exe >nul 2>nul & timeout /t 1 >nul & start "" "%TC_EXE%""
 if /i not "%~1"=="--no-window" if not exist "%TC_EXE%" start "" /b cmd /c "timeout /t 4 >nul && (start msedge --app=http://localhost:4848 || start http://localhost:4848)"
 node scripts\live.js --port 4848 --no-open
 echo.

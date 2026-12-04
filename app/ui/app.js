@@ -716,7 +716,9 @@
   (async () => {
     const dl = window.__TAURI__ && window.__TAURI__.deepLink;
     if (!dl) return;
-    try { const urls = await dl.getCurrent(); if (urls && urls[0]) deepLink(urls[0]); } catch {}
+    // getCurrent keeps returning the link the app was started with on every page load, so act on it once per window:
+    // tribecode://working navigates, and acting again after that load looped forever.
+    try { const urls = await dl.getCurrent(); const u = urls && urls[0]; let seen = null; try { seen = sessionStorage.getItem('tribecode.launchLink'); } catch {} if (u && u !== seen) { try { sessionStorage.setItem('tribecode.launchLink', u); } catch {} deepLink(u); } } catch {}
     try { await dl.onOpenUrl(urls => urls && urls[0] && deepLink(urls[0])); } catch {}
   })();
   $('#invite-modal').addEventListener('click', e => { if (e.target.id === 'invite-modal') closeInvite(); });

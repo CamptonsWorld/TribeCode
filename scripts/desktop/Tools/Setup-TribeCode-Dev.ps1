@@ -9,8 +9,9 @@
 #   TribeCode Release   the installed app (%LOCALAPPDATA%\TribeCode), the newest GitHub release, exactly what a
 #                       stranger downloads. Updates itself (Restart to update). Uses your real tribe. Orange flame.
 #
-# Both show in the same frameless TribeCode window (no Windows title bar): Dev points it at the Working server
-# (tribecode://working, a WORKING tag on the profile button), Release points it back (tribecode://installed).
+# Both show in the same frameless TribeCode window (no Windows title bar). Dev starts the Working server and
+# restarts the app, which opens it (a WORKING tag on the profile button) once "Open the Working version" has been
+# picked in the profile menu. Release stops the Working server and restarts the app on the released version.
 # Without the desktop app installed, Dev opens in an Edge app window instead.
 #
 # What it does: refreshes Desktop\TribeCode with these launchers (they point at CamptonsWorld, not the old

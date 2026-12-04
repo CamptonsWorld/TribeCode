@@ -99,8 +99,8 @@ const sh = (cwd, cmd, ...a) => { const r = spawnSync(cmd, a, { cwd, encoding: 'u
     for (const w of ["'TribeCode Dev'", "'TribeCode Release'", 'Open-TribeCode-Release.ps1', 'Start-Working.bat', 'tribecode-update.ps1', 'tribecode-dev.ico', 'tribecode-release.ico']) assert.ok(ps.includes(w), w);
     for (const i of ['tribecode-dev.ico', 'tribecode-release.ico']) assert.deepStrictEqual([...fs.readFileSync(path.join(D, 'Tools/icons', i)).subarray(0, 4)], [0, 0, 1, 0], i + ' is an .ico');
     for (const f of ['Tools/tribecode-update.ps1', 'Working/Start-Working.bat']) assert.ok(!fs.readFileSync(path.join(D, f), 'utf8').includes('orionopenwow'), f + ' uses CamptonsWorld');
-    assert.ok(fs.readFileSync(path.join(D, 'Working/Start-Working.bat'), 'utf8').includes('tribecode://working'), 'Dev opens in the frameless app window, not under a Windows title bar');
-    assert.ok(fs.readFileSync(path.join(D, 'Tools/Open-TribeCode-Release.ps1'), 'utf8').includes('tribecode://installed'), 'Release switches the window back');
+    assert.ok(fs.readFileSync(path.join(D, 'Working/Start-Working.bat'), 'utf8').includes('taskkill /F /IM tribecode.exe') && !/tribecode:\/\/working/.test(fs.readFileSync(path.join(D, 'Working/Start-Working.bat'), 'utf8')), 'Dev restarts the frameless app window plainly (a launch link would loop)');
+    assert.ok(fs.readFileSync(path.join(D, 'Tools/Open-TribeCode-Release.ps1'), 'utf8').includes('LocalPort 4848'), 'Release stops the Dev server first');
     console.log('ok  Set up TribeCode Dev makes the Dev and Release shortcuts');
   }
   fs.rmSync(tmp, { recursive: true, force: true });

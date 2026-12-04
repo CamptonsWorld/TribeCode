@@ -45,6 +45,13 @@ let n = 0; const shot = async (pg, k = 1) => { if (!OUT) return; for (let i = 0;
     await pg.click('#nest-canvas'); await pg.waitForSelector('#dfl-home-slot .ph-frame', { state: 'visible', timeout: 15000 }); await pg.waitForTimeout(1200);
     assert.ok(await pg.$('#dfl-home-slot [data-ph="dash"]'), 'the Studio band goes back to the Dashboard');
     assert.ok(await pg.$('#dfl [data-kind]'), 'making something new sits under the app');
+    // super wave 6c: the Studio makes apps and games; website, whiteboard, slides and the rest are under + Add
+    assert.deepEqual(await pg.$$eval('#dfl [data-kind]', b => b.map(x => x.dataset.kind).sort()), ['app', 'game']);
+    await pg.click('#dfl-add'); await pg.waitForSelector('#wg-picker [data-cat="make"][data-wadd="slides"]', { state: 'visible', timeout: 8000 });
+    assert.equal(await pg.$$eval('#wg-picker .wgx-make [data-wadd]', b => b.length), 7, 'seven makers on the Make shelf');
+    await shot(pg, 4);
+    await pg.click('#wg-picker [data-wadd="slides"]'); await pg.waitForTimeout(800);
+    assert.ok((await pg.evaluate(() => TribeClient.api(`/projects/${encodeURIComponent(TribeClient.project())}/widgets`))).widgets.some(w => w.key === 'slides'), 'Slides is a row for the whole tribe');
     await shot(pg, 6);
     // super wave 6b: a tab of your own, kept apart from the tribe's app
     await pg.click('#dfl-home-slot [data-ph="new"]'); await pg.fill('#dfl-home-slot [data-ph-new] input', 'Moon base');

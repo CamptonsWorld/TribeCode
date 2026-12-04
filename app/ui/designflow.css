@@ -174,3 +174,4 @@ body.dfl-side #wdz { right: 300px; }
 .dfl-fit { align-self: flex-start; margin-top: 4px; padding: 1px 7px; border-radius: 999px; font: 600 10.5px/1.6 var(--mono); letter-spacing: .02em; text-transform: uppercase; color: var(--k, var(--accent)); background: color-mix(in srgb, var(--k, var(--accent)) 14%, transparent); }
 @media (max-width: 600px) { .dfl-kind .dfl-kt { padding-right: 0; } .dfl-mini { display: none; } }
 @media (prefers-reduced-motion: reduce) { .dfl-mini { transition: none; } }
+.dfl-more { margin: 10px 0 0; font-size: 13px; color: var(--body); }   /* super wave 6c: the other makers live under + Add */

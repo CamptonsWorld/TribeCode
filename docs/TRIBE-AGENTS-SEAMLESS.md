@@ -1,6 +1,6 @@
 # Seamless agents and tribes: study plan
 
-Status: waves 1, 2 and 3 built (PR 2 open); super wave (Studio is the centre) planned, Campton chose Studio beside Dashboard; 6a and 6b built, 6c next; wave 7 (Company opt-in) planned · Owner thread: Lens Desktop project, "Make TribeCode agents and tribes seamless" · Branch: `claude/project-thread-lm5rhi`
+Status: waves 1, 2 and 3 built (PR 2 open); super wave (Studio is the centre) planned, Campton chose Studio beside Dashboard; 6a, 6b and 6c built, wave 7 next (then 6d); wave 7 (Company opt-in) planned · Owner thread: Lens Desktop project, "Make TribeCode agents and tribes seamless" · Branch: `claude/project-thread-lm5rhi`
 
 ## The ask
 
@@ -133,6 +133,7 @@ Sub-waves (each lean, tested, and shippable on its own):
 - **6b. Your own tabs.** `mine/<key>/<slug>` lines on the server (create from blank or from main, list, share, unshare, ask to add), Studio tabs, the Tribe's creations strip, and MCP tools so agents can do the same. Test: a live server test for the lines, plus a Chromium test for the tabs.
   Built 2026-12-04: creations live on `mine/<key>/<slug>` (`server/living.js` makes section: create from main or blank, owner-only file writes, share, ask to add = new and changed files onto the maker's waiting line then `sendNow`, so the project's rule decides and nothing is deleted from main; remove = put aside under `refs/tribe/discarded/`). Metadata in `.tribe/living/makes-<pid>.json`. Previews: `server/preview.js` accepts `mine/...` lines for the maker, or anyone once shared. MCP: `server/makes-mcp.js` (`my_creations`, `creation_start`, `creation_write`, `creation_share`, `creation_ask_add`; scopes in `inviteagent.js OWN_SCOPE`). UI: tabs above the Studio stage, "+ New tab" (Copy the tribe's app / Start blank), a "This creation" card (Share with the tribe / Keep it to me, Ask to add to the main app, Remove). Tests: `makes_live_test`, `project_home_test` (tabs). Gap: editing a creation in the app's own code editor (today a person's AI helper builds it through MCP); `docs/ai/TOOLS.md` not regenerated yet. SW cache v586.
 - **6c. + Add holds the makers.** The "Make" group in the picker; Website, Whiteboard, Slides, Poster, Logo and Motion as rows; a smaller Studio start screen; AI guides regenerated (`node scripts/dev/ai-guides.js`). Test: add a whiteboard from + Add and it shows for a second member live.
+  Built 2026-12-04: + Add has a "Make" shelf first (Website, Whiteboard, Slides, Poster, Screen mockup, Logo & brand, Motion & clips; `app/ui/widgets.js MAKE`, new builtins in `server/widgets.js`), each a left-pane row for the whole tribe that opens its own templates (`TribeDesignFlow.open({ kind })`, Motion Studio). In a project the Studio's "What are you making?" shows App and Game only, with a line pointing to + Add. Test: `project_home_test` (Make shelf, Slides becomes a row). SW cache v587. Gap: Home (no project) still shows all eight kinds, on purpose.
 - **6d. Tie-ins.** Mode gating, Report a bug from the stage, the suggestions card, and Requests in the side column. Test: one Chromium test per tie-in, plus the Python dashboard tests on Campton's PC.
 
 **Wave 7 (asked 2026-12-04): Company is something a tribe turns on, not the default.** Campton: "Company shouldn't be default. It should be something that's activated and gone through an iteration process, such as how the group wants to navigate the approval process for changes for the main app." The first screen hides the board options. The board is redone as the slimmest view of who's doing what, plus who the moderators are. If the group picks C-suite, roles get powers (ban, remove, manage messages, vote on changes, edit changes, executive decision), locked until chosen.
@@ -162,6 +163,8 @@ Sub-waves:
 - **7d. C-suite powers.** Role switches; new caps `members.ban` (tribe-wide ban, rejoin blocked), `changes.edit` (edit a waiting change), `changes.final` (settle a vote). Test: server tests for each new cap, plus the switches in Chromium.
 
 ## Decisions
+
+- 2026-12-04 **decided** (Campton, decision card): wave 7 offers all four approval choices; only C-suite unlocks the role powers.
 
 - 2026-12-03 **decided** (Campton, decision card): wave order above, joining up what exists before new UI; Codex embedded on the desktop app through OpenAI's App Server.
 - 2026-12-04 **decided** (Campton, decision card): Studio beside Dashboard. Dashboard stays the first page (with the wave 3 live app on top); the Studio is its own row, a new app opens in it right after it's made, and tabs and + Add work as planned. So 6a becomes: create → Studio, the Studio row first under Dashboard, and no Dashboard → Today rename.

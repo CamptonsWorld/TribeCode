@@ -21,7 +21,7 @@
 'use strict';
 const crypto = require('node:crypto');
 
-const BUILTIN = ['calendar', 'bugs', 'board', 'milestones', 'repo', 'visuals', 'website', 'preview', 'workshop', 'plan', 'secretary', 'whiteboard', 'captures', 'assets', 'mcp', 'market'];   // v0.27 company: + captures, assets, mcp, market
+const BUILTIN = ['calendar', 'bugs', 'board', 'milestones', 'repo', 'visuals', 'website', 'preview', 'workshop', 'plan', 'secretary', 'whiteboard', 'captures', 'assets', 'mcp', 'market', 'slides', 'poster', 'screen', 'logo', 'motion'];   // super wave 6c: the makers live under + Add   // v0.27 company: + captures, assets, mcp, market
 const MAX = 24;
 // feat/widgets-v2: the live cards. multi: more than one allowed; home: can sit on Home too
 const CARDS = {

@@ -43,7 +43,7 @@
 .ph-tab b { font-size: 12.5px; font-weight: 600; } .ph-tab small { font-size: 11px; color: var(--body); }
 .ph-tab[aria-selected="true"] { background: var(--surface); color: var(--white); border-color: var(--brand); }
 .ph-tab:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
-.ph-tab-add { align-self: end; color: var(--white); }
+.ph-tab-add { align-self: end; color: var(--white); font-size: 12.5px; font-weight: 600; }
 .ph-newtab { display: flex; gap: 6px; align-items: center; padding-bottom: 8px; flex-wrap: wrap; }
 .ph-newtab .input { min-width: 160px; }
 .ph-make-acts { flex-wrap: wrap; margin-top: 4px; }

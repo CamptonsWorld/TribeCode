@@ -1,6 +1,11 @@
 TribeCode
 =========
 
+  Set up TribeCode Dev.bat    START HERE ON A NEW PC: makes two Desktop shortcuts, like Lens.
+                              TribeCode Dev (teal DEV icon) = the Working copy below.
+                              TribeCode Release (orange icon) = the installed app below.
+                              Both run side by side. Refreshes these launchers first.
+
   Working\Start-Working.bat   THE MAIN FOLDER: the newest work (dev), open at once in its own
                               window. No .exe to build; it pulls new work by itself every 20 s
                               and reloads. Uses its own test tribe (Working\tribe-data).

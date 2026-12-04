@@ -538,9 +538,10 @@
 
   const keyBytes = b64 => { const s = atob(b64.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((b64.length + 3) % 4)); return Uint8Array.from(s, c => c.charCodeAt(0)); };
   async function enableWebPush() {
-    if (!pushOk()) return toast('This device needs HTTPS (or the installed app) for push. Use ntfy instead.');
+    // Answers true when this device is now subscribed (the phone join sheet shows "On").
+    if (!pushOk()) { toast('This device needs HTTPS (or the installed app) for push. Use ntfy instead.'); return false; }
     try {
-      if (Notification.permission !== 'granted' && (await Notification.requestPermission()) !== 'granted') return toast('Notifications are blocked for this site.');
+      if (Notification.permission !== 'granted' && (await Notification.requestPermission()) !== 'granted') { toast('Notifications are blocked for this site.'); return false; }
       const reg = await navigator.serviceWorker.ready;
       const { publicKey } = await C.api('/notify/vapid');
       let sub = await reg.pushManager.getSubscription();
@@ -550,8 +551,10 @@
       }
       sub = sub || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) });
       const r = await C.api('/notify/webpush', { method: 'POST', body: { subscription: sub.toJSON() } });
-      meta.devices = r.devices; toast('Notifications are on for this device'); renderSettings();
-    } catch (e) { toast('Could not enable push: ' + e.message); }
+      meta.devices = r.devices; toast('Notifications are on for this device');
+      try { if (prefs && $('#nf-settings-body')) renderSettings(); } catch {}   // only when Settings has been opened (prefs loaded)
+      return true;
+    } catch (e) { toast('Could not enable push: ' + e.message); return false; }
   }
 
   // loops: re-send this device's push subscription on every connection. A server whose files were wiped (a sleeping

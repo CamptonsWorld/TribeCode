@@ -28,10 +28,10 @@ async function api(p, method = 'GET', body) {
   return j;
 }
 
-function claude(prompt, cwd, tools) {
+function claude(prompt, cwd, tools, dirs = []) {
   if (DRY) return Promise.resolve(`(dry run) would ask Claude: ${prompt.split('\n')[0].slice(0, 120)}`);
   return new Promise((resolve, reject) => {
-    const args = ['-p', '--output-format', 'text', '--permission-mode', 'acceptEdits', '--allowedTools', tools, ...(mcpFile ? ['--mcp-config', mcpFile] : [])];
+    const args = ['-p', '--output-format', 'text', '--permission-mode', 'acceptEdits', '--allowedTools', tools, ...dirs.flatMap(d => ['--add-dir', d]), ...(mcpFile ? ['--mcp-config', mcpFile] : [])];
     const win = process.platform === 'win32';
     const ch = spawn(win ? 'claude.cmd' : 'claude', args.map(a => (win && /\s/.test(a) ? `"${a}"` : a)), { cwd, shell: win, stdio: ['pipe', 'pipe', 'pipe'] });
     let out = '', err = '';
@@ -48,14 +48,36 @@ const started = Date.now();
 const first = n => String(n || '').split(/[\s·]+/)[0];
 const ASKS = /^(please\s+)?(can|could|would)\s+you\b|^(please\s+)?(add|make|change|fix|build|create|put|move|remove|rename|turn|show|write|draw|give|set|update|replace|swap)\b|^(i|we)('d| would)?\s+(want|like|need)\b|^(let'?s|can we|could we|how about)\b/i;
 
+// Pictures people dropped in the chat with their request (the asker's, in the 20 minutes before the card): saved to a temp
+// folder Claude may read, so "make it look like this" works.
+async function pictures(t) {
+  const rq = t.request || {}; if (!rq.vote) return [];
+  let msgs = []; try { msgs = (await api(`/chat/${encodeURIComponent(rq.ch || 'general')}?limit=80`)).messages || []; } catch { return []; }
+  const card = msgs.find(m => m.id === rq.vote); if (!card || !card.vote || !card.vote.request) return [];
+  const by = card.vote.request.by, at = Date.parse(card.at) || Date.now();
+  const files = msgs.filter(m => m.by === by && Math.abs(at - Date.parse(m.at)) < 20 * 60_000).flatMap(m => [...(m.media && m.media.kind === 'image' ? [m.media.file] : []), ...((m.images || []).map(i => i && i.file))]).filter(Boolean).slice(-4);
+  if (!files.length) return [];
+  const dir = path.join(os.tmpdir(), `tribecode-pictures-${PORT}`); fs.mkdirSync(dir, { recursive: true });
+  const out = [];
+  for (const f of files) {
+    try {
+      const r = await fetch(`${BASE}/api/chat/${encodeURIComponent(rq.ch || 'general')}/media/${encodeURIComponent(f)}`, { headers: { authorization: 'Bearer ' + token } });
+      if (!r.ok) continue; const p = path.join(dir, f.replace(/[^\w.-]/g, '_')); fs.writeFileSync(p, Buffer.from(await r.arrayBuffer())); out.push(p);
+    } catch {}
+  }
+  return out;
+}
+
 async function work(t) {
   done.add(t.id);
   log(`working on: ${t.title}`);
+  const pics = DRY ? [] : await pictures(t);
   const prompt = `You are ${me.name}, the host's own AI helper in a TribeCode session. The group approved this change to the app in this folder:\n\n` +
-    `${t.title}\n\n${t.body || ''}\n\nMake the change by editing files in this folder only. Keep it small and careful, keep what already works, ` +
+    `${t.title}\n\n${t.body || ''}\n\n` + (pics.length ? `They shared these pictures with it (read them): ${pics.join(', ')}\n\n` : '') +
+    `Read SESSION.md first if it is here: it has the meeting notes and what people asked for. Make the change by editing files in this folder only. Keep it small and careful, keep what already works, ` +
     `and don't add dependencies. When you are done, reply with ONE short sentence that says what you changed, in plain words.`;
   let summary = '';
-  try { summary = await claude(prompt, repo, 'Read,Edit,Write,Glob,Grep'); }
+  try { summary = await claude(prompt, repo, 'Read,Edit,Write,Glob,Grep', pics.length ? [path.dirname(pics[0])] : []); }
   catch (e) { log('claude failed:', e.message); try { await api('/chat/general', 'POST', { text: `I couldn't finish "${t.title}": ${e.message.slice(0, 200)}` }); } catch {} done.delete(t.id); return; }
   if (!DRY) { try { execFileSync('git', ['add', '-A'], { cwd: repo }); execFileSync('git', ['-c', `user.name=${me.name}`, '-c', 'user.email=claude@tribecode.local', 'commit', '-qm', t.title.slice(0, 120)], { cwd: repo }); } catch {} }
   await api('/tasks/' + encodeURIComponent(t.id), 'PATCH', { status: 'done' });   // the card says Released (server/votes.js released)

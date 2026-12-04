@@ -125,14 +125,22 @@ module.exports = function calls({ store, id, str, huddle, sendTo, broadcast, pos
   }
 
   // ---------- the call's lifetime (index.js tells us when the roster changes) ----------
+  // A reload or a dropped connection empties the call for a moment (UCPS meeting: it restarted when a friend joined). It
+  // waits GRACE before it ends, so whoever comes straight back is in the SAME call (one history entry, one announcement).
+  const GRACE = Math.max(0, process.env.TRIBE_CALL_GRACE_MS !== undefined ? Number(process.env.TRIBE_CALL_GRACE_MS) || 0 : process.env.TRIBE_TEST ? 0 : 20_000); let ending = null;
   function changed() {
     const ids = members();
+    if (ids.length && ending) { clearTimeout(ending); ending = null; if (cur && (getDm() || null) !== (cur.dm || null)) finish(); }   // a different call (a DM) is a new one
     if (ids.length && !cur) {
       cur = { id: `c-${new Date().toISOString().slice(0, 10)}-${id(5).replace(/[^A-Za-z0-9]/g, 'x')}`, project: getProject(), started: new Date().toISOString(), people: new Set(), chat: [], polls: [], recordings: [], locked: false, admitted: new Set(), presenting: null, dm: getDm() || null };
     }
     if (cur) for (const m of ids) { cur.people.add(m); const r = rings.get(m); if (r) { clearTimeout(r.timer); rings.delete(m); } }
     if (cur && cur.presenting && !ids.includes(cur.presenting)) { cur.presenting = null; toCall({ type: 'call-present', by: null, on: false }); }
-    if (!ids.length && cur) {
+    if (!ids.length && cur && GRACE && !ending) { ending = setTimeout(() => { ending = null; if (!members().length) finish(); }, GRACE); if (ending.unref) ending.unref(); }
+    else if (!ids.length && cur && !GRACE) finish();
+  }
+  function finish() {
+    if (cur) {
       const rec = { id: cur.id, project: cur.project, dm: cur.dm || null, started: cur.started, ended: new Date().toISOString(), people: [...cur.people], chat: cur.chat.slice(-200), polls: cur.polls, recordings: cur.recordings };
       if (rec.people.length) store.appendJSONL(HIST, rec);
       cur = null;

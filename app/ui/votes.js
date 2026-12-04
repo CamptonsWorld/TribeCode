@@ -70,7 +70,7 @@
       const counts = v.options.map(o => `${s.counts[o.id]} ${approve ? o.label.toLowerCase() : o.label}`).join(' · ');
       const head2 = v.status === 'passed' ? 'Approved' : v.status === 'failed' ? (v.reason === 'no quorum' ? 'Too few votes' : 'Not yet') : v.status === 'tie' ? 'Tie' : v.result ? (v.options.find(o => o.id === v.result) || {}).label : 'No votes';
       const decided = v.status === 'passed' || (v.status === 'closed' && v.result);
-      const acts = rq ? (rq.stage === 'working' || rq.stage === 'released' ? `<div class="vt-stage st-${esc(rq.stage)}">${icon(rq.stage === 'released' ? 'i-check' : 'i-sparkle')}<span>${rq.stage === 'released' ? 'Released. It is in the main app.' : `${esc(nameOf(rq.pet))} is working on it.`}</span>${v.reason === 'lead' ? `<small>Approved by ${esc(nameOf(v.closedBy))}</small>` : ''}</div>` : '')
+      const acts = rq ? (rq.stage === 'working' || rq.stage === 'released' ? `<div class="vt-stage st-${esc(rq.stage)}">${icon(rq.stage === 'released' ? 'i-check' : 'i-sparkle')}<span>${rq.stage === 'released' ? 'Released. It is in the main app.' : `${esc(nameOf(rq.pet))} is working on it.`}</span>${rq.stage === 'released' ? `<button type="button" class="btn primary vt-new" data-vt-new>${icon('i-play')}<span>Open the new version</span></button>` : ''}${v.reason === 'lead' ? `<small>Approved by ${esc(nameOf(v.closedBy))}</small>` : ''}</div>` : '')
         : decided && meM.role !== 'agent' && meM.role !== 'spectator' ? `<div class="vt-acts">
           ${v.task ? `<span class="vt-done">${icon('i-check')}Task · ${esc(v.task.title)}</span>` : `<button class="btn vt-btn" data-vt="task">${icon('i-check')}Make it a task</button>`}
           ${v.proposal ? `<span class="vt-done">${icon('i-vote')}On the Board${v.proposal.status === 'approved' ? ' · approved' : ''}</span>` : `<button class="btn vt-btn" data-vt="board">${icon('i-vote')}Send to Board</button>`}</div>` : '';
@@ -107,6 +107,8 @@
     const card = t.closest('.vt[data-vote]');
     if (card) {
       const ch = card.dataset.ch || 'general', id = card.dataset.vote;
+      // a released request: one tap to the live app (the preview reloads to the new version)
+      if (t.closest('[data-vt-new]')) { e.stopPropagation(); const Pv = window.TribePreview; if (Pv) { Pv.open(); setTimeout(() => { try { Pv.refresh(); } catch {} }, 300); } return; }
       const o = t.closest('[data-vt-opt]');
       if (o && !o.disabled) { e.stopPropagation(); return act(card, () => api(ch, `/${id}/cast`, { option: o.dataset.vtOpt })); }
       const b = t.closest('[data-vt]'); if (!b) return;

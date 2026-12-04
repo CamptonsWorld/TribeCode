@@ -34,7 +34,7 @@ async function up(B) { for (let i = 0; i < 160; i++) { try { if ((await fetch(B 
     await pg.evaluate(() => TribeLadder.open('friends')); await pg.waitForSelector('[data-tlv="testlink"]', { timeout: 8000 });
     await shot(pg, '01-sharing-test-link-button');
     await pg.click('[data-tlv="testlink"]'); await pg.waitForSelector('#tst-make');
-    await pg.click('[data-tst-lasts="today"]'); await shot(pg, '02-test-link-make');
+    await pg.click('[data-tst-lasts="today"]'); await pg.click('[data-tst-opens="app"]'); await shot(pg, '02-test-link-make');
     await pg.click('#tst-make'); await pg.waitForSelector('#tst-url', { timeout: 8000 });
     const code = (await pg.inputValue('#tst-url')).match(/\/join\/([A-Za-z0-9]+)/)[1];
     await shot(pg, '03-test-link-made');

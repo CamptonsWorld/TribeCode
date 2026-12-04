@@ -171,7 +171,7 @@ const api = (B, tok) => async (p, method = 'GET', body) => { const r = await fet
     assert.equal((await api(B4)('/host/test-tribe', 'POST', { name: 'Camp', from: { folder: 'relative/path' }, online: false })).status, 400, 'a folder must be a full path');
     assert.equal((await api(B4)('/host/test-tribe', 'POST', { name: 'Camp', from: { folder: path.join(dir, 'nope') }, online: false })).status, 404);
     const t4 = await api(B4)('/host/test-tribe', 'POST', { name: 'Camp', from: { folder: mine }, online: false });
-    assert.equal(t4.status, 200, JSON.stringify(t4)); assert.equal(t4.test.project.name, 'My Site');
+    assert.equal(t4.status, 200, JSON.stringify(t4)); assert.equal(t4.test.project.name, 'Mine');
     assert.ok(fs.existsSync(path.join(mine, '.git')), 'history added to the folder'); assert.ok(!fs.existsSync(path.join(d4, 'tribe', 'test-projects', 'my-site')), 'nothing copied');
     console.log('testlink_live_test: passed');
   } finally { if (srv) srv.kill(); if (srv2) srv2.kill(); }

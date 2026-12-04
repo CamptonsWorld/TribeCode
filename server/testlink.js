@@ -16,10 +16,11 @@ const path = require('node:path');
 const os = require('node:os');
 const { execFileSync } = require('node:child_process');
 
-const OPENS = ['app', 'chat', 'call'];
+const OPENS = ['tribe', 'app', 'chat', 'call'];   // tribe: the whole TribeCode for this one tribe, on Messages (session links)
 const MAX_GUESTS = 30;
 
-module.exports = function testLink({ P, getInvites, saveInvites, code, getMembers, saveMembers, memberById, nameOf, perms, postChat, pushPresence, kick, linkFor, str, now = () => Date.now(), testTribe = false, dir = '', log = () => {} }) {
+module.exports = function testLink({ P, getInvites, saveInvites, code, getMembers, saveMembers, memberById, nameOf, perms, postChat, pushPresence, kick, linkFor, str, now = () => Date.now(), testTribe = false, dir = '', log = () => {}, onEvent = () => {} }) {   // onEvent(kind, inv, x): started | joined | ended (SESSION.md)
+  const emit = (...a) => { try { onEvent(...a); } catch (e) { log('test link event: ' + e.message); } };
   const running = () => getInvites().find(i => i.test && !i.revoked && Date.parse(i.expires) > now()) || null;
   const guestsOf = c => getMembers().filter(m => m.testLink === c);
   const mayRun = me => !!me && me.role !== 'agent' && !me.guestUntil && (me.role === 'host' || perms.atLeast(me, 'admin'));
@@ -29,17 +30,28 @@ module.exports = function testLink({ P, getInvites, saveInvites, code, getMember
     const p = inv.project && P.get(inv.project);
     const guests = guestsOf(inv.code).filter(m => m.role !== 'agent');
     const lf = linkFor(inv.code) || {};
-    return { code: inv.code, link: lf.link || '', reach: lf.kind || 'local', project: p ? { id: p.id, name: p.name, emoji: p.emoji } : null, opens: inv.opens || 'app',
+    // a named session link (code "ucps"): tribecode.org/ucps, through site/links.json (site/s.js); base is where it points
+    const sm = String(lf.link || '').match(/^(https:\/\/[^#]+?)\/(?:app\/go\.html#s=([^&]+)|j#([a-z0-9-]+)\/)/i);
+    const short = inv.named && sm ? `${sm[1]}/${inv.code}` : '', base = sm ? (sm[2] ? decodeURIComponent(sm[2]) : `https://${sm[3]}.trycloudflare.com`) : '';
+    return { code: inv.code, link: lf.link || '', short, base, named: !!inv.named, reach: lf.kind || 'local', project: p ? { id: p.id, name: p.name, emoji: p.emoji } : null, opens: inv.opens || 'app',
       created: inv.created, ends: inv.expires, by: nameOf(inv.by), guests: guests.map(m => ({ id: m.id, name: m.name, color: m.color })), max: inv.maxUses };
   }
 
-  function make(me, { project, hours, opens, seconds } = {}) {
+  // A session tribe (testTribe) may keep its link for up to 30 days (days) and pick its own short code ("ucps"), so the
+  // link reads tribecode.org/ucps and stays the same across restarts. Elsewhere a test link lasts at most 3 days.
+  const CODE = /^[a-z0-9]{3,16}$/i;
+  function make(me, { project, hours, days, opens, seconds, code: want } = {}) {
     const pid = project && P.get(project) ? project : (P.current() || P.defaultId());
-    const h = process.env.TRIBE_TEST === '1' && Number(seconds) > 0 ? Number(seconds) / 3600 : Math.min(Math.max(Number(hours) || 24, 0.25), 24 * 3);   // seconds: tests only
+    const maxH = testTribe ? 24 * 30 : 24 * 3, ask = Number(days) > 0 ? Number(days) * 24 : Number(hours) || 24;
+    const h = process.env.TRIBE_TEST === '1' && Number(seconds) > 0 ? Number(seconds) / 3600 : Math.min(Math.max(ask, 0.25), maxH);   // seconds: tests only
     const old = running(); if (old) end(me, { quiet: true });
-    const inv = { code: code(8), by: me.id, role: 'builder', maxUses: MAX_GUESTS, uses: 0, created: new Date(now()).toISOString(), expires: new Date(now() + h * 3600_000).toISOString(),
-      project: pid, guest: true, test: true, opens: OPENS.includes(opens) ? opens : 'app' };
+    const mine = testTribe && CODE.test(String(want || '')) ? String(want).toLowerCase() : '';
+    if (mine && getInvites().some(i => i.code === mine && !i.revoked && Date.parse(i.expires) > now())) throw Object.assign(new Error('That link name is in use.'), { status: 409 });
+    if (mine) for (const i of getInvites()) if (i.code === mine) i.code = i.code + '-' + Date.parse(i.created || 0).toString(36);   // an old ended one gives its name back
+    const inv = { code: mine || code(8), by: me.id, role: 'builder', maxUses: MAX_GUESTS, uses: 0, created: new Date(now()).toISOString(), expires: new Date(now() + h * 3600_000).toISOString(),
+      project: pid, guest: true, test: true, opens: OPENS.includes(opens) ? opens : 'tribe', ...(mine ? { named: true } : {}) };
     getInvites().push(inv); saveInvites();
+    emit('started', inv, me ? me.id : null);
     try { perms.audit(me, 'test-link', null, { project: pid, hours: Math.round(h * 10) / 10 }); } catch {}
     return inv;
   }
@@ -49,6 +61,7 @@ module.exports = function testLink({ P, getInvites, saveInvites, code, getMember
     const inv = getInvites().find(i => i.test && !i.revoked && !i.ended); if (!inv) return 0;
     const stamp = new Date(now()).toISOString();
     inv.revoked = true; inv.ended = stamp; saveInvites();
+    emit('ended', inv, why);
     const gone = guestsOf(inv.code);
     for (const m of gone) if (!m.guestUntil || Date.parse(m.guestUntil) > now()) m.guestUntil = stamp;
     const ids = new Set(gone.map(m => m.id));
@@ -68,6 +81,7 @@ module.exports = function testLink({ P, getInvites, saveInvites, code, getMember
   function onJoin(inv, m) {
     if (!inv.test) return;
     m.guestUntil = inv.expires; m.testLink = inv.code; m.projects = [inv.project];
+    emit('joined', inv, m);
   }
   // the join page: what kind of link this is
   const inviteInfo = inv => (inv && inv.test ? { opens: inv.opens || 'app', ends: inv.expires, testTribe } : null);
@@ -112,6 +126,28 @@ module.exports = function testLink({ P, getInvites, saveInvites, code, getMember
   function copyIn(from, appRoot) {
     const dest = path.join(dir, 'test-projects');
     fs.mkdirSync(dest, { recursive: true });
+    // Session links (docs/SESSION-LINKS.md): the host's own folder IS the app. Nothing is copied: approved changes land
+    // in that folder, with git history (started here when the folder has none), and SESSION.md grows next to the code.
+    if (from && typeof from === 'object' && from.folder) {
+      const raw = String(from.folder).trim().replace(/^"|"$/g, ''), to = path.resolve(raw);
+      const bad = !path.isAbsolute(raw) || to === path.parse(to).root || to === os.homedir() || /[\\/](Windows|Program Files( \(x86\))?|AppData|\.ssh|\.tribe)([\\/]|$)/i.test(to);
+      if (bad) throw Object.assign(new Error('Pick the project\'s own folder (not a whole drive, your home folder or a system folder).'), { status: 400 });
+      let st = null; try { st = fs.statSync(to); } catch {}
+      if (!st || !st.isDirectory()) throw Object.assign(new Error('That folder is not there. Pick a folder on this computer.'), { status: 404 });
+      if (to === path.resolve(dir)) throw Object.assign(new Error('Pick the project folder, not the tribe folder.'), { status: 400 });
+      // the session's own tribe data may live inside the folder (scripts/session-link.js puts it in .tribecode-session):
+      // it holds keys, so git never takes it
+      const inner = path.relative(to, path.resolve(dir));
+      if (inner && !inner.startsWith('..') && !path.isAbsolute(inner)) {
+        const gi = path.join(to, '.gitignore'), want = inner.split(path.sep)[0] + '/';
+        let cur = ''; try { cur = fs.readFileSync(gi, 'utf8'); } catch {}
+        if (!cur.split(/\r?\n/).includes(want)) fs.writeFileSync(gi, cur + (cur && !cur.endsWith('\n') ? '\n' : '') + want + '\n');
+      }
+      const idx = path.join(to, 'index.html');
+      const name = (fs.existsSync(idx) && titleOf(idx)) || path.basename(to);
+      if (!fs.existsSync(path.join(to, '.git'))) try { git(to, 'init', '-q'); git(to, 'add', '-A'); git(to, '-c', 'user.name=TribeCode', '-c', 'user.email=session@tribecode.local', 'commit', '-qm', 'Before the TribeCode session'); } catch (e) { log('session folder git: ' + e.message); }
+      return { name: name.slice(0, 48), emoji: '✨', color: '#9B7BFF', repo: to, live: to };
+    }
     if (from && from !== 'example' && from.dir && from.project) {
       const src = sources().find(s => path.resolve(s.dir) === path.resolve(from.dir));
       let list = []; try { list = JSON.parse(fs.readFileSync(path.join(from.dir, '.tribe', 'projects.json'), 'utf8')); } catch {}
@@ -123,15 +159,6 @@ module.exports = function testLink({ P, getInvites, saveInvites, code, getMember
         catch { fs.cpSync(p.repo, to, { recursive: true, filter: s => !/[\\/](node_modules|\.git)([\\/]|$)/.test(s) }); try { git(to, 'init', '-q'); git(to, 'add', '-A'); git(to, '-c', 'user.name=TribeCode', '-c', 'user.email=test@tribecode.local', 'commit', '-qm', 'Copied for the test'); } catch {} }
       }
       return { name: p.name, emoji: p.emoji || '🧪', color: p.color, repo: to };
-    }
-    if (from && typeof from.folder === 'string') {   // session links: a folder on this computer IS the app, edited in place
-      const f = path.resolve(String(from.folder).trim().replace(/^"|"$/g, ''));
-      const bad = !path.isAbsolute(String(from.folder).trim().replace(/^"|"$/g, '')) || f === path.parse(f).root || f === os.homedir() || /[\\/](Windows|Program Files( \(x86\))?|AppData|\.ssh|\.tribe)([\\/]|$)/i.test(f);
-      if (bad) throw Object.assign(new Error('Pick the project\'s own folder (not a whole drive, your home folder or a system folder).'), { status: 400 });
-      let st = null; try { st = fs.statSync(f); } catch {}
-      if (!st || !st.isDirectory()) throw Object.assign(new Error('That folder is not there. Check the path.'), { status: 404 });
-      if (!fs.existsSync(path.join(f, '.git'))) try { git(f, 'init', '-q'); git(f, 'add', '-A'); git(f, '-c', 'user.name=TribeCode', '-c', 'user.email=test@tribecode.local', 'commit', '-qm', 'Before the session'); } catch {}
-      return { name: path.basename(f).slice(0, 48) || 'Session', emoji: '✨', color: '#9B7BFF', repo: f, live: f };
     }
     if (from && typeof from.file === 'string') {   // a one-file experience: it becomes the project's index.html
       const hit = htmlFiles().find(x => x.id === from.file);

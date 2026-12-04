@@ -406,9 +406,10 @@ function flooding(s) {
 const huddle = new Map(); // memberId -> { muted, sharing, joined }
 let huddleProject = null;   // fix/security-2: the project the huddle started in; only people who can see it get its state, captions and audio
 const huddleState = () => [...huddle].map(([mid, h]) => ({ id: mid, muted: h.muted, sharing: h.sharing, joined: h.joined, deaf: !!h.deaf, hand: h.hand || null, video: !!h.video, cam: h.cam || null, scr: h.scr || null }));
+let huddleEnded = 0;   // fix/meeting: when the huddle last emptied; a rejoin within a minute is the same huddle, not a new announcement
 let huddleDm = null;   // p13b: a 1:1 call from a DM, a person's card or the office: only those two see it, its notes stay in that DM
 const seesHuddle = mem => !!mem && (!huddleProject || P.canSee(mem, huddleProject)) && (!huddleDm || dms.canRead(huddleDm, mem));
-const pushHuddle = () => { broadcast({ type: 'huddle', members: huddleState(), dm: huddleDm }); voice.huddleChanged(); calls.changed(); if (!huddle.size) { huddleProject = null; huddleDm = null; } };
+const pushHuddle = () => { broadcast({ type: 'huddle', members: huddleState(), dm: huddleDm }); voice.huddleChanged(); calls.changed(); if (!huddle.size) { huddleProject = null; huddleDm = null; huddleEnded = Date.now(); } };
 function sendTo(mid, msg) { const o = online.get(mid); if (o) for (const s of o.sockets) s.send(msg); }
 
 // ---------- chat ----------
@@ -735,6 +736,7 @@ function linkFor(c) {
 //   GET /api/tribe-link   members: { slug, on, short, link }      PUT /api/tribe-link { slug?, on?, renew? }  host
 const TL_FILE = '.tribe/tribelink.json';
 function tribeLink(create = true) {
+  if (process.env.TRIBE_TEST_TRIBE) create = false;   // fix/meeting: a session tribe has only its session link, never a one-year tribe invite
   let t = baseStore.readJSON(TL_FILE, null);
   const live = t && findInvite(t.code);
   if ((!t || (t.on !== false && !live)) && create && members.some(m => m.role === 'host')) {
@@ -844,7 +846,7 @@ mcpFlow = makeMcpFlow({ flow, P });
 // feat/ai-guides: the master guides, the project brief and the read tools an AI helper designs with (server/aiguides.js),
 // and the AGENTS.md a project folder gets (when the project is made, and whenever a design is written into the folder)
 aiGuides = require('./aiguides')({ P, base: baseStore, perms, site: siteDesign, app: appCreator, motion: motionStudio, requests: () => changeReq, files: designFiles, readVision: () => readVision(), facts: () => flintFacts.load(), tasks: () => loadTasks(), brain: pid => (brainHub ? brainHub.agentsLines(pid) : []), nameOf, members: () => members, log: m => console.error('  ' + m) });
-flintChat = require('./flintchat')({ store, llm, kb: flintKB, facts: flintFacts, loadTasks: () => loadTasks(), createTask: o => createTask(o), votes: () => chatx.votes, leadDecides: (me, pid) => !!me && (me.role === 'host' || me.role === 'admin') && (groupStyle.styleOf(pid).style === 'lead' || (!!process.env.TRIBE_TEST_TRIBE && me.role === 'host')), plan, brainHub: { search: (...x) => (brainHub ? brainHub.search(...x) : []) }, postChat: (...x) => postChat(...x), sendTo, getMembers: () => members, dms, P, chans, nameOf, log: m => console.error('  ' + m) });   // feat/p15-agents-chat
+flintChat = require('./flintchat')({ isOnline: mid => !!(online.get(mid) && online.get(mid).sockets.size), store, llm, kb: flintKB, facts: flintFacts, loadTasks: () => loadTasks(), createTask: o => createTask(o), votes: () => chatx.votes, leadDecides: (me, pid) => !!me && (me.role === 'host' || me.role === 'admin') && (groupStyle.styleOf(pid).style === 'lead' || (!!process.env.TRIBE_TEST_TRIBE && me.role === 'host')), plan, brainHub: { search: (...x) => (brainHub ? brainHub.search(...x) : []) }, postChat: (...x) => postChat(...x), sendTo, getMembers: () => members, dms, P, chans, nameOf, log: m => console.error('  ' + m) });   // feat/p15-agents-chat
 brainHub = require('./brainhub')({ P, store, captures, docs, dms, llm, nameOf, loadTasks: () => loadTasks(), facts: () => flintFacts.load(), repoStatus: pid => { const h = hubFor(pid); return h && h.status ? h.status() : null; }, broadcast: m => broadcast(m), log: m => console.error('  ' + m),
   changed: pid => brainChanged(pid) });   // p13 Files · What we know
 brainChanged = pid => { try { const h = hubFor(pid); if (h && h.context) h.context.touch(); } catch {} try { aiGuides.queueFolder(pid, 4000); } catch {} };
@@ -876,8 +878,12 @@ const teamHub = require('./team')({ P, base: baseStore, perms, tribe, saveTribe:
   kick: ids => { for (const x of ids) { const o = online.get(x); if (o) for (const s of [...o.sockets]) { try { s.send({ type: 'team-removed' }); s.close(4003); } catch {} } } },
   revokeAgent: x => claudeAuth && claudeAuth.revokeAgent(x), isOnline: mid => online.has(mid), pushPresence, pushProjects: () => rooms.pushProjects(), broadcast: m => broadcast(m), postChat: (...x) => postChat(...x), bus, str });
 const betaKit = require('./betakit')({ P, base: baseStore, store, perms, team: teamHub, bugs, bus, broadcast: m => broadcast(m), getMembers: () => members, invites: () => invites, saveInvites, makeInvite, tribeLink: c => tribeLink(c), tlFile: TL_FILE, linkFor, slug, str });   // feat/betakit: remove + links off, feedback, the note for new people (server/betakit.js)
+// session links: SESSION.md grows in the project's own folder (server/sessionmd.js, docs/SESSION-LINKS.md)
+const sessionMd = require('./sessionmd')({ P, nameOf: x => (x === 'flint' ? 'Flint' : nameOf(x)), log: m => console.error('  ' + m) });
+chatx.votes.hooks.request = (m, stage, pid) => sessionMd.request(pid, m, stage);
 const testLinks = require('./testlink')({ P, getInvites: () => invites, saveInvites, code, getMembers: () => members, saveMembers, memberById, nameOf, perms, postChat: (...x) => postChat(...x), pushPresence,
   kick: ids => { for (const x of ids) { const o = online.get(x); if (o) for (const s of [...o.sockets]) { try { s.send({ type: 'test-ended' }); s.close(4003); } catch {} } } if (claudeAuth) for (const x of ids) try { claudeAuth.revokeAgent(x); } catch {} },
+  onEvent: (kind, inv, x) => { if (kind === 'started') sessionMd.started(inv, x); else if (kind === 'joined') sessionMd.joined(inv, x); else if (kind === 'ended') sessionMd.ended(inv, x); },
   linkFor: c => linkFor(c), str, testTribe: !!process.env.TRIBE_TEST_TRIBE, dir: DIR, log: m => console.error('  ' + m) });   // feat/test-link: a test link, temporary guests, End test (server/testlink.js, docs/TEST-LINK.md)
 tribeFolder = require('./tribefolder')({ P, baseStore, tribe, folderHome, tribeCopy, members: () => members, dataDir: DIR, cloud: CLOUD, log: m => console.log('  ' + m) });   // p13: Desktop/<Tribe>/ with a folder per project
 { const make = P.create; P.create = (...a) => { const p = make(...a); try { if (p && p.id) aiGuides.queueFolder(p.id, 2500); } catch {} try { if (p && p.id) tribeFolder.onProject(p.id); } catch {} return p; }; }
@@ -1117,8 +1123,71 @@ async function apiInProject(req, res, url) {
     const pm = newMember({ name, color: body.color, role: 'agent', projects: proj || undefined, extra: { owner: me.id, pet: true, personality: pers, petBio: (PERS[pers] + (own ? ' ' + own : '')).trim(), label: 'Office pet', ...(me.guestUntil ? { guestUntil: me.guestUntil } : {}) } }).member;
     for (const pid of proj || [P.current() || P.defaultId()]) { try { P.addMember(pid, pm.id, 'builder'); } catch {} }
     pushPresence();
-    postChat(P.channelOf(P.current() || P.defaultId()) || 'general', 'tribecode', `${me.name} brought an office pet, ${name}. Say @${name.split(/\s+/)[0].toLowerCase()} to ask it something.`, { icon: 'sparkle' });
+    postChat(P.channelOf(P.current() || P.defaultId()) || 'general', 'tribecode', `${me.name} brought ${process.env.TRIBE_TEST_TRIBE ? 'their AI helper' : 'an office pet'}, ${name}. Say @${name.split(/\s+/)[0].toLowerCase()} to ask it something.`, { icon: 'sparkle' });
     return send(res, 200, { pet: publicMember(pm), personality: pers });
+  }
+
+  // Session links: the host's control panel (app/ui/session.js). Host or admin.
+  //   GET  /api/sessionlink                       { test, helpers, open }   the link, everyone's helpers, request cards waiting
+  //   POST /api/sessionlink/notes { title, text }  meeting notes or raw data into SESSION.md (every AI reads it), one chat line
+  //   POST /api/sessionlink/summary               { summary } of the recent chat, with the tribe's AI
+  if (a === 'sessionlink') {
+    if (!need()) return;
+    if (me.role !== 'host' && me.role !== 'admin') return fail(res, 403, 'Only the host or an admin uses the session panel.');
+    const pid = P.current() || P.defaultId(), ch = P.channelOf(pid) || 'general';
+    const recent = n => store.readJSONL(`chat/${ch}.jsonl`, n).filter(x => x && !x.deleted && !x.enc);
+    if (!b && m === 'GET') {
+      const helpers = members.filter(x => x.role === 'agent' && !x.removed && x.owner && (x.pet || x.tokenHash) && !x.office).map(x => ({ id: x.id, name: x.name, color: x.color, owner: nameOf(x.owner), bio: x.petBio || '', brain: x.pet ? (x.ownBrain === 'openai' ? 'ChatGPT' : x.ownBrain === 'anthropic' ? 'Claude' : 'Free (this tribe\'s AI)') : 'Connected AI' }));
+      const open = recent(200).filter(x => x.vote && x.vote.request && x.vote.status === 'open').map(x => ({ id: x.id, ch, q: x.vote.q, by: nameOf(x.vote.request.by), text: x.vote.request.text || '', at: x.at }));
+      return send(res, 200, { test: testLinks.view(testLinks.running()), helpers, open, md: !!sessionMd.fileFor(pid) });
+    }
+    if (b === 'notes' && m === 'POST') {
+      const body = await readBody(req); const text = String(body.text || '').trim(); if (!text) return fail(res, 400, 'Paste the notes first.');
+      const title = str(body.title, 80) || 'Meeting notes';
+      const f = sessionMd.notes(pid, me.id, title, text);
+      postChat(ch, 'tribecode', `${me.name} added ${title.toLowerCase()} (${text.split(/\s+/).length} words). Every AI helper reads them in SESSION.md.`, { icon: 'doc' });
+      return send(res, 200, { saved: !!f });
+    }
+    if (b === 'summary' && m === 'POST') {
+      const lines = recent(120).filter(x => x.text && x.by !== 'tribecode').map(x => `${x.by === 'flint' ? 'Flint' : nameOf(x.by)}: ${String(x.text).replace(/\s+/g, ' ').slice(0, 300)}`);
+      if (!lines.length) return send(res, 200, { summary: 'Nothing to sum up yet.' });
+      try {
+        const r = await llm.stream({ system: 'You sum up a group chat about building one app. Plain words, no headings. 3 to 6 short bullet lines starting with "- ": what people asked for, what was decided, what is still open. Name people.', prompt: lines.join('\n'), maxTokens: 400, temperature: 0.2, timeoutMs: 60_000, me });
+        const out = (r && r.text || '').trim(); if (out) return send(res, 200, { summary: out, via: r.via || '' });
+      } catch {}
+      return fail(res, 503, 'No AI is on for summaries. Ask your Claude in the chat: "@claude sum up the chat".');
+    }
+    return fail(res, 404, 'not found');
+  }
+  // Your helper thinks with your own AI key (session links): the key stays on your device. The server sends your browser
+  // what to ask (a pet-think event, server/flintchat.js), your browser asks OpenAI or Anthropic, and posts the answer here.
+  //   PATCH /api/pets { brain: 'host' | 'openai' | 'anthropic', model? }      POST /api/pets/say { text, think, via }
+  if (a === 'pets' && !b && m === 'PATCH') {
+    if (!need()) return;
+    const pet = members.find(x => x.pet && x.owner === me.id && !x.removed && !x.office); if (!pet) return fail(res, 404, 'You have no helper here yet.');
+    const body = await readBody(req);
+    if ('brain' in body) pet.ownBrain = body.brain === 'openai' || body.brain === 'anthropic' ? body.brain : null;
+    if (typeof body.about === 'string') { const own = str(body.about, 160).trim(); pet.petBio = own || pet.petBio; }   // its persona, in its owner's words
+    saveMembers(); pushPresence();
+    try { sessionMd.helper(P.current() || P.defaultId(), me.id, pet.name, pet.petBio, pet.ownBrain === 'openai' ? 'ChatGPT' : pet.ownBrain === 'anthropic' ? 'Claude' : ''); } catch {}
+    return send(res, 200, { pet: publicMember(pet), brain: pet.ownBrain || 'host' });
+  }
+  if (a === 'pets' && b === 'say' && m === 'POST') {
+    if (!need()) return;
+    const pet = members.find(x => x.pet && x.owner === me.id && !x.removed && !x.office); if (!pet) return fail(res, 404, 'You have no helper here yet.');
+    const body = await readBody(req);
+    const r = flintChat.ownReply(me, pet, body.think, str(body.text, 2000), str(body.via, 40));
+    return r ? send(res, 200, { message: r }) : fail(res, 410, 'That question already had its answer.');
+  }
+  // Your office pet steps aside for the AI you connected (session links: you named Nova and picked ChatGPT; once your
+  // ChatGPT joins, it takes Nova's name, picture and persona, app/ui/session.js). DELETE /api/pets -> { removed }
+  if (a === 'pets' && !b && m === 'DELETE') {
+    if (!need()) return;
+    const pet = members.find(x => x.pet && x.owner === me.id && !x.removed && !x.office);
+    if (!pet) return send(res, 200, { removed: null });
+    pet.removed = true; pet.tokenHash = null; pet.name = pet.name + ' ·' + pet.id.slice(-4);   // frees the name for your connected AI
+    saveMembers(); pushPresence();
+    return send(res, 200, { removed: pet.id, bio: pet.petBio || '' });
   }
 
   // Meeting mode: the host or an admin brings everyone to the same screen (the app preview, the Design Studio or Messages).
@@ -1166,7 +1235,7 @@ async function apiInProject(req, res, url) {
     P.update(pid, { name: str(body.project, 48) || proj.name, emoji: proj.emoji, color: proj.color, repo: proj.repo }); proj.name = str(body.project, 48) || proj.name;
     P.addMember(pid, out.member.id, 'host');
     rooms.pushProjects();
-    postChat('general', 'tribecode', `${name} started a test of ${proj.name}. Guests can join for a day with the test link.`, { icon: 'flame' });
+    postChat('general', 'tribecode', (body.opens || 'tribe') === 'tribe' ? `${name} opened ${proj.name} for friends. Bring your AI helper, ask for changes here, and approve them on the cards.` : `${name} started a test of ${proj.name}. Guests can join for a day with the test link.`, { icon: 'flame' });
     try { calls.adoptRelay(testLinks.relayFrom()); } catch {}   // calls that work anywhere, if the real tribe has a relay key
     try { llm.adopt(testLinks.aiFrom()); } catch {}               // the AI the real tribe uses, so helpers answer in Messages
     // two office pets that pick up requests in Messages (server/flintchat.js): AI helpers that belong to the host
@@ -1181,8 +1250,9 @@ async function apiInProject(req, res, url) {
       else if (body.decide === 'one') { livingHub.setRule(pid, { rule: 'leads', vote: false }); groupStyle.set(pid, out.member, { style: 'lead', main: 'leads' }); }
     } catch (e) { console.error('  test tribe: ' + e.message); }
     // online now, so the link works for friends anywhere and reads tribecode.org/app/go.html#… (server/site.js)
-    if (body.online !== false) { try { await Promise.race([share.start('cloudflare'), new Promise(r => setTimeout(r, 45_000))]); } catch {} }
-    const inv = testLinks.make(out.member, { project: pid, hours: Number(body.hours) || 24, opens: body.opens || 'app' });
+    // Tailscale Funnel first when it is signed in (a permanent address, so tribecode.org/<code> keeps working), else a Cloudflare quick tunnel
+    if (body.online !== false) { try { await Promise.race([share.start(process.env.TRIBE_TUNNEL || undefined), new Promise(r => setTimeout(r, 45_000))]); } catch {} }
+    const inv = testLinks.make(out.member, { project: pid, hours: Number(body.hours) || 24, days: body.days, code: body.code, opens: body.opens || 'tribe' });
     return send(res, 200, { member: publicMember(out.member), token: out.token, tribe, test: testLinks.view(inv) });
   }
   if (a === 'host' && b === 'demo-tribe') return require('./demo')({ P, rooms, flow, shelf, docs, docsx, chatx, hubFor, resetHub, getMembers: () => members, newMember, saveMembers, pushPresence, devices, share, site, lanUrls, makeInvite, linkFor, isLocal, endpoints: agentEndpoints, id, hash, slug, postChat, str, port: PORT }).route(req, res, ctx());   // the demo tribe, local only (server/demo.js)
@@ -1862,8 +1932,9 @@ server.on('upgrade', (req, sock) => {
       huddle.set(me.id, { muted: !!msg.muted, sharing: false, joined: new Date().toISOString(), socket: s });
       pushHuddle();
       if (meetings) meetings.onHuddleJoin(me, s);   // p14: a meeting joined from its card turns on Notes when it asks for it
-      if (first && !huddleDm) postChat('general', 'tribecode', `🎙️ ${me.name} started a huddle. Jump in from the sidebar.`);
-      if (first && !huddleDm) bus.notify({ type: 'huddle', priority: 'low', from: me.id, title: `${me.name} started a huddle`, body: 'Jump in from the sidebar.', view: 'home' });
+      const fresh = first && !huddleDm && Date.now() - huddleEnded > 60_000;
+      if (fresh) postChat('general', 'tribecode', `🎙️ ${me.name} started a huddle. Jump in from the sidebar.`);
+      if (fresh) bus.notify({ type: 'huddle', priority: 'low', from: me.id, title: `${me.name} started a huddle`, body: 'Jump in from the sidebar.', view: 'home' });
     }
     if (msg.type === 'huddle-leave' && huddle.has(me.id)) { huddle.delete(me.id); pushHuddle(); }
     if (msg.type === 'huddle-state' && huddle.has(me.id)) {
@@ -1932,7 +2003,7 @@ function start() {
     if (lan) console.log(`  Friends:  http://${lan.address}:${PORT}  (same network, or use Tailscale)`);
     console.log('');
     // the TribeCode Test app: a test still running goes back online when the window opens again (a new address each time)
-    if (process.env.TRIBE_TEST_TRIBE && testLinks.running()) share.start('cloudflare').catch(() => {});
+    if (process.env.TRIBE_TEST_TRIBE && testLinks.running()) share.start(process.env.TRIBE_TUNNEL || undefined).catch(() => {});   // Tailscale keeps the same address; a quick tunnel gets a new one
   });
 }
 if (require.main === module) start();

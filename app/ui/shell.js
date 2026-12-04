@@ -44,7 +44,7 @@
     { key: 'canvas', label: 'Design Studio', icon: 'i-canvas', group: 'core', keys: 'design studio create make anything app website game video canvas figma frames components auto layout mockup ui screens draw', run: () => { const W = window, inPj = W.TribeClient && W.TribeClient.project && W.TribeClient.project(); if (inPj && W.TribeDesignFlow && W.TribeDesignFlow.open && W.TribeDesignData) return W.TribeDesignFlow.open({});   // pass 3: Ctrl K and Flint open Design the way the row does (the creation flow; the canvas is under Continue)
       const o = () => W.TribeCanvas && W.TribeCanvas.open(); if (W.TribeCanvas) o(); else addEventListener('load', o, { once: true }); } },   // P1-A design canvas (app/ui/canvas/canvas.js)
     { key: 'ws-tasks', label: 'Board', icon: 'i-check', group: 'core', keys: 'tasks board workspace kanban bugs proposals task board lanes ideas prompts decisions principles plan requests', run: () => openWs('tasks') },
-    { key: 'ws-agents', label: 'Agents & office', icon: 'i-robot', group: 'core', keys: 'agents hub fleet office desks floor coordinate ops claude workspace ai helpers', run: () => openWs('agents') },
+    { key: 'ws-agents', label: 'Agents', icon: 'i-robot', group: 'core', keys: 'agents hub fleet office desks floor coordinate ops claude workspace ai helpers', run: () => openWs('agents') },
     { key: 'company', label: 'Company', icon: 'i-flag', group: 'core', keys: 'company business seats ceo org chart goals okr decisions standup board', when: () => !!(window.TribeCompany && (window.TribeCompany.get() || (window.TribeCompany.view() || {}).canLead)), run: () => window.TribeCompany && window.TribeCompany.open() },   // v0.27 company (app/ui/company.js adds its sidebar row)
     { key: 'docs-files', label: 'Project files', tab: 'Files', slug: 'files', icon: 'i-doc', group: 'docs', keys: 'documents notes files pages journal', run: () => App().show('docs') },
     { key: 'website', label: 'Website', tab: 'Website', slug: 'website', icon: 'i-link', group: 'docs', keys: 'site page public showcase landing credits github pages', run: () => { const o = () => window.TribeWebsite && window.TribeWebsite.open(); if (window.TribeWebsite) o(); else addEventListener('load', o, { once: true }); } },   // app/ui/website.js (a deep link can run before it loads)
@@ -93,7 +93,7 @@
     { key: 'customize', label: 'Customize', icon: 'i-sparkle', kind: 'Action', keys: 'look theme background accent banner cover density font size tribe name emoji icon', run: () => window.TribeLook && window.TribeLook.open(isGlobal() ? 'tribe' : 'project') },   // feat/customize (app/ui/look.js)
   ];
   const byKey = k => DEST.find(d => d.key === k);
-  const WS = { docs: { label: 'Files', row: 'docs' }, tasks: { label: 'Board', row: 'ws-tasks' }, agents: { label: 'Agents & office', row: 'ws-agents' } };
+  const WS = { docs: { label: 'Files', row: 'docs' }, tasks: { label: 'Board', row: 'ws-tasks' }, agents: { label: 'Agents', row: 'ws-agents' } };
   // shown: its own condition, plus the person's experience mode (app/ui/modes.js). The palette still finds everything.
   const shown = d => (!d.when || d.when()) && (!window.TribeMode || window.TribeMode.allows(window.TribeMode.minFor(d.key)));
   const tabsOf = w => DEST.filter(d => d.group === w && shown(d));
@@ -258,7 +258,7 @@
     new MutationObserver(() => markActive()).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   }, 0);
 
-  // ---------- Chat & Streams: #general, #agents and direct messages under the Chat row ----------
+  // ---------- Messages: #general, channels and direct messages fold out under the Messages row ----------
   const SKEY = 'tribecode.nav.streams';
   function drawStreams() {
     const box = $('#nest-streams'), tg = $('#streams-toggle'); if (!box || !tg) return;
@@ -267,21 +267,22 @@
     if (!open) { box.innerHTML = ''; return; }
     const ms = (C.state().members || []).filter(m => m.id !== me && (m.role !== 'agent' || m.owner === me)).sort((a, b) => (b.online - a.online) || a.name.localeCompare(b.name)).slice(0, 8);
     const dmCur = window.TribeDM && window.TribeDM.current ? window.TribeDM.current() : 'general', inChat = document.body.dataset.view === 'chat';
-    const isDm = id => dmCur !== 'general' && String(dmCur).includes(id);
+    const isDm = id => dmCur !== 'general' && (window.TribeDM.channelWith ? window.TribeDM.channelWith(id) === dmCur : String(dmCur).includes(id));
+    const nameOf = m => m.role === 'agent' ? (m.label || String(m.name).replace(/ · [^·]*$/, '')) : m.name;   // your own agents: "Claude (demo)", not "Claude (demo) · Campw"
     box.innerHTML = `<button class="nest-row small ${inChat && dmCur === 'general' ? 'on' : ''}" data-stream="general"><span class="hash">#</span><span>general</span></button>
       ${(window.TribeChannels ? (window.TribeChan2 ? window.TribeChan2.ordered() : window.TribeChannels.list()).filter(c => !c.main && !c.archived) : []).map(c => `<button class="nest-row small ${inChat && dmCur === c.id ? 'on' : ''}" data-stream="ch:${esc(c.id)}"><span class="hash">${c.emoji ? esc(c.emoji) : '#'}</span><span>${esc(c.name)}</span></button>`).join('')}
-      <button class="nest-row small" data-stream="agents"><span class="hash">#</span><span>agents</span></button>
-      ${ms.map(m => `<button class="nest-row small ${inChat && isDm(m.id) ? 'on' : ''}" data-stream="dm:${esc(m.id)}"><span class="dm-dot ${m.online ? 'on' : ''}" style="--mc:${esc(m.role === 'agent' ? '#38C6B1' : m.color)}"></span><span>${esc(m.name)}</span></button>`).join('')}`;
+      ${ms.map(m => `<button class="nest-row small ${inChat && isDm(m.id) ? 'on' : ''}" data-stream="dm:${esc(m.id)}"><span class="dm-dot ${m.online ? 'on' : ''}" style="--mc:${esc(m.role === 'agent' ? '#38C6B1' : m.color)}"></span><span>${esc(nameOf(m))}</span></button>`).join('')}`;
   }
   document.addEventListener('click', e => {
     if (!e.target.closest) return;
     if (e.target.closest('#streams-toggle')) { lsSet(SKEY, lsGet(SKEY) === '1' ? '0' : '1'); return drawStreams(); }
     const st = e.target.closest('[data-stream]'); if (!st) return;
     const k = st.dataset.stream; closeDrawer();
+    const lit = () => drawStreams();   // the lit row follows the conversation that is open, not the last view change
     if (k === 'general') return go('chat');
     if (k === 'agents') { coord('agents'); setTimeout(() => { const t = $('#talk-input'); if (t) { t.scrollIntoView({ block: 'center' }); t.focus(); } }, 400); return; }
-    if (k.startsWith('dm:') && window.TribeDM) window.TribeDM.open(k.slice(3));
-    if (k.startsWith('ch:') && window.TribeDM) window.TribeDM.openChannel(k.slice(3));   // feat/chat2
+    if (k.startsWith('dm:') && window.TribeDM) Promise.resolve(window.TribeDM.open(k.slice(3))).then(lit, lit);
+    if (k.startsWith('ch:') && window.TribeDM) Promise.resolve(window.TribeDM.openChannel(k.slice(3))).then(lit, lit);   // feat/chat2
   });
   document.addEventListener('tribe-channels', () => { if (lsGet(SKEY) === '1') drawStreams(); });   // feat/chat2
   C.on('presence', () => { if (lsGet(SKEY) === '1') drawStreams(); }); C.on('hello', drawStreams);
@@ -538,7 +539,7 @@
     const repo = $('#pin-repo');
     // Pinned links sit in the tool list as plain rows (no separate card): the code repository. Preview game / app and Website are
     // rows under the core ones now, shown only when they apply (feat/sidebar-widgets, app/ui/widgets.js).
-    if (repo) repo.innerHTML = p && p.hasRepo ? `<button class="nest-row pin-row" data-nav="repo" data-pnav="repo" title="The project’s code: versions and saved changes">${ico('i-git')}<span>Code</span></button>` : '';
+    if (repo) repo.innerHTML = p && p.hasRepo ? `<button class="nest-row pin-row" data-nav="repo" data-pnav="repo" title="The project’s code: versions and saved changes">${ico('i-git', 20)}<span>Code</span></button>` : '';
     setTimeout(markActive, 0);   // re-drawn rows keep the lit state
     if (p && p.hasRepo && repoBranch[p.id] === undefined) { repoBranch[p.id] = ''; C.api(`/projects/${encodeURIComponent(p.id)}/workspace`).then(w => { const b = w.branch && w.branch.exists ? w.branch.branch : (w.repo ? (w.repo.remote ? w.repo.remote.replace(/^https?:\/\/(www\.)?/, '').replace(/\.git$/, '') : 'local repo') : ''); repoBranch[p.id] = b; const el = $('#pin-repo [data-pnav]'); if (el && b) el.title = `The project’s code (${b === 'local repo' ? 'on this computer' : b})`; }).catch(() => {}); }
     const chats = $('#pin-chats'), strip = $('#pin-strip'), m = strip && !strip.classList.contains('hidden') && /(\d+) pinned/.exec(strip.textContent);
@@ -653,7 +654,7 @@
     const steer = a.yours || (C.state().me || {}).role === 'host', paused = a.control && a.control.action !== 'resume';
     const acts = [
       { label: 'Full timeline', primary: true, run: () => { closePreview(); window.TribePeople && window.TribePeople.open(id); } },
-      { label: 'Agents & office', run: () => { closePreview(); go('agents'); } },
+      { label: 'Agents', run: () => { closePreview(); go('agents'); } },
       ...(steer && a.online ? [{ label: paused ? 'Resume' : 'Pause', run: async () => { try { await C.api(`/coord/agents/${encodeURIComponent(id)}/control`, { method: 'POST', body: { action: paused ? 'resume' : 'pause' } }); previewAgent(id); } catch (e) { toast(e.message); } } }] : []),
     ];
     // the buttons sit under the detail, so the panel header keeps the name readable

@@ -1,4 +1,5 @@
-// The invite sheet says what inviting shares (docs/TRIBE-AGENTS-SEAMLESS.md wave 2): open the first time, one line after,
+// The invite sheet says what inviting shares (docs/TRIBE-AGENTS-SEAMLESS.md wave 2) in one line, it fits a phone, and the
+// invite link has a plain-text version for AI helpers (/join/<code>.md).
 // and it fits a phone. Usage: node app/test/invite_note_test.js (TRIBE_SHOTS_DIR=<dir> keeps the screenshots)
 'use strict';
 const { chromium } = require('playwright'); const { spawn } = require('child_process'); const fs = require('fs'), os = require('os'), path = require('path');
@@ -23,7 +24,15 @@ const ROOT = path.resolve(__dirname, '..', '..'), PORT = 7300 + Math.floor(Math.
     await pg.evaluate(() => TribeInvite.close()); const ph = pg; await ph.setViewportSize({ width: 390, height: 844 }); await ph.waitForTimeout(500);
     await ph.evaluate(() => TribeInvite.open({ who: 'friend' })); await ph.waitForSelector('#io-note'); await ph.waitForTimeout(600);
     const over = await ph.evaluate(() => document.documentElement.scrollWidth > innerWidth); await ph.screenshot({ path: OUT + '/invite-note-phone.png' });
-    assert.equal(open1, true, 'open the first time'); assert.equal(open2, false, 'one line after that'); assert.equal(over, false, 'fits a phone'); assert.deepEqual(errs, []);
+    assert.equal(open1, false, 'one line, even the first time (Invite stays one step)'); assert.equal(open2, false, 'one line after that'); assert.equal(over, false, 'fits a phone'); assert.deepEqual(errs, []);
+    // the same link, for an AI helper: a plain-text guide that points at the MCP address and never asks for a key
+    const tl = await pg.evaluate(() => TribeClient.api('/tribe-link')), code = (tl.link || '').split('/join/')[1] || '';
+    const mdr = await fetch(B + '/join/' + code + '.md'), md = await mdr.text();
+    assert.equal(mdr.status, 200, 'the guide answers'); assert.match(mdr.headers.get('content-type'), /text\/markdown/); assert.match(md, /\/mcp`/); assert.match(md, /get_guide/);
+    const red = await fetch(B + tl.short.replace(/^https?:\/\/[^/]+/, ''), { headers: { Accept: 'text/markdown' } });
+    assert.match(await red.text(), /^# Join /, 'the tribe link itself answers an agent in markdown');
+    assert.equal((await fetch(B + '/join/NOPE123.md')).status, 410, 'an old code says so');
+    assert.match(await (await fetch(B + '/join/' + code)).text(), new RegExp(code + '\\.md'), 'the join page links its text version');
     console.log('invite_note_test: passed');
     await b.close();
   } finally { srv.kill(); }

@@ -109,14 +109,17 @@
   const canScope = () => !!st.pid && (projects().length > 1 || scoped() || !!st.preset);
   const sw = (id, on, title, sub, dis) => `<button type="button" class="toggle io-sw" role="switch" id="${id}" aria-checked="${!!on}"${dis ? ' disabled' : ''}><span class="io-swt"><b>${esc(title)}</b><small>${esc(sub)}</small></span><span class="switch"></span></button>`;
 
+  // One step (2026-12, Campton): Invite opens straight on the tribe link, with Copy and Share. Under it, one short
+  // note says the same link works for a friend and for an AI helper. The guest pass and the step-by-step AI helper
+  // setup are still here, one quiet link away, with a way back to the link.
+  const TITLE = { friend: 'Invite people and AI helpers', guest: 'A guest pass for one day', agent: 'Set up an AI helper' };
   function draw() {
     const b = body(); if (!b || !st) return;
-    b.innerHTML = `<span class="eyebrow">Invite</span><h2 id="io-title">Who are you inviting?</h2>
-      <div class="io-who" role="tablist" aria-label="Who">${WHO.map(([k, t, s]) => `<button type="button" role="tab" class="io-opt${k === st.who ? ' on' : ''}" id="io-who-${k}" data-io-who="${k}" aria-selected="${k === st.who}" aria-controls="io-pane"><span class="io-glyph ${TONE[k]}" aria-hidden="true">${GLYPH[k]}</span><span class="io-ot"><b>${t}</b><small>${s}</small></span></button>`).join('')}</div>
-      <div class="io-pane" id="io-pane" role="tabpanel" aria-labelledby="io-who-${st.who}" data-who="${st.who}"></div>
+    b.innerHTML = `<span class="eyebrow">Invite</span><h2 id="io-title">${esc(T(TITLE[st.who]))}</h2>
+      <div class="io-pane" id="io-pane" role="region" aria-labelledby="io-title" data-who="${st.who}"></div>
       <div class="modal-foot"><span class="io-flex"></span><button class="btn primary" data-close>Done</button></div>`;
     b.querySelectorAll('[data-close]').forEach(x => x.onclick = close);
-    b.querySelectorAll('[data-io-who]').forEach(x => x.onclick = () => { if (x.dataset.ioWho !== st.who) pick(x.dataset.ioWho); });
+    if (!b.dataset.ioWire) { b.dataset.ioWire = '1'; b.addEventListener('click', e => { const x = st && b.classList.contains('io') && e.target.closest && e.target.closest('[data-io-who]'); if (x && b.contains(x) && x.dataset.ioWho !== st.who) { e.preventDefault(); pick(x.dataset.ioWho); } }); }   // once: the sheet's links to the guest pass, the AI helper setup and back
     pane();
   }
   function pick(who) {
@@ -124,30 +127,33 @@
     if (st.who === 'agent' && IA() && IA().unmount) IA().unmount();
     st.who = who;
     swap(() => {
-      document.querySelectorAll('#invite-body [data-io-who]').forEach(x => { const on = x.dataset.ioWho === who; x.classList.toggle('on', on); x.setAttribute('aria-selected', String(on)); });
-      const p = $('#io-pane'); if (p) { p.dataset.who = who; p.setAttribute('aria-labelledby', 'io-who-' + who); }
+      const t = $('#io-title'); if (t) t.textContent = T(TITLE[who]);
+      const p = $('#io-pane'); if (p) p.dataset.who = who;
       pane();
     });
   }
+  const back = () => `<button type="button" class="linkish io-back" id="io-who-friend" data-io-who="friend">${window.TribeIcons ? window.TribeIcons.svg('chev', 14, 'i io-back-i') : ''}${esc(T('Back to the invite link'))}</button>`;
   function pane() {
     const p = $('#io-pane'); if (!p || !st) return;
+    if (st.who !== 'friend') { p.innerHTML = back() + '<div id="io-sub"></div>'; }
+    const sub = st.who !== 'friend' ? $('#io-sub') : p;
     if (st.who === 'agent') {
-      if (demoNow()) return cant(p, null);
-      p.innerHTML = '<div class="ic-pane" id="ic-body"></div>';
+      if (demoNow()) return cant(sub, null);
+      sub.innerHTML = '<div class="ic-pane" id="ic-body"></div>';
       if (IA() && IA().mount) IA().mount($('#ic-body'), st.agent);
       return;
     }
     const role = me().role;
-    if (role === 'spectator' || role === 'agent') { p.innerHTML = '<p class="io-calm">Spectators watch along, so they can\'t invite people. Ask the host for a builder seat.</p>'; return; }
+    if (role === 'spectator' || role === 'agent') { sub.innerHTML = '<p class="io-calm">Spectators watch along, so they can\'t invite people. Ask the host for a builder seat.</p>'; return; }
     // A project that lives only on this device has nowhere for a friend to arrive yet: say so, with the way on.
     if (solo()) {
       // feat/real-tribe: why, and the one button (sharecard.js); afterwards the invite sheet opens again by itself
-      p.innerHTML = `<div class="io-calm"><p>It’s just you here for now. Share this tribe and friends and AI agents join with one link. Everything in it comes along.</p><button type="button" class="btn primary" id="io-where">Share this tribe</button></div>`;
+      sub.innerHTML = `<div class="io-calm"><p>It’s just you here for now. Share this tribe and friends and AI agents join with one link. Everything in it comes along.</p><button type="button" class="btn primary" id="io-where">Share this tribe</button></div>`;
       $('#io-where').onclick = () => { close(); const L = window.TribeLocalSetup, P = window.TribePhoneHost; if (window.TribeShare) window.TribeShare.online('friends'); else if (L && L.where && !matchMedia('(max-width: 820px)').matches) L.where(); else if (P && P.move) P.move(); };
       return;
     }
-    if (demoNow() && st.who === 'guest') return cant(p, null);
-    if (st.who === 'guest') return guestPane(p);
+    if (demoNow() && st.who === 'guest') return cant(sub, null);
+    if (st.who === 'guest') return guestPane(sub);
     friendPane(p);
   }
 
@@ -157,7 +163,7 @@
   const noteKey = () => { try { return 'tribecode.sharenote:' + (C.base() || location.origin); } catch { return 'tribecode.sharenote'; } };
   const noteSeen = () => { try { return localStorage.getItem(noteKey()) === '1'; } catch { return true; } };
   function shareNote() {
-    const first = !noteSeen(); try { localStorage.setItem(noteKey(), '1'); } catch {}
+    const first = false; try { localStorage.setItem(noteKey(), '1'); } catch {}   // one line, open it to read (Invite stays one step)
     const what = st.proj && st.pid ? `${esc(projName(st.pid))}: its files, chat, tasks and the preview` : 'this tribe’s folder: its files, chat, tasks and the preview';
     return `<details class="io-note" id="io-note"${first ? ' open' : ''}><summary><b>You’re sharing ${st.proj && st.pid ? esc(projName(st.pid)) : 'this tribe’s folder'}</b><small>What people you invite can see and do</small></summary>
         <ul><li>They work in ${what}, together with you.</li><li>They never see the rest of your computer, your other folders or your private messages.</li>
@@ -165,18 +171,31 @@
         <li>You can change what anyone can do, or remove them, any time in Settings › Roles & privileges.</li></ul></details>`;
   }
 
+  // One link, two kinds of people: what each one does with it. An AI helper reads the tribe's guide at the same address
+  // (the join page has a plain-text version for agents: /join/<code>.md, server/index.js) and joins as its person's
+  // helper once that person says yes on TribeCode's own page.
+  function works() {
+    const g = k => (window.TribeIcons ? window.TribeIcons.svg(k, 20, 'i') : '');
+    return `<section class="io-works" aria-label="${esc(T('Who the link is for'))}">
+        <div class="io-work"><span class="io-glyph k-ember" aria-hidden="true">${g('people')}</span><span><b>${esc(T('Send it to a friend'))}</b><small>${esc(T('They open it, pick a name and they’re in.'))}</small></span></div>
+        <div class="io-work"><span class="io-glyph k-teal" aria-hidden="true">${g('agent')}</span><span><b>${esc(T('Paste it to an AI helper'))}</b><small>${esc(T('Claude, Cursor, Codex and others read the tribe’s guide from the link and join as your helper once you say yes.'))} <button type="button" class="linkish" id="io-who-agent" data-io-who="agent">${esc(T('Step by step'))}</button></small></span></div>
+      </section>`;
+  }
+
   // ---------- A friend ----------
   function friendPane(p) {
     const pre = st.preset ? 'ii' : 'inv', scope = canScope();
     p.innerHTML = `<section class="tl-box io-known" id="io-known" hidden></section><!-- p13: people you know (friendinvite.js) -->
-      <section class="tl-box" id="tl-box"><span class="eyebrow">Your tribe link</span><p class="faint tl-sub">Anyone with this link picks a name and they're in.</p>
+      <section class="tl-box" id="tl-box"><span class="eyebrow">Your tribe link</span><p class="faint tl-sub">Copy it and send it anywhere: a chat, an email or a text.</p>
         <div class="linkbox"><code id="tl-link">…</code><button class="btn io-qrb" id="tl-qrb" title="Show a QR code to scan with a phone" aria-label="Show QR code" aria-expanded="${wide()}">QR</button><button class="btn primary io-copy" id="tl-copy" disabled>Copy</button></div>
+        ${navigator.share ? '<div class="io-acts"><button type="button" class="btn" id="tl-share" disabled>Share…</button></div>' : ''}
         <div class="qr tl-qr${wide() ? '' : ' hidden'}" id="tl-qr"></div><details class="io-manage" id="tl-manage" hidden><summary>Rename, renew or turn off</summary><div class="tl-row" id="tl-row"></div></details></section>
       <section class="tl-box io-made" id="io-made" hidden><span class="eyebrow" id="io-made-eyebrow"></span><p class="faint tl-sub" id="io-made-title"></p>
         <div class="linkbox ${pre}-link"><code id="${pre}-link">Making a link…</code><button class="btn io-qrb" id="${pre}-qrbtn" title="Show a QR code to scan with a phone" aria-label="Show QR code">QR</button><button class="btn primary io-copy" id="${pre}-copy" disabled>Copy</button></div>
         <div class="io-kind" id="io-kind" hidden></div>
         <div class="io-qr${pre === 'ii' && !wide() ? ' hidden' : ''}" id="${pre}-qr"></div><p class="faint io-net" id="inv-net"></p>
         ${navigator.share ? '<div class="io-acts"><button type="button" class="btn" id="io-share">Share…</button></div>' : ''}</section>
+      ${works()}
       ${shareNote()}
       <div class="io-switches">
         <details class="tl-more io-once" id="io-once-box"${st.once ? ' open' : ''}><summary class="toggle io-sw" role="switch" id="io-once" aria-checked="${!!st.once}"><span class="io-swt"><b>A one-time link instead</b><small>Pick how long it lasts and how many can use it.</small></span><span class="switch"></span></summary>
@@ -185,12 +204,14 @@
             <select id="inv-role" title="Builders can edit; spectators can only watch" aria-label="What they can do"><option value="builder">They can build</option><option value="spectator">They can only watch</option></select></div></details>
         ${scope ? sw('io-project', st.proj, 'Just this project', `They only see ${projName(st.pid)}, not the rest of the tribe.`, scoped()) : ''}
       </div>
+      <p class="io-guest-line"><button type="button" class="linkish" id="io-who-guest" data-io-who="guest">${esc(T('Just a quick look? Make a guest pass for one day'))}</button></p>
       <details class="io-manage io-ways" id="io-ways" hidden><summary>More ways to share</summary><div id="io-ways-body"></div></details>`;
     const box = $('#io-once-box');
     box.addEventListener('toggle', () => { st.once = box.open; $('#io-once').setAttribute('aria-checked', String(box.open)); if (st.preset && box.open) st.preset = ''; sync(); });
     const pj = $('#io-project'); if (pj) pj.onclick = () => { st.proj = !st.proj; pj.setAttribute('aria-checked', String(st.proj)); if (st.preset && !st.proj) st.preset = ''; sync(); };
     ['#inv-hours', '#inv-uses', '#inv-role'].forEach(s => $(s).addEventListener('change', () => { st.made = null; sync(); }));
     $('#tl-qrb').onclick = () => { const q = $('#tl-qr'), v = $('#tl-copy').dataset.v; if (!v) return; q.innerHTML = window.TribeQR.svg(v); $('#tl-qrb').setAttribute('aria-expanded', String(!q.classList.toggle('hidden'))); };
+    const tsh = $('#tl-share'); if (tsh) tsh.onclick = () => { const v = $('#tl-copy').dataset.v; if (v) navigator.share({ title: 'Join me on TribeCode', text: `Join ${(C.state().tribe || {}).name || 'my tribe'} on TribeCode: ${v}`, url: v }).catch(() => {}); };
     $('#tl-copy').onclick = async () => { if (await copyText($('#tl-copy').dataset.v)) { toast('Tribe link copied'); done(); } else getSelection().selectAllChildren($('#tl-link')); };
     const linkOf = () => ($(`#${pre}-link`) || {}).textContent || '';
     $(`#${pre}-copy`).onclick = async () => { if (await copyText(linkOf())) { $(`#${pre}-copy`).textContent = 'Copied'; toast('Invite link copied'); done(); } else { getSelection().selectAllChildren($(`#${pre}-link`)); toast('Press Ctrl+C to copy'); } };
@@ -263,7 +284,7 @@
       const r = patch ? await C.api('/tribe-link', { method: 'PUT', body: patch }) : await C.api('/tribe-link');
       if (!$('#tl-link')) return;
       const host = me().role === 'host', on = r.on !== false;
-      $('#tl-link').textContent = on ? r.short : 'The tribe link is off'; $('#tl-copy').disabled = !on; $('#tl-copy').dataset.v = on ? r.short || '' : '';
+      $('#tl-link').textContent = on ? r.short : 'The tribe link is off'; $('#tl-copy').disabled = !on; $('#tl-copy').dataset.v = on ? r.short || '' : ''; { const ts = $('#tl-share'); if (ts) ts.disabled = !on; }
       if (on && r.short) keepLink(r.short);   // p10: offered again, to copy, while the tribe can't be reached
       const q = $('#tl-qr'); if (q && !q.classList.contains('hidden')) { if (on) q.innerHTML = window.TribeQR.svg(r.short); else q.classList.add('hidden'); }
       $('#tl-manage').hidden = !host;

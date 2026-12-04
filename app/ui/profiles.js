@@ -24,6 +24,7 @@
   const memberOf = id => members().find(m => m.id === id) || null;
   const initials = n => (n || '?').trim().split(/\s+/).map(w => [...w][0]).slice(0, 2).join('').toUpperCase() || '?';
   const ico = k => `<svg class="i" aria-hidden="true"><use href="#${k}"/></svg>`;
+  const ti = (n, z = 18) => (window.TribeIcons && window.TribeIcons.svg ? window.TribeIcons.svg(n, z, 'i') : '');
 
   // ---------- palette (same ids as server/profiles.js) ----------
   const PALETTE = { teal: '#38C6B1', indigo: '#6C7CFF', sky: '#4FA8F0', violet: '#A58BFF', rose: '#FF6F8E', coral: '#FF8A65',
@@ -580,7 +581,7 @@
     try { if (!L.render(c, lookN(look), { crop: 'head', dir: 0, col: 1 })) return null; return c.toDataURL(); } catch { return null; }
   }
   async function edit(section, opts = {}) {
-    if (!C.connected()) { toast('Connect to your tribe first.'); return; }
+    if (!C.connected()) { if (window.TribePersonalize && window.TribePersonalize.open) window.TribePersonalize.open(0); else toast('Connect to your tribe first.'); return; }   // before any tribe: name and picture live in Make it yours
     closeEditor(true);
     let r; try { r = await C.api('/profile'); } catch (e) { toast(e.message); return; }
     if (window.TribeOfficeLooks) await Promise.race([ensureOffice(), sleep(700)]);
@@ -597,8 +598,9 @@
     const el = document.createElement('div'); el.className = 'pf-editor' + (phone ? ' sheet' : ''); el.id = 'pf-editor'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Edit profile');
     const scrim = document.createElement('div'); scrim.className = 'pf-scrim ed'; scrim.onclick = () => requestClose();
     document.body.append(scrim, el);
-    ed = { el, scrim, draft, saved: snap(draft), look, face: charFace(look), open: {}, confirm: false };
-    if (section && section !== 'avatar' && section !== 'name' && section !== 'about') ed.open[section] = true;
+    ed = { el, scrim, draft, saved: '', look, face: charFace(look), open: {}, confirm: false, name0: m.name || '' }; ed.saved = snap(draft);
+    if (section && section !== 'avatar' && section !== 'about') ed.open.more = true;   // status, links, showcase, work and name color live under More
+    if (section === 'avatar') ed.avMenu = true;
     drawEditor(); faceSoon();
     if (section) { const s = el.querySelector(`[data-sec="${section}"]`); if (s) s.scrollIntoView({ block: 'start' }); }
     document.addEventListener('keydown', edKey, true);
@@ -612,18 +614,20 @@
   const edKey = e => {
     if (e.key !== 'Escape' || !ed) return;
     if (document.querySelector('.ui-card, .cropper, #crop-sheet')) return;   // the character creator (or the cropper) closes first
-    e.stopPropagation(); e.preventDefault(); requestClose();
+    e.stopPropagation(); e.preventDefault();
+    if (ed.avMenu) { ed.avMenu = false; drawEditor(); const a = ed.el.querySelector('#pf-hero-av'); if (a) a.focus(); return; }
+    requestClose();
   };
   function closeEditor(force) {
     if (!ed) return;
     if (force !== true && dirty()) return requestClose();
+    clearTimeout(saveT);
     ed.el.remove(); ed.scrim.remove(); ed = null; document.removeEventListener('keydown', edKey, true);
   }
   function requestClose() {
     if (!ed) return;
     if (!dirty()) return closeEditor(true);
-    ed.confirm = true; paintFoot();
-    const k = ed.el.querySelector('[data-ed="keep"]'); if (k) k.focus();
+    const cur = ed; Promise.resolve(save()).then(() => { if (ed === cur && !dirty()) closeEditor(true); });   // changes save as you go; Done just finishes
   }
   // What Save would send, so "changed?" means exactly "Save would change something".
   function bodyOf(d) {
@@ -641,7 +645,7 @@
     if (project()) body.nick = { project: project(), text: d.nick };
     return body;
   }
-  function snap(d) { const b = bodyOf(d); if (b.status) delete b.status.until; return JSON.stringify([b, d.name.trim()]); }
+  function snap(d) { const b = bodyOf(d); if (b.status) delete b.status.until; return JSON.stringify([b, d.name.trim() || (ed && ed.name0) || '']); }   // an empty name keeps the last one
   const dirty = () => !!ed && snap(ed.draft) !== ed.saved;
   // an upload already saved on the server: it is the new starting point for that field
   function rebase(key) { if (!ed) return; const s = JSON.parse(ed.saved); s[0][key] = JSON.parse(snap(ed.draft))[0][key]; ed.saved = JSON.stringify(s); }
@@ -663,7 +667,10 @@
       <div class="pf-ed-cap">On your card</div>
       <div class="pf-pop static pf-ed-card">${card(pd, { preview: true })}</div>`;
   }
-  function paintPreview() { if (!ed) return; const p = ed.el.querySelector('#pf-ed-prev'); if (p) p.innerHTML = previewHtml(); }
+  function paintPreview() {
+    if (!ed) return; const a = ed.el.querySelector('#pf-hero-av'); if (!a) return;
+    const pd = previewData(), img = a.querySelector('.pf-hero-img'); if (img) img.outerHTML = avatar({ ...pd.member, profile: pd.profile }, 'pf-hero-img');
+  }
   function paintChar() {
     if (!ed) return; const cv = ed.el.querySelector('#pf-char-cv'), L = L_(); if (!cv || !L || !L.render) return;
     try { L.render(cv, lookN(ed.look), { dir: 0, col: 1 }); } catch {}
@@ -686,12 +693,16 @@
       return;
     }
     ed.confirm = false; f.classList.remove('ask');
-    f.innerHTML = `<span class="pf-ed-state" id="pf-ed-state">${ch ? 'Unsaved changes' : ''}</span><button class="btn ghost" data-ed="cancel">Cancel</button><button class="btn primary" data-ed="save" id="pf-save" ${ch ? '' : 'disabled'}>Save</button>`;
+    f.innerHTML = `<span class="pf-ed-state" id="pf-ed-state" role="status">${esc(stateText())}</span><button class="btn primary" data-ed="cancel" id="pf-done">Done</button>`;
+    if (ch) scheduleSave();
   }
+  const stateText = () => !ed ? '' : ed.saving ? 'Saving…' : ed.err ? 'Couldn’t save. It tries again when you change something.' : ed.savedOnce ? 'Saved' : 'Changes save as you go';
+  function setState() { const s = ed && ed.el.querySelector('#pf-ed-state'); if (s) s.textContent = stateText(); }
   function syncDirty() {
     if (!ed) return; const ch = dirty(), b = ed.el.querySelector('#pf-save'), s = ed.el.querySelector('#pf-ed-state');
     if (ed.confirm && !ch) return paintFoot();
-    if (b) b.disabled = !ch; if (s) s.textContent = ch ? 'Unsaved changes' : '';
+    if (b) b.disabled = !ch; if (s) s.textContent = stateText();
+    if (ch) scheduleSave();
   }
   const fit = ta => { if (!ta) return; ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 2, 220) + 'px'; };
   function drawEditor() {
@@ -711,40 +722,59 @@
     const presence = [['online', 'Online', 'Shown when you are here'], ['idle', 'Idle', 'Shown as away'], ['dnd', 'Do not disturb', 'No phone or desktop alerts'], ['invisible', 'Invisible', 'Look offline, use everything']];
     const opt = s => ed.open[s] ? 'open' : '';
     const body = el.querySelector('.pf-ed-main'), scrollTop = body ? body.scrollTop : 0, outer = el.querySelector('.pf-ed-body'), outerTop = outer ? outer.scrollTop : 0;
-    el.innerHTML = `<header class="pf-ed-head"><h2>Edit profile</h2><button class="fwin-btn pf-ed-x" data-ed="cancel" title="Close" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></header>
-      <div class="pf-ed-body">
-        <aside class="pf-ed-side" aria-label="Preview"><div class="pf-ed-prev" id="pf-ed-prev">${previewHtml()}</div></aside>
-        <div class="pf-ed-main">
-        <section class="pf-ed-sec" data-sec="avatar"><h3 class="pf-ed-t">Picture</h3>
+    const pv = previewData(), pm = { ...pv.member, profile: pv.profile };
+    const bnStyle = d.banner ? (d.banner.image ? `background-image:url('${esc(media(d.banner.image))}')` : `background:${esc(PALETTE[d.banner.color] || d.banner.color)}`) : '';
+    el.innerHTML = `<header class="pf-ed-head"><h2>Your profile</h2><button class="fwin-btn pf-ed-x" data-ed="cancel" title="Close" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></header>
+      <div class="pf-ed-body one"><div class="pf-ed-main">
+        <section class="pf-hero" data-sec="avatar">
+          <div class="pf-hero-bn${d.banner ? '' : ' none'}" style="${bnStyle}"></div>
+          <div class="pf-hero-row">
+            <button type="button" class="pf-hero-av" id="pf-hero-av" data-ed="avmenu" aria-haspopup="menu" aria-expanded="${!!ed.avMenu}" title="Change your picture" aria-label="Change your picture">${avatar(pm, 'pf-hero-img')}<span class="pf-hero-cam" aria-hidden="true">${ti('photo', 15)}</span></button>
+            <div class="pf-hero-t">
+              <input class="pf-inline pf-inline-name" id="pf-name" maxlength="32" value="${esc(d.name)}" autocomplete="off" placeholder="Your name" aria-label="Your name">
+              <input class="pf-inline pf-inline-pron" id="pf-pron" maxlength="40" value="${esc(d.pronouns)}" autocomplete="off" placeholder="Add pronouns" aria-label="Pronouns">
+              <button type="button" class="linkish pf-hero-act" data-ed="activity">My activity</button>
+            </div>
+          </div>
+          ${ed.avMenu ? `<div class="pf-avmenu" role="menu" aria-label="Change your picture">
+            <button type="button" role="menuitem" data-ed="photo">${ti('upload')}<span><b>Upload a picture</b><small>Any PNG, JPEG, WebP or GIF. You frame it next.</small></span></button>
+            <button type="button" role="menuitem" data-ed="pick">${ti('sparkle')}<span><b>Pick a look</b><small>${hasChar ? 'Your character, ' : ''}icons, emoji or one you make</small></span></button>
+            ${d.tab !== 'initials' ? `<button type="button" role="menuitem" data-ed="initials">${ti('user')}<span><b>Use my initials</b><small>Your initials on your color</small></span></button>` : ''}
+          </div>` : ''}
+        </section>
+        ${ed.pick ? `<section class="pf-ed-sec pf-pickp" data-sec="pick"><div class="pf-pick-h"><h3 class="pf-ed-t">Pick a look</h3><button type="button" class="btn sm" data-ed="pick-done">Done</button></div>
           <div class="pf-tabs" role="tablist" aria-label="Picture">${tabs.map(([k, l]) => `<button type="button" role="tab" class="${d.tab === k ? 'on' : ''}" aria-selected="${d.tab === k}" data-tab="${k}">${l}</button>`).join('')}</div>
-          <div class="pf-tabp">${picker}</div>${tints}
-          <div class="pf-ed-row"><span class="pf-lt">Banner</span><div class="pf-row-sw" role="group" aria-label="Banner"><button type="button" class="pf-sw none ${!d.banner ? 'on' : ''}" data-bn="" aria-label="No banner" aria-pressed="${!d.banner}" title="None"></button>${Object.keys(PALETTE).map(k => sw(k, d.banner && d.banner.color === k, 'data-bn')).join('')}<button type="button" class="btn sm" data-ed="banner">${d.banner && d.banner.image ? 'Change picture' : 'Picture'}</button></div></div></section>
-        <section class="pf-ed-sec" data-sec="name"><h3 class="pf-ed-t">Name</h3>
-          <label class="pf-lbl"><span class="pf-lt">Shown as</span><input class="input" id="pf-name" maxlength="32" value="${esc(d.name)}" autocomplete="off"></label>
-          <div class="pf-two">${project() ? `<label class="pf-lbl"><span class="pf-lt">Nickname in this project <em>Optional</em></span><input class="input" id="pf-nick" maxlength="32" value="${esc(d.nick)}" autocomplete="off" placeholder="${esc(d.name)}"></label>` : ''}
-          <label class="pf-lbl"><span class="pf-lt">Pronouns <em>Optional</em></span><input class="input" id="pf-pron" maxlength="40" value="${esc(d.pronouns)}" autocomplete="off" placeholder="they/them"></label></div>
-          <div class="pf-lbl"><span class="pf-lt">Name color</span><div class="pf-row-sw" role="group" aria-label="Name color"><button type="button" class="pf-sw-def ${!d.nameColor ? 'on' : ''}" data-nc="" aria-pressed="${!d.nameColor}">Default</button>${Object.keys(PALETTE).map(k => sw(k, d.nameColor === k, 'data-nc')).join('')}</div><small class="pf-ct" id="pf-nc-ct">${ncLine(d.nameColor)}</small></div></section>
-        <section class="pf-ed-sec" data-sec="about"><h3 class="pf-ed-t">About</h3>
-          <label class="pf-lbl"><span class="pf-lt">A line or two <small class="pf-count" id="pf-bio-n">${d.bio.length}/300</small></span><textarea class="input pf-bio-in" id="pf-bio" maxlength="300" rows="3" placeholder="What you like to make, what you’re good at">${esc(d.bio)}</textarea><small class="pf-hint2">**bold**, *italic* and links work.</small></label>
-          <details class="pf-more" data-sec="links" ${ed.open.links !== undefined ? opt('links') : (d.links.some(Boolean) || d.tz ? 'open' : '')}><summary><span>Links and local time</span></summary><div class="pf-more-b">
-            ${d.links.map((u, i) => `<input class="input pf-link-in" data-link="${i}" maxlength="300" inputmode="url" placeholder="https://" value="${esc(u)}" aria-label="Link ${i + 1}">`).join('')}
-            <label class="pf-check"><input type="checkbox" id="pf-tz" ${d.tz ? 'checked' : ''}> Show my local time${d.tz ? ` <small class="faint">(${esc(d.tz)})</small>` : ''}</label></div></details></section>
-        <div class="pf-ed-extra">
-        <details class="pf-more" data-sec="status" ${opt('status')}><summary><span>Status and presence</span><small id="pf-st-sum">${statusSummary(d)}</small></summary><div class="pf-more-b">
+          <div class="pf-tabp">${picker}</div>${tints}</section>` : ''}
+        <section class="pf-ed-sec" data-sec="about">
+          <label class="pf-lbl"><span class="pf-lt">About you <small class="pf-count" id="pf-bio-n">${d.bio.length}/300</small></span><textarea class="input pf-bio-in" id="pf-bio" maxlength="300" rows="2" placeholder="What you like to make, what you’re good at">${esc(d.bio)}</textarea></label></section>
+        <details class="pf-more pf-allmore" data-sec="more" ${opt('more')}><summary><span>More</span><small>Name color, banner, status, links and showcase</small></summary><div class="pf-more-b pf-more-all">
+          <div class="pf-sub" data-sec="name"><div class="pf-lbl"><span class="pf-lt">Name color</span><div class="pf-row-sw" role="group" aria-label="Name color"><button type="button" class="pf-sw-def ${!d.nameColor ? 'on' : ''}" data-nc="" aria-pressed="${!d.nameColor}">Default</button>${Object.keys(PALETTE).map(k => sw(k, d.nameColor === k, 'data-nc')).join('')}</div><small class="pf-ct" id="pf-nc-ct">${ncLine(d.nameColor)}</small></div>
+            <div class="pf-ed-row"><span class="pf-lt">Banner</span><div class="pf-row-sw" role="group" aria-label="Banner"><button type="button" class="pf-sw none ${!d.banner ? 'on' : ''}" data-bn="" aria-label="No banner" aria-pressed="${!d.banner}" title="None"></button>${Object.keys(PALETTE).map(k => sw(k, d.banner && d.banner.color === k, 'data-bn')).join('')}<button type="button" class="btn sm" data-ed="banner">${d.banner && d.banner.image ? 'Change picture' : 'Picture'}</button></div></div>
+            <div class="pf-two">${project() ? `<label class="pf-lbl"><span class="pf-lt">Nickname in this project <em>Optional</em></span><input class="input" id="pf-nick" maxlength="32" value="${esc(d.nick)}" autocomplete="off" placeholder="${esc(d.name)}"></label>` : ''}</div></div>
+          <div class="pf-sub" data-sec="status"><h4 class="pf-sub-t">Status <small id="pf-st-sum">${statusSummary(d)}</small></h4>
           <div class="pf-status-row"><input class="input pf-se-in" id="pf-se" maxlength="16" value="${esc(d.status.emoji)}" placeholder="🙂" aria-label="Status emoji"><input class="input" id="pf-st" maxlength="80" value="${esc(d.status.text)}" placeholder="What are you up to?" aria-label="Status text"></div>
           <div class="pf-row-emo">${STATUS_EMOJI.map(x => `<button type="button" class="pf-cell sm" data-se="${x}">${x}</button>`).join('')}</div>
           <label class="pf-lbl"><span class="pf-lt">Clear after</span><select class="input" id="pf-clear">${d.status.clear === 'keep' ? '<option value="keep" selected>Keep as is</option>' : ''}${[['30m', '30 minutes'], ['4h', '4 hours'], ['today', 'Today'], ['never', "Don't clear"]].map(([v, l]) => `<option value="${v}" ${d.status.clear === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
           ${d.status.text || d.status.emoji ? '<button type="button" class="linkish" data-ed="clear-status">Clear status</button>' : ''}
-          <div class="pf-pres" role="radiogroup" aria-label="Presence">${presence.map(([k, l, h]) => `<button type="button" role="radio" aria-checked="${d.presence === k}" class="pf-pres-o ${d.presence === k ? 'on' : ''}" data-pres="${k}"><i class="pf-dot" data-state="${k}"></i><span><b>${l}</b><small>${h}</small></span></button>`).join('')}</div></div></details>
-        <details class="pf-more" data-sec="showcase" ${opt('showcase')}><summary><span>Showcase</span><small>What you're good at and something you made</small></summary><div class="pf-more-b">
+          <div class="pf-pres" role="radiogroup" aria-label="Presence">${presence.map(([k, l, h]) => `<button type="button" role="radio" aria-checked="${d.presence === k}" class="pf-pres-o ${d.presence === k ? 'on' : ''}" data-pres="${k}"><i class="pf-dot" data-state="${k}"></i><span><b>${l}</b><small>${h}</small></span></button>`).join('')}</div></div>
+          <div class="pf-sub" data-sec="links"><h4 class="pf-sub-t">Links and local time</h4>
+            ${d.links.map((u, i) => `<input class="input pf-link-in" data-link="${i}" maxlength="300" inputmode="url" placeholder="https://" value="${esc(u)}" aria-label="Link ${i + 1}">`).join('')}
+            <label class="pf-check"><input type="checkbox" id="pf-tz" ${d.tz ? 'checked' : ''}> Show my local time${d.tz ? ` <small class="faint">(${esc(d.tz)})</small>` : ''}</label></div>
+          <div class="pf-sub" data-sec="showcase"><h4 class="pf-sub-t">Showcase</h4>
           <label class="pf-lbl"><span class="pf-lt">What you're good at <em>up to 8, separated by commas</em></span><input class="input" id="pf-skills" maxlength="200" placeholder="pixel art, game feel, JavaScript, music" value="${esc(d.skills)}"></label>
           <label class="pf-lbl"><span class="pf-lt">Something you made <em>Optional</em></span><input class="input" id="pf-feat-t" maxlength="60" placeholder="Lantern Run, a cozy platformer" value="${esc(d.featTitle)}"><input class="input" id="pf-feat-u" maxlength="300" inputmode="url" placeholder="https:// (a link to play or see it)" value="${esc(d.featUrl)}"></label>
-          <label class="pf-check"><input type="checkbox" id="pf-hire" ${d.hire ? 'checked' : ''}> Open to helping other tribes <small class="faint">(shows a badge on your profile)</small></label></div></details>
-        ${window.TribeTalent ? '<div class="pf-more pf-more-row" data-sec="work"><span><b>Work profile</b><small>Skills, seats you can fill, hours, and whether you\'re open to work.</small></span><button type="button" class="btn sm" id="pf-work" onclick="window.TribeTalent.editProfile()">Edit work profile</button></div>' : ''}<!-- v0.27 company: app/ui/talent.js -->
-        </div></div>
-      </div>
+          <label class="pf-check"><input type="checkbox" id="pf-hire" ${d.hire ? 'checked' : ''}> Open to helping other tribes <small class="faint">(shows a badge on your profile)</small></label></div>
+          ${window.TribeTalent ? '<div class="pf-more pf-more-row" data-sec="work"><span><b>Work profile</b><small>Skills, seats you can fill, hours, and whether you\'re open to work.</small></span><button type="button" class="btn sm" id="pf-work" onclick="window.TribeTalent.editProfile()">Edit work profile</button></div>' : ''}<!-- v0.27 company: app/ui/talent.js -->
+        </div></details>
+      </div></div>
       <footer class="pf-ed-foot"></footer>`;
     paintFoot(); paintChar(); fit(el.querySelector('#pf-bio'));
+    const hav = el.querySelector('#pf-hero-av');   // drop a picture on your avatar to use it
+    if (hav) {
+      hav.addEventListener('dragover', e => { if ([...(e.dataTransfer.items || [])].some(i => i.kind === 'file')) { e.preventDefault(); hav.classList.add('drop'); } });
+      hav.addEventListener('dragleave', () => hav.classList.remove('drop'));
+      hav.addEventListener('drop', e => { e.preventDefault(); hav.classList.remove('drop'); const f = [...(e.dataTransfer.files || [])].find(x => /^image\//.test(x.type)); if (f) pickPhoto(f); else toast('Drop a picture: PNG, JPEG, WebP or GIF.'); });
+    }
     const nb = el.querySelector('.pf-ed-main'); if (nb) nb.scrollTop = scrollTop;
     const ob = el.querySelector('.pf-ed-body'); if (ob) ob.scrollTop = outerTop;
   }
@@ -795,7 +825,12 @@
     if (k === 'keep') { ed.confirm = false; return paintFoot(); }
     if (k === 'discard') return closeEditor(true);
     if (k === 'clear-status') { d.status = { emoji: '', text: '', clear: 'never' }; return re(); }
-    if (k === 'photo') return pickPhoto();
+    if (k === 'avmenu') { ed.avMenu = !ed.avMenu; drawEditor(); const f = ed.el.querySelector('.pf-avmenu [role="menuitem"]'); if (f) f.focus(); return; }
+    if (k === 'pick') { ed.avMenu = false; ed.pick = true; drawEditor(); const s2 = ed.el.querySelector('[data-sec="pick"]'); if (s2) s2.scrollIntoView({ block: 'nearest' }); return; }
+    if (k === 'pick-done') { ed.pick = false; return re(); }
+    if (k === 'initials') { ed.avMenu = false; d.tab = 'initials'; return re(); }
+    if (k === 'activity') { const id = meId(); closeEditor(); if (window.TribePeople && id) window.TribePeople.open(id); return; }
+    if (k === 'photo') { ed.avMenu = false; drawEditor(); return pickPhoto(); }
     if (k === 'banner') return pickBanner();
     if (k === 'character') return editCharacter();
     if (k === 'save') return save();
@@ -808,9 +843,15 @@
       drawEditor(); faceSoon(); decorate(true);
     } })).catch(err => toast(err.message));
   }
+  // a picture pasted while the profile is open (and not into a text box) becomes your avatar
+  document.addEventListener('paste', e => {
+    if (!ed || (e.target && e.target.closest && e.target.closest('input, textarea'))) return;
+    const f = [...((e.clipboardData && e.clipboardData.files) || [])].find(x => /^image\//.test(x.type));
+    if (f) { e.preventDefault(); pickPhoto(f); }
+  });
   // photo: GIFs upload as they are (animated) with a first-frame still; everything else goes through the cropper
   async function pickPhoto(file) {
-    file = file || await new Promise(res => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/png,image/jpeg,image/webp,image/gif'; i.onchange = () => res(i.files[0] || null); i.addEventListener('cancel', () => res(null)); i.click(); });
+    file = file || await new Promise(res => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.onchange = () => res(i.files[0] || null); i.addEventListener('cancel', () => res(null)); i.click(); });
     if (!file) return;
     try {
       let image, still = null;
@@ -842,19 +883,29 @@
       if (ed) { ed.draft.banner = r.profile.banner; rebase('banner'); drawEditor(); }
     } catch (e) { toast(e.message); }
   }
-  async function save() {
-    if (!ed || !dirty()) return;
-    const d = ed.draft, btn = ed.el.querySelector('#pf-save'); if (btn) btn.disabled = true;
-    const body = bodyOf(d);
-    try {
-      await C.api('/profile', { method: 'PATCH', body });
-      const name = d.name.trim();
-      if (name && name !== meMember().name) {
-        await C.api('/me', { method: 'PATCH', body: { name } });
-        try { window.TribeStore.set({ name }); } catch {}
-      }
-      closeEditor(true); toast('Profile saved'); loadMine();
-    } catch (e) { toast(e.message); if (btn) btn.disabled = false; }
+  // Changes save by themselves a moment after you stop (no Save button): one request at a time, and anything changed
+  // while it was saving goes in the next one. A failed save waits for the next change instead of retrying in a loop.
+  let saveT = null;
+  function scheduleSave(ms = 700) { clearTimeout(saveT); saveT = setTimeout(() => save(), ms); }
+  function save() {
+    if (!ed) return Promise.resolve(); clearTimeout(saveT);
+    if (ed.saving) return ed.saving.then(() => save());
+    if (!dirty()) return Promise.resolve();
+    const cur = ed, d = ed.draft, body = bodyOf(d), now = snap(d), name = d.name.trim();
+    cur.err = false;
+    cur.saving = (async () => {
+      setState();
+      try {
+        await C.api('/profile', { method: 'PATCH', body });
+        if (name && name !== cur.name0) {
+          await C.api('/me', { method: 'PATCH', body: { name } });
+          cur.name0 = name; try { window.TribeStore.set({ name }); } catch {}
+        }
+        cur.saved = now; cur.savedOnce = true; loadMine();
+      } catch (e) { cur.err = true; toast(e.message); }
+      finally { cur.saving = null; if (ed === cur) { setState(); if (!cur.err && dirty()) scheduleSave(300); } }
+    })();
+    return cur.saving;
   }
   // quick presence (profile menu)
   async function setPresence(p) { try { await C.api('/profile', { method: 'PATCH', body: { presence: p } }); toast(STATE[p]); } catch (e) { toast(e.message); } }

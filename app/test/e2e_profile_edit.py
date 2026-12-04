@@ -1,4 +1,6 @@
-"""End-to-end: the Edit profile editor redesign (fix/p15-profile, app/ui/profiles.js + profiles.css).
+"""End-to-end: Your profile (2026-12 simplification of the fix/p15-profile editor; app/ui/profiles.js + profiles.css).
+One page from the profile menu's top row: click your avatar to upload (cropper) or pick a look, name and pronouns inline,
+changes save as you go (Done closes), everything else under More. Older notes:
 
 The live preview (in chat + on your card) follows the name, pronouns and name color as you type; the name color shows
 its contrast; About uses the UI font and grows; Save stays off until something changed; closing with changes asks
@@ -87,28 +89,21 @@ def main():
             page.evaluate("TribeClient.api('/office/look', { method: 'PUT', body: { look: TribeOfficeLooksCore.compact(TribeOfficeLooksCore.seed('milo-test')) } })")
             page.evaluate("TribeOffice && TribeOffice.load && TribeOffice.load(true)")
 
-            page.evaluate("TribeProfiles.edit('name')"); page.wait_for_selector("#pf-editor #pf-ed-prev .pf-ed-chat")
-            # three plain sections, calm tabs, Save off until something changed
-            assert page.evaluate("[...document.querySelectorAll('#pf-editor .pf-ed-t')].map(e => e.textContent).join('|')") == "Picture|Name|About"
-            assert page.is_disabled("#pf-save"), "nothing changed yet"
-            on_bg = page.evaluate("getComputedStyle(document.querySelector('#pf-editor .pf-tabs button.on')).backgroundColor")
-            assert on_bg != "rgb(242, 107, 29)", "the chosen tab is calm, not an Ember fill"
-            # Optional sits inside the label line
-            assert page.evaluate("!!document.querySelector('#pf-editor label:has(#pf-pron) .pf-lt em')"), "Optional inside the label line"
+            # one simple page: a big avatar you click, your name and pronouns inline, About, everything else under More
+            page.click("#pf-btn"); page.wait_for_selector("#pf-menu .pf-head-btn")
+            assert page.locator("#pf-menu [data-act='editprofile']").count() == 1, "the menu's top row is the one way to your profile"
+            page.click("#pf-menu .pf-head-btn"); page.wait_for_selector("#pf-editor #pf-hero-av")
+            assert page.inner_text("#pf-editor .pf-ed-head h2") == "Your profile"
+            assert page.locator("#pf-save").count() == 0 and "save as you go" in page.inner_text("#pf-ed-state"), "no Save button: changes save by themselves"
+            assert not page.evaluate("document.querySelector('#pf-editor details.pf-allmore').open"), "More starts folded"
+            # the avatar opens three plain choices
+            page.click("#pf-hero-av"); page.wait_for_selector("#pf-editor .pf-avmenu [data-ed='photo']")
+            assert page.locator("#pf-editor .pf-avmenu [role=menuitem]").count() >= 2
+            page.keyboard.press("Escape"); page.wait_for_selector("#pf-editor .pf-avmenu", state="detached")
+            assert page.is_visible("#pf-editor"), "Esc closes the picture menu first"
 
-            # the live preview follows name, pronouns and color
-            page.fill("#pf-name", "Milo Prime")
-            page.wait_for_function("document.querySelector('#pf-prev-name').textContent === 'Milo Prime'", timeout=4000)
-            assert page.evaluate("document.querySelector('#pf-editor .pf-ed-card .pf-name').textContent") == "Milo Prime", "the card follows too"
-            page.fill("#pf-pron", "they/them")
-            page.wait_for_function("(document.querySelector('#pf-prev-pron') || {}).textContent === 'they/them'", timeout=4000)
-            assert not page.is_disabled("#pf-save"), "Save turns on after a change"
-            page.click("#pf-editor [data-nc='rose']")
-            page.wait_for_function("getComputedStyle(document.querySelector('#pf-prev-name')).color === 'rgb(255, 111, 142)'", timeout=4000)
-            assert ":1" in page.inner_text("#pf-nc-ct"), "the contrast check shows"
-            assert page.evaluate("document.querySelector('#pf-editor [data-nc=\"\"]').textContent") == "Default"
-
-            # About: the UI font, grows, counts
+            # inline name and pronouns, then About: saved a moment after typing, no button
+            page.fill("#pf-name", "Milo Prime"); page.fill("#pf-pron", "they/them")
             fam = page.evaluate("getComputedStyle(document.querySelector('#pf-bio')).fontFamily")
             body_fam = page.evaluate("getComputedStyle(document.body).fontFamily")
             assert "mono" not in fam.lower() and fam == body_fam, (fam, body_fam)
@@ -116,43 +111,50 @@ def main():
             page.fill("#pf-bio", "Line one\nLine two\nLine three\nLine four\nLine five\nLine six")
             assert page.evaluate("document.querySelector('#pf-bio').offsetHeight") > h0, "About grows with its text"
             assert page.inner_text("#pf-bio-n").startswith("57/300"), page.inner_text("#pf-bio-n")
-            assert "bold" in page.inner_text("#pf-editor .pf-hint2")
+            page.wait_for_function("document.querySelector('#pf-ed-state').textContent === 'Saved'", timeout=8000)
+            pr = ok(api("/profile", token=milo))["profile"]
+            assert pr.get("pronouns") == "they/them" and pr.get("bio", "").startswith("Line one"), pr
+            me = [m for m in ok(api("/members", token=milo))["members"] if m["id"] == oid][0]
+            assert me["name"] == "Milo Prime", me
             if SHOTS: page.screenshot(path=f"{SHOTS}/prof-after-desktop-typing.png")
 
-            # unsaved guard: Cancel asks; Keep editing keeps; Esc asks; Discard closes without saving
-            page.click("#pf-editor .pf-ed-foot [data-ed='cancel']")
-            page.wait_for_selector("#pf-editor .pf-ed-foot.ask [data-ed='discard']")
-            page.click("#pf-editor [data-ed='keep']"); page.wait_for_selector("#pf-save")
-            assert page.input_value("#pf-name") == "Milo Prime", "still editing"
-            page.keyboard.press("Escape"); page.wait_for_selector("#pf-editor [data-ed='discard']")
-            page.click("#pf-editor [data-ed='discard']"); page.wait_for_selector("#pf-editor", state="detached")
-            pr = ok(api("/profile", token=milo))["profile"]
-            assert not pr.get("nameColor") and pr.get("pronouns") == "he/him", pr
-            # no changes: closes at once
-            page.evaluate("TribeProfiles.edit()"); page.wait_for_selector("#pf-editor #pf-save")
-            page.click("#pf-editor .pf-ed-x"); page.wait_for_selector("#pf-editor", state="detached")
+            # More: name color with its contrast line
+            page.click("#pf-editor .pf-allmore > summary"); page.wait_for_selector("#pf-editor [data-nc='rose']", state="visible")
+            page.click("#pf-editor [data-nc='rose']")
+            assert ":1" in page.inner_text("#pf-nc-ct"), "the contrast check shows"
+            assert page.evaluate("document.querySelector('#pf-editor [data-nc=\"\"]').textContent") == "Default"
 
-            # the Office character: shows the look, Edit character opens the creator on top
-            page.evaluate("TribeProfiles.edit()"); page.wait_for_selector("#pf-editor [data-tab='office']")
+            # Pick a look: the Office character shows the look, Edit character opens the creator on top
+            page.click("#pf-hero-av"); page.click("#pf-editor .pf-avmenu [data-ed='pick']"); page.wait_for_selector("#pf-editor [data-tab='office']")
+            on_bg = page.evaluate("getComputedStyle(document.querySelector('#pf-editor .pf-tabs button.on') || document.body).backgroundColor")
+            assert on_bg != "rgb(242, 107, 29)", "the chosen tab is calm, not an Ember fill"
             page.click("#pf-editor [data-tab='office']"); page.wait_for_selector("#pf-char-cv")
             page.wait_for_function("""(() => { const c = document.querySelector('#pf-char-cv'); if (!c) return false;
               const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) if (d[i]) return true; return false; })()""", timeout=15000)
-            page.wait_for_selector("#pf-ed-prev .pf-ed-chat .pf-av.pf-k-char img", timeout=15000)
+            page.wait_for_selector("#pf-hero-av .pf-k-char img", timeout=15000)
             assert page.inner_text("#pf-char-edit") == "Edit character"
             if SHOTS: page.screenshot(path=f"{SHOTS}/prof-after-desktop-office.png")
             page.click("#pf-char-edit"); page.wait_for_selector("#olk-sheet", state="visible", timeout=10000)
-            if SHOTS: page.screenshot(path=f"{SHOTS}/prof-after-desktop-creator.png")
             page.keyboard.press("Escape"); page.wait_for_selector("#olk-sheet", state="detached", timeout=5000)
             assert page.is_visible("#pf-editor"), "closing the creator keeps the editor"
 
-            # save persists
-            page.fill("#pf-name", "Milo Prime"); page.fill("#pf-pron", "they/them"); page.click("#pf-editor [data-nc='rose']")
+            # Done saves what's left and closes
             page.fill("#pf-bio", "Pixel art and level design.")
-            page.click("#pf-save"); page.wait_for_selector("#pf-editor", state="detached")
+            page.click("#pf-done"); page.wait_for_selector("#pf-editor", state="detached", timeout=8000)
             pr = ok(api("/profile", token=milo))["profile"]
             assert pr["avatar"]["kind"] == "office" and pr["nameColor"] == "rose" and pr["pronouns"] == "they/them" and pr["bio"] == "Pixel art and level design.", pr
-            me = [m for m in ok(api("/members", token=milo))["members"] if m["id"] == oid][0]
-            assert me["name"] == "Milo Prime", me
+
+            # upload a picture: the cropper frames it, and it is saved at once
+            page.evaluate("TribeProfiles.edit()"); page.wait_for_selector("#pf-hero-av")
+            page.evaluate("""async () => { const c = document.createElement('canvas'); c.width = c.height = 160; const x = c.getContext('2d'); x.fillStyle = '#38C6B1'; x.fillRect(0, 0, 160, 160);
+              const blob = await new Promise(r => c.toBlob(r, 'image/png')); const f = new File([blob], 'me.png', { type: 'image/png' });
+              const dt = new DataTransfer(); dt.items.add(f); const av = document.querySelector('#pf-hero-av');
+              av.dispatchEvent(new DragEvent('dragover', { dataTransfer: dt, bubbles: true, cancelable: true })); av.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true })); }""")
+            page.wait_for_selector("#crop-apply", state="visible", timeout=8000); page.click("#crop-apply")
+            page.wait_for_selector("#pf-hero-av .pf-k-photo img", timeout=10000)
+            assert ok(api("/profile", token=milo))["profile"]["avatar"]["kind"] == "photo", "dropped picture saved"
+            page.click("#pf-done"); page.wait_for_selector("#pf-editor", state="detached")
+            ok(api("/profile", "PATCH", {"avatar": {"kind": "office"}}, token=milo))
 
             # a friend sees it: the name color and the character's face in chat
             ok(api("/chat/general", "POST", {"text": "New look!"}, token=milo, project=pq))
@@ -164,25 +166,22 @@ def main():
 
             # ---------------- phone 390 ----------------
             ph = login(b, {"width": 390, "height": 844}, "Maya", maya, pq, mobile=True)
-            ph.evaluate("TribeProfiles.edit()"); ph.wait_for_selector("#pf-editor.sheet #pf-ed-prev")
+            ph.evaluate("TribeProfiles.edit()"); ph.wait_for_selector("#pf-editor.sheet #pf-hero-av"); ph.wait_for_timeout(600)   # after the sheet slides in
             r = ph.evaluate("(() => { const b = document.querySelector('#pf-editor').getBoundingClientRect(); return [b.left, b.top, b.width, b.height]; })()")
-            assert r[0] == 0 and r[1] == 0 and r[2] == 390 and r[3] >= 840, f"full-screen sheet {r}"
-            assert ph.evaluate("document.querySelector('.pf-ed-side').getBoundingClientRect().bottom <= document.querySelector('.pf-ed-main').getBoundingClientRect().top + 1"), "preview on top"
+            assert r[0] == 0 and abs(r[1]) < 1 and r[2] == 390 and r[3] >= 840, f"full-screen sheet {r}"
+            ph.click("#pf-editor .pf-allmore > summary")
             sw = ph.evaluate("[document.documentElement.scrollWidth, document.querySelector('#pf-editor .pf-ed-body').scrollWidth, [...document.querySelectorAll('#pf-editor *')].filter(e => e.getBoundingClientRect().right > 391 && !e.closest('.pf-tabs')).map(e => e.className).slice(0, 5)]")
             assert sw[1] <= 391 and not sw[2], f"no sideways scroll {sw}"
             ph.fill("#pf-pron", "she/her")
-            ph.wait_for_function("(document.querySelector('#pf-prev-pron') || {}).textContent === 'she/her'", timeout=4000)
             if SHOTS: ph.screenshot(path=f"{SHOTS}/prof-after-phone-typing.png")
             ph.evaluate("document.querySelector('#pf-editor .pf-ed-body').scrollTop = 99999")
             fb = ph.evaluate("document.querySelector('#pf-editor .pf-ed-foot').getBoundingClientRect().bottom")
             assert 838 <= fb <= 845, f"footer pinned to the bottom {fb}"
-            assert ph.is_visible("#pf-save") and not ph.is_disabled("#pf-save")
-            if SHOTS: ph.screenshot(path=f"{SHOTS}/prof-after-phone-bottom.png")
-            ph.click("#pf-editor [data-ed='cancel']"); ph.wait_for_selector("#pf-editor [data-ed='discard']")
-            ph.click("#pf-editor [data-ed='discard']"); ph.wait_for_selector("#pf-editor", state="detached")
+            ph.click("#pf-done"); ph.wait_for_selector("#pf-editor", state="detached", timeout=8000)
+            assert ok(api("/profile", token=maya))["profile"].get("pronouns") == "she/her", "Done saved it"
             b.close()
         assert not errors, errors
-        print("e2e_profile_edit: OK (live preview, contrast, About font, Save gating, unsaved guard, Office character + creator, save + friend sees it, phone sheet)")
+        print("e2e_profile_edit: OK (one page from the menu, avatar menu, inline name, saves as you go, More, Office character + creator, drop a picture, friend sees it, phone sheet)")
     except Exception:
         try:
             srv.terminate(); print(srv.stdout.read().decode()[-3000:])

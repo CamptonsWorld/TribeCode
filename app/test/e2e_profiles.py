@@ -244,14 +244,15 @@ def main():
             page.evaluate("TribeStore.set(TribeThemes.pick('campfire')); TribeApp.applyTheme()")
 
             # the editor: your own profile, pick a pixel avatar + a name color + a status
-            page.evaluate("TribeProfiles.edit()"); page.wait_for_selector("#pf-editor [data-tab='pixel']")
+            page.evaluate("TribeProfiles.edit('avatar')"); page.wait_for_selector("#pf-editor .pf-avmenu [data-ed='pick']")   # 2026-12: the avatar menu, then Pick a look
+            page.click("#pf-editor .pf-avmenu [data-ed='pick']"); page.wait_for_selector("#pf-editor [data-tab='pixel']")
             page.click("#pf-editor [data-tab='pixel']"); page.click("#pf-editor [data-px='tent']")
+            page.click("#pf-editor .pf-allmore > summary")   # name color and status live under More
             page.click("#pf-editor [data-nc='rose']")
-            page.click("#pf-editor details[data-sec='status'] > summary")   # fix/p15-profile: Status folds under About
             page.fill("#pf-st", "Pairing on the map"); page.select_option("#pf-clear", "4h")
             page.click("#pf-editor [data-pres='idle']")
             if shots: page.screenshot(path=f"{shots}/desk-editor.png")
-            page.click("#pf-save"); page.wait_for_selector("#pf-editor", state="detached")
+            page.click("#pf-done"); page.wait_for_selector("#pf-editor", state="detached", timeout=8000)
             pr = ok(api("/profile", token=milo))["profile"]
             assert pr["avatar"]["pixel"] == "tent" and pr["nameColor"] == "rose" and pr["status"]["text"] == "Pairing on the map" and pr["presence"] == "idle", pr
             page.wait_for_selector(f"#chat-list .msg[data-by='{oid}'] > .avatar[data-pf-sig*='rect']")
@@ -276,7 +277,7 @@ def main():
             no_overflow(ph, "phone popout")
             if shots: ph.screenshot(path=f"{shots}/phone-pop.png")
             ph.click(".pf-scrim", position={"x": 10, "y": 10}); ph.wait_for_selector("#pf-pop", state="detached")
-            ph.evaluate("TribeProfiles.edit()"); ph.wait_for_selector("#pf-editor.sheet [data-tab='emoji']")
+            ph.evaluate("TribeProfiles.edit('avatar')"); ph.wait_for_selector("#pf-editor.sheet .pf-avmenu [data-ed='pick']"); ph.click("#pf-editor .pf-avmenu [data-ed='pick']"); ph.wait_for_selector("#pf-editor.sheet [data-tab='emoji']")
             no_overflow(ph, "phone editor")
             ph.click("#pf-editor [data-tab='pixel']"); no_overflow(ph, "phone editor pixel grid")
             if shots: ph.screenshot(path=f"{shots}/phone-editor.png")

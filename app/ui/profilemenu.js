@@ -1,5 +1,5 @@
 // Top-right profile button: your avatar with a quiet connection dot, and a menu of the things that are
-// about you: profile, status, your AI, inviting friends, notifications, settings. (Your AI tools live in Agents,
+// about you. Its top row (your avatar and name) opens your profile page; then status, your AI, inviting friends, notifications, settings. (Your AI tools live in Agents,
 // the website and Check for updates in the ? menu.) It replaces the old "connected" pill (the dot carries that now). When an update is downloaded the
 // avatar gets a small Teal update mark and the menu leads with "Update ready · vX — Restart" (updater.js flow).
 (() => {
@@ -53,13 +53,13 @@
     const capOn = !!(window.TribeCapture && window.TribeCapture.on());
     const upd = window.TribeUpdater && window.TribeUpdater.pending ? window.TribeUpdater.pending() : null;
     menu.innerHTML = `
-      <div class="pf-head">${lm && P ? `<span class="pf-face lg" style="background:${esc(lm.color)}">${P.avatar(lm, '')}</span>` : `<span class="pf-face lg" style="background:${esc((m && m.color) || 'var(--surface-2, #262D38)')}">${esc(([...name][0] || '').toUpperCase())}</span>`}
-        <div><b>${esc(name)}</b><small>${esc(role)}</small></div></div>
+      <button type="button" role="menuitem" class="pf-head pf-head-btn" data-act="${m && P ? 'editprofile' : window.TribePersonalize ? 'personalize' : 'settings'}" title="Open your profile">${lm && P ? `<span class="pf-face lg" style="background:${esc(lm.color)}">${P.avatar(lm, '')}</span>` : `<span class="pf-face lg" style="background:${esc((m && m.color) || 'var(--surface-2, #262D38)')}">${esc(([...name][0] || '').toUpperCase())}</span>`}
+        <div><b>${esc(name)}</b><small>${esc(role)} · <span class="pf-head-edit">Your profile</span></small></div><svg class="i pf-head-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <div class="pf-status"><span class="pf-dot ${s.on ? 'on' : ''}"></span>${esc(s.text)}</div>
       ${upd && upd.ready ? `<button role="menuitem" class="pf-item pf-update" data-act="restart"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg><span>Update ready · v${esc(upd.version)}</span><b class="pf-restart">Restart</b></button>` : ''}
       <div class="pf-sep"></div>
-      ${m && window.TribeProfiles ? item('editprofile', 'i-users', 'Edit profile') + item('status', 'i-pulse', 'Set a status') : ''}
-      ${m ? item('profile', window.TribeProfiles ? 'i-list' : 'i-users', window.TribeProfiles ? 'My activity' : 'My profile and activity') : ''}
+      ${m && window.TribeProfiles ? item('status', 'i-pulse', 'Set a status') : ''}
+      ${m && !window.TribeProfiles ? item('profile', 'i-users', 'My profile and activity') : ''}
       ${window.TribePersonalize ? item('personalize', 'i-palette', 'Personalize') : ''}
       ${item('claude', 'i-sparkle', 'Connect your AI')}
       ${item('invite', 'i-link', 'Invite friends')}

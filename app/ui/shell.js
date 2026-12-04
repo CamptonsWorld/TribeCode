@@ -262,9 +262,10 @@
   const SKEY = 'tribecode.nav.streams';
   function drawStreams() {
     const box = $('#nest-streams'), tg = $('#streams-toggle'); if (!box || !tg) return;
-    const open = lsGet(SKEY) === '1', me = (C.state().me || {}).id;
+    const open = window.TribeChatRail ? lsGet(SKEY) !== '0' : lsGet(SKEY) === '1', me = (C.state().me || {}).id;   // tribe chat (chatrail.js): the tree shows unless you hid it
     tg.setAttribute('aria-expanded', String(open)); tg.setAttribute('aria-label', open ? 'Hide channels' : 'Show channels'); box.classList.toggle('open', open);
     if (!open) { box.innerHTML = ''; return; }
+    if (window.TribeChatRail) return window.TribeChatRail.draw(box);
     const ms = (C.state().members || []).filter(m => m.id !== me && (m.role !== 'agent' || m.owner === me)).sort((a, b) => (b.online - a.online) || a.name.localeCompare(b.name)).slice(0, 8);
     const dmCur = window.TribeDM && window.TribeDM.current ? window.TribeDM.current() : 'general', inChat = document.body.dataset.view === 'chat';
     const isDm = id => dmCur !== 'general' && String(dmCur).includes(id);
@@ -275,7 +276,7 @@
   }
   document.addEventListener('click', e => {
     if (!e.target.closest) return;
-    if (e.target.closest('#streams-toggle')) { lsSet(SKEY, lsGet(SKEY) === '1' ? '0' : '1'); return drawStreams(); }
+    if (e.target.closest('#streams-toggle')) { const was = window.TribeChatRail ? lsGet(SKEY) !== '0' : lsGet(SKEY) === '1'; lsSet(SKEY, was ? '0' : '1'); return drawStreams(); }
     const st = e.target.closest('[data-stream]'); if (!st) return;
     const k = st.dataset.stream; closeDrawer();
     if (k === 'general') return go('chat');
@@ -283,8 +284,8 @@
     if (k.startsWith('dm:') && window.TribeDM) window.TribeDM.open(k.slice(3));
     if (k.startsWith('ch:') && window.TribeDM) window.TribeDM.openChannel(k.slice(3));   // feat/chat2
   });
-  document.addEventListener('tribe-channels', () => { if (lsGet(SKEY) === '1') drawStreams(); });   // feat/chat2
-  C.on('presence', () => { if (lsGet(SKEY) === '1') drawStreams(); }); C.on('hello', drawStreams);
+  document.addEventListener('tribe-channels', () => drawStreams());   // feat/chat2
+  C.on('presence', () => drawStreams()); C.on('hello', drawStreams);
   new MutationObserver(() => drawStreams()).observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
 
   // ---------- a small popover we own (flat, 1px border, no shadow) ----------

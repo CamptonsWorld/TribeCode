@@ -1,0 +1,107 @@
+#!/usr/bin/env node
+// The host's Claude, working in the background of a test or session tribe (docs/SESSION-LINKS.md).
+//
+//   node scripts/claude-helper.js [--port 4949] [--once] [--dry]
+//
+// It joins the tribe on this computer as the host's own AI helper (POST /api/host/claude-helper, test tribes only), then:
+//   - picks up request cards that passed and are assigned to it (a task, status doing), makes the change in the project's
+//     folder with Claude Code (`claude -p`, edits only inside that folder), commits it, and marks the task done, so the
+//     card says Released and the live preview reloads for everyone;
+//   - answers "@claude ..." in Messages when it is a question (a request is already a card: server/flintchat.js).
+// Claude Code must be installed and signed in (`claude`). --dry skips Claude and only says what it would do (tests).
+'use strict';
+const { spawn, execFileSync } = require('node:child_process');
+const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
+
+const argv = process.argv.slice(2), flag = k => argv.includes(k), opt = (k, d) => { const i = argv.indexOf(k); return i >= 0 && argv[i + 1] ? argv[i + 1] : d; };
+const PORT = Number(opt('--port', process.env.TRIBE_PORT || 4949)), BASE = `http://localhost:${PORT}`;
+const ONCE = flag('--once'), DRY = flag('--dry') || process.env.CLAUDE_HELPER_DRY === '1';
+const EVERY = Number(opt('--every', 4000));
+const log = (...a) => console.log(new Date().toLocaleTimeString(), ...a);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+let token = '', me = null, repo = '', mcpFile = '';
+async function api(p, method = 'GET', body) {
+  const r = await fetch(BASE + '/api' + p, { method, headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const t = await r.text(); let j = {}; try { j = t ? JSON.parse(t) : {}; } catch { j = { error: t }; }
+  if (!r.ok) throw Object.assign(new Error(j.error || r.statusText), { status: r.status });
+  return j;
+}
+
+function claude(prompt, cwd, tools) {
+  if (DRY) return Promise.resolve(`(dry run) would ask Claude: ${prompt.split('\n')[0].slice(0, 120)}`);
+  return new Promise((resolve, reject) => {
+    const args = ['-p', '--output-format', 'text', '--permission-mode', 'acceptEdits', '--allowedTools', tools, ...(mcpFile ? ['--mcp-config', mcpFile] : [])];
+    const win = process.platform === 'win32';
+    const ch = spawn(win ? 'claude.cmd' : 'claude', args.map(a => (win && /\s/.test(a) ? `"${a}"` : a)), { cwd, shell: win, stdio: ['pipe', 'pipe', 'pipe'] });
+    let out = '', err = '';
+    const kill = setTimeout(() => { try { ch.kill(); } catch {} }, 10 * 60_000);
+    ch.stdout.on('data', d => { out += d; }); ch.stderr.on('data', d => { err += d; });
+    ch.on('error', e => { clearTimeout(kill); reject(new Error(e.code === 'ENOENT' ? 'Claude Code is not installed here (the `claude` command).' : e.message)); });
+    ch.on('close', code => { clearTimeout(kill); code === 0 ? resolve(out.trim()) : reject(new Error((err || out).trim().slice(-400) || `claude exited ${code}`)); });
+    ch.stdin.end(prompt);   // the prompt goes in on stdin, never through a shell
+  });
+}
+
+const done = new Set(), answered = new Set();
+const started = Date.now();
+const first = n => String(n || '').split(/[\s·]+/)[0];
+const ASKS = /^(please\s+)?(can|could|would)\s+you\b|^(please\s+)?(add|make|change|fix|build|create|put|move|remove|rename|turn|show|write|draw|give|set|update|replace|swap)\b|^(i|we)('d| would)?\s+(want|like|need)\b|^(let'?s|can we|could we|how about)\b/i;
+
+async function work(t) {
+  done.add(t.id);
+  log(`working on: ${t.title}`);
+  const prompt = `You are ${me.name}, the host's own AI helper in a TribeCode session. The group approved this change to the app in this folder:\n\n` +
+    `${t.title}\n\n${t.body || ''}\n\nMake the change by editing files in this folder only. Keep it small and careful, keep what already works, ` +
+    `and don't add dependencies. When you are done, reply with ONE short sentence that says what you changed, in plain words.`;
+  let summary = '';
+  try { summary = await claude(prompt, repo, 'Read,Edit,Write,Glob,Grep'); }
+  catch (e) { log('claude failed:', e.message); try { await api('/chat/general', 'POST', { text: `I couldn't finish "${t.title}": ${e.message.slice(0, 200)}` }); } catch {} done.delete(t.id); return; }
+  if (!DRY) { try { execFileSync('git', ['add', '-A'], { cwd: repo }); execFileSync('git', ['-c', `user.name=${me.name}`, '-c', 'user.email=claude@tribecode.local', 'commit', '-qm', t.title.slice(0, 120)], { cwd: repo }); } catch {} }
+  await api('/tasks/' + encodeURIComponent(t.id), 'PATCH', { status: 'done' });   // the card says Released (server/votes.js released)
+  if (summary) try { await api('/chat/general', 'POST', { text: summary.slice(0, 600) }); } catch {}
+  log(`released: ${t.title}`);
+}
+
+async function answer(m, text) {
+  answered.add(m.id);
+  let recent = [];
+  try { recent = ((await api('/chat/general?limit=20')).messages || []).filter(x => x && x.text && !x.enc).map(x => `${x.by}: ${String(x.text).slice(0, 300)}`); } catch {}
+  const prompt = `You are ${me.name}, the host's AI helper in a TribeCode group chat about the app in this folder. Recent messages:\n${recent.join('\n')}\n\n` +
+    `Answer this in 1-3 short sentences, plain words, no headings. You may read files here to answer. Do not edit anything.\n\n${text}`;
+  try { const r = await claude(prompt, repo, 'Read,Glob,Grep'); if (r) await api('/chat/general', 'POST', { text: r.slice(0, 1500) }); }
+  catch (e) { log('answer failed:', e.message); }
+}
+
+async function tick() {
+  const tasks = (await api('/tasks')).tasks || [];
+  for (const t of tasks) if (t.assignee === me.id && t.status === 'doing' && !done.has(t.id)) await work(t);
+  const tag = new RegExp(`(^|[\\s(])@${first(me.name).replace(/[^\w-]/g, '')}\\b`, 'i');
+  const msgs = (await api('/chat/general?limit=30')).messages || [];
+  for (const m of msgs) {
+    if (answered.has(m.id) || m.by === me.id || !m.text || m.enc || Date.parse(m.at) < started || !tag.test(m.text)) continue;
+    const text = m.text.replace(tag, ' ').trim();
+    if (ASKS.test(text) || text.length > 120) { answered.add(m.id); continue; }   // a request: the server already made it a card
+    await answer(m, text);
+  }
+}
+
+(async () => {
+  let r = null, said = false;
+  for (;;) {   // started with the Test app: wait until the server is up and the test tribe is set up
+    try { r = await api('/host/claude-helper', 'POST', {}); break; }
+    catch (e) { if (ONCE && e.status) throw e; if (!said) { log(e.status === 409 ? 'Waiting for the test tribe to be set up…' : 'Waiting for TribeCode Test…'); said = true; } await sleep(5000); }
+  }
+  token = r.token; me = r.agent; repo = r.repo;
+  if (!repo || !fs.existsSync(repo)) throw new Error('The session has no project folder yet.');
+  mcpFile = path.join(os.tmpdir(), `tribecode-claude-helper-${PORT}.json`);
+  fs.writeFileSync(mcpFile, JSON.stringify({ mcpServers: { tribecode: { type: 'http', url: r.mcp, headers: { Authorization: 'Bearer ' + token } } } }), { mode: 0o600 });
+  const bye = () => { try { fs.unlinkSync(mcpFile); } catch {} process.exit(0); };
+  process.on('SIGINT', bye); process.on('SIGTERM', bye);
+  log(`${me.name} is in ${r.project && r.project.name} (${repo}). Say @${first(me.name).toLowerCase()} in Messages. Ctrl C stops it.`);
+  do {
+    try { await tick(); } catch (e) { log('tick:', e.message); if (e.status === 401) break; }
+    if (!ONCE) await sleep(EVERY);
+  } while (!ONCE);
+  try { fs.unlinkSync(mcpFile); } catch {}
+})().catch(e => { console.error('claude-helper:', e.message); process.exit(1); });

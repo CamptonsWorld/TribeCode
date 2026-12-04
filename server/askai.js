@@ -131,7 +131,7 @@ module.exports = function askai({ store, id, str, P, getMembers, presenceFor, po
   // only explicit agent mentions: @my-claude, @maya's-claude (or @mayas-claude, @maya-claude), or an agent's own name or id.
   // A plain @maya is a person, never her agent.
   function agentsIn(text, me) {
-    const agents = getMembers().filter(m => m.role === 'agent' && m.owner);
+    const agents = getMembers().filter(m => m.role === 'agent' && m.owner && !m.pet);   // office pets answer their own @name (server/flintchat.js), never as someone's Claude
     const online = new Set(presenceFor(me).filter(m => m.role === 'agent' && m.online).map(m => m.id));
     const found = [];
     for (const raw of String(text).match(/@[^\s,.:;!?()]+/g) || []) {
@@ -157,7 +157,11 @@ module.exports = function askai({ store, id, str, P, getMembers, presenceFor, po
   }
   function command(ch, me, text) {
     if (!me || me.role === 'agent' || String(ch).startsWith('dm-') || ch === 'agents') return null;
-    const hits = agentsIn(text, me); if (!hits.length) return null;
+    const hits = agentsIn(text, me);
+    if (!hits.length) {   // "@my-claude" with no Claude connected: say how, instead of silence (UCPS meeting, 2026-12-04)
+      if (/(^|\s)@my[-_]?(claude|agent)\b/i.test(String(text))) { postChat(ch, 'tribecode', `@${first(me.name)} you have no Claude connected yet. Tap Bring your AI (or Connect your AI) to add it, or ask @flint.`, SPARK); return { kind: 'none' }; }
+      return null;
+    }
     const P0 = pub(), who = first(me.name);
     if (!P0.on) { postChat(ch, 'tribecode', `@${who} agents don't take commands in public chat in this tribe. Use the right panel to talk to your agent, or ask an admin (Settings › Agents in chat).`); return { kind: 'off' }; }
     if (P0.channels.length && !P0.channels.includes(ch)) { postChat(ch, 'tribecode', `@${who} agents take public commands in ${P0.channels.map(c => '#' + c).join(', ')}, not here.`); return { kind: 'channel' }; }

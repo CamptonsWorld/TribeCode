@@ -45,6 +45,9 @@ echo  Keep this window open while friends test. Close it to stop.
 echo  It goes online by itself, so the test link works for friends anywhere (it reads tribecode.org).
 rem Its own Edge app window, so it never takes over the TribeCode desktop app's window.
 start "" /b cmd /c "timeout /t 4 >nul && (start %BROWSER% --app=http://localhost:%PORT%/test-start.html --user-data-dir="%LOCALAPPDATA%\TribeCode-Test\%BROWSER%" || start http://localhost:%PORT%/test-start.html)"
+rem Your Claude in the background (scripts\claude-helper.js): when Claude Code is installed, it joins as your AI helper,
+rem builds the requests the group approves in the project folder, and answers @claude. Close its window to stop it.
+where claude >nul 2>nul && start "TribeCode TEST - your Claude" /min cmd /k node scripts\claude-helper.js --port %PORT%
 node scripts\live.js --port %PORT% --no-open --no-pull
 echo.
 echo  The test server stopped. If there is an error above, send it to Claude.

@@ -65,6 +65,13 @@ const HOST = args.host || process.env.TRIBE_HOST || '0.0.0.0';
 // above; it used to stop the server at once with a path error. Options that need a value fall back to their default.
 for (const k of ['dir', 'ui', 'name', 'host', 'repo']) if (args[k] === true || (typeof args[k] === 'string' && !args[k].trim())) delete args[k];
 const DIR = args.dir || process.env.TRIBE_DIR || path.join(os.homedir(), 'TribeCode');
+// A test or session tribe keeps a short error log in its own folder, so a meeting's problems can be read afterwards
+// (the UCPS meeting left none). Errors and warnings only, capped at ~1 MB, never request bodies.
+if (process.env.TRIBE_TEST_TRIBE) {
+  const logFile = path.join(DIR, '.tribe', 'server.log');
+  for (const k of ['error', 'warn']) { const orig = console[k].bind(console); console[k] = (...a) => { orig(...a); try { fs.mkdirSync(path.dirname(logFile), { recursive: true }); if ((fs.statSync(logFile, { throwIfNoEntry: false }) || { size: 0 }).size < 1_000_000) fs.appendFileSync(logFile, `${new Date().toISOString()} ${k} ${a.map(x => x instanceof Error ? (x.stack || x.message) : typeof x === 'string' ? x : JSON.stringify(x)).join(' ').slice(0, 2000).replace(/Bearer\s+\S+/g, 'Bearer …')}\n`); } catch {} }; }
+  process.on('uncaughtException', e => console.error('uncaught', e));
+}
 const UI = path.resolve(args.ui || process.env.TRIBE_UI || path.join(__dirname, '..', 'app', 'ui'));
 const STATUSES = ['backlog', 'doing', 'review', 'done'];
 const TASK_TYPES = ['build', 'fix', 'design', 'write', 'research'], TASK_DOERS = ['me', 'friend', 'agent', 'flint'];   // feat/setup-flow: task type chips + "Who does it?"

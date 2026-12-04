@@ -124,6 +124,15 @@ module.exports = function testLink({ P, getInvites, saveInvites, code, getMember
       }
       return { name: p.name, emoji: p.emoji || '🧪', color: p.color, repo: to };
     }
+    if (from && typeof from.folder === 'string') {   // session links: a folder on this computer IS the app, edited in place
+      const f = path.resolve(String(from.folder).trim().replace(/^"|"$/g, ''));
+      const bad = !path.isAbsolute(String(from.folder).trim().replace(/^"|"$/g, '')) || f === path.parse(f).root || f === os.homedir() || /[\\/](Windows|Program Files( \(x86\))?|AppData|\.ssh|\.tribe)([\\/]|$)/i.test(f);
+      if (bad) throw Object.assign(new Error('Pick the project\'s own folder (not a whole drive, your home folder or a system folder).'), { status: 400 });
+      let st = null; try { st = fs.statSync(f); } catch {}
+      if (!st || !st.isDirectory()) throw Object.assign(new Error('That folder is not there. Check the path.'), { status: 404 });
+      if (!fs.existsSync(path.join(f, '.git'))) try { git(f, 'init', '-q'); git(f, 'add', '-A'); git(f, '-c', 'user.name=TribeCode', '-c', 'user.email=test@tribecode.local', 'commit', '-qm', 'Before the session'); } catch {}
+      return { name: path.basename(f).slice(0, 48) || 'Session', emoji: '✨', color: '#9B7BFF', repo: f, live: f };
+    }
     if (from && typeof from.file === 'string') {   // a one-file experience: it becomes the project's index.html
       const hit = htmlFiles().find(x => x.id === from.file);
       if (!hit) throw Object.assign(new Error('That file is not there any more. Pick another.'), { status: 404 });

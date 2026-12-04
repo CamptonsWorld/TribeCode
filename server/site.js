@@ -48,6 +48,9 @@ module.exports = function makeSite({ args = {}, root, log = () => {} }) {
   // one, so an older go.html still works). go.html tries them in order and uses the first that answers as this tribe.
   const joinLink = (base, code, o = {}) => {
     if (!(site && /^https:/.test(base))) return `${base}/join/${code}`;
+    // a quick tunnel: the short form, tribecode.org/j#<name>/<code> (site/j/index.html hands it to go.html)
+    const qt = base.match(/^https:\/\/([a-z0-9][a-z0-9-]{1,61}[a-z0-9])\.trycloudflare\.com$/i);
+    if (qt && /^[A-Za-z0-9]{3,16}$/.test(code) && !o.long) return `${site}/j#${qt[1].toLowerCase()}/${code}`;
     const more = (o.more || []).filter(u => u && u !== base).slice(0, 2).map(u => `&s=${encodeURIComponent(u)}`).join('');
     const t = o.tribeId && /^[a-z0-9]{6,40}$/i.test(o.tribeId) ? `&t=${o.tribeId}` : '';
     return `${site}/app/go.html#s=${encodeURIComponent(base)}${more}${t}&c=${encodeURIComponent(code)}`;

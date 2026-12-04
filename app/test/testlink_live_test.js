@@ -15,6 +15,11 @@ function start(dir, port, env = {}) {
 async function up(B) { for (let i = 0; i < 160; i++) { try { if ((await fetch(B + '/api/health')).ok) return; } catch {} await sleep(150); } throw new Error('server did not start'); }
 const api = (B, tok) => async (p, method = 'GET', body) => { const r = await fetch(B + '/api' + p, { method, headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) }, body: body ? JSON.stringify(body) : undefined }); let j = {}; try { j = await r.json(); } catch {} return { status: r.status, ...j }; };
 
+// short links (server/site.js): a quick tunnel becomes tribecode.org/j#<name>/<code>; anything else keeps go.html
+{ process.env.TRIBE_TEST_SITE = 'https://tribecode.org'; const S = require(ROOT + '/server/site.js')({ root: ROOT });
+  assert.equal(S.joinLink('https://bright-cat-moon-rain.trycloudflare.com', 'AbC123xy'), 'https://tribecode.org/j#bright-cat-moon-rain/AbC123xy');
+  assert.ok(S.joinLink('https://camp.ts.net', 'AbC123xy').startsWith('https://tribecode.org/app/go.html#s='));
+  assert.equal(S.joinLink('http://192.168.1.4:4747', 'AbC123xy'), 'http://192.168.1.4:4747/join/AbC123xy'); delete process.env.TRIBE_TEST_SITE; }
 (async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tlink-'));
   const PORT = 7700 + Math.floor(Math.random() * 40), B = `http://localhost:${PORT}`;
@@ -49,6 +54,10 @@ const api = (B, tok) => async (p, method = 'GET', body) => { const r = await fet
     const bot = api(B, ai.token);
     assert.equal((await bot('/chat/general', 'POST', { text: 'Hello from Riley\'s ChatGPT' })).status, 200, 'their AI says hello');
     assert.equal((await bot('/invites', 'POST', { project: pid })).status, 403, 'their AI can\'t invite either');
+    // a test guest brings an office pet: a name, a personality, a picture
+    const pet = await riley('/pets', 'POST', { name: 'Nova', personality: 'playful' }); assert.equal(pet.status, 200, JSON.stringify(pet)); assert.equal(pet.pet.role, 'agent');
+    assert.equal((await riley('/pets', 'POST', { name: 'Nova Two' })).status, 409, 'one pet each');
+    const ph = await riley('/agentprofile/' + pet.pet.id + '/photo', 'POST', { image: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==' }); assert.equal(ph.status, 200, 'its picture: ' + JSON.stringify(ph).slice(0, 200));
     const v = (await host('/testlink')).test; assert.deepEqual(v.guests.map(g => g.name).sort(), ['Jen', 'Riley'], 'the host sees who joined');
 
     // 4. End test: signed out at once, the link stops, the message stays

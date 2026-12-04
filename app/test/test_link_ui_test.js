@@ -45,9 +45,11 @@ async function up(B) { for (let i = 0; i < 160; i++) { try { if ((await fetch(B 
     await fp.goto(`${B}/join/${code}`); await fp.waitForSelector('#form:not(.hidden)'); await sleep(300);
     assert.match(await fp.textContent('#eyebrow'), /invited to test/); assert.match(await fp.textContent('#go'), /Join the test/);
     await fp.fill('#name', 'Riley'); await shot(fp, '05-friend-join-page');
-    await fp.click('#go'); await fp.waitForURL(/\/try\//, { timeout: 15000 });
+    await fp.click('#go'); await fp.waitForSelector('#pet-f', { timeout: 15000 });   // bring an office pet
+    await fp.fill('#pet-n', 'Nova'); await fp.click('[data-pp="playful"]'); await shot(fp, '05b-friend-brings-pet');
+    await fp.click('#pet-go'); await fp.waitForURL(/\/try\//, { timeout: 15000 });
     await fp.waitForSelector('#tt-app iframe', { timeout: 15000 }); await sleep(2500);
-    assert.match(await fp.textContent('#tt-name'), /learning experience|Danny/i); assert.match(await fp.textContent('#tt-left'), /left in this test/);
+    assert.match(await fp.textContent('#tt-name'), /learning experience|Dani/i); assert.match(await fp.textContent('#tt-left'), /left in this test/);
     await shot(fp, '06-friend-live-app');
     await fp.click('#tt-chat'); await fp.waitForFunction(() => { const f = document.querySelector('#tt-side iframe'); return f && f.contentWindow.TribeClient && f.contentWindow.TribeClient.connected(); }, null, { timeout: 25000 }); await sleep(2500);
     await shot(fp, '07-friend-chat-drawer');

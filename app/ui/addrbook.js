@@ -58,8 +58,11 @@
     return !!(a && a.changes) || /\.trycloudflare\.com$/i.test(host(u));
   }
   // Invite links: go.html#s=<address>[&s=<address>…][&t=<tribe id>]&c=<code>. Old links have one s and no t.
+  // feat/test-link short links: tribecode.org/j#<quick tunnel name>/<code> stands for https://<name>.trycloudflare.com.
   function parseInvite(hash) {
-    const h = new URLSearchParams(String(hash || '').replace(/^#/, ''));
+    const raw = String(hash || '').replace(/^#/, ''), sh = raw.match(/^([a-z0-9][a-z0-9-]{1,61}[a-z0-9])\/([A-Za-z0-9]{3,16})$/);
+    if (sh) return { servers: [`https://${sh[1]}.trycloudflare.com`], tribeId: '', code: sh[2], valid: true };
+    const h = new URLSearchParams(raw);
     const servers = [];
     for (const s of h.getAll('s')) { const u = String(s).replace(/\/+$/, ''); if (/^https?:\/\/[^/\s?#]+$/.test(u) && !servers.includes(u)) servers.push(u); }
     const t = h.get('t') || '', code = h.get('c') || '';

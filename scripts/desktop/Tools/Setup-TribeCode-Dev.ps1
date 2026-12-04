@@ -2,7 +2,7 @@
 #
 #   powershell -ExecutionPolicy Bypass -File Tools\Setup-TribeCode-Dev.ps1
 #
-#   TribeCode Dev       the Working copy: the dev branch from CamptonsWorld/TribeCode, run from source at
+#   TribeCode Dev       the Working copy: main from CamptonsWorld/TribeCode, run from source at
 #                       http://localhost:4848 in its own window. No .exe to build: it pulls new work every 20 s
 #                       and reloads by itself. Uses a test tribe (Desktop\TribeCode\Working\tribe-data).
 #                       Teal flame with a DEV tag.
@@ -61,10 +61,10 @@ Shortcut 'TribeCode Release' $exe '' (Split-Path $exe) (Join-Path $icons 'tribec
   "The installed TribeCode, newest release (v$ver). Updates itself. Your real tribe."
 $work = Join-Path $home2 'Working'
 Shortcut 'TribeCode Dev' (Join-Path $env:WINDIR 'System32\cmd.exe') "/c `"$work\Start-Working.bat`"" $work `
-  (Join-Path $icons 'tribecode-dev.ico') "TribeCode Dev: the newest work (dev branch), live from source. Test tribe." 7
+  (Join-Path $icons 'tribecode-dev.ico') "TribeCode Dev: every merged PR (main), live from source. Test tribe." 7
 
 Write-Host ""
 Write-Host "  TribeCode Release: v$ver" -ForegroundColor Green
-Write-Host "  TribeCode Dev: the dev branch, pulls new work every 20 s (needs Node.js and Git)" -ForegroundColor Green
+Write-Host "  TribeCode Dev: main, pulls new work every 20 s (needs Node.js and Git)" -ForegroundColor Green
 if (-not $NoStart) { Start-Process (Join-Path $desk 'TribeCode Dev.lnk'); Write-Host "  Starting TribeCode Dev (the first start downloads it, about a minute)." }
 Write-Host "  Done."

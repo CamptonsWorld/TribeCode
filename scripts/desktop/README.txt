@@ -6,7 +6,7 @@ TribeCode
                               TribeCode Release (orange icon) = the installed app below.
                               Both run side by side. Refreshes these launchers first.
 
-  Working\Start-Working.bat   THE MAIN FOLDER: the newest work (dev), open at once in its own
+  Working\Start-Working.bat   THE MAIN FOLDER: every merged PR (main), open at once in its own
                               window. No .exe to build; it pulls new work by itself every 20 s
                               and reloads. Uses its own test tribe (Working\tribe-data).
 
@@ -26,7 +26,7 @@ TribeCode
                               and Tavern 3D, a tavern with bot patrons), each with roles that
                               own folders, tasks, a living doc, a vote and repo autopilot.
                               Prints the invite link and the Claude Code command. Uses the
-                              Working copy (dev) at :4848. Checklist: docs\DEMO-TRIBE.md.
+                              Working copy (main) at :4848. Checklist: docs\DEMO-TRIBE.md.
 
   Tools\
     Turn-On-Auto-Update.bat   Update quietly at log-in and daily at 4 am (never while open).
@@ -35,6 +35,6 @@ TribeCode
     Reset-Everything.bat      Clears old settings and caches (asks first).
 
 
-Flow: new work lands on dev (Working) -> merged to main and released -> the GitHub
+Flow: PRs merge to main (Working picks them up in 20 s) -> a version bump releases -> the GitHub
 release, the website demo and the desktop app all update together.
 Needs Node.js and Git only for the Working folder.

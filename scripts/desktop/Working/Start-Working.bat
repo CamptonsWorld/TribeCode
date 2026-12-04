@@ -1,6 +1,6 @@
 @echo off
 setlocal
-title TribeCode WORKING (dev, live) - http://localhost:4848
+title TribeCode WORKING (main, live) - http://localhost:4848
 cd /d "%~dp0"
 where node >nul 2>nul
 if errorlevel 1 (
@@ -21,7 +21,7 @@ if errorlevel 1 (
   exit /b 1
 )
 
-rem WORKING = the dev branch, where new work lands first. No exe to compile:
+rem WORKING = main, where every merged PR lands (like Lens Dev). No exe to compile:
 rem it pulls from GitHub every 20 s and open tabs reload by themselves.
 rem It uses its own test tribe in this folder (tribe-data), so your own tribe stays untouched.
 if not exist "TribeCode\server\index.js" (
@@ -30,8 +30,8 @@ if not exist "TribeCode\server\index.js" (
 )
 cd TribeCode
 git fetch --quiet origin
-git checkout --quiet -B dev origin/dev
-git branch --quiet --set-upstream-to=origin/dev dev
+git checkout --quiet -B main origin/main
+git branch --quiet --set-upstream-to=origin/main main
 
 set "TRIBE_DIR=%~dp0tribe-data"
 rem Let the desktop app's "Working version" switch talk to the app (window buttons, hosting). Only the

@@ -6,7 +6,7 @@ cd /d "%~dp0"
 where node >nul 2>nul || (echo  TribeCode needs Node.js: https://nodejs.org & start "" https://nodejs.org/en/download & pause & exit /b 1)
 where git  >nul 2>nul || (echo  TribeCode needs Git: https://git-scm.com & start "" https://git-scm.com/download/win & pause & exit /b 1)
 
-rem Uses the Working copy (dev branch, newest features) and its test tribe, at http://localhost:4848,
+rem Uses the Working copy (main, every merged PR) and its test tribe, at http://localhost:4848,
 rem so your own tribe stays untouched. Same clone as Working\Start-Working.bat.
 if not exist "Working" mkdir "Working"
 cd Working
@@ -16,7 +16,7 @@ if not exist "TribeCode\server\index.js" (
 )
 cd TribeCode
 git fetch --quiet origin
-git checkout --quiet -B dev origin/dev
+git checkout --quiet -B main origin/main
 set "TRIBE_DIR=%~dp0Working\tribe-data"
 
 echo.

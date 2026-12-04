@@ -1090,6 +1090,28 @@ async function apiInProject(req, res, url) {
       hostOpen, host: host.name, tribe: tribe.name, expires: inv.expires });
   }
 
+  // Office pets (feat/test-link): your own AI helper with a name, a picture and a personality, thinking with the tribe's
+  // AI (Flint's, or the host's model). It answers @name in Messages and turns requests into one vote card
+  // (server/flintchat.js). A friend in a test can make one; anyone who may add AI helpers can too. One each.
+  //   POST /api/pets { name, personality, color, icon? } -> { pet }     (then PATCH/POST /api/agentprofile/<id>[/photo])
+  if (a === 'pets' && !b && m === 'POST') {
+    if (!need()) return;
+    if (me.role === 'agent' || me.role === 'spectator') return fail(res, 403, 'people make office pets');
+    if (!perms.can(me, 'agents.add', P.current())) return fail(res, 403, 'Your role can\'t add AI helpers here.');
+    if (members.some(x => x.pet && x.owner === me.id && !x.removed)) return fail(res, 409, 'You already have an office pet. Change it from its profile.');
+    const body = await readBody(req);
+    const name = str(body.name, 32).trim(); const bad = agentProf ? agentProf.nameProblem(name) : (name.length < 2 ? 'Give it a name.' : ''); if (bad) return fail(res, 409, bad);
+    const PERS = { curious: 'You are curious and ask good questions.', playful: 'You are playful and quick with a joke.', calm: 'You are calm, kind and clear.', bold: 'You love bold ideas, colors and big moves.', wise: 'You are wise and explain things simply.', tidy: 'You love tidy code and small, careful changes.' };
+    const pers = PERS[body.personality] ? body.personality : 'curious';
+    const own = str(body.about, 160);
+    const proj = Array.isArray(me.projects) ? me.projects.slice() : null;
+    const pm = newMember({ name, color: body.color, role: 'agent', projects: proj || undefined, extra: { owner: me.id, pet: true, personality: pers, petBio: (PERS[pers] + (own ? ' ' + own : '')).trim(), label: 'Office pet', ...(me.guestUntil ? { guestUntil: me.guestUntil } : {}) } }).member;
+    for (const pid of proj || [P.current() || P.defaultId()]) { try { P.addMember(pid, pm.id, 'builder'); } catch {} }
+    pushPresence();
+    postChat(P.channelOf(P.current() || P.defaultId()) || 'general', 'tribecode', `${me.name} brought an office pet, ${name}. Say @${name.split(/\s+/)[0].toLowerCase()} to ask it something.`, { icon: 'sparkle' });
+    return send(res, 200, { pet: publicMember(pm), personality: pers });
+  }
+
   // feat/test-link: the TribeCode Test app (TRIBE_TEST_TRIBE=1) starts ready: host, a project copied in, a 24-hour link.
   // This computer only, from this server's own page or the desktop app, and only on a test tribe.
   if (a === 'host' && b === 'test-tribe') {

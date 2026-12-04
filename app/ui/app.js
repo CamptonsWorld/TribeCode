@@ -460,6 +460,8 @@
     if (m) return { server: m[1], code: m[2] };
     try {
       const u = new URL(v);
+      const sh = /\/j\/?$/.test(u.pathname) && u.hash.match(/^#([a-z0-9][a-z0-9-]{1,61}[a-z0-9])\/([A-Za-z0-9]{3,16})$/);   // short link: tribecode.org/j#<tunnel>/<code>
+      if (sh) return { server: `https://${sh[1]}.trycloudflare.com`, code: sh[2] };
       if (/\/go\.html$/.test(u.pathname) && u.hash) {   // GitHub Pages friend link: go.html#s=<host>&c=<code>
         const h = new URLSearchParams(u.hash.slice(1)), server = (h.get('s') || '').replace(/\/+$/, ''), code = h.get('c') || '';
         if (/^https?:\/\/[^/\s]+$/.test(server) && /^[A-Za-z0-9]{3,16}$/.test(code)) return { server, code };

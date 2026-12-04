@@ -43,6 +43,9 @@ eq(inv.servers, ['https://a.trycloudflare.com', 'http://192.168.1.4:4747']); eq(
 eq(A.planInvite(inv.servers, true), { check: ['https://a.trycloudflare.com'], blind: ['http://192.168.1.4:4747'] });
 inv = A.parseInvite('#s=https%3A%2F%2Fa.example.com&c=XYZ12345'); eq(inv.servers, ['https://a.example.com']); eq(inv.tribeId, ''); eq(inv.valid, true);
 eq(A.parseInvite('#s=javascript:alert(1)&c=XYZ').valid, false);
+// short links: tribecode.org/j#<quick tunnel name>/<code>
+inv = A.parseInvite('#bright-cat-moon-rain/AbC123xy'); eq(inv.servers, ['https://bright-cat-moon-rain.trycloudflare.com']); eq(inv.code, 'AbC123xy'); eq(inv.valid, true);
+eq(A.parseInvite('#evil.com/AbC123').valid, false);
 eq(A.parseInvite('#s=https%3A%2F%2Fa.com&s=https%3A%2F%2Fb.com&s=https%3A%2F%2Fc.com&s=https%3A%2F%2Fd.com&c=abc').servers.length, 3);
 
 // the words: moved only when we know (input.moved), otherwise off or asleep

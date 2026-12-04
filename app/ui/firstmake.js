@@ -209,9 +209,13 @@
 
   // ---------- a website, composed ----------
   const SITE_DOMAIN = { club: 'running', cafe: 'cafe', menu: 'cafe', band: 'band', 'lb-musician': 'band', wedding: 'wedding', photography: 'photo', podcast: 'podcast', nonprofit: 'nonprofit', course: 'tutoring', merch: 'shop', 'lb-shop': 'shop', portfolio: 'portfolio', resume: 'portfolio', 'sb-freelancer': 'portfolio', blog: 'newsletter', 'tt-minimal-blog': 'newsletter', 'lb-writer': 'newsletter', conference: 'events', 'lb-coach': 'tutoring', 'lb-artist': 'portfolio', 'lb-dev': 'portfolio', gamepage: 'gaming' };
+  // feat/live-preview: a sentence about something the word bank doesn't know ("Tarot Card Reader") still must not keep
+  // the template's own business (a plumber): its words go back to honest placeholders about the sentence's subject.
+  const GENERIC = b => ({ id: 'generic', accent: '', noun: ['thing', 'things'], stats: ['Goal', 'So far', 'Days left'],
+    site: { eye: String(b.subject || '').slice(0, 40) || 'Welcome', cta: 'Get in touch', feats: [['What you offer', 'Say what people get here.'], ['Who it is for', 'Say who it helps.'], ['How to start', 'Say what to do first.']] } });
   function site(S, cfg, b, name, tpl) {
     let c = clone(cfg); tpl = tpl || c.template || '';
-    const D = b.domain ? DOMAIN[b.domain] : null, own = SITE_DOMAIN[tpl], rewrite = !!(D && own !== D.id && !(D.id === 'club' && own)), home = c.pages[0], first = t => home.blocks.find(x => x.type === t);
+    const D = b.domain ? DOMAIN[b.domain] : b.generic ? GENERIC(b) : null, own = SITE_DOMAIN[tpl], rewrite = !!(D && own !== D.id && !(D.id === 'club' && own)), home = c.pages[0], first = t => home.blocks.find(x => x.type === t);
     if (rewrite) {
       const h = first('hero'), f = first('features') || first('info') || first('steps');
       if (h) { if (typeof h.props.eyebrow === 'string') h.props.eyebrow = D.site.eye.toUpperCase(); if (Array.isArray(h.props.buttons) && h.props.buttons[0] && typeof h.props.buttons[0].label === 'string') h.props.buttons[0].label = D.site.cta; }

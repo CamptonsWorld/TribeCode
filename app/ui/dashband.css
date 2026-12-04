@@ -12,8 +12,10 @@
 .db-pic > img.db-shot { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; }
 .db-pic > .fg-th { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 0; }
 .db-pic > .fg-th svg { width: 100%; height: 100%; }
-.db-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: var(--white); opacity: 0; transition: opacity var(--dur-base) var(--ease-out); }
-.db-stage.live .db-frame { opacity: 1; }
+.db-frame { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border: 0; background: var(--white); opacity: 0; transform-origin: 0 0; pointer-events: none; transition: opacity var(--dur-base) var(--ease-out); }
+.db-frame.on { opacity: 1; }
+.db-frame[data-kind="phone"] { border: 1px solid var(--border); border-radius: 28px; }
+.db-stage.live .db-pic > :not(.db-frame) { visibility: hidden; }
 .db-stage.loading .db-hint { color: var(--text); }
 .db-hint { position: absolute; left: 12px; bottom: 12px; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px;
   background: var(--surface); color: var(--faint); font: 500 11.5px/1.4 var(--mono); letter-spacing: .02em; pointer-events: none; transition: opacity var(--dur-quick) var(--ease-out); }
@@ -125,7 +127,7 @@
 .db-foot .db-main { padding: 0; border: 0; background: transparent; text-transform: none; letter-spacing: 0; font: 500 12.5px/1.4 var(--font); color: var(--accent-ink); }
 @media (max-width: 820px) {
   .db-bar { gap: 6px; min-height: 44px; }
-  .db-bar .db-tab { min-height: 44px; padding: 0 12px; }
+  .db-bar .db-tab { min-height: 44px; min-width: 44px; justify-content: center; padding: 0 12px; }
   .db-bar .db-tab > span:not(.db-on), .db-bar .db-acts .btn:not(.primary) > .db-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .db-bar .db-on { display: none; }
   .db-bar > .db-kind { margin-left: 12px; }
@@ -249,3 +251,7 @@
 .pj-glance-slim .gl-dot { position: static; margin-left: 0; animation: none; width: 6px; height: 6px; border-radius: 50%; background: var(--brand); }
 @media (max-width: 820px) { #pj-living.pj-glance-slim { margin: 0 0 20px; padding: 0; gap: 6px; } .pj-glance-slim .gl-tile { min-height: 36px; padding: 0 10px; } }
 @media (prefers-reduced-motion: reduce) { .pj-glance-slim .gl-tile { transition: none; } }
+
+/* feat/live-preview: "Live" leads the slim line under the picture once the real page runs in it */
+.db-live { display: inline-flex; align-items: center; gap: 6px; color: var(--live-ink, var(--live)); font-weight: 600; }
+.db-live[hidden] { display: none; }

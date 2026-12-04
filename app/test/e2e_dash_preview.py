@@ -138,26 +138,26 @@ def main():
             assert "Set up your preview" in pg.inner_text("#pj-band-slot"), "the calm empty card"
             assert pg.locator("#pj-band-slot [data-db=new-site]").count() == 1
 
-            # 3. the thumbnail is the cached screenshot, and the iframe only appears on interaction
+            # 3. the cached screenshot shows first, then the band goes live by itself (feat/live-preview: no hover or click needed)
             dash(pg, rocket)
             pg.wait_for_function("(() => { const i = document.querySelector('#pj-band-slot img.db-shot'); return i && i.complete && i.naturalWidth > 0; })()", timeout=10000)
-            assert pg.locator("#pj-band-slot .db-frame").count() == 0, "no iframe before interaction"
+            pg.wait_for_selector("#pj-band-slot .db-frame.on", state="attached", timeout=15000)
+            assert pg.locator("#pj-band-slot .db-stage.live").count() == 1 and pg.get_attribute("#pj-band-slot .db-live", "hidden") is None, "live, and the foot says so"
+            pg.evaluate("document.querySelector('#pj-band-slot .db-frame').dataset.keep = '1'")
             # p12: one controls row above the picture: Open and Change it (it names the tool), Share link in ⋯
             txt = pg.inner_text("#pj-band-slot .db-bar"); tips = pg.eval_on_selector_all("#pj-band-slot .db-acts [data-db]", "els => els.map(e => e.title)")
             assert "Open" in txt and "Change it" in txt and tips[:2] == ["Open preview", "Open code"], (txt, tips)
             pg.click("#pj-band-slot [data-db=more]"); assert "Share link" in pg.inner_text(".db-menu"); pg.keyboard.press("Escape")
             pg.wait_for_timeout(1200)   # the overview settles; the band is kept, not reloaded
-            assert pg.locator("#pj-band-slot .db-frame").count() == 0, "still no iframe without interaction"
+            assert pg.locator("#pj-band-slot .db-frame").count() == 1 and pg.get_attribute("#pj-band-slot .db-frame", "data-keep") == "1", "the same live frame, not reloaded"
             shot(pg, "dash-preview")
-            pg.click("#pj-band-slot .db-stage")
-            pg.wait_for_selector("#pj-band-slot .db-frame", timeout=10000)
             src = pg.get_attribute("#pj-band-slot .db-frame", "src"); assert "/preview/" in src, src
             assert "allow-same-origin" not in pg.get_attribute("#pj-band-slot .db-frame", "sandbox")
 
             # 4. Tabs for what's shown: App -> Website -> Design -> back to automatic (living preview: real tabs, e2e_living_preview.py)
             pg.click("#pj-band-slot [data-show=site]")
             pg.wait_for_function("document.querySelector('#pj-band-slot .db-band').dataset.pick === 'site'", timeout=8000)
-            assert "Rocket" in pg.inner_text("#pj-band-slot .db-site") and pg.get_attribute("#pj-band-slot [data-db=designer]", "title") == "Open designer"
+            assert "Rocket" in pg.text_content("#pj-band-slot .db-site") and pg.get_attribute("#pj-band-slot [data-db=designer]", "title") == "Open designer"
             pg.click("#pj-band-slot [data-show=design]")
             pg.wait_for_function("document.querySelector('#pj-band-slot .db-band').dataset.pick === 'design'", timeout=8000)
             assert pg.locator("#pj-band-slot .db-pic svg").count() == 1, "the design's own shapes"
@@ -237,8 +237,7 @@ def main():
             lo.wait_for_function("window.TribeLocalFiles && window.TribeDashBand && window.TribeHub", timeout=30000)
             lo.evaluate("(async () => { await TribeLocalFiles.ready; await TribeLocalFiles.create('site', { title: 'Bake sale', body: '<h1>Bake sale</h1>' }); TribeHub.open('home'); })()")
             lo.wait_for_function("(() => { const b = document.querySelector('#hub-band-slot .db-band.db-local'); return b && b.textContent.includes('Bake sale'); })()", timeout=10000)
-            assert lo.locator("#hub-band-slot .db-frame").count() == 0
-            lo.click("#hub-band-slot .db-stage"); lo.wait_for_selector("#hub-band-slot .db-frame", timeout=5000)
+            lo.wait_for_selector("#hub-band-slot .db-frame", timeout=5000)   # feat/live-preview: live at once, no click
             lo.context.close()
             b.close()
         real = [e for e in errors if "ResizeObserver" not in e]

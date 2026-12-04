@@ -51,8 +51,8 @@ def main():
                 pg.wait_for_timeout(400)
                 return pg
             def step2(pg, name):
-                pg.evaluate("TribeNew.open()"); pg.wait_for_selector("#tn #tn-name", state="visible"); pg.fill("#tn-name", name)
-                pg.click("#tn-options"); pg.wait_for_selector("#tn[data-step='2'] [data-tn-where]"); pg.wait_for_timeout(250)
+                # feat/live-preview: a new tribe's step 1 no longer asks where; the list of places opens on its own
+                pg.evaluate(f"TribeNew.open({{ name: {name!r}, where: TribeNew.recommended() }})"); pg.wait_for_selector("#tn[data-step='2'] [data-tn-where]"); pg.wait_for_timeout(250)
             titles = lambda pg: [t.strip() for t in pg.locator("#tn [data-tn-where] .ph-tt b").evaluate_all("els => els.map(e => e.firstChild.textContent)")]
             prog = lambda pg: [x.strip() for x in pg.locator("#tn .tn-prog li").all_text_contents()]
             def plain(text, where):
@@ -62,7 +62,7 @@ def main():
             # ---- 1. starting a tribe on a computer ----
             pg = page()
             pg.evaluate("TribeNew.open()"); pg.wait_for_selector("#tn #tn-name", state="visible"); pg.wait_for_timeout(250)
-            assert prog(pg) == ["Name", "Friends"], "two steps unless you ask for more"
+            assert prog(pg) == ["Tribe", "Make", "Friends"], "the tribe, then what you make, then friends"
             plain(pg.inner_text("#tn"), "step 1")
             if SHOTS: pg.screenshot(path=str(SHOT_DIR / "setup2-tribe-1-1280.png"))
             pg.click("#tn-x"); pg.wait_for_selector("#tn", state="detached")
@@ -141,7 +141,7 @@ def main():
             ph = page(390, 800)
             ph.evaluate("TribeNew.open()"); ph.wait_for_selector("#tn #tn-name", state="visible"); ph.wait_for_timeout(300)
             if SHOTS: ph.screenshot(path=str(SHOT_DIR / "setup2-tribe-1-390.png"))
-            ph.fill("#tn-name", "Pocket Crew"); ph.click("#tn-options"); ph.wait_for_selector("#tn[data-step='2'] [data-tn-where]"); ph.wait_for_timeout(300)
+            ph.evaluate("TribeNew.open({ name: 'Pocket Crew', where: TribeNew.recommended() })"); ph.wait_for_selector("#tn[data-step='2'] [data-tn-where]"); ph.wait_for_timeout(300)
             assert titles(ph)[0] == "On this phone only" and ph.get_attribute("#tn [data-tn-where='device']", "aria-checked") == "true" and "A folder you pick or create" in titles(ph) and "GitHub" in titles(ph), titles(ph)
             plain(ph.inner_text("#tn"), "phone step 2")
             fit = ph.evaluate("(() => { const r = document.querySelector('#tn').getBoundingClientRect(); return [r.left >= 0, r.right <= innerWidth + 1, document.documentElement.scrollWidth <= innerWidth + 1]; })()")

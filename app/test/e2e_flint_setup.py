@@ -2,16 +2,14 @@
 The host holds the fixture model (app/test/fixtures/flint-model), so the download runs with no outside network; where
 the documented publisher would be asked (someone with no tribe), the test only checks what the card SAYS and that
 nothing is fetched until Download is pressed.
-  1. sign-up: after Create an account and Make it yours, Home shows the step under "You're in": one sentence, the size,
-     "runs on this device", Download now / Later. Later is remembered across a reload; Settings › Plan & AI still offers it.
-  2. first run as a guest: making a first tribe brings the same step to Home.
-  3. the project dashboard's Getting started list has it as an extra row (the five counted steps stay five).
+  feat/live-preview: the model now ships with TribeCode and loads by itself (e2e_flint_bundled.py), so nobody is offered it:
+  1. sign-up: Home shows no download banner; Settings › Plan & AI still has the card.
+  2. first run as a guest: a first tribe brings no banner either.
+  3. the project dashboard's Getting started list has no local-brain row (the five counted steps stay five).
   4. a metered connection and low storage: it says why it would wait, and Later becomes the main button.
   5. download with progress, Pause, a reload, Resume with "Range: bytes=N-", then installed and working.
-  6. the one-time re-offer in Flint's chat after Later ("I'd have understood that with my local brain"), never twice,
-     and never for someone who was not asked before.
+  6. Flint's chat never re-offers it, even after Later.
   7. phones get the smaller model by default; the card fits 390px.
---shots writes docs/screenshots/flint-setup-step.png.
 Usage: python3 app/test/e2e_flint_setup.py [--shots]
 """
 import json, os, shutil, subprocess, sys, tempfile, time, urllib.request, urllib.error
@@ -86,23 +84,10 @@ def main():
             g.fill("#sg-pass", "night garden 42"); g.wait_for_function("!document.getElementById('sg-submit').disabled")
             g.click("#sg-submit"); g.wait_for_selector("#pz #pz-skip", state="visible", timeout=10000); g.click("#pz-skip")
             g.wait_for_selector("#view-hub #sg-next", state="visible", timeout=10000)
-            g.wait_for_selector("#view-hub #fs-step .fsu", state="visible", timeout=10000)
-            card = g.inner_text("#fs-step")
-            assert "RECOMMENDED" in card.upper() and "Give Flint a local brain" in card, card
-            assert "about 30 MB" in card and "huggingface.co" in card, card   # no tribe yet: the documented publisher and size
-            assert "runs on this device" in card and "nothing you type is sent anywhere" in card, card
-            assert g.inner_text("#fs-step [data-fs=get]") == "Download now" and g.inner_text("#fs-step [data-fs=later]") == "Later"
-            assert "primary" in g.get_attribute("#fs-step [data-fs=get]", "class"), "recommended: Download is the main button"
-            assert g.evaluate("document.querySelector('#sg-next').compareDocumentPosition(document.querySelector('#fs-step')) & 4") == 4, "under the You're in card"
-            assert g.evaluate("getComputedStyle(document.querySelector('#fs-step .fsu')).boxShadow") == "none"
-            if take: SHOTS.mkdir(parents=True, exist_ok=True); g.screenshot(path=str(SHOTS / "flint-setup-step.png"))
-            assert not [u for u in outside if "huggingface" in u], "nothing is fetched until Download is pressed"
-            # Later: gone, remembered across a reload, never blocking
-            g.click("#fs-step [data-fs=later]"); g.wait_for_selector("#fs-step", state="detached")
-            assert g.evaluate("TribeFlintSetup.state().choice") == "later"
-            assert g.locator("#sg-next").count() == 1, "the rest of Home is untouched"
-            g.reload(); g.wait_for_function("window.TribeFlintSetup && document.querySelector('#view-hub')", timeout=20000); g.wait_for_timeout(800)
-            assert g.locator("#fs-step").count() == 0 and g.evaluate("TribeFlintSetup.state().choice") == "later", "Later is remembered"
+            g.wait_for_timeout(1200)
+            # feat/live-preview: the model comes with TribeCode, so Home offers no download after sign-up
+            assert g.locator("#fs-step").count() == 0, "no download banner on Home"
+            assert not [u for u in outside if "huggingface" in u], "nothing is fetched from outside"
             # Settings › Plan & AI still offers it
             g.evaluate("TribeSettings.open('ai')"); g.wait_for_selector("#set-flintsetup .fsu", timeout=10000)
             assert "Give Flint a local brain" in g.inner_text("#set-flintsetup") and g.locator("#set-flintsetup [data-fs=get]").count() == 1
@@ -116,11 +101,11 @@ def main():
             f = fx.new_page(); watch(f)
             f.goto(BASE + "/?skipIntro=1&freshopen=1&signup=1"); f.wait_for_selector("#sg #sg-guest", state="visible", timeout=20000)
             f.click("#sg-guest"); f.wait_for_function("TribeAccounts.mode() === 'guest'")
-            f.evaluate("TribeLocalSetup.start()"); f.fill("#tn-name", "Moon Garden"); f.click("#tn-options")
+            f.evaluate("TribeLocalSetup.start()"); f.evaluate("TribeNew.open({ name: 'Moon Garden', where: TribeNew.recommended() })"); f.wait_for_selector("#tn[data-step='2'] [data-tn-where]")
             f.click("#tn [data-tn-where='device']"); f.click("#tn-go"); f.wait_for_selector("#tn[data-step='3']", timeout=15000); f.click("#tn-skip")
             f.evaluate("window.TribeHub && TribeHub.open && TribeHub.open('home')")
-            f.wait_for_selector("#view-hub #fs-step .fsu", state="visible", timeout=10000)
-            assert "Give Flint a local brain" in f.inner_text("#fs-step")
+            f.wait_for_timeout(1200)
+            assert f.locator("#fs-step").count() == 0, "a first tribe brings no download banner either"
             fx.close()
 
             # ---------- 3–5. a member of a tribe whose host keeps the model ----------
@@ -136,10 +121,10 @@ def main():
             # 3. the dashboard's Getting started list
             pg.evaluate("TribeApp.show('home')"); pg.wait_for_selector("#pj-check", timeout=15000)
             pg.click("#pj-check-all")   # pass 6: the whole list is in the See all steps sheet
-            pg.wait_for_selector("#pj-steps .ock-flint .fsu", state="visible", timeout=10000)
-            row = pg.inner_text("#pj-steps .ock-flint")
-            assert "Give Flint a local brain" in row and "your tribe’s host" in row and "KB" in row, row   # the host's own copy: its real size
-            assert pg.locator("#pj-steps .ock-row:not(.ock-flint)").count() == 5 and "5" in pg.inner_text("#pj-check-n"), "five counted steps, as before"
+            pg.wait_for_selector("#pj-steps .ock-row", state="visible", timeout=10000); pg.wait_for_timeout(400)
+            n = pg.locator("#pj-steps .ock-row").count()
+            assert pg.locator("#pj-steps .ock-flint").count() == 0, "the local brain is not a Getting started step any more"
+            assert f"of {n} done" in pg.inner_text("#pj-steps").lower(), ("every row is a counted step", n, pg.inner_text("#pj-steps")[:200])
             pg.keyboard.press("Escape")
             # 4. metered, then low storage: it says why and suggests waiting
             pg.evaluate("Object.defineProperty(navigator, 'connection', { configurable: true, value: { saveData: false, type: 'cellular', effectiveType: '4g', downlink: 5 } })")
@@ -195,13 +180,9 @@ def main():
             assert len(out) == 1 and "local brain" not in out[0][0], out   # never asked before: no re-offer
             q.evaluate("TribeFlintSetup.later()")
             out = ask(q, "frobnicate the quux sideways")
-            assert len(out) == 2 and "I’d have understood that with my local brain. Set it up?" in out[1][0] and out[1][1] == ["Set it up", "Not now"], out
-            out = ask(q, "grumple the snark again")
-            assert len(out) == 1 and "local brain" not in out[0][0], "only once"
-            assert q.evaluate("TribeFlintSetup.state().reoffered") is True
-            q.locator("#flint .fl-act", has_text="Set it up").last.click(); q.wait_for_selector("#flint-model #fmd-get", timeout=10000)
-            assert "Local helper" in q.inner_text("#flint-model") or "Local" in q.inner_text("#flint-model h2")
-            q.evaluate("TribeFlintModel.close()"); c2.close()
+            assert len(out) == 1 and "local brain" not in out[0][0], ("no re-offer in chat any more", out)
+            assert q.evaluate("TribeFlintSetup.state().reoffered") is False
+            c2.close()
 
             # ---------- 7. phones ----------
             px = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, user_agent="Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1")
@@ -216,8 +197,8 @@ def main():
             assert not [u for u in outside if "huggingface" in u], outside
             px.close(); b.close()
         assert not errors, errors
-        print("e2e_flint_setup ok: sign-up, first run, the steps card and Settings offer it; Later is remembered; metered and low-storage say why; "
-              f"pause at {part['got']} bytes, resume with Range, installed; one re-offer in chat; phones get the 8 MB model")
+        print("e2e_flint_setup ok: no banner, step row or chat re-offer; Settings offers it; Later is remembered; metered and low-storage say why; "
+              f"pause at {part['got']} bytes, resume with Range, installed; phones get the 8 MB model")
     finally:
         srv.terminate()
         try: srv.wait(timeout=5)

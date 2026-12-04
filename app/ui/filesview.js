@@ -191,9 +191,11 @@
       const t = String(text || '').replace(/^\s*```[^\n]*\n?/, '').replace(/\n?```[\s\S]*$/, '').split('\n').slice(0, 14).join('\n');
       return `<div class="fg-th fg-th-code"><pre>${t ? esc(t) : `<span class="fx-dim">// ${esc(name || 'empty file')}</span>`}</pre></div>`;
     },
-    // a website: the page itself, scaled down in a sandboxed frame (no scripts), under a tiny browser bar
-    site(html, title) {
-      if (html) return `<div class="fg-th fx-th-site"><span class="fx-bar"><i></i><i></i><i></i></span><iframe sandbox="allow-same-origin" tabindex="-1" aria-hidden="true" loading="lazy" srcdoc="${esc(html)}"></iframe></div>`;
+    // a website: the page itself, live and scaled down in a sandboxed frame, under a tiny browser bar (feat/live-preview:
+    // scripts run so animated sections show, with no origin of its own; a url loads a signed preview address instead)
+    site(html, title, url) {
+      if (html) return `<div class="fg-th fx-th-site"><span class="fx-bar"><i></i><i></i><i></i></span><iframe sandbox="allow-scripts" tabindex="-1" aria-hidden="true" loading="lazy" srcdoc="${esc(html)}"></iframe></div>`;
+      if (url) return `<div class="fg-th fx-th-site"><span class="fx-bar"><i></i><i></i><i></i></span><iframe sandbox="allow-scripts" referrerpolicy="no-referrer" tabindex="-1" aria-hidden="true" loading="lazy" src="${esc(url)}"></iframe></div>`;
       return `<div class="fg-th fx-th-site"><span class="fx-bar"><i></i><i></i><i></i></span><div class="fx-site-mock"><b>${esc(title || 'Website')}</b><span></span><span class="s"></span><em></em></div></div>`;
     },
     // a design canvas: its top-level frames and shapes as a flat SVG

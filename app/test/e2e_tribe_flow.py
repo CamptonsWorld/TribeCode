@@ -102,8 +102,11 @@ def main():
 
             # ---------- 2. Back works, and keeps what was typed ----------
             pg.click("#pj-plus"); opened(pg, "back test")
-            pg.click("#tn-options"); assert pg.is_visible("#tn-err") and pg.evaluate("TribeNew.state().step") == 1, "a calm inline note, no empty name"
-            pg.fill("#tn-name", "Lantern Crew"); pg.click("#tn [data-tn-emo='🎮']"); pg.click("#tn-options")
+            pg.click("#tn-create"); assert pg.is_visible("#tn-err") and pg.evaluate("TribeNew.state().step") == 1, "a calm inline note, no empty name"
+            assert pg.locator("#tn-options, #tn-type, #tn-cust-btn, #tn-join").count() == 0, "feat/live-preview: a new tribe's first step is only its name and icon"
+            pg.click("#tn-x"); closed(pg, "x")
+            # where it lives: the list of places (what Sharing and backup opens), not a question before the tribe exists
+            pg.evaluate("TribeNew.open({ name: 'Lantern Crew', emoji: '🎮', where: TribeNew.recommended() })")
             pg.wait_for_selector("#tn[data-step='2'] [data-tn-where]")
             homes = pg.evaluate("TribeNew.homes()"); assert homes == ["computer", "folder", "github", "cloud", "shared", "device"], homes
             assert pg.evaluate("TribeNew.recommended()") == "computer", "a page served by TribeCode: on this computer"
@@ -114,8 +117,8 @@ def main():
             pg.screenshot(path=str(SHOTS / "tribe-flow-where.png"))
             pg.click("#tn-back"); pg.wait_for_selector("#tn[data-step='1']")
             assert pg.input_value("#tn-name") == "Lantern Crew" and pg.get_attribute("#tn [data-tn-emo='🎮']", "aria-checked") == "true", "Back keeps the name and icon"
-            pg.click("#tn-options"); pg.wait_for_selector("#tn[data-step='2']"); assert pg.evaluate("TribeNew.state().where") == "github", "and the choice"
-            pg.click("#tn-b2"); pg.wait_for_selector("#tn[data-step='1']"); pg.click("#tn-options"); pg.wait_for_selector("#tn[data-step='2']")
+            pg.click("#tn-x"); closed(pg, "back")
+            pg.evaluate("TribeNew.open({ name: 'Lantern Crew', emoji: '🎮', where: 'github' })"); pg.wait_for_selector("#tn[data-step='2']"); assert pg.evaluate("TribeNew.state().where") == "github", "the place asked for is picked"
             pg.click("#tn-go"); assert "owner/name" in pg.inner_text("#tn-err"), "GitHub needs to know where: an inline note"
 
             # ---------- 3a. This device ----------
@@ -139,7 +142,7 @@ def main():
 
             # ---------- 3b. A GitHub repo (mocked) ----------
             pg = page(); mock_github(pg.context)
-            pg.evaluate("TribeNew.open({ name: 'Repo Crew' })"); opened(pg, "github"); pg.click("#tn-options")
+            pg.evaluate("TribeNew.open({ name: 'Repo Crew', where: TribeNew.recommended() })"); pg.wait_for_selector("#tn[data-step='2'] [data-tn-where]")
             pg.click("#tn [data-tn-where='github']"); pg.fill("#ghc-repo", "https://github.com/camp/lantern"); pg.click("#tn-go")
             pg.wait_for_selector("#tn[data-step='3']", timeout=10000)
             assert pg.input_value("#tn-link") == "https://github.com/camp/lantern"
@@ -149,7 +152,7 @@ def main():
 
             # ---------- 3c. Free cloud (a mocked cloud tribe) ----------
             pg = page(); seen = []; mock_cloud(pg.context, seen)
-            pg.evaluate("TribeNew.open({ name: 'Cloud Crew' })"); opened(pg, "cloud"); pg.click("#tn-options")
+            pg.evaluate("TribeNew.open({ name: 'Cloud Crew', where: TribeNew.recommended() })"); pg.wait_for_selector("#tn[data-step='2'] [data-tn-where]")
             pg.click("#tn [data-tn-where='cloud']"); pg.click("#tn-go"); assert "free cloud" in pg.inner_text("#tn-err")
             pg.fill("#tn-addr", CLOUD); pg.fill("#tn-code", "s3tup"); pg.click("#tn-go")   # cloudhome.js: the address and the setup code, no invite link to make
             pg.wait_for_selector("#tn[data-step='3'] #tn-invite", timeout=10000)   # feat/invite-one: the invite step opens the one invite sheet
@@ -161,7 +164,7 @@ def main():
 
             # ---------- 3d. A folder on this computer (the real server here), then in that tribe ----------
             pg = page()
-            pg.evaluate("TribeNew.open({ name: 'Home Crew' })"); opened(pg, "folder"); pg.click("#tn-options")
+            pg.evaluate("TribeNew.open({ name: 'Home Crew', where: TribeNew.recommended() })"); pg.wait_for_selector("#tn[data-step='2'] [data-tn-where]")
             assert pg.get_attribute("#tn [data-tn-where='computer']", "aria-checked") == "true", "recommended is chosen"
             pg.click("#tn [data-tn-where='folder']")
             pg.click("#tn-folder #lr-browse-go"); pg.wait_for_selector("#tn-folder .lr-dir"); pg.click("#tn-folder [data-open$='Games']")
@@ -183,7 +186,7 @@ def main():
             s = pg.evaluate(ONE); assert s["sheets"] == 0 and s["scrims"] == 0, s
             n0 = pg.evaluate("TribeProjects.list().length")
             pg.click("#tn-first-later"); pg.wait_for_selector("#tn-first", state="detached")
-            pg.click("#pj-plus"); opened(pg, "rail + on a server"); pg.fill("#tn-name", "Second Crew"); pg.click("#tn-options")
+            pg.click("#pj-plus"); opened(pg, "rail + on a server"); pg.evaluate("TribeNew.open({ name: 'Second Crew', where: TribeNew.recommended() })"); pg.wait_for_selector("#tn[data-step='2'] [data-tn-where]")
             assert pg.evaluate("TribeNew.homes()") == ["tribe", "folder", "github", "shared"]
             pg.click("#tn-go"); pg.wait_for_selector("#tn[data-step='3'] #tn-invite", timeout=10000)
             pg.click("#tn-done"); closed(pg, "server tribe")
@@ -195,15 +198,16 @@ def main():
             pg = page(390, 844)
             pg.evaluate("TribeMobile.startTribe ? TribeMobile.startTribe() : TribeLocalSetup.start()"); opened(pg, "phone")
             FIT = "() => { const s = document.querySelector('#tn'), r = s.getBoundingClientRect(); return { w: r.width, l: r.left, over: s.scrollWidth - s.clientWidth, wide: [...s.querySelectorAll('*')].filter(e => e.getBoundingClientRect().right > innerWidth + 0.5).map(e => e.id || e.className).slice(0, 3) }; }"
-            for step in (1, 2, 3):
+            for step in (1, 4, 3):   # feat/live-preview: the tribe, then what you make (and where it lives), then friends
                 pg.wait_for_selector(f"#tn[data-step='{step}']"); pg.wait_for_timeout(300)
                 f = pg.evaluate(FIT); assert f["w"] <= 390 and f["l"] >= 0 and f["over"] <= 0 and not f["wide"], (step, f)
-                if step == 1: pg.fill("#tn-name", "Pocket Crew"); pg.click("#tn-options")
-                if step == 2:
-                    assert pg.evaluate("TribeNew.recommended()") == "device", "a phone: this device"
-                    pg.click("#tn [data-tn-where='cloud']"); pg.wait_for_timeout(200); f = pg.evaluate(FIT); assert not f["wide"], f
-                    pg.click("#tn [data-tn-where='device']"); pg.click("#tn-go")
+                if step == 1: assert pg.evaluate("TribeNew.recommended()") == "device", "a phone: this device"; pg.fill("#tn-name", "Pocket Crew"); pg.click("#tn-create")
+                if step == 4: assert "In this browser" in pg.inner_text("#tn .tn-lives"); pg.click("#tn-skip4")
             pg.click("#tn-done"); closed(pg, "phone")
+            # the list of places fits a phone too
+            pg.evaluate("TribeNew.open({ name: 'Pocket Two', where: 'device' })"); pg.wait_for_selector("#tn[data-step='2'] [data-tn-where]"); pg.wait_for_timeout(300)
+            pg.click("#tn [data-tn-where='cloud']"); pg.wait_for_timeout(200); f = pg.evaluate(FIT); assert not f["wide"], f
+            pg.click("#tn-x"); closed(pg, "phone places")
             pg.context.close()
             b.close()
         errs = [e for e in errors if "ERR_CONNECTION_REFUSED" not in e and "cloud.tribe.test" not in e]

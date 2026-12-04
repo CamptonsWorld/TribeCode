@@ -55,10 +55,11 @@ def main():
             # ---------- 1. a computer where TribeCode runs: made here, silently ----------
             ctx, pg = page(b, f"http://localhost:{p1}", 1280, 820, errors)
             pg.evaluate("TribeNew.open()"); pg.wait_for_selector("#tn #tn-name", state="visible")
-            assert pg.locator("#tn .tn-prog li").count() == 2, "two steps: name, then friends"
-            assert pg.inner_text("#tn-create") == "Create" and pg.locator("#tn-options").count() == 1
+            assert pg.locator("#tn .tn-prog li").count() == 3, "feat/live-preview: the tribe, then what you make, then friends"
+            assert pg.inner_text("#tn-create") == "Create" and pg.locator("#tn-options").count() == 0, "a new tribe asks nothing else first"
             pg.click("#tn-create"); assert pg.is_visible("#tn-err") and pg.evaluate("TribeNew.state().step") == 1, "a name first, said calmly"
             pg.fill("#tn-name", "Lantern Crew"); pg.click("#tn-create")
+            pg.wait_for_selector("#tn[data-step='4'] #tn-skip4", timeout=20000); pg.click("#tn-skip4")
             pg.wait_for_selector("#tn[data-step='3'] #tn-invite", timeout=20000)
             assert pg.locator("#tn [data-tn-where]").count() == 0, "no 'where' question on the way"
             assert health(p1)["members"] == 1, "this computer hosts it from the start"
@@ -90,6 +91,7 @@ def main():
             ctx, ph = page(b, f"http://localhost:{p2}", 390, 844, errors, phone=True)
             ph.evaluate("TribeNew.open()"); ph.wait_for_selector("#tn #tn-name", state="visible")
             ph.fill("#tn-name", "Pocket Crew"); ph.click("#tn-create")
+            ph.wait_for_selector("#tn[data-step='4'] #tn-skip4", timeout=10000); ph.click("#tn-skip4")
             ph.wait_for_selector("#tn[data-step='3'] #tn-online", timeout=10000)
             assert health(p2)["members"] == 0, "a phone makes it in the browser"
             assert "saved in this browser" in ph.inner_text("#tn") and ph.locator("#tn-err:visible").count() == 0
@@ -117,8 +119,7 @@ def main():
 
             # ---------- 3. kept in the browser on a computer: one step puts it online, and you come back ----------
             ctx, pg = page(b, f"http://localhost:{p3}", 1280, 820, errors)
-            pg.evaluate("TribeNew.open()"); pg.wait_for_selector("#tn #tn-name", state="visible")
-            pg.fill("#tn-name", "Moon Garden"); pg.click("#tn-options"); pg.wait_for_selector("#tn[data-step='2']")
+            pg.evaluate("TribeNew.open({ name: 'Moon Garden', where: 'device' })"); pg.wait_for_selector("#tn[data-step='2']")   # the list of places (Sharing and backup)
             assert pg.locator("#tn .tn-prog li").count() == 3
             pg.click("#tn [data-tn-where='device']"); pg.click("#tn-go"); pg.wait_for_selector("#tn[data-step='3'] #tn-done", timeout=10000)
             pg.click("#tn-done"); pg.wait_for_selector("#tn", state="detached")

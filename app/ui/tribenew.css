@@ -101,3 +101,8 @@
 .tn-sheet #tn-name { margin-top: 2px; }
 .tn-sheet #tn-emo-l + .tn-emo { margin-top: 14px; }
 .tn-emo button { aspect-ratio: auto; height: 44px; min-height: 44px; font-size: 19px; }
+
+/* feat/live-preview: a new tribe's step 4 (what you make) shows where it lives under the sentence */
+.tn-lives { display: grid; gap: 6px; margin: 16px 0 4px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--r-sm, 8px); background: var(--surface-2); }
+.tn-lives-t { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.tn-lives-t[hidden] { display: none; }

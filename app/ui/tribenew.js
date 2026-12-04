@@ -18,11 +18,15 @@
 //   3. Invite friends (optional): feat/tribetype: a new tribe that friends can reach starts with its invite link, big, with
 //      Copy, QR and Share (linkhero.js), and "Make it permanent" when the link would change. Once something hosts it, Invite friends opens the one invite sheet (inviteone.js) in the
 //      new tribe; Skip is always there.
+//   feat/live-preview (Campton: the tribe first, effortlessly): a NEW tribe's step 1 is only the name and an icon (no
+//   kind of group, no footer links: it stays Friends and is changed later in How we decide); Create makes it at once where it works best. Then "What are you making?" (the sentence and its idea
+//   chips) with where it lives shown under it (the Desktop folder line, or a plain line, changeable any time from
+//   Sharing and backup), then Invite. A project inside a tribe you already have keeps the sentence on step 1.
 //   Done: you land in the new tribe's Dashboard with a "Start your first project" card.
 // One sheet with a progress bar; screens swap inside it (no stacking, one scrim, gone on close). Back works on every
 // step, Esc closes. Errors are inline and calm. The hosting itself is setuplocal.js (host.computer, host.importTo,
 // github.connect) and offline.js (the draft on this device); nothing is duplicated here.
-// Public: window.TribeNew = { open(prefill), close(), isOpen(), state(), card() }
+// Public: window.TribeNew = { open(prefill: { name, vision, emoji, from, where }), close(), isOpen(), state(), card() }
 (function () {
   'use strict';
   const C = () => window.TribeClient, S = () => window.TribeStore, OFF = () => window.TribeOffline, L = () => window.TribeLocalSetup;
@@ -45,7 +49,7 @@
   const IDEAS = ['A website for my friend’s bakery', 'An app that tracks our habits', 'A snake game for our group'];
   const homeIdea = () => { const h = document.getElementById('hub-idea'); return h && h.isConnected ? String(h.value || '') : ''; };   // typed on Home already: never typed twice
   const EMOJI = ['🏕️', '✦', '🎮', '🌐', '📱', '🎨', '🚀', '🔥', '🌱', '🎵', '🧪', '📚'];
-  const STEPS = ['Name', 'Where', 'Friends'], QUICK = ['Name', 'Friends'];
+  const STEPS = ['Name', 'Where', 'Friends'], QUICK = ['Name', 'Friends'], FRESH = ['Tribe', 'Make', 'Friends'];   // FRESH: a new tribe, then what you make, then friends
 
   // ---------- where it can live ----------
   // feat/folder-sync: the home is the living repo. "A folder on this computer" (this computer hosts it, the files live
@@ -122,13 +126,17 @@
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'tn-h');
     document.body.append(scrim, el);
     addEventListener('keydown', onKey, true);
+    // open({ name, where }): straight to the list of places with that one picked (Sharing and backup, automation);
+    // a new tribe's own step 1 no longer asks where it lives
+    if (pre.where && st.name && homes().some(h => h.k === pre.where && !h.off)) { st.where = pre.where; st.opts = true; st.step = 2; }
     draw();
     return el;
   }
   function head(eyebrow, title) {
-    const steps = st.opts ? STEPS : QUICK, n = st.opts ? Math.min(st.step, 3) : st.step >= 3 ? 2 : 1;
+    const fresh = st.fresh && !st.opts, steps = st.opts ? STEPS : fresh ? FRESH : QUICK;
+    const n = st.opts ? Math.min(st.step, 3) : fresh ? ({ 1: 1, 4: 2, 3: 3 })[st.step] || 1 : st.step >= 3 ? 2 : 1;
     return `<div class="ph-grab" aria-hidden="true"></div>
-      <header class="ph-h tn-head">${st.step > 1 && !st.busy ? `<button type="button" class="ph-back" id="tn-back" aria-label="Back">${ic('chev', 16)}</button>` : ''}
+      <header class="ph-h tn-head">${st.step > 1 && st.step !== 4 && !st.busy ? `<button type="button" class="ph-back" id="tn-back" aria-label="Back">${ic('chev', 16)}</button>` : ''}
         <div><span class="eyebrow">${esc(eyebrow)}</span><h3 id="tn-h">${esc(title)}</h3></div>
         <button type="button" class="su-x" id="tn-x" aria-label="Close">${ic('x', 16)}</button></header>
       <ol class="tn-prog" aria-label="Step ${n} of ${steps.length}">${steps.map((s, i) => `<li class="${i + 1 < n ? 'done' : i + 1 === n ? 'on' : ''}"${i + 1 === n ? ' aria-current="step"' : ''}><span>${s}</span></li>`).join('')}</ol>`;
@@ -137,9 +145,9 @@
   function draw() {
     if (!el) return;
     const paint = () => {
-      if (st.step === 1) step1(); else if (st.step === 2) step2(); else step3();
+      if (st.step === 1) step1(); else if (st.step === 2) step2(); else if (st.step === 4) step4(); else step3();
       const x = $('#tn-x', el); if (x) x.onclick = () => close();
-      const b = $('#tn-back', el); if (b) b.onclick = () => { st.step = st.step === 3 && !st.opts ? 1 : st.step - 1; draw(); };
+      const b = $('#tn-back', el); if (b) b.onclick = () => { st.step = st.step === 3 && !st.opts ? (st.fresh ? 4 : 1) : st.step - 1; draw(); };
       el.dataset.step = st.step;
     };
     if (window.TribeMotion && window.TribeMotion.swap && el.childElementCount) window.TribeMotion.swap(paint); else paint();
@@ -152,11 +160,7 @@
       <form id="tn-f1" autocomplete="off">
         <label class="ph-lab tn-vh" for="tn-name">Name</label><!-- the title already says "Name it": the label stays for screen readers -->
         <input class="input" id="tn-name" maxlength="48" placeholder="e.g. Lantern Crew" value="${esc(st.name)}">
-        ${st.fresh && TT() ? TT().chips(st.type, { id: 'tn-type', disabled: !!st.created }) : ''}
-        <label class="ph-lab" for="tn-vis">What are you making? <span class="tn-opt">optional</span></label>
-        <textarea class="input tn-vis" id="tn-vis" rows="2" maxlength="600" placeholder="e.g. A website for my friend’s bakery" aria-describedby="tn-vis-h"${st.created ? ' disabled' : ''}>${esc(st.vision)}</textarea>
-        <div class="tn-chips">${IDEAS.map(t => `<button type="button" class="tn-chip" data-tn-idea="${esc(t)}"${st.created ? ' disabled' : ''}>${esc(t)}</button>`).join('')}</div>
-        <p class="tn-hint" id="tn-vis-h">One sentence is enough. You can change it later.</p>
+        ${st.fresh ? '' : visBox(!!st.created)}
         <span class="ph-lab tn-vh" id="tn-emo-l">Icon</span>
         <div class="tn-emo" role="radiogroup" aria-labelledby="tn-emo-l">${EMOJI.map(e => `<button type="button" role="radio" data-tn-emo="${esc(e)}" aria-checked="${e === st.emoji}" aria-label="${esc(e)}">${esc(e)}</button>`).join('')}</div>
         ${custBox()}
@@ -164,37 +168,91 @@
         <div class="tn-prog-line" id="tn-run" role="status" aria-live="polite" hidden><span class="su-spin" aria-hidden="true"></span><span id="tn-run-t"></span></div>
         <div class="ph-acts"><button type="button" class="btn" id="tn-cancel">Cancel</button><button class="btn primary" id="tn-create" type="submit">${st.created ? 'Next' : 'Create'}</button></div>
       </form>
-      <p class="ph-foot">${st.created ? '' : `<button type="button" class="linkish" id="tn-cust-btn" aria-expanded="${st.cust}" aria-controls="tn-cust">Customize</button><span aria-hidden="true">·</span>`}${st.created || choices() < 2 ? '' : '<button type="button" class="linkish" id="tn-options">More options</button><span aria-hidden="true">·</span>'}${host ? '<button type="button" class="linkish" id="tn-more">Start from an idea, a template or my code</button><span aria-hidden="true">·</span>' : ''}<button type="button" class="linkish" id="tn-join">Join a friend’s tribe instead</button>${folderOk().ok ? '<span aria-hidden="true">·</span><button type="button" class="linkish" id="tn-join-shared">Join from a shared folder</button>' : ''}</p>`;
+      ${st.fresh ? '' : `<p class="ph-foot">${st.created ? '' : `<button type="button" class="linkish" id="tn-cust-btn" aria-expanded="${st.cust}" aria-controls="tn-cust">Customize</button><span aria-hidden="true">·</span>`}${st.created || st.fresh || choices() < 2 ? '' : '<button type="button" class="linkish" id="tn-options">More options</button><span aria-hidden="true">·</span>'}${host ? '<button type="button" class="linkish" id="tn-more">Start from an idea, a template or my code</button><span aria-hidden="true">·</span>' : ''}<button type="button" class="linkish" id="tn-join">Join a friend’s tribe instead</button>${folderOk().ok ? '<span aria-hidden="true">·</span><button type="button" class="linkish" id="tn-join-shared">Join from a shared folder</button>' : ''}</p>`}`;   // a new tribe: no footer links (Campton's review: too much for someone new)
     const n = $('#tn-name', el);
     n.oninput = () => { st.name = n.value; err(''); };
-    const v = $('#tn-vis', el);
-    v.oninput = () => { st.vision = v.value; err(''); };
-    v.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#tn-f1', el).requestSubmit(); } };
-    el.querySelectorAll('[data-tn-idea]').forEach(b => b.onclick = () => { v.value = st.vision = b.dataset.tnIdea; err(''); v.focus(); });
+    const v = $('#tn-vis', el) || { value: st.vision, focus() {} };   // a new tribe asks for the sentence after it is made (step 4)
+    wireVis($('#tn-f1', el));
     el.querySelectorAll('[data-tn-emo]').forEach(b => b.onclick = () => { st.emoji = b.dataset.tnEmo; el.querySelectorAll('[data-tn-emo]').forEach(x => x.setAttribute('aria-checked', String(x === b))); });
     $('#tn-cancel', el).onclick = () => close();
-    if (st.fresh && TT() && !st.created) TT().wire($('#tn-type', el), id => { st.type = id; st.typeTouched = true; st.roles = null; redrawCust(); });
     wireCust();
-    $('#tn-join', el).onclick = () => { close(true); window.TribeSettings && window.TribeSettings.joinPrompt && window.TribeSettings.joinPrompt(); };
+    const jn = $('#tn-join', el); if (jn) jn.onclick = () => { close(true); window.TribeSettings && window.TribeSettings.joinPrompt && window.TribeSettings.joinPrompt(); };
     const js = $('#tn-join-shared', el); if (js) js.onclick = () => { st.name = n.value.trim() || 'Shared tribe'; st.where = 'shared'; st.step = 2; draw(); };
     const more = $('#tn-more', el); if (more) more.onclick = () => { const idea = v.value.trim(); close(true); PJ().gallery(); const i = document.getElementById('np-idea'); if (i && idea) i.value = idea; };   // the sentence comes along
     const named = () => {
-      st.name = n.value.trim(); if (!st.created) st.vision = v.value.trim();
+      st.name = n.value.trim(); if (!st.created && !st.fresh) st.vision = v.value.trim();
       if (!st.name && st.vision && PJ() && PJ().nameFromIdea) {   // a sentence and no name: the name comes from the sentence
         const taken = new Set(((PJ().list && PJ().list()) || []).map(p => p.name)), base = PJ().nameFromIdea(st.vision);
         let nm = base; for (let i = 2; taken.has(nm); i++) nm = `${base} ${i}`;
         st.name = n.value = nm.slice(0, 48);
       }
-      if (!st.name) { err('Give it a name, or say what you’re making. You can change both later.'); n.focus(); return false; }
+      if (!st.name) { err(st.fresh ? 'Give your tribe a name. You can change it later.' : 'Give it a name, or say what you’re making. You can change both later.'); n.focus(); return false; }
       return true;
     };
     const op = $('#tn-options', el); if (op) op.onclick = () => { if (!named()) return; if (!st.opts) st.where = recommended(); st.opts = true; st.step = 2; draw(); };
     $('#tn-f1', el).onsubmit = e => {
       e.preventDefault(); if (!named()) return;
-      if (st.created) { st.step = 3; return draw(); }
+      if (st.created) { st.step = st.fresh && !st.opts ? 4 : 3; return draw(); }
       st.opts = false; st.where = auto(); create();   // no questions: it is made where it works best
     };
     if (!phone()) setTimeout(() => n.focus(), 30);
+  }
+
+  // the one sentence: on step 1 for a project in a tribe you have, on step 4 for a new tribe
+  function visBox(dis, titled) {
+    const d = dis ? ' disabled' : '';
+    return `<label class="ph-lab${titled ? ' tn-vh' : ''}" for="tn-vis">What are you making? <span class="tn-opt">optional</span></label>
+        <textarea class="input tn-vis" id="tn-vis" rows="2" maxlength="600" placeholder="e.g. A website for my friend’s bakery" aria-describedby="tn-vis-h"${d}>${esc(st.vision)}</textarea>
+        <div class="tn-chips">${IDEAS.map(t => `<button type="button" class="tn-chip" data-tn-idea="${esc(t)}"${d}>${esc(t)}</button>`).join('')}</div>
+        <p class="tn-hint" id="tn-vis-h">${titled ? 'One sentence becomes your tribe’s vision, and a first version of it shows up right after. You can change it any time.' : 'One sentence is enough. You can change it later.'}</p>`;
+  }
+  function wireVis(form) {
+    const v = $('#tn-vis', el); if (!v) return;
+    v.oninput = () => { st.vision = v.value; err(''); };
+    v.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && form) { e.preventDefault(); form.requestSubmit(); } };
+    el.querySelectorAll('[data-tn-idea]').forEach(b => b.onclick = () => { v.value = st.vision = b.dataset.tnIdea; err(''); v.focus(); });
+  }
+
+  // ---------- 4. a new tribe is made: what are you making, and where it lives ----------
+  const PLACE = { computer: 'On this computer', folder: 'In a folder on this computer', shared: 'In a shared folder', device: 'In this browser', github: 'On GitHub', cloud: 'In your free cloud', tribe: 'With your tribe' };
+  function step4() {
+    const c = st.created || {}, hosted = !!(c.server && c.token) || (inTribe() && !solo());
+    el.innerHTML = `${head(`${st.name} is ready`, 'What are you making?')}
+      <form id="tn-f4" autocomplete="off">
+        ${visBox(false, true)}
+        <div class="tn-lives" role="group" aria-labelledby="tn-lives-l"><span class="eyebrow" id="tn-lives-l">Where it lives</span>
+          <div id="tn-desk4" hidden></div>
+          <p class="tn-lives-t" id="tn-lives-t">${esc(PLACE[c.where] || 'On this device')}. ${c.where === 'device' ? 'Put it online when friends join.' : 'Change it any time from Sharing and backup.'}</p></div>
+        <p class="tn-err" id="tn-err" role="status" hidden></p>
+        <div class="ph-acts"><button type="button" class="btn" id="tn-skip4">Skip</button><button class="btn primary" id="tn-next4" type="submit">Next</button></div>
+      </form>`;
+    const form = $('#tn-f4', el), v = $('#tn-vis', el);
+    wireVis(form);
+    const dk = $('#tn-desk4', el);
+    if (dk && hosted && window.TribeDesktopFolder && ['computer', 'folder'].includes(c.where)) {   // "Saved on your Desktop · Open folder · Change"
+      Promise.resolve(window.TribeDesktopFolder.line(dk, { pid: c.pid, wait: true, ...(c.server && c.token ? { server: c.server, token: c.token } : {}), before: () => close(true) })).then(() => {
+        if (!dk.isConnected || !dk.textContent.trim()) return;   // no folder line here: the plain line stays
+        dk.hidden = false; const t = $('#tn-lives-t', el); if (t) t.hidden = true;
+      }).catch(() => {});
+    }
+    $('#tn-skip4', el).onclick = () => { st.vision = ''; st.step = 3; draw(); };
+    form.onsubmit = async e => {
+      e.preventDefault(); st.vision = v.value.trim();
+      if (st.vision && c.pid) {
+        const b = $('#tn-next4', el); if (b) b.disabled = true;
+        await saveVision(c);
+        if (b) b.disabled = false;
+      }
+      st.step = 3; draw();
+    };
+    if (!phone()) setTimeout(() => v.focus(), 30);
+  }
+  // the sentence on the tribe that was just made: here, or on its new host before this device signs in to it
+  async function saveVision(c) {
+    if (!(c.server && c.token)) return keepVision(c.pid);
+    const call = (path, method, body) => realFetch(`${c.server}/api${path}`, { method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + c.token, 'X-Project': c.pid }, body: JSON.stringify(body) }).catch(() => null);
+    await call(`/projects/${encodeURIComponent(c.pid)}`, 'PATCH', { bio: st.vision.slice(0, 200) });
+    await call('/vision', 'PUT', { text: `# ${st.name}\n\n${st.vision}\n${st.more ? '\n' + String(st.more).trim() + '\n' : ''}` });
   }
 
   // ---------- 1b. Customize (feat/flowcreate): optional, quiet, and skipping it changes nothing ----------
@@ -446,7 +504,7 @@
       await keepType();
       lsSet('tribecode.firstrun.done', '1');   // the focused first run would open over the new tribe: this flow ends with its own card
       window.dispatchEvent(new CustomEvent('tribe-project-created', { detail: { name: st.name, local: !st.created.server } }));
-      running(''); busy(false); st.step = 3; draw();
+      running(''); busy(false); st.step = st.fresh && !st.opts ? 4 : 3; draw();   // a new tribe: what you make comes next
     } catch (e) {
       running(''); busy(false);
       err((e && e.message) || 'That didn’t work this time. Nothing was lost; try again.');

@@ -216,5 +216,14 @@
 
   const whenReady = () => boot();
   if (flag()) (window.requestIdleCallback || (f => setTimeout(f, 800)))(() => boot());
+  // feat/live-preview: the model ships with TribeCode. When this device's tribe host has it (info().bundled), it is
+  // taken from there quietly once (no prompt, nothing leaves the tribe). Phones keep the choice in Settings.
+  let autoTried = false;
+  async function autoload() {
+    if (autoTried || flag() || M || abort || isPhone() || !(C && C.connected && C.connected())) return;
+    autoTried = true;
+    try { const i = await info(); if (i && i.hosted && i.bundled) await install(); } catch (e) { try { console.warn('Flint local model:', e.message); } catch {} }
+  }
+  setTimeout(function tryAuto(n = 0) { if (C && C.connected && C.connected()) (window.requestIdleCallback || (f => setTimeout(f, 1500)))(() => autoload()); else if (n < 40) setTimeout(() => tryAuto(n + 1), 3000); }, 4000);
   window.TribeFlintModel = { corpus: fresh => build(fresh === true), stop: () => { if (abort) abort.abort(); }, find, openHit, relatedTo, partial, model: () => M, isPhone, SMALL, open, close, install, remove, ready, installed: () => !!flag(), status: () => ({ ready: !!M, installed: flag() }), info, embed, rerank, search, whenReady, DEFAULT };
 })();

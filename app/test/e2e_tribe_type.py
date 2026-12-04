@@ -1,11 +1,11 @@
-"""What kind of group, and the invite link up front (feat/tribetype).
-1. Desktop: create a tribe choosing Game studio, with Customize › Roles (rename one, add one). The server has the kind's
-   style, main-version rule, words and roles, and the type API says "studio". The last step shows the invite link big,
-   with Copy and QR; the Dashboard's Sharing card shows the same link; a friend joins with that link, and the join page
+"""What kind of group, and the invite link up front (feat/tribetype; feat/live-preview: the kind is no longer asked
+while making a tribe, Campton's review: it is picked later in How we decide, where the group's rules live).
+1. Desktop: make a tribe from its name, skip what you're making; the last step shows the invite link big, with Copy and
+   QR; the Dashboard's Sharing card shows the same link. Then How we decide: the five chips, Game studio picked there.
+   The server has the kind's style, main-version rule, words and roles; a friend joins with the link and the join page
    says "a game studio".
-2. A 390x844 phone: choose Class. The tribe is kept on the phone's browser with the choice, and once it is online the
-   server has Teacher, hints-only AI and the teacher's OK on the main version.
-3. Default: no chip touched still makes a Friends tribe in two steps, and nothing about how the group decides changes.
+2. A 390x844 phone: the three steps fit, nothing about a kind is kept on the phone.
+3. Default: nothing touched makes a Friends tribe, and nothing about how the group decides changes.
 Usage: python app/test/e2e_tribe_type.py
 """
 import json, os, subprocess, sys, tempfile, time, urllib.request
@@ -43,16 +43,18 @@ def open_sheet(pg, port):
     pg.wait_for_function("window.TribeNew && window.TribeType && window.TribeLinkHero && window.TribeApp && TribeApp.fresh && TribeApp.fresh()", timeout=20000)
     pg.evaluate("TribeNew.open()"); pg.wait_for_selector("#tn #tn-name", state="visible")
 
-def chips_ok(pg):
-    assert pg.locator("#tn-type [data-tt]").count() == 5, "five kinds"
-    names = [pg.inner_text(f"#tn-type [data-tt='{k}']").strip() for k in ("friends", "studio", "class", "company", "open")]
+def chips_ok(pg, box="#gs-type"):
+    assert pg.locator(f"{box} [data-tt]").count() == 5, "five kinds"
+    names = [pg.inner_text(f"{box} [data-tt='{k}']").strip() for k in ("friends", "studio", "class", "company", "open")]
     assert names == ["Friends", "Game studio", "Class", "Company", "Open project"], names
-    assert pg.get_attribute("#tn-type [data-tt='friends']", "aria-checked") == "true", "Friends is picked from the start"
-    assert pg.locator("#tn-type [data-tt] svg").count() == 5, "stroke icons"
-    assert "AI helpers ask first" in pg.inner_text("#tn-type-line")
+    assert pg.get_attribute(f"{box} [data-tt='friends']", "aria-checked") == "true", "Friends is picked from the start"
+    assert pg.locator(f"{box} [data-tt] svg").count() == 5, "stroke icons"
     for k in ("friends", "studio", "class", "company", "open"):
-        h = pg.evaluate(f"document.querySelector(\"#tn-type [data-tt='{k}']\").getBoundingClientRect().height")
+        h = pg.evaluate(f"document.querySelector(\"{box} [data-tt='{k}']\").getBoundingClientRect().height")
         assert h >= 36, (k, h)
+
+def through_make(pg):   # feat/live-preview: after Create, "What are you making?" (skipped here)
+    pg.wait_for_selector("#tn[data-step='4'] #tn-skip4", timeout=25000); pg.click("#tn-skip4")
 
 def main():
     tmp = Path(tempfile.mkdtemp(prefix="tribe-tt-", dir="/tmp"))
@@ -68,22 +70,13 @@ def main():
             ctx = b.new_context(viewport={"width": 1400, "height": 900}); ctx.add_init_script(SEED)
             ctx.grant_permissions(["clipboard-read", "clipboard-write"], origin=f"http://localhost:{p1}")
             pg = ctx.new_page(); watch(pg, "studio")
-            open_sheet(pg, p1); chips_ok(pg)
-            assert pg.locator("#tn .tn-prog li").count() == 2, "still two steps"
+            open_sheet(pg, p1)
+            assert pg.locator("#tn-type").count() == 0 and pg.locator("#tn .tn-prog li").count() == 3, "no kind asked while making it"
             pg.fill("#tn-name", "Pixel Crew")
-            pg.click("#tn-type [data-tt='studio']")
-            assert pg.get_attribute("#tn-type [data-tt='studio']", "aria-checked") == "true"
-            line = pg.inner_text("#tn-type-line"); assert "director" in line.lower() and "wait for an OK" in line, line
+            plain(pg.inner_text("#tn"), "step 1")
             pg.mouse.move(5, 5); time.sleep(0.3)
             pg.locator("#tn").screenshot(path=str(SHOTS / "tt-1-step1-desktop.png"))
-            pg.click("#tn-cust-btn"); pg.wait_for_selector("#tn-cust #tt-roles", state="visible")
-            roles = pg.eval_on_selector_all("#tt-roles [data-tt-role]", "l => l.map(i => i.value)")
-            assert roles == ["Programmer", "Artist", "Designer", "Tester"], roles
-            pg.fill("#tt-roles [data-tt-role='3']", "Playtester")
-            pg.click("#tt-role-add"); pg.keyboard.type("Writer")
-            plain(pg.inner_text("#tn"), "step 1 studio")
-            pg.locator("#tt-roles").screenshot(path=str(SHOTS / "tt-1b-roles.png"))
-            pg.click("#tn-create")
+            pg.click("#tn-create"); through_make(pg)
             pg.wait_for_selector("#tn[data-step='3'] #tn-hero .lh-link", timeout=25000)
             assert pg.inner_text("#tn-h") == "Invite friends with this link", pg.inner_text("#tn-h")
             link = pg.get_attribute("#tn-hero", "data-link"); assert "/t/pixel-crew" in link, link
@@ -100,12 +93,18 @@ def main():
             with pg.expect_navigation(timeout=25000): pg.click("#tn-done")
             pg.wait_for_function("window.TribeClient && TribeClient.connected() && !(window.TribeOffline && TribeOffline.active())", timeout=25000)
             tok = pg.evaluate("TribeStore.get().server.token")
+            # How we decide: the five chips, Game studio picked there
+            pg.evaluate("TribeGroupStyle.open()"); pg.wait_for_selector("#gs-sheet #gs-type [data-tt]", timeout=10000)
+            chips_ok(pg)
+            pg.click("#gs-sheet #gs-type [data-tt='studio']")
+            pg.wait_for_selector("#gs-sheet #gs-type [data-tt='studio'][aria-checked='true']", timeout=10000)
+            pg.keyboard.press("Escape")
             g = api(p1, "/groupstyle", tok)
             assert g["type"] == "studio" and g["typeInfo"]["word"] == "a game studio", (g["type"], g["typeInfo"])
             assert g["style"] == "lead" and g["main"] == "leads" and g["ai"] == "asks", (g["style"], g["main"], g["ai"])
             assert g["words"]["group"] == "Studio" and g["words"]["lead"] == "Director" and g["words"]["checkin"] == "Standup", g["words"]
             names = [r["name"] for r in g["roles"]]
-            assert names == ["Programmer", "Artist", "Designer", "Playtester", "Writer"], names
+            assert names == ["Programmer", "Artist", "Designer", "Tester"], names
             prog = next(r for r in g["roles"] if r["name"] == "Programmer"); assert "repo.merge" in prog["caps"], prog
             pid = pg.evaluate("TribeClient.project()")
             assert api(p1, f"/projects/{pid}/living", tok)["rule"] == "leads", "the main-version rule follows the kind"
@@ -136,40 +135,23 @@ def main():
             # ---------- 2. Class on a 390x844 phone ----------
             pctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, has_touch=True); pctx.add_init_script(SEED)
             ph = pctx.new_page(); watch(ph, "class phone")
-            open_sheet(ph, p2); chips_ok(ph)
+            open_sheet(ph, p2)
             ph.fill("#tn-name", "Room 12")
-            ph.click("#tn-type [data-tt='class']")
-            assert "hints only" in ph.inner_text("#tn-type-line")
             assert ph.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "no sideways scroll"
-            ph.click("#tn-cust-btn"); ph.wait_for_selector("#tt-roles", state="visible")
-            assert ph.eval_on_selector_all("#tt-roles [data-tt-role]", "l => l.map(i => i.value)") == ["Class helper"]
-            ph.click("#tn-cust-btn")
             ph.mouse.move(5, 5); time.sleep(0.3)
             ph.screenshot(path=str(SHOTS / "tt-4-step1-phone.png"))
-            ph.click("#tn-create"); ph.wait_for_selector("#tn[data-step='3'] #tn-done", timeout=20000)
-            pend = json.loads(ph.evaluate("localStorage.getItem('tribecode.tribetype.pending')") or "null")
-            assert pend and pend["type"] == "class" and pend["tribe"] == "Room 12", pend
+            ph.click("#tn-create"); through_make(ph); ph.wait_for_selector("#tn[data-step='3'] #tn-done", timeout=20000)
+            assert ph.evaluate("localStorage.getItem('tribecode.tribetype.pending')") is None, "no kind kept for later"
             ph.click("#tn-done"); ph.wait_for_selector("#tn", state="detached")
-            # the same browser on a wide window puts it online on this computer: the kind goes along
-            ph.set_viewport_size({"width": 1400, "height": 900})
-            with ph.expect_navigation(timeout=30000): ph.evaluate("() => { setTimeout(() => TribeShare.online('friends'), 0); }")   # not awaited: the page reloads
-            ph.wait_for_function("window.TribeClient && TribeClient.connected() && !(window.TribeOffline && TribeOffline.solo && TribeOffline.solo())", timeout=25000)
-            ph.wait_for_function("!localStorage.getItem('tribecode.tribetype.pending')", timeout=15000)
-            tok2 = ph.evaluate("TribeStore.get().server.token")
-            g = api(p2, "/groupstyle", tok2)
-            assert g["type"] == "class" and g["style"] == "lead" and g["main"] == "leads" and g["ai"] == "hints", (g["type"], g["style"], g["main"], g["ai"])
-            assert g["words"]["group"] == "Class" and g["words"]["lead"] == "Teacher", g["words"]
-            assert [r["name"] for r in g["roles"]] == ["Class helper"], g["roles"]
-            assert api(p2, "/chatsense", tok2)["aiHintsOnly"] is True, "chat suggestions read the kind"
             pctx.close()
 
             # ---------- 3. default: nothing touched ----------
             dctx = b.new_context(viewport={"width": 1400, "height": 900}); dctx.add_init_script(SEED)
             pg = dctx.new_page(); watch(pg, "default")
             open_sheet(pg, p3)
-            pg.fill("#tn-name", "Camp Friends"); pg.click("#tn-create")
+            pg.fill("#tn-name", "Camp Friends"); pg.click("#tn-create"); through_make(pg)
             pg.wait_for_selector("#tn[data-step='3'] #tn-hero .lh-link", timeout=25000)
-            assert pg.locator("#tn .tn-prog li").count() == 2 and pg.locator("#tn .tn-prog li.on").count() == 1, "two steps"
+            assert pg.locator("#tn .tn-prog li").count() == 3 and pg.locator("#tn .tn-prog li.on").count() == 1, "three steps, the last one on"
             with pg.expect_navigation(timeout=25000): pg.click("#tn-done")
             pg.wait_for_function("window.TribeClient && TribeClient.connected()", timeout=25000)
             tok3 = pg.evaluate("TribeStore.get().server.token")

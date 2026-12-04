@@ -77,18 +77,22 @@ def computer(p, tmp):
         pg.wait_for_selector("#hub-idea", timeout=20000); pg.wait_for_timeout(500)
 
         # ---- typed on Home, then "Start with a name instead": the sentence is already there
-        pg.fill("#hub-idea", BAKERY); pg.click("#hub-host"); pg.wait_for_selector("#tn #tn-vis", state="visible")
-        assert pg.input_value("#tn-vis") == BAKERY, "the sentence from Home is in the sheet"
+        pg.fill("#hub-idea", BAKERY); pg.click("#hub-host"); pg.wait_for_selector("#tn #tn-name", state="visible")
+        # feat/live-preview: a new tribe first (name, kind, icon); what you make and where it lives come after it is made
+        assert pg.locator("#tn #tn-vis, #tn #tn-options").count() == 0, "step 1 of a new tribe is only the tribe"
+        assert pg.evaluate("TribeNew.state().step") == 1 and pg.locator("#tn .tn-prog li").count() == 3, "Tribe · Make · Friends"
+
+        # ---- no name, a sentence typed on Home: the name comes from it, and the tribe is made on this computer
+        assert pg.input_value("#tn-name") == ""
+        pg.click("#tn-create"); pg.wait_for_selector("#tn[data-step='4'] #tn-vis", timeout=30000)
+        assert pg.input_value("#tn-vis") == BAKERY, "the sentence from Home is already there"
         step = pg.inner_text("#tn")
-        assert "What are you making?" in step and "optional" in step, step[:300]
+        assert "What are you making?" in step and "optional" in step and "Where it lives".upper() in step.upper(), step[:400]
         for jargon in ("repo", "host", "sync", "ship", "server"): assert jargon not in step.lower().replace("ghost", ""), ("plain words on the step", jargon)
         assert pg.locator("#tn [data-tn-idea]").count() == 3, "three examples to tap"
-        assert pg.evaluate("TribeNew.state().step") == 1 and pg.locator("#tn .tn-prog li").count() == 2, "not an extra screen"
-        print("ok  the sentence typed on Home is already in the create sheet; one optional question on step 1")
-
-        # ---- no name, a sentence: the name comes from it, and the tribe is made on this computer
-        assert pg.input_value("#tn-name") == ""
-        pg.click("#tn-create"); pg.wait_for_selector("#tn[data-step='3'] #tn-done", timeout=30000)
+        assert pg.locator("#tn #tn-back").count() == 0, "made already: no Back to the name"
+        print("ok  a new tribe is made from its name alone; then the sentence (typed on Home, already there) and where it lives")
+        pg.click("#tn-next4"); pg.wait_for_selector("#tn[data-step='3'] #tn-done", timeout=30000)
         name = pg.evaluate("TribeNew.state().name"); want = pg.evaluate(f"TribeProjects.nameFromIdea({BAKERY!r})")
         assert name == want == "Bakery Website", (name, want)
         assert pg.evaluate("TribeNew.state().created.where") == "computer"
@@ -141,18 +145,19 @@ def website(p):
     ctx = b.new_context(viewport={"width": 1440, "height": 900}); ctx.add_init_script(SEED)
     pg = ctx.new_page(); watch(pg, "web")
     pg.goto(f"http://localhost:{WEB}/?skipIntro=1"); pg.wait_for_function("window.TribeNew && window.TribeFirstLook && window.TribeProjects", timeout=20000); pg.wait_for_timeout(800)
-    pg.evaluate("TribeNew.open()"); pg.wait_for_selector("#tn #tn-vis", state="visible")
+    pg.evaluate("TribeNew.open()"); pg.wait_for_selector("#tn #tn-name", state="visible")
     # nothing typed: said calmly, nothing made
     pg.click("#tn-create"); assert pg.is_visible("#tn-err") and pg.evaluate("TribeNew.state().step") == 1
-    assert "or say what you’re making" in pg.inner_text("#tn-err")
+    assert "Give your tribe a name" in pg.inner_text("#tn-err")
+    pg.fill("#tn-name", "Habit Gang"); pg.click("#tn-create"); pg.wait_for_selector("#tn[data-step='4'] #tn-vis", timeout=20000)
+    assert "In this browser" in pg.inner_text("#tn .tn-lives"), pg.inner_text("#tn .tn-lives")
     # an example, tapped
     pg.click("#tn [data-tn-idea] >> nth=1"); idea = pg.input_value("#tn-vis"); assert idea == "An app that tracks our habits", idea
-    assert not pg.is_visible("#tn-err")
     shot(pg, "step")
-    pg.click("#tn-create"); pg.wait_for_selector("#tn[data-step='3'] #tn-done", timeout=20000)
+    pg.click("#tn-next4"); pg.wait_for_selector("#tn[data-step='3'] #tn-done", timeout=20000)
     assert pg.evaluate("TribeNew.state().created.where") == "device" and pg.evaluate("TribeOffline.solo()")
     pg.click("#tn-done")
-    r = first_version(pg); assert r["idea"] == idea and r["kind"] == "app" and r["saved"], r
+    r = first_version(pg); assert r["idea"] == idea and r["kind"] == "app" and r["saved"] and r["name"] == "Habit Gang", r
     assert idea in pg.evaluate("TribeClient.api('/vision').then(d => d.text)")
     assert pg.evaluate(f"!!TribePhoneLocal.designs()['{r['pid']}'].app"), "the first version is saved on this device"
     to_dash(pg); assert idea in pg.text_content("#pj-bio"); one_vision_box(pg); assert pg.locator("#tn-first").count() == 0
@@ -164,14 +169,15 @@ def website(p):
     ctx = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, device_scale_factor=2); ctx.add_init_script(SEED)
     ph = ctx.new_page(); watch(ph, "phone")
     ph.goto(f"http://localhost:{WEB}/?skipIntro=1"); ph.wait_for_function("window.TribeNew && window.TribeFirstLook && window.TribeProjects", timeout=20000); ph.wait_for_timeout(800)
-    ph.evaluate("TribeNew.open()"); ph.wait_for_selector("#tn #tn-vis", state="visible"); ph.wait_for_timeout(400)
+    ph.evaluate("TribeNew.open()"); ph.wait_for_selector("#tn #tn-name", state="visible"); ph.wait_for_timeout(400)
     m = ph.evaluate("""(() => { const tn = document.querySelector('#tn'), r = e => e.getBoundingClientRect();
       return { doc: document.documentElement.scrollWidth, sheet: tn.scrollWidth, cw: tn.clientWidth, right: Math.max(...[...tn.querySelectorAll('*')].map(e => r(e).right)),
         small: [...tn.querySelectorAll('[data-tn-idea], #tn-create, #tn-cancel, #tn-vis, #tn-name')].filter(e => r(e).height < 40).map(e => e.id || e.textContent) }; })()""")
     assert m["doc"] <= 390 and m["sheet"] <= m["cw"] and m["right"] <= 390.5, ("no sideways scroll", m)
     assert not m["small"], ("40px targets", m["small"])
+    ph.fill("#tn-name", "Pocket Crew"); ph.click("#tn-create"); ph.wait_for_selector("#tn[data-step='4'] #tn-vis", timeout=20000)
     ph.fill("#tn-vis", BAKERY); shot(ph, "phone"); ph.fill("#tn-vis", "")
-    ph.fill("#tn-name", "Pocket Crew"); ph.click("#tn-create"); ph.wait_for_selector("#tn[data-step='3'] #tn-done", timeout=20000)
+    ph.click("#tn-skip4"); ph.wait_for_selector("#tn[data-step='3'] #tn-done", timeout=20000)
     ph.click("#tn-done"); ph.wait_for_selector("#tn", state="detached"); ph.wait_for_timeout(1500)
     assert ph.locator("#fpv").count() == 0 and ph.evaluate("TribeOffline.solo()"), "a name alone still creates"
     assert ph.evaluate("document.documentElement.scrollWidth") <= 390

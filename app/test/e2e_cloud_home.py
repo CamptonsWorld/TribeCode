@@ -37,7 +37,7 @@ def local_project(pg, name):
     pg.wait_for_function("window.TribeLocalSetup && window.TribeCloudHome && window.TribeApp && TribeApp.fresh()", timeout=15000)
     pg.wait_for_selector("#view-hub:not(.hidden) #hub-host", timeout=10000)
     pg.click("#hub-host"); pg.wait_for_selector("#tn #tn-name", state="visible"); pg.fill("#tn-name", name)
-    pg.click("#tn-options"); pg.wait_for_selector("#tn[data-step='2']")
+    pg.evaluate("TribeNew.open({ name: document.querySelector('#tn-name').value, where: TribeNew.recommended() })"); pg.wait_for_selector("#tn[data-step='2']")
     pg.click("#tn [data-tn-where='device']"); pg.click("#tn-go")
     pg.wait_for_function("TribeOffline.solo() && TribeClient.connected()", timeout=8000)
     pg.wait_for_selector("#tn[data-step='3'] #tn-skip", timeout=8000); pg.click("#tn-skip"); pg.wait_for_selector("#tn", state="detached", timeout=5000)
@@ -122,7 +122,7 @@ def main():
             pg = page()
             pg.goto(BASE + "/?freshopen=1&skipIntro=1#/hub"); pg.wait_for_selector("#view-hub:not(.hidden) #hub-host", timeout=15000)
             pg.click("#hub-host"); pg.wait_for_selector("#tn #tn-name", state="visible"); pg.fill("#tn-name", "Cloud Crew")
-            pg.click("#tn-options"); pg.wait_for_selector("#tn[data-step='2']")
+            pg.evaluate("TribeNew.open({ name: document.querySelector('#tn-name').value, where: TribeNew.recommended() })"); pg.wait_for_selector("#tn[data-step='2']")
             assert "naps" in pg.inner_text("#tn [data-tn-where='cloud']")
             pg.click("#tn [data-tn-where='cloud']"); pg.wait_for_selector("#tn #tn-render")
             assert "naps after 15 minutes" in pg.inner_text("#tn .tn-cloud") and pg.locator("#tn #tn-addr").count() == 1 and pg.locator("#tn #tn-code").count() == 1

@@ -1,8 +1,8 @@
 """Creating a tribe and joining one, end to end (feat/flowcreate).
-1. Desktop, a computer where TribeCode runs: Create (with Customize: a color from the palette, a square picture and the
-   longer vision) ends on "Here's how your tribe works" inside the same sheet: the real folder path with Copy and Open
-   a short picture (this computer, one link, friends), the folder, what never leaves, Got it. The color and picture are the
-   tribe's look after a reload; the longer vision is the project's vision.
+1. Desktop, a computer where TribeCode runs: Create (the name alone, feat/live-preview), then "What are you making?"
+   with where it lives under it, ends on "Here's how your tribe works" inside the same sheet: the real folder path with
+   Copy and Open, a short picture (this computer, one link, friends), the folder, what never leaves, Got it. The sentence
+   is the project's vision.
 2. A friend on a computer: the join page says whose computer they join; after Join the Dashboard shows "How this tribe
    works" once (netmap.js's words: Camp's computer, a copy, catches up), and not again after a reload.
 3. A friend on a 390x844 phone: the same card, with Add to Home Screen; once only.
@@ -64,18 +64,15 @@ def main():
             pg.goto(f"http://localhost:{p1}/?freshopen=1&skipIntro=1#/hub")
             pg.wait_for_function("window.TribeNew && window.TribeHow && window.TribeApp && TribeApp.fresh && TribeApp.fresh()", timeout=20000)
             pg.evaluate("TribeNew.open()"); pg.wait_for_selector("#tn #tn-name", state="visible")
-            assert pg.locator("#tn .tn-prog li").count() == 2, "still two steps"
-            assert pg.locator("#tn-cust").is_hidden(), "Customize is quiet until asked"
+            assert pg.locator("#tn .tn-prog li").count() == 3, "the tribe, then what you make, then friends"
+            assert pg.locator("#tn-cust-btn, #tn-options, #tn-type").count() == 0, "a new tribe's first step is only its name and icon"
             pg.fill("#tn-name", "Lantern Crew")
-            pg.click("#tn-cust-btn"); pg.wait_for_selector("#tn-cust", state="visible")
-            assert pg.locator("#tn-cust [data-tn-col]").count() == 6, "Default + five token swatches"
-            pg.click("#tn-cust [data-tn-col='peer']")
-            pg.set_input_files("#tn-pic-in", str(pic)); pg.wait_for_selector("#tn-pic-prev img")
-            src = pg.get_attribute("#tn-pic-prev img", "src"); assert src.startswith("data:image/") and len(src) < 200000, src[:40]
-            assert pg.locator("#tn-help").is_hidden(), "no AI here: no Help me write it, and nothing else needs it"
-            pg.click("#tn [data-tn-guide='who']"); pg.keyboard.type("our camp friends")
-            plain(pg.inner_text("#tn"), "step 1 with Customize")
+            plain(pg.inner_text("#tn"), "step 1")
             pg.click("#tn-create")
+            pg.wait_for_selector("#tn[data-step='4'] #tn-vis", timeout=25000)
+            assert "On this computer" in pg.inner_text("#tn .tn-lives") or pg.locator("#tn-desk4:not([hidden])").count() == 1, pg.inner_text("#tn .tn-lives")
+            pg.fill("#tn-vis", "A camp site for our camp friends"); plain(pg.inner_text("#tn"), "step 4")
+            pg.click("#tn-next4")
             pg.wait_for_selector("#tn[data-step='3'] #tn-how .tnh-row[data-tnh='files'] .tnh-path", timeout=25000)
             assert pg.inner_text("#tn-h") == "Invite friends with this link", pg.inner_text("#tn-h")   # feat/tribetype: the link first, how it works under it
             assert pg.locator("#tn-hero .lh-link").count() == 1
@@ -92,12 +89,13 @@ def main():
             with pg.expect_navigation(timeout=25000): pg.click("#tn-done")   # a new tribe on this computer: this page signs in to it
             pg.wait_for_function("window.TribeClient && TribeClient.connected() && !(window.TribeOffline && TribeOffline.active())", timeout=25000)
             tok = pg.evaluate("TribeStore.get().server.token")
-            look = api(p1, "/look", tok)["look"]["tribe"]
-            assert look["accent"] == "#6C7CFF" and look["icon"].startswith("data:image/"), look
             pid = pg.evaluate("TribeClient.project()")
             vis = pg.evaluate(f"TribeClient.api('/vision', {{ project: {pid!r} }}).then(r => r.text || r.vision || JSON.stringify(r))")
-            assert "Who it’s for: our camp friends" in vis, vis
-            pg.reload(); pg.wait_for_function("window.TribeLook && TribeLook.state().server && TribeLook.state().server.look.tribe.accent === '#6C7CFF'", timeout=20000)
+            assert "A camp site for our camp friends" in vis, vis
+            for sel in ("#fpv [data-fpv=close]",):   # the first version from the sentence opens: close it
+                try: pg.wait_for_selector(sel, timeout=15000); pg.click(sel)
+                except Exception: pass
+            pg.reload(); pg.wait_for_function("window.TribeClient && TribeClient.connected()", timeout=20000)
             # later: the same words from the status line's card
             pg.evaluate("TribeHow.open()"); pg.wait_for_selector("#th-sheet .tnh-row[data-tnh='files'] .tnh-path", timeout=10000)
             assert f"tribe{p1}" in pg.inner_text("#th-sheet .tnh-path"); pg.keyboard.press("Escape")
@@ -152,12 +150,13 @@ def main():
             m.wait_for_function("window.TribeNew && window.TribeHow && window.TribeApp && TribeApp.fresh && TribeApp.fresh()", timeout=20000)
             m.evaluate("TribeNew.open()"); m.wait_for_selector("#tn #tn-name", state="visible")
             m.fill("#tn-name", "Pocket Crew"); m.click("#tn-create")
+            m.wait_for_selector("#tn[data-step='4'] #tn-skip4", timeout=15000); m.click("#tn-skip4")
             m.wait_for_selector("#tn[data-step='3'] #tn-how .tnh-row[data-tnh='files']", timeout=15000)
             how = m.inner_text("#tn-how")
             assert "This browser" in how and "Put it online" in how and "never leave this device" in how, how
             assert m.locator("#tn-online").is_visible() and health(p2)["members"] == 0
             assert m.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "no sideways scroll"
-            assert m.evaluate("localStorage.getItem('tribecode.tribehow.look')") is None, "skipping Customize changes nothing"
+            assert m.evaluate("localStorage.getItem('tribecode.tribehow.look')") is None, "no look was set"
             time.sleep(0.4); m.screenshot(path=str(SHOTS / "cj-4-creator-phone.png"))
             mctx.close(); b.close()
         bad = [e for e in errors if "ResizeObserver" not in e]

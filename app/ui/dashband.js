@@ -5,9 +5,9 @@
 //   "Set up your preview" card that asks for it. A project with more than one thing gets tabs (App | Website | …):
 //   a tab swaps the preview and its actions in place and is remembered per project on this device. The
 //   picture is cheap: the app's cached screenshot from GET /api/thumb?prefer=shot (refetched when a screenshot, the
-//   preview or the band changes), a flat page mock for the website, the design's own shapes as SVG. A live iframe
-//   (sandboxed like the preview pane) only appears after a hover of ~0.7 s or a click/Enter, and goes when the band
-//   redraws. Under the picture, on a solid strip: the project, what's shown (App / Website / Design), last updated and
+//   preview or the band changes), a flat page mock for the website, the design's own shapes as SVG. feat/live-preview:
+//   over that picture the real app or website runs at once in a sandboxed frame (see goLive), and a redraw after a
+//   change fades the new frame in over the old one, so the preview is always the live project. Under the picture, on a solid strip: the project, what's shown (App / Website / Design), last updated and
 //   by whom, who is here (presence.js), and the actions: Open preview · Open code/designer/design · Share link ·
 //   ⋯ (Pin as main project, for leads; Show automatically). PUT /api/dash/show still sets the tribe's default.
 //   Needs attention: GET /api/dash/criticals (server/dashband.js), ranked, at most 5 visible with "Show all", one
@@ -36,7 +36,7 @@
   const MAX = 5;
 
   // one band and one criticals block per place; kept as live nodes so a dashboard redraw doesn't reload the picture
-  const S = { pj: { band: null, crit: null, pid: null, data: null, crits: null, all: false }, home: { band: null, pid: null, data: null }, office: { band: null, pid: null, data: null } };
+  const S = { pj: { band: null, crit: null, pid: null, data: null, crits: null, all: false }, home: { band: null, pid: null, data: null }, office: { band: null, pid: null, data: null }, studio: { band: null, pid: null, data: null } };
 
   // ---------- data ----------
   const api = (path, o = {}) => C().api(path, o);
@@ -144,7 +144,7 @@
   function head(b, where) {   // a slim line under the picture: when it last changed and who is here
     const by = b.updated && b.updated.byName ? ` by ${esc(b.updated.byName)}` : '';
     const upd = b.updated && b.updated.at ? `Updated ${esc(ago(b.updated.at))}${by}` : 'Not updated yet';
-    return `<div class="db-strip db-foot"><span class="db-upd">${upd}${b.isMain && b.pinned ? `<span class="db-sep" aria-hidden="true">·</span><span class="db-main" title="Pinned as the tribe’s main project">Main project</span>` : ''}<span class="db-here" id="db-here-${where}"></span></span></div>`;
+    return `<div class="db-strip db-foot"><span class="db-upd"><span class="db-live" hidden><i class="db-dot" aria-hidden="true"></i>${esc(T('Live'))}<span class="db-sep" aria-hidden="true">·</span></span>${upd}${b.isMain && b.pinned ? `<span class="db-sep" aria-hidden="true">·</span><span class="db-main" title="Pinned as the tribe’s main project">Main project</span>` : ''}<span class="db-here" id="db-here-${where}"></span></span></div>`;
   }
   // the tab row: only for things that exist, and only when there is more than one
   function tabsHtml(b, where) {
@@ -189,33 +189,65 @@
     if (b.pick === 'none') { const d = await sketchOf(b); return d ? sketchBand(b, d, where) : emptyBand(b, where); }
     const pic = await picOf(b, true), tabs = tabsOf(b).length > 1;
     const opens = b.pick === 'phone' || (b.pick === 'site' && b.site && b.site.designed);
-    const live = b.pick === 'design' ? `${phone() ? 'Tap' : 'Click'} to open the design` : opens ? `${phone() ? 'Tap' : 'Click'} to open the preview` : phone() ? 'Tap to run it live' : 'Hover or click to run it live';
+    const live = b.pick === 'design' ? `${phone() ? 'Tap' : 'Click'} to open the design` : opens ? `${phone() ? 'Tap' : 'Click'} to open it` : `${phone() ? 'Tap' : 'Click'} to open the preview`;
     return `<section class="db-band has-bar${tabs ? ' has-tabs' : ''}" id="db-band-${where}" data-pick="${b.pick}" data-pid="${esc(b.project.id)}" aria-label="Preview of ${esc(b.project.name)}">
       ${barHtml(b, where)}<div class="db-panel" id="db-panel-${where}"${tabs ? ` role="tabpanel" aria-labelledby="db-tab-${where}-${b.pick}"` : ''}>
       <div class="db-stage" tabindex="0" role="button" aria-label="${esc(live)}"><div class="db-pic">${pic}</div><span class="db-hint">${ico(b.pick === 'design' ? 'i-canvas' : 'i-play', 12)}${live}</span></div>
       ${head(b, where)}</div></section>`;
   }
 
-  // ---------- live iframe (on interaction only) ----------
+  // ---------- live preview (feat/live-preview): the real thing runs in the band as soon as it shows ----------
+  // A designed website and an App Creator app are rendered from their saved config (the same renderer as the first
+  // preview, firstlook.js rendered()) into a sandboxed srcdoc frame; the running app and a generated website load their
+  // signed preview address. The page is laid out at desktop width (a phone app at phone width) and scaled to fit, so the
+  // band shows the page as visitors see it. When the project changes (a save, a build, a site edit) the band redraws
+  // and the new frame fades in over the old one, so it stays live with no flash. The cheap picture stays underneath
+  // as the fallback while the frame loads, and for a design (a canvas, not a page).
+  const FL = () => window.TribeFirstLook;
   async function liveUrl(b) {
     const pid = b.project.id;
     if (b.pick === 'app') { const r = await api('/preview/token', { method: 'POST', project: pid }); return { url: r.path ? C().base() + r.path : null, share: r.share || (r.path ? C().base() + r.path : null) }; }
     if (b.pick === 'site') { const w = (await api(`/projects/${encodeURIComponent(pid)}/website`, { project: pid })).website || {}; const u = (w.gen && w.gen.draftUrl) || w.previewUrl; return { url: u ? C().base() + u : null, share: u ? C().base() + u : null }; }
     return { url: null };
   }
+  async function liveSrc(b) {
+    const pid = b.project.id, F = FL();
+    if (b.pick === 'phone' && F && F.rendered) { const r = await F.rendered(pid, 'app').catch(() => null); return r && r.html ? { html: r.html } : {}; }
+    if (b.pick === 'site' && b.site && b.site.designed && F && F.rendered) { const r = await F.rendered(pid, 'site').catch(() => null); if (r && r.html) return { html: r.html }; }
+    return liveUrl(b);
+  }
+  const PAGE_W = 1280, PHONE_W = 390, PHONE_H = 800;
+  function fit(stage, f) {
+    const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
+    if (f.dataset.kind === 'phone') { const s = Math.min(1, (h - 24) / PHONE_H); f.style.width = PHONE_W + 'px'; f.style.height = PHONE_H + 'px'; f.style.transform = `scale(${s})`; f.style.left = Math.round((w - PHONE_W * s) / 2) + 'px'; f.style.top = '12px'; return; }
+    const s = Math.min(1, w / PAGE_W); f.style.width = (w / s) + 'px'; f.style.height = (h / s) + 'px'; f.style.transform = `scale(${s})`; f.style.left = '0'; f.style.top = '0';
+  }
+  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(es => es.forEach(e => e.target.querySelectorAll('.db-frame').forEach(f => fit(e.target, f)))) : null;
   let errSent = {};
   function goLive(band, b) {
-    if (!band || band.querySelector('.db-frame') || b.pick === 'design') return;
-    const stage = band.querySelector('.db-stage'); if (!stage) return;
-    stage.classList.add('loading');
-    liveUrl(b).then(({ url }) => {
-      stage.classList.remove('loading');
-      if (!url || !band.isConnected) return;
+    if (!band || !b || !b.project || b.pick === 'design' || b.pick === 'none') return;
+    const stage = band.querySelector('.db-stage'); if (!stage || stage.dataset.going) return;
+    stage.dataset.going = '1'; stage.classList.add('loading');
+    liveSrc(b).then(({ url, html }) => {
+      stage.classList.remove('loading'); delete stage.dataset.going;
+      if ((!url && !html) || !band.isConnected) return;
       const f = document.createElement('iframe');
-      f.className = 'db-frame'; f.setAttribute('sandbox', SANDBOX); f.title = `${b.project.name}: live ${LABEL[b.pick].toLowerCase()}`; f.src = url; f.loading = 'eager';
-      stage.querySelector('.db-pic').appendChild(f); stage.classList.add('live');
-      const hint = stage.querySelector('.db-hint'); if (hint) hint.innerHTML = `<i class="db-dot" aria-hidden="true"></i>Live`;
-    }).catch(() => stage.classList.remove('loading'));
+      f.className = 'db-frame'; f.dataset.kind = b.pick === 'phone' ? 'phone' : 'page'; f.setAttribute('sandbox', SANDBOX); f.setAttribute('tabindex', '-1'); f.setAttribute('aria-hidden', 'true');
+      f.title = `${b.project.name}: live ${LABEL[b.pick].toLowerCase()}`; f.loading = 'eager'; f.referrerPolicy = 'no-referrer';
+      f.onload = () => { if (!f.isConnected) return; f.classList.add('on'); stage.classList.add('live'); setTimeout(() => stage.querySelectorAll('.db-frame.old').forEach(x => x.remove()), 320); };
+      if (html) f.srcdoc = html; else f.src = url;
+      stage.querySelector('.db-pic').appendChild(f); fit(stage, f); if (ro) ro.observe(stage);
+      const lv = band.querySelector('.db-live'); if (lv) lv.hidden = false;
+    }).catch(() => { stage.classList.remove('loading'); delete stage.dataset.going; });
+  }
+  // a redraw of the same thing keeps the old frame showing until the new one has loaded (no flash)
+  function carry(from, to, b) {
+    if (!from || !to || !b || !b.project) return;
+    const ob = from.querySelector('.db-band'), nb = to.querySelector('.db-band');
+    if (!ob || !nb || ob.dataset.pid !== b.project.id || ob.dataset.pick !== b.pick) return;
+    const old = ob.querySelector('.db-frame.on'), stage = nb.querySelector('.db-stage'); if (!old || !stage) return;
+    old.classList.add('old'); stage.querySelector('.db-pic').appendChild(old); stage.classList.add('live');
+    const lv = nb.querySelector('.db-live'); if (lv) lv.hidden = false;
   }
   addEventListener('message', e => {
     const m = e.data; if (!m || m.tc !== 'error') return;
@@ -286,11 +318,8 @@
       };
     });
     const stage = band.querySelector('.db-stage'); if (!stage) return;
-    let hov = 0;
     if (b.pick === 'none') return;   // a sketch is a picture: its button makes it real
-    stage.onmouseenter = () => { if (!matchMedia('(hover: hover)').matches || b.pick === 'phone' || (b.site && b.site.designed)) return; hov = setTimeout(() => goLive(band, b), 700); };
-    stage.onmouseleave = () => clearTimeout(hov);
-    stage.onclick = () => (b.pick === 'design' || b.pick === 'phone' || (b.pick === 'site' && b.site && b.site.designed) ? act('open', b, where) : goLive(band, b));
+    stage.onclick = () => act('open', b, where);   // feat/live-preview: it is already live; a click opens it full size
     stage.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); stage.onclick(); } };
     paintHere(band, b, where);
   }
@@ -361,13 +390,15 @@
     const html = await bandHtml(b, where);
     if (!slot.isConnected) return;
     const box = document.createElement('div'); box.className = 'db-wrap'; box.innerHTML = html; box.__sig = sig;
-    const go = () => { slot.replaceChildren(box); bind(box.querySelector('.db-band'), b, where); if (where === 'office' && (b.pick === 'app' || (b.pick === 'site' && !(b.site && b.site.designed)))) goLive(box.querySelector('.db-band'), b); if (focus) { const t = box.querySelector('.db-tab[aria-selected="true"]'); if (t) t.focus({ preventScroll: true }); } };
-    if (st.band && window.TribeMotion && window.TribeMotion.swap) window.TribeMotion.swap(go); else go();
+    const prev = st.band;
+    const go = () => { carry(prev, box, b); slot.replaceChildren(box); bind(box.querySelector('.db-band'), b, where); goLive(box.querySelector('.db-band'), b); if (focus) { const t = box.querySelector('.db-tab[aria-selected="true"]'); if (t) t.focus({ preventScroll: true }); } };
+    const same = prev && prev.querySelector('.db-frame.on') && b.project && prev.querySelector(`.db-band[data-pid="${CSS.escape(b.project.id)}"][data-pick="${b.pick}"]`);
+    if (prev && !same && window.TribeMotion && window.TribeMotion.swap) window.TribeMotion.swap(go); else go();   // the same thing redrawn: no fade, the live frame carries over
     st.band = box;
   }
   // a tab was chosen: remember it for this project on this device, and swap the preview and its actions in place
   async function select(where, k, focus) {
-    const st = S[where], raw = st.data, slot = where === 'pj' ? $('#pj-band-slot') : where === 'office' ? $('#ao-preview-slot') : $('#hub-band-slot');
+    const st = S[where], raw = st.data, slot = where === 'pj' ? $('#pj-band-slot') : where === 'office' ? $('#ao-preview-slot') : where === 'studio' ? $('#dfl-band-slot') : $('#hub-band-slot');
     if (!raw || !slot || !raw.has || !raw.has[k]) return;
     if (view(raw).pick === k) { if (focus) { const t = st.band && st.band.querySelector(`.db-tab[data-show="${k}"]`); if (t) t.focus(); } return; }
     ls.set(TABKEY(raw.project.id), k);
@@ -403,6 +434,21 @@
     S.office.data = b;
     await paint('office', slot, b);
   }
+  // feat/live-preview: the Design Studio opens on what the project already made (the website or app from its vision),
+  // live, above "make something new". Nothing made yet: the slot stays empty and the Studio's picker leads.
+  let sseq = 0;
+  async function mountStudio(slot) {
+    if (!slot) return;
+    const pid = (PJ() && PJ().current && PJ().current()) || (C() && C().project && C().project()); if (!pid) { slot.replaceChildren(); return; }
+    if (S.studio.pid === pid && S.studio.band && S.studio.band.parentNode !== slot) slot.replaceChildren(S.studio.band);
+    if (S.studio.pid !== pid) { S.studio.band = null; S.studio.data = null; }
+    S.studio.pid = pid;
+    const my = ++sseq, b = await loadBand(pid);
+    if (my !== sseq || !slot.isConnected) return;
+    if (!b || !b.project || b.pick === 'none') { slot.replaceChildren(); S.studio.band = null; slot.hidden = true; return; }
+    slot.hidden = false; S.studio.data = b;
+    await paint('studio', slot, b);
+  }
   // Home: your most recent project (else the tribe's main one); no tribe: the newest website or design on this device
   async function mountHome(slot, force) {
     if (!slot) return;
@@ -432,12 +478,17 @@
     const pic = kind === 'site' ? siteMock({ title: it.title }, it.title) : (FV && FV.thumb ? FV.thumb.design(it.nodes) : '');
     const box = document.createElement('div'); box.className = 'db-wrap'; box.__sig = sig;
     box.innerHTML = `<section class="db-band db-local" id="db-band-home" data-pick="${kind}" aria-label="Preview of ${esc(it.title)}">
-      <div class="db-stage" tabindex="0" role="button" aria-label="Open ${esc(it.title)}"><div class="db-pic">${pic}</div><span class="db-hint">${ico(KIND_I[kind], 12)}${kind === 'site' ? 'Click to run it live' : 'Click to open the design'}</span></div>
+      <div class="db-stage" tabindex="0" role="button" aria-label="Open ${esc(it.title)}"><div class="db-pic">${pic}</div><span class="db-hint">${ico(KIND_I[kind], 12)}${kind === 'site' ? 'Click to open the website' : 'Click to open the design'}</span></div>
       <div class="db-strip"><div class="db-id"><div class="db-id-t"><div class="db-name"><b>${esc(it.title)}</b><span class="db-kind">${ico(KIND_I[kind], 12)}${LABEL[kind]}</span><span class="db-main">On this device</span></div><span class="db-upd">Updated ${esc(ago(it.updated))}</span></div></div>
       <div class="db-acts"><button type="button" class="btn primary sm" data-l="open">${ico('i-play', 14)}${kind === 'site' ? 'Open website' : 'Open design'}</button><button type="button" class="btn sm" data-l="start">${ico('i-plus', 14)}Make it a project</button></div></div></section>`;
     slot.replaceChildren(box); S.home.band = box;
     const stage = box.querySelector('.db-stage');
-    const live = () => { if (kind !== 'site' || stage.querySelector('.db-frame')) return LF.open(it.id); const f = document.createElement('iframe'); f.className = 'db-frame'; f.setAttribute('sandbox', 'allow-scripts'); f.title = `${it.title}: live`; f.srcdoc = it.body || ''; stage.querySelector('.db-pic').appendChild(f); stage.classList.add('live'); };
+    if (kind === 'site' && it.body) {   // feat/live-preview: the page itself, live at once
+      const f = document.createElement('iframe'); f.className = 'db-frame'; f.dataset.kind = 'page'; f.setAttribute('sandbox', 'allow-scripts'); f.setAttribute('tabindex', '-1'); f.setAttribute('aria-hidden', 'true'); f.title = `${it.title}: live`;
+      f.onload = () => { f.classList.add('on'); stage.classList.add('live'); };
+      f.srcdoc = it.body; stage.querySelector('.db-pic').appendChild(f); fit(stage, f); if (ro) ro.observe(stage);
+    }
+    const live = () => LF.open(it.id);
     stage.onclick = live; stage.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); live(); } };
     box.querySelector('[data-l="open"]').onclick = () => LF.open(it.id);
     box.querySelector('[data-l="start"]').onclick = () => window.TribeLocalSetup && window.TribeLocalSetup.start();
@@ -453,6 +504,7 @@
       if (v === 'home' && PJ() && PJ().cur()) mountProject(PJ().cur());
       if (v === 'hub') { const s = $('#hub-band-slot'); if (s) mountHome(s, true); }
       { const s = $('#ao-preview-slot'); if (s && s.offsetParent) mountOffice(s); }
+      { const s = $('#dfl-band-slot'); if (s && s.isConnected) mountStudio(s); }
     }, 250);
   }
   function hook() {
@@ -468,5 +520,5 @@
   hook();
   addEventListener('focus', () => { if (document.querySelector('.db-band')) refresh(); });
 
-  window.TribeDashBand = { mountProject, mountHome, mountOffice, refresh, fold, gaps, card, open: (pid, k = 'open') => loadBand(pid).then(b => b && act(k, view(b), 'home')), go: critGo, view, tabs: tabsOf, select, state: () => ({ project: S.pj.data, crits: S.pj.crits, home: S.home.data }) };
+  window.TribeDashBand = { mountProject, mountHome, mountOffice, mountStudio, refresh, fold, gaps, card, open: (pid, k = 'open') => loadBand(pid).then(b => b && act(k, view(b), 'home')), go: critGo, view, tabs: tabsOf, select, state: () => ({ project: S.pj.data, crits: S.pj.crits, home: S.home.data }) };
 })();

@@ -77,3 +77,13 @@
 }
 .fd .fd-step #pj-check.hero { margin: 0; }
 .fd .fd-step #pj-check.hero .ock-head { margin: 0 0 8px; min-height: 18px; align-items: center; }
+
+/* feat/live-preview (Campton: "shouldn't be so red"): no coloured edge bars. Suggestions and the next step are calm,
+   plain rows on one luminance step; the flame in the header is the only Flint colour, and the step's one button is
+   the only filled one. */
+.fd-sug, .fd .fd-step #pj-check.hero .ock-card { border: 1px solid var(--border); border-left-width: 1px; border-left-color: var(--border); box-shadow: none; }
+.fd .fd-step #pj-check.hero .ock-card.ock-next { border-color: var(--border); background: var(--surface-2); }
+.fd .fd-step #pj-check.hero .ock-card::before, .fd .fd-step #pj-check.hero .ock-card::after { display: none; }
+.fd .fd-step #pj-check.hero .ock-emo { color: var(--muted); background: var(--surface); border-color: var(--border); }
+.fd-go { background: transparent; }
+.fd-sug:hover { border-color: var(--edge, var(--border)); }

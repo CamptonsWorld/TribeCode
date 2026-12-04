@@ -784,7 +784,7 @@
     }
     for (const c of designCache) out.push({ src: c.kind, id: `${c.pid}|${c.id}`, pid: c.pid, rid: c.id, cat: 'designs', type: c.kind === 'board' ? 'Whiteboard' : 'Design', title: c.name || 'Untitled', at: c.updated, loc: pjLoc(c.pid), mine: false,
       thumb: c.kind === 'board' ? T.board(c.elements) : T.design(c.nodes), attrs: `data-gdesign="${esc(c.pid)}|${esc(c.id)}"`, acts: ['open', 'rename', 'download', ...(c.id !== 'main' ? ['delete'] : [])], exportLabel: 'Download (.json)' });
-    for (const s of siteCache) out.push({ src: 'site', id: `site|${s.pid}`, pid: s.pid, cat: 'sites', type: 'Website', title: s.title, at: s.at, loc: pjLoc(s.pid), mine: false, thumb: T.site('', s.title), attrs: `data-gsite="${esc(s.pid)}"`, acts: ['open'] });
+    for (const s of siteCache) out.push({ src: 'site', id: `site|${s.pid}`, pid: s.pid, cat: 'sites', type: 'Website', title: s.title, at: s.at, loc: pjLoc(s.pid), mine: false, thumb: T.site(s.html || '', s.title, s.url), attrs: `data-gsite="${esc(s.pid)}"`, acts: ['open'] });
     return out;
   }
   // Home's sections: this device first, then your private files, then each tribe (in the rail's order)
@@ -934,7 +934,15 @@
   async function siteList() {
     if (!connected()) { siteCache = []; return; }
     const out = [];
-    await Promise.all(projects().slice(0, 12).map(async p => { try { const w = await C.api(`/projects/${encodeURIComponent(p.id)}/website`); if (w && w.built) out.push({ pid: p.id, title: ((w.fields || {}).headline) || `${p.name} website`, at: w.built.at }); } catch {} }));
+    // feat/live-preview: the website designer's site renders live from its config; a built page loads its preview address
+    await Promise.all(projects().slice(0, 12).map(async p => {
+      try {
+        const d = await C.api(`/projects/${encodeURIComponent(p.id)}/site-config`, { project: p.id }).catch(() => null);
+        if (d && d.config && window.TribeSiteCfg) { let html = ''; try { html = window.TribeSiteCfg.exportFiles(d.config, 'html')['index.html'] || ''; } catch {} out.push({ pid: p.id, title: d.config.name && d.config.name !== 'My site' ? d.config.name : `${p.name} website`, at: d.config.savedAt || d.savedAt || '', html }); return; }
+        const w = await C.api(`/projects/${encodeURIComponent(p.id)}/website`, { project: p.id });
+        if (w && w.built) out.push({ pid: p.id, title: ((w.fields || {}).headline) || `${p.name} website`, at: w.built.at, url: w.previewUrl ? C.base() + w.previewUrl : '' });
+      } catch {}
+    }));
     siteCache = out;
   }
 

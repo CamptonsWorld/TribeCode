@@ -595,6 +595,7 @@
     const b = d.brand || {}, col = b.colors || {};
     const kit = [col.accent && `accent ${col.accent}`, b.fonts && [b.fonts.display, b.fonts.body].filter(Boolean).join(' + '), b.voice && `voice: ${short(b.voice, 140)}`].filter(Boolean).join('; ');
     if (kit) lines.push('', `Brand: ${kit}.`);
+    lines.push('', 'Working in this tribe (chat, tasks, your character, the preview, other agents): read `.tribe/ai/tribecodeagents.md`, or `get_guide("agents")` when connected.');
     lines.push('', '### Where the designs are',
       `- Website: \`site/\` (${f.site ? 'pages, pictures, fonts, and `site/site.json`, the design itself' : 'not made yet'}).`,
       `- Phone app: \`app-web/\` (${f.app ? 'the phone web app, and `app-web/app-design.json`, the design itself' : 'not made yet'}).`,

@@ -466,3 +466,12 @@ button.co-mission:hover, button.co-mission:focus-visible { color: var(--muted); 
   .co-open-name small { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .co-m-grid { padding: 16px; }
 }
+/* wave 7: Company setup's approval choice and C-suite powers */
+.co-how { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.co-powers { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.co-pw { border: 1px solid var(--border); border-radius: var(--r-card); background: var(--surface-2); padding: 10px 12px; }
+.co-pw header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.co-pw header .input { max-width: 150px; }
+.co-pw-list { display: grid; gap: 6px; }
+.co-pw-row { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--white); cursor: pointer; }
+.co-pw-row small { display: block; color: var(--body); font-size: 11.5px; }

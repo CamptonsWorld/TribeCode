@@ -18,7 +18,7 @@ PORT = 4993 + int(os.environ.get("TRIBE_PORT_OFFSET", "0"))
 BASE = f"http://localhost:{PORT}"
 SHOTS = "--shots" in sys.argv or os.environ.get("TRIBE_SHOTS") == "1"
 PHONE = dict(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
-CORE = ["Dashboard", "Messages", "Files", "Design Studio", "Board", "Agents & office"]
+CORE = ["Dashboard", "Design Studio", "Messages", "Files", "Board", "Agents & office"]   # super wave: the Studio sits beside the Dashboard
 errors = []
 
 
@@ -131,7 +131,7 @@ def main():
             # ---- the rows, in order: core, Preview game, + Add
             host.wait_for_selector("#nest-add", state="visible")
             assert rows(host) == CORE, rows(host)   # Preview and + Add are not among the rows
-            assert host.is_visible("#nest-company.co-subtle"), "leads see the quiet 'Set up company' row (counted apart from the core rows)"
+            assert not host.is_visible("#nest-company"), "wave 7: Company is off by default, so leads see no Company row (it is turned on from + Add)"
             assert host.evaluate("!!document.querySelector('.nest-foot #nest-preview')"), "Preview sits at the bottom of the pane"
             assert host.evaluate("document.querySelector('#nest-add').getBoundingClientRect().top >= document.querySelector('#nest-pinned').getBoundingClientRect().bottom - 1"), "+ Add sits below the Repo row"
             assert "Preview game" in host.inner_text("#nest-preview")

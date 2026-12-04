@@ -195,5 +195,8 @@ module.exports = function office({ store, getMembers, presenceFor, placesFor = (
     return fail(res, 405, 'method not allowed');
   }
 
-  return { route, refuse, state: () => ({ on: cfg.on, agentsOff: cfg.agentsOff, set: cfg.set }), desks, board, cleanLayout, cleanLook };
+  // An AI helper designs its own look (server/agentseam.js my_look_set): the same check as the route, null clears it.
+  function setLook(who, look) { const L = look === null ? null : cleanLook(look); if (L) cfg.looks[who] = L; else delete cfg.looks[who]; save('look'); return lookOf(who); }
+
+  return { route, refuse, state: () => ({ on: cfg.on, agentsOff: cfg.agentsOff, set: cfg.set }), desks, board, cleanLayout, cleanLook, lookOf, setLook };
 };

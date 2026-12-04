@@ -146,10 +146,14 @@
   function kinds() {
     if (!host) return; view = 'kinds'; kindNow = '';
     document.body.classList.remove('dfl-deep');
-    host.innerHTML = `<section class="dfl" id="dfl" data-step="kinds">${head('Design Studio', 'What are you making?', PLANS_ON ? 'Pick one. Each comes with templates, an optional prompt for Flint and a plan to follow.' : 'Pick one. Each comes with templates and an optional prompt for Flint.')}
-      <div class="dfl-kinds" role="list">${orderKinds().map((k, i) => `<button type="button" class="dfl-kind${i < likelyN ? ' likely' : ''}" role="listitem" data-kind="${k.id}" style="--k:var(${TINT[k.id] || '--accent'})"><span class="dfl-ki">${icon(k.icon, 22)}</span><span class="dfl-kt"><b>${esc(k.t)}</b><small>${esc(k.d)}</small>${i < likelyN ? `<span class="dfl-fit">${esc(tr('Fits this project'))}</span>` : ''}</span><span class="dfl-mini" aria-hidden="true">${MINI[k.id] || ''}</span></button>`).join('')}</div>
+    const stage = scope === 'project' && window.TribeProjectHome;   // super wave 6a: the tribe's app, live, is the Studio's centre; making something new comes under it
+    host.innerHTML = `<section class="dfl" id="dfl" data-step="kinds">${stage ? '<div class="ph-slot dfl-stage" id="dfl-home-slot" hidden></div>' : ''}${head('Design Studio', 'What are you making?', PLANS_ON ? 'Pick one. Each comes with templates, an optional prompt for Flint and a plan to follow.' : 'Pick one. Each comes with templates and an optional prompt for Flint.')}
+      <div class="dfl-kinds" role="list">${orderKinds().filter(k => scope !== 'project' || k.id === 'app' || k.id === 'game').map((k, i) => `<button type="button" class="dfl-kind${i < likelyN ? ' likely' : ''}" role="listitem" data-kind="${k.id}" style="--k:var(${TINT[k.id] || '--accent'})"><span class="dfl-ki">${icon(k.icon, 22)}</span><span class="dfl-kt"><b>${esc(k.t)}</b><small>${esc(k.d)}</small>${i < likelyN ? `<span class="dfl-fit">${esc(tr('Fits this project'))}</span>` : ''}</span><span class="dfl-mini" aria-hidden="true">${MINI[k.id] || ''}</span></button>`).join('')}</div>
+      ${scope === 'project' ? `<div class="dfl-also"><p class="dfl-more">Something else? These live under <button type="button" class="linkish" id="dfl-add">+ Add</button> in the left pane too, so the whole tribe finds them there.</p><div class="dfl-chips">${orderKinds().filter(k => k.id !== 'app' && k.id !== 'game').map(k => `<button type="button" class="dfl-chip" data-kind="${k.id}">${icon(k.icon, 14)}${esc(k.t)}</button>`).join('')}</div></div>` : ''}<!-- super wave 6c: the Studio makes the app; the other makers live under + Add -->
       ${scope === 'project' ? '<section class="dfl-cont" id="dfl-cont"><span class="eyebrow">Continue</span><h2>In this project</h2><div class="dfl-list" id="dfl-cont-list"><p class="faint">Loading…</p></div></section>' : '<div class="dfl-cont-plans" id="dfl-cont-plans"></div>'}</section>`;
     host.querySelectorAll('[data-kind]').forEach(b => b.onclick = () => swap(() => gallery(b.dataset.kind)));
+    { const ad = host.querySelector('#dfl-add'); if (ad) ad.onclick = () => (window.TribeWidgets && window.TribeWidgets.openPicker ? window.TribeWidgets.openPicker(ad) : null); }
+    if (stage) window.TribeProjectHome.mount(host.querySelector('#dfl-home-slot'), null, { studio: true });
     toTop();
     continueList();
   }

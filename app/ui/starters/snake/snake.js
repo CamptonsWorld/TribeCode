@@ -1282,16 +1282,17 @@ SNAKE.Board =
         // define the dimensions of the board and playing field
         const wEdgeSpace =
           me.getBlockWidth() * 2 + (cWidth % me.getBlockWidth());
-        const fWidth = Math.min(
-          maxBoardWidth() - wEdgeSpace,
-          cWidth - wEdgeSpace,
+        // a hidden or not-yet-sized frame (0px) must not leave an empty grid
+        const fWidth = Math.max(
+          me.getBlockWidth() * 3,
+          Math.min(maxBoardWidth() - wEdgeSpace, cWidth - wEdgeSpace),
         );
         const hEdgeSpace = compact
           ? me.getBlockHeight() + (cHeight % me.getBlockHeight())
           : me.getBlockHeight() * 3 + (cHeight % me.getBlockHeight());
-        const fHeight = Math.min(
-          maxBoardHeight() - hEdgeSpace,
-          cHeight - hEdgeSpace,
+        const fHeight = Math.max(
+          me.getBlockHeight() * 3,
+          Math.min(maxBoardHeight() - hEdgeSpace, cHeight - hEdgeSpace),
         );
         
         if (config.fullScreen === true) {

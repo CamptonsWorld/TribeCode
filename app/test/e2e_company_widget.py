@@ -32,7 +32,7 @@ def page(b, token, name, pid, errors, w, h):
     pg.wait_for_function("window.TribeClient && TribeClient.connected() && window.TribeCompany", timeout=20000)
     pg.evaluate(f"TribeProjects.switchTo('{pid}', 'home')"); pg.wait_for_timeout(700)
     pg.evaluate("TribeCompany.open()")
-    pg.wait_for_selector("#view-company .co-ig-grid", timeout=10000)
+    pg.wait_for_selector("#view-company .co-off", timeout=10000)   # wave 7: Company is off until the group turns it on
     return pg
 
 def main():
@@ -53,13 +53,10 @@ def main():
         with sync_playwright() as pw:
             b = pw.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-proxy-server"])
             pg = page(b, host, "Camp", pid, errors, 1360, 1000)
-            tiles = pg.evaluate("[...document.querySelectorAll('#view-company .co-ig-tile')].map(t => t.dataset.ig)")
-            assert tiles == ["seats", "money", "standup", "approve"], tiles   # v2: four big tiles, fewer words
-            for t in tiles:   # each tile: a picture, a title and one line
-                tile = pg.locator(f"#view-company .co-ig-tile[data-ig='{t}']")
-                assert tile.locator(".co-ig-art").is_visible() and tile.locator("h3").inner_text().strip() and tile.locator(":scope > p").inner_text().strip()
-            assert pg.locator("#view-company #co-make").inner_text().strip() == "Set it up in 4 questions"   # feat/company3: questions first
-            assert pg.locator("#view-company #co-quick").inner_text().strip() == "Skip the questions"
+            # wave 7: the first screen is only the choice to turn it on (no tiles, board, roles or money, no one-click skip)
+            assert pg.locator("#view-company .co-ig-tile, #view-company #co-quick").count() == 0
+            assert pg.locator("#view-company #co-make").inner_text().strip() == "Turn on Company"
+            assert "how should changes reach the main app" in pg.inner_text("#view-company").lower()
             pg.screenshot(path=str(SHOTS / "company-widget.png"), full_page=False)
             # See an example: the real view, read-only
             pg.click("#co-example"); pg.wait_for_selector("#view-company .co-sample .co-seat.ceo", timeout=5000)
@@ -68,18 +65,16 @@ def main():
             pg.locator("#view-company .co-sample .co-seat.ceo").click(force=True); pg.wait_for_timeout(400)
             assert pg.locator(".co-sheet:visible, #co-sheet:visible").count() == 0, "no seat sheet in the example"
             assert ok(api(f"/projects/{pid}/company", token=host, project=pid))["company"] is None, "the example changed nothing"
-            pg.click("#co-sample-back"); pg.wait_for_selector("#view-company .co-ig-grid", timeout=5000)
-            # Skip the questions: one click, the lean four roles
-            pg.click("#co-quick"); pg.wait_for_selector("#view-company .co-seat.ceo", timeout=10000)
-            c = ok(api(f"/projects/{pid}/company", token=host, project=pid))["company"]
-            assert c and c["on"] and [x["title"] for x in c["seats"]] == ["CEO", "Build", "Grow", "Run"], c
+            pg.click("#co-sample-back"); pg.wait_for_selector("#view-company .co-off", timeout=5000)
+            # Turn on Company opens the setup, which starts with how changes get in; nothing is made until it is finished
+            pg.click("#co-make"); pg.wait_for_selector("#co-setup", timeout=10000)
+            assert ok(api(f"/projects/{pid}/company", token=host, project=pid))["company"] is None, "opening the setup changed nothing"
             pg.close()
 
             # a builder: the example, no Make button; a 390px phone, no sideways scroll
             p2 = ok(api("/projects", "POST", {"name": "Moth Notes"}, token=host)); pid2 = (p2.get("project") or p2)["id"]
             ph = page(b, host, "Camp", pid2, errors, 390, 844)
             assert ph.evaluate("document.documentElement.scrollWidth") <= 391, ph.evaluate("document.documentElement.scrollWidth")
-            assert ph.evaluate("Math.max(...[...document.querySelectorAll('#view-company .co-ig-tile')].map(t => t.getBoundingClientRect().right))") <= 390
             assert ph.locator("#co-make").is_visible() and ph.locator("#co-example").is_visible()
             ph.screenshot(path="/tmp/company-widget-phone.png", full_page=False)
             ph.click("#co-example"); ph.wait_for_selector("#view-company .co-sample", timeout=5000)

@@ -41,8 +41,16 @@
     assets: { label: 'Asset library', icon: 'i-photo', run: () => window.TribeAssets && window.TribeAssets.open() },
     mcp: { label: 'TribeCode MCP', icon: 'i-plug', go: 'mcp-directory' },
     market: { label: 'Marketplace', icon: 'i-wrench', run: () => window.TribeMarket && window.TribeMarket.open() },
+    // super wave 6c (docs/TRIBE-AGENTS-SEAMLESS.md): the makers live under + Add; each opens its own templates (designflow.js)
+    slides: { label: 'Slides', icon: 'i-doc', run: () => window.TribeDesignFlow && window.TribeDesignFlow.open({ scope: 'project', kind: 'slides' }) },
+    poster: { label: 'Poster', icon: 'i-photo', run: () => window.TribeDesignFlow && window.TribeDesignFlow.open({ scope: 'project', kind: 'poster' }) },
+    screen: { label: 'Screen mockup', icon: 'i-canvas', run: () => window.TribeDesignFlow && window.TribeDesignFlow.open({ scope: 'project', kind: 'screen' }) },
+    logo: { label: 'Logo & brand', icon: 'i-sparkle', run: () => window.TribeDesignFlow && window.TribeDesignFlow.open({ scope: 'project', kind: 'logo' }) },
+    company: { label: 'Company', icon: 'i-flag', run: () => window.TribeCompany && window.TribeCompany.open() },   // wave 7: Company is turned on from here, never the default
+    motion: { label: 'Motion & clips', icon: 'i-play', run: () => window.TribeMotionStudio && window.TribeMotionStudio.open() },
   };
-  const ORDER = ['whiteboard', 'calendar', 'bugs', 'board', 'milestones', 'repo', 'visuals', 'website', 'preview', 'workshop', 'plan', 'secretary', 'captures', 'assets', 'mcp', 'market'];
+  const MAKE = ['website', 'whiteboard', 'slides', 'poster', 'screen', 'logo', 'motion'];   // the "Make" shelf at the top of + Add
+  const ORDER = ['company', 'calendar', 'bugs', 'board', 'milestones', 'repo', 'visuals', 'preview', 'workshop', 'plan', 'secretary', 'captures', 'assets', 'mcp', 'market'];
 
   let st = { widgets: [], canEdit: false, preview: { show: false, label: 'Preview' }, website: { show: false } }, forPid = '', seq = 0;
   // feat/widgets-v2: Home has its own cards (one list per member, GET /api/widgets/home); a project's cards sit with its rows
@@ -256,6 +264,12 @@
     assets: { tint: 'green', emo: '🎨', blurb: 'Open art, sounds, icons and fonts', cols: ['Asset', 'Kind', 'License'], pills: ['CC0', 'MIT', 'OFL'] },
     mcp: { tint: 'teal', emo: '🔌', blurb: 'Connect Claude and other apps to the tribe', cols: ['App', 'Status', 'Tools'], pills: ['Claude', 'Ready', 'Cursor'] },
     market: { tint: 'ember', emo: '🛍️', blurb: 'Hundreds of widgets, skills and templates', cols: ['Item', 'Kind', 'License'], pills: ['Widget', 'Skill', 'MIT'] },
+    company: { tint: 'amber', emo: '🏢', blurb: 'Turn on roles, powers and how changes get approved', cols: ['Role', 'Who', 'Powers'], pills: ['Executive', 'Moderator', 'Vote'] },
+    slides: { tint: 'indigo', emo: '🖥️', blurb: 'A deck to pitch or teach', cols: ['Slide', 'Title', 'Notes'], pills: ['Intro', 'Demo', 'Thanks'] },
+    poster: { tint: 'rose', emo: '🖼️', blurb: 'A poster, cover or social post', cols: ['Size', 'Style', 'Text'], pills: ['Square', 'Story', 'Print'] },
+    screen: { tint: 'violet', emo: '📱', blurb: 'Mock up a screen before it is built', cols: ['Screen', 'Device', 'State'], pills: ['Home', 'Phone', 'Draft'] },
+    logo: { tint: 'amber', emo: '✨', blurb: 'A logo, colours and a brand kit', cols: ['Mark', 'Colour', 'Font'], pills: ['Icon', 'Ember', 'Sans'] },
+    motion: { tint: 'ember', emo: '🎬', blurb: 'Animated clips, titles and trailers', cols: ['Clip', 'Length', 'Style'], pills: ['Intro', '6 s', 'Trailer'] },
   };
   const PACKS = [
     { id: 'jam', emo: '🎮', name: 'Game jam', blurb: 'Calendar, Bugs, Milestones and Visuals', keys: ['calendar', 'bugs', 'milestones', 'visuals'] },
@@ -289,7 +303,7 @@
     if (items[j]) { e.preventDefault(); items[j].focus(); }
   }
   // the catalogue the picker shows: built-in views (rows) and live cards (wcards.js); Home only holds cards and links
-  const CATS = [['all', 'All'], ['Team', 'Team'], ['Plan', 'Plan'], ['Build', 'Build'], ['Notes', 'Notes'], ['You', 'You'], ['views', 'Views'], ['links', 'Links']];
+  const CATS = [['all', 'All'], ['make', 'Make'], ['Team', 'Team'], ['Plan', 'Plan'], ['Build', 'Build'], ['Notes', 'Notes'], ['You', 'You'], ['views', 'Views'], ['links', 'Links']];
   function openPicker(anchor) {
     const s = cur(), home = scope() === 'home'; if (!s.canEdit) return;
     closePop(); closeGallery(); galleryFrom = anchor || $('#nest-add');
@@ -312,6 +326,9 @@
           <button class="wgx-q" data-wcustom data-cat="links" data-k="link custom url website">${ico('i-link', 18)}<b>A link</b><small>Any page, opened right here</small></button>
           ${home ? '' : `<button class="wgx-q" data-wcustom data-doc data-cat="links" data-k="doc pin file notes">${ico('i-doc', 18)}<b>Pin a doc</b><small>One of the project's files</small></button>`}
         </div>
+        ${home ? '' : `<h6 class="wgx-h" data-sec="make">✎ Make</h6>
+        <div class="wgx-grid wgx-make">${(window.TribeMode && window.TribeMode.get && window.TribeMode.get() === 'beginner' ? MAKE.filter(k => ['website', 'whiteboard', 'slides'].includes(k)) : MAKE).map(k => `<button class="wgx-card t-${LOOK[k].tint}" data-wadd="${k}" data-cat="make" data-k="${esc((BUILT[k].label + ' ' + LOOK[k].blurb + ' ' + k + ' make').toLowerCase())}" ${have.has(k) ? 'disabled aria-disabled="true"' : ''} aria-label="${esc(BUILT[k].label)}: ${esc(LOOK[k].blurb)}">
+            <span class="wgx-top"><b>${esc(BUILT[k].label)}</b>${have.has(k) ? added : ''}</span><small>${esc(LOOK[k].blurb)}</small>${mini(k)}</button>`).join('')}</div>`}
         <h6 class="wgx-h" data-sec="cards">✦ Live widgets</h6>
         <div class="wgx-grid">${cardKeys.map(cardBtn).join('')}</div>
         ${s.device && window.TribeDevice ? `<p class="wgx-device" id="wgx-device">${window.TribeDevice.line('Who’s here, build status, polls and the other live widgets read the tribe’s host.')}</p>` : ''}

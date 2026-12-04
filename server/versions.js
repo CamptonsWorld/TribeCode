@@ -16,6 +16,7 @@
 //   POST /api/projects/:id/versions/:sha/restore        the whole project as it was, as a new version
 //   POST /api/projects/:id/versions/:sha/tag            { name }   ("" removes the name)
 //   GET  /api/projects/:id/versions/:sha/zip            that version as a zip
+//   GET  /api/projects/:id/versions/:sha/tar            the same as a tar (:sha may be "latest") (a friend's "Keep a copy on this computer")
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
@@ -136,6 +137,12 @@ module.exports = function versions({ P, W, perms, broadcast, nameOf, syncLog = (
     broadcast({ type: 'versions', project: pid });
     return { tags: [label], ref };
   }
+  // a plain tar of the same, for a friend's desktop app to keep a real copy of the files (server/tribefolder.js save-files)
+  function tar(w, sha, res, name) {
+    res.writeHead(200, { 'Content-Type': 'application/x-tar', 'Content-Disposition': `attachment; filename="${name}-${sha.slice(0, 7)}.tar"`, 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*', 'X-Version': sha });
+    const p = spawn('git', [...w.pre, 'archive', '--format=tar', sha, '--', '.', ':(exclude).tribe'], { cwd: w.dir, windowsHide: true });
+    p.stdout.pipe(res); p.on('error', () => res.destroy()); p.on('close', code => { if (code) res.destroy(); });
+  }
   function zip(w, sha, res, name) {
     res.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="${name}-${sha.slice(0, 7)}.zip"`, 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });
     const p = spawn('git', [...w.pre, 'archive', '--format=zip', sha, '--', '.', ':(exclude).tribe'], { cwd: w.dir, windowsHide: true });
@@ -160,9 +167,10 @@ module.exports = function versions({ P, W, perms, broadcast, nameOf, syncLog = (
         const ns = await git(w, ['diff', '--numstat', a, '--', '.', ':(exclude).tribe']);
         return send(res, 200, { a, b: null, files: ns.out.split('\n').filter(Boolean).map(l => { const [x, y, ...q] = l.split('\t'); return { path: q.join('\t'), add: Number(x) || 0, del: Number(y) || 0 }; }), diff: r.out.slice(0, 400_000) });
       }
-      const sha = await resolveSha(w, sub);
+      const sha = sub === 'latest' && act === 'tar' ? await resolveSha(w, ((await git(w, ['rev-parse', '--verify', '--quiet', 'HEAD^{commit}'])).out.trim()) || 'none') : await resolveSha(w, sub);   // "latest": what a friend's copy takes
       if (!act && m === 'GET') { const info = (await git(w, ['log', '-1', '--format=%an%x1f%aI%x1f%s%x1f%b', sha])).out.split('\x1f'); return send(res, 200, { sha, author: info[0], at: info[1], message: info[2], body: info[3] || '', files: await filesOf(w, sha) }); }
       if (act === 'diff' && m === 'GET') return send(res, 200, { sha, diff: await diff(w, sha, url.searchParams.get('path')) });
+      if (act === 'tar' && m === 'GET') return tar(w, sha, res, String(p.name || p.id).replace(/[^\w.-]+/g, '-'));
       if (act === 'zip' && m === 'GET') return zip(w, sha, res, String(p.name || p.id).replace(/[^\w.-]+/g, '-'));
       const needMain = () => { if (!canRestore(me, b)) throw fail(403, 'Only a lead can put back an earlier version here. Ask one of them.'); };
       if (act === 'restore-file' && m === 'POST') { needW(); needMain(); return send(res, 200, await restoreFile(b, sha, (await readBody(req)).path, me)); }

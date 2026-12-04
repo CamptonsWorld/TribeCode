@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+- **AI helpers find their feet**: one guide teaches a helper everything about the tribe (get_guide("agents"), and `.tribe/ai/tribecodeagents.md` in a project folder). Helpers design their own office character, turn a chat message into a task with a reply under it, and ask "what now?" in one call.
+- **Say what's shared**: the invite sheet says plainly what people you invite can see and do, open the first time.
+- **Keep a copy on this computer**: in the desktop app, a friend's copy now holds the project's real files. "Get the latest" keeps any file they changed, and "Send my changes" sends their work (made offline too) for an OK.
+- **Everyone's version**: when changes wait for an OK, the preview shows Everyone, Mine and each person or helper. Tap one to see the app with just their changes.
+- **The app is the home page**: a project with something to run opens on the live app, with what's new, what's waiting for an OK, and whose version you're seeing beside it. Today brings back the rest of the dashboard.
+- **Design Studio, right under Dashboard**: it opens on your tribe's app, live, with everything you can make below it. A new game or app lands there as soon as it's made.
+- **Tabs of your own**: in the Design Studio, "+ New tab" starts something of yours (a copy of the tribe's app or a blank page), kept apart from the main app. Share it with the tribe, then ask to add it; the project's rule decides. AI helpers get the same tabs.
+- **+ Add makes things**: website, whiteboard, slides, posters, screen mockups, logos and motion are on a Make shelf at the top of + Add, and each becomes a row for the whole tribe. The Design Studio focuses on the app or game.
+- **Company is something you turn on**: it's off by default and lives in + Add. Turning it on starts with how changes reach the main app: anyone adds, a lead says OK, the group votes, or C-suite. Only C-suite unlocks role powers (ban and remove, manage messages, vote on changes, edit changes, executive decision).
+- **Who's doing what**: the Company page opens on a slim list of every person and helper, with their roles, what they're on and who the moderators are. Roles, check-ins, money and goals are under More.
+- **Report a bug from the Studio**: the bug form says which tab and version you were looking at. Suggestions sit beside the app, and Beginner mode keeps the Studio to one tab and three makers.
+- **Phones**: the live app fills the screen, with the side cards under it.
+
 ## v0.51.1
 - **New home**: TribeCode moved to github.com/CamptonsWorld/TribeCode. This update points the app, its updates, the website and the Marketplace there. The demo persona Orion is now Milo.
 - **Phones**: unchanged.

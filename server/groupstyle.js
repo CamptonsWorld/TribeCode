@@ -164,7 +164,7 @@ module.exports = function groupstyle({ P, store, perms, getMembers, votes, bus, 
   // null = count the way each always did (every person, more than half); under a council = the council and its pass mark.
   function counting(pid) {
     if (untouched(pid)) return null;
-    const g = get(pid); if (g.style !== 'council') return null;
+    const g = get(pid); if (g.style !== 'council' && !(g.style === 'custom' && g.council.members.length)) return null;   // wave 7 C-suite: the roles that vote on changes are the council
     return { ids: councilOf(g, pid).map(m => m.id), need: g.council.need, tie: g.council.tie, hours: g.council.hours };
   }
   const styleOf = pid => { const g = get(pid); return { style: g.style, words: g.words, need: g.council.need }; };

@@ -67,17 +67,18 @@ def main():
             # (TribeShell.go('company')), which shows the empty state with template cards: one click makes it
             # polish: before there is a company, leads see a quiet "Set up company" row that opens the setup
             pg.wait_for_function("window.TribeCompany && (TribeCompany.view() || {}).canLead", timeout=10000)
-            pg.wait_for_selector("#nest-company.co-subtle:not(.hidden)", timeout=10000)
-            assert pg.inner_text("#nest-company").strip() == "Set up company", pg.inner_text("#nest-company")
-            pg.screenshot(path=str(SHOTS / "company-setup-row.png"), clip={"x": 0, "y": 0, "width": 420, "height": 720})
-            pg.click("#nest-company"); pg.wait_for_selector("#view-company #co-make", timeout=10000)
-            # feat/company3: setup asks four questions; the first picks the starting shape
-            pg.click("#view-company #co-make"); pg.wait_for_selector("#co-setup[data-step='1'] [data-tpl='saas']", timeout=10000)
+            # wave 7: Company is off by default: no sidebar row until it is turned on (from + Add); the old roles sit under "More"
+            assert not pg.is_visible("#nest-company"), "no Company row until it is turned on"
+            pg.evaluate("new MutationObserver(() => { const m = document.getElementById('co-more'); if (m && !m.open) m.open = true; }).observe(document, { subtree: true, childList: true })")
+            pg.evaluate("TribeCompany.open()"); pg.wait_for_selector("#view-company #co-make", timeout=10000)
+            # wave 7: setup starts with how changes reach the main app, then the starting shape
+            pg.click("#view-company #co-make"); pg.click("#co-setup[data-step='how'] [data-how='lead']")
+            pg.wait_for_selector("#co-setup[data-step='kind'] [data-tpl='saas']", timeout=10000)
             assert pg.locator("#co-setup [data-tpl]").count() == 8
             pg.click("#co-setup [data-tpl='saas']")
-            for step in (2, 3, 4): pg.wait_for_selector(f"#co-setup[data-step='{step}']"); pg.click("#cs-next")
+            for step in ("name", "who", "check"): pg.wait_for_selector(f"#co-setup[data-step='{step}']"); pg.click("#cs-next")
             pg.wait_for_selector("#view-company .co-seat.ceo", timeout=10000)
-            assert pg.locator("#view-company .co-seat").count() == 5
+            assert pg.locator("#view-company .co-seat, #view-company .co-open-row").count() == 5   # held roles are cards, open ones are rows
             pg.wait_for_selector("#nest-company:not(.hidden):not(.co-subtle)", timeout=10000); assert pg.inner_text("#nest-company").strip().startswith("Company")
             c = ok(api(f"/projects/{pid}/company", token=host, project=pid))["company"]
             assert [s["kind"] for s in c["seats"]] == ["ceo", "cto", "growth", "support", "finance"] and c["seats"][0]["holder"]["person"], c["seats"]
@@ -85,7 +86,7 @@ def main():
             tasks = ok(api("/tasks", token=host, project=pid))["tasks"]
             assert len([t for t in tasks if t.get("source") == "company"]) == 5 and all(t.get("seat") for t in tasks if t.get("source") == "company"), tasks
             # the seat sheet: edit the charter, give the seat to Maya and the host's Claude
-            pg.click("#view-company .co-seat[data-seat='growth']"); pg.wait_for_selector("#invite-body.co-sheet #cs-goal")
+            pg.click("#view-company .co-open-row [data-open='growth']"); pg.wait_for_selector("#invite-body.co-sheet #cs-goal")   # an open role is a row until someone holds it
             assert pg.locator("#co-academy-slot").count() == 1 and pg.locator("#co-hire-slot").count() == 1
             pg.fill("#cs-goal", "Get 40 sign-ups from strangers")
             pg.fill("#cs-may .co-tag-in", "merge into main"); pg.keyboard.press("Enter")
@@ -167,6 +168,7 @@ def main():
             ph.add_init_script(init)
             ph.goto(BASE + "/?skipIntro=1", wait_until="domcontentloaded", timeout=90000); ph.wait_for_function("window.TribeClient && TribeClient.connected() && window.TribeCompany", timeout=20000)
             ph.evaluate(f"TribeProjects.switchTo('{pid}', 'home')"); ph.wait_for_timeout(600)
+            ph.evaluate("new MutationObserver(() => { const m = document.getElementById('co-more'); if (m && !m.open) m.open = true; }).observe(document, { subtree: true, childList: true })")   # wave 7c: roles sit under "More"
             ph.evaluate("TribeCompany.open()"); ph.wait_for_selector("#view-company .co-seat.ceo", timeout=10000); ph.wait_for_timeout(400)
             sw = ph.evaluate("[document.documentElement.scrollWidth, document.querySelector('#view-company').scrollWidth, document.querySelector('#view-company').clientWidth]")
             assert sw[0] <= 390 and sw[1] <= sw[2] + 1, f"horizontal scroll on phone: {sw}"

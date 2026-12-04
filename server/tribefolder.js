@@ -22,6 +22,11 @@
 //   GET  /api/tribe/desktop                 members: { on, made, display, exists, canOpen, projects: { id: display } }
 //   POST /api/tribe/desktop/make            host, on this computer: make it now (a tribe from before this existed)
 //   POST /api/tribe/desktop/open {path?}    host, on this computer: open it (or a folder inside it) with the OS
+//   POST /api/tribe/desktop/save-files?from=&project=   this computer only: the project's real files (a tar from
+//                                           versions/latest/tar) into the copy folder save-copy made. A file changed here
+//                                           since the last copy is kept, never overwritten; the answer lists those.
+//   GET  /api/tribe/desktop/changes?from=&project=   this computer only: files changed in that copy (offline work)
+//   POST /api/tribe/desktop/sent?from=&project= {files:[{path,hash}]}   this computer only: those were sent
 //   POST /api/tribe/desktop/save-copy {copy}  this computer only (the desktop app of a friend): their copy of a friend's
 //                                           tribe as a folder on their own Desktop (README, .gitignore, <Tribe>.tribe)
 'use strict';
@@ -100,7 +105,7 @@ Files you change in another program show up in TribeCode right away, for everyon
 
 Send them an invite link from TribeCode (the Invite button). They open it on their phone or computer and see the same projects, live, while this computer is on. Their changes land here as files.
 
-With the TribeCode app, friends can keep their own copy too: "Save a folder on this computer too".
+With the TribeCode app, friends can keep their own copy too: "Keep a copy on this computer".
 
 ## Backup on GitHub
 
@@ -287,6 +292,69 @@ module.exports = function tribeFolder({ P, baseStore, tribe, folderHome, tribeCo
     return got.dir;
   }
 
+  // The project's real files into the copy folder (docs/TRIBE-AGENTS-SEAMLESS.md wave 2). .tribe/files-<name>.json keeps
+  // a fingerprint of each file as it was written, so a file changed on this computer is kept the next time.
+  function copyFolderFor(key) {
+    const where = desktopDir(dataDir); let names = []; try { names = fs.readdirSync(where.dir); } catch {}
+    for (const n of names) { const d = path.join(where.dir, n); let st = null; try { st = fs.lstatSync(d); } catch {} if (st && st.isDirectory() && !st.isSymbolicLink()) { const mk = readMark(d); if (mk && mk.kind === 'copy' && mk.key === key) return d; } }
+    return null;
+  }
+  function saveFiles(key, project, buf) {
+    if (!enabled()) throw fail(403, 'Folders on the Desktop are off on this computer.');
+    const root = copyFolderFor(String(key || '').slice(0, 300)); if (!root) throw fail(409, 'Save the tribe’s folder on this computer first.');
+    const name = safeName(project, 'Project'), target = path.join(root, name), sha = b => require('node:crypto').createHash('sha1').update(b).digest('hex');
+    const mf = path.join(root, '.tribe', `files-${name}.json`); let had = {}; try { had = JSON.parse(fs.readFileSync(mf, 'utf8')) || {}; } catch {}
+    const files = require('./tarlite').entries(buf), now = {}, kept = []; let written = 0, same = 0;
+    fs.mkdirSync(target, { recursive: true }); const real = realOr(target);
+    for (const e of files) {
+      const dest = path.join(real, ...e.path.split('/'));
+      if (!inside(dest, real)) continue;
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      if (!inside(realOr(path.dirname(dest)), real)) continue;   // a folder here that is a link elsewhere: leave it
+      const want = sha(e.data); let st = null; try { st = fs.lstatSync(dest); } catch {}
+      if (st && !st.isFile()) { kept.push(e.path); continue; }
+      if (st) {
+        const cur = sha(fs.readFileSync(dest));
+        if (cur === want) { now[e.path] = want; same++; continue; }
+        if (had[e.path] !== cur) { kept.push(e.path); now[e.path] = had[e.path] || ''; continue; }   // changed here: theirs to keep
+      }
+      fs.writeFileSync(dest, e.data); now[e.path] = want; written++;
+    }
+    fs.mkdirSync(path.dirname(mf), { recursive: true }); fs.writeFileSync(mf, JSON.stringify(now));
+    return { dir: target, written, same, kept };
+  }
+
+  // Files changed in the copy since it was taken (or since they were last sent): the person's offline work, sent to the
+  // tribe as their own waiting change. Text files only, at most 50 of up to 2 MB; a deleted file is not sent (safer).
+  const SKIP = /(^|\/)(\.git|node_modules|\.tribe|\.trees|\.my-changes)(\/|$)|(^|\/)\.env|\.(pem|key)$/i;
+  function changedFiles(key, project) {
+    const root = copyFolderFor(String(key || '').slice(0, 300)); if (!root) return { files: [], more: 0 };
+    const name = safeName(project, 'Project'), target = path.join(root, name), sha = b => require('node:crypto').createHash('sha1').update(b).digest('hex');
+    const rd = f => { try { return JSON.parse(fs.readFileSync(path.join(root, '.tribe', f), 'utf8')) || {}; } catch { return {}; } };
+    const had = rd(`files-${name}.json`), sent = rd(`sent-${name}.json`), out = []; let more = 0, seen = 0;
+    const walk = (dir, rel) => {
+      let list = []; try { list = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+      for (const e of list) {
+        const r = rel ? `${rel}/${e.name}` : e.name; if (SKIP.test(r) || e.isSymbolicLink()) continue;
+        if (e.isDirectory()) { walk(path.join(dir, e.name), r); continue; }
+        if (!e.isFile() || ++seen > 20000) continue;
+        const full = path.join(dir, e.name); let st; try { st = fs.statSync(full); } catch { continue; } if (st.size > 2 * 1024 * 1024) continue;
+        const buf = fs.readFileSync(full), h = sha(buf);
+        if (had[r] === h || sent[r] === h || buf.includes(0)) continue;
+        if (out.length >= 50) { more++; continue; }
+        out.push({ path: r, text: buf.toString('utf8'), hash: h });
+      }
+    };
+    walk(target, '');
+    return { files: out, more };
+  }
+  function markSent(key, project, list) {
+    const root = copyFolderFor(String(key || '').slice(0, 300)); if (!root) throw fail(409, 'Save the tribe’s folder on this computer first.');
+    const name = safeName(project, 'Project'), f = path.join(root, '.tribe', `sent-${name}.json`); let s = {}; try { s = JSON.parse(fs.readFileSync(f, 'utf8')) || {}; } catch {}
+    for (const x of Array.isArray(list) ? list.slice(0, 200) : []) if (x && typeof x.path === 'string' && typeof x.hash === 'string') s[x.path] = x.hash;
+    fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(s)); return Object.keys(s).length;
+  }
+
   function info(me, local) {
     const s = state(), exists = !!(s.path && fs.existsSync(s.path));
     const projects = {};
@@ -298,6 +366,21 @@ module.exports = function tribeFolder({ P, baseStore, tribe, folderHome, tribeCo
   async function route(req, res, { m, c, me, send, fail: f, readBody, isLocal }) {
     try {
       const local = !!isLocal(req);
+      if (c === 'changes' || c === 'sent') {   // this computer only: the copy's own changes, and which were sent
+        if (!local) return f(res, 403, 'A folder is read on the computer it is on.');
+        const q = new URL(req.url, 'http://x').searchParams;
+        if (c === 'changes' && m === 'GET') return send(res, 200, changedFiles(q.get('from'), q.get('project')));
+        if (c === 'sent' && m === 'POST') { const body = await readBody(req, 1024 * 1024); return send(res, 200, { ok: true, kept: markSent(q.get('from'), q.get('project'), body.files) }); }
+        return f(res, 405, 'method not allowed');
+      }
+      if (c === 'save-files') {
+        if (m !== 'POST') return f(res, 405, 'POST only');
+        if (!local) return f(res, 403, 'A folder is saved on the computer it is for.');
+        const q = new URL(req.url, 'http://x').searchParams, chunks = []; let n = 0;
+        for await (const ch of req) { n += ch.length; if (n > 200 * 1024 * 1024) return f(res, 413, 'This project is too big to copy this way.'); chunks.push(ch); }
+        const r = saveFiles(q.get('from'), q.get('project'), Buffer.concat(chunks));
+        return send(res, 200, { ok: true, display: display(r.dir), written: r.written, same: r.same, kept: r.kept.slice(0, 50), keptCount: r.kept.length, revealed: q.get('open') === '1' ? reveal(r.dir) : false });
+      }
       if (c === 'save-copy') {
         if (m !== 'POST') return f(res, 405, 'POST only');
         if (!local) return f(res, 403, 'A folder is saved on the computer it is for.');
@@ -315,7 +398,7 @@ module.exports = function tribeFolder({ P, baseStore, tribe, folderHome, tribeCo
     } catch (e) { return f(res, e.status || 500, e.message); }
   }
 
-  return { enabled, ensure, wire, wireAll, onProject, onTribeMade, onImported, note, refreshCopy, route, info, state, desktopDir: () => desktopDir(dataDir), safeName, inTribeFolder };
+  return { enabled, ensure, wire, wireAll, onProject, onTribeMade, onImported, note, refreshCopy, route, info, state, saveCopy, saveFiles, changedFiles, markSent, desktopDir: () => desktopDir(dataDir), safeName, inTribeFolder };
 };
 module.exports.safeName = safeName;
 module.exports.desktopDir = desktopDir;

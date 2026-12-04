@@ -277,7 +277,7 @@
     // p10: Flint's card (Do this next + Living updates) right under the preview; the one next setup step lives inside it
     const fdCtx = { p, d, steps: ckSteps, nextIx, tasks: tasksAll, meId, canEdit, made, kind: madeKind };
     const FDh = nextHtml => window.TribeFlintDash ? `<div id="pj-flint-slot">${window.TribeFlintDash.html(fdCtx, nextHtml)}</div>` : nextHtml;
-    const html = `<div class="view-head pj-title pj-title2"><button class="pj-face-btn" id="pj-face" title="Change the picture" aria-label="Change the project picture">${face(p, 'lg')}${canEdit ? `<span class="pj-cam" aria-hidden="true">${ico('i-photo', 12)}</span>` : ''}</button>
+    const html = `${window.TribeProjectHome ? '<div class="ph-slot" id="pj-home-slot" hidden></div>' : ''}<!-- wave 3: the project's home is its preview; Today folds the rest (projecthome.js) --><div class="view-head pj-title pj-title2"><button class="pj-face-btn" id="pj-face" title="Change the picture" aria-label="Change the project picture">${face(p, 'lg')}${canEdit ? `<span class="pj-cam" aria-hidden="true">${ico('i-photo', 12)}</span>` : ''}</button>
         <div class="pj-id"><h1>${canName ? `<button class="pj-inl pj-name-btn" id="pj-name" title="Rename">${esc(p.name)}</button>` : esc(p.name)}</h1>
           <button class="pj-inl pj-bio pj-vis ${visText ? '' : 'empty'}" id="pj-bio" ${visEdit ? '' : 'disabled'} title="${visEdit ? 'Edit what you’re making' : ''}">${visText ? `<span class="pj-vis-t">${esc(visText)}</span>${visEdit ? `<span class="pj-vis-pen" aria-hidden="true">${ico('i-quill', 13)}</span>` : ''}` : visEdit ? `${ico('i-quill', 14)}Add what you’re making` : ''}</button>
           ${matchOffer && matchOffer.pid === p.id ? `<div class="pj-vmatch" id="pj-vmatch" role="status"><span>Update the first version to match?</span><button type="button" class="btn sm primary" id="pj-vmatch-go">Update it</button><button type="button" class="btn sm" id="pj-vmatch-x">Not now</button></div>` : ''}
@@ -323,7 +323,9 @@ ${canEdit ? `        <section class="pj-context pj-files-slim${filesOpen ? ' ope
       </details>`;
     if (html === lastOv && el.dataset.ovPid === p.id && el.firstElementChild && !el.querySelector('.pj-name-in, .pj-bio-in')) { if (wantVisEdit && visEdit) { wantVisEdit = false; editVision(p, visText, canVis); } return; }   // nothing changed: keep the page as it is (nothing you're using gets replaced)
     lastOv = html; el.dataset.ovPid = p.id;
+    const keepPh = el.querySelector('#pj-home-slot[data-on]');   // the live preview survives a redraw (no reload, no lost place)
     el.innerHTML = html; el.classList.remove('from-cache');
+    { const ph = el.querySelector('#pj-home-slot'); if (ph && window.TribeProjectHome) { if (keepPh) ph.replaceWith(keepPh); else window.TribeProjectHome.mount(ph, el); } }
     try { localStorage.setItem('tribecode.ovcache:' + p.id, html); } catch {}   // instant first paint next time
     // The standup button/text and the drop zone are wired in app.js: move the live nodes in (stash() moves them back before a redraw).
     const sfBtn = $('#standup-go'), sfText = $('#standup-text'), dzn = $('#dropzone'), drops = $('#drops');

@@ -55,27 +55,30 @@ def main():
                 pg.goto(BASE + "/?skipIntro=1", wait_until="domcontentloaded", timeout=90000)
                 pg.wait_for_function("window.TribeClient && TribeClient.connected() && window.TribeCompany && window.TribeCompanySetup", timeout=45000)
                 pg.evaluate(f"TribeProjects.switchTo('{project}', 'home')"); pg.wait_for_timeout(700)
+                pg.evaluate("new MutationObserver(() => { const m = document.getElementById('co-more'); if (m && !m.open) m.open = true; }).observe(document, { subtree: true, childList: true })")   # wave 7c: roles and check-ins sit under "More"
                 pg.evaluate("TribeCompany.open()")
                 return pg
 
             # ---- setup by questions ----
             pg = open_company(pid)
             pg.wait_for_selector("#view-company #co-make", timeout=15000)
-            assert pg.inner_text("#co-make").strip() == "Set it up in 4 questions"
-            pg.click("#co-make"); pg.wait_for_selector("#co-setup[data-step='1']")
+            assert pg.inner_text("#co-make").strip() == "Turn on Company"   # wave 7: off until the group turns it on
+            pg.click("#co-make"); pg.wait_for_selector("#co-setup[data-step='how']")
+            assert pg.locator("#cs-next").is_disabled(), "the how question needs an answer (or Skip)"
+            pg.click("#co-setup [data-how='lead']"); pg.wait_for_selector("#co-setup[data-step='kind']")
             assert "What are you making?" in pg.inner_text("#co-setup h1") and pg.locator("#co-setup [data-tpl]").count() >= 4
             assert pg.locator("#cs-next").is_disabled(), "question 1 needs an answer (or Skip)"
-            pg.click("#co-setup [data-tpl='game-studio']"); pg.wait_for_selector("#co-setup[data-step='2']")
+            pg.click("#co-setup [data-tpl='game-studio']"); pg.wait_for_selector("#co-setup[data-step='name']")
             assert pg.input_value("#cs-name") == "Firefly Labs", "the name starts as the project's name"
             pg.fill("#cs-name", "Firefly Games"); pg.fill("#cs-mission", "Cozy little games for short breaks")
-            pg.click("#cs-next"); pg.wait_for_selector("#co-setup[data-step='3']")
+            pg.click("#cs-next"); pg.wait_for_selector("#co-setup[data-step='who']")
             assert pg.locator("#co-setup .co-set-you").count() == 1, "the lead is you"
             sel = pg.locator("#co-setup [data-role]"); assert sel.count() == 3
             sel.nth(0).select_option("ai"); sel.nth(1).select_option(f"p:{maya_id}")
-            pg.click("#cs-back"); pg.wait_for_selector("#co-setup[data-step='2']"); assert pg.input_value("#cs-mission").startswith("Cozy"), "Back keeps answers"
-            pg.click("#cs-next"); pg.wait_for_selector("#co-setup[data-step='3']")
+            pg.click("#cs-back"); pg.wait_for_selector("#co-setup[data-step='name']"); assert pg.input_value("#cs-mission").startswith("Cozy"), "Back keeps answers"
+            pg.click("#cs-next"); pg.wait_for_selector("#co-setup[data-step='who']")
             assert pg.locator("#co-setup [data-role]").nth(0).input_value() == "ai"
-            pg.click("#cs-next"); pg.wait_for_selector("#co-setup[data-step='4']")
+            pg.click("#cs-next"); pg.wait_for_selector("#co-setup[data-step='check']")
             pg.uncheck("#co-setup [data-rh='board']"); pg.fill("#cs-goal", "wishlist sign-ups"); pg.fill("#cs-target", "100")
             pg.screenshot(path=str(SHOTS / "q4.png"))
             pg.click("#cs-next"); pg.wait_for_selector("#view-company #co-facts", timeout=20000)
@@ -140,7 +143,7 @@ def main():
             ph.screenshot(path=str(SHOTS / "company3-phone.png"))
             p3 = ok(api("/projects", "POST", {"name": "Pocket Co"}, token=host)); pid3 = (p3.get("project") or p3)["id"]
             ph.evaluate(f"TribeProjects.switchTo('{pid3}', 'home')"); ph.wait_for_timeout(700); ph.evaluate("TribeCompany.open()")
-            ph.wait_for_selector("#co-make", timeout=15000); ph.click("#co-make"); ph.wait_for_selector("#co-setup[data-step='1']")
+            ph.wait_for_selector("#co-make", timeout=15000); ph.click("#co-make"); ph.wait_for_selector("#co-setup[data-step='how']")
             assert ph.evaluate("document.documentElement.scrollWidth") <= 391
             ph.screenshot(path=str(SHOTS / "setup-phone.png"))
             b.close()

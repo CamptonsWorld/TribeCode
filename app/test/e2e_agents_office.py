@@ -1,4 +1,4 @@
-"""Agents & office: the Agents hub and the office as one view inside the app (app/ui/agentsoffice.js, agentsdash.js,
+"""Agents: the Agents hub and the office as one view inside the app (app/ui/agentsoffice.js, agentsdash.js,
 office.js, feat/agents-office). GitHub is a stand-in (app/test/ghmock.py); AI helpers are simulated MCP clients.
   1. The view renders in the main area (no overlay), the office filling it (desks while the pixel floor is off), and the
      side panel's Working on with Add an AI helper and the four loops (app/ui/officefull.js lays the page out). The old doors lead here: the sidebar row, TribeShell.go('agents'),
@@ -103,7 +103,7 @@ def main():
             cp = page(camp, "Camp")
 
             # ---------- 1. one view, inside the app ----------
-            assert cp.inner_text("#nest-ws-agents").strip() == "Agents & office", cp.inner_text("#nest-ws-agents")
+            assert cp.inner_text("#nest-ws-agents").strip() == "Agents", cp.inner_text("#nest-ws-agents")
             cp.click("#nest-ws-agents"); cp.wait_for_selector("#view-coord:not(.hidden) #ao-head", timeout=15000)
             cp.wait_for_selector("#ad-office [data-desk='flint']", timeout=15000)
             work(cp)

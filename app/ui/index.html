@@ -208,9 +208,9 @@
 </svg>
 
 <!-- ============ App shell ============ -->
-<!-- The nest (shell.js): Chat & Streams · Docs & Files · Tasks & Board · Agents & office, then Settings and Invite. Tasks & Board
-     and Agents & office are tabbed workspaces (#view-tabs at the top of main); with no project selected the rows are the
-     Global ones (Hub · Global docs · All repos · Agents & office). -->
+<!-- The nest (shell.js): Chat & Streams · Docs & Files · Tasks & Board · Agents, then Settings and Invite. Tasks & Board
+     and Agents are tabbed workspaces (#view-tabs at the top of main); with no project selected the rows are the
+     Global ones (Hub · Global docs · All repos · Agents). -->
 <!-- Layout: far-left circle rail (projects) | the project's nest | main | right panel (In the room / preview).
      app/ui/shell.js renders the nest (core rows, Project Hub, Coordinate & Ops, Settings; with no project selected a
      single Global group), breadcrumbs, Pinned, Recents and the preview panel. app/ui/hub.js renders the Global Hub. -->
@@ -260,7 +260,7 @@
           <div class="nest-streams" id="nest-streams" role="group" aria-label="Channels and direct messages"></div>
           <button class="nest-row core" data-nav="docs" data-pnav="docs" id="nest-docs"><svg class="i"><use href="#i-doc"/></svg><span>Files</span></button>
           <button class="nest-row core" data-nav="tasks" data-pnav="ws-tasks" id="nest-ws-tasks"><svg class="i"><use href="#i-check"/></svg><span>Board</span><span class="n" id="nn-tasks"></span></button>
-          <button class="nest-row core" data-pnav="ws-agents" id="nest-ws-agents"><svg class="i"><use href="#i-robot"/></svg><span>Agents &amp; office</span><span class="n" id="nn-agents"></span></button>
+          <button class="nest-row core" data-pnav="ws-agents" id="nest-ws-agents"><svg class="i"><use href="#i-robot"/></svg><span>Agents</span><span class="n" id="nn-agents"></span></button>
           <div class="nest-extra" id="nest-extra" role="group" aria-label="More for this project"></div><!-- feat/sidebar-widgets: Preview · Website · added widgets · + Add (widgets.js) -->
           <!-- Huddle and Capture to notes have no rows: the huddle starts from the chat header's call button and shows
                here only while it is live; Capture to notes lives in the profile menu and shows here only while on. -->

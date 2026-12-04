@@ -139,7 +139,7 @@
       const b = e.target.closest('[data-hb]'); if (!b) return;
       const k = b.dataset.hb;
       if (k === 'pjs') return projectsSheet();
-      if (k === 'agents') return window.TribeAgentsHub && window.TribeAgentsHub.open({ global: true });   // feat/agents-office: Agents & office (the desk list, your AI helpers)
+      if (k === 'agents') return window.TribeAgentsHub && window.TribeAgentsHub.open({ global: true });   // feat/agents-office: Agents (the desk list, your AI helpers)
       if (k === 'notes') return window.TribeHub && window.TribeHub.open('docs');   // your docs center: your notes, then project docs
       if (k === 'msgs') return C.connected() ? messagesSheet() : window.TribeFriends && window.TribeFriends.open();   // all chats + DMs, color-coded
       if (k === 'notifs') return window.TribeNotify && window.TribeNotify.openInbox ? window.TribeNotify.openInbox() : null;

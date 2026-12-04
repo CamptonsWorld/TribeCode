@@ -4,7 +4,7 @@
 // project Vanilla Agents (desks with live screens, a fire to think at, a quest board), written fresh for TribeCode:
 // no art, code or scene from it.
 //
-// The desks are always there: they are the top of Agents & office (app/ui/agentsoffice.js) as a calm desk list. "on" is
+// The desks are always there: they are the top of Agents (app/ui/agentsoffice.js) as a calm desk list. "on" is
 // the pixel floor (Office Space), on by default for every tribe (feat/p13-office): the host or an admin can turn it off
 // (Settings › Tribe & admin › The office; stored as floorOff, so tribes from before the switch flipped are on too); each person can still hide the office for themselves (that lives on their device). The same file holds "agentsOff": with it
 // on, agents' MCP tool calls are refused with a plain sentence until someone turns agents back on.
@@ -156,7 +156,7 @@ module.exports = function office({ store, getMembers, presenceFor, placesFor = (
   }
 
   // Agents off: a plain refusal for every MCP tool call (the gate in server/index.js asks this).
-  const refuse = () => (cfg.agentsOff ? 'Agents are turned off in this tribe right now. Someone in the tribe can turn them back on in Agents & office.' : null);
+  const refuse = () => (cfg.agentsOff ? 'Agents are turned off in this tribe right now. Someone in the tribe can turn them back on in Agents.' : null);
 
   async function route(req, res, { m, b: sub, me, send, fail, readBody }) {
     if (!me) return fail(res, 401, 'not a member of this tribe');

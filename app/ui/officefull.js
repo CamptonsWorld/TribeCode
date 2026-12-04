@@ -1,6 +1,6 @@
-// The office, full page (feat/office-full): how a project's Agents & office looks (agentsdash.js paints its parts into
+// The office, full page (feat/office-full): how a project's Agents looks (agentsdash.js paints its parts into
 // this frame). One calm screen:
-//   the head      one line: "Agents & office · 2 people online · 1 AI helper working", who is here as small avatars
+//   the head      one line: "Agents · 2 people online · 1 AI helper working", who is here as small avatars
 //                 (a click opens the same card as the floor), and Add an AI helper / Invite a friend (agentsoffice.js)
 //   the office    the pixel floor (or the desks) edge to edge, as tall as the page allows, at whole-pixel zoom, with more building drawn around it (no empty bands; drag to look around). One slim
 //                 toolbar inside its top edge (ofx, p15): 32px icon buttons with tooltips: Floor | Desks · Your look, Edit
@@ -171,7 +171,7 @@
 
   function how() {
     const F = window.TribeFleet, U = window.TribeUI; if (!F || !U || !U.sheet) return;
-    const sh = U.sheet({ id: 'ao-how-sheet', wide: true, eyebrow: T('Agents & office'), title: 'How AI helpers work here', body: F.how() });
+    const sh = U.sheet({ id: 'ao-how-sheet', wide: true, eyebrow: T('Agents'), title: 'How AI helpers work here', body: F.how() });
     sh.body.addEventListener('click', e => { if (e.target.closest('#fl-guide')) { sh.close(); if (window.TribeGuide) window.TribeGuide.open('08-agents-and-office'); } });
     return sh;
   }

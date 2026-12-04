@@ -133,6 +133,13 @@ module.exports = function testLink({ P, getInvites, saveInvites, code, getMember
     return fail(res, 405, 'GET, POST or DELETE');
   }
 
-  return { route, onJoin, inviteInfo, sweep, end, make, view, running, sources, copyIn, isTest: m => !!(m && (m.testLink || (m.role === 'agent' && m.owner && (memberById(m.owner) || {}).testLink))) };
+  // the first relay key found in the tribes the test copies from (server/calls.js keeps it; it never reaches a browser)
+  function relayFrom() {
+    for (const s of sources().map(x => x.dir).concat((process.env.TRIBE_TEST_FROM || '').split(path.delimiter).filter(Boolean))) {
+      try { const c = JSON.parse(fs.readFileSync(path.join(s, '.tribe', 'calls.json'), 'utf8')); if (c && c.relay && c.relay.provider && c.relay.provider !== 'none') return c.relay; } catch {}
+    }
+    return null;
+  }
+  return { relayFrom, route, onJoin, inviteInfo, sweep, end, make, view, running, sources, copyIn, isTest: m => !!(m && (m.testLink || (m.role === 'agent' && m.owner && (memberById(m.owner) || {}).testLink))) };
 };
 module.exports.OPENS = OPENS;

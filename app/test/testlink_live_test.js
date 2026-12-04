@@ -76,6 +76,7 @@ const api = (B, tok) => async (p, method = 'GET', body) => { const r = await fet
     fs.mkdirSync(path.join(real, '.tribe'), { recursive: true });
     fs.writeFileSync(path.join(real, '.tribe', 'projects.json'), JSON.stringify([{ id: 'learn', name: "Danny and Jen's learning experience", emoji: '📚', color: '#6C7CFF', repo, members: {} }]));
     fs.writeFileSync(path.join(real, '.tribe', 'tribe.json'), JSON.stringify({ name: 'Camp\'s tribe' }));
+    fs.writeFileSync(path.join(real, '.tribe', 'calls.json'), JSON.stringify({ relay: { provider: 'metered', app: 'camp-test', apiKey: 'fakekey1234567890abcdef' } }));   // the real tribe's relay
     const P2 = PORT + 50, B2 = `http://localhost:${P2}`, d2 = path.join(dir, 't2'); fs.mkdirSync(d2);
     srv2 = start(d2, P2, { TRIBE_TEST_TRIBE: '1', TRIBE_TEST_FROM: real });
     await up(B2);
@@ -86,6 +87,7 @@ const api = (B, tok) => async (p, method = 'GET', body) => { const r = await fet
     const copied = path.join(d2, 'tribe', 'test-projects', 'learn', 'index.html'); assert.ok(fs.existsSync(copied), 'the project was copied in');
     assert.ok(fs.existsSync(path.join(repo, 'index.html')) && !fs.existsSync(path.join(repo, '.tribe')), 'the real project is untouched');
     assert.equal((await api(B2)('/host/test-tribe', 'POST', { name: 'Again' })).status, 409, 'only once');
+    const rc = (await api(B2, tt.token)('/calls/config')).relay; assert.equal(rc.on, true, 'the test tribe uses the real tribe\'s relay'); assert.equal(rc.provider, 'metered'); assert.ok(!JSON.stringify(rc).includes('fakekey'), 'the key never reaches a browser');
     console.log('testlink_live_test: passed');
   } finally { if (srv) srv.kill(); if (srv2) srv2.kill(); }
 })().catch(e => { console.error(e); process.exit(1); });

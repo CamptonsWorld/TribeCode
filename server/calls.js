@@ -238,5 +238,7 @@ module.exports = function calls({ store, id, str, huddle, sendTo, broadcast, pos
     return null;
   }
 
-  return { handle, route, changed, canJoin, ice, iceWithRelay, testRelay, state };
+  // feat/test-link: the TribeCode Test app starts with the relay the real tribe already has (the key stays on this computer)
+  function adoptRelay(r) { if (!r || relayOn()) return false; try { setRelay(r); store.writeJSON(CFG, cfg); return relayOn(); } catch { return false; } }
+  return { handle, route, changed, canJoin, ice, iceWithRelay, testRelay, adoptRelay, state };
 };

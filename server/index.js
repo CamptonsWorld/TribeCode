@@ -1109,6 +1109,7 @@ async function apiInProject(req, res, url) {
     P.addMember(pid, out.member.id, 'host');
     rooms.pushProjects();
     postChat('general', 'tribecode', `${name} started a test of ${proj.name}. Guests can join for a day with the test link.`, { icon: 'flame' });
+    try { calls.adoptRelay(testLinks.relayFrom()); } catch {}   // calls that work anywhere, if the real tribe has a relay key
     const inv = testLinks.make(out.member, { project: pid, hours: Number(body.hours) || 24, opens: body.opens || 'app' });
     return send(res, 200, { member: publicMember(out.member), token: out.token, tribe, test: testLinks.view(inv) });
   }

@@ -46,16 +46,31 @@
       else if (window.TribeApp) window.TribeApp.toast("Couldn't reach your tribe. It will reconnect when the host is back.");
     }
   }
+  // After joining on a phone (docs/PHONE-JOIN-OFFER.md): one sheet for the Home Screen and the tribe's notifications,
+  // shown on its own once per phone. Opened from the Home Screen: one small card for notifications, once.
+  const OFFER_KEY = 'tribecode.phoneOffer.v1';
   function afterDeviceSignIn() {
-    if (mobile && !standalone() && !sessionStorage.getItem('tribecode.installSheet')) setTimeout(showInstallSheet, 400);
+    let skip = false; try { skip = !!sessionStorage.getItem('tribecode.installSheet'); } catch {}
+    if (mobile && !standalone() && !skip && !lsGet(OFFER_KEY)) setTimeout(() => showInstallSheet({ auto: true }), 400);
     if (standalone()) setTimeout(offerPush, 1200);
   }
-  // First open of the installed Home Screen app: one tap turns on notifications (iOS only asks from a tap).
+  const tribeName = () => { try { const t = C.state().tribe; return (t && t.name) || ''; } catch { return ''; } };
+  const iosV = (ua.match(/OS (\d+)[._](\d+)/) || []).slice(1).map(Number);
+  const iosPush = OS === 'ios' && (iosV[0] > 16 || (iosV[0] === 16 && iosV[1] >= 4));
+  const inAppName = () => { try { return window.TribeHomeCore ? window.TribeHomeCore.detect(ua, { maxTouchPoints: navigator.maxTouchPoints }).inApp : null; } catch { return null; } };
+  // What the notifications row can say here: 'ask' (a Turn on button), 'ios' (after Add to Home Screen) or '' (nothing).
+  function pushMode() {
+    const N = window.TribeNotify;
+    if (typeof Notification !== 'undefined' && Notification.permission !== 'default') return '';   // already on, or blocked
+    if (OS === 'ios' && !standalone()) return iosPush ? 'ios' : '';
+    return N && N.pushOk && N.pushOk() && typeof Notification !== 'undefined' ? 'ask' : '';
+  }
   function offerPush() {
     const N = window.TribeNotify;
     if (!N || !N.pushOk || !N.pushOk() || !('Notification' in window) || Notification.permission !== 'default' || lsGet('tribecode.pushAsked') || $('#push-offer')) return;
+    const t = tribeName();
     const el = document.createElement('div'); el.id = 'push-offer'; el.className = 'push-offer'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Turn on notifications');
-    el.innerHTML = `<div><b>Get pinged when your tribe needs you</b><span>Mentions, messages and approvals. Quiet hours and everything else live in Settings.</span></div>
+    el.innerHTML = `<div><b>Hear from ${t ? esc(t) : 'your tribe'} when you're away</b><span>Messages, @mentions and approvals. Mute any project or chat whenever you like.</span></div>
       <div class="push-offer-btns"><button class="btn ghost" id="po-later">Not now</button><button class="btn primary" id="po-on">Turn on</button></div>`;
     document.body.appendChild(el);
     const close = () => { lsSet('tribecode.pushAsked', '1'); el.remove(); };
@@ -80,29 +95,58 @@
   const shareIcon = '<svg class="ins-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M6 10H5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-1"/></svg>';
   const addIcon = '<svg class="ins-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg>';
   const dotsIcon = '<svg class="ins-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="19" r="1.6" fill="currentColor"/></svg>';
-  function showInstallSheet() {
+  const bellIcon = '<svg class="ins-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/></svg>';
+  addEventListener('appinstalled', () => { installEvt = null; const h = $('#ins-home'); if (h) h.innerHTML = '<p class="ins-done">Added. Open TribeCode from your Home Screen.</p>'; });
+  function showInstallSheet(opts) {
     if ($('#install-sheet')) return;
-    const name = (S.get().name || '').split(' ')[0];
-    const where = OS === 'ios' ? (isIPad ? 'top' : 'bottom') : 'top';
+    const auto = !!(opts && opts.auto);
+    if (auto) lsSet(OFFER_KEY, String(Date.now()));   // shown on its own once per phone
+    const name = (S.get().name || '').split(' ')[0], tribe = tribeName();
+    const app = inAppName();
+    const where = OS === 'ios' && !app ? (isIPad ? 'top' : 'bottom') : 'top';
     const steps = OS === 'ios'
       ? `<li><span class="ins-n">1</span><span>Tap ${shareIcon} <b>Share</b> ${isIPad ? 'at the top right' : 'at the bottom of Safari'}</span></li>
          <li><span class="ins-n">2</span><span>Choose ${addIcon} <b>Add to Home Screen</b></span></li>`
       : `<li><span class="ins-n">1</span><span>Tap ${dotsIcon} <b>menu</b> at the top right</span></li>
          <li><span class="ins-n">2</span><span>Choose <b>Install app</b> or <b>Add to Home screen</b></span></li>`;
+    const mode = app ? '' : pushMode();
+    const home = app
+      ? `<p class="ins-inapp" id="ins-inapp">You're in ${app === 'an app' ? "another app's" : esc(app) + "'s"} browser, which can't add apps. Tap ${dotsIcon} and choose <b>Open in ${OS === 'ios' ? 'Safari' : 'Chrome'}</b>, then come back here.</p>`
+      : `<button class="btn primary ins-install ${installEvt ? '' : 'hidden'}" id="ins-install">Install TribeCode</button><ol class="ins-steps">${steps}</ol>`;
+    const push = mode === 'ask'
+      ? `<div class="ins-push" id="ins-push">${bellIcon}<div><b>Notifications from ${tribe ? esc(tribe) : 'your tribe'}</b><span>Messages and @mentions when you're away. Mute any project or chat later.</span></div><button class="btn ins-push-on" id="ins-push-on">Turn on</button></div>`
+      : mode === 'ios'
+        ? `<div class="ins-push ins-push-ios" id="ins-push">${bellIcon}<div><b>Notifications from ${tribe ? esc(tribe) : 'your tribe'}</b><span>iPhone sends them once TribeCode is on your Home Screen. Open it from there and tap Turn on.</span></div></div>`
+        : '';
     const el = document.createElement('div');
     el.id = 'install-sheet'; el.className = `ins ins-${where}`; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Add TribeCode to your Home Screen');
     el.innerHTML = `<div class="ins-card">
-        <div class="ins-head"><img src="assets/apple-touch-icon.png" alt=""><div><b>Put TribeCode on your Home Screen</b><span>It opens full screen, already signed in${name ? ' as ' + esc(name) : ''}.</span></div></div>
-        <button class="btn primary ins-install ${installEvt ? '' : 'hidden'}" id="ins-install">Install TribeCode</button>
-        <ol class="ins-steps">${steps}</ol>
+        <div class="ins-head"><img src="assets/apple-touch-icon.png" alt=""><div><b>${tribe ? `Keep ${esc(tribe)} on your phone` : 'Put TribeCode on your Home Screen'}</b><span>It opens full screen, already signed in${name ? ' as ' + esc(name) : ''}.</span></div></div>
+        <div id="ins-home">${home}</div>
+        ${push}
         <button class="btn ghost ins-later" id="ins-later">Not now</button>
       </div>
-      <svg class="ins-arrow" viewBox="0 0 48 64" aria-hidden="true"><path d="M24 4v50M8 40l16 16 16-16"/></svg>`;
+      ${app ? '' : '<svg class="ins-arrow" viewBox="0 0 48 64" aria-hidden="true"><path d="M24 4v50M8 40l16 16 16-16"/></svg>'}`;
     document.body.appendChild(el);
+    if (!tribe) {   // the sheet can open before the tribe's name arrives: name it as soon as it does
+      const named = () => { const t = tribeName(); if (!t || !el.isConnected) return;
+        el.querySelector('.ins-head b').textContent = `Keep ${t} on your phone`; el.querySelectorAll('.ins-push b').forEach(x => { x.textContent = `Notifications from ${t}`; }); };
+      try { C.on('hello', () => setTimeout(named, 0)); } catch {}
+      setTimeout(named, 1500);
+    }
     const close = () => { el.remove(); try { sessionStorage.setItem('tribecode.installSheet', '1'); } catch {} };
     $('#ins-later').onclick = close;
     el.addEventListener('click', e => { if (e.target === el) close(); });
-    $('#ins-install').onclick = async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch {} installEvt = null; close(); };
+    const ib = $('#ins-install'); if (ib) ib.onclick = async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch {} installEvt = null; ib.classList.add('hidden'); if (!$('#ins-push-on')) close(); };
+    const pb = $('#ins-push-on');
+    if (pb) pb.onclick = async () => {
+      pb.disabled = true;
+      const ok = window.TribeNotify && await window.TribeNotify.enableWebPush();
+      lsSet('tribecode.pushAsked', '1');
+      const row = $('#ins-push'); if (!row) return;
+      if (ok) { row.classList.add('ins-push-done'); pb.outerHTML = '<span class="ins-push-state" id="ins-push-state">On</span>'; }
+      else pb.disabled = false;
+    };
   }
 
   // ---------- intro (first visit in a browser) ----------

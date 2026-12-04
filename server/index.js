@@ -335,7 +335,7 @@ const agentSeen = new Map(); // agent id -> { at, where, project }
 const AGENT_IDLE = 3 * 60_000;
 function presence() {
   return members.filter(m => !(m.invited && m.removed)).map(m => {
-    if (m.role === 'agent') { const a = agentSeen.get(m.id); const on = !!a && Date.now() - a.at < AGENT_IDLE; return { ...publicMember(m), owner: m.owner, ...(m.invited ? { invited: true, ownerName: nameOf(m.owner), paused: !!m.paused } : {}), ...(inviteClaude ? { agentKind: inviteClaude.kindOf(m), about: inviteClaude.aboutOf(m), doing: inviteClaude.doing(m) } : {}), ...(agentProf ? agentProf.pub(m.id) : {}), online: on, where: on ? a.where : null, since: a ? new Date(a.at).toISOString() : null, project: on ? a.project || null : null }; }
+    if (m.role === 'agent') { const a = agentSeen.get(m.id); const on = !!a && Date.now() - a.at < AGENT_IDLE; return { ...publicMember(m), owner: m.owner, ...(m.pet ? { pet: true } : {}), ...(m.invited ? { invited: true, ownerName: nameOf(m.owner), paused: !!m.paused } : {}), ...(inviteClaude ? { agentKind: inviteClaude.kindOf(m), about: inviteClaude.aboutOf(m), doing: inviteClaude.doing(m) } : {}), ...(agentProf ? agentProf.pub(m.id) : {}), online: on, where: on ? a.where : null, since: a ? new Date(a.at).toISOString() : null, project: on ? a.project || null : null }; }
     const o = online.get(m.id); return { ...publicMember(m), online: !!o, where: o ? o.where : null, since: o ? o.since : null, project: o ? o.project || null : null };
   }).map(e => (profiles ? profiles.decorate(e, memberById(e.id) || e, idleAll(e.id)) : e));   // feat/profiles
 }
@@ -453,15 +453,17 @@ function saveTask(t) {
   bugs.onTask(t);
   try { if (t.site) siteDesign.onTask(t); } catch {}   // feat/site-v2: a finished website task resolves its comments
   if (flow) flow.onTask(t);   // the living plan checks items off (server/flow.js)
+  if (t.status === 'done' && was !== 'done' && t.request) try { chatx.votes.released(t); } catch (e) { console.error(e); }   // the request card says Released
   if (t.status === 'done' && was && was !== 'done' && askai) try { askai.taskDone(t, 'general'); } catch {}   // agents' finished work in the channel
   if (t.status === 'done' && was && was !== 'done' && syncHub) try { syncHub.onTaskDone(t); } catch {}   // feat/folder-sync: auto-ship on task Done
   return t;
 }
-function createTask({ title, by, status = 'backlog', assignee = null, body = '', source, due, type }) {
+function createTask({ title, by, status = 'backlog', assignee = null, body = '', source, due, type, extra }) {
   const now = new Date().toISOString();
   const t = { id: `t-${Date.now().toString(36)}-${id(3).toLowerCase()}`, title: str(title, 200) || 'Untitled task', status: STATUSES.includes(status) ? status : 'backlog',
     assignee, by, created: now, updated: now, order: Date.now(), source, body: str(body, 20000), due: dueOk(due), project: P.current() || P.defaultId() };
   if (TASK_TYPES.includes(type)) t.type = type;   // feat/setup-flow
+  if (extra && extra.request && extra.request.ch && extra.request.vote) t.request = { ch: String(extra.request.ch).slice(0, 80), vote: String(extra.request.vote).slice(0, 80) };   // a request card in chat (server/votes.js)
   return saveTask(t);
 }
 
@@ -835,7 +837,7 @@ mcpFlow = makeMcpFlow({ flow, P });
 // feat/ai-guides: the master guides, the project brief and the read tools an AI helper designs with (server/aiguides.js),
 // and the AGENTS.md a project folder gets (when the project is made, and whenever a design is written into the folder)
 aiGuides = require('./aiguides')({ P, base: baseStore, perms, site: siteDesign, app: appCreator, motion: motionStudio, requests: () => changeReq, files: designFiles, readVision: () => readVision(), facts: () => flintFacts.load(), tasks: () => loadTasks(), brain: pid => (brainHub ? brainHub.agentsLines(pid) : []), nameOf, members: () => members, log: m => console.error('  ' + m) });
-flintChat = require('./flintchat')({ store, llm, kb: flintKB, facts: flintFacts, loadTasks: () => loadTasks(), createTask: o => createTask(o), plan, brainHub: { search: (...x) => (brainHub ? brainHub.search(...x) : []) }, postChat: (...x) => postChat(...x), sendTo, getMembers: () => members, dms, P, chans, nameOf, log: m => console.error('  ' + m) });   // feat/p15-agents-chat
+flintChat = require('./flintchat')({ store, llm, kb: flintKB, facts: flintFacts, loadTasks: () => loadTasks(), createTask: o => createTask(o), votes: () => chatx.votes, leadDecides: (me, pid) => !!me && (me.role === 'host' || me.role === 'admin') && groupStyle.styleOf(pid).style === 'lead', plan, brainHub: { search: (...x) => (brainHub ? brainHub.search(...x) : []) }, postChat: (...x) => postChat(...x), sendTo, getMembers: () => members, dms, P, chans, nameOf, log: m => console.error('  ' + m) });   // feat/p15-agents-chat
 brainHub = require('./brainhub')({ P, store, captures, docs, dms, llm, nameOf, loadTasks: () => loadTasks(), facts: () => flintFacts.load(), repoStatus: pid => { const h = hubFor(pid); return h && h.status ? h.status() : null; }, broadcast: m => broadcast(m), log: m => console.error('  ' + m),
   changed: pid => brainChanged(pid) });   // p13 Files · What we know
 brainChanged = pid => { try { const h = hubFor(pid); if (h && h.context) h.context.touch(); } catch {} try { aiGuides.queueFolder(pid, 4000); } catch {} };
@@ -1139,7 +1141,11 @@ async function apiInProject(req, res, url) {
     }
     pushPresence();
     // the approval board: everyone votes (a council of the whole group) or one person decides (the host)
-    if (body.decide === 'everyone') { try { groupStyle.set(pid, out.member, { style: 'council' }); groupStyle.set(null, out.member, { style: 'council' }); } catch (e) { console.error('  test tribe: ' + e.message); } }
+    // the same answers as Company's "How should changes reach the main app?": The group votes, or A lead says OK
+    try {
+      if (body.decide === 'everyone') { livingHub.setRule(pid, { rule: 'nobody', vote: true }); groupStyle.set(pid, out.member, { style: 'council', main: 'nobody', council: { members: [], need: 'majority' } }); groupStyle.set(null, out.member, { style: 'council', main: 'nobody', council: { members: [], need: 'majority' } }); }
+      else if (body.decide === 'one') { livingHub.setRule(pid, { rule: 'leads', vote: false }); groupStyle.set(pid, out.member, { style: 'lead', main: 'leads' }); }
+    } catch (e) { console.error('  test tribe: ' + e.message); }
     // online now, so the link works for friends anywhere and reads tribecode.org/app/go.html#… (server/site.js)
     if (body.online !== false) { try { await Promise.race([share.start('cloudflare'), new Promise(r => setTimeout(r, 45_000))]); } catch {} }
     const inv = testLinks.make(out.member, { project: pid, hours: Number(body.hours) || 24, opens: body.opens || 'app' });

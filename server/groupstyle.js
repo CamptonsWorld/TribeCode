@@ -98,7 +98,7 @@ module.exports = function groupstyle({ P, store, perms, getMembers, votes, bus, 
   const member = mid => getMembers().find(m => m.id === mid) || null;
   const word = (v, n = 24) => String(v == null ? '' : v).replace(/[<>&"'`\\\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
   const hex = (v, d) => (/^#[0-9a-f]{6}$/i.test(String(v || '')) ? String(v) : d);
-  const isPerson = m => !!m && m.role !== 'agent' && m.role !== 'spectator' && !m.guestUntil && !m.guest;
+  const isPerson = m => !!m && m.role !== 'agent' && m.role !== 'spectator' && ((!m.guestUntil && !m.guest) || !!m.testLink);   // feat/test-link: friends in a test count too (they test how the group decides)
   const humans = pid => getMembers().filter(m => isPerson(m) && (!pid || P.canSee(m, pid)) && perms.actingRole(m, pid) !== 'spectator');
   const openCap = c => !!CAP[c] && !CAP[c].locked;
 

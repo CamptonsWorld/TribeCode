@@ -498,6 +498,11 @@
         const d = await r.json(); if (!r.ok) throw new Error(d.error);
         S.set({ name, server: { url: inv.server, token: d.token }, hosting: false });
         try { localStorage.setItem('tribecode.afterJoin', '1'); localStorage.setItem('tribecode.tribehow.joined', JSON.stringify({ at: Date.now() })); if (d.invitedBy) localStorage.setItem('tribecode.invitedBy', d.invitedBy); if (d.project) localStorage.setItem('tribecode.project:' + inv.server, d.project); } catch {}   // p13: land on the dashboard with the welcome that names who invited you
+        // Phones: open at a private device link, like join.html, so Add to Home Screen installs an app that signs itself
+        // in (iOS Home Screen apps don't share Safari's storage) and the Home Screen and notifications sheet shows.
+        if (window.TribeWeb && window.TribeWeb.mobile && inv.server === location.origin) {
+          try { const k = await C.api('/device-link', { method: 'POST', body: {} }); if (k && k.path) { location.replace(k.path); return; } } catch {}
+        }
         closeInvite(); C.connect(); refresh();
       } catch (e) { toast(e.message); $('#jn-go').disabled = false; }
     };

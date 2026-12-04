@@ -54,6 +54,10 @@ const api = (B, tok) => async (p, method = 'GET', body) => { const r = await fet
     const bot = api(B, ai.token);
     assert.equal((await bot('/chat/general', 'POST', { text: 'Hello from Riley\'s ChatGPT' })).status, 200, 'their AI says hello');
     assert.equal((await bot('/invites', 'POST', { project: pid })).status, 403, 'their AI can\'t invite either');
+    // a test guest brings an office pet: a name, a personality, a picture
+    const pet = await riley('/pets', 'POST', { name: 'Nova', personality: 'playful' }); assert.equal(pet.status, 200, JSON.stringify(pet)); assert.equal(pet.pet.role, 'agent');
+    assert.equal((await riley('/pets', 'POST', { name: 'Nova Two' })).status, 409, 'one pet each');
+    const ph = await riley('/agentprofile/' + pet.pet.id + '/photo', 'POST', { image: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==' }); assert.equal(ph.status, 200, 'its picture: ' + JSON.stringify(ph).slice(0, 200));
     const v = (await host('/testlink')).test; assert.deepEqual(v.guests.map(g => g.name).sort(), ['Jen', 'Riley'], 'the host sees who joined');
 
     // 4. End test: signed out at once, the link stops, the message stays

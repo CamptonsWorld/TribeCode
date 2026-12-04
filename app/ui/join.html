@@ -79,6 +79,15 @@
     .fine { padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
     h1 { font-size: 32px; }
   }
+  /* feat/test-link: bring your own office pet, right after joining a test */
+  .pet-f { display: grid; gap: 14px; text-align: left; }
+  .pet-row { display: flex; align-items: center; gap: 12px; }
+  .pet-av { width: 56px; height: 56px; border-radius: 50%; border: 1px solid var(--edge); display: grid; place-items: center; font-weight: 700; font-size: 20px; cursor: pointer; background-size: cover; background-position: center; flex: none; }
+  .pet-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pet-chips button { height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--edge); background: var(--canvas); color: var(--text); font: inherit; font-size: 13.5px; cursor: pointer; }
+  .pet-chips button[aria-pressed="true"] { background: var(--surface-2); border-color: var(--muted); }
+  .pet-acts { display: flex; gap: 8px; }
+  .pet-acts .btn { flex: 1; height: 44px; }
 </style>
 </head>
 <body class="dark">
@@ -230,6 +239,41 @@
     } catch { return false; }
   }
 
+  // feat/test-link: bring an office pet. A name, a picture and a personality; it thinks with the tribe's AI (Flint, or the
+  // host's model) and picks up your requests in Messages. Sign in to ChatGPT later from Bring your AI to power it up.
+  const PERS = [['curious', 'Curious'], ['playful', 'Playful'], ['calm', 'Calm'], ['bold', 'Bold'], ['wise', 'Wise'], ['tidy', 'Tidy']];
+  function petStep(token, owner) {
+    return new Promise(done => {
+      let pers = 'curious', pic = null, pc = COLORS[(COLORS.indexOf(color) + 2) % COLORS.length];
+      const draw = () => {
+        $('#jbody').innerHTML = `<div class="eyebrow"><span class="dot"></span>You're in, ${esc(owner.split(' ')[0])}</div><h1>Bring an office pet</h1>
+          <p class="lead">Your own AI helper. It lives in the office, answers when you write @its name in Messages, and turns your requests into a card the group votes on.</p>
+          <form class="pet-f" id="pet-f" autocomplete="off">
+            <div class="pet-row"><button type="button" class="pet-av" id="pet-av" style="background-color:${pc};${pic ? `background-image:url(${pic})` : ''}" aria-label="Add a picture">${pic ? '' : '✦'}</button>
+              <input class="input" id="pet-n" maxlength="24" placeholder="Its name, e.g. Nova" aria-label="Pet name" style="flex:1"></div>
+            <div><span class="l" style="font-size:13px;font-weight:600">Personality</span><div class="pet-chips" role="radiogroup">${PERS.map(([k, l]) => `<button type="button" data-pp="${k}" aria-pressed="${k === pers}">${l}</button>`).join('')}</div></div>
+            <div class="err" id="pet-err"></div>
+            <div class="pet-acts"><button type="button" class="btn" id="pet-skip">Skip</button><button type="submit" class="btn primary" id="pet-go">Bring it</button></div>
+          </form>`;
+        document.querySelectorAll('[data-pp]').forEach(b => b.onclick = () => { pers = b.dataset.pp; document.querySelectorAll('[data-pp]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+        $('#pet-av').onclick = async () => { const C2 = window.TribeCropper; if (!C2) return; const n = $('#pet-n').value; const url = await C2.pick({ size: 256, title: 'Your pet\'s picture' }); if (url) { pic = url; draw(); $('#pet-n').value = n; } };
+        $('#pet-skip').onclick = () => done();
+        $('#pet-f').onsubmit = async e => {
+          e.preventDefault(); const n = $('#pet-n').value.trim(); if (!n) return $('#pet-n').focus();
+          $('#pet-go').disabled = true; $('#pet-go').textContent = 'Bringing it…'; $('#pet-err').textContent = '';
+          const H = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token };
+          try {
+            const r = await fetch('/api/pets', { method: 'POST', headers: H, body: JSON.stringify({ name: n, personality: pers, color: pc }) }); const pd = await r.json(); if (!r.ok) throw new Error(pd.error || 'Could not bring it');
+            if (pic) { try { await fetch('/api/agentprofile/' + encodeURIComponent(pd.pet.id) + '/photo', { method: 'POST', headers: H, body: JSON.stringify({ image: pic, still: null }) }); } catch {} }
+            done();
+          } catch (err) { $('#pet-err').textContent = err.message; $('#pet-go').disabled = false; $('#pet-go').textContent = 'Bring it'; }
+        };
+        setTimeout(() => { const i = $('#pet-n'); if (i) i.focus(); }, 50);
+      };
+      draw();
+    });
+  }
+
   function joined(name) {
     $('#jbody').innerHTML = `<div class="done-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></div>
       <div class="eyebrow"><span class="dot"></span>Joined</div><h1>You're in, ${esc(name.split(' ')[0])}</h1><p class="lead">Opening your tribe…</p>`;
@@ -250,7 +294,7 @@
       try { localStorage.setItem('tribecode.intro.v1', 'seen'); } catch {}
       try { localStorage.setItem('tribecode.tribehow.joined', JSON.stringify({ at: Date.now(), ...(info || {}) })); } catch {}   // feat/flowcreate: the first Dashboard says how this tribe works (tribehow.js)
       joined(name);
-      if (testInfo) { location.replace('/try/' + encodeURIComponent(code)); return; }   // feat/test-link: straight onto what you're testing
+      if (testInfo) { await petStep(d.token, name); location.replace('/try/' + encodeURIComponent(code)); return; }   // feat/test-link: your pet, then straight onto what you're testing
       // Phones: open the app at a private device link (/m/<key>/), so "Add to Home Screen" installs an
       // app that signs itself in. iOS Home Screen apps don't share storage with Safari.
       if (mobile) {

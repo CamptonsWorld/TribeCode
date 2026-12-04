@@ -1,6 +1,6 @@
 # Seamless agents and tribes: study plan
 
-Status: waves 1, 2 and 3 built (PR 2 open); super wave (Studio is the centre) planned, Campton chose Studio beside Dashboard; 6a and 6b built, 6c next · Owner thread: Lens Desktop project, "Make TribeCode agents and tribes seamless" · Branch: `claude/project-thread-lm5rhi`
+Status: waves 1, 2 and 3 built (PR 2 open); super wave (Studio is the centre) planned, Campton chose Studio beside Dashboard; 6a and 6b built, 6c next; wave 7 (Company opt-in) planned · Owner thread: Lens Desktop project, "Make TribeCode agents and tribes seamless" · Branch: `claude/project-thread-lm5rhi`
 
 ## The ask
 
@@ -134,6 +134,32 @@ Sub-waves (each lean, tested, and shippable on its own):
   Built 2026-12-04: creations live on `mine/<key>/<slug>` (`server/living.js` makes section: create from main or blank, owner-only file writes, share, ask to add = new and changed files onto the maker's waiting line then `sendNow`, so the project's rule decides and nothing is deleted from main; remove = put aside under `refs/tribe/discarded/`). Metadata in `.tribe/living/makes-<pid>.json`. Previews: `server/preview.js` accepts `mine/...` lines for the maker, or anyone once shared. MCP: `server/makes-mcp.js` (`my_creations`, `creation_start`, `creation_write`, `creation_share`, `creation_ask_add`; scopes in `inviteagent.js OWN_SCOPE`). UI: tabs above the Studio stage, "+ New tab" (Copy the tribe's app / Start blank), a "This creation" card (Share with the tribe / Keep it to me, Ask to add to the main app, Remove). Tests: `makes_live_test`, `project_home_test` (tabs). Gap: editing a creation in the app's own code editor (today a person's AI helper builds it through MCP); `docs/ai/TOOLS.md` not regenerated yet. SW cache v586.
 - **6c. + Add holds the makers.** The "Make" group in the picker; Website, Whiteboard, Slides, Poster, Logo and Motion as rows; a smaller Studio start screen; AI guides regenerated (`node scripts/dev/ai-guides.js`). Test: add a whiteboard from + Add and it shows for a second member live.
 - **6d. Tie-ins.** Mode gating, Report a bug from the stage, the suggestions card, and Requests in the side column. Test: one Chromium test per tie-in, plus the Python dashboard tests on Campton's PC.
+
+**Wave 7 (asked 2026-12-04): Company is something a tribe turns on, not the default.** Campton: "Company shouldn't be default. It should be something that's activated and gone through an iteration process, such as how the group wants to navigate the approval process for changes for the main app." The first screen hides the board options. The board is redone as the slimmest view of who's doing what, plus who the moderators are. If the group picks C-suite, roles get powers (ban, remove, manage messages, vote on changes, edit changes, executive decision), locked until chosen.
+
+What exists today (checked 2026-12-04):
+- Company mode (`app/ui/company.js`, `companysetup.js`, `server/company.js`): a sidebar row that leads always see ("Set up company"), a four-question setup (what you're making, name, who does what, check-ins), and big seat cards with charters, money and rituals.
+- How the group decides (`app/ui/groupstyle.js`, `server/groupstyle.js`): styles (one lead, council, open, own roles) and a rule per power (`one`, `second`, `council`, `all`, `lead`).
+- Powers already in `server/perms.js` CAPS: `chat.moderate` (manage messages), `members.mute` (time out), `members.remove` (remove), `repo.merge` (add to main), `approvals.approve`, `group.decide`. Council voting on approvals already exists (`server/approvals.js` counting/passMark).
+- Who can change main: `server/living.js` rule `everyone` | `leads` | `nobody`.
+- Missing: a real ban (remove from the whole tribe and block rejoining), "edit someone's waiting change" as a power, and "executive decision" (one role can settle a vote).
+
+The flow we propose:
+1. **Locked by default.** No "Set up company" row in the sidebar. Company sits in + Add (a "Turn on Company" card) and in Settings › How we decide, with one line on what it does. Tribes that already set one up keep it.
+2. **Turning it on starts with how changes get in.** The first screen only asks: "How should changes reach the main app?"
+   - Anyone can add (rule everyone)
+   - A lead says OK (rule leads)
+   - The group votes (council voting on every change)
+   - C-suite: roles with powers decide (unlocks step 4)
+   No board, seats or money on this screen. The answer writes the living rule and the group style together, and can be changed later.
+3. **The board, slimmed.** One row per person and helper: face, role, what they're on now (their doing task or waiting change), and a moderator badge. Tap a row to see their powers. Charters, money and rituals move behind "More" for groups that want them.
+4. **C-suite powers (only after C-suite is chosen).** Each role gets switches drawn from the real powers: Ban, Remove, Manage messages, Vote on changes, Edit changes, Executive decision. Each switch maps onto `perms.js` caps (new ones: `members.ban`, `changes.edit`, `changes.final`) so the server enforces them, not just the screen.
+
+Sub-waves:
+- **7a. Locked by default.** Hide the sidebar row unless Company is on; a "Turn on Company" entry in + Add and Settings. Test: a fresh tribe shows no Company row; turning it on shows it.
+- **7b. The first screen is the approval choice.** It writes the living rule and group style. Test: each choice sets the right rule, and a waiting change follows it (vote counted for "The group votes").
+- **7c. The slim board.** Rows of who's doing what, plus moderators. Test: Chromium at desktop and phone widths.
+- **7d. C-suite powers.** Role switches; new caps `members.ban` (tribe-wide ban, rejoin blocked), `changes.edit` (edit a waiting change), `changes.final` (settle a vote). Test: server tests for each new cap, plus the switches in Chromium.
 
 ## Decisions
 

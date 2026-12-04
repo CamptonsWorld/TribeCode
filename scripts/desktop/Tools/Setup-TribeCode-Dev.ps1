@@ -9,7 +9,9 @@
 #   TribeCode Release   the installed app (%LOCALAPPDATA%\TribeCode), the newest GitHub release, exactly what a
 #                       stranger downloads. Updates itself (Restart to update). Uses your real tribe. Orange flame.
 #
-# Unlike Lens, both sit side by side: Dev runs from source on its own port and tribe, so no Sandbox is needed.
+# Both show in the same frameless TribeCode window (no Windows title bar): Dev points it at the Working server
+# (tribecode://working, a WORKING tag on the profile button), Release points it back (tribecode://installed).
+# Without the desktop app installed, Dev opens in an Edge app window instead.
 #
 # What it does: refreshes Desktop\TribeCode with these launchers (they point at CamptonsWorld, not the old
 # orionopenwow repo; tribe data is never touched), installs or updates the Release app, makes the two
@@ -57,8 +59,9 @@ $ver = if (Test-Path $exe) { (Get-Item $exe).VersionInfo.ProductVersion } else {
 # 4. Shortcuts.
 $old = Join-Path $desk 'TribeCode.lnk'
 if (Test-Path $old) { Remove-Item $old -Force; Write-Host "  The old TribeCode shortcut is now TribeCode Release." }
-Shortcut 'TribeCode Release' $exe '' (Split-Path $exe) (Join-Path $icons 'tribecode-release.ico') `
-  "The installed TribeCode, newest release (v$ver). Updates itself. Your real tribe."
+$ps = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
+Shortcut 'TribeCode Release' $ps "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$home2\Tools\Open-TribeCode-Release.ps1`"" (Split-Path $exe) `
+  (Join-Path $icons 'tribecode-release.ico') "The installed TribeCode, newest release (v$ver). Updates itself. Your real tribe." 7
 $work = Join-Path $home2 'Working'
 Shortcut 'TribeCode Dev' (Join-Path $env:WINDIR 'System32\cmd.exe') "/c `"$work\Start-Working.bat`"" $work `
   (Join-Path $icons 'tribecode-dev.ico') "TribeCode Dev: every merged PR (main), live from source. Test tribe." 7

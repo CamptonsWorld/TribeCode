@@ -20,7 +20,8 @@ PHONE = dict(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_m
 CARDS = ["mytasks", "presence", "activity", "clocks", "poll", "timeline", "ritual", "countdown", "checklist", "build", "ship",
          "thumb", "sitestatus", "note", "bookmarks", "quickdocs", "inspo", "tip", "credits"]
 HOME_CARDS = ["presence", "activity", "clocks", "countdown", "checklist", "note", "bookmarks", "quickdocs", "tip", "credits"]
-BUILT = ["whiteboard", "calendar", "bugs", "board", "milestones", "repo", "visuals", "website", "preview", "workshop", "plan", "secretary", "captures", "assets", "mcp", "market"]
+BUILT = ["whiteboard", "calendar", "bugs", "board", "milestones", "repo", "visuals", "website", "preview", "workshop", "plan", "secretary", "captures", "assets", "mcp", "market",
+         "slides", "poster", "screen", "logo", "motion", "company"]   # super wave 6c Make shelf + wave 7 Company
 errors = []
 
 

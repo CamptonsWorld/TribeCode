@@ -111,6 +111,7 @@ def main():
                 pg.goto(BASE + "/?skipIntro=1", wait_until="domcontentloaded", timeout=90000)
                 pg.wait_for_function("window.TribeClient && TribeClient.connected() && window.TribeCompany", timeout=45000)
                 pg.evaluate(f"TribeProjects.switchTo('{pid}', 'home')"); pg.wait_for_timeout(700)
+                pg.evaluate("new MutationObserver(() => { const m = document.getElementById('co-more'); if (m && !m.open) m.open = true; }).observe(document, { subtree: true, childList: true })")   # wave 7c: roles etc. sit under "More"
                 pg.evaluate("TribeCompany.open()"); pg.wait_for_selector("#view-company .co-head h1", timeout=15000); pg.wait_for_timeout(1500)
                 return pg
 

@@ -74,6 +74,7 @@ def main():
                 pg.goto(BASE + "/?skipIntro=1", wait_until="domcontentloaded", timeout=90000)
                 pg.wait_for_function("window.TribeClient && TribeClient.connected() && window.TribeCompany", timeout=45000)
                 pg.evaluate(f"TribeProjects.switchTo('{project}', 'home')"); pg.wait_for_timeout(700)
+                pg.evaluate("new MutationObserver(() => { const m = document.getElementById('co-more'); if (m && !m.open) m.open = true; }).observe(document, { subtree: true, childList: true })")   # wave 7c: the report's roles, check-ins and money sit under "More"
                 pg.evaluate("TribeCompany.open()")
                 return pg
 
@@ -160,15 +161,13 @@ def main():
 
             # ---- the empty state: four big tiles, one CTA, the example ----
             pe = open_company(host, "Camp", 1280, 900, epid)
-            pe.wait_for_selector("#view-company .co-ig-grid", timeout=15000)
-            assert pe.evaluate("[...document.querySelectorAll('#view-company .co-ig-tile')].map(t => t.dataset.ig)") == ["seats", "money", "standup", "approve"]
-            assert pe.locator("#view-company .co-ig .btn.primary").count() == 1, "one clear CTA"
-            assert pe.evaluate("Math.min(...[...document.querySelectorAll('#view-company .co-ig-art')].map(a => a.getBoundingClientRect().height))") >= 130
+            pe.wait_for_selector("#view-company .co-off", timeout=15000)   # wave 7: Company is off until turned on; no tiles
+            assert pe.locator("#view-company .co-off .btn.primary").count() == 1, "one clear CTA"
             small = pe.evaluate(SMALL); assert not small, f"empty state text under 12px: {small[:8]}"
             pe.click("#co-example"); pe.wait_for_selector("#view-company .co-sample .co-sec[data-sec=money] .co-chart", timeout=8000)
             assert pe.locator("#view-company .co-sample .co-seat, #view-company .co-sample .co-open-row").count() == 5
-            pe.click("#co-sample-back"); pe.wait_for_selector("#view-company .co-ig-grid", timeout=5000)
-            pe.click("#co-quick"); pe.wait_for_selector("#view-company .co-v2 .co-seat.ceo", timeout=10000)   # feat/company3: "Skip the questions" is the one-click path
+            pe.click("#co-sample-back"); pe.wait_for_selector("#view-company .co-off", timeout=5000)
+            pe.click("#co-make"); pe.wait_for_selector("#co-setup"); pe.click("#cs-skip"); pe.wait_for_selector("#view-company .co-v2 .co-seat.ceo", timeout=10000)   # Turn on Company, then "Skip the questions"
             assert pe.locator("#view-company .co-sec[data-sec=money] .co-none").count() == 1, "money has its own empty state"
             pe.click("#co-money-add"); pe.wait_for_function("document.body.dataset.view === 'money'", timeout=10000)
             b.close()

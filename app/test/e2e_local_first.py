@@ -5,7 +5,7 @@ tribe is online (p15).
      never raise a floating "needs online" pop-up (#od-needs, #nx-nudge). The call says "It's just you here for now"
      inline, in the call bar and the call stage, with the one action "Share this tribe"; the invite sheet says the same.
   2. The status words and the dot on the tribe's circle: "Just you · on this computer" with a grey dot. Clicking either
-     opens "Where your tribe lives": four steps, the current one highlighted ("On this computer").
+     opens "Sharing and backup": one sentence, two questions (Friends, When this computer is off) and the "Backup and more" fold.
   3. The office with no tribe: your character; hovering it rings it with a soft halo; clicking it opens the card as a
      speech bubble anchored to it (Esc closes); clicking the floor walks you there; the arrow keys step; walking up to
      the "Invite a friend" desk opens the invite.
@@ -132,18 +132,19 @@ def main():
             sp.wait_for_function("(document.querySelector('#ub-st') || {}).textContent === 'Just you · on this computer'", timeout=10000)
             assert sp.get_attribute("#tlv-dot", "data-ring") == "local" and sp.is_visible("#tlv-dot")
             assert sp.evaluate("document.body.dataset.tribeRing") == "local"
-            sp.click("#ub-st"); sp.wait_for_selector("#tlv-sheet .tlv-step", state="visible", timeout=8000)
-            assert sp.locator("#tlv-sheet .tlv-step").count() == 4, "four steps"
-            assert sp.get_attribute("#tlv-sheet .tlv-step.on", "data-tlv-step") == "a", "on this computer is where you are"
+            sp.click("#ub-st"); sp.wait_for_selector("#tlv-sheet .tlv-q", state="visible", timeout=8000)
+            assert sp.locator("#tlv-sheet .tlv-q").count() == 2, "two questions"
+            assert sp.locator("#tlv-sheet [data-tlv-share]").count() == 1, "just you: Share this tribe"
             txt = sp.inner_text("#tlv-sheet")
-            for w in ["On this computer", "With friends", "GitHub", "In the cloud", "Coming later", "Just you · on this computer"]: assert w in txt, (w, txt[:400])
+            for w in ["Friends", "When this computer is off", "Free cloud", "Your own server", "Backup and more", "Just you · on this computer"]: assert w in txt, (w, txt[:400])
+            assert "Coming later" not in txt, "no promises in the way"
             assert "$" not in txt and "price" not in txt.lower(), "no prices"
             sp.wait_for_timeout(300); sp.screenshot(path=f"{SHOTS}/local-ladder-desktop.png")
             sp.keyboard.press("Escape"); sp.wait_for_selector("#tlv-sheet", state="detached", timeout=5000)
-            sp.click("#tlv-dot"); sp.wait_for_selector("#tlv-sheet .tlv-step.on", state="visible", timeout=8000)
+            sp.click("#tlv-dot"); sp.wait_for_selector("#tlv-sheet .tlv-q", state="visible", timeout=8000)
             sp.keyboard.press("Escape"); sp.wait_for_selector("#tlv-sheet", state="detached", timeout=5000)
             sp.evaluate("TribeStatus.open()"); sp.wait_for_selector("#tlv-sheet", timeout=5000); sp.keyboard.press("Escape")
-            print("ok  2. 'Just you · on this computer' + grey dot; the status line, the dot and TribeStatus open the ladder (4 steps, current highlighted)")
+            print("ok  2. 'Just you · on this computer' + grey dot; the status line, the dot and TribeStatus open Sharing and backup (two questions, one fold)")
 
             # ---------- 4. local operations in the office (the browser tribe) ----------
             sp.evaluate("TribeAgentsHub.open({ global: true })")
@@ -222,8 +223,8 @@ def main():
             mp = open_page(mc); mp.wait_for_function("TribeClient.connected()", timeout=30000)
             hp.wait_for_function("(document.querySelector('#ub-st') || {}).textContent === '1 friend here'", timeout=20000)
             assert hp.get_attribute("#tlv-dot", "data-ring") == "friends" and hp.inner_text("#tlv-dot .tlv-n") == "1"
-            hp.evaluate("TribeLadder.open()"); hp.wait_for_selector("#tlv-sheet .tlv-step.on")
-            assert hp.get_attribute("#tlv-sheet .tlv-step.on", "data-tlv-step") == "b", "shared: with friends is where you are"
+            hp.evaluate("TribeLadder.open()"); hp.wait_for_selector("#tlv-sheet .tlv-q")
+            assert hp.locator("#tlv-sheet [data-tlv='invite']").count() == 1 and "Anyone with your link can join" in hp.inner_text("#tlv-sheet [data-tlv-q='friends']"), "shared: Invite a friend"
             hp.keyboard.press("Escape")
             hp.mouse.move(30, 30); hp.wait_for_timeout(300)
             box = hp.evaluate("(() => { const a = document.querySelector('#tour-rail').getBoundingClientRect(), u = document.querySelector('#userbar').getBoundingClientRect(); return { x: 0, y: 0, width: Math.max(a.right, u.right) + 40, height: a.height }; })()")
@@ -244,7 +245,7 @@ def main():
             pp.wait_for_selector("#tlv-line", state="visible", timeout=10000)
             assert pp.inner_text("#tlv-line .tlv-w") == "Just you" and pp.get_attribute("#tlv-line", "aria-label").startswith("Just you · on this phone"), pp.get_attribute("#tlv-line", "aria-label")
             assert pp.get_attribute("#tlv-line", "data-ring") == "local"
-            pp.click("#tlv-line"); pp.wait_for_selector("#tlv-sheet .tlv-step.on", state="visible", timeout=8000)
+            pp.click("#tlv-line"); pp.wait_for_selector("#tlv-sheet .tlv-q", state="visible", timeout=8000)
             assert pp.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "no sideways scroll"
             pp.wait_for_timeout(300); pp.screenshot(path=f"{SHOTS}/local-ladder-phone.png")
             pp.keyboard.press("Escape")

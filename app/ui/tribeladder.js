@@ -6,15 +6,15 @@
 //   The words    the status line under your name (userbar.js) and, on phones, a short line in the header: the same
 //                words as the dot, from TribeStatus.describe() ("Just you · on this computer", "Online · friends can
 //                join", "2 friends here", "Offline · saved here").
-//   The sheet    clicking the dot, the words, Settings › Where your tribe runs or Ctrl K "Where my tribe lives" opens it:
-//                what is true right now (TribeStatus.panel: try again, how we're connected, your copy), then the ladder,
-//                the current step highlighted:
-//                  a  On this computer   always on; everything works offline; the Desktop folder; save a .tribe file
-//                  b  With friends       share this tribe (invite link and QR, internet link, same Wi-Fi or Tailscale);
-//                                        friends keep a copy and catch up; "directly between friends" is coming later
-//                  c  GitHub             the Backup on GitHub card (ghconnect.js backup, owned by its own feature)
-//                  d  In the cloud       keep it online all the time: an always-on computer, your own server, a free
-//                                        cloud server; "TribeCode cloud" is coming later. No prices.
+//   The sheet    "Sharing and backup" (docs/ONLINE-AND-SHARING.md): one place for going online, inviting, staying open and backup.
+//                Clicking the dot, the words, the dashboard's Sharing card, Settings › Where your tribe runs or Ctrl K
+//                opens it. One sentence says what is true now (Try again when it can't be reached), then two questions:
+//                  Friends                    one link, from anywhere: Invite a friend (or Share this tribe when it is
+//                                             only in this browser, which moves it to this computer first)
+//                  When this computer is off  friends get in while it is on; to keep it open all the time, one of two
+//                                             answers: Free cloud or Your own server
+//                and one fold, "Backup and more": Backup on GitHub, the Desktop folder, a .tribe file, How we're
+//                connected and Your copy. There is nothing else to choose.
 // Public: window.TribeLadder = { open(step?), close(), current(), paint() }
 (function () {
   'use strict';
@@ -74,8 +74,8 @@
       if (!el) continue;
       el.dataset.ring = d.ring || 'local'; el.dataset.key = d.key;
       el.querySelector('.tlv-n').textContent = n ? String(n > 9 ? '9+' : n) : '';
-      el.title = `${d.label}. ${T('Where your tribe lives')}`;
-      el.setAttribute('aria-label', `${d.label}. ${T('Where your tribe lives')}`);
+      el.title = `${d.label}. ${T('Sharing and backup')}`;
+      el.setAttribute('aria-label', `${d.label}. ${T('Sharing and backup')}`);
     }
     chatChip(d);
     if (line) line.querySelector('.tlv-w').textContent = String(d.label).split(' · ')[0];   // phones: the lead words ("Just you", "Online", "2 friends here", "Offline"); the whole line is its label
@@ -97,7 +97,7 @@
     const n = d.ring === 'friends' ? (d.count | 0) : 0;
     chip.dataset.ring = d.ring || 'local';
     chip.querySelector('.tlv-cw').textContent = n ? String(n > 9 ? '9+' : n) : '';   // the dot says it; the count when friends are here (the words are its label)
-    chip.setAttribute('aria-label', `${d.label}. ${T('Where your tribe lives')}`); chip.title = d.label;
+    chip.setAttribute('aria-label', `${d.label}. ${T('Sharing and backup')}`); chip.title = d.label;
     const sw = document.getElementById('chan-switch');
     if (sw && chip.previousElementSibling !== sw) sw.insertAdjacentElement('afterend', chip);
     const v = document.getElementById('view-chat');
@@ -111,72 +111,76 @@
     if (!window.TribeUI || !window.TribeUI.sheet) return;
     if (ST() && ST().close) ST().close();
     if (sh) close();
-    sh = window.TribeUI.sheet({ id: 'tlv-sheet', wide: true, eyebrow: 'Your tribe', title: 'Where your tribe lives', body: '<div class="tlv" id="tlv"></div>', onClose: () => { sh = null; } });
+    sh = window.TribeUI.sheet({ id: 'tlv-sheet', wide: true, eyebrow: 'Your tribe', title: 'Sharing and backup', body: '<div class="tlv" id="tlv"></div>', onClose: () => { sh = null; } });
     sh.el.classList.add('tlv-sheet');
-    sh.focus = step || '';
+    const k = ({ a: '', b: 'friends', c: 'more', github: 'more', d: 'away', cloud: 'away' })[step];   // the old ladder's step names still land in the right place
+    sh.focus = k == null ? (step || '') : k;
     draw();
-    if (step) { const c = sh.el.querySelector(`[data-tlv-step="${step}"]`); if (c) setTimeout(() => c.scrollIntoView({ block: 'nearest' }), 40); }
+    if (sh.focus) { const c = sh.el.querySelector(`[data-tlv-q="${sh.focus}"], #tlv-${sh.focus}`); if (c) setTimeout(() => c.scrollIntoView({ block: 'nearest' }), 40); }
     return sh;
   }
   const tag = (t, k) => `<span class="tlv-tag"${k ? ` data-k="${k}"` : ''}>${esc(T(t))}</span>`;
-  function step(k, n, title, line1, body, state) {
-    const cur = current() === k;
-    return `<section class="tlv-step${cur ? ' on' : ''}" data-tlv-step="${k}"${cur ? ' aria-current="step"' : ''}>
-      <div class="tlv-num" aria-hidden="true">${n}</div>
-      <div class="tlv-t"><span class="eyebrow">${esc(T(cur ? 'You are here' : 'Optional'))}</span><h4>${esc(T(title))}${state || ''}</h4><p>${esc(T(line1))}</p>${body}</div></section>`;
+  // one question per row: the icon, what it is, the one sentence that is true now, and the one button
+  function row(k, icon, title, line1, act, body, state) {
+    return `<section class="tlv-q" data-tlv-q="${k}"><span class="tlv-qi" aria-hidden="true">${ico(icon, 18)}</span>
+      <div class="tlv-qt"><h4>${esc(T(title))}${state || ''}</h4><p>${esc(T(line1))}</p></div>
+      <div class="tlv-qa">${act || ''}</div>${body ? `<div class="tlv-qb">${body}</div>` : ''}</section>`;
   }
+  const btn = (k, t, primary, attr) => `<button type="button" class="btn${primary ? ' primary' : ''}" ${attr || 'data-tlv'}="${k}">${esc(T(t))}</button>`;
   function draw() {
     if (!sh || !sh.el) return;
     const root = sh.el.querySelector('#tlv'); if (!root) return;
     const d = D(); sh.sig = sig(d);
-    const cur = current(d), shared = cur !== 'a', hasTok = connected();
-    const panel = ST() && ST().panel ? ST().panel(d, { inLadder: true }) : `<p>${esc(d.label)}</p>`;
-    // a: on this computer
-    const TC = window.TribeCopy;
-    const a = step('a', 1, phone() && solo() ? 'On this phone' : 'On this computer', 'Chat with Flint, tasks, docs, designs and your office all work here, offline too.',
-      `<ul class="tlv-facts"><li>${ico('check', 14)}<span>${esc(T(solo() ? 'Saved in this browser on this device. It survives reloads.' : 'Saved on this computer. Nothing needs the internet.'))}</span></li></ul>
-       ${hasTok && window.TribeDesktopFolder ? '<div class="tlv-desk" id="tlv-desk"></div>' : ''}
-       ${TC ? `<div class="tlv-row"><button type="button" class="btn" data-tlv="save">${esc(T('Save as a .tribe file'))}</button><button type="button" class="btn" data-tlv="load">${esc(T('Open a saved tribe'))}</button>${TC.line && TC.line() ? `<small class="faint">${esc(TC.line())}</small>` : ''}</div>` : ''}`,
-      tag('Always on', 'on'));
-    // b: with friends
-    const b = step('b', 2, 'With friends', 'Share this tribe and friends join with one link. Each friend keeps a copy and catches up when they are back.',
-      `<div class="tlv-row">${shared ? `<button type="button" class="btn primary" data-tlv="invite">${esc(T('Invite a friend'))}</button>` : `<button type="button" class="btn primary" data-tlv-share="friends">${esc(T('Share this tribe'))}</button>`}${hasTok ? `<button type="button" class="btn" data-tlv="net">${esc(T("How we're connected"))}</button>` : ''}</div>
-       ${shared && window.TribePermalink ? window.TribePermalink.card() : ''}
-       <ul class="tlv-facts">
-        <li>${ico('link', 14)}<span>${esc(T('An invite link or QR code: on the same Wi-Fi, over Tailscale, or an internet link for friends anywhere.'))}</span></li>
-        <li>${ico('files', 14)}<span>${esc(T('The tribe folder follows along through the tribe’s computer while it is on.'))}</span></li>
-        <li>${ico('people', 14)}<span>${esc(T('Directly between friends, with the tribe’s computer off'))}</span>${tag('Coming later', 'later')}</li>
-       </ul>`,
-      shared ? tag(d.ring === 'friends' ? d.label : 'On', 'on') : tag('Off', 'off'));
-    // c: GitHub (the card is the Backup on GitHub feature's own; it is only placed here)
+    const cur = current(d), shared = cur !== 'a', hasTok = connected(), TC = window.TribeCopy;
+    const people = ((C() && C().state && C().state().members) || []).filter(m => m.role !== 'agent' && !m.guestExpired).length;
+    // what is true right now: one sentence, and Try again when it can't be reached
+    const off = d.tone === 'off' || d.tone === 'warn';
+    const now = `<div class="tlv-now2" data-ring="${esc(d.ring || 'local')}"><span class="tlv-ring" aria-hidden="true"></span>
+      <div><b id="tlv-label">${esc(d.label)}</b><p>${esc(d.sub || T('Everything works here, offline too.'))}${window.TribeHow && d.key !== 'demo' ? ` <button type="button" class="linkish" data-ts="how">${esc(T('How it works'))}</button>` : ''}</p></div>
+      ${off ? btn('retry', 'Try again now', true, 'data-ts') : ''}</div>`;
+    // 1 friends: one link, from anywhere
+    const friends = row('friends', 'people', 'Friends',
+      shared ? (people > 1 ? T('{n} people are in. Anyone with your link can join.', { n: people }) : 'Anyone with your link can join.') : 'Just you for now. Friends join with one link.',
+      shared ? btn('invite', 'Invite a friend', true) : btn('friends', 'Share this tribe', true, 'data-tlv-share'),
+      shared && window.TribePermalink ? window.TribePermalink.card() : '');
+    // 2 open while this computer is off: the only real choice, and only two answers
+    const always = cur === 'd';
+    const opts = always ? '' : `<ul class="tlv-opts">
+        ${window.TribeCloudHome && window.TribeLocalSetup ? `<li><b>${esc(T('Free cloud'))}</b><span>${esc(T('Free, with nothing to install. It naps when nobody is there.'))}</span>${btn('cloud', 'Set up', false)}</li>` : ''}
+        <li><b>${esc(T('Your own server'))}</b><span>${esc(T('A computer or small server that stays on, set up with one command.'))}</span>${btn('server', 'Set up', false)}</li>
+       </ul>`;
+    const away = row('away', 'cloud', 'When this computer is off',
+      always ? 'Your tribe stays open. Friends get in any time.' : 'Friends can get in while this computer is on. To keep it open all the time, pick one:',
+      '', opts, always ? tag(d.key === 'server' ? 'Always-on server' : 'Free cloud', 'on') : '');
+    // everything else, folded: backup and the details
     const gh = hasTok && window.TribeGitHubConnect && window.TribeGitHubConnect.backup;
-    const c = step('c', 3, 'GitHub', 'A backup of the code and docs on your own GitHub account, with a history of every change.',
-      gh ? '<div class="tlv-gh" id="tlv-gh"></div>' : `<div class="tlv-row">${window.TribeLocalSetup && solo() ? `<button type="button" class="btn" data-tlv="github">${esc(T('Connect GitHub'))}</button>` : `<small class="faint">${esc(T('Share this tribe first, then back it up on GitHub from here.'))}</small>`}</div>`);
-    // d: in the cloud
-    const dd = step('d', 4, 'In the cloud', 'Keep it online all the time, so friends get in while your computer is off.',
-      `<ul class="tlv-opts">
-        <li><b>${esc(T('An always-on computer'))}</b><span>${esc(T('An old laptop, a home PC or a Raspberry Pi that stays on runs the tribe for everyone.'))}</span></li>
-        <li><b>${esc(T('Your own server'))}</b><span>${esc(T('A small server you rent or own, set up with one command.'))}</span><button type="button" class="btn sm" data-tlv="server">${esc(T('Run your own server'))}</button></li>
-        ${window.TribeCloudHome ? `<li><b>${esc(T('A free cloud server'))}</b><span>${esc(T(window.TribeCloudHome.SUB + '.'))}</span>${window.TribeLocalSetup ? `<button type="button" class="btn sm" data-tlv="cloud">${esc(T('Set up free cloud'))}</button>` : ''}</li>` : ''}
-        <li><b>${esc(T('TribeCode cloud'))}</b><span>${esc(T('Online all the time with nothing to set up.'))}</span>${tag('Coming later', 'later')}</li>
-       </ul>`,
-      cur === 'd' ? tag('On', 'on') : '');
-    root.innerHTML = `<div class="tlv-now">${panel}</div><ol class="tlv-ladder" aria-label="${esc(T('Four optional steps'))}">${[a, b, c, dd].map(x => `<li>${x}</li>`).join('')}</ol>`;
+    const more = `<details class="tlv-more" id="tlv-more"${sh.focus === 'more' ? ' open' : ''}><summary>${esc(T('Backup and more'))}</summary><div class="tlv-more-b">
+        ${gh ? '<div class="tlv-gh" id="tlv-gh"></div>' : (window.TribeLocalSetup && solo() ? `<div class="tlv-row">${btn('github', 'Back up on GitHub')}</div>` : '')}
+        ${hasTok && window.TribeDesktopFolder ? '<div class="tlv-desk" id="tlv-desk"></div>' : ''}
+        <div class="tlv-row">${TC ? btn('save', 'Save as a .tribe file') + btn('load', 'Open a saved tribe') : ''}${hasTok ? btn('net', "How we're connected") : ''}${window.TribeShare && window.TribeShare.list && (hasTok || solo()) ? btn('folder', 'Folder and GitHub settings') : ''}</div>
+        ${TC && TC.line && TC.line() ? `<small class="faint">${esc(TC.line())}</small>` : ''}
+        ${ST() && ST().copySection ? ST().copySection(d) : ''}
+      </div></details>`;
+    root.innerHTML = `${now}<div class="tlv-qs">${friends}${away}</div>${more}`;
     wire(root);
   }
   function wire(root) {
-    if (ST() && ST().wire) ST().wire(root.querySelector('.tlv-now'), close);
     const q = s => root.querySelector(s), go = (k, fn) => { const b = q(`[data-tlv="${k}"]`); if (b) b.addEventListener('click', e => { e.preventDefault(); close(); fn(); }); };
     if (window.TribePermalink) window.TribePermalink.wire(root, close);   // feat/stablelinks: a permanent link
+    if (ST() && ST().wire) ST().wire(root);   // Try again now, and Your copy's Send my changes / Get the latest
     go('save', () => window.TribeCopy.save());
     go('load', () => window.TribeCopy.open());
     go('invite', () => (window.TribeInvite ? window.TribeInvite.open() : window.TribeApp && window.TribeApp.openInvite && window.TribeApp.openInvite()));
     go('net', () => window.TribeNetMap && window.TribeNetMap.open());
+    go('folder', () => setTimeout(() => window.TribeShare.list(), 0));   // after the sheet closes, so its outside-click doesn't shut the list
     go('github', () => window.TribeLocalSetup.choose('github'));
     go('server', () => window.TribeOwnServer && window.TribeOwnServer.open());
     go('cloud', () => window.TribeLocalSetup.choose('cloud'));
-    const dk = q('#tlv-desk'); if (dk) window.TribeDesktopFolder.line(dk, { pid: pidNow(), before: close });
-    const g = q('#tlv-gh'); if (g) window.TribeGitHubConnect.backup(g, { pid: pidNow(), before: close });
+    const fill = () => {
+      const dk = q('#tlv-desk'); if (dk && !dk.childElementCount) window.TribeDesktopFolder.line(dk, { pid: pidNow(), before: close });
+      const g = q('#tlv-gh'); if (g && !g.childElementCount) window.TribeGitHubConnect.backup(g, { pid: pidNow(), before: close });
+    };
+    const m = q('#tlv-more'); if (m) { if (m.open) fill(); m.addEventListener('toggle', () => { if (m.open) fill(); sh && (sh.focus = m.open ? 'more' : ''); }); }
   }
 
   // "Share this tribe": the one action wherever something truly needs another person (a call, an invite, a friend's AI).

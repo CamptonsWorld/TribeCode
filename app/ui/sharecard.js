@@ -78,8 +78,16 @@
   }
   // "More options": the lists the pills used to open (livingrepo.js for a tribe that is online, offline.js for one in
   // this browser), anchored to the button.
+  // docs/ONLINE-AND-SHARING.md: "More options" is the one Sharing sheet (tribeladder.js), so there is one place, not three
+  // lists. The old lists (livingrepo.js, offline.js options) stay reachable from Settings for anyone who needs them.
   function more(anchor) {
-    const a = anchor || $('#sc-more');
+    if (window.TribeLadder && window.TribeLadder.open) return window.TribeLadder.open();
+    return list(anchor);
+  }
+  // the folder and GitHub list itself (Move to a folder, a synced folder, backup settings, history), from the Sharing
+  // sheet's "Backup and more" › Folder and GitHub settings
+  function list(anchor) {
+    const a = anchor || $('#sc-more') || $('#ub-st');
     if (solo()) return OFF().options ? OFF().options(a) : null;
     if (live() && H() && H().open) return H().open(a);
   }
@@ -160,5 +168,5 @@
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
 
-  window.TribeShare = { card, status, more, online, needs, refresh: soon, hereCanHost };
+  window.TribeShare = { card, status, more, list, online, needs, refresh: soon, hereCanHost };
 })();

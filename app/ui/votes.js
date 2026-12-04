@@ -74,7 +74,7 @@
         : decided && meM.role !== 'agent' && meM.role !== 'spectator' ? `<div class="vt-acts">
           ${v.task ? `<span class="vt-done">${icon('i-check')}Task · ${esc(v.task.title)}</span>` : `<button class="btn vt-btn" data-vt="task">${icon('i-check')}Make it a task</button>`}
           ${v.proposal ? `<span class="vt-done">${icon('i-vote')}On the Board${v.proposal.status === 'approved' ? ' · approved' : ''}</span>` : `<button class="btn vt-btn" data-vt="board">${icon('i-vote')}Send to Board</button>`}</div>` : '';
-      foot = rq && v.reason === 'lead' ? acts : `<div class="vt-res"><b>${esc(head2)}</b><span>${esc(counts)}</span></div>${acts}`;
+      foot = rq ? acts : `<div class="vt-res"><b>${esc(head2)}</b><span>${esc(counts)}</span></div>${acts}`;
     }
     const seenIds = Object.keys(v.seen || {});
     const seen = open && seenIds.length ? `<div class="vt-seen" title="${esc(names(seenIds))}">${icon('i-eye')}Seen by ${seenIds.length === 1 ? esc(nameOf(seenIds[0])) : `${seenIds.length}`}</div>` : '';

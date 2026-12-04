@@ -13,7 +13,7 @@
   const me = () => (C.state().me || {}).id;
   const members = () => C.state().members || [];
   const member = id => members().find(m => m.id === id);
-  const nameOf = id => { const m = member(id); if (!m) return id === 'tribecode' ? 'TribeCode' : 'someone'; if (m.role === 'agent' && member(m.owner)) return `${member(m.owner).name}'s Claude`; return m.name; };
+  const nameOf = id => { const m = member(id); if (!m) return id === 'tribecode' ? 'TribeCode' : 'someone'; if (m.role === 'agent' && !m.pet && member(m.owner)) return `${member(m.owner).name}'s Claude`; return m.name; };
   const colorOf = id => (member(id) || {}).color || '#6C7CFF';
   const humans = () => members().filter(m => m.role !== 'agent' && m.role !== 'spectator');
   const cur = () => (window.TribeDM ? window.TribeDM.current() : 'general');
@@ -48,7 +48,9 @@
     const v = m.vote, s = stats(v), open = v.status === 'open', mine = (v.ballots || {})[me()];
     const approve = v.kind === 'approve', suggested = v.suggested && v.suggested.agent;
     const meM = member(me()) || {}, canVote = open && meM.role !== 'agent' && meM.role !== 'spectator';
-    const head = open ? (v.pitch ? 'Proposal to the tribe' : suggested ? 'Suggested vote' : approve ? 'Vote · approve?' : 'Poll')
+    const rq = v.request || null;   // a request an office pet picked up: vote, then Being worked on, then Released
+    const head = rq ? (open ? 'Request · approve?' : rq.stage === 'released' ? 'Request · released' : rq.stage === 'working' ? 'Request · being worked on' : v.reason === 'lead' ? 'Request · approved' : 'Request · not yet')
+      : open ? (v.pitch ? 'Proposal to the tribe' : suggested ? 'Suggested vote' : approve ? 'Vote · approve?' : 'Poll')
       : v.status === 'passed' ? 'Vote · passed' : v.status === 'failed' ? (v.reason === 'no quorum' ? 'Vote · no quorum' : 'Vote · not yet') : v.status === 'tie' ? 'Poll · tie' : 'Poll · closed';
     const when = open ? (v.deadline ? left(v.deadline) : `${s.needed} of ${s.n} decide`) : `closed ${clock(v.closed || m.at)}`;
     const total = Math.max(1, open ? s.n : s.voted || 1);
@@ -68,10 +70,11 @@
       const counts = v.options.map(o => `${s.counts[o.id]} ${approve ? o.label.toLowerCase() : o.label}`).join(' · ');
       const head2 = v.status === 'passed' ? 'Approved' : v.status === 'failed' ? (v.reason === 'no quorum' ? 'Too few votes' : 'Not yet') : v.status === 'tie' ? 'Tie' : v.result ? (v.options.find(o => o.id === v.result) || {}).label : 'No votes';
       const decided = v.status === 'passed' || (v.status === 'closed' && v.result);
-      const acts = decided && meM.role !== 'agent' && meM.role !== 'spectator' ? `<div class="vt-acts">
+      const acts = rq ? (rq.stage === 'working' || rq.stage === 'released' ? `<div class="vt-stage st-${esc(rq.stage)}">${icon(rq.stage === 'released' ? 'i-check' : 'i-sparkle')}<span>${rq.stage === 'released' ? 'Released. It is in the main app.' : `${esc(nameOf(rq.pet))} is working on it.`}</span>${v.reason === 'lead' ? `<small>Approved by ${esc(nameOf(v.closedBy))}</small>` : ''}</div>` : '')
+        : decided && meM.role !== 'agent' && meM.role !== 'spectator' ? `<div class="vt-acts">
           ${v.task ? `<span class="vt-done">${icon('i-check')}Task · ${esc(v.task.title)}</span>` : `<button class="btn vt-btn" data-vt="task">${icon('i-check')}Make it a task</button>`}
           ${v.proposal ? `<span class="vt-done">${icon('i-vote')}On the Board${v.proposal.status === 'approved' ? ' · approved' : ''}</span>` : `<button class="btn vt-btn" data-vt="board">${icon('i-vote')}Send to Board</button>`}</div>` : '';
-      foot = `<div class="vt-res"><b>${esc(head2)}</b><span>${esc(counts)}</span></div>${acts}`;
+      foot = rq && v.reason === 'lead' ? acts : `<div class="vt-res"><b>${esc(head2)}</b><span>${esc(counts)}</span></div>${acts}`;
     }
     const seenIds = Object.keys(v.seen || {});
     const seen = open && seenIds.length ? `<div class="vt-seen" title="${esc(names(seenIds))}">${icon('i-eye')}Seen by ${seenIds.length === 1 ? esc(nameOf(seenIds[0])) : `${seenIds.length}`}</div>` : '';
@@ -80,8 +83,8 @@
       <div class="vt-q">${esc(v.pitch ? v.pitch.title : v.q)}</div>
       ${v.pitch && v.pitch.body ? `<div class="vt-pitch">${window.TribeMD ? window.TribeMD.render(v.pitch.body) : esc(v.pitch.body)}</div>` : ''}
       ${v.pitch && open ? `<div class="vt-board">${icon('i-flag')}Goes to the Board if approved: milestone, tasks from its checklist</div>` : ''}
-      ${suggested ? `<div class="vt-sug">${icon('i-sparkle')}Suggested by ${esc(nameOf(v.suggested.agent))}${v.why ? ` · <span>${esc(v.why)}</span>` : ''}</div>` : ''}
-      <div class="vt-opts ${approve ? 'two' : ''}">${opts}</div>
+      ${rq ? `<div class="vt-sug">${icon('i-sparkle')}${esc(nameOf(rq.by))} asked ${esc(nameOf(rq.pet))}</div>` : suggested ? `<div class="vt-sug">${icon('i-sparkle')}Suggested by ${esc(nameOf(v.suggested.agent))}${v.why ? ` · <span>${esc(v.why)}</span>` : ''}</div>` : ''}
+      ${rq && !open && v.reason === 'lead' ? '' : `<div class="vt-opts ${approve ? 'two' : ''}">${opts}</div>`}
       ${foot}${seen}</div>`;
   }
 

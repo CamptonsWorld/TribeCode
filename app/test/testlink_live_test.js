@@ -103,13 +103,23 @@ const api = (B, tok) => async (p, method = 'GET', body) => { const r = await fet
     assert.ok(fs.existsSync(path.join(d3, 'tribe', 'test-projects', 'ucps-theater', 'index.html')), 'the page is the live app');
     const h3 = api(B3, t3.token);
     assert.equal((await h3('/groupstyle')).style, 'council', 'everyone votes');
+    const lv = await h3('/projects/' + encodeURIComponent(t3.test.project.id) + '/living'); assert.equal(lv.vote, true, 'every change to the main app is voted on'); assert.equal(lv.rule, 'nobody');
     assert.equal(JSON.parse(fs.readFileSync(path.join(d3, 'tribe', '.tribe', 'llm.json'), 'utf8')).model, 'qwen3:4b', 'the real tribe\'s AI settings came along');
     const pets = (await h3('/members')).members.filter(x => x.role === 'agent'); assert.deepEqual(pets.map(x => x.name).sort(), ['Claudio', 'Gitcat'], 'two office pets');
     const g3 = await api(B3)('/join', 'POST', { code: t3.test.code, name: 'Dani' }); const dani = api(B3, g3.token);
+    const gid = pets.find(p => p.name === 'Gitcat').id;
     assert.equal((await dani('/chat/general', 'POST', { text: '@gitcat add a starfield behind the title' })).status, 200);
-    let picked = null; for (let i = 0; i < 40 && !picked; i++) { await sleep(250); picked = (await h3('/chat/general')).messages.find(x => x.by === pets.find(p => p.name === 'Gitcat').id); }
-    assert.ok(picked && /Board/.test(picked.text), 'Gitcat answers in Messages: ' + (picked && picked.text));
-    const tasks = (await h3('/tasks')).tasks || []; assert.ok(tasks.some(x => /starfield/i.test(x.title)), 'the request is a task on the Board');
+    let card = null; for (let i = 0; i < 40 && !card; i++) { await sleep(250); card = (await h3('/chat/general')).messages.find(x => x.by === gid && x.vote); }
+    assert.ok(card && card.vote.request && card.vote.q === 'Add a starfield behind the title', 'Gitcat posts the request as one vote card');
+    if (process.env.TL_DEBUG) console.log(JSON.stringify(card.vote));
+    assert.equal(card.vote.ballots[g3.member.id], 'yes', 'the asker\'s own vote is in'); assert.equal(card.vote.status, 'open', 'the group still decides');
+    const cast = await h3('/chat/general/vote/' + card.id + '/cast', 'POST', { option: 'yes' }); assert.equal(cast.status, 200, JSON.stringify(cast));
+    const after = (await h3('/chat/general')).messages.find(x => x.id === card.id).vote;
+    assert.equal(after.status, 'passed'); assert.equal(after.request.stage, 'working', 'being worked on'); assert.ok(after.task, 'a task by itself');
+    const task = ((await h3('/tasks')).tasks || []).find(x => x.id === after.task.id); assert.equal(task.assignee, gid); assert.equal(task.status, 'doing');
+    assert.equal((await h3('/tasks/' + task.id, 'PATCH', { status: 'done' })).status, 200);
+    assert.equal((await h3('/chat/general')).messages.find(x => x.id === card.id).vote.request.stage, 'released', 'the card says Released');
+    assert.ok(!(await h3('/chat/general')).messages.some(x => x.voteResult === card.id), 'no extra results line');
     console.log('testlink_live_test: passed');
   } finally { if (srv) srv.kill(); if (srv2) srv2.kill(); }
 })().catch(e => { console.error(e); process.exit(1); });

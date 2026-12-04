@@ -74,7 +74,7 @@ async function up(B) { for (let i = 0; i < 160; i++) { try { if ((await fetch(B 
     // the office pets pick up a request in Messages
     await tp.evaluate(() => TribeTestLink.close()); await tp.evaluate(() => window.TribeShell && TribeShell.go('chat')); await sleep(1200);
     await tp.evaluate(() => TribeClient.api('/chat/general', { method: 'POST', body: { text: '@gitcat add a starfield behind the title' } }));
-    await tp.waitForFunction(() => /Board/.test(document.body.innerText) && /Gitcat/.test(document.body.innerText), null, { timeout: 15000 }); await sleep(800); await shot(tp, '13-pet-picks-up-request');
+    await tp.waitForFunction(() => /Gitcat is working on it/.test(document.body.innerText), null, { timeout: 15000 }).catch(async e => { await shot(tp, 'zz-fail'); console.log(await tp.evaluate(() => document.querySelector('#main') ? document.querySelector('#main').innerText.slice(-600) : '')); throw e; }); await sleep(800); await shot(tp, '13-pet-picks-up-request');
     assert.deepEqual(errs.filter(e => !/sandboxed and lacks the 'allow-same-origin'/.test(e)), []);   // the live app runs sandboxed (as on the Dashboard); its own storage reads fail there
     console.log('test_link_ui_test: passed');
   } finally { await b.close(); srv.kill(); if (srv2) srv2.kill(); }

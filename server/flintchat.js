@@ -15,7 +15,7 @@ const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return
 // tribe's AI. A request ("add a starfield", "can you fix the title") becomes a task on the Board, assigned to the pet, and
 // the pet says so: changes still reach the main app through How we decide, never straight from chat.
 const ASKS = /^(please\s+)?(can|could|would)\s+you\b|^(please\s+)?(add|make|change|fix|build|create|put|move|remove|rename|turn|show|write|draw|give|set|update|replace|swap)\b/i;
-module.exports = function flintChat({ store, llm, kb, facts, loadTasks, createTask = null, plan, brainHub, postChat, sendTo, getMembers, dms, P, chans, nameOf, log = () => {} }) {
+module.exports = function flintChat({ store, llm, kb, facts, loadTasks, createTask = null, votes = () => null, leadDecides = () => false, plan, brainHub, postChat, sendTo, getMembers, dms, P, chans, nameOf, log = () => {} }) {
   const seen = new Set(), recent = new Map(), busy = new Map(), warned = new Map();
   const human = m => !!m && m.role !== 'agent' && m.role !== 'spectator';
   const who = id => (id === 'flint' ? 'Flint' : id === 'tribecode' ? 'TribeCode' : id === 'brain' ? 'Local Brain' : nameOf(id));
@@ -93,10 +93,20 @@ module.exports = function flintChat({ store, llm, kb, facts, loadTasks, createTa
     const q = clip(String(text).replace(tag, ' '), 1500) || 'Hi';
     const typingAs = stop => { const proj = P.byChannel(ch), pid = proj ? proj.id : chans && chans.projectOf(ch); for (const m of getMembers()) if (human(m) && (!pid || P.canSee(m, pid))) sendTo(m.id, { type: 'typing', by: pet.id, name: pet.name, stop: !!stop, channel: proj ? 'general' : ch }); };
     typingAs(); const beat = setInterval(() => typingAs(), 3000);
-    let task = null;
-    if (ASKS.test(q.trim()) && createTask) {
-      try { task = createTask({ title: clip(q.replace(/^(please\s+)?(can|could|would)\s+you\s+/i, '').replace(/[?.!]+$/, ''), 90).replace(/^./, c => c.toUpperCase()), by: me.id, assignee: pet.id, status: 'backlog', source: 'chat', body: `${who(me.id)} asked ${pet.name} in Messages: ${clip(text, 400)}` }); } catch (e) { log('pet task: ' + String(e.message || e).slice(0, 120)); }
+    // A request is ONE card: a vote the group answers (the asker's yes already in), or straight through when a lead asks
+    // and one person decides. It becomes the pet's task by itself, and the card follows it to Released (server/votes.js).
+    const V = votes();
+    if (ASKS.test(q.trim()) && V) {
+      clearInterval(beat); typingAs(true);
+      const title = clip(q.replace(/^(please\s+)?(can|could|would)\s+you\s+/i, '').replace(/^please\s+/i, '').replace(/[?.!]+$/, ''), 120).replace(/^./, c => c.toUpperCase());
+      try {
+        const proj = P.byChannel(ch), pid = proj ? proj.id : (chans && chans.projectOf(ch)) || null;
+        const card = V.create(ch, pet, { question: title, why: `${who(me.id)} asked`, request: { by: me.id } });
+        if (leadDecides(me, pid)) V.approveNow(ch, card.id, me); else V.cast(ch, card.id, me, 'yes');
+        return;
+      } catch (e) { log('pet request: ' + String(e.message || e).slice(0, 120)); }
     }
+    let task = null;
     let reply = '', via = '';
     try {
       const ctx = store.readJSONL(`chat/${ch}.jsonl`, 16).filter(x => x && !x.deleted && !x.enc && x.text && x.id !== msg.id).map(x => `${who(x.by)}: ${clip(x.text, 300)}`).join('\n');

@@ -543,5 +543,7 @@ module.exports = function living({ P, W, base, perms, approvals, broadcast, post
     } catch (e) { return f(res, e.status || 500, e.message); }
   }
 
-  return { route, makeOk, makeCreate, makeWrite, makeAsk, makesState, makeOf, makePatch, ownsMake, saved, savedNow, write, peek, serial, canMain, isLead, state, onDecided, load, keyOf, sendNow, mineOf, external, patchRec, titleOf: (me, n, pid) => titleOf(who(me), n, pid) };
+  // the same rule Company's first question sets (companysetup.js), for setups that answer it up front (the TribeCode Test app)
+  function setRule(pid, { rule, vote }) { const st = load(pid); if (RULES.includes(rule)) st.rule = rule; if (vote !== undefined) st.vote = vote === true; save(pid, st); broadcast({ type: 'living', project: pid }); return st; }
+  return { setRule, route, makeOk, makeCreate, makeWrite, makeAsk, makesState, makeOf, makePatch, ownsMake, saved, savedNow, write, peek, serial, canMain, isLead, state, onDecided, load, keyOf, sendNow, mineOf, external, patchRec, titleOf: (me, n, pid) => titleOf(who(me), n, pid) };
 };

@@ -56,26 +56,32 @@
     const opts = [];
     for (const s of d.sources || []) for (const p of s.projects) opts.push({ v: JSON.stringify(s.html ? { file: p.id } : { dir: s.dir, project: p.id }), name: `${p.emoji ? p.emoji + ' ' : ''}${p.name}`, from: s.html ? `${p.file} · ${p.from}` : s.label, title: p.name });
     opts.push({ v: 'example', name: '🧪 Example project', from: 'A small website', title: 'Example project' });
+    opts.push({ v: 'folder', name: '📁 A folder on this computer', from: 'It becomes the app, edited in place', title: '' });
     const first = opts.find(o => /ucps/i.test(o.name + o.from)) || opts.find(o => /learn/i.test(o.name)) || opts[0];
     $('#b').innerHTML = `<h1>Start a test tribe</h1>
       <p class="lead">A tribe just for testing, separate from your real ones. Pick a project to copy in, and friends get a link that lasts 24 hours.</p>
       <div><label class="l" for="nm">Your name</label><input class="input" id="nm" maxlength="32" value="${esc(S.get().name || '')}" placeholder="e.g. Camp"></div>
       <div><span class="l">Project to test</span><div class="pick" role="radiogroup" id="pp">${opts.map(o => `<label><input type="radio" name="p" value="${esc(o.v)}"${o === first ? ' checked' : ''}><span>${esc(o.name)}</span><small>${esc(o.from)}</small></label>`).join('')}</div></div>
+      <div id="fw" hidden><label class="l" for="fp">Folder</label><input class="input" id="fp" placeholder="e.g. C:\\Users\\you\\Desktop\\UCPS Theater" spellcheck="false"></div>
       <div><label class="l" for="pn">Call the project</label><input class="input" id="pn" maxlength="48" value="${esc(first.title)}"></div>
       <div><span class="l">How the group decides</span><div class="pick" role="radiogroup">
         <label><input type="radio" name="dc" value="everyone" checked><span>Everyone votes</span><small>Changes pass when most agree</small></label>
         <label><input type="radio" name="dc" value="one"><span>One person decides</span><small>You approve changes</small></label></div></div>
       <div class="err" id="err"></div>
       <button class="btn primary big" id="go" type="button">Start the test</button>
-      <p class="lead" style="font-size:12.5px">Your real tribe isn't touched. The project's files are copied.</p>`;
+      <p class="lead" style="font-size:12.5px">Your real tribe isn't touched. A project from a tribe is copied; a folder is used as it is, with its history kept.</p>`;
     let named = false; $('#pn').oninput = () => { named = true; };
-    document.querySelectorAll('input[name=p]').forEach(r => r.onchange = () => { const o = opts.find(x => x.v === r.value); if (o && !named) $('#pn').value = o.title; });
+    const fw = () => { $('#fw').hidden = (document.querySelector('input[name=p]:checked') || {}).value !== 'folder'; };
+    document.querySelectorAll('input[name=p]').forEach(r => r.onchange = () => { const o = opts.find(x => x.v === r.value); if (o && !named) $('#pn').value = o.title; fw(); });
+    $('#fp').oninput = () => { if (!named) $('#pn').value = ($('#fp').value.trim().replace(/["\\/]+$/, '').split(/[\\/]/).pop() || ''); };
     $('#go').onclick = async () => {
       const name = $('#nm').value.trim(); if (!name) return $('#nm').focus();
       const v = (document.querySelector('input[name=p]:checked') || {}).value || 'example';
       const decide = (document.querySelector('input[name=dc]:checked') || {}).value || 'everyone';
       $('#go').disabled = true; $('#go').textContent = 'Copying the project and going online…'; $('#err').textContent = '';
-      try { enter(await call('/host/test-tribe', { name, color: S.get().color, from: v === 'example' ? 'example' : JSON.parse(v), project: $('#pn').value.trim(), decide })); }
+      if (v === 'folder' && !$('#fp').value.trim()) { $('#go').disabled = false; $('#go').textContent = 'Start the test'; return $('#fp').focus(); }
+      const from = v === 'example' ? 'example' : v === 'folder' ? { folder: $('#fp').value.trim() } : JSON.parse(v);
+      try { enter(await call('/host/test-tribe', { name, color: S.get().color, from, project: $('#pn').value.trim(), decide })); }
       catch (e) { $('#err').textContent = e.message; $('#go').disabled = false; $('#go').textContent = 'Start the test'; }
     };
   })();

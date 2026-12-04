@@ -104,12 +104,14 @@ const api = (B, tok) => async (p, method = 'GET', body) => { const r = await fet
 
     // 7. the meeting test: Dani's one-file experience preloaded, everyone votes, office pets that pick up requests in Messages
     const P3 = PORT + 90, B3 = `http://localhost:${P3}`, d3 = path.join(dir, 't3'); fs.mkdirSync(d3);
-    srv2 = start(d3, P3, { TRIBE_TEST_TRIBE: '1', TRIBE_TEST_FROM: real, TRIBE_TEST_HTML: htm });
+    const live = path.join(dir, 'desktop'); fs.mkdirSync(live);   // meeting mode: the page gets its own Desktop folder
+    srv2 = start(d3, P3, { TRIBE_TEST_TRIBE: '1', TRIBE_TEST_FROM: real, TRIBE_TEST_HTML: htm, TRIBE_TEST_LIVE_DIR: live });
     await up(B3);
     const s3 = await api(B3)('/host/test-tribe'); const hs = s3.sources.find(x => x.html); assert.ok(hs, 'HTML files are offered'); assert.equal(hs.projects[0].name, 'UCPS Theater', 'named from its <title>');
     const t3 = await api(B3)('/host/test-tribe', 'POST', { name: 'Camp', from: { file: hs.projects[0].id }, project: "Dani and Jen's learning experience", decide: 'everyone', online: false });
     assert.equal(t3.status, 200, JSON.stringify(t3)); assert.equal(t3.test.project.name, "Dani and Jen's learning experience");
-    assert.ok(fs.existsSync(path.join(d3, 'tribe', 'test-projects', 'ucps-theater', 'index.html')), 'the page is the live app');
+    assert.ok(fs.existsSync(path.join(live, 'UCPS Theater', 'index.html')), 'the page is the live app, in a Desktop folder of its own');
+    assert.ok(fs.existsSync(path.join(live, 'UCPS Theater', '.git')), 'with history');
     const h3 = api(B3, t3.token);
     assert.equal((await h3('/groupstyle')).style, 'council', 'everyone votes');
     const lv = await h3('/projects/' + encodeURIComponent(t3.test.project.id) + '/living'); assert.equal(lv.vote, true, 'every change to the main app is voted on'); assert.equal(lv.rule, 'nobody');
@@ -129,6 +131,48 @@ const api = (B, tok) => async (p, method = 'GET', body) => { const r = await fet
     assert.equal((await h3('/tasks/' + task.id, 'PATCH', { status: 'done' })).status, 200);
     assert.equal((await h3('/chat/general')).messages.find(x => x.id === card.id).vote.request.stage, 'released', 'the card says Released');
     assert.ok(!(await h3('/chat/general')).messages.some(x => x.voteResult === card.id), 'no extra results line');
+
+    // 8. meeting mode: the host asks Flint (their own AI) and it goes straight through; only the host brings everyone along
+    await sleep(1700);
+    assert.equal((await h3('/chat/general', 'POST', { text: '@flint make the stars bigger' })).status, 200);
+    let fc = null; for (let i = 0; i < 40 && !fc; i++) { await sleep(250); fc = (await h3('/chat/general')).messages.find(x => x.by === 'flint' && x.vote); }
+    assert.ok(fc && fc.vote.request && fc.vote.q === 'Make the stars bigger', 'Flint posts the same request card');
+    assert.equal(fc.vote.status, 'passed', 'the host of a test goes straight through'); assert.equal(fc.vote.request.stage, 'working'); assert.ok(fc.vote.task, 'and it is a task');
+    assert.equal((await dani('/bring', 'POST', { view: 'preview' })).status, 403, 'a guest cannot move everyone');
+    assert.equal((await h3('/bring', 'POST', { view: 'nowhere' })).status, 400);
+    assert.equal((await h3('/bring', 'POST', { view: 'preview' })).status, 200, 'the host brings everyone to the preview');
+
+    // 9. the host's Claude in the background (scripts/claude-helper.js, dry run): requests to Flint go to it; it releases them
+    const helper = (...extra) => require('node:child_process').execFileSync(process.execPath, [path.join(__dirname, '..', '..', 'scripts', 'claude-helper.js'), '--port', String(P3), '--once', '--dry', ...extra], { encoding: 'utf8', timeout: 30000 });
+    helper();
+    const claudeM = (await h3('/members')).members.find(x => x.role === 'agent' && !x.pet); assert.ok(claudeM, 'the host\'s Claude joined');
+    await sleep(1700);
+    assert.equal((await h3('/chat/general', 'POST', { text: '@flint make the title gold' })).status, 200);
+    let gc = null; for (let i = 0; i < 40 && !(gc && gc.vote.task); i++) { await sleep(250); gc = (await h3('/chat/general')).messages.find(x => x.by === 'flint' && x.vote && x.vote.q === 'Make the title gold'); }
+    assert.equal(gc.vote.request.pet, claudeM.id, 'the host\'s Claude does the work'); assert.equal(gc.vote.request.via, 'flint');
+    helper();
+    assert.equal((await h3('/chat/general')).messages.find(x => x.id === gc.id).vote.request.stage, 'released', 'Claude did it: Released');
+    // a guest asks with a long list: still one card; someone who joins later can vote; the host can approve at once
+    await sleep(1700);
+    assert.equal((await dani('/chat/general', 'POST', { text: '@flint the title should be rounded Arial, the stars should twinkle slowly, and add a small credits line at the bottom with Dani and Jen' })).status, 200);
+    let lc = null; for (let i = 0; i < 40 && !lc; i++) { await sleep(250); lc = (await h3('/chat/general')).messages.find(x => x.by === 'flint' && x.vote && /rounded Arial/i.test(x.vote.q)); }
+    assert.ok(lc, 'a long list is a request card too'); assert.equal(lc.vote.status, 'open');
+    const g4 = await api(B3)('/join', 'POST', { code: t3.test.code, name: 'Jen' }); const jen = api(B3, g4.token);
+    const jv = await jen('/chat/general/vote/' + lc.id + '/cast', 'POST', { option: 'yes' }); assert.equal(jv.status, 200, 'Jen joined later and can still vote: ' + JSON.stringify(jv));
+    assert.equal((await dani('/chat/general/vote/' + lc.id + '/approve', 'POST', {})).status, 403, 'only the host approves at once');
+    const ap = await h3('/chat/general/vote/' + lc.id + '/approve', 'POST', {}); assert.equal(ap.status, 200);
+    assert.equal((await h3('/chat/general')).messages.find(x => x.id === lc.id).vote.request.stage, 'working');
+    srv2.kill(); srv2 = null;
+
+    // 10. session links: a folder on this computer is the app, used in place (docs/SESSION-LINKS.md)
+    const P4 = PORT + 120, B4 = `http://localhost:${P4}`, d4 = path.join(dir, 't4'); fs.mkdirSync(d4);
+    const mine = path.join(dir, 'My Site'); fs.mkdirSync(mine); fs.writeFileSync(path.join(mine, 'index.html'), '<!doctype html><title>Mine</title><h1>Hi</h1>');
+    srv2 = start(d4, P4, { TRIBE_TEST_TRIBE: '1', TRIBE_TEST_FROM: real, TRIBE_TEST_HTML: htm }); await up(B4);
+    assert.equal((await api(B4)('/host/test-tribe', 'POST', { name: 'Camp', from: { folder: 'relative/path' }, online: false })).status, 400, 'a folder must be a full path');
+    assert.equal((await api(B4)('/host/test-tribe', 'POST', { name: 'Camp', from: { folder: path.join(dir, 'nope') }, online: false })).status, 404);
+    const t4 = await api(B4)('/host/test-tribe', 'POST', { name: 'Camp', from: { folder: mine }, online: false });
+    assert.equal(t4.status, 200, JSON.stringify(t4)); assert.equal(t4.test.project.name, 'My Site');
+    assert.ok(fs.existsSync(path.join(mine, '.git')), 'history added to the folder'); assert.ok(!fs.existsSync(path.join(d4, 'tribe', 'test-projects', 'my-site')), 'nothing copied');
     console.log('testlink_live_test: passed');
   } finally { if (srv) srv.kill(); if (srv2) srv2.kill(); }
 })().catch(e => { console.error(e); process.exit(1); });

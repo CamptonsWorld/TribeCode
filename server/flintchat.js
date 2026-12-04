@@ -14,7 +14,11 @@ const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return
 // the TribeCode Test app or the host). Write @gitcat (their first name) in Messages and the pet answers as itself, with the
 // tribe's AI. A request ("add a starfield", "can you fix the title") becomes a task on the Board, assigned to the pet, and
 // the pet says so: changes still reach the main app through How we decide, never straight from chat.
-const ASKS = /^(please\s+)?(can|could|would)\s+you\b|^(please\s+)?(add|make|change|fix|build|create|put|move|remove|rename|turn|show|write|draw|give|set|update|replace|swap)\b/i;
+const ASKS0 = /^(please\s+)?(can|could|would)\s+you\b|^(please\s+)?(add|make|change|fix|build|create|put|move|remove|rename|turn|show|write|draw|give|set|update|replace|swap)\b|^(i|we)('d| would)?\s+(want|like|need)\b|^(let'?s|can we|could we|how about)\b/i;
+// A long message that names changes anywhere (a feature list) is a request too (UCPS meeting: a list got a Guide snippet).
+const VERBS = /\b(add|make|change|fix|build|create|move|remove|rename|update|replace|swap|redesign|improve)\b/i;
+const titleOf = q => { const t = String(q || '').trim().replace(/^(please\s+)?(can|could|would)\s+you\s+/i, '').replace(/^please\s+/i, ''); const one = (t.split(/\n|(?<=[.!?])\s/)[0] || t).replace(/[?.!:]+$/, ''); return clip(one, 120); };
+const ASKS = { test: t => { t = String(t || '').trim(); return ASKS0.test(t) || (t.length > 120 && VERBS.test(t)); } };
 module.exports = function flintChat({ store, llm, kb, facts, loadTasks, createTask = null, votes = () => null, leadDecides = () => false, plan, brainHub, postChat, sendTo, getMembers, dms, P, chans, nameOf, log = () => {} }) {
   const seen = new Set(), recent = new Map(), busy = new Map(), warned = new Map();
   const human = m => !!m && m.role !== 'agent' && m.role !== 'spectator';
@@ -62,8 +66,24 @@ module.exports = function flintChat({ store, llm, kb, facts, loadTasks, createTa
     return out.join('\n\n');
   }
 
+  // Meeting mode: "@flint make the stars bigger" is a request, the same ONE card the pets post. Flint posts it; the host's
+  // own AI helper (their Claude, connected through TribeCode MCP) does the work when there is one, else Flint holds it.
+  const FLINT = { id: 'flint', name: 'Flint', role: 'agent' };
+  const worker = () => { const ms = getMembers(), hosts = new Set(ms.filter(m => m && (m.role === 'host' || m.role === 'admin')).map(m => m.id)); const h = ms.find(m => m && m.role === 'agent' && !m.pet && !m.removed && hosts.has(m.owner)); return h ? h.id : null; };
+  function flintRequest(ch, me, q) {
+    const V = votes(); if (!V || !ASKS.test(q.trim()) || dms.isDm(ch)) return false;
+    const title = titleOf(q).replace(/^./, c => c.toUpperCase());
+    try {
+      const proj = P.byChannel(ch), pid = proj ? proj.id : (chans && chans.projectOf(ch)) || null;
+      const card = V.create(ch, FLINT, { question: title, why: `${who(me.id)} asked`, request: { by: me.id, worker: worker(), text: q } });
+      if (leadDecides(me, pid)) V.approveNow(ch, card.id, me); else V.cast(ch, card.id, me, 'yes');
+      return true;
+    } catch (e) { log('flint request: ' + String(e.message || e).slice(0, 120)); return false; }
+  }
+
   async function answer(ch, me, text, msg) {
     const q = clip(text.replace(/@flint\b/ig, ' '), 1500) || 'Hi';
+    if (flintRequest(ch, me, q)) return;
     typing(ch); const beat = setInterval(() => typing(ch), 3000);
     let reply = '', via = '';
     const known = local(me, q);
@@ -98,10 +118,10 @@ module.exports = function flintChat({ store, llm, kb, facts, loadTasks, createTa
     const V = votes();
     if (ASKS.test(q.trim()) && V) {
       clearInterval(beat); typingAs(true);
-      const title = clip(q.replace(/^(please\s+)?(can|could|would)\s+you\s+/i, '').replace(/^please\s+/i, '').replace(/[?.!]+$/, ''), 120).replace(/^./, c => c.toUpperCase());
+      const title = titleOf(q).replace(/^./, c => c.toUpperCase());
       try {
         const proj = P.byChannel(ch), pid = proj ? proj.id : (chans && chans.projectOf(ch)) || null;
-        const card = V.create(ch, pet, { question: title, why: `${who(me.id)} asked`, request: { by: me.id } });
+        const card = V.create(ch, pet, { question: title, why: `${who(me.id)} asked`, request: { by: me.id, text: q } });
         if (leadDecides(me, pid)) V.approveNow(ch, card.id, me); else V.cast(ch, card.id, me, 'yes');
         return;
       } catch (e) { log('pet request: ' + String(e.message || e).slice(0, 120)); }
@@ -121,9 +141,28 @@ module.exports = function flintChat({ store, llm, kb, facts, loadTasks, createTa
     postChat(ch, pet.id, reply.length > 2000 ? reply.slice(0, 1999) + '…' : reply, { ai: true, ...(via ? { via: clip(via, 60) } : { basic: true }), replyTo: { id: msg.id, by: me.id, text: clip(text, 120) }, ...(task ? { task: task.id } : {}) });
   }
 
+  // Meeting mode: the host's own connected Claude ("@claude make the title gold"). A request becomes the same card, with
+  // that Claude doing the work; anything else is left for the Claude itself to answer (it reads chat through TribeCode MCP).
+  const helperFor = text => { const ms = getMembers(), hosts = new Set(ms.filter(m => m && (m.role === 'host' || m.role === 'admin')).map(m => m.id)); const t = String(text || '');
+    return ms.find(m => m && m.role === 'agent' && !m.pet && !m.removed && m.tokenHash && hosts.has(m.owner) && new RegExp(`(^|[\\s(])@${String(m.name).split(/[\s·]+/)[0].replace(/[^\w-]/g, '')}\\b`, 'i').test(t)) || null; };
+  function helperRequest(ch, me, text, msg) {
+    const h = !RE.test(String(text || '')) && !petFor(text) && helperFor(text); if (!h) return false;
+    const q = clip(String(text).replace(new RegExp(`@${String(h.name).split(/[\s·]+/)[0].replace(/[^\w-]/g, '')}\\b`, 'ig'), ' '), 1500);
+    const V = votes(); if (!V || !ASKS.test(q.trim()) || dms.isDm(ch) || seen.has(msg.id)) return false;
+    seen.add(msg.id);
+    const title = titleOf(q).replace(/^./, c => c.toUpperCase());
+    try {
+      const proj = P.byChannel(ch), pid = proj ? proj.id : (chans && chans.projectOf(ch)) || null;
+      const card = V.create(ch, h, { question: title, why: `${who(me.id)} asked`, request: { by: me.id, text: q } });
+      if (leadDecides(me, pid)) V.approveNow(ch, card.id, me); else V.cast(ch, card.id, me, 'yes');
+    } catch (e) { log('helper request: ' + String(e.message || e).slice(0, 120)); }
+    return true;
+  }
+
   // From chatx.onPost: true when this message was for Flint (so @ai / agent commands don't also run on it).
   function onPost(ch, me, text, msg) {
     if (!msg || msg.enc || !human(me)) return false;
+    if (helperRequest(ch, me, text, msg)) return true;
     const pet = !RE.test(String(text || '')) && petFor(text);
     if (!RE.test(String(text || '')) && !pet) return false;
     if (seen.has(msg.id)) return true; seen.add(msg.id); if (seen.size > 4000) seen.delete(seen.values().next().value);

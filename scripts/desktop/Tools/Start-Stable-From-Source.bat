@@ -2,6 +2,10 @@
 setlocal
 title TribeCode STABLE (main) - http://localhost:4747
 cd /d "%~dp0"
+rem Opens in Google Chrome when it is installed, else Microsoft Edge.
+set "BROWSER=msedge"
+reg query "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe" >nul 2>nul && set "BROWSER=chrome"
+reg query "HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe" >nul 2>nul && set "BROWSER=chrome"
 where node >nul 2>nul
 if errorlevel 1 (
   echo.
@@ -38,14 +42,14 @@ rem The installed desktop app also uses port 4747. If TribeCode of this same ver
 rem (an older one was stopped above).
 curl -s -o nul http://localhost:4747/api/health && (
   echo  TribeCode is already running on this computer. Opening it...
-  start msedge --app=http://localhost:4747 || start "" http://localhost:4747
+  start %BROWSER% --app=http://localhost:4747 || start "" http://localhost:4747
   timeout /t 3 >nul
   exit /b 0
 )
 
 echo.
 echo  Stable TribeCode: http://localhost:4747   (Ctrl+C to stop)
-start "" /b cmd /c "timeout /t 3 >nul && (start msedge --app=http://localhost:4747 || start http://localhost:4747)"
+start "" /b cmd /c "timeout /t 3 >nul && (start %BROWSER% --app=http://localhost:4747 || start http://localhost:4747)"
 rem --serve restarts the server when it asks to finish an update (Settings > About > Repair install).
 node scripts\update-from-source.js --serve --no-update -- --port 4747
 pause

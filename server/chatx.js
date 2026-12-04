@@ -271,6 +271,10 @@ module.exports = function chatx({ onUpdate = null, store, id, str, getMembers, p
       if (op === 'remind') return send(res, 200, votes.remind(ch, arg, me));
       if (op === 'task') return send(res, 200, votes.toTask(ch, arg, me));
       if (op === 'board') return send(res, 200, votes.toBoard(ch, arg, me));
+      if (op === 'approve') {   // the host or an admin passes a request card at once (it then becomes the helper's task)
+        if (me.role !== 'host' && me.role !== 'admin') return fail(res, 403, 'only the host or an admin can approve it straight away');
+        return send(res, 200, { message: votes.approveNow(ch, arg, me) });
+      }
       return fail(res, 404, 'not found');
     }
     if (m === 'POST' && action === 'send' && body.enc && dms.isDm(ch)) {   // feat/p12-e2ee: a private message arrives sealed

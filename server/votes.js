@@ -60,7 +60,7 @@ function draftFrom(text) {
 module.exports = function votes({ store, id, str, slug, find, update, postChat, getMembers, voters, bus, createTask, board,
   channelOf, project, inProject, isDm, now = () => Date.now(), tick = true }) {
   const member = mid => getMembers().find(m => m.id === mid) || null;
-  const nameOf = mid => (mid === 'tribecode' ? 'TribeCode' : (member(mid) || {}).name || 'someone');
+  const nameOf = mid => (mid === 'tribecode' ? 'TribeCode' : mid === 'flint' ? 'Flint' : (member(mid) || {}).name || 'someone');
   const err = (status, msg) => Object.assign(new Error(msg), { status });
   const iso = t => new Date(t).toISOString();
   const chan = ch => (!ch || ch === 'general' ? channelOf() : ch);
@@ -140,7 +140,7 @@ module.exports = function votes({ store, id, str, slug, find, update, postChat, 
     else if (Number(minutes) > 0) dl = now() + Math.round(Number(minutes)) * 60_000;
     if (dl && dl > now() + MAX_DAYS * 86400_000) throw err(400, `deadlines up to ${MAX_DAYS} days`);
     const agent = me.role === 'agent';
-    const rq = request && agent && member(request.by) && isHuman(member(request.by)) ? { by: request.by, pet: me.id, stage: 'vote' } : null;
+    const rq = request && agent && member(request.by) && isHuman(member(request.by)) ? { by: request.by, pet: request.worker && member(request.worker) ? request.worker : me.id, stage: 'vote', ...(request.text ? { text: str(request.text, 2000) } : {}), ...(request.worker && member(request.worker) ? { via: me.id } : {}) } : null;   // meeting mode: Flint posts the card, a helper (the host's Claude) does the work
     if (rq) { options = []; }
     if (agent && !rq) {
       const t = (recent.get(me.id) || []).filter(x => now() - x < RATE.ms);
@@ -206,7 +206,13 @@ module.exports = function votes({ store, id, str, slug, find, update, postChat, 
       as = owner;
     }
     if (!isHuman(as)) throw err(403, 'spectators can read but not vote');
-    const m = m0, v = m.vote;
+    // Someone who joined after a request card was posted still gets a say when the group's rule counts them now
+    // (UCPS meeting: Dani joined later and couldn't vote).
+    let late = false;
+    if (cv && m0.vote.request && m0.vote.status === 'open' && !cv.electorate.includes(as.id) && hooks.counting) {
+      const r = hooks.counting(); if (r && Array.isArray(r.ids) && r.ids.includes(as.id)) { update(chan(ch), m0.id, x => { x.vote.council.electorate = [...new Set([...(x.vote.council.electorate || []), as.id])]; x.vote.eligible = x.vote.council.electorate; return x; }); late = true; }
+    }
+    const m = late ? get(ch, vid) : m0, v = m.vote;
     if (v.status !== 'open') throw err(409, 'voting is closed');
     if (cv ? !deciders(v).some(x => x.id === as.id) : !voters().some(x => x.id === me.id)) throw err(403, cv ? 'this one is decided by the people it names' : 'you are not in this project');
     if (cv) {
@@ -258,7 +264,7 @@ module.exports = function votes({ store, id, str, slug, find, update, postChat, 
     const everyone = voters().map(x => x.id);
     if (v.status !== 'passed') { update(ch, m.id, x => { x.vote.request.stage = 'declined'; return x; }); bus.notify({ type: 'decision', priority: 'low', to: everyone, from: rq.pet, title: `Not yet: ${clip(v.q, 120)}`, body: 'The group said not yet.', view: 'chat', ref: m.id }); return; }
     let t = null;
-    try { t = createTask({ title: clip(cap(v.q.replace(/[?]+$/, '')), 200), by: rq.by, assignee: rq.pet, status: 'doing', source: 'vote', body: `${nameOf(rq.by)} asked ${pet ? pet.name : 'a helper'} in Messages. Approved: ${resultLine(v).counts}.`, extra: { request: { ch, vote: m.id } } }); } catch (e) { console.error('request task', e); }
+    try { t = createTask({ title: clip(cap(v.q.replace(/[?]+$/, '')), 200), by: rq.by, assignee: rq.pet, status: 'doing', source: 'vote', body: `${nameOf(rq.by)} asked ${pet ? pet.name : 'a helper'} in Messages. Approved: ${resultLine(v).counts}.${rq.text && rq.text.length > v.q.length + 4 ? `\n\nWhat they said:\n${rq.text}` : ''}`, extra: { request: { ch, vote: m.id } } }); } catch (e) { console.error('request task', e); }
     update(ch, m.id, x => { x.vote.request.stage = 'working'; if (t) x.vote.task = { id: t.id, title: t.title }; return x; });
     bus.notify({ type: 'decision', priority: 'normal', to: everyone, from: rq.pet, title: `Being worked on: ${clip(v.q, 120)}`, body: `${pet ? pet.name : 'A helper'} picked it up.`, view: 'chat', ref: m.id });
   }

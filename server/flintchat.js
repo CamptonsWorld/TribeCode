@@ -101,6 +101,24 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
     typing(ch); const beat = setInterval(() => typing(ch), 3000);
     let reply = '', via = '';
     const known = local(me, q);
+    // Session links: Flint is the host's own AI helper here. With the host's Claude running (claude-helper), Flint thinks
+    // through it, quietly, with a lean context: the living brain, what the tribe wrote down and the last few lines.
+    if (process.env.TRIBE_TEST_TRIBE && hostReady()) {
+      const host = getMembers().find(m => m && m.role === 'host') || {}, hn = host.name || 'the host';
+      const lines = store.readJSONL(`chat/${ch}.jsonl`, 14).filter(x => x && !x.deleted && !x.enc && x.id !== msg.id && (x.text || (x.images && x.images.length)))
+        .map(x => `${who(x.by)}: ${x.text ? clip(x.text, 200) : ''}${x.images && x.images.length ? ` [shared ${x.images.length} picture${x.images.length === 1 ? '' : 's'}]` : ''}`).join('\n');
+      const brain = clip(projectBrain() || '', 1500);
+      const system = `You are Flint, ${hn}'s own AI helper and the guide of this TribeCode session, where friends and their AI helpers build one app together. ` +
+        `You think on ${hn}'s computer, through ${hn}'s Claude, and you can read the app's files and SESSION.md in this folder. Answer in 1-4 short sentences, plain words, no headings. Never claim to be a person.` +
+        (brain ? `\n\nWhere the project stands (the living brain):\n${brain}` : '');
+      const prompt = `Recent messages:\n${lines || '(none)'}\n\n${known ? `What the tribe has written down:\n${clip(known, 800)}\n\n` : ''}${who(me.id)} says to you: ${q}`;
+      const id = 'th' + Math.random().toString(36).slice(2, 10);
+      thinking.set(id, { ch, pet: 'flint', flint: true, hosted: true, me: me.id, replyTo: { id: msg.id, by: me.id, text: clip(text, 120) }, hop: HOPS, at: Date.now(), system, prompt, owner: hn });
+      const until = Date.now() + 90_000;
+      while (thinking.has(id) && Date.now() < until) await new Promise(r => setTimeout(r, 400));
+      if (!thinking.has(id)) { clearInterval(beat); typing(ch, true); return; }   // answered (hostedReply posted it)
+      thinking.delete(id);
+    }
     try {
       const ctx = store.readJSONL(`chat/${ch}.jsonl`, 20).filter(x => x && !x.deleted && !x.enc && x.text && x.id !== msg.id).map(x => `${who(x.by)}: ${clip(x.text, 300)}`).join('\n');
       const system = 'You are Flint, the friendly built-in guide of TribeCode, answering in a group chat of friends who build software together. ' +
@@ -150,11 +168,16 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
   function hostedQueue() {
     lastPoll = Date.now();
     const out = [];
-    for (const [id, t] of thinking) if (t.hosted && !t.claimed) { t.claimed = Date.now(); const pet = getMembers().find(m => m.id === t.pet); if (pet) out.push({ think: id, pet: pet.id, name: pet.name, owner: who(pet.owner), dm: dms.isDm(t.ch), system: t.system, prompt: t.prompt }); }
+    for (const [id, t] of thinking) if (t.hosted && !t.claimed) {
+      t.claimed = Date.now();
+      if (t.flint) { out.push({ think: id, pet: 'flint', name: 'Flint', owner: t.owner, dm: false, flint: true, system: t.system, prompt: t.prompt }); continue; }
+      const pet = getMembers().find(m => m.id === t.pet); if (pet) out.push({ think: id, pet: pet.id, name: pet.name, owner: who(pet.owner), dm: dms.isDm(t.ch), system: t.system, prompt: t.prompt });
+    }
     return out;
   }
   function hostedReply(think, text, via) {
     const t = thinking.get(think); if (!t || !t.hosted || !text) return null;
+    if (t.flint) { thinking.delete(think); return postChat(t.ch, 'flint', text.length > 3000 ? text.slice(0, 2999) + '…' : text, { ai: true, via: clip(`${t.owner}'s Claude`, 60), replyTo: t.replyTo }); }
     const pet = getMembers().find(m => m.id === t.pet); if (!pet) return null;
     return deliverThink({ ...t, id: think }, pet, text, via || `${who(pet.owner)}'s brain, on the host's computer`);
   }

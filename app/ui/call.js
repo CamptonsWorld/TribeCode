@@ -462,7 +462,7 @@
   document.addEventListener('tribe:call', e => {
     const n = e.detail.name;
     if (n === 'leave') { closeStage(); knocks = []; panel = panel === 'history' ? panel : null; if (rec) stopRec(); warn = null; notice = null; noticeSeen = ''; }
-    else if (n === 'join') { C.send({ type: 'call-sync' }); const cs = CAP() && CAP().state(); if (cs && cs.on && cs.meeting) { noticeSeen = cs.meeting; notice = cs.meeting; toast('Notes is on in this call: what you say is transcribed for the meeting notes. Pause yours from Notes.'); } }
+    else if (n === 'join') { C.send({ type: 'call-sync' }); if (isPhone() && !open) setTimeout(() => { if (H() && H().inCall() && !open) openStage(); }, 60);   /* a phone has no sidebar call card: the stage is the call (mute, camera, leave) */ const cs = CAP() && CAP().state(); if (cs && cs.on && cs.meeting) { noticeSeen = cs.meeting; notice = cs.meeting; toast('Notes is on in this call: what you say is transcribed for the meeting notes. Pause yours from Notes.'); } }
     else if (n === 'relay-needed') { warn = `Couldn't connect to ${nameOf(e.detail.id)}. ${e.detail.relay ? 'Their network may be blocking calls. Try another Wi-Fi.' : 'You may be on different networks, and calls between them need a relay. The host can add a free one in Settings › Tribe & admin › Calls.'}`; renderWarn(); toast(warn, 'warn'); }   // feat/calls-relay: plain words
     else if (n === 'reconnecting') toast(`Reconnecting to ${nameOf(e.detail.id)}…`);
     else if (n === 'screen-win') drawInk();

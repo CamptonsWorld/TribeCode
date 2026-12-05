@@ -173,6 +173,13 @@
     const pickNow = pickArg !== undefined ? pickArg : picked;
     if (isSite()) return siteSend(text, pickNow);
     feed({ k: 'you', who: 'You', text });
+    // a session tribe (the UCPS link): a friend's change from the preview, on a phone or a computer, is a card the group
+    // votes on, and the host's Claude builds it once it passes. Questions still go to Flint.
+    if (document.documentElement.classList.contains('session-tribe') && ((C.state() || {}).me || {}).role !== 'host' && !QUESTION.test(text)) {
+      try { await C.api('/sessionlink/request', { method: 'POST', body: { text: pickNow && pickNow.text ? `${text} (the part that says "${String(pickNow.text).slice(0, 60)}")` : text } });
+        return feed({ k: 'flint', text: 'Put to the group: it is a card in Messages with your yes in. Once it passes, the host\'s Claude builds it and this preview reloads.' }); }
+      catch (e) { return feed({ k: 'flint', text: e.message || String(e) }); }
+    }
     try {
       // feat/flint-unify: Flint's everyday commands (a timer, a task, a message, the theme…) run here with no AI
       { const NL = window.TribeNLU; const P = NL && NL.parse(text, { view: 'preview', picked: pickNow }); const st = P && P.steps && P.steps.length === 1 && P.steps[0];

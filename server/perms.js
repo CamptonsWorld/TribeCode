@@ -79,6 +79,10 @@ function perms({ P, store, getMembers, saveMembers, bus, broadcast, pushPresence
   // feat/test-link (server/testlink.js): someone a test link let in, or their AI. They may start calls and bring their own
   // AI; everything else (changing the app, inviting, moderating, settings) stays with members. A refused change still
   // becomes a request for the people who decide (server/changereq.js).
+  // A session tribe's host can raise a friend to mod or admin (the session panel's People): they then act at that role.
+  const sessionFriend = t => !!process.env.TRIBE_TEST_TRIBE && !!t && !!t.testLink;
+  const sessionHost = m => !!process.env.TRIBE_TEST_TRIBE && !!m && m.role === 'host';
+  const promoted = m => sessionFriend(m) && (m.role === 'mod' || m.role === 'admin');
   const testGuest = m => !!m && (!!m.testLink || (m.role === 'agent' && !!m.owner && !!(member(m.owner) || {}).testLink));
   // p16 members: the tribe's owner. By default the person whose computer runs it (role 'host'); after "Hand over
   // ownership" (server/team.js) another member. The owner acts at the top rank; a host computer's person who handed
@@ -128,7 +132,7 @@ function perms({ P, store, getMembers, saveMembers, bus, broadcast, pushPresence
   function can(m, cap, pid = P.current()) {
     if (!m || !CAP[cap] || expired(m)) return false;
     if (CAP[cap].locked && m.role !== 'host') return false;
-    if (testGuest(m) && !(process.env.TRIBE_TEST_TRIBE ? SESSION_GUEST_CAPS : TEST_GUEST_CAPS).has(cap)) { lastNo.set(m.id, { cap, pid: pid || null, at: now() }); return false; }   // feat/test-link: look, chat, call, react, suggest
+    if (testGuest(m) && !promoted(m) && !(process.env.TRIBE_TEST_TRIBE ? SESSION_GUEST_CAPS : TEST_GUEST_CAPS).has(cap)) { lastNo.set(m.id, { cap, pid: pid || null, at: now() }); return false; }   // feat/test-link: look, chat, call, react, suggest
     const base = allowed(cap, actingRole(m, pid));
     const ok = style && !CAP[cap].locked ? !!style.hook(m, cap, pid, base) : base;
     if (!ok) lastNo.set(m.id, { cap, pid: pid || null, at: now() });
@@ -187,8 +191,8 @@ function perms({ P, store, getMembers, saveMembers, bus, broadcast, pushPresence
     if (pid && role === 'spectator') throw err(400, 'a project role raises someone to mod or admin; make them a spectator tribe-wide instead');
     if (pid && !P.get(pid)) throw err(404, 'project not found');
     if (pid && !P.canSee(t, pid)) throw err(400, `${t.name} isn't in that project`);
-    if (!can(me, 'roles.assign', pid)) throw err(403, 'your role can\'t change roles');
-    if (t.guestUntil && role && RANK[role] > RANK.builder) throw err(403, 'guest passes stay builder or spectator');
+    if (!sessionHost(me) && !can(me, 'roles.assign', pid)) throw err(403, 'your role can\'t change roles');   // a session tribe: the host decides roles, everything else is a vote
+    if (t.guestUntil && !sessionFriend(t) && role && RANK[role] > RANK.builder) throw err(403, 'guest passes stay builder or spectator');
     const myRank = top(me) ? RANK.host : rank(me, pid);
     const manageAdmins = top(me) || can(me, 'roles.manage_admins', pid);
     const cur = roleIn(t, pid);
@@ -307,8 +311,8 @@ function perms({ P, store, getMembers, saveMembers, bus, broadcast, pushPresence
   }
   // Same rules as assign(), without changing anything (for the role picker's options).
   function checkOnly(me, t, role) {
-    if (t.guestUntil && RANK[role] > RANK.builder) throw err(403, 'guest');
-    if (!can(me, 'roles.assign')) throw err(403, 'no');
+    if (t.guestUntil && !sessionFriend(t) && RANK[role] > RANK.builder) throw err(403, 'guest');
+    if (!sessionHost(me) && !can(me, 'roles.assign')) throw err(403, 'no');
     if (top(me)) return true;
     const myRank = rank(me), manage = can(me, 'roles.manage_admins'), cur = roleIn(t);
     if (cur === 'admin' && !manage) throw err(403, 'no');
@@ -322,7 +326,7 @@ function perms({ P, store, getMembers, saveMembers, bus, broadcast, pushPresence
     const pid = P.current();
     const wrap = fn => { try { return send(res, 200, fn()); } catch (e) { return fail(res, e.status || 400, e.message); } };
     if (m === 'GET' && !b) {
-      const manager = top(me) || atLeast(me, 'admin') || can(me, 'roles.assign');
+      const manager = top(me) || sessionHost(me) || atLeast(me, 'admin') || can(me, 'roles.assign');
       return send(res, 200, { me: { id: me.id, role: actingRole(me, pid), tribeRole: me.role, caps: capsOf(me, pid), mutedUntil: mutedUntil(me.id) },
         labels: LABEL, roles: ROLES, columns: COLUMNS, ranks: RANK,
         ...(manager ? { matrix: matrix(me), members: membersView(me, pid), canReset: top(me) || atLeast(me, 'admin') } : {}) });

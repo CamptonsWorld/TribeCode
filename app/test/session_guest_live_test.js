@@ -63,7 +63,7 @@ function socket(B, tok) {
     assert.ok(card, 'a request card');
     const p1 = await host('/sessionlink'); assert.equal(p1.status, 200);
     assert.ok(p1.open.some(r => r.id === card.id), 'the card waits in the panel');
-    assert.ok(p1.helpers.some(h => h.name === 'Nova' && h.brain === 'ChatGPT' && /theater nerd/.test(h.bio)), 'Nova in the panel');
+    assert.ok(p1.helpers.some(h => h.name === 'Nova' && h.brain === 'ChatGPT key' && /theater nerd/.test(h.bio)), 'Nova in the panel');
     assert.equal((await dani('/chat/general/vote/' + card.id + '/decline', 'POST', {})).status, 403, 'only the host says not yet at once');
     const no = await host('/chat/general/vote/' + card.id + '/decline', 'POST', {}); assert.equal(no.status, 200); assert.equal(no.message.vote.status, 'failed');
     assert.equal((await host('/sessionlink/notes', 'POST', { title: 'Meeting notes', text: 'Act 2 needs a quiz.\nDani: gold title.' })).status, 200);

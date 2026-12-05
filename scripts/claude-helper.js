@@ -7,7 +7,9 @@
 //   - picks up request cards that passed and are assigned to it (a task, status doing), makes the change in the project's
 //     folder with Claude Code (`claude -p`, edits only inside that folder), commits it, and marks the task done, so the
 //     card says Released and the live preview reloads for everyone;
-//   - answers "@claude ..." in Messages when it is a question (a request is already a card: server/flintchat.js).
+//   - answers "@claude ..." in Messages when it is a question (a request is already a card: server/flintchat.js);
+//   - thinks for friends' transferred-brain helpers (GET /api/pets/thinking -> POST /api/pets/say), quietly, and sums up
+//     recommended actions for the Board when the host asks (POST /api/sessionlink/recommend).
 // Claude Code must be installed and signed in (`claude`). --dry skips Claude and only says what it would do (tests).
 'use strict';
 const { spawn, execFileSync } = require('node:child_process');
@@ -95,7 +97,39 @@ async function answer(m, text) {
   catch (e) { log('answer failed:', e.message); }
 }
 
+// Transferred brains: friends' helpers (Nova, Lumina) whose profile came from their own ChatGPT or Claude think here, quietly.
+// The server hands over each question with the helper's whole profile and the chat; Claude answers as that helper.
+const thinkingNow = new Set();
+async function thinkFor(q) {
+  thinkingNow.add(q.think);
+  const prompt = `${q.system}\n\n${q.prompt}\n\nYou may read SESSION.md and the app's files in this folder to answer well. Do not edit anything. ` +
+    `Reply with ONLY what ${q.name} says, 1-3 short sentences, no preamble.`;
+  try {
+    const text = DRY ? `(dry run) ${q.name} would answer here.` : await claude(prompt, repo, 'Read,Glob,Grep');
+    if (text) await api('/pets/say', 'POST', { think: q.think, text: text.slice(0, 1800), via: `${q.owner}'s brain, on the host's computer` });
+    log(`${q.name} answered${q.dm ? ' (private chat)' : ''}`);
+  } catch (e) { log(`${q.name} could not answer:`, e.message); }
+  thinkingNow.delete(q.think);
+}
+// Recommended actions for the Board: what the chat and the helpers point to (the host asked from the Session panel).
+let recBusy = false;
+async function recommend() {
+  recBusy = true;
+  try {
+    const msgs = ((await api('/chat/general?limit=80')).messages || []).filter(x => x && x.text && !x.enc).map(x => `${x.byName || x.by}: ${String(x.text).replace(/\s+/g, ' ').slice(0, 300)}`);
+    const prompt = `You are ${me.name}, the host's Claude in a TribeCode session about the app in this folder. Read SESSION.md if it is here, and this chat (friends and their AI helpers):\n${msgs.join('\n')}\n\n` +
+      'Suggest the 3 to 5 most useful next changes to the app that the chat points to and nobody has asked for as a card yet. Reply with lines only, each "- <short change, starting with a verb> | <why, from the chat, under 15 words>". Do not edit anything.';
+    const text = DRY ? '- Add a quiz after act 2 | Dani and Nova talked about it\n- Light the lobby doors | Lumina said act 1 is dark' : await claude(prompt, repo, 'Read,Glob,Grep');
+    await api('/sessionlink/recommend', 'POST', { items: text, by: me.name });
+    log('recommended actions are on the Board');
+  } catch (e) { log('recommend failed:', e.message); }
+  recBusy = false;
+}
+
 async function tick() {
+  const th = await api('/pets/thinking');
+  for (const q of th.thinks || []) if (!thinkingNow.has(q.think)) thinkFor(q);   // in parallel, never blocks the work below
+  if (th.recommend && !recBusy) recommend();
   const tasks = (await api('/tasks')).tasks || [];
   for (const t of tasks) if (t.assignee === me.id && t.status === 'doing' && !done.has(t.id)) await work(t);
   const tag = new RegExp(`(^|[\\s(])@${first(me.name).replace(/[^\w-]/g, '')}\\b`, 'i');

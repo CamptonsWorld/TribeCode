@@ -53,6 +53,10 @@
     const by = m.by, author = (C.state().members || []).find(x => x.id === by);
     if (!by || ['tribecode', 'flint', 'brain'].includes(by) || (author && author.role === 'agent')) return;   // people's words only
     const text = textOf(m); if (!text) return;
+    // a message to an AI (@flint, a helper, a Claude) is already answered or a request card: no chips under it
+    const ais = (C.state().members || []).filter(x => x && x.role === 'agent').map(x => String(x.name || '').split(/[\s·]+/)[0].replace(/[^\w-]/g, '')).filter(Boolean);
+    if (new RegExp(`(^|[\\s(])@(flint|claude|my-claude${ais.length ? '|' + ais.join('|') : ''})\\b`, 'i').test(text)) return;
+    if (/^dm-/.test(ch || '') && (C.state().members || []).some(x => x && x.role === 'agent' && ch.includes(x.id))) return;   // a private chat with your AI helper: it answers, no chips
     const mine = by === me();
     let det = K.detect(text, { members: members() });
     let chips = K.chips(det, ctxFor(ch, mine));

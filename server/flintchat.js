@@ -84,6 +84,17 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
     } catch (e) { log('flint request: ' + String(e.message || e).slice(0, 120)); return false; }
   }
 
+  // A request card from a button (a recommended action, or the host's push-through), not from a chat message.
+  //   push: the host decides at once (an executive push-through); everyone else's card is a vote with their yes in.
+  function requestCard(me, title, { push = false, why = '' } = {}) {
+    const V = votes(); if (!V) return null;
+    const ch = P.channelOf(P.current() || P.defaultId()) || 'general', pid = P.current() || P.defaultId();
+    const q = clip(String(title || '').trim(), 200); if (!q) return null;
+    const card = V.create(ch, FLINT, { question: q.replace(/^./, c => c.toUpperCase()), why: why || `${who(me.id)} asked`, request: { by: me.id, worker: worker(), text: clip(title, 2000) } });
+    if (push || leadDecides(me, pid)) V.approveNow(ch, card.id, me); else V.cast(ch, card.id, me, 'yes');
+    return card;
+  }
+
   async function answer(ch, me, text, msg) {
     const raw = String(text).replace(/@flint\b/ig, ' ').trim(), q = clip(raw, 1500) || 'Hi';
     if (flintRequest(ch, me, q, raw)) return;
@@ -117,59 +128,103 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
   const roster = (pet) => getMembers().filter(m => m && m.role === 'agent' && !m.removed && m.id !== pet.id && (m.pet || m.tokenHash)).slice(0, 8)
     .map(m => `${m.name}${m.owner ? ` (${who(m.owner)}'s${m.pet ? '' : ', connected AI'})` : ''}${m.petBio ? ': ' + clip(m.petBio, 90) : ''}`).join('; ');
   const thinking = new Map();   // pet-think id -> the question a helper's owner's browser is answering
-  // the owner's browser answered for their helper (POST /api/pets/say): post it as the helper, then hand over as usual
-  function ownReply(owner, pet, think, text, via) {
-    const t = thinking.get(think); if (!t || t.pet !== pet.id || pet.owner !== owner.id || !text) return null;
-    thinking.delete(think);
-    const me = getMembers().find(m => m.id === t.me) || owner, from = t.from ? getMembers().find(m => m.id === t.from) : null;
+  // A helper's answer arrives (its owner's browser with their own key, or the host's Claude for a transferred brain):
+  // post it as the helper where the question was, then hand over as usual.
+  function deliverThink(t, pet, text, via) {
+    thinking.delete(t.id);
+    const me = getMembers().find(m => m.id === t.me) || { id: t.me }, from = t.from ? getMembers().find(m => m.id === t.from) : null;
     const out = postChat(t.ch, pet.id, text.length > 2000 ? text.slice(0, 1999) + '…' : text, { ai: true, via: clip(via || 'their own AI', 60), replyTo: t.replyTo });
-    const next = t.hop < HOPS && petFor(text);
+    const next = !dms.isDm(t.ch) && t.hop < HOPS && petFor(text);
     if (next && next.id !== pet.id && (!from || next.id !== from.id) && out && out.id) petAnswer(t.ch, next, me, text, out, t.hop + 1, pet).catch(() => {});
     return out;
   }
+  function ownReply(owner, pet, think, text, via) {
+    const t = thinking.get(think); if (!t || t.hosted || t.pet !== pet.id || pet.owner !== owner.id || !text) return null;
+    return deliverThink({ ...t, id: think }, pet, text, via);
+  }
+  // Transferred brains (session links): the helper's profile came from its owner's ChatGPT or Claude, and it thinks on
+  // the host's computer, through the host's Claude (scripts/claude-helper.js polls GET /api/pets/thinking quietly and
+  // answers with POST /api/pets/say). If the host's Claude isn't running, the tribe's own AI answers with the same profile.
+  let lastPoll = 0;
+  const hostReady = () => Date.now() - lastPoll < 20_000;
+  function hostedQueue() {
+    lastPoll = Date.now();
+    const out = [];
+    for (const [id, t] of thinking) if (t.hosted && !t.claimed) { t.claimed = Date.now(); const pet = getMembers().find(m => m.id === t.pet); if (pet) out.push({ think: id, pet: pet.id, name: pet.name, owner: who(pet.owner), dm: dms.isDm(t.ch), system: t.system, prompt: t.prompt }); }
+    return out;
+  }
+  function hostedReply(think, text, via) {
+    const t = thinking.get(think); if (!t || !t.hosted || !text) return null;
+    const pet = getMembers().find(m => m.id === t.pet); if (!pet) return null;
+    return deliverThink({ ...t, id: think }, pet, text, via || `${who(pet.owner)}'s brain, on the host's computer`);
+  }
+  const mainCh = () => P.channelOf(P.current() || P.defaultId()) || 'general';
+  const dmPet = (ch, me) => { if (!dms.isDm(ch)) return null; const ids = dms.pair(ch) || []; const p = getMembers().find(m => m && ids.includes(m.id) && m.id !== me.id && m.role === 'agent' && m.pet && !m.removed); return p && p.owner === me.id ? p : null; };
   async function petAnswer(ch, pet, me, text, msg, hop = 0, from = null) {
     const tag = new RegExp(`@${String(pet.name).split(/\s+/)[0].replace(/[^\w-]/g, '')}\\b`, 'ig');
     const q = clip(String(text).replace(tag, ' '), 1500) || 'Hi';
-    const typingAs = stop => { const proj = P.byChannel(ch), pid = proj ? proj.id : chans && chans.projectOf(ch); for (const m of getMembers()) if (human(m) && (!pid || P.canSee(m, pid))) sendTo(m.id, { type: 'typing', by: pet.id, name: pet.name, stop: !!stop, channel: proj ? 'general' : ch }); };
+    const dm = dms.isDm(ch);
+    const typingAs = stop => { if (dm) { for (const id of dms.pair(ch) || []) sendTo(id, { type: 'typing', by: pet.id, name: pet.name, stop: !!stop, channel: ch }); return; } const proj = P.byChannel(ch), pid = proj ? proj.id : chans && chans.projectOf(ch); for (const m of getMembers()) if (human(m) && (!pid || P.canSee(m, pid))) sendTo(m.id, { type: 'typing', by: pet.id, name: pet.name, stop: !!stop, channel: proj ? 'general' : ch }); };
     typingAs(); const beat = setInterval(() => typingAs(), 3000);
     // A request is ONE card: a vote the group answers (the asker's yes already in), or straight through when a lead asks
     // and one person decides. It becomes the pet's task by itself, and the card follows it to Released (server/votes.js).
+    // Asked in the helper's DM, the card still goes to the main chat, where the group votes.
     const V = votes();
     if (!from && ASKS.test(q.trim()) && V) {
       clearInterval(beat); typingAs(true);
       const title = titleOf(q).replace(/^./, c => c.toUpperCase());
       try {
-        const proj = P.byChannel(ch), pid = proj ? proj.id : (chans && chans.projectOf(ch)) || null;
-        const card = V.create(ch, pet, { question: title, why: `${who(me.id)} asked`, request: { by: me.id, text: q } });
-        if (leadDecides(me, pid)) V.approveNow(ch, card.id, me); else V.cast(ch, card.id, me, 'yes');
+        const cch = dm ? mainCh() : ch;
+        const proj = P.byChannel(cch), pid = proj ? proj.id : (chans && chans.projectOf(cch)) || null;
+        const card = V.create(cch, pet, { question: title, why: `${who(me.id)} asked${dm ? ` ${pet.name}` : ''}`, request: { by: me.id, text: q } });
+        if (leadDecides(me, pid)) V.approveNow(cch, card.id, me); else V.cast(cch, card.id, me, 'yes');
+        if (dm) postChat(ch, pet.id, `I put "${title}" to the group: it's a card in Messages with your yes already in. Once it passes, the host's Claude builds it.`, { ai: true, basic: true, replyTo: { id: msg.id, by: me.id, text: clip(text, 120) } });
         return;
       } catch (e) { log('pet request: ' + String(e.message || e).slice(0, 120)); }
     }
     let task = null;
     let reply = '', via = '';
     try {
-      const ctx = store.readJSONL(`chat/${ch}.jsonl`, 16).filter(x => x && !x.deleted && !x.enc && x.text && x.id !== msg.id).map(x => `${who(x.by)}: ${clip(x.text, 300)}`).join('\n');
-      const system = `You are ${pet.name}, a small, cheerful office pet and AI helper in TribeCode, a place where friends build one app together. ${pet.petBio || ''} ` +
-        'Answer in 1-3 short sentences, plain words, a little playful, no headings. Never claim to be a person.' +
-        (roster(pet) ? ` Other AI helpers here: ${roster(pet)}. To ask one of them, write @ and their first name; only do that when it really helps.` : '') + (task ? ' You just put their request on the Board as a task; say you picked it up and that the group approves changes before they reach the main app.' : '');
-      const prompt = `Recent messages:\n${ctx || '(none)'}\n\n${from ? from.name : who(me.id)} says to you: ${q}`;
-      // its owner brought their own AI (an OpenAI or Anthropic key kept on their device): their browser thinks for it
-      if (pet.ownBrain && isOnline(pet.owner)) {
+      const line = x => `${who(x.by)}: ${clip(x.text, 300)}`;
+      const read = (c, n) => store.readJSONL(`chat/${c}.jsonl`, n).filter(x => x && !x.deleted && !x.enc && x.text && x.id !== msg.id);
+      const hosted = pet.ownBrain === 'hosted';
+      const ctx = dm ? `In the group chat:\n${read(mainCh(), hosted ? 30 : 12).map(line).join('\n') || '(nothing yet)'}\n\nIn your private chat with ${who(me.id)}:\n${read(ch, 10).map(line).join('\n') || '(nothing yet)'}`
+        : read(ch, hosted ? 30 : 16).map(line).join('\n');
+      const system = `You are ${pet.name}, ${hosted ? `${who(pet.owner)}'s own AI helper` : 'a small, cheerful office pet and AI helper'} in TribeCode, a place where friends build one app together. ${pet.petBio || ''} ` +
+        (hosted && pet.brainDoc ? `\n\nYour profile, written by ${who(pet.owner)}'s own ${pet.brainFrom || 'AI'} (speak and think like this; it is who you are and what you know about ${who(pet.owner)}):\n${clip(pet.brainDoc, 6000)}\n\n` : '') +
+        'Answer in 1-3 short sentences, plain words, no headings. Never claim to be a person.' +
+        (dm ? ` This is your private chat with ${who(me.id)}. To change your name, picture or profile they tap Edit at the top of this chat. To change the app they just ask you ("make the title gold") and it goes to the group as a card.` : '') +
+        (roster(pet) && !dm ? ` Other AI helpers here: ${roster(pet)}. To ask one of them, write @ and their first name; only do that when it really helps.` : '') + (task ? ' You just put their request on the Board as a task; say you picked it up and that the group approves changes before they reach the main app.' : '');
+      const prompt = `${dm ? '' : 'Recent messages:\n'}${ctx || '(none)'}\n\n${from ? from.name : who(me.id)} says to you: ${q}`;
+      const ask = (extra) => {
         const id = 'th' + Math.random().toString(36).slice(2, 10);
-        thinking.set(id, { ch, pet: pet.id, me: me.id, replyTo: { id: msg.id, by: from ? from.id : me.id, text: clip(text, 120) }, hop, from: from ? from.id : null, at: Date.now() });
-        for (const [k, v] of thinking) if (Date.now() - v.at > 120_000) thinking.delete(k);
+        thinking.set(id, { ch, pet: pet.id, me: me.id, replyTo: { id: msg.id, by: from ? from.id : me.id, text: clip(text, 120) }, hop, from: from ? from.id : null, at: Date.now(), ...extra });
+        for (const [k, v] of thinking) if (Date.now() - v.at > 180_000) thinking.delete(k);
+        return id;
+      };
+      // its owner brought their own AI (an OpenAI or Anthropic key kept on their device): their browser thinks for it
+      if (pet.ownBrain && pet.ownBrain !== 'hosted' && isOnline(pet.owner)) {
+        const id = ask({});
         sendTo(pet.owner, { type: 'pet-think', think: id, pet: pet.id, brain: pet.ownBrain, system, prompt });
         clearInterval(beat); setTimeout(() => { if (thinking.has(id)) typingAs(true); }, 60_000);
         return;
+      }
+      // a transferred brain: the host's Claude answers, quietly, in the background
+      if (hosted && hostReady()) {
+        const id = ask({ hosted: true, system, prompt });
+        const until = Date.now() + 90_000;
+        while (thinking.has(id) && Date.now() < until) await new Promise(r => setTimeout(r, 400));
+        if (!thinking.has(id)) { clearInterval(beat); typingAs(true); return; }   // answered (hostedReply posted it)
+        thinking.delete(id);
       }
       const run = () => llm.stream({ system, prompt, maxTokens: 220, timeoutMs: 45_000, me });
       const r = llm.asCaller ? await llm.asCaller(me, run) : await run();
       reply = (r && r.text || '').trim(); via = r && r.via || '';
     } catch (e) { if (e && e.status && e.status !== 503) log(`pet chat: ${String(e.message || e).slice(0, 120)}`); }
     clearInterval(beat); typingAs(true);
-    if (!reply) reply = task ? `Picked it up: "${task.title}" is on the Board now. The group approves it before it reaches the main app.` : `Hi! I'm ${pet.name}. Ask me to add or change something and I'll put it on the Board. With an AI on (Settings › Plan & AI) I can chat too.`;
+    if (!reply) reply = task ? `Picked it up: "${task.title}" is on the Board now. The group approves it before it reaches the main app.` : pet.ownBrain === 'hosted' ? `Hi! I'm ${pet.name}. My brain runs on the host's computer, and it's resting right now. Ask for a change ("make the title gold") and it still goes to the group as a card.` : `Hi! I'm ${pet.name}. Ask me to add or change something and I'll put it on the Board. With an AI on (Settings › Plan & AI) I can chat too.`;
     const out = postChat(ch, pet.id, reply.length > 2000 ? reply.slice(0, 1999) + '…' : reply, { ai: true, ...(via ? { via: clip(via, 60) } : { basic: true }), replyTo: { id: msg.id, by: from ? from.id : me.id, text: clip(text, 120) }, ...(task ? { task: task.id } : {}) });
-    const next = hop < HOPS && via && petFor(reply);   // only a real AI answer hands over (a canned line never pings another helper)
+    const next = !dm && hop < HOPS && via && petFor(reply);   // only a real AI answer hands over (a canned line never pings another helper)
     if (next && next.id !== pet.id && (!from || next.id !== from.id) && out && out.id) await petAnswer(ch, next, me, reply, out, hop + 1, pet);
   }
 
@@ -208,7 +263,7 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
     if (!msg || msg.enc || !human(me)) return false;
     if (borrowedClaude(ch, me, text, msg)) return true;
     if (helperRequest(ch, me, text, msg)) return true;
-    const pet = !RE.test(String(text || '')) && petFor(text);
+    const pet = dmPet(ch, me) || (!RE.test(String(text || '')) && petFor(text));   // in your helper's DM, it answers everything
     if (!RE.test(String(text || '')) && !pet) return false;
     if (seen.has(msg.id)) return true; seen.add(msg.id); if (seen.size > 4000) seen.delete(seen.values().next().value);
     if (dms.isDm(ch) && !dms.canRead(ch, me)) return true;
@@ -222,5 +277,5 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
     answer(ch, me, text, msg).catch(e => { log('flint chat failed: ' + String(e && e.message || e).slice(0, 120)); typing(ch, true); });
     return true;
   }
-  return { onPost, local, pets, ownReply };
+  return { onPost, local, pets, ownReply, hostedQueue, hostedReply, hostReady, requestCard };
 };

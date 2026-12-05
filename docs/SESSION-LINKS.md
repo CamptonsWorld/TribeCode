@@ -98,6 +98,38 @@ node scripts/session-link.js start "C:\Users\campw\Desktop\UCPS Theater" --code 
 Tests: `app/test/session_guest_live_test.js` (named link, guest Board, own-key helper, card declined, panel, notes, call
 join, leave and rejoin), `app/test/session_ui_test.js` (computer and phone: join, guide, helper, released card, panel).
 
+## Transferred brains, helper DMs and the host's tools (2026-12-05, Campton)
+
+Campton: no API keys for testing. Friends copy a "transfer brain" prompt into their own ChatGPT or Claude, paste back the
+profile it writes, and their helper lives on the host's computer, thinking through the host's Claude, quietly, while the
+host's computer is awake. Files and links too. Admin roles, everything a vote except the host, an executive
+push-through, recommended actions on the Board, each helper's own DM (change its picture there), a phone call screen,
+the top-left icon sized like the rest.
+
+- The helper sheet (`app/ui/session.js` helper()): Where does it come from? My ChatGPT / My Claude / Start fresh. Then
+  Copy the prompt (`TribeSession.transferPrompt()`: a TRIBECODE HELPER block with Name, Picture emoji, Personality, How
+  you talk, About me, My taste, How you help me, Things to remember, Never; nothing private), Open ChatGPT or Claude,
+  paste the answer (`parseBrain` reads Name and the emoji). Name and face come from it (the emoji on their colour unless
+  they pick a picture). Links and text files go into the helper's memory; pictures go into the main chat.
+- Server: `PATCH /api/pets { brain: 'hosted', profile, from, shared }` keeps it on the pet (`brainDoc`, never in
+  presence). A hosted helper's question waits in `thinking` for the host's Claude: `GET /api/pets/thinking` (the host or
+  the host's own helper agent) and `POST /api/pets/say` from that agent. `scripts/claude-helper.js` polls each tick and
+  answers with `claude -p` (read only: SESSION.md and the app). If it isn't running, the tribe's AI answers with the same
+  profile; with no AI at all, a plain line says the brain is resting.
+- The helper's DM: anything its owner writes there gets an answer, with the group chat as context. A change asked there
+  becomes the card in the main chat. The bar in the DM: Group chat, Change picture, Edit.
+- Session panel: Push a change through (host only, `POST /api/sessionlink/push`, an approved card at once; cards show
+  Push through to the host), Recommended actions (`POST /api/sessionlink/recommend { ask }` asks the host's Claude, which
+  posts `{ items }`; the tribe's AI is the fallback; `POST /api/recommended/<id> { push }` turns one into a card; the Board
+  shows "Recommended next" to everyone), People and roles (the host promotes a session friend to mod or admin
+  directly; `server/perms.js` sessionFriend / sessionHost).
+- Polish: a phone opens the call stage when it joins (no sidebar there); "Tap the phone key at the top of Messages to
+  join"; vote keys stay whole in the side chat; no "Make a task" chips under messages to an AI; the rail flame is 40px in
+  its 48px tile.
+
+Tests: `app/test/session_brain_live_test.js` (transferred brain answered by the host's Claude in chat and DM, DM request
+card, recommended actions, push-through, roles), `app/test/session_ui_test.js` (the new sheet).
+
 ## Waves
 
 1. Fix the meeting bugs; free port; link survives a restart; end cleanly (guests out, folder kept).
@@ -113,3 +145,5 @@ join, leave and rejoin), `app/test/session_ui_test.js` (computer and phone: join
 - 2026-12-04 (later): PC extras ported (request deadlines, call grace, session-link command, SESSION.md); the UCPS link:
   named code, 30 days, Tailscale-first, guests in the full app with the guide, own-key helpers in the main chat, helpers
   talking to each other, Open the new version, the Session panel, split-html, Claude reads chat pictures.
+- 2026-12-05: transferred brains (no keys) answered by the host's Claude, helper DMs, push-through, recommended
+  actions, session roles, phone call stage, rail flame size, vote keys and chips polish.

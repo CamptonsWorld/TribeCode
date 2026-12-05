@@ -172,3 +172,8 @@
 .vt.closed .vt-o.yes:not(.win), .vt.closed .vt-o.no:not(.win) { color: #0E1013; opacity: .38; }
 .vt-o.yes .vt-faces, .vt-o.no .vt-faces { margin-left: 2px; }
 @media (prefers-reduced-motion: reduce) { .vt-o.yes, .vt-o.no { transition: none; } }
+/* a card in a narrow column (the side chat beside the preview or Messages): the faces step aside so "Approve" and
+   "Not yet" stay whole, and the header stacks */
+.sc-msg .vt-opts.two .vt-faces { display: none; }
+.sc-msg .vt-opts.two button { min-width: 0; padding-left: 8px; padding-right: 8px; }
+.sc-msg .vt-opts.two .vt-l { flex-shrink: 0; overflow: visible; text-overflow: clip; white-space: nowrap; }

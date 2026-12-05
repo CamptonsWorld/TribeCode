@@ -342,7 +342,7 @@ const agentSeen = new Map(); // agent id -> { at, where, project }
 const AGENT_IDLE = 3 * 60_000;
 function presence() {
   return members.filter(m => !(m.invited && m.removed)).map(m => {
-    if (m.role === 'agent') { const a = agentSeen.get(m.id); const on = !!a && Date.now() - a.at < AGENT_IDLE; return { ...publicMember(m), owner: m.owner, ...(m.pet ? { pet: true } : {}), ...(m.office ? { office: true } : {}), ...(m.invited ? { invited: true, ownerName: nameOf(m.owner), paused: !!m.paused } : {}), ...(inviteClaude ? { agentKind: inviteClaude.kindOf(m), about: inviteClaude.aboutOf(m), doing: inviteClaude.doing(m) } : {}), ...(agentProf ? agentProf.pub(m.id) : {}), online: on, where: on ? a.where : null, since: a ? new Date(a.at).toISOString() : null, project: on ? a.project || null : null }; }
+    if (m.role === 'agent') { const a = agentSeen.get(m.id); const on = !!a && Date.now() - a.at < AGENT_IDLE; return { ...publicMember(m), owner: m.owner, ...(m.pet ? { pet: true } : {}), ...(m.pet && m.ownBrain === 'hosted' ? { hosted: true } : {}), ...(m.office ? { office: true } : {}), ...(m.invited ? { invited: true, ownerName: nameOf(m.owner), paused: !!m.paused } : {}), ...(inviteClaude ? { agentKind: inviteClaude.kindOf(m), about: inviteClaude.aboutOf(m), doing: inviteClaude.doing(m) } : {}), ...(agentProf ? agentProf.pub(m.id) : {}), online: on, where: on ? a.where : null, since: a ? new Date(a.at).toISOString() : null, project: on ? a.project || null : null }; }
     const o = online.get(m.id); return { ...publicMember(m), online: !!o, where: o ? o.where : null, since: o ? o.since : null, project: o ? o.project || null : null };
   }).map(e => (profiles ? profiles.decorate(e, memberById(e.id) || e, idleAll(e.id)) : e));   // feat/profiles
 }
@@ -466,6 +466,18 @@ function saveTask(t) {
   if (t.status === 'done' && was && was !== 'done' && syncHub) try { syncHub.onTaskDone(t); } catch {}   // feat/folder-sync: auto-ship on task Done
   return t;
 }
+// Session links: recommended actions on the Board (POST /api/sessionlink/recommend), summed up from the chat and the
+// helpers' talk by the host's Claude (scripts/claude-helper.js) or the tribe's AI. Anyone can put one to a vote.
+let recsAsked = 0;
+const RECS_SYSTEM = 'You read a group chat where friends and their AI helpers plan one app together. Suggest the 3 to 5 most useful next changes to the app that the chat points to and nobody has asked for as a card yet. Reply with lines only, each "- <short change, starting with a verb> | <why, from the chat, under 15 words>".';
+const recsParse = x => {
+  const arr = Array.isArray(x) ? x : String(x || '').split('\n').map(l => l.replace(/^\s*[-*\d.)]+\s*/, '').trim()).filter(Boolean).map(l => { const [t, w] = l.split('|'); return { title: t, why: w }; });
+  return arr.map(i => ({ title: str(i && i.title, 120).trim(), why: str(i && i.why, 200).trim() })).filter(i => i.title.length > 3).slice(0, 6);
+};
+const recsLoad = () => store.readJSON('.tribe/recommended.json', []).filter(r => r && !r.used);
+const recsSave = (items, by) => { const at = new Date().toISOString(); store.writeJSON('.tribe/recommended.json', items.map(i => ({ id: 'rc' + id(4).toLowerCase(), ...i, by, at }))); try { broadcast({ type: 'recommended' }); } catch {} };
+const recsUse = rid => { const all = store.readJSON('.tribe/recommended.json', []); const r = all.find(x => x.id === rid); if (r) { r.used = true; store.writeJSON('.tribe/recommended.json', all); try { broadcast({ type: 'recommended' }); } catch {} } return r; };
+
 function createTask({ title, by, status = 'backlog', assignee = null, body = '', source, due, type, extra }) {
   const now = new Date().toISOString();
   const t = { id: `t-${Date.now().toString(36)}-${id(3).toLowerCase()}`, title: str(title, 200) || 'Untitled task', status: STATUSES.includes(status) ? status : 'backlog',
@@ -1120,24 +1132,47 @@ async function apiInProject(req, res, url) {
     const pers = PERS[body.personality] ? body.personality : 'curious';
     const own = str(body.about, 160);
     const proj = Array.isArray(me.projects) ? me.projects.slice() : null;
-    const pm = newMember({ name, color: body.color, role: 'agent', projects: proj || undefined, extra: { owner: me.id, pet: true, personality: pers, petBio: (PERS[pers] + (own ? ' ' + own : '')).trim(), label: 'Office pet', ...(me.guestUntil ? { guestUntil: me.guestUntil } : {}) } }).member;
+    const pm = newMember({ name, color: body.color, role: 'agent', projects: proj || undefined, extra: { owner: me.id, pet: true, personality: pers, petBio: (PERS[pers] + (own ? ' ' + own : '')).trim(), label: process.env.TRIBE_TEST_TRIBE ? 'AI helper' : 'Office pet', ...(me.guestUntil ? { guestUntil: me.guestUntil } : {}) } }).member;
     for (const pid of proj || [P.current() || P.defaultId()]) { try { P.addMember(pid, pm.id, 'builder'); } catch {} }
     pushPresence();
     postChat(P.channelOf(P.current() || P.defaultId()) || 'general', 'tribecode', `${me.name} brought ${process.env.TRIBE_TEST_TRIBE ? 'their AI helper' : 'an office pet'}, ${name}. Say @${name.split(/\s+/)[0].toLowerCase()} to ask it something.`, { icon: 'sparkle' });
     return send(res, 200, { pet: publicMember(pm), personality: pers });
   }
 
+  const hostSide = x => !!x && (x.role === 'host' || (x.role === 'agent' && !x.pet && !!x.owner && (members.find(y => y.id === x.owner) || {}).role === 'host'));
+  const brainLabel = x => x.ownBrain === 'openai' ? 'ChatGPT key' : x.ownBrain === 'anthropic' ? 'Claude key' : x.ownBrain === 'hosted' ? `${x.brainFrom ? x.brainFrom + ' brain' : 'Transferred brain'}, on the host's computer` : 'Free (this tribe\'s AI)';
+  // A recommended action becomes a request card: anyone puts it to a vote (their yes in); the host can push it through.
+  //   POST /api/recommended/<id> { push? } -> { card }
+  if (a === 'recommended' && b && m === 'POST') {
+    if (!need()) return;
+    if (me.role === 'agent' || me.role === 'spectator') return fail(res, 403, 'people put recommendations to a vote');
+    const body = await readBody(req), push = !!body.push && me.role === 'host';
+    const r = recsLoad().find(x => x.id === b); if (!r) return fail(res, 404, 'That recommendation is gone.');
+    const card = flintChat.requestCard(me, r.title, { push, why: push ? `${me.name} pushed it through` : `Recommended, put to a vote by ${me.name}` });
+    if (!card) return fail(res, 503, 'Could not make the card.');
+    recsUse(b);
+    return send(res, 200, { card: card.id });
+  }
   // Session links: the host's control panel (app/ui/session.js). Host or admin.
   //   GET  /api/sessionlink                       { test, helpers, open }   the link, everyone's helpers, request cards waiting
   //   POST /api/sessionlink/notes { title, text }  meeting notes or raw data into SESSION.md (every AI reads it), one chat line
   //   POST /api/sessionlink/summary               { summary } of the recent chat, with the tribe's AI
   if (a === 'sessionlink') {
     if (!need()) return;
-    if (me.role !== 'host' && me.role !== 'admin') return fail(res, 403, 'Only the host or an admin uses the session panel.');
+    // a friend's change from the preview (app/ui/previewflint.js): the same card as a chat request, in the main chat
+    if (b === 'request' && m === 'POST') {
+      if (!process.env.TRIBE_TEST_TRIBE) return fail(res, 404, 'not found');
+      if (me.role === 'agent' || me.role === 'spectator') return fail(res, 403, 'people ask for changes');
+      const body = await readBody(req); const text = str(body.text, 600); if (text.length < 3) return fail(res, 400, 'Say what to change.');
+      const card = flintChat.requestCard(me, text, { why: `${me.name} asked from the preview` });
+      return card ? send(res, 200, { card: card.id }) : fail(res, 503, 'Could not make the card.');
+    }
+    const helperRecs = b === 'recommend' && m === 'POST' && hostSide(me);   // the host's Claude saves recommended actions
+    if (me.role !== 'host' && me.role !== 'admin' && !helperRecs && !(b === 'recommend' && m === 'GET')) return fail(res, 403, 'Only the host or an admin uses the session panel.');
     const pid = P.current() || P.defaultId(), ch = P.channelOf(pid) || 'general';
     const recent = n => store.readJSONL(`chat/${ch}.jsonl`, n).filter(x => x && !x.deleted && !x.enc);
     if (!b && m === 'GET') {
-      const helpers = members.filter(x => x.role === 'agent' && !x.removed && x.owner && (x.pet || x.tokenHash) && !x.office).map(x => ({ id: x.id, name: x.name, color: x.color, owner: nameOf(x.owner), bio: x.petBio || '', brain: x.pet ? (x.ownBrain === 'openai' ? 'ChatGPT' : x.ownBrain === 'anthropic' ? 'Claude' : 'Free (this tribe\'s AI)') : 'Connected AI' }));
+      const helpers = members.filter(x => x.role === 'agent' && !x.removed && x.owner && (x.pet || x.tokenHash) && !x.office).map(x => ({ id: x.id, name: x.name, color: x.color, owner: nameOf(x.owner), bio: x.petBio || '', brain: x.pet ? brainLabel(x) : 'Connected AI', hosted: x.ownBrain === 'hosted', profile: x.brainDoc ? x.brainDoc.length : 0 }));
       const open = recent(200).filter(x => x.vote && x.vote.request && x.vote.status === 'open').map(x => ({ id: x.id, ch, q: x.vote.q, by: nameOf(x.vote.request.by), text: x.vote.request.text || '', at: x.at }));
       return send(res, 200, { test: testLinks.view(testLinks.running()), helpers, open, md: !!sessionMd.fileFor(pid) });
     }
@@ -1147,6 +1182,33 @@ async function apiInProject(req, res, url) {
       const f = sessionMd.notes(pid, me.id, title, text);
       postChat(ch, 'tribecode', `${me.name} added ${title.toLowerCase()} (${text.split(/\s+/).length} words). Every AI helper reads them in SESSION.md.`, { icon: 'doc' });
       return send(res, 200, { saved: !!f });
+    }
+    // An executive push-through: the host's words go straight to their Claude as an approved card (no vote).
+    if (b === 'push' && m === 'POST') {
+      if (me.role !== 'host') return fail(res, 403, 'Only the host pushes a change through.');
+      const body = await readBody(req); const text = String(body.text || '').trim(); if (!text) return fail(res, 400, 'Say what to change.');
+      const card = flintChat.requestCard(me, text, { push: true, why: `${me.name} pushed it through` });
+      return card ? send(res, 200, { card: card.id }) : fail(res, 503, 'Could not make the card.');
+    }
+    // Recommended actions for the Board: what the helpers and the chat point to, summed up by the host's Claude (or the
+    // tribe's AI). GET lists them; POST { items: [{ title, why }] } saves a fresh set (the host's Claude, or the host);
+    // POST /recommend/ask asks for a fresh set.
+    if (b === 'recommend' && m === 'GET') return send(res, 200, { items: recsLoad(), asked: recsAsked });
+    if (b === 'recommend' && m === 'POST') {
+      const body = await readBody(req);
+      if (body && body.ask) {
+        recsAsked = Date.now();
+        if (flintChat.hostReady()) return send(res, 202, { asked: true, by: 'claude' });
+        const lines = recent(120).filter(x => x.text && x.by !== 'tribecode').map(x => `${x.by === 'flint' ? 'Flint' : nameOf(x.by)}: ${String(x.text).replace(/\s+/g, ' ').slice(0, 300)}`);
+        try {
+          const r = await llm.stream({ system: RECS_SYSTEM, prompt: lines.join('\n') || '(no chat yet)', maxTokens: 500, temperature: 0.3, timeoutMs: 60_000, me });
+          const items = recsParse(r && r.text); if (items.length) { recsSave(items, 'the tribe\'s AI'); return send(res, 200, { items: recsLoad() }); }
+        } catch {}
+        return fail(res, 503, 'Your Claude isn\'t running on this computer and no AI is on here. Start the session with --claude.');
+      }
+      const items = recsParse(body && body.items); if (!items.length) return fail(res, 400, 'items: [{ title, why }]');
+      recsSave(items, str(body.by, 40) || me.name); recsAsked = 0;
+      return send(res, 200, { items: recsLoad() });
     }
     if (b === 'summary' && m === 'POST') {
       const lines = recent(120).filter(x => x.text && x.by !== 'tribecode').map(x => `${x.by === 'flint' ? 'Flint' : nameOf(x.by)}: ${String(x.text).replace(/\s+/g, ' ').slice(0, 300)}`);
@@ -1166,11 +1228,27 @@ async function apiInProject(req, res, url) {
     if (!need()) return;
     const pet = members.find(x => x.pet && x.owner === me.id && !x.removed && !x.office); if (!pet) return fail(res, 404, 'You have no helper here yet.');
     const body = await readBody(req);
-    if ('brain' in body) pet.ownBrain = body.brain === 'openai' || body.brain === 'anthropic' ? body.brain : null;
+    if ('brain' in body) pet.ownBrain = ['openai', 'anthropic', 'hosted'].includes(body.brain) ? body.brain : null;
     if (typeof body.about === 'string') { const own = str(body.about, 160).trim(); pet.petBio = own || pet.petBio; }   // its persona, in its owner's words
+    // a transferred brain: the profile its owner's ChatGPT or Claude wrote, plus the links and notes they shared with it
+    if (typeof body.profile === 'string') pet.brainDoc = String(body.profile).replace(/\r/g, '').trim().slice(0, 8000) || null;
+    if (typeof body.from === 'string') pet.brainFrom = body.from === 'chatgpt' ? 'ChatGPT' : body.from === 'claude' ? 'Claude' : null;
+    if (typeof body.shared === 'string') { const sh = String(body.shared).trim().slice(0, 4000); if (sh) pet.brainDoc = ((pet.brainDoc || '') + `\n\nThings ${me.name} shared with you:\n` + sh).slice(0, 12000); }
     saveMembers(); pushPresence();
-    try { sessionMd.helper(P.current() || P.defaultId(), me.id, pet.name, pet.petBio, pet.ownBrain === 'openai' ? 'ChatGPT' : pet.ownBrain === 'anthropic' ? 'Claude' : ''); } catch {}
+    try { sessionMd.helper(P.current() || P.defaultId(), me.id, pet.name, pet.petBio, brainLabel(pet)); } catch {}
     return send(res, 200, { pet: publicMember(pet), brain: pet.ownBrain || 'host' });
+  }
+  // The host's Claude thinks for transferred brains, quietly (scripts/claude-helper.js): it polls for questions and answers.
+  //   GET /api/pets/thinking -> { thinks: [{ think, pet, name, owner, dm, system, prompt }], recommend }   the host or the host's own helper
+  if (a === 'pets' && b === 'thinking' && m === 'GET') {
+    if (!need()) return;
+    if (!hostSide(me)) return fail(res, 403, 'only the host\'s Claude thinks for helpers');
+    return send(res, 200, { thinks: flintChat.hostedQueue(), recommend: !!recsAsked && Date.now() - recsAsked < 10 * 60_000 });
+  }
+  if (a === 'pets' && b === 'say' && m === 'POST' && hostSide(me) && !members.some(x => x.pet && x.owner === me.id && !x.removed && !x.office)) {
+    const body = await readBody(req);
+    const r = flintChat.hostedReply(String(body.think || ''), str(body.text, 2000), str(body.via, 60));
+    return r ? send(res, 200, { message: r }) : fail(res, 410, 'That question already had its answer.');
   }
   if (a === 'pets' && b === 'say' && m === 'POST') {
     if (!need()) return;
@@ -1933,8 +2011,8 @@ server.on('upgrade', (req, sock) => {
       pushHuddle();
       if (meetings) meetings.onHuddleJoin(me, s);   // p14: a meeting joined from its card turns on Notes when it asks for it
       const fresh = first && !huddleDm && Date.now() - huddleEnded > 60_000;
-      if (fresh) postChat('general', 'tribecode', `🎙️ ${me.name} started a huddle. Jump in from the sidebar.`);
-      if (fresh) bus.notify({ type: 'huddle', priority: 'low', from: me.id, title: `${me.name} started a huddle`, body: 'Jump in from the sidebar.', view: 'home' });
+      if (fresh) postChat('general', 'tribecode', `🎙️ ${me.name} started a huddle. Tap the phone key at the top of Messages to join.`);
+      if (fresh) bus.notify({ type: 'huddle', priority: 'low', from: me.id, title: `${me.name} started a huddle`, body: 'Tap the phone key at the top of Messages to join.', view: 'home' });
     }
     if (msg.type === 'huddle-leave' && huddle.has(me.id)) { huddle.delete(me.id); pushHuddle(); }
     if (msg.type === 'huddle-state' && huddle.has(me.id)) {

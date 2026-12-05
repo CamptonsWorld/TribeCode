@@ -10,7 +10,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const api = (B, tok) => async (p, method = 'GET', body) => { const r = await fetch(B + '/api' + p, { method, headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) }, body: body ? JSON.stringify(body) : undefined }); let j = {}; try { j = await r.json(); } catch {} return { status: r.status, ...j }; };
 
 (async () => {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'sess-'));
+  const home = fs.mkdtempSync(path.join(require('./tmpbase'), 'sess-'));
   const folder = path.join(home, 'Desktop', 'UCPS Theater'); fs.mkdirSync(folder, { recursive: true });
   fs.writeFileSync(path.join(folder, 'index.html'), '<!doctype html><title>UCPS Theater</title><h1>Hello</h1>' + ' '.repeat(300));
   const env = { ...process.env, HOME: home, USERPROFILE: home, TRIBE_TEST: '1', TRIBE_NO_GH: '1', TRIBE_NO_DOWNLOAD: '1', TRIBE_TEST_FROM: path.join(home, 'none'), TRIBE_TEST_HTML: path.join(home, 'none') };

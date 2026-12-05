@@ -72,6 +72,12 @@ END`;
     assert.equal((await dani('/chat/' + dm, 'POST', { text: 'make the title gold' })).status, 200);
     const card = await waitFor(async () => (await msgs()).find(m => m.vote && m.vote.request && /title gold/i.test(m.vote.q)));
     assert.ok(card, 'the change is a card in the main chat'); assert.equal(card.vote.request.by, daniId);
+    // the host's Claude writes a short plan on the card before people vote
+    const pj = await waitFor(async () => ((await claude('/pets/thinking')).plans || []).find(p => p.card === card.id));
+    assert.ok(pj, 'a plan is asked for'); assert.match(pj.q, /title gold/i);
+    assert.equal((await claude('/sessionlink/plan', 'POST', { card: card.id, steps: '- Make the h1 gold in styles.css\n- Thicken the letters for the back row' })).status, 200);
+    const planned = (await msgs()).find(m => m.id === card.id); assert.deepEqual(planned.vote.request.plan, ['Make the h1 gold in styles.css', 'Thicken the letters for the back row']);
+    assert.equal((await dani('/sessionlink/plan', 'POST', { card: card.id, steps: 'x' })).status, 403, 'only the host side writes plans');
 
     // 4. recommended actions: the host asks, their Claude answers, Jen puts one to a vote
     const ask = await host('/sessionlink/recommend', 'POST', { ask: true }); assert.equal(ask.status, 202, JSON.stringify(ask));
@@ -99,6 +105,10 @@ END`;
     assert.equal((await jen('/sessionlink')).status, 403);
     const as = await host('/perms/assign', 'POST', { member: jenId, role: 'admin' }); assert.equal(as.status, 200, JSON.stringify(as));
     assert.equal((await jen('/sessionlink')).status, 200, 'an admin uses the panel');
+    // 7. the host's own link: same session, opens as the host on another device; an admin has none
+    assert.equal((await jen('/sessionlink/hostlink', 'POST', {})).status, 403, 'only the host has a host link');
+    const hl = await host('/sessionlink/hostlink', 'POST', {}); assert.equal(hl.status, 200); assert.match(hl.path, /^\/m\/[\w-]+\/$/);
+    const rd = await api(B)('/device-link/redeem', 'POST', { key: hl.path.split('/')[2] }); assert.equal(rd.status, 200, JSON.stringify(rd)); assert.equal(rd.member.role, 'host', 'the link opens as the host');
     console.log('session_brain_live_test: passed');
   } finally { srv.kill(); }
 })().catch(e => { console.error(e); process.exit(1); });

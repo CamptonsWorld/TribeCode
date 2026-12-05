@@ -892,7 +892,13 @@ const teamHub = require('./team')({ P, base: baseStore, perms, tribe, saveTribe:
 const betaKit = require('./betakit')({ P, base: baseStore, store, perms, team: teamHub, bugs, bus, broadcast: m => broadcast(m), getMembers: () => members, invites: () => invites, saveInvites, makeInvite, tribeLink: c => tribeLink(c), tlFile: TL_FILE, linkFor, slug, str });   // feat/betakit: remove + links off, feedback, the note for new people (server/betakit.js)
 // session links: SESSION.md grows in the project's own folder (server/sessionmd.js, docs/SESSION-LINKS.md)
 const sessionMd = require('./sessionmd')({ P, nameOf: x => (x === 'flint' ? 'Flint' : nameOf(x)), log: m => console.error('  ' + m) });
-chatx.votes.hooks.request = (m, stage, pid) => sessionMd.request(pid, m, stage);
+// session links: each new request card waits for a short plan from the host's Claude (GET /api/pets/thinking -> plans)
+const planQueue = new Map();   // card id -> { ch, q, text, by, at, claimed }
+chatx.votes.hooks.request = (m, stage, pid) => {
+  sessionMd.request(pid, m, stage);
+  if (process.env.TRIBE_TEST_TRIBE && stage === 'asked' && m && m.vote && m.vote.request) planQueue.set(m.id, { ch: P.channelOf(pid) || 'general', q: m.vote.q, text: m.vote.request.text || '', by: nameOf(m.vote.request.by), at: Date.now() });
+  for (const [k, v] of planQueue) if (Date.now() - v.at > 30 * 60_000) planQueue.delete(k);
+};
 const testLinks = require('./testlink')({ P, getInvites: () => invites, saveInvites, code, getMembers: () => members, saveMembers, memberById, nameOf, perms, postChat: (...x) => postChat(...x), pushPresence,
   kick: ids => { for (const x of ids) { const o = online.get(x); if (o) for (const s of [...o.sockets]) { try { s.send({ type: 'test-ended' }); s.close(4003); } catch {} } } if (claudeAuth) for (const x of ids) try { claudeAuth.revokeAgent(x); } catch {} },
   onEvent: (kind, inv, x) => { if (kind === 'started') sessionMd.started(inv, x); else if (kind === 'joined') sessionMd.joined(inv, x); else if (kind === 'ended') sessionMd.ended(inv, x); },
@@ -1167,7 +1173,7 @@ async function apiInProject(req, res, url) {
       const card = flintChat.requestCard(me, text, { why: `${me.name} asked from the preview` });
       return card ? send(res, 200, { card: card.id }) : fail(res, 503, 'Could not make the card.');
     }
-    const helperRecs = b === 'recommend' && m === 'POST' && hostSide(me);   // the host's Claude saves recommended actions
+    const helperRecs = (b === 'recommend' || b === 'plan') && m === 'POST' && hostSide(me);   // the host's Claude saves recommended actions
     if (me.role !== 'host' && me.role !== 'admin' && !helperRecs && !(b === 'recommend' && m === 'GET')) return fail(res, 403, 'Only the host or an admin uses the session panel.');
     const pid = P.current() || P.defaultId(), ch = P.channelOf(pid) || 'general';
     const recent = n => store.readJSONL(`chat/${ch}.jsonl`, n).filter(x => x && !x.deleted && !x.enc);
@@ -1183,6 +1189,14 @@ async function apiInProject(req, res, url) {
       postChat(ch, 'tribecode', `${me.name} added ${title.toLowerCase()} (${text.split(/\s+/).length} words). Every AI helper reads them in SESSION.md.`, { icon: 'doc' });
       return send(res, 200, { saved: !!f });
     }
+    // The host's own link: the same session, opened as the host on any device (a device sign-in link on the public address).
+    // POST /api/sessionlink/hostlink -> { url, path }. Keep it private: whoever opens it is the host.
+    if (b === 'hostlink' && m === 'POST') {
+      if (me.role !== 'host') return fail(res, 403, 'Only the host has a host link.');
+      const v = testLinks.view(testLinks.running()) || {}, made = devices.create(me, req, 'Host link', 30);
+      const path = `/m/${made.key}/`;
+      return send(res, 200, { path, url: (v.base ? v.base.replace(/\/$/, '') : '') + path });
+    }
     // An executive push-through: the host's words go straight to their Claude as an approved card (no vote).
     if (b === 'push' && m === 'POST') {
       if (me.role !== 'host') return fail(res, 403, 'Only the host pushes a change through.');
@@ -1194,6 +1208,12 @@ async function apiInProject(req, res, url) {
     // tribe's AI). GET lists them; POST { items: [{ title, why }] } saves a fresh set (the host's Claude, or the host);
     // POST /recommend/ask asks for a fresh set.
     if (b === 'recommend' && m === 'GET') return send(res, 200, { items: recsLoad(), asked: recsAsked });
+    // the host's Claude puts its plan on a request card: POST /api/sessionlink/plan { card, steps }
+    if (b === 'plan' && m === 'POST') {
+      const body = await readBody(req); const card = str(body.card, 80), q = planQueue.get(card);
+      try { chatx.votes.setPlan(q ? q.ch : ch, card, body.steps, me.name); planQueue.delete(card); return send(res, 200, { ok: true }); }
+      catch (e) { return fail(res, e.status || 400, e.message); }
+    }
     if (b === 'recommend' && m === 'POST') {
       const body = await readBody(req);
       if (body && body.ask) {
@@ -1243,7 +1263,8 @@ async function apiInProject(req, res, url) {
   if (a === 'pets' && b === 'thinking' && m === 'GET') {
     if (!need()) return;
     if (!hostSide(me)) return fail(res, 403, 'only the host\'s Claude thinks for helpers');
-    return send(res, 200, { thinks: flintChat.hostedQueue(), recommend: !!recsAsked && Date.now() - recsAsked < 10 * 60_000 });
+    const plans = []; for (const [card, v] of planQueue) if (!v.claimed) { v.claimed = Date.now(); plans.push({ card, ch: v.ch, q: v.q, text: v.text, by: v.by }); }
+    return send(res, 200, { thinks: flintChat.hostedQueue(), plans, recommend: !!recsAsked && Date.now() - recsAsked < 10 * 60_000 });
   }
   if (a === 'pets' && b === 'say' && m === 'POST' && hostSide(me) && !members.some(x => x.pet && x.owner === me.id && !x.removed && !x.office)) {
     const body = await readBody(req);

@@ -126,8 +126,23 @@ async function recommend() {
   recBusy = false;
 }
 
+// A short plan on each new request card, so people see what will change before they tap Approve.
+const planning = new Set();
+async function planFor(p) {
+  planning.add(p.card);
+  const prompt = `You are ${me.name}, the host's Claude in a TribeCode session about the app in this folder. ${p.by} asked for this change:\n\n${p.q}\n${p.text && p.text !== p.q ? '\n' + p.text + '\n' : ''}\n` +
+    'Read SESSION.md if it is here and look at the files you need. Do not edit anything. Reply with ONLY a plan of 2 to 4 short lines, each starting with "- ", in plain words a friend understands (what you will change and where), no code.';
+  try {
+    const text = DRY ? `- Change ${p.q.toLowerCase()} in the app\n- Check it on a phone and a computer` : await claude(prompt, repo, 'Read,Glob,Grep');
+    await api('/sessionlink/plan', 'POST', { card: p.card, steps: text });
+    log(`planned: ${p.q}`);
+  } catch (e) { log('plan failed:', e.message); }
+  planning.delete(p.card);
+}
+
 async function tick() {
   const th = await api('/pets/thinking');
+  for (const p of th.plans || []) if (!planning.has(p.card)) planFor(p);
   for (const q of th.thinks || []) if (!thinkingNow.has(q.think)) thinkFor(q);   // in parallel, never blocks the work below
   if (th.recommend && !recBusy) recommend();
   const tasks = (await api('/tasks')).tasks || [];

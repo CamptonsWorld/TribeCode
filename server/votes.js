@@ -364,7 +364,14 @@ module.exports = function votes({ store, id, str, slug, find, update, postChat, 
   }
   if (tick) setInterval(sweep, SWEEP_MS).unref();
 
-  return { hooks, create, approveNow, declineNow, released, cast, close, seen, remind, toTask, toBoard, list, tally, sweep, parseCommand, looksLikeDecision, draftFrom };
+  // session links: the host's Claude writes a short plan for a request card before people vote (scripts/claude-helper.js)
+  function setPlan(ch, vid, steps, by) {
+    const m = find(ch, vid); if (!m || !m.vote || !m.vote.request) throw err(404, 'no such request card');
+    const list = (Array.isArray(steps) ? steps : String(steps || '').split('\n')).map(x => clip(String(x || '').replace(/^\s*([-*•]|\d+[.)])\s*/, '').trim(), 160)).filter(Boolean).slice(0, 5);
+    if (!list.length) throw err(400, 'steps: a short list');
+    return update(chan(ch), m.id, x => { x.vote.request.plan = list; x.vote.request.planBy = by || null; return x; });
+  }
+  return { hooks, setPlan, create, approveNow, declineNow, released, cast, close, seen, remind, toTask, toBoard, list, tally, sweep, parseCommand, looksLikeDecision, draftFrom };
 };
 module.exports.parseCommand = parseCommand;
 module.exports.looksLikeDecision = looksLikeDecision;

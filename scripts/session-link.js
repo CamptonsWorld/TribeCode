@@ -79,10 +79,11 @@ async function start(folder, o) {
     link = cur.test || (await host('/testlink', 'POST', { hours: Number(o.hours) || 24, days: Number(o.days) || undefined, code: o.code || undefined, opens: 'tribe' })).test;
   }
   const host = api(port, st.hostToken);
-  const dev = await host('/device-link', 'POST', { label: 'Session host' });
+  const dev = await host('/sessionlink/hostlink', 'POST', {});   // the host's own link: same session, opens as the host
   console.log('\n  Session link is on: ' + folder);
   console.log('  Friends join with:  ' + (link && link.link || '(no link)') + (link && link.ends ? `   (ends ${link.ends.replace('T', ' ').slice(0, 16)} UTC)` : ''));
   console.log('  You open:           ' + (dev && dev.path ? `http://localhost:${port}${dev.path}` : `http://localhost:${port}`));
+  if (dev && dev.url && /^https:/.test(dev.url)) console.log('  Your own link:      ' + dev.url + '   (opens as you, the host, on any device; keep it to yourself)');
   console.log('  Notes for every AI: ' + path.join(folder, 'SESSION.md'));
   console.log('  Your Claude:        node scripts/session-link.js claude "' + folder + '"');
   console.log('  End it:             node scripts/session-link.js end "' + folder + '"\n');

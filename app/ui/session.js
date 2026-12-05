@@ -277,7 +277,8 @@ END`;
     const t = d.test, link = t ? (t.short || t.link) : '';
     const el = sheet(`<div class="ssn-ph"><h2>Session</h2><button type="button" class="btn" data-x>Close</button></div>
       ${t ? `<div class="ssn-link"><input class="input" readonly value="${esc(link)}" aria-label="Session link"><button type="button" class="btn primary" data-c="copy">Copy</button></div>
-        <p class="ssn-meta">${t.guests.length} guest${t.guests.length === 1 ? '' : 's'} · ends ${esc(new Date(t.ends).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }))}</p>` : '<p class="ssn-meta">No session link is running. Start one from Sharing.</p>'}
+        <p class="ssn-meta">${t.guests.length} guest${t.guests.length === 1 ? '' : 's'} · ends ${esc(new Date(t.ends).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }))}</p>
+        ${host ? '<div class="ssn-acts ssn-acts-l"><button type="button" class="btn" data-c="mine">Copy my own link</button><small class="ssn-meta">Opens this session as you, the host, on your phone or another computer. Keep it to yourself.</small></div>' : ''}` : '<p class="ssn-meta">No session link is running. Start one from Sharing.</p>'}
       <h3>Waiting for you <span class="ssn-n">${d.open.length}</span></h3>
       <div class="ssn-reqs">${d.open.length ? d.open.map(r => `<div class="ssn-req" data-id="${esc(r.id)}" data-ch="${esc(r.ch)}"><div><b>${esc(r.q)}</b><small>${esc(r.by)}</small></div>
           <button type="button" class="btn" data-r="decline">Not yet</button><button type="button" class="btn primary" data-r="approve">Approve</button></div>`).join('') : '<p class="ssn-meta">Nothing waiting. Requests from the chat show up here.</p>'}</div>
@@ -320,6 +321,12 @@ END`;
         try { const r = await C.api('/sessionlink/recommend', { method: 'POST', body: { ask: true } }); if (r.items) el.querySelector('[data-recs]').innerHTML = recRows(r.items, host); else toast('Your Claude is reading the chat. The actions show here and on the Board in a minute.'); }
         catch (x) { toast(x.message); }
         c.disabled = false; c.textContent = 'Ask for fresh ones'; return;
+      }
+      if (c.dataset.c === 'mine') {
+        c.disabled = true;
+        try { const r = await C.api('/sessionlink/hostlink', { method: 'POST', body: {} }); const u = r.url && /^https?:/.test(r.url) ? r.url : location.origin + r.path; try { await navigator.clipboard.writeText(u); toast('Your own link is copied. It signs in as you, so keep it private.'); } catch { prompt('Your own link (keep it private)', u); } }
+        catch (x) { toast(x.message); }
+        c.disabled = false; return;
       }
       if (c.dataset.c === 'copy') { try { await navigator.clipboard.writeText(link); toast('Link copied.'); } catch { el.querySelector('.ssn-link input').select(); } }
       if (c.dataset.c === 'sum') {

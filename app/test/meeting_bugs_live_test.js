@@ -16,7 +16,7 @@ const api = (B, tok) => async (p, method = 'GET', body) => { const r = await fet
 const waitFor = async (fn, n = 40) => { for (let i = 0; i < n; i++) { const v = await fn(); if (v) return v; await sleep(250); } return null; };
 
 (async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'meet-'));
+  const dir = fs.mkdtempSync(path.join(require('./tmpbase'), 'meet-'));
   const PORT = 7800 + Math.floor(Math.random() * 60), B = `http://localhost:${PORT}`;
   const live = path.join(dir, 'desktop'); fs.mkdirSync(live);
   const srv = start(dir, PORT, { TRIBE_TEST_TRIBE: '1', TRIBE_TEST_LIVE_DIR: live });

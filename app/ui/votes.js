@@ -84,6 +84,7 @@
       ${v.pitch && v.pitch.body ? `<div class="vt-pitch">${window.TribeMD ? window.TribeMD.render(v.pitch.body) : esc(v.pitch.body)}</div>` : ''}
       ${v.pitch && open ? `<div class="vt-board">${icon('i-flag')}Goes to the Board if approved: milestone, tasks from its checklist</div>` : ''}
       ${rq ? `<div class="vt-sug">${icon('i-sparkle')}${esc(nameOf(rq.by))} asked ${esc(nameOf(rq.via || rq.pet))}</div>` : suggested ? `<div class="vt-sug">${icon('i-sparkle')}Suggested by ${esc(nameOf(v.suggested.agent))}${v.why ? ` · <span>${esc(v.why)}</span>` : ''}</div>` : ''}
+      ${rq && rq.plan && rq.plan.length ? `<div class="vt-plan"><b>${esc(rq.planBy || 'Claude')}'s plan</b><ol>${rq.plan.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>` : rq && open && document.documentElement.classList.contains('session-tribe') && Date.now() - Date.parse(m.at) < 180000 ? `<div class="vt-plan pending">${icon('i-sparkle')}Writing a plan…</div>` : ''}
       ${rq && !open && v.reason === 'lead' ? '' : `<div class="vt-opts ${approve ? 'two' : ''}">${opts}</div>`}
       ${foot}${seen}</div>`;
   }

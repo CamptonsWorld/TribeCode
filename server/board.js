@@ -66,7 +66,7 @@ module.exports = function board({ store, id, slug, str, getMembers, broadcast, p
   }
 
   const repoPath = () => (typeof repo === 'function' ? repo() : repo);   // the current project's repo (server/projects.js)
-  const git = (args, cwd) => new Promise((res, rej) => execFile('git', args, { cwd, timeout: 60_000 }, (e, out, err) => (e ? rej(new Error((err || e.message).trim())) : res(out.trim()))));
+  const git = (args, cwd) => new Promise((res, rej) => execFile('git', args, { cwd, timeout: 60_000, windowsHide: true }, (e, out, err) => (e ? rej(new Error((err || e.message).trim())) : res(out.trim()))));
 
   async function release(version, me) {
     const ms = milestones(); const m = ms.find(x => x.version === version);

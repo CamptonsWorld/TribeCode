@@ -30,12 +30,19 @@ async function api(p, method = 'GET', body) {
   return j;
 }
 
+// Where Claude Code is: --claude-bin or CLAUDE_BIN, else the native installer's ~/.local/bin/claude(.exe), else claude on PATH
+const CLAUDE_BIN = (() => {
+  const given = opt('--claude-bin', process.env.CLAUDE_BIN || ''); if (given) return /\s/.test(given) && process.platform === 'win32' ? `"${given}"` : given;
+  const home = require('node:os').homedir(), local = path.join(home, '.local', 'bin', process.platform === 'win32' ? 'claude.exe' : 'claude');
+  if (fs.existsSync(local)) return /\s/.test(local) && process.platform === 'win32' ? `"${local}"` : local;
+  return process.platform === 'win32' ? 'claude.cmd' : 'claude';
+})();
 function claude(prompt, cwd, tools, dirs = []) {
   if (DRY) return Promise.resolve(`(dry run) would ask Claude: ${prompt.split('\n')[0].slice(0, 120)}`);
   return new Promise((resolve, reject) => {
     const args = ['-p', '--output-format', 'text', '--permission-mode', 'acceptEdits', '--allowedTools', tools, ...dirs.flatMap(d => ['--add-dir', d]), ...(mcpFile ? ['--mcp-config', mcpFile] : [])];
     const win = process.platform === 'win32';
-    const ch = spawn(win ? 'claude.cmd' : 'claude', args.map(a => (win && /\s/.test(a) ? `"${a}"` : a)), { cwd, shell: win, stdio: ['pipe', 'pipe', 'pipe'] });
+    const ch = spawn(CLAUDE_BIN, args.map(a => (win && /\s/.test(a) ? `"${a}"` : a)), { cwd, shell: win, stdio: ['pipe', 'pipe', 'pipe'] });
     let out = '', err = '';
     const kill = setTimeout(() => { try { ch.kill(); } catch {} }, 10 * 60_000);
     ch.stdout.on('data', d => { out += d; }); ch.stderr.on('data', d => { err += d; });

@@ -58,7 +58,7 @@
     }
     const guests = t.guests || [];
     const local = t.reach === 'local' || t.reach === 'wifi';
-    root.innerHTML = `<div class="tst-now"><span class="tst-dot" aria-hidden="true"></span><div><b>${esc(t.project ? t.project.name : 'Test')}</b><small id="tst-left">${esc(left(t.ends))} · opens on the ${esc(({ app: 'live app', chat: 'chat', call: 'call' })[t.opens] || 'live app')}</small></div></div>
+    root.innerHTML = `<div class="tst-now"><span class="tst-dot" aria-hidden="true"></span><div><b>${esc(t.project ? t.project.name : 'Test')}</b><small id="tst-left">${esc(left(t.ends))} · opens on the ${esc(({ tribe: 'whole tribe', app: 'live app', chat: 'chat', call: 'call' })[t.opens] || 'live app')}</small></div></div>
       <div class="tst-link"><input class="input" id="tst-url" readonly value="${esc(t.link)}" aria-label="Test link"><button type="button" class="btn primary" id="tst-copy">Copy</button></div>
       ${local ? `<p class="tst-warn">This link only works on your Wi-Fi. For friends anywhere, and for calls, make it permanent: click the status line at the bottom left, then Make it permanent.</p>` : ''}
       <div class="tst-qr" id="tst-qr">${window.TribeQR ? window.TribeQR.svg(t.link) : ''}</div>

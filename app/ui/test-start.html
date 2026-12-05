@@ -29,6 +29,8 @@
   .err { color: var(--ember-ink, var(--alert)); font-size: 13.5px; min-height: 0; }
   .err:empty { display: none; }
   .btn.big { width: 100%; height: 48px; font-size: 15.5px; }
+.lc-row { display: flex; align-items: center; gap: 0; } .lc-pre { padding: 0 8px 0 2px; color: var(--muted); font-size: 14px; white-space: nowrap; } .lc-row .input { flex: 1; }
+  .pick.seg { display: flex; gap: 6px; } .pick.seg label { flex: 1; }
 </style>
 </head>
 <body class="dark">
@@ -53,36 +55,42 @@
       const st = S.get(); if (st.server && st.server.url === location.origin && st.server.token) return go();
       try { return enter(await call('/host/reclaim', {})); } catch (e) { $('#b').innerHTML = `<h1>Couldn't open the test tribe</h1><p class="lead">${esc(e.message)}</p>`; return; }
     }
+    const slug = t => { const w = String(t || '').toLowerCase().match(/[a-z0-9]+/g) || []; return ((w[0] || '').length >= 3 ? w[0] : w.join('')).slice(0, 16); };   // "UCPS Theater" -> ucps
     const opts = [];
     for (const s of d.sources || []) for (const p of s.projects) opts.push({ v: JSON.stringify(s.html ? { file: p.id } : { dir: s.dir, project: p.id }), name: `${p.emoji ? p.emoji + ' ' : ''}${p.name}`, from: s.html ? `${p.file} · ${p.from}` : s.label, title: p.name });
     opts.push({ v: 'example', name: '🧪 Example project', from: 'A small website', title: 'Example project' });
     opts.push({ v: 'folder', name: '📁 A folder on this computer', from: 'It becomes the app, edited in place', title: '' });
     const first = opts.find(o => /ucps/i.test(o.name + o.from)) || opts.find(o => /learn/i.test(o.name)) || opts[0];
     $('#b').innerHTML = `<h1>Start a test tribe</h1>
-      <p class="lead">A tribe just for testing, separate from your real ones. Pick a project to copy in, and friends get a link that lasts 24 hours.</p>
+      <p class="lead">A tribe just for this, separate from your real ones. Pick the project, and friends get one link into the whole TribeCode for it.</p>
       <div><label class="l" for="nm">Your name</label><input class="input" id="nm" maxlength="32" value="${esc(S.get().name || '')}" placeholder="e.g. Camp"></div>
       <div><span class="l">Project to test</span><div class="pick" role="radiogroup" id="pp">${opts.map(o => `<label><input type="radio" name="p" value="${esc(o.v)}"${o === first ? ' checked' : ''}><span>${esc(o.name)}</span><small>${esc(o.from)}</small></label>`).join('')}</div></div>
       <div id="fw" hidden><label class="l" for="fp">Folder</label><input class="input" id="fp" placeholder="e.g. C:\\Users\\you\\Desktop\\UCPS Theater" spellcheck="false"></div>
       <div><label class="l" for="pn">Call the project</label><input class="input" id="pn" maxlength="48" value="${esc(first.title)}"></div>
+      <div><label class="l" for="lc">Link name</label><div class="lc-row"><span class="lc-pre">tribecode.org/</span><input class="input" id="lc" maxlength="16" value="${esc(slug(first.title))}" placeholder="ucps" spellcheck="false" autocapitalize="off"></div></div>
+      <div><span class="l">The link lasts</span><div class="pick seg" role="radiogroup">
+        <label><input type="radio" name="dd" value="1"><span>A day</span></label><label><input type="radio" name="dd" value="3"><span>3 days</span></label><label><input type="radio" name="dd" value="30" checked><span>30 days</span></label></div></div>
       <div><span class="l">How the group decides</span><div class="pick" role="radiogroup">
         <label><input type="radio" name="dc" value="everyone" checked><span>Everyone votes</span><small>Changes pass when most agree</small></label>
         <label><input type="radio" name="dc" value="one"><span>One person decides</span><small>You approve changes</small></label></div></div>
       <div class="err" id="err"></div>
-      <button class="btn primary big" id="go" type="button">Start the test</button>
+      <button class="btn primary big" id="go" type="button">Open it for friends</button>
       <p class="lead" style="font-size:12.5px">Your real tribe isn't touched. A project from a tribe is copied; a folder is used as it is, with its history kept.</p>`;
-    let named = false; $('#pn').oninput = () => { named = true; };
+    let named = false, coded = false; $('#pn').oninput = () => { named = true; if (!coded) $('#lc').value = slug($('#pn').value); };
+    $('#lc').oninput = () => { coded = true; $('#lc').value = $('#lc').value.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16); };
     const fw = () => { $('#fw').hidden = (document.querySelector('input[name=p]:checked') || {}).value !== 'folder'; };
-    document.querySelectorAll('input[name=p]').forEach(r => r.onchange = () => { const o = opts.find(x => x.v === r.value); if (o && !named) $('#pn').value = o.title; fw(); });
-    $('#fp').oninput = () => { if (!named) $('#pn').value = ($('#fp').value.trim().replace(/["\\/]+$/, '').split(/[\\/]/).pop() || ''); };
+    document.querySelectorAll('input[name=p]').forEach(r => r.onchange = () => { const o = opts.find(x => x.v === r.value); if (o && !named) $('#pn').value = o.title; if (!coded) $('#lc').value = slug($('#pn').value); fw(); });
+    $('#fp').oninput = () => { if (!named) $('#pn').value = ($('#fp').value.trim().replace(/["\\/]+$/, '').split(/[\\/]/).pop() || ''); if (!coded) $('#lc').value = slug($('#pn').value); };
     $('#go').onclick = async () => {
       const name = $('#nm').value.trim(); if (!name) return $('#nm').focus();
       const v = (document.querySelector('input[name=p]:checked') || {}).value || 'example';
       const decide = (document.querySelector('input[name=dc]:checked') || {}).value || 'everyone';
       $('#go').disabled = true; $('#go').textContent = 'Copying the project and going online…'; $('#err').textContent = '';
-      if (v === 'folder' && !$('#fp').value.trim()) { $('#go').disabled = false; $('#go').textContent = 'Start the test'; return $('#fp').focus(); }
+      if (v === 'folder' && !$('#fp').value.trim()) { $('#go').disabled = false; $('#go').textContent = 'Open it for friends'; return $('#fp').focus(); }
       const from = v === 'example' ? 'example' : v === 'folder' ? { folder: $('#fp').value.trim() } : JSON.parse(v);
-      try { enter(await call('/host/test-tribe', { name, color: S.get().color, from, project: $('#pn').value.trim(), decide })); }
-      catch (e) { $('#err').textContent = e.message; $('#go').disabled = false; $('#go').textContent = 'Start the test'; }
+      const code = $('#lc').value.trim(), days = Number((document.querySelector('input[name=dd]:checked') || {}).value || 1);
+      try { enter(await call('/host/test-tribe', { name, color: S.get().color, from, project: $('#pn').value.trim(), decide, days, ...(code.length >= 3 ? { code } : {}) })); }
+      catch (e) { $('#err').textContent = e.message; $('#go').disabled = false; $('#go').textContent = 'Open it for friends'; }
     };
   })();
 })();

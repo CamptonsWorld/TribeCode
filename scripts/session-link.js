@@ -10,6 +10,8 @@
 //     --code  the link's own short name: tribecode.org/ucps once this computer has a permanent address (Tailscale)
 //     --days  how long the link lasts (up to 30), the same link across restarts
 //     --claude  the host's Claude works in the background (scripts/claude-helper.js): approved cards become edits
+//     --brains <folder>  each guest's transferred brain is kept there as "<person> - <helper>.md"
+//     --artifact <claude.ai artifact link>  after each released change, Claude republishes the app to that live link
 //   node scripts/session-link.js status <folder>
 //   node scripts/session-link.js end    <folder>      End test: the link stops, guests are signed out, messages stay
 //   node scripts/session-link.js claude <folder>      the `claude mcp add …` line for the host's own Claude
@@ -59,7 +61,7 @@ async function start(folder, o) {
     port = Number(o.port) || await freePort(4960);
     fs.mkdirSync(tribeDir, { recursive: true });
     const log = fs.openSync(path.join(tribeDir, 'server.log'), 'a');
-    const env = { ...process.env, TRIBE_TEST_TRIBE: '1', TRIBE_SESSION_MD: '1', TRIBE_DIR: tribeDir, TRIBE_TEST_LIVE: '0' };
+    const env = { ...process.env, TRIBE_TEST_TRIBE: '1', TRIBE_SESSION_MD: '1', TRIBE_DIR: tribeDir, TRIBE_TEST_LIVE: '0', ...(o.brains ? { TRIBE_BRAINS_DIR: path.resolve(String(o.brains)) } : {}) };   // --brains <folder>: each helper's transferred brain as a file
     const srv = spawn(process.execPath, [path.join(ROOT, 'server', 'index.js'), '--port', String(port), '--dir', tribeDir], { env, cwd: ROOT, detached: !!o.detach, stdio: o.detach ? ['ignore', log, log] : 'inherit', windowsHide: true });
     if (o.detach) srv.unref();
     st = { ...(st || {}), port, pid: srv.pid, folder, started: new Date().toISOString() }; saveState(folder, st);
@@ -90,7 +92,7 @@ async function start(folder, o) {
   if (link && link.short) console.log('  Short link:         ' + link.short + '   (add it to site/links.json once: ' + link.code + ' -> ' + link.base + ')');
   if (o.claude) {   // the host's Claude in the background: approved request cards become edits in this folder
     const out = fs.openSync(path.join(tribeDir, 'claude-helper.log'), 'a');
-    const ch = spawn(process.execPath, [path.join(ROOT, 'scripts', 'claude-helper.js'), '--port', String(port)], { cwd: ROOT, detached: true, stdio: ['ignore', out, out], windowsHide: true });
+    const ch = spawn(process.execPath, [path.join(ROOT, 'scripts', 'claude-helper.js'), '--port', String(port), ...(o.artifact ? ['--artifact', String(o.artifact)] : [])], { cwd: ROOT, detached: true, stdio: ['ignore', out, out], windowsHide: true });
     ch.unref(); console.log('  Your Claude:        working in the background (log: ' + path.join(tribeDir, 'claude-helper.log') + ')');
   }
   if (!o.detach && st.pid) console.log('  Keep this window open while the session runs. Close it to stop the server.');

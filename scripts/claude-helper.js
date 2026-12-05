@@ -70,6 +70,20 @@ async function pictures(t) {
   return out;
 }
 
+// --artifact <claude.ai artifact link>: the live page people already share. After each released change, Claude
+// republishes the app in this folder to that same link, so the live project is the one being edited.
+const ARTIFACT = opt('--artifact', process.env.CLAUDE_HELPER_ARTIFACT || '');
+let publishing = Promise.resolve();
+function publish(title) {
+  publishing = publishing.then(async () => {
+    const prompt = `The app in this folder just changed ("${title}"). Republish it to the existing artifact ${ARTIFACT} with your Artifact tool, updating that same link (pass it as url; read it first if the tool asks). ` +
+      'If the app is split into several files, publish index.html with the other files it uses. Do not change any file here. Reply with one short line: published, or why not.';
+    const r = await claude(prompt, repo, 'Read,Glob,Artifact');
+    log(`live page: ${String(r || '').split('\n')[0].slice(0, 160)}`);
+  });
+  return publishing;
+}
+
 async function work(t) {
   done.add(t.id);
   log(`working on: ${t.title}`);
@@ -85,6 +99,7 @@ async function work(t) {
   await api('/tasks/' + encodeURIComponent(t.id), 'PATCH', { status: 'done' });   // the card says Released (server/votes.js released)
   if (summary) try { await api('/chat/general', 'POST', { text: summary.slice(0, 600) }); } catch {}
   log(`released: ${t.title}`);
+  if (ARTIFACT && !DRY) publish(t.title).catch(e => log('publish failed:', e.message));
 }
 
 async function answer(m, text) {

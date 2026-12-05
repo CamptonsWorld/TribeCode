@@ -106,6 +106,18 @@ const W = makeWorkspace({ store: baseStore, slug });
 let members = store.readJSON('.tribe/members.json', []);
 let invites = store.readJSON('.tribe/invites.json', []);
 const saveMembers = () => store.writeJSON('.tribe/members.json', members);
+// Session links: each transferred brain also lives as a file the host can open (TRIBE_BRAINS_DIR, set by
+// scripts/session-link.js --brains <folder>): "<owner> - <helper>.md", rewritten whenever the profile changes.
+function brainFile(pet) {
+  const dir = process.env.TRIBE_BRAINS_DIR; if (!dir || !pet || !pet.brainDoc) return;
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    const safe = x => String(x || '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 40) || 'someone';
+    const owner = nameOf(pet.owner), f = path.join(dir, `${safe(owner)} - ${safe(pet.brainId ? pet.brainId : pet.name)}.md`);
+    if (!pet.brainId) pet.brainId = pet.name;   // keeps one file through renames
+    fs.writeFileSync(f, `# ${pet.name}\n\n${owner}'s AI helper${pet.brainFrom ? `, transferred from their ${pet.brainFrom}` : ''}. Updated ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC.\n\n${pet.petBio ? `About: ${pet.petBio}\n\n` : ''}${pet.brainDoc}\n`);
+  } catch (e) { console.error('  brain file: ' + e.message); }
+}
 const saveInvites = () => store.writeJSON('.tribe/invites.json', invites);
 // feat/roles: roles & privileges (server/perms.js): host, admin, mod, builder, spectator, agent; the capability table, mutes, audit log.
 const perms = require('./perms')({ P, store: baseStore, getMembers: () => members, saveMembers: () => saveMembers(), bus, broadcast: m => broadcast(m), pushPresence: () => pushPresence(),
@@ -862,7 +874,7 @@ mcpFlow = makeMcpFlow({ flow, P });
 // feat/ai-guides: the master guides, the project brief and the read tools an AI helper designs with (server/aiguides.js),
 // and the AGENTS.md a project folder gets (when the project is made, and whenever a design is written into the folder)
 aiGuides = require('./aiguides')({ P, base: baseStore, perms, site: siteDesign, app: appCreator, motion: motionStudio, requests: () => changeReq, files: designFiles, readVision: () => readVision(), facts: () => flintFacts.load(), tasks: () => loadTasks(), brain: pid => (brainHub ? brainHub.agentsLines(pid) : []), nameOf, members: () => members, log: m => console.error('  ' + m) });
-flintChat = require('./flintchat')({ isOnline: mid => !!(online.get(mid) && online.get(mid).sockets.size), store, llm, kb: flintKB, facts: flintFacts, loadTasks: () => loadTasks(), createTask: o => createTask(o), votes: () => chatx.votes, leadDecides: (me, pid) => !!me && (me.role === 'host' || me.role === 'admin') && (groupStyle.styleOf(pid).style === 'lead' || (!!process.env.TRIBE_TEST_TRIBE && me.role === 'host')), plan, brainHub: { search: (...x) => (brainHub ? brainHub.search(...x) : []) }, postChat: (...x) => postChat(...x), sendTo, getMembers: () => members, dms, P, chans, nameOf, petSaved: () => { saveMembers(); pushPresence(); }, log: m => console.error('  ' + m) });   // feat/p15-agents-chat
+flintChat = require('./flintchat')({ isOnline: mid => !!(online.get(mid) && online.get(mid).sockets.size), store, llm, kb: flintKB, facts: flintFacts, loadTasks: () => loadTasks(), createTask: o => createTask(o), votes: () => chatx.votes, leadDecides: (me, pid) => !!me && (me.role === 'host' || me.role === 'admin') && (groupStyle.styleOf(pid).style === 'lead' || (!!process.env.TRIBE_TEST_TRIBE && me.role === 'host')), plan, brainHub: { search: (...x) => (brainHub ? brainHub.search(...x) : []) }, postChat: (...x) => postChat(...x), sendTo, getMembers: () => members, dms, P, chans, nameOf, petSaved: pet => { saveMembers(); pushPresence(); brainFile(pet); }, log: m => console.error('  ' + m) });   // feat/p15-agents-chat
 brainHub = require('./brainhub')({ P, store, captures, docs, dms, llm, nameOf, loadTasks: () => loadTasks(), facts: () => flintFacts.load(), repoStatus: pid => { const h = hubFor(pid); return h && h.status ? h.status() : null; }, broadcast: m => broadcast(m), log: m => console.error('  ' + m),
   changed: pid => brainChanged(pid) });   // p13 Files · What we know
 brainChanged = pid => { try { const h = hubFor(pid); if (h && h.context) h.context.touch(); } catch {} try { aiGuides.queueFolder(pid, 4000); } catch {} };
@@ -1261,7 +1273,7 @@ async function apiInProject(req, res, url) {
     if (typeof body.profile === 'string') pet.brainDoc = scrub(String(body.profile).replace(/\r/g, '').trim()).slice(0, 8000) || null;
     if (typeof body.from === 'string') pet.brainFrom = body.from === 'chatgpt' ? 'ChatGPT' : body.from === 'claude' ? 'Claude' : null;
     if (typeof body.shared === 'string') { const sh = scrub(String(body.shared).trim()).slice(0, 4000); if (sh) pet.brainDoc = ((pet.brainDoc || '') + `\n\nThings ${me.name} shared with you:\n` + sh).slice(0, 12000); }
-    saveMembers(); pushPresence();
+    saveMembers(); pushPresence(); brainFile(pet);
     try { sessionMd.helper(P.current() || P.defaultId(), me.id, pet.name, pet.petBio, brainLabel(pet)); } catch {}
     return send(res, 200, { pet: publicMember(pet), brain: pet.ownBrain || 'host' });
   }

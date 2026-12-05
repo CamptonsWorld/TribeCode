@@ -30,7 +30,7 @@ END`;
   fs.writeFileSync(path.join(app, 'index.html'), '<!doctype html><title>UCPS Theater</title><h1>Hi</h1>');
   const PORT = 8300 + Math.floor(Math.random() * 80), B = `http://localhost:${PORT}`;
   const srv = spawn(process.execPath, [ROOT + '/server/index.js', '--port', String(PORT), '--dir', path.join(dir, 'tribe'), '--ollama', 'http://localhost:9'],
-    { env: { ...process.env, HOME: dir, USERPROFILE: dir, TRIBE_TEST: '1', TRIBE_NO_DOWNLOAD: '1', TRIBE_TEST_TRIBE: '1', TRIBE_TEST_LIVE: '0' }, stdio: process.env.TL_DEBUG ? 'inherit' : 'ignore' });
+    { env: { ...process.env, HOME: dir, USERPROFILE: dir, TRIBE_TEST: '1', TRIBE_NO_DOWNLOAD: '1', TRIBE_TEST_TRIBE: '1', TRIBE_TEST_LIVE: '0', TRIBE_BRAINS_DIR: path.join(dir, 'Brains') }, stdio: process.env.TL_DEBUG ? 'inherit' : 'ignore' });
   try {
     for (let i = 0; i < 160; i++) { try { if ((await fetch(B + '/api/health')).ok) break; } catch {} await sleep(150); }
     const t = await api(B)('/host/test-tribe', 'POST', { name: 'Campton', from: { folder: app }, code: 'ucps', days: 30, decide: 'everyone', online: false });
@@ -115,6 +115,8 @@ END`;
     await sleep(1800); assert.equal((await dani('/chat/' + dm, 'POST', { text: 'remember I love gold curtains' })).status, 200);
     assert.ok(await waitFor(async () => ((await host('/sessionlink')).helpers || []).find(h => /gold curtains/.test(h.bio))), 'the memory joins its persona');
     assert.match(pc.vote.request.text || '', /What the group has been saying/, 'the push-through carries the chat');
+    const bf = fs.readdirSync(path.join(dir, 'Brains')); assert.equal(bf.length, 1, 'one brain file: ' + bf); assert.match(bf[0], /^Dani - Nova\.md$/);
+    assert.match(fs.readFileSync(path.join(dir, 'Brains', bf[0]), 'utf8'), /# Nova Star[\s\S]*gold curtains/, 'kept current through a rename and a memory');
     console.log('session_brain_live_test: passed');
   } finally { srv.kill(); }
 })().catch(e => { console.error(e); process.exit(1); });

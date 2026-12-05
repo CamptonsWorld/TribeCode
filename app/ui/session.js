@@ -114,6 +114,7 @@ END`;
       return c.toDataURL('image/png');
     } catch { return null; }
   }
+  const pixel = (glyph, color) => (window.TribePixel ? window.TribePixel.avatar(glyph, color || myPet()?.color || '#9B7BFF') : emojiPic(glyph, color));
   const readFile = f => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; /^image\//.test(f.type) ? r.readAsDataURL(f) : r.readAsText(f); });
 
   function helper(opts = {}) {
@@ -145,8 +146,9 @@ END`;
         const fresh = s.from === 'fresh' && !(pet && pet.hosted);
         html = `<h2>${pet ? 'Your AI helper' : 'Its name and face'}</h2>
           <form class="ssn-f" autocomplete="off">
-          <div class="ssn-row"><button type="button" class="ssn-av" data-h="pic" style="background-color:${esc(s.color)};${s.pic ? `background-image:url(${esc(s.pic)})` : ''}" aria-label="Change its picture">${s.pic ? '' : esc((s.parsed && s.parsed.emoji) || '✦')}</button>
+          <div class="ssn-row"><button type="button" class="ssn-av${s.autoPic ? ' pxp-av' : ''}" data-h="pic" style="background-color:${esc(s.color)};${s.pic ? `background-image:url(${esc(s.pic)})` : ''}" aria-label="Change its picture">${s.pic ? '' : esc((s.parsed && s.parsed.emoji) || '✦')}</button>
             <input class="input" name="n" maxlength="24" placeholder="Its name, e.g. Nova" aria-label="Its name" value="${esc(s.name)}"></div>
+          <small class="ssn-meta">${s.autoPic ? 'Its pixel picture, made from the profile. Tap it to use a photo instead.' : `<button type="button" class="ssn-lnk" data-h="repix">Make it pixel art</button>`}</small>
           ${fresh ? `<div><span class="ssn-l">Personality</span><div class="ssn-chips" role="radiogroup" aria-label="Personality">${PERS.map(([k, l]) => `<button type="button" data-p="${k}" aria-pressed="${k === s.pers}">${l}</button>`).join('')}</div></div>
           <label class="ssn-l" for="ssn-about">Who is it? (optional)</label>
           <input class="input" id="ssn-about" name="a" maxlength="160" placeholder="e.g. A theater nerd who loves bold colours and puns" value="${esc(s.about)}">`
@@ -177,14 +179,16 @@ END`;
         if (k === 'back') { keep(); s.step = s.step === 'name' ? (s.from === 'fresh' ? 'from' : 'brain') : 'from'; return draw(); }
         if (k === 'next') {
           keep();
-          if (s.step === 'from') { s.step = s.from === 'fresh' ? 'name' : 'brain'; return draw(); }
+          if (s.step === 'from') { s.step = s.from === 'fresh' ? 'name' : 'brain'; if (s.step === 'name' && !s.pic && !pet) { s.pic = pixel(s.name || '✦', s.color); s.autoPic = !!s.pic; } return draw(); }
           if (s.step === 'brain') {
             if (!s.parsed || !s.parsed.ok) { el.querySelector('.ssn-err').textContent = `Paste the block ${FROM[s.from].app} wrote. It starts with TRIBECODE HELPER and has a Name line.`; return ta && ta.focus(); }
             if (!s.name || !pet) s.name = s.parsed.name || s.name;
+            if (!s.pic || s.autoPic) { s.pic = pixel(s.parsed.emoji || s.name, s.color); s.autoPic = !!s.pic; }   // its picture, as pixel art, from the profile
             s.step = 'name'; return draw();
           }
         }
-        if (k === 'pic' && window.TribeCropper) { keep(); const url = await window.TribeCropper.pick({ size: 256, title: 'Your helper\'s picture' }); if (url) s.pic = url; draw(); }
+        if (k === 'pic' && window.TribeCropper) { keep(); const url = await window.TribeCropper.pick({ size: 256, title: 'Your helper\'s picture' }); if (url) { s.pic = url; s.autoPic = false; } draw(); }
+        if (k === 'repix') { keep(); s.pic = pixel((s.parsed && s.parsed.emoji) || s.name, s.color); s.autoPic = true; draw(); }
       });
       const fi = el.querySelector('input[type=file]');
       if (fi) fi.addEventListener('change', () => { keep(); for (const x of fi.files || []) { if (x.size > 8e6) { toast(`${x.name} is over 8 MB.`); continue; } if (s.files.length < 6) s.files.push(x); } draw(); });
@@ -198,7 +202,7 @@ END`;
           let id = pet && pet.id;
           if (!pet) { const r = await C.api('/pets', { method: 'POST', body: { name: s.name.trim(), personality: s.pers, color: s.color, about: hosted ? (s.parsed.personality || '') : s.about.trim() } }); id = r.pet.id; }
           else if (s.name.trim() !== pet.name) await C.api('/agentprofile/' + encodeURIComponent(id), { method: 'PATCH', body: { name: s.name.trim() } });
-          const pic = s.pic || (!pet && s.parsed && s.parsed.emoji ? emojiPic(s.parsed.emoji, s.color) : null);
+          const pic = s.pic || (!pet && s.parsed && s.parsed.emoji ? pixel(s.parsed.emoji, s.color) : null);
           if (pic && pic !== saved.pic) { try { await C.api('/agentprofile/' + encodeURIComponent(id) + '/photo', { method: 'POST', body: { image: pic, still: null } }); } catch {} }
           // links and text files go into its memory; pictures go into the chat, so everyone (and the host's Claude) sees them
           let shared = s.links.split(/\s+/).filter(x => /^https?:\/\/\S+$/i.test(x)).join('\n');
@@ -216,6 +220,15 @@ END`;
       setTimeout(() => { const n = f && f.n; if (n && !s.name) n.focus(); }, 30);
     };
     draw();
+  }
+  // a helper's card: its .md sheet as a living card, with its pixel sprite (app/ui/pixelpal.js)
+  function helperCard(h) {
+    if (!window.TribePixel) return;
+    const mine = h.id === (myPet() || {}).id, md = h.doc || (mine ? (ls.get('helper') || {}).brain || '' : '');
+    const el = sheet(`<div class="ssn-ph"><h2>${esc(first(h.name))}'s card</h2><button type="button" class="btn sm" data-x>Close</button></div>
+      ${window.TribePixel.card({ md, name: h.name, owner: h.ownerName || h.owner || '', color: h.color, bio: h.bio || h.petBio || '' })}
+      ${mine ? '<div class="ssn-acts"><button type="button" class="btn" data-k="edit">Edit</button><button type="button" class="btn primary" data-k="talk">Talk to it</button></div>' : ''}`, 'ssn-card');
+    el.addEventListener('click', e => { if (e.target.closest('[data-x]')) return close(); const k = e.target.closest('[data-k]'); if (!k) return; if (k.dataset.k === 'edit') helper(); else { close(); talk(); } });
   }
   // your helper's private chat: talk to it alone; it knows the group chat and can put changes to the group
   function talk() { const p = myPet(); if (!p) return helper(); if (window.TribeShell) window.TribeShell.go('chat'); setTimeout(() => window.TribeDM && window.TribeDM.open(p.id), 120); }
@@ -303,7 +316,7 @@ END`;
           ${(x.options || []).length ? `<select class="input ssn-role" data-member="${esc(x.id)}" aria-label="${esc(x.name)}'s role">${[...new Set([x.role, ...x.options])].map(r => `<option value="${esc(r)}"${r === x.role ? ' selected' : ''}>${esc(ROLE_LABEL[r] || r)}</option>`).join('')}</select>` : ''}</div>`).join('') || '<p class="ssn-meta">Nobody has joined yet.</p>'}</div>
       ${window.TribeRoles ? '<div class="ssn-acts ssn-acts-l"><button type="button" class="btn" data-c="perms">All privileges</button></div>' : ''}
       <h3>Helpers <span class="ssn-n">${d.helpers.length}</span></h3>
-      <div class="ssn-helpers">${d.helpers.map(h => `<div class="ssn-hl"><span class="ssn-dot" style="background:${esc(h.color || '#9B7BFF')}"></span><div><b>${esc(h.name)}</b> <small>${esc(h.owner)}'s · ${esc(h.brain)}</small>${h.bio ? `<small class="ssn-bio">${esc(h.bio)}</small>` : ''}${h.doc ? `<details class="ssn-brain"><summary>Brain</summary><pre>${esc(h.doc)}</pre></details>` : ''}</div></div>`).join('') || '<p class="ssn-meta">No helpers yet.</p>'}</div>
+      <div class="ssn-helpers">${d.helpers.map(h => `<div class="ssn-hl"><span class="ssn-dot" style="background:${esc(h.color || '#9B7BFF')}"></span><div><b>${esc(h.name)}</b> <small>${esc(h.owner)}'s · ${esc(h.brain)}</small>${h.bio ? `<small class="ssn-bio">${esc(h.bio)}</small>` : ''}${h.doc ? `<details class="ssn-brain"><summary>Brain</summary><pre>${esc(h.doc)}</pre></details>` : ''}</div><button type="button" class="btn sm" data-card="${esc(h.id)}">Card</button></div>`).join('') || '<p class="ssn-meta">No helpers yet.</p>'}</div>
       ${hostWin() ? `<h3>The app</h3><div class="ssn-acts ssn-acts-l"><button type="button" class="btn primary" data-c="app">Open the live app</button><button type="button" class="btn" data-c="chat">Back to the chat</button></div>` : ''}
       <h3>Sum up the chat</h3>
       <div class="ssn-sum"><button type="button" class="btn" data-c="sum">Summarize</button><div class="ssn-out" hidden></div></div>
@@ -322,6 +335,7 @@ END`;
         return;
       }
       const rr = tg.closest('[data-rec]'); if (rr) { rr.disabled = true; try { await C.api('/recommended/' + encodeURIComponent(rr.dataset.rec), { method: 'POST', body: { push: rr.dataset.push === '1' } }); const row = rr.closest('.ssn-req'); row.classList.add('done'); row.querySelectorAll('button').forEach(x => x.remove()); row.querySelector('small').textContent = rr.dataset.push === '1' ? 'Pushed through. Your Claude is on it.' : 'Put to a vote in Messages.'; } catch (x) { rr.disabled = false; toast(x.message); } return; }
+      const hc = tg.closest('[data-card]'); if (hc) { const h = d.helpers.find(x => x.id === hc.dataset.card); if (h) helperCard(h); return; }
       const c = tg.closest('[data-c]'); if (!c) return;
       if (c.dataset.c === 'perms') { close(); window.TribeRoles.open(); return; }
       if (c.dataset.c === 'brain') { c.disabled = true; try { await C.api('/sessionlink/brain', { method: 'POST', body: { ask: true } }); c.textContent = 'Your Claude is reading the chat…'; } catch (x) { c.disabled = false; toast(x.message); } return; }
@@ -390,6 +404,7 @@ END`;
         if (w === 'group') return window.TribeDM && window.TribeDM.back();
         if (w === 'pic') { const p = myPet(); if (!p || !window.TribeCropper) return; const url = await window.TribeCropper.pick({ size: 256, title: `${first(p.name)}'s picture` }); if (!url) return;
           try { await C.api('/agentprofile/' + encodeURIComponent(p.id) + '/photo', { method: 'POST', body: { image: url, still: null } }); const sv = ls.get('helper') || {}; sv.pic = url; ls.set('helper', sv); toast(`${first(p.name)} has a new picture.`); } catch (x) { toast(x.message); } return; }
+        if (w === 'card') { const p = myPet(); if (p) helperCard({ ...p, ownerName: me().name }); return; }
         if (w === 'recs') { if (window.TribeShell) window.TribeShell.go('tasks'); return; }
         if (w === 'preview') { if (window.TribePreview && window.TribePreview.open) { try { return window.TribePreview.open(); } catch {} } location.hash = '#/preview/' + encodeURIComponent(C.project() || ''); return; }
         helper();
@@ -401,7 +416,7 @@ END`;
     b.innerHTML = dm
       ? `<button type="button" class="ssn-chip" data-sb="group" aria-label="Back to the group chat"><span aria-hidden="true">‹</span> Group chat</button>
          <span class="ssn-dmt"><b>${esc(pet.name)}</b> <small>just you two · it knows the group chat</small></span>
-         <button type="button" class="ssn-chip" data-sb="pic">Change picture</button><button type="button" class="ssn-chip" data-sb="helper">Edit</button>`
+         <button type="button" class="ssn-chip" data-sb="card">Card</button><button type="button" class="ssn-chip" data-sb="helper">Edit</button>`
       : `${lead() && !pet ? '' : pet ? `<button type="button" class="ssn-chip" data-sb="talk"><span class="ssn-dot" style="background:${esc(pet.color)}"></span>Talk to ${esc(first(pet.name))} <small>@${esc(first(pet.name).toLowerCase())}</small></button>` : '<button type="button" class="ssn-chip primary-soft" data-sb="helper"><span class="ssn-dot" style="background:var(--accent)"></span>Bring your AI helper</button>'}
       <button type="button" class="ssn-chip" data-sb="preview">Preview</button>
       <button type="button" class="ssn-chip" data-sb="guide" aria-label="How this works">How it works</button>
@@ -537,5 +552,5 @@ END`;
   C.on('presence', () => bar());
   setInterval(() => { bar(); tabs(); }, 700);   // follows opening and leaving your helper's private chat (cheap: redraws only on change)
 
-  window.TribeSession = { guide, helper, panel, think, check, talk, parseBrain, transferPrompt, install, installNudge };
+  window.TribeSession = { guide, helper, helperCard, panel, think, check, talk, parseBrain, transferPrompt, install, installNudge };
 })();

@@ -1,7 +1,7 @@
 // The session link on a phone (docs/SESSION-LINKS.md, guest refresh wave 1 and 4): one row of labelled tabs at the
 // bottom (Chat, Board, App, Helper or Panel, More), one header with the channel and the call, the rest under More; the
 // host opens on Messages too; the sign-in survives cleared storage (HttpOnly cookie); after your first message a small
-// banner offers the app once. TRIBE_SHOTS_DIR=<dir> keeps screenshots.
+// banner offers the app once; a helper's pixel picture and its animated card from the .md sheet. TRIBE_SHOTS_DIR=<dir> keeps screenshots.
 // Usage: node app/test/session_phone_test.js
 'use strict';
 const assert = require('node:assert/strict');
@@ -48,6 +48,15 @@ const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch:
     await pg.click('#ssn-tabs [data-st="board"]'); await sleep(700);
     assert.equal(await pg.evaluate(() => document.querySelector('#ssn-tabs .on').dataset.st), 'board');
     await pg.click('#ssn-tabs [data-st="chat"]'); await sleep(500);
+
+    // pixel pals: a pixel picture and an animated card from a helper's .md sheet
+    const px = await pg.evaluate(md => { const a = window.TribePixel.avatar('🌟', '#F26B1D'), sp = window.TribePixel.sprite('🌟', '#F26B1D'), f = window.TribePixel.parse(md);
+      window.TribeSession.helperCard({ id: 'x', name: 'Nova', color: '#F26B1D', doc: md, owner: 'Dani' }); return { a: a.slice(0, 22), len: a.length, frames: sp.frames, f }; },
+      'TRIBECODE HELPER\nName: Nova\nPicture: 🌟 a gold star with a tiny top hat\nPersonality: playful, theatrical, kind\nHow you talk: Short and warm.\nMy taste for this project: gold, velvet curtains.\nThings to remember:\n- Dani hates tiny text\n- Act 2 needs a quiz\nNever: never spoil the ending.\nEND');
+    assert.equal(px.a, 'data:image/png;base64,'); assert.ok(px.len > 500); assert.equal(px.frames, 4);
+    assert.equal(px.f.glyph, '🌟'); assert.deepEqual(px.f.remember, ['Dani hates tiny text', 'Act 2 needs a quiz']); assert.equal(px.f.never, 'never spoil the ending.');
+    await pg.waitForSelector('.pxp-card .pxp-sprite'); assert.match(await pg.textContent('.pxp-card'), /velvet curtains[\s\S]*tiny text/);
+    await sleep(300); await shot(pg, 'ph-05-helper-card'); await pg.click('.ssn-card [data-x]');
 
     // first message: the app banner, once
     await pg.fill('#composer-mount [contenteditable], #composer-mount textarea', 'hi all').catch(async () => { await pg.click('#composer-mount'); await pg.keyboard.type('hi all'); });

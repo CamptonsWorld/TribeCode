@@ -169,3 +169,5 @@ html.session-tribe .ios-hint { display: none !important; }   /* the session's ow
 .ssn-pb p { margin: 0 0 4px; color: var(--text); }
 .ssn h3 small { font-weight: 400; color: var(--muted); font-size: 12px; }
 html.ssn-hostwin .ssn-pb { max-height: none; }
+.ssn-hl > div { flex: 1; min-width: 0; }
+.ssn-hl > .btn { flex: none; }

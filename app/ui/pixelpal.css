@@ -1,0 +1,17 @@
+/* Pixel pals (app/ui/pixelpal.js): a helper's card from its .md sheet, with its pixel sprite bobbing. Flat matte, tokens. */
+.pxp-card { display: grid; gap: 14px; padding: 16px; border: 1px solid var(--edge); border-radius: var(--r-lg); background: var(--canvas); }
+.pxp-top { display: flex; align-items: center; gap: 14px; }
+.pxp-sprite { width: 96px; height: 96px; flex: none; border-radius: var(--r-sm); border: 1px solid var(--edge); background-size: 400% 100%; background-position: 0 0; image-rendering: pixelated; animation: pxp-bob 0.9s steps(4) infinite; }
+@keyframes pxp-bob { to { background-position: -400% 0; } }
+@media (prefers-reduced-motion: reduce) { .pxp-sprite { animation: none; } }
+:root[data-motion="off"] .pxp-sprite { animation: none; }
+.pxp-id { display: grid; gap: 3px; min-width: 0; }
+.pxp-id b { font-size: 20px; font-family: var(--mono, ui-monospace, monospace); letter-spacing: .02em; }
+.pxp-id small { color: var(--muted); font-size: 12.5px; }
+.pxp-tag { justify-self: start; margin-top: 2px; padding: 2px 8px; border: 1px solid var(--pxp-c); border-radius: 999px; font-size: 12px; color: var(--text); }
+.pxp-rows { display: grid; gap: 8px; }
+.pxp-row { display: grid; grid-template-columns: 86px minmax(0, 1fr); gap: 10px; font-size: 13.5px; line-height: 1.45; }
+.pxp-row > span { color: var(--muted); font-size: 12px; font-weight: 600; padding-top: 1px; }
+.pxp-row p, .pxp-row ul { margin: 0; color: var(--text); overflow-wrap: anywhere; }
+.pxp-row ul { padding-left: 16px; }
+.ssn-av.pxp-av { image-rendering: pixelated; }

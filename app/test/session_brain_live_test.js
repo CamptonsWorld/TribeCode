@@ -104,6 +104,15 @@ END`;
     assert.ok(q3 && /Title goes gold/.test(q3.system), 'the helper thinks with the living brain');
     await claude('/pets/say', 'POST', { think: q3.think, text: 'Gold title, curtains next.' });
 
+    // 4c. Flint is the host's own helper here: @flint thinks through the host's Claude, lean (living brain + last lines)
+    await sleep(1700); assert.equal((await jen('/chat/general', 'POST', { text: '@flint did you see the curtain idea?' })).status, 200);
+    const fq = await waitFor(async () => ((await claude('/pets/thinking')).thinks || []).find(x => x.flint));
+    assert.ok(fq, 'the host\'s Claude thinks for Flint'); assert.equal(fq.name, 'Flint'); assert.match(fq.system, /Campton's own AI helper/); assert.match(fq.system, /Title goes gold/);
+    assert.ok(fq.prompt.length < 4000, 'a lean prompt: ' + fq.prompt.length);
+    assert.equal((await claude('/pets/say', 'POST', { think: fq.think, text: 'Yes, velvet curtains in gold.' })).status, 200);
+    const fm = await waitFor(async () => (await msgs()).find(m => m.by === 'flint' && /velvet curtains in gold/.test(m.text || '')));
+    assert.ok(fm, 'Flint answers in the chat'); assert.match(fm.via, /Campton's Claude/);
+
     // 5. the host pushes a change through, at once
     const push = await host('/sessionlink/push', 'POST', { text: 'Make the curtain open slower' }); assert.equal(push.status, 200, JSON.stringify(push));
     const pc = await waitFor(async () => (await msgs()).find(m => m.id === push.card));

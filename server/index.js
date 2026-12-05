@@ -475,7 +475,11 @@ const recsParse = x => {
   return arr.map(i => ({ title: str(i && i.title, 120).trim(), why: str(i && i.why, 200).trim() })).filter(i => i.title.length > 3).slice(0, 6);
 };
 const recsLoad = () => store.readJSON('.tribe/recommended.json', []).filter(r => r && !r.used);
-const recsSave = (items, by) => { const at = new Date().toISOString(); store.writeJSON('.tribe/recommended.json', items.map(i => ({ id: 'rc' + id(4).toLowerCase(), ...i, by, at }))); try { broadcast({ type: 'recommended' }); } catch {} };
+// a recommendation that repeats a card already in the chat is dropped (most of its words are in the card's title)
+const recWords = t => new Set(String(t || '').toLowerCase().match(/[a-z0-9]{3,}/g) || []);
+const recsFresh = items => { let cards = []; try { const pid = P.current() || P.defaultId(); cards = store.readJSONL(`chat/${P.channelOf(pid) || 'general'}.jsonl`, 300).filter(x => x && x.vote && x.vote.request).map(x => recWords(x.vote.q)); } catch {}
+  return items.filter(i => { const w = recWords(i.title); if (!w.size) return false; return !cards.some(c => [...w].filter(x => c.has(x)).length / w.size >= 0.6); }); };
+const recsSave = (items, by) => { items = recsFresh(items); const at = new Date().toISOString(); store.writeJSON('.tribe/recommended.json', items.map(i => ({ id: 'rc' + id(4).toLowerCase(), ...i, by, at }))); try { broadcast({ type: 'recommended' }); } catch {} };
 const recsUse = rid => { const all = store.readJSON('.tribe/recommended.json', []); const r = all.find(x => x.id === rid); if (r) { r.used = true; store.writeJSON('.tribe/recommended.json', all); try { broadcast({ type: 'recommended' }); } catch {} } return r; };
 
 function createTask({ title, by, status = 'backlog', assignee = null, body = '', source, due, type, extra }) {

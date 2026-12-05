@@ -6,6 +6,10 @@
 //   steps aside (DELETE /api/pets).
 // Usage: node app/test/session_guest_live_test.js
 'use strict';
+if (typeof WebSocket === 'undefined' && !process.execArgv.includes('--experimental-websocket')) {   // Node 20 has WebSocket behind a flag
+  const r = require('node:child_process').spawnSync(process.execPath, ['--experimental-websocket', '--no-warnings', __filename], { stdio: 'inherit' });
+  process.exit(r.status == null ? 1 : r.status);
+}
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process'); const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -19,7 +23,7 @@ function socket(B, tok) {
 }
 
 (async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ssn-'));
+  const dir = fs.mkdtempSync(path.join(require('./tmpbase'), 'ssn-'));
   const app = path.join(dir, 'UCPS Theater'); fs.mkdirSync(app);
   fs.writeFileSync(path.join(app, 'index.html'), '<!doctype html><title>UCPS Theater</title><style>h1{color:red}</style><h1>Hi</h1><script>document.title += "!"</script>');
   const PORT = 7900 + Math.floor(Math.random() * 80), B = `http://localhost:${PORT}`;
@@ -63,7 +67,7 @@ function socket(B, tok) {
     assert.ok(card, 'a request card');
     const p1 = await host('/sessionlink'); assert.equal(p1.status, 200);
     assert.ok(p1.open.some(r => r.id === card.id), 'the card waits in the panel');
-    assert.ok(p1.helpers.some(h => h.name === 'Nova' && h.brain === 'ChatGPT' && /theater nerd/.test(h.bio)), 'Nova in the panel');
+    assert.ok(p1.helpers.some(h => h.name === 'Nova' && h.brain === 'ChatGPT key' && /theater nerd/.test(h.bio)), 'Nova in the panel');
     assert.equal((await dani('/chat/general/vote/' + card.id + '/decline', 'POST', {})).status, 403, 'only the host says not yet at once');
     const no = await host('/chat/general/vote/' + card.id + '/decline', 'POST', {}); assert.equal(no.status, 200); assert.equal(no.message.vote.status, 'failed');
     assert.equal((await host('/sessionlink/notes', 'POST', { title: 'Meeting notes', text: 'Act 2 needs a quiz.\nDani: gold title.' })).status, 200);

@@ -1,6 +1,6 @@
 // The UCPS session link in Chromium, on a computer and a phone (docs/SESSION-LINKS.md): the join page reads as an
 // invitation to build; Join opens the whole TribeCode on Messages with the four-panel guide; Bring my helper (name,
-// personality, who it is, where it thinks: Free, ChatGPT key, Claude key); the bar above Messages; a released request
+// a transferred brain from ChatGPT, or start fresh with a personality); the bar above Messages; a released request
 // card's "Open the new version" opens the preview; the host's Session panel. TRIBE_SHOTS_DIR=<dir> keeps screenshots.
 // Usage: node app/test/session_ui_test.js
 'use strict';
@@ -39,10 +39,14 @@ const api = (B, tok) => async (p, method = 'GET', body) => { const r = await fet
     for (let i = 0; i < 3; i++) { await fp.click('[data-g="next"]'); await sleep(150); }
     await shot(fp, '32-guide-4');
     await fp.click('[data-g="next"]'); await fp.waitForSelector('.ssn-helper');
-    await fp.fill('.ssn-helper input[name="n"]', 'Nova'); await fp.click('[data-p="playful"]');
-    await fp.fill('#ssn-about', 'A theater nerd who loves gold and puns');
-    await fp.click('[data-b="openai"]'); await fp.waitForSelector('.ssn-key'); await shot(fp, '33-helper-chatgpt');
-    await fp.click('[data-b="host"]'); await fp.click('.ssn-helper [type=submit]');
+    // a transferred brain: copy the prompt into ChatGPT, paste back what it wrote
+    await fp.click('[data-f="chatgpt"]'); await fp.click('[data-h="next"]'); await fp.waitForSelector('textarea[name="brain"]');
+    assert.match(await fp.evaluate(() => TribeSession.transferPrompt()), /TRIBECODE HELPER[\s\S]*Name:[\s\S]*END/);
+    await fp.fill('textarea[name="brain"]', 'TRIBECODE HELPER\nName: Nova\nPicture: 🌟 a gold star\nPersonality: playful, theatrical\nHow you talk: short and warm.\nAbout me: Dani loves theater and gold.\nEND');
+    await fp.dispatchEvent('textarea[name="brain"]', 'input'); await fp.waitForSelector('.ssn-ok'); await shot(fp, '33-helper-brain');
+    await fp.click('[data-h="next"]'); await fp.waitForSelector('.ssn-helper form');
+    assert.equal(await fp.inputValue('.ssn-helper input[name="n"]'), 'Nova', 'the name comes from the profile');
+    await fp.click('.ssn-helper [type=submit]');
     await fp.waitForSelector('.ssn-bar .ssn-chip', { timeout: 10000 }); await fp.waitForFunction(() => /Nova/.test(document.querySelector('.ssn-bar').textContent), null, { timeout: 10000 });
     await sleep(800); await shot(fp, '34-messages-with-helper');
 
@@ -65,8 +69,9 @@ const api = (B, tok) => async (p, method = 'GET', body) => { const r = await fet
     await pp.goto(B + '/join/ucps'); await pp.waitForSelector('#form:not(.hidden)'); await pp.fill('#name', 'Jen'); await shot(pp, '37-phone-join');
     await pp.click('#go'); await pp.waitForSelector('.ssn-guide', { timeout: 30000 }); await sleep(400); await shot(pp, '38-phone-guide');
     await pp.click('[data-g="skip"]'); await sleep(300);
-    await pp.evaluate(() => TribeSession.helper()); await pp.waitForSelector('.ssn-helper'); await pp.fill('.ssn-helper input[name="n"]', 'Lumina'); await pp.click('[data-b="anthropic"]'); await shot(pp, '39-phone-helper-claude');
-    await pp.click('[data-b="host"]'); await pp.click('.ssn-helper [type=submit]'); await pp.waitForFunction(() => /Lumina/.test((document.querySelector('.ssn-bar') || {}).textContent || ''), null, { timeout: 10000 });
+    await pp.evaluate(() => TribeSession.helper()); await pp.waitForSelector('.ssn-helper'); await pp.click('[data-f="fresh"]'); await pp.click('[data-h="next"]');
+    await pp.waitForSelector('.ssn-helper form'); await pp.fill('.ssn-helper input[name="n"]', 'Lumina'); await pp.click('[data-p="wise"]'); await shot(pp, '39-phone-helper-fresh');
+    await pp.click('.ssn-helper [type=submit]'); await pp.waitForFunction(() => /Lumina/.test((document.querySelector('.ssn-bar') || {}).textContent || ''), null, { timeout: 10000 });
     await sleep(600); await shot(pp, '40-phone-messages');
     assert.equal(await pp.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, 'fits a phone');
 

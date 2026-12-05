@@ -18,7 +18,8 @@
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { return {}; } };
   const write = patch => { const s = { ...read(), ...patch }; try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} return s; };
   const forced = () => /[?&]flinttour=1/.test(location.search) || (() => { try { return localStorage.getItem('tribecode.flinttour.test') === '1'; } catch { return false; } })();
-  const blocked = () => /[?&](skipIntro|demo=|notour|welcome|tour=)/.test(location.search) || /^\/m\//.test(location.pathname)
+  const blocked = () => document.documentElement.classList.contains('session-tribe') ||   // a session link has its own guide (app/ui/session.js)
+    /[?&](skipIntro|demo=|notour|welcome|tour=)/.test(location.search) || /^\/m\//.test(location.pathname)
     || (window.TribeOffline && window.TribeOffline.active && window.TribeOffline.active()) || (navigator.webdriver && !forced());
   const phone = () => matchMedia('(max-width: 820px)').matches;
   const visible = el => { if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && getComputedStyle(el).visibility !== 'hidden'; };

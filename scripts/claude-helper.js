@@ -7,7 +7,9 @@
 //   - picks up request cards that passed and are assigned to it (a task, status doing), makes the change in the project's
 //     folder with Claude Code (`claude -p`, edits only inside that folder), commits it, and marks the task done, so the
 //     card says Released and the live preview reloads for everyone;
-//   - answers "@claude ..." in Messages when it is a question (a request is already a card: server/flintchat.js).
+//   - answers "@claude ..." in Messages when it is a question (a request is already a card: server/flintchat.js);
+//   - thinks for friends' transferred-brain helpers (GET /api/pets/thinking -> POST /api/pets/say), quietly, and sums up
+//     recommended actions for the Board when the host asks (POST /api/sessionlink/recommend).
 // Claude Code must be installed and signed in (`claude`). --dry skips Claude and only says what it would do (tests).
 'use strict';
 const { spawn, execFileSync } = require('node:child_process');
@@ -95,7 +97,68 @@ async function answer(m, text) {
   catch (e) { log('answer failed:', e.message); }
 }
 
+// Transferred brains: friends' helpers (Nova, Lumina) whose profile came from their own ChatGPT or Claude think here, quietly.
+// The server hands over each question with the helper's whole profile and the chat; Claude answers as that helper.
+const thinkingNow = new Set();
+async function thinkFor(q) {
+  thinkingNow.add(q.think);
+  const prompt = `${q.system}\n\n${q.prompt}\n\nYou may read SESSION.md and the app's files in this folder to answer well. Do not edit anything. ` +
+    `Reply with ONLY what ${q.name} says, 1-3 short sentences, no preamble.`;
+  try {
+    const text = DRY ? `(dry run) ${q.name} would answer here.` : await claude(prompt, repo, 'Read,Glob,Grep');
+    if (text) await api('/pets/say', 'POST', { think: q.think, text: text.slice(0, 1800), via: `${q.owner}'s brain, on the host's computer` });
+    log(`${q.name} answered${q.dm ? ' (private chat)' : ''}`);
+  } catch (e) { log(`${q.name} could not answer:`, e.message); }
+  thinkingNow.delete(q.think);
+}
+// Recommended actions for the Board: what the chat and the helpers point to (the host asked from the Session panel).
+let recBusy = false;
+async function recommend() {
+  recBusy = true;
+  try {
+    const msgs = ((await api('/chat/general?limit=80')).messages || []).filter(x => x && x.text && !x.enc).map(x => `${x.byName || x.by}: ${String(x.text).replace(/\s+/g, ' ').slice(0, 300)}`);
+    const prompt = `You are ${me.name}, the host's Claude in a TribeCode session about the app in this folder. Read SESSION.md if it is here, and this chat (friends and their AI helpers):\n${msgs.join('\n')}\n\n` +
+      'Suggest the 3 to 5 most useful next changes to the app that the chat points to and nobody has asked for as a card yet. Reply with lines only, each "- <short change, starting with a verb> | <why, from the chat, under 15 words>". Do not edit anything.';
+    const text = DRY ? '- Add a quiz after act 2 | Dani and Nova talked about it\n- Light the lobby doors | Lumina said act 1 is dark' : await claude(prompt, repo, 'Read,Glob,Grep');
+    await api('/sessionlink/recommend', 'POST', { items: text, by: me.name });
+    log('recommended actions are on the Board');
+  } catch (e) { log('recommend failed:', e.message); }
+  recBusy = false;
+}
+
+// A short plan on each new request card, so people see what will change before they tap Approve.
+const planning = new Set();
+async function planFor(p) {
+  planning.add(p.card);
+  const prompt = `You are ${me.name}, the host's Claude in a TribeCode session about the app in this folder. ${p.by} asked for this change:\n\n${p.q}\n${p.text && p.text !== p.q ? '\n' + p.text + '\n' : ''}\n` +
+    'Read SESSION.md if it is here and look at the files you need. Do not edit anything. Reply with ONLY a plan of 2 to 4 short lines, each starting with "- ", in plain words a friend understands (what you will change and where), no code.';
+  try {
+    const text = DRY ? `- Change ${p.q.toLowerCase()} in the app\n- Check it on a phone and a computer` : await claude(prompt, repo, 'Read,Glob,Grep');
+    await api('/sessionlink/plan', 'POST', { card: p.card, steps: text });
+    log(`planned: ${p.q}`);
+  } catch (e) { log('plan failed:', e.message); }
+  planning.delete(p.card);
+}
+
+// Helpers' replies, plans and recommendations: polled on their own beat, so a long build never keeps the chat waiting.
+const RECOMMEND_MIN = Number(opt('--recommend-every', 20));   // minutes between automatic recommended actions (0 = off)
+let lastRec = Date.now(), seenAtRec = 0;
+async function brainTick() {
+  const th = await api('/pets/thinking');
+  for (const p of th.plans || []) if (!planning.has(p.card)) planFor(p);
+  for (const q of th.thinks || []) if (!thinkingNow.has(q.think)) thinkFor(q);
+  if (th.recommend && !recBusy) { lastRec = Date.now(); recommend(); }
+  else if (RECOMMEND_MIN && !recBusy && Date.now() - lastRec > RECOMMEND_MIN * 60_000) {   // every so often, when the chat has moved on
+    lastRec = Date.now();
+    let n = 0; try { n = ((await api('/chat/general?limit=80')).messages || []).filter(m => m.text && m.by !== 'tribecode').length; } catch {}
+    if (n - seenAtRec >= 10) { seenAtRec = n; recommend(); }
+  }
+}
+let brainBusy = false;
+const brainBeat = () => { if (brainBusy) return; brainBusy = true; brainTick().catch(e => log('brain:', e.message)).finally(() => { brainBusy = false; }); };
+
 async function tick() {
+  if (ONCE) await brainTick();
   const tasks = (await api('/tasks')).tasks || [];
   for (const t of tasks) if (t.assignee === me.id && t.status === 'doing' && !done.has(t.id)) await work(t);
   const tag = new RegExp(`(^|[\\s(])@${first(me.name).replace(/[^\w-]/g, '')}\\b`, 'i');
@@ -121,6 +184,7 @@ async function tick() {
   const bye = () => { try { fs.unlinkSync(mcpFile); } catch {} process.exit(0); };
   process.on('SIGINT', bye); process.on('SIGTERM', bye);
   log(`${me.name} is in ${r.project && r.project.name} (${repo}). Say @${first(me.name).toLowerCase()} in Messages. Ctrl C stops it.`);
+  if (!ONCE) { brainBeat(); setInterval(brainBeat, 1500); }   // replies, plans and recommendations on their own beat
   do {
     try { await tick(); } catch (e) { log('tick:', e.message); if (e.status === 401) break; }
     if (!ONCE) await sleep(EVERY);

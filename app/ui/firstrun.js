@@ -29,7 +29,8 @@
   ];
   const KIND = [[/\b(game|platformer|quiz|pixel|level|drawing|guess|race|puzzle)\b/i, '🎮'], [/\b(site|website|page|portfolio|booking|landing|shop)\b/i, '🌐'], [/\b(app|tracker|planner|list|bot|tool|dashboard)\b/i, '📱']];
 
-  const blocked = () => /[?&](skipIntro|demo=|welcome|tour=)/.test(location.search) || (window.TribeOffline && window.TribeOffline.active && window.TribeOffline.active())
+  const blocked = () => document.documentElement.classList.contains('session-tribe') ||   // a session link has its own guide (app/ui/session.js)
+    /[?&](skipIntro|demo=|welcome|tour=)/.test(location.search) || (window.TribeOffline && window.TribeOffline.active && window.TribeOffline.active())
     || (navigator.webdriver && !/[?&]focus=1/.test(location.search) && lsGet('tribecode.firstrun.test') !== '1');
   const me = () => (C.state() || {}).me || {};
   const projects = () => (C.state() || {}).projects || [];

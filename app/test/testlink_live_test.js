@@ -21,7 +21,7 @@ const api = (B, tok) => async (p, method = 'GET', body) => { const r = await fet
   assert.ok(S.joinLink('https://camp.ts.net', 'AbC123xy').startsWith('https://tribecode.org/app/go.html#s='));
   assert.equal(S.joinLink('http://192.168.1.4:4747', 'AbC123xy'), 'http://192.168.1.4:4747/join/AbC123xy'); delete process.env.TRIBE_TEST_SITE; }
 (async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tlink-'));
+  const dir = fs.mkdtempSync(path.join(require('./tmpbase'), 'tlink-'));
   const PORT = 7700 + Math.floor(Math.random() * 40), B = `http://localhost:${PORT}`;
   let srv = start(dir, PORT), srv2 = null;
   try {

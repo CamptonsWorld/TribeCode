@@ -108,7 +108,7 @@
       const { messages } = await C.api('/chat/' + ch + '?limit=200');
       if (view !== ch) return;
       list.innerHTML = messages.length ? messages.map(x => render(x, ch)).join('')
-        : `<div class="empty-room">${m.role === 'agent' ? 'Your AI reads this when it calls <b>check_messages</b> and answers with <b>reply</b>. Nobody else in the tribe can see this chat.' : `This is the start of your conversation with ${esc(m.name)}. Only the two of you can see it.`}</div>`;
+        : `<div class="empty-room">${m.role === 'agent' && m.pet ? `Your private chat with ${esc(m.name)}. It answers here and knows what the group is saying. Ask it anything, or ask for a change and it puts it to the group as a card. Nobody else can see this chat.` : m.role === 'agent' ? 'Your AI reads this when it calls <b>check_messages</b> and answers with <b>reply</b>. Nobody else in the tribe can see this chat.' : `This is the start of your conversation with ${esc(m.name)}. Only the two of you can see it.`}</div>`;
       list.scrollTop = list.scrollHeight;
       markRead(ch, messages.length ? messages[messages.length - 1].at : undefined);
       X().channelChanged(ch, { list, since });

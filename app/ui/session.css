@@ -51,12 +51,41 @@
 .ssn-out pre { margin: 0; white-space: pre-wrap; font: inherit; font-size: 13.5px; line-height: 1.5; }
 .ssn-ta { width: 100%; margin-top: 6px; resize: vertical; min-height: 96px; box-sizing: border-box; }
 .ssn-file { cursor: pointer; display: inline-flex; align-items: center; }
+/* transfer brain */
+.ssn-steps { margin: 0; padding-left: 20px; display: grid; gap: 14px; }
+.ssn-steps li { padding-left: 2px; }
+.ssn-steps li > b { display: block; margin-bottom: 6px; font-size: 14px; }
+.ssn-steps small { color: var(--muted); font-size: 12.5px; line-height: 1.45; display: block; }
+.ssn-row2 { display: flex; flex-wrap: wrap; gap: 8px; }
+.ssn-row2 .btn { min-height: 40px; text-decoration: none; display: inline-flex; align-items: center; }
+.ssn-peek { margin-top: 8px; }
+.ssn-peek summary { cursor: pointer; color: var(--muted); font-size: 12.5px; }
+.ssn-peek pre { margin: 6px 0 0; max-height: 160px; overflow: auto; padding: 10px; border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--canvas); white-space: pre-wrap; font-size: 12px; line-height: 1.45; }
+.ssn-ok { color: var(--ok, var(--accent)) !important; margin-top: 6px; }
+.ssn-ta.ssn-ta-s { height: 64px; min-height: 56px; }
+.ssn-files { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; align-items: center; }
+.ssn-file-chip { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 4px 0 10px; border: 1px solid var(--edge); border-radius: 999px; background: var(--canvas); font-size: 12.5px; max-width: 100%; overflow: hidden; }
+.ssn-file-chip button { width: 24px; height: 24px; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; font: inherit; }
+.ssn-acts-l { justify-content: flex-start; margin-top: 8px; }
+.ssn-person { flex-wrap: wrap; }
+.ssn-person .ssn-dot { margin-top: 0; }
+.ssn-role { width: auto; min-width: 0; max-width: 100%; height: 36px; font-size: 13px; }
+/* recommended next, on the Board */
+.ssn-recs { margin: 0 0 14px; padding: 12px; border: 1px solid var(--edge); border-radius: var(--r-lg); background: var(--surface); }
+.ssn-recs h3 { margin: 0 0 8px; font-size: 14px; }
+.ssn-recs h3 small { color: var(--muted); font-weight: 400; font-size: 12.5px; }
+.ssn-req .btn { min-height: 36px; white-space: nowrap; }
+/* the bar in your helper's private chat */
+.ssn-bar-dm { align-items: center; }
+.ssn-dmt { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13.5px; }
+.ssn-dmt small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+.ssn-chip.primary-soft { border-color: var(--accent); }
 /* the bar above Messages */
 .ssn-bar { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--edge); background: var(--surface); }
 .ssn-chip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--edge); background: var(--canvas); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
 .ssn-chip small { color: var(--muted); }
 .ssn-chip .ssn-dot { margin: 0; }
-.ssn-chip.primary { margin-left: auto; border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.ssn-chip.primary { margin-left: auto; border-color: var(--accent); background: var(--accent); color: #FFFFFF; font-weight: 600; }   /* same as .btn.primary: --accent-ink is for text on dark tints */
 html.session-guest #pj-plus, html.session-guest #dash-coach { display: none !important; }   /* one tribe, one project */
 @media (max-width: 560px) {
   .ssn-veil { align-items: end; padding: 0; }
@@ -65,4 +94,7 @@ html.session-guest #pj-plus, html.session-guest #dash-coach { display: none !imp
   .ssn-req { flex-wrap: wrap; }
   .ssn-req > div { flex-basis: 100%; }
   .ssn-req .btn { flex: 1; }
+  .ssn-dmt small { display: none; }
+  .ssn-bar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .ssn-role { flex: 1 1 100%; }
 }

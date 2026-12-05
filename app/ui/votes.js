@@ -65,7 +65,7 @@
     if (open) {
       const author = m.by === me() || (v.suggested && v.suggested.owner === me()) || meM.role === 'host';
       const nudge = s.waiting.filter(x => x !== me()).length && mine ? `<button class="vt-link" data-vt="remind" title="Ping ${esc(names(s.waiting.filter(x => x !== me())))}">Nudge ${s.waiting.filter(x => x !== me()).length}</button>` : '';
-      foot = `<div class="vt-foot"><span>${s.voted} of ${s.n} voted${s.waiting.length && s.waiting.length <= 3 ? ` · waiting on ${esc(names(s.waiting))}` : ''}</span><span class="vt-sp"></span>${nudge}${rq && (meM.role === 'host' || meM.role === 'admin') ? '<button class="vt-link vt-now" data-vt="approve">Approve now</button>' : ''}${author && !rq ? '<button class="vt-link" data-vt="close">Close</button>' : ''}</div>`;
+      foot = `<div class="vt-foot"><span>${s.voted} of ${s.n} voted${s.waiting.length && s.waiting.length <= 3 ? ` · waiting on ${esc(names(s.waiting))}` : ''}</span><span class="vt-sp"></span>${nudge}${rq && (meM.role === 'host' || (meM.role === 'admin' && !document.documentElement.classList.contains('session-tribe'))) ? `<button class="vt-link vt-now" data-vt="approve">${meM.role === 'host' && document.documentElement.classList.contains('session-tribe') ? 'Push through' : 'Approve now'}</button>` : ''}${author && !rq ? '<button class="vt-link" data-vt="close">Close</button>' : ''}</div>`;
     } else {
       const counts = v.options.map(o => `${s.counts[o.id]} ${approve ? o.label.toLowerCase() : o.label}`).join(' · ');
       const head2 = v.status === 'passed' ? 'Approved' : v.status === 'failed' ? (v.reason === 'no quorum' ? 'Too few votes' : 'Not yet') : v.status === 'tie' ? 'Tie' : v.result ? (v.options.find(o => o.id === v.result) || {}).label : 'No votes';
@@ -84,6 +84,7 @@
       ${v.pitch && v.pitch.body ? `<div class="vt-pitch">${window.TribeMD ? window.TribeMD.render(v.pitch.body) : esc(v.pitch.body)}</div>` : ''}
       ${v.pitch && open ? `<div class="vt-board">${icon('i-flag')}Goes to the Board if approved: milestone, tasks from its checklist</div>` : ''}
       ${rq ? `<div class="vt-sug">${icon('i-sparkle')}${esc(nameOf(rq.by))} asked ${esc(nameOf(rq.via || rq.pet))}</div>` : suggested ? `<div class="vt-sug">${icon('i-sparkle')}Suggested by ${esc(nameOf(v.suggested.agent))}${v.why ? ` · <span>${esc(v.why)}</span>` : ''}</div>` : ''}
+      ${rq && rq.plan && rq.plan.length ? `<div class="vt-plan"><b>${esc(rq.planBy || 'Claude')}'s plan</b><ol>${rq.plan.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>` : rq && open && document.documentElement.classList.contains('session-tribe') && Date.now() - Date.parse(m.at) < 180000 ? `<div class="vt-plan pending">${icon('i-sparkle')}Writing a plan…</div>` : ''}
       ${rq && !open && v.reason === 'lead' ? '' : `<div class="vt-opts ${approve ? 'two' : ''}">${opts}</div>`}
       ${foot}${seen}</div>`;
   }

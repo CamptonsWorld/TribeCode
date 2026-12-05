@@ -159,4 +159,4 @@ html.session-tribe .ios-hint { display: none !important; }   /* the session's ow
 .ssn-get span { flex: 1; min-width: 0; }
 .ssn-get .btn { min-height: 36px; }
 .ssn-get-x { width: 36px; height: 36px; flex: none; border: 0; border-radius: 50%; background: none; color: var(--muted); font: inherit; cursor: pointer; }
-@media (max-width: 820px) { .ssn-get { bottom: calc(70px + env(safe-area-inset-bottom)); } }
+@media (max-width: 820px) { .ssn-get { bottom: calc(126px + env(safe-area-inset-bottom)); } }   /* above the composer and the tabs */

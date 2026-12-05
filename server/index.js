@@ -1685,6 +1685,7 @@ async function apiInProject(req, res, url) {
     if (!dms.canRead(b, me)) return fail(res, 403, 'this conversation is private');
     if (m === 'POST' && dms.isDm(b) && !(c === 'react' || c === 'pin' || c === 'read')) { const pr = dms.pair(b), other = pr && memberById(pr.find(x => x !== me.id)); if (other && !mine.canDm(me, other)) return fail(res, 403, `${other.name} only takes messages from some people`); }   // feat/settings-tabs: who can DM me
     if (m === 'POST' && chan2 && chan2.locked(me, b) && !['react', 'notes', 'send'].includes(c)) return fail(res, 403, chan2.lockMsg());   // p16-chan: announcements (replies go through send)
+    if (c === 'vote' && m === 'POST' && parts[3] && process.env.TRIBE_TEST_TRIBE && (parts[4] === 'approve' || parts[4] === 'decline') && me.role !== 'host') return fail(res, 403, 'In this session only the host decides at once. Everyone else votes.');   // everything is a vote except the host
     if (c) return chatx.route(req, res, { m, ch: b, action: c, arg: parts[3], sub: parts[4], me, readBody, send, fail, url });   // voice, image, send, react, pin, forward, vote…
     if (m === 'GET') {   // ?before=<message id> pages back through history
       const limit = Math.min(Number(url.searchParams.get('limit')) || 100, 500), before = str(url.searchParams.get('before') || '', 40);

@@ -281,7 +281,7 @@ END`;
         ${host ? '<div class="ssn-acts ssn-acts-l"><button type="button" class="btn" data-c="mine">Copy my own link</button><small class="ssn-meta">Opens this session as you, the host, on your phone or another computer. Keep it to yourself.</small></div>' : ''}` : '<p class="ssn-meta">No session link is running. Start one from Sharing.</p>'}
       <h3>Waiting for you <span class="ssn-n">${d.open.length}</span></h3>
       <div class="ssn-reqs">${d.open.length ? d.open.map(r => `<div class="ssn-req" data-id="${esc(r.id)}" data-ch="${esc(r.ch)}"><div><b>${esc(r.q)}</b><small>${esc(r.by)}</small></div>
-          <button type="button" class="btn" data-r="decline">Not yet</button><button type="button" class="btn primary" data-r="approve">Approve</button></div>`).join('') : '<p class="ssn-meta">Nothing waiting. Requests from the chat show up here.</p>'}</div>
+          ${host ? '<button type="button" class="btn" data-r="decline">Not yet</button><button type="button" class="btn primary" data-r="approve">Push through</button>' : ''}</div>`).join('') : '<p class="ssn-meta">Nothing waiting. Requests from the chat show up here.</p>'}</div>
       ${host ? `<h3>Push a change through</h3><p class="ssn-meta">Everyone else's changes are a vote. Yours can go straight to your Claude.</p>
         <div class="ssn-link"><input class="input" data-push maxlength="300" placeholder="e.g. Make the curtain open slower" aria-label="Change to push through"><button type="button" class="btn primary" data-c="push">Push through</button></div>` : ''}
       <h3>Recommended actions <span class="ssn-n">${rc.items.length}</span></h3>

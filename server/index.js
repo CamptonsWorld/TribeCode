@@ -862,7 +862,7 @@ mcpFlow = makeMcpFlow({ flow, P });
 // feat/ai-guides: the master guides, the project brief and the read tools an AI helper designs with (server/aiguides.js),
 // and the AGENTS.md a project folder gets (when the project is made, and whenever a design is written into the folder)
 aiGuides = require('./aiguides')({ P, base: baseStore, perms, site: siteDesign, app: appCreator, motion: motionStudio, requests: () => changeReq, files: designFiles, readVision: () => readVision(), facts: () => flintFacts.load(), tasks: () => loadTasks(), brain: pid => (brainHub ? brainHub.agentsLines(pid) : []), nameOf, members: () => members, log: m => console.error('  ' + m) });
-flintChat = require('./flintchat')({ isOnline: mid => !!(online.get(mid) && online.get(mid).sockets.size), store, llm, kb: flintKB, facts: flintFacts, loadTasks: () => loadTasks(), createTask: o => createTask(o), votes: () => chatx.votes, leadDecides: (me, pid) => !!me && (me.role === 'host' || me.role === 'admin') && (groupStyle.styleOf(pid).style === 'lead' || (!!process.env.TRIBE_TEST_TRIBE && me.role === 'host')), plan, brainHub: { search: (...x) => (brainHub ? brainHub.search(...x) : []) }, postChat: (...x) => postChat(...x), sendTo, getMembers: () => members, dms, P, chans, nameOf, log: m => console.error('  ' + m) });   // feat/p15-agents-chat
+flintChat = require('./flintchat')({ isOnline: mid => !!(online.get(mid) && online.get(mid).sockets.size), store, llm, kb: flintKB, facts: flintFacts, loadTasks: () => loadTasks(), createTask: o => createTask(o), votes: () => chatx.votes, leadDecides: (me, pid) => !!me && (me.role === 'host' || me.role === 'admin') && (groupStyle.styleOf(pid).style === 'lead' || (!!process.env.TRIBE_TEST_TRIBE && me.role === 'host')), plan, brainHub: { search: (...x) => (brainHub ? brainHub.search(...x) : []) }, postChat: (...x) => postChat(...x), sendTo, getMembers: () => members, dms, P, chans, nameOf, petSaved: () => { saveMembers(); pushPresence(); }, log: m => console.error('  ' + m) });   // feat/p15-agents-chat
 brainHub = require('./brainhub')({ P, store, captures, docs, dms, llm, nameOf, loadTasks: () => loadTasks(), facts: () => flintFacts.load(), repoStatus: pid => { const h = hubFor(pid); return h && h.status ? h.status() : null; }, broadcast: m => broadcast(m), log: m => console.error('  ' + m),
   changed: pid => brainChanged(pid) });   // p13 Files · What we know
 brainChanged = pid => { try { const h = hubFor(pid); if (h && h.context) h.context.touch(); } catch {} try { aiGuides.queueFolder(pid, 4000); } catch {} };
@@ -1205,7 +1205,8 @@ async function apiInProject(req, res, url) {
     if (b === 'push' && m === 'POST') {
       if (me.role !== 'host') return fail(res, 403, 'Only the host pushes a change through.');
       const body = await readBody(req); const text = String(body.text || '').trim(); if (!text) return fail(res, 400, 'Say what to change.');
-      const card = flintChat.requestCard(me, text, { push: true, why: `${me.name} pushed it through` });
+      const said = recent(40).filter(x => x.text && x.by !== 'tribecode' && !x.vote).slice(-30).map(x => `${x.by === 'flint' ? 'Flint' : nameOf(x.by)}: ${String(x.text).replace(/\s+/g, ' ').slice(0, 200)}`).join('\n');
+      const card = flintChat.requestCard(me, text, { push: true, why: `${me.name} pushed it through`, context: said ? `What the group has been saying (read SESSION.md too):\n${said}` : '' });
       return card ? send(res, 200, { card: card.id }) : fail(res, 503, 'Could not make the card.');
     }
     // Recommended actions for the Board: what the helpers and the chat point to, summed up by the host's Claude (or the
@@ -1255,9 +1256,11 @@ async function apiInProject(req, res, url) {
     if ('brain' in body) pet.ownBrain = ['openai', 'anthropic', 'hosted'].includes(body.brain) ? body.brain : null;
     if (typeof body.about === 'string') { const own = str(body.about, 160).trim(); pet.petBio = own || pet.petBio; }   // its persona, in its owner's words
     // a transferred brain: the profile its owner's ChatGPT or Claude wrote, plus the links and notes they shared with it
-    if (typeof body.profile === 'string') pet.brainDoc = String(body.profile).replace(/\r/g, '').trim().slice(0, 8000) || null;
+    // a pasted profile never keeps a key or password (people paste whatever their ChatGPT wrote)
+    const scrub = x => String(x).replace(/\b(sk|pk|rk|ghp|gho|xox[abp]|AIza)[-_A-Za-z0-9]{16,}\b/g, '[removed]').replace(/\b(password|passwd|api[ _-]?key|token|secret)\b\s*[:=]\s*\S+/gi, '$1: [removed]');
+    if (typeof body.profile === 'string') pet.brainDoc = scrub(String(body.profile).replace(/\r/g, '').trim()).slice(0, 8000) || null;
     if (typeof body.from === 'string') pet.brainFrom = body.from === 'chatgpt' ? 'ChatGPT' : body.from === 'claude' ? 'Claude' : null;
-    if (typeof body.shared === 'string') { const sh = String(body.shared).trim().slice(0, 4000); if (sh) pet.brainDoc = ((pet.brainDoc || '') + `\n\nThings ${me.name} shared with you:\n` + sh).slice(0, 12000); }
+    if (typeof body.shared === 'string') { const sh = scrub(String(body.shared).trim()).slice(0, 4000); if (sh) pet.brainDoc = ((pet.brainDoc || '') + `\n\nThings ${me.name} shared with you:\n` + sh).slice(0, 12000); }
     saveMembers(); pushPresence();
     try { sessionMd.helper(P.current() || P.defaultId(), me.id, pet.name, pet.petBio, brainLabel(pet)); } catch {}
     return send(res, 200, { pet: publicMember(pet), brain: pet.ownBrain || 'host' });

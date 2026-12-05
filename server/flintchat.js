@@ -21,7 +21,7 @@ const titleOf = q => { const t = String(q || '').trim().replace(/^(please\s+)?(c
 // fix/meeting: a feature list ("Ability to click the letters…", several lines, a "- " list) is a request too, not a question.
 const LISTY = q => { const ls = String(q || '').split(/\n+/).map(l => l.trim()).filter(l => l && l !== '-'); return /^(ability to|i want|i'd like|we need|we want|let'?s|it should|new order)\b/i.test(ls[0] || '') || (ls.length >= 2 && String(q).length > 40 && !ls.some(l => /\?$/.test(l))); };
 const ASKS = { test: (t, raw) => { t = String(t || '').trim(); return ASKS0.test(t) || (t.length > 120 && VERBS.test(t)) || (raw != null && LISTY(raw)); } };
-module.exports = function flintChat({ isOnline = () => false, store, llm, kb, facts, loadTasks, createTask = null, votes = () => null, leadDecides = () => false, plan, brainHub, postChat, sendTo, getMembers, dms, P, chans, nameOf, log = () => {} }) {
+module.exports = function flintChat({ isOnline = () => false, store, llm, kb, facts, loadTasks, createTask = null, votes = () => null, leadDecides = () => false, plan, brainHub, postChat, sendTo, getMembers, dms, P, chans, nameOf, petSaved = () => {}, log = () => {} }) {
   const seen = new Set(), recent = new Map(), busy = new Map(), warned = new Map();
   const human = m => !!m && m.role !== 'agent' && m.role !== 'spectator';
   const who = id => (id === 'flint' ? 'Flint' : id === 'tribecode' ? 'TribeCode' : id === 'brain' ? 'Local Brain' : nameOf(id));
@@ -86,11 +86,11 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
 
   // A request card from a button (a recommended action, or the host's push-through), not from a chat message.
   //   push: the host decides at once (an executive push-through); everyone else's card is a vote with their yes in.
-  function requestCard(me, title, { push = false, why = '' } = {}) {
+  function requestCard(me, title, { push = false, why = '', context = '' } = {}) {
     const V = votes(); if (!V) return null;
     const ch = P.channelOf(P.current() || P.defaultId()) || 'general', pid = P.current() || P.defaultId();
     const q = clip(String(title || '').trim(), 200); if (!q) return null;
-    const card = V.create(ch, FLINT, { question: q.replace(/^./, c => c.toUpperCase()), why: why || `${who(me.id)} asked`, request: { by: me.id, worker: worker(), text: clip(title, 2000) } });
+    const card = V.create(ch, FLINT, { question: q.replace(/^./, c => c.toUpperCase()), why: why || `${who(me.id)} asked`, request: { by: me.id, worker: worker(), text: clip(title, 2000) + (context ? '\n\n' + clip(context, 5000) : '') } });
     if (push || leadDecides(me, pid)) V.approveNow(ch, card.id, me); else V.cast(ch, card.id, me, 'yes');
     return card;
   }
@@ -170,7 +170,7 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
     // and one person decides. It becomes the pet's task by itself, and the card follows it to Released (server/votes.js).
     // Asked in the helper's DM, the card still goes to the main chat, where the group votes.
     const V = votes();
-    if (!from && ASKS.test(q.trim()) && V) {
+    if (!from && ASKS.test(q.trim()) && (!dm || VERBS.test(q)) && V) {   // in a DM, "can you tell me…" is a question, not a card
       clearInterval(beat); typingAs(true);
       const title = titleOf(q).replace(/^./, c => c.toUpperCase());
       try {
@@ -259,6 +259,28 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
     return true;
   }
 
+  // In your helper's DM: "call yourself Nova Star" renames it, "remember I love gold curtains" adds to its profile.
+  function petCommand(ch, pet, me, t) {
+    let m = t.match(/^(?:call yourself|your name is( now)?|rename yourself( to)?)\s+["“]?([^"”\n]{2,24})["”]?[.!]?$/i);
+    if (m) {
+      const nm = m[3].trim(), was = pet.name;
+      if (getMembers().some(x => x && x !== pet && !x.removed && String(x.name).toLowerCase() === nm.toLowerCase())) { postChat(ch, pet.id, `Someone here is already called ${nm}. Pick another name?`, { ai: true }); return true; }
+      pet.name = nm; petSaved(pet);
+      postChat(ch, pet.id, `I'm ${nm} now. In the group chat, write @${nm.split(/\s+/)[0].toLowerCase()}.`, { ai: true });
+      const main = mainCh(); if (main) postChat(main, 'tribecode', `${was} is now ${nm}.`, { icon: 'sparkle' });
+      return true;
+    }
+    m = t.match(/^remember(?: that)?\s+(.{3,300})$/i);
+    if (m) {
+      const note = m[1].trim().replace(/[.!]+$/, '');
+      pet.brainDoc = ((pet.brainDoc || '') + `\nRemember: ${note}`).slice(-12000);
+      pet.petBio = ((pet.petBio ? pet.petBio + ' · ' : '') + note).slice(-400); petSaved(pet);
+      postChat(ch, pet.id, `I'll remember that: ${note}.`, { ai: true });
+      return true;
+    }
+    return false;
+  }
+
   function onPost(ch, me, text, msg) {
     if (!msg || msg.enc || !human(me)) return false;
     if (borrowedClaude(ch, me, text, msg)) return true;
@@ -273,6 +295,7 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
       return true;
     }
     list.push(now); recent.set(me.id, list); busy.set(ch, now);
+    if (pet && dmPet(ch, me) && petCommand(ch, pet, me, String(text || '').trim())) return true;
     if (pet) { petAnswer(ch, pet, me, text, msg).catch(e => log('pet chat failed: ' + String(e && e.message || e).slice(0, 120))); return true; }
     answer(ch, me, text, msg).catch(e => { log('flint chat failed: ' + String(e && e.message || e).slice(0, 120)); typing(ch, true); });
     return true;

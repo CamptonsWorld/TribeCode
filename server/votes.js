@@ -146,7 +146,7 @@ module.exports = function votes({ store, id, str, slug, find, update, postChat, 
     else if (Number(minutes) > 0) dl = now() + Math.round(Number(minutes)) * 60_000;
     if (dl && dl > now() + MAX_DAYS * 86400_000) throw err(400, `deadlines up to ${MAX_DAYS} days`);
     const agent = me.role === 'agent';
-    const rq = request && agent && member(request.by) && isHuman(member(request.by)) ? { by: request.by, pet: request.worker && member(request.worker) ? request.worker : me.id, stage: 'vote', ...(request.text ? { text: str(request.text, 2000) } : {}), ...(request.worker && member(request.worker) ? { via: me.id } : {}) } : null;   // meeting mode: Flint posts the card, a helper (the host's Claude) does the work
+    const rq = request && agent && member(request.by) && isHuman(member(request.by)) ? { by: request.by, pet: request.worker && member(request.worker) ? request.worker : me.id, stage: 'vote', ...(request.text ? { text: str(request.text, 7000) } : {}), ...(request.worker && member(request.worker) ? { via: me.id } : {}) } : null;   // meeting mode: Flint posts the card, a helper (the host's Claude) does the work
     if (rq) { options = []; }
     if (agent && !rq) {
       const t = (recent.get(me.id) || []).filter(x => now() - x < RATE.ms);

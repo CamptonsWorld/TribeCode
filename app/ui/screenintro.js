@@ -190,6 +190,7 @@
         const limit = Date.now() + (opts.wait || 60000);
         for (;;) {
           if (seen(key)) return false;
+          if (document.documentElement.classList.contains('session-tribe')) return false;   // a session link has its own guide (app/ui/session.js)
           if (opts.still && !opts.still()) return false;
           if (!busy(key) && !touring() && document.visibilityState !== 'hidden') break;
           if (Date.now() > limit) return false;   // something stayed open: try another time

@@ -140,11 +140,25 @@ async function planFor(p) {
   planning.delete(p.card);
 }
 
-async function tick() {
+// Helpers' replies, plans and recommendations: polled on their own beat, so a long build never keeps the chat waiting.
+const RECOMMEND_MIN = Number(opt('--recommend-every', 20));   // minutes between automatic recommended actions (0 = off)
+let lastRec = Date.now(), seenAtRec = 0;
+async function brainTick() {
   const th = await api('/pets/thinking');
   for (const p of th.plans || []) if (!planning.has(p.card)) planFor(p);
-  for (const q of th.thinks || []) if (!thinkingNow.has(q.think)) thinkFor(q);   // in parallel, never blocks the work below
-  if (th.recommend && !recBusy) recommend();
+  for (const q of th.thinks || []) if (!thinkingNow.has(q.think)) thinkFor(q);
+  if (th.recommend && !recBusy) { lastRec = Date.now(); recommend(); }
+  else if (RECOMMEND_MIN && !recBusy && Date.now() - lastRec > RECOMMEND_MIN * 60_000) {   // every so often, when the chat has moved on
+    lastRec = Date.now();
+    let n = 0; try { n = ((await api('/chat/general?limit=80')).messages || []).filter(m => m.text && m.by !== 'tribecode').length; } catch {}
+    if (n - seenAtRec >= 10) { seenAtRec = n; recommend(); }
+  }
+}
+let brainBusy = false;
+const brainBeat = () => { if (brainBusy) return; brainBusy = true; brainTick().catch(e => log('brain:', e.message)).finally(() => { brainBusy = false; }); };
+
+async function tick() {
+  if (ONCE) await brainTick();
   const tasks = (await api('/tasks')).tasks || [];
   for (const t of tasks) if (t.assignee === me.id && t.status === 'doing' && !done.has(t.id)) await work(t);
   const tag = new RegExp(`(^|[\\s(])@${first(me.name).replace(/[^\w-]/g, '')}\\b`, 'i');
@@ -170,6 +184,7 @@ async function tick() {
   const bye = () => { try { fs.unlinkSync(mcpFile); } catch {} process.exit(0); };
   process.on('SIGINT', bye); process.on('SIGTERM', bye);
   log(`${me.name} is in ${r.project && r.project.name} (${repo}). Say @${first(me.name).toLowerCase()} in Messages. Ctrl C stops it.`);
+  if (!ONCE) { brainBeat(); setInterval(brainBeat, 1500); }   // replies, plans and recommendations on their own beat
   do {
     try { await tick(); } catch (e) { log('tick:', e.message); if (e.status === 401) break; }
     if (!ONCE) await sleep(EVERY);

@@ -109,6 +109,12 @@ END`;
     assert.equal((await jen('/sessionlink/hostlink', 'POST', {})).status, 403, 'only the host has a host link');
     const hl = await host('/sessionlink/hostlink', 'POST', {}); assert.equal(hl.status, 200); assert.match(hl.path, /^\/m\/[\w-]+\/$/);
     const rd = await api(B)('/device-link/redeem', 'POST', { key: hl.path.split('/')[2] }); assert.equal(rd.status, 200, JSON.stringify(rd)); assert.equal(rd.member.role, 'host', 'the link opens as the host');
+    // 8. in the helper's DM: rename and remember; the push-through carries the chat
+    await sleep(1800); assert.equal((await dani('/chat/' + dm, 'POST', { text: 'call yourself Nova Star' })).status, 200);
+    assert.ok(await waitFor(async () => ((await host('/chat/general?limit=40')).messages || []).find(m => /Nova is now Nova Star/.test(m.text || ''))), 'renamed from the DM');
+    await sleep(1800); assert.equal((await dani('/chat/' + dm, 'POST', { text: 'remember I love gold curtains' })).status, 200);
+    assert.ok(await waitFor(async () => ((await host('/sessionlink')).helpers || []).find(h => /gold curtains/.test(h.bio))), 'the memory joins its persona');
+    assert.match(pc.vote.request.text || '', /What the group has been saying/, 'the push-through carries the chat');
     console.log('session_brain_live_test: passed');
   } finally { srv.kill(); }
 })().catch(e => { console.error(e); process.exit(1); });

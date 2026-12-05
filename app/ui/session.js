@@ -31,7 +31,7 @@
     anthropic: { label: 'My Claude', sub: 'your Anthropic key', model: 'claude-haiku-5-5', keys: 'https://console.anthropic.com/settings/keys', ph: 'sk-ant-…' },
   };
   const PERS = [['curious', 'Curious'], ['playful', 'Playful'], ['calm', 'Calm'], ['bold', 'Bold'], ['wise', 'Wise'], ['tidy', 'Tidy']];
-  let info = null, root = null;
+  let info = null, root = null, landed = false;
 
   // ---------- a sheet ----------
   function sheet(html, cls = '') {
@@ -376,6 +376,7 @@ END`;
         if (w === 'pic') { const p = myPet(); if (!p || !window.TribeCropper) return; const url = await window.TribeCropper.pick({ size: 256, title: `${first(p.name)}'s picture` }); if (!url) return;
           try { await C.api('/agentprofile/' + encodeURIComponent(p.id) + '/photo', { method: 'POST', body: { image: url, still: null } }); const sv = ls.get('helper') || {}; sv.pic = url; ls.set('helper', sv); toast(`${first(p.name)} has a new picture.`); } catch (x) { toast(x.message); } return; }
         if (w === 'recs') { if (window.TribeShell) window.TribeShell.go('tasks'); return; }
+        if (w === 'preview') { if (window.TribePreview && window.TribePreview.open) { try { return window.TribePreview.open(); } catch {} } location.hash = '#/preview/' + encodeURIComponent(C.project() || ''); return; }
         helper();
       });
     }
@@ -387,6 +388,7 @@ END`;
          <span class="ssn-dmt"><b>${esc(pet.name)}</b> <small>just you two · it knows the group chat</small></span>
          <button type="button" class="ssn-chip" data-sb="pic">Change picture</button><button type="button" class="ssn-chip" data-sb="helper">Edit</button>`
       : `${lead() && !pet ? '' : pet ? `<button type="button" class="ssn-chip" data-sb="talk"><span class="ssn-dot" style="background:${esc(pet.color)}"></span>Talk to ${esc(first(pet.name))} <small>@${esc(first(pet.name).toLowerCase())}</small></button>` : '<button type="button" class="ssn-chip primary-soft" data-sb="helper"><span class="ssn-dot" style="background:var(--accent)"></span>Bring your AI helper</button>'}
+      <button type="button" class="ssn-chip" data-sb="preview">Preview</button>
       <button type="button" class="ssn-chip" data-sb="guide" aria-label="How this works">How it works</button>
       ${lead() ? '<button type="button" class="ssn-chip primary" data-sb="panel">Session panel</button>' : ''}`;
   }
@@ -403,7 +405,10 @@ END`;
     if (guest && (fresh || !ls.get('guide'))) {
       setTimeout(() => { if (window.TribeShell) window.TribeShell.go('chat'); }, 200);
       setTimeout(() => guide(0), 700);
+    } else if (guest && !landed && (!location.hash || /^#\/(hub)?$/.test(location.hash))) {
+      setTimeout(() => { if (window.TribeShell) window.TribeShell.go('chat'); }, 200);   // guests always open on Messages, phone or computer
     }
+    landed = true;
   }
   C.on('hello', () => setTimeout(check, 60));
   C.on('ws', m => { if (m && m.type === 'pet-think') onThink(m); });

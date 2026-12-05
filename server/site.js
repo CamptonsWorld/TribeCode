@@ -16,7 +16,7 @@ module.exports = function makeSite({ args = {}, root, log = () => {} }) {
     if (configured === 'off') return null;
     if (configured) return configured.replace(/\/+$/, '');
     try {   // github.com/<owner>/<repo>(.git) -> https://<owner>.github.io/<repo>
-      const url = execFileSync('git', ['remote', 'get-url', 'origin'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 4000 }).trim();
+      const url = execFileSync('git', ['remote', 'get-url', 'origin'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 4000, windowsHide: true }).trim();
       const m = url.match(/github\.com[/:]([\w.-]+)\/([\w.-]+?)(\.git)?$/);
       if (m) return `https://${m[1].toLowerCase()}.github.io/${m[2]}`;
     } catch {}

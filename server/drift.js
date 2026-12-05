@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 module.exports = function drift({ repo, getTasks, members }) {
-  const git = args => new Promise((res, rej) => execFile('git', args, { cwd: repo, timeout: 20_000, maxBuffer: 4 << 20 }, (e, out, err) => (e ? rej(new Error((err || e.message).trim())) : res(out.trim()))));
+  const git = args => new Promise((res, rej) => execFile('git', args, { cwd: repo, timeout: 20_000, maxBuffer: 4 << 20, windowsHide: true }, (e, out, err) => (e ? rej(new Error((err || e.message).trim())) : res(out.trim()))));
   let lastFetch = 0;
 
   async function mainBranch() {

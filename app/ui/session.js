@@ -453,6 +453,7 @@ END`;
         ${row('files', 'i-folder', 'Files')}
         ${lead() ? row('invite', 'i-users', 'Invite someone') : ''}
         ${row('bell', 'i-bell', 'Notifications')}
+        ${canInstall() ? row('install', 'i-upload', 'Get the app', 'On your home screen, signed in') : ''}
         ${row('guide', 'i-map', 'How this works')}
         ${row('gear', 'i-gear', 'Settings')}
       </div>`, 'ssn-more');
@@ -464,6 +465,7 @@ END`;
       if (w === 'panel') return panel();
       if (w === 'helper') return talk();
       if (w === 'guide') return guide(0);
+      if (w === 'install') return install();
       if (w === 'files') return window.TribeShell && window.TribeShell.go('docs');
       if (w === 'gear') return press('#ub-gear');
       if (w === 'search') return inChat(() => press('#view-chat [data-ms-chan]'));
@@ -474,6 +476,33 @@ END`;
     });
   }
   addEventListener('hashchange', () => setTimeout(litTabs, 60));
+
+  // ---------- get the app: one small banner after your first message, and Install under More ----------
+  // Sign-in already sticks: every key the server hands out also lands in an HttpOnly cookie (server/index.js
+  // sessionCookie), so a closed tab, a cleared cache or the installed app opens straight back into this session.
+  let installEvt = null;
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
+  const standalone = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch { return false; } };
+  const ios = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const canInstall = () => !standalone() && !window.__TAURI__ && (!!installEvt || ios() || /Android/i.test(navigator.userAgent));
+  async function install() {
+    if (installEvt) { const e = installEvt; installEvt = null; try { e.prompt(); const r = await e.userChoice; if (r && r.outcome === 'accepted') ls.set('install', 'done'); } catch {} return; }
+    const el = sheet(`<h2>Put ${esc(proj())} on your home screen</h2>
+      <p class="ssn-lead">${ios() ? 'Tap the Share button <b>⬆︎</b> at the bottom of Safari, then <b>Add to Home Screen</b>, then <b>Add</b>.' : 'Open your browser menu <b>⋮</b> and choose <b>Install app</b> or <b>Add to Home screen</b>.'}</p>
+      <p>It opens like an app, already signed in as you.</p>
+      <div class="ssn-acts"><button type="button" class="btn primary" data-x>Got it</button></div>`);
+    el.querySelector('[data-x]').onclick = () => { ls.set('install', 'shown'); close(); };
+  }
+  function installNudge() {
+    if (ls.get('install') || !canInstall() || document.getElementById('ssn-get')) return;
+    ls.set('install', 'shown');
+    const b = document.createElement('div'); b.id = 'ssn-get'; b.className = 'ssn-get'; b.setAttribute('role', 'status');
+    b.innerHTML = `<span>Get ${esc(proj())} as an app. You stay signed in.</span><button type="button" class="btn sm primary" data-g="go">Install</button><button type="button" class="ssn-get-x" data-g="x" aria-label="Not now">✕</button>`;
+    b.addEventListener('click', e => { const k = e.target.closest('[data-g]'); if (!k) return; b.remove(); if (k.dataset.g === 'go') install(); });
+    document.body.appendChild(b);
+    setTimeout(() => b.remove(), 20000);
+  }
+  C.on('ws', m => { if (m && m.type === 'chat' && m.message && m.message.by === me().id && document.documentElement.classList.contains('session-tribe')) setTimeout(installNudge, 1500); });
 
   // ---------- start ----------
   async function check() {
@@ -500,5 +529,5 @@ END`;
   C.on('presence', () => bar());
   setInterval(() => { bar(); tabs(); }, 700);   // follows opening and leaving your helper's private chat (cheap: redraws only on change)
 
-  window.TribeSession = { guide, helper, panel, think, check, talk, parseBrain, transferPrompt };
+  window.TribeSession = { guide, helper, panel, think, check, talk, parseBrain, transferPrompt, install, installNudge };
 })();

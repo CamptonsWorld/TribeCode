@@ -51,7 +51,8 @@
   const OFFER_KEY = 'tribecode.phoneOffer.v1';
   function afterDeviceSignIn() {
     let skip = false; try { skip = !!sessionStorage.getItem('tribecode.installSheet'); } catch {}
-    if (mobile && !standalone() && !skip && !lsGet(OFFER_KEY)) setTimeout(() => showInstallSheet({ auto: true }), 400);
+    // a session link (session.js) offers the app itself, once, after your first message: no sheet on top of the chat
+    if (mobile && !standalone() && !skip && !lsGet(OFFER_KEY)) setTimeout(() => { if (!document.documentElement.classList.contains('session-tribe')) showInstallSheet({ auto: true }); }, 1500);
     if (standalone()) setTimeout(offerPush, 1200);
   }
   const tribeName = () => { try { const t = C.state().tribe; return (t && t.name) || ''; } catch { return ''; } };

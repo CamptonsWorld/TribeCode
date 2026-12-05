@@ -55,6 +55,8 @@ function folderOf(arg) {
 
 async function start(folder, o) {
   const tribeDir = path.join(folder, SUB);
+  // TribeCode Guest layout (docs/TRIBECODE-GUEST.md): <home>\<project>, <home>\Brains. A Brains folder next to the project is used on its own.
+  if (!o.brains) { const sib = path.join(path.dirname(folder), 'Brains'); if (fs.existsSync(sib) && fs.statSync(sib).isDirectory()) o.brains = sib; }
   let st = readState(folder);
   let port = st && st.port && await alive(st.port) ? st.port : null;
   if (!port) {
@@ -86,7 +88,8 @@ async function start(folder, o) {
   console.log('  Friends join with:  ' + (link && link.link || '(no link)') + (link && link.ends ? `   (ends ${link.ends.replace('T', ' ').slice(0, 16)} UTC)` : ''));
   console.log('  You open:           ' + (dev && dev.path ? `http://localhost:${port}${dev.path}` : `http://localhost:${port}`));
   if (dev && dev.url && /^https:/.test(dev.url)) console.log('  Your own link:      ' + dev.url + '   (opens as you, the host, on any device; keep it to yourself)');
-  console.log('  Notes for every AI: ' + path.join(folder, 'SESSION.md'));
+  console.log('  Notes for every AI: ' + path.join(folder, 'SESSION.md') + '  (the living brain: BRAIN.md)');
+  if (o.brains) console.log('  Helpers\' brains:    ' + path.resolve(String(o.brains)));
   console.log('  Your Claude:        node scripts/session-link.js claude "' + folder + '"');
   console.log('  End it:             node scripts/session-link.js end "' + folder + '"\n');
   if (link && link.short) console.log('  Short link:         ' + link.short + '   (add it to site/links.json once: ' + link.code + ' -> ' + link.base + ')');

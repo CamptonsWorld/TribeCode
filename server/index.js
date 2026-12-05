@@ -493,6 +493,36 @@ const recsFresh = items => { let cards = []; try { const pid = P.current() || P.
   return items.filter(i => { const w = recWords(i.title); if (!w.size) return false; return !cards.some(c => [...w].filter(x => c.has(x)).length / w.size >= 0.6); }); };
 const recsSave = (items, by) => { items = recsFresh(items); const at = new Date().toISOString(); store.writeJSON('.tribe/recommended.json', items.map(i => ({ id: 'rc' + id(4).toLowerCase(), ...i, by, at }))); try { broadcast({ type: 'recommended' }); } catch {} };
 const recsUse = rid => { const all = store.readJSON('.tribe/recommended.json', []); const r = all.find(x => x.id === rid); if (r) { r.used = true; store.writeJSON('.tribe/recommended.json', all); try { broadcast({ type: 'recommended' }); } catch {} } return r; };
+// Session links: the living brain (docs/SESSION-LINKS.md). Everything said in the chat feeds one short assessment of the
+// project (where it stands, what was decided, what is open, who wants what). The host's Claude rewrites it in the
+// background (scripts/claude-helper.js, claude -p, no window) after a burst of talk or every 20 minutes, or when the host
+// taps Refresh now. It lands in BRAIN.md next to SESSION.md, in the host window, and in every helper's thinking.
+const BRAIN_EVERY = Number(process.env.TRIBE_BRAIN_EVERY_MS) || 20 * 60_000, BRAIN_BURST = Number(process.env.TRIBE_BRAIN_BURST) || 12;
+let brainAsked = 0, brainClaimed = 0;
+const brainLoad = () => store.readJSON('.tribe/brain.json', null) || { text: '', at: null, by: '' };
+const brainText = () => (process.env.TRIBE_TEST_TRIBE ? brainLoad().text || '' : '');
+function brainLines(n = 160) { const pid = P.current() || P.defaultId(), ch = P.channelOf(pid) || 'general';
+  return store.readJSONL(`chat/${ch}.jsonl`, n).filter(x => x && !x.deleted && !x.enc && x.text && x.by !== 'tribecode'); }
+function brainDue() {
+  if (!process.env.TRIBE_TEST_TRIBE) return false;
+  if (brainClaimed && Date.now() - brainClaimed < 5 * 60_000) return false;   // one rewrite at a time
+  if (brainAsked) return true;
+  const b = brainLoad(), since = b.at ? Date.parse(b.at) : 0, fresh = brainLines(300).filter(x => Date.parse(x.at || 0) > since).length;
+  if (!fresh) return false;
+  return fresh >= BRAIN_BURST || (since && Date.now() - since > BRAIN_EVERY) || (!since && fresh >= 6);   // the first one after a little talk
+}
+function brainJob() {
+  const pid = P.current() || P.defaultId(), p = P.get(pid) || {};
+  const said = brainLines(160).map(x => `${x.by === 'flint' ? 'Flint' : nameOf(x.by)}: ${String(x.text).replace(/\s+/g, ' ').slice(0, 300)}`).join('\n');
+  return { current: brainLoad().text || '', chat: said, project: p.name || '', folder: p.repo || '' };
+}
+function brainSave(text, by) {
+  const t = String(text || '').trim().slice(0, 8000); if (!t) return null;
+  const rec = { text: t, at: new Date().toISOString(), by }; store.writeJSON('.tribe/brain.json', rec); brainAsked = 0; brainClaimed = 0;
+  try { const pid = P.current() || P.defaultId(), f = sessionMd.fileFor(pid); if (f) fs.writeFileSync(path.join(path.dirname(f), 'BRAIN.md'), `# ${(P.get(pid) || {}).name || 'Project'}: the living brain\n\n_Kept current by ${by} from everything said in the session. Updated ${rec.at.replace('T', ' ').slice(0, 16)} UTC._\n\n${t}\n`); } catch {}
+  try { broadcast({ type: 'brain' }); } catch {}
+  return rec;
+}
 
 function createTask({ title, by, status = 'backlog', assignee = null, body = '', source, due, type, extra }) {
   const now = new Date().toISOString();
@@ -874,7 +904,7 @@ mcpFlow = makeMcpFlow({ flow, P });
 // feat/ai-guides: the master guides, the project brief and the read tools an AI helper designs with (server/aiguides.js),
 // and the AGENTS.md a project folder gets (when the project is made, and whenever a design is written into the folder)
 aiGuides = require('./aiguides')({ P, base: baseStore, perms, site: siteDesign, app: appCreator, motion: motionStudio, requests: () => changeReq, files: designFiles, readVision: () => readVision(), facts: () => flintFacts.load(), tasks: () => loadTasks(), brain: pid => (brainHub ? brainHub.agentsLines(pid) : []), nameOf, members: () => members, log: m => console.error('  ' + m) });
-flintChat = require('./flintchat')({ isOnline: mid => !!(online.get(mid) && online.get(mid).sockets.size), store, llm, kb: flintKB, facts: flintFacts, loadTasks: () => loadTasks(), createTask: o => createTask(o), votes: () => chatx.votes, leadDecides: (me, pid) => !!me && (me.role === 'host' || me.role === 'admin') && (groupStyle.styleOf(pid).style === 'lead' || (!!process.env.TRIBE_TEST_TRIBE && me.role === 'host')), plan, brainHub: { search: (...x) => (brainHub ? brainHub.search(...x) : []) }, postChat: (...x) => postChat(...x), sendTo, getMembers: () => members, dms, P, chans, nameOf, petSaved: pet => { saveMembers(); pushPresence(); brainFile(pet); }, log: m => console.error('  ' + m) });   // feat/p15-agents-chat
+flintChat = require('./flintchat')({ isOnline: mid => !!(online.get(mid) && online.get(mid).sockets.size), store, llm, kb: flintKB, facts: flintFacts, loadTasks: () => loadTasks(), createTask: o => createTask(o), votes: () => chatx.votes, leadDecides: (me, pid) => !!me && (me.role === 'host' || me.role === 'admin') && (groupStyle.styleOf(pid).style === 'lead' || (!!process.env.TRIBE_TEST_TRIBE && me.role === 'host')), plan, brainHub: { search: (...x) => (brainHub ? brainHub.search(...x) : []) }, postChat: (...x) => postChat(...x), sendTo, getMembers: () => members, dms, P, chans, nameOf, petSaved: pet => { saveMembers(); pushPresence(); brainFile(pet); }, projectBrain: () => brainText(), log: m => console.error('  ' + m) });   // feat/p15-agents-chat
 brainHub = require('./brainhub')({ P, store, captures, docs, dms, llm, nameOf, loadTasks: () => loadTasks(), facts: () => flintFacts.load(), repoStatus: pid => { const h = hubFor(pid); return h && h.status ? h.status() : null; }, broadcast: m => broadcast(m), log: m => console.error('  ' + m),
   changed: pid => brainChanged(pid) });   // p13 Files · What we know
 brainChanged = pid => { try { const h = hubFor(pid); if (h && h.context) h.context.touch(); } catch {} try { aiGuides.queueFolder(pid, 4000); } catch {} };
@@ -1189,7 +1219,7 @@ async function apiInProject(req, res, url) {
       const card = flintChat.requestCard(me, text, { why: `${me.name} asked from the preview` });
       return card ? send(res, 200, { card: card.id }) : fail(res, 503, 'Could not make the card.');
     }
-    const helperRecs = (b === 'recommend' || b === 'plan') && m === 'POST' && hostSide(me);   // the host's Claude saves recommended actions
+    const helperRecs = (b === 'recommend' || b === 'plan' || b === 'brain') && m === 'POST' && hostSide(me);   // the host's Claude saves recommended actions
     if (me.role !== 'host' && me.role !== 'admin' && !helperRecs && !(b === 'recommend' && m === 'GET')) return fail(res, 403, 'Only the host or an admin uses the session panel.');
     const pid = P.current() || P.defaultId(), ch = P.channelOf(pid) || 'general';
     const recent = n => store.readJSONL(`chat/${ch}.jsonl`, n).filter(x => x && !x.deleted && !x.enc);
@@ -1225,6 +1255,14 @@ async function apiInProject(req, res, url) {
     // tribe's AI). GET lists them; POST { items: [{ title, why }] } saves a fresh set (the host's Claude, or the host);
     // POST /recommend/ask asks for a fresh set.
     if (b === 'recommend' && m === 'GET') return send(res, 200, { items: recsLoad(), asked: recsAsked });
+    // the living brain: GET it; POST { ask: true } asks the host's Claude to rewrite it now; POST { text } saves it
+    if (b === 'brain' && m === 'GET') { const x = brainLoad(); return send(res, 200, { ...x, asked: !!brainAsked || !!brainClaimed, claude: flintChat.hostReady() }); }
+    if (b === 'brain' && m === 'POST') {
+      const body = await readBody(req);
+      if (body && body.ask) { brainAsked = Date.now(); brainClaimed = 0; return send(res, 202, { asked: true, claude: flintChat.hostReady() }); }
+      const rec = brainSave(body && body.text, str(body && body.by, 40) || (me.role === 'agent' ? 'Claude' : me.name));
+      return rec ? send(res, 200, rec) : fail(res, 400, 'text: the assessment');
+    }
     // the host's Claude puts its plan on a request card: POST /api/sessionlink/plan { card, steps }
     if (b === 'plan' && m === 'POST') {
       const body = await readBody(req); const card = str(body.card, 80), q = planQueue.get(card);
@@ -1283,7 +1321,8 @@ async function apiInProject(req, res, url) {
     if (!need()) return;
     if (!hostSide(me)) return fail(res, 403, 'only the host\'s Claude thinks for helpers');
     const plans = []; for (const [card, v] of planQueue) if (!v.claimed) { v.claimed = Date.now(); plans.push({ card, ch: v.ch, q: v.q, text: v.text, by: v.by }); }
-    return send(res, 200, { thinks: flintChat.hostedQueue(), plans, recommend: !!recsAsked && Date.now() - recsAsked < 10 * 60_000 });
+    let brain = null; if (brainDue()) { brainClaimed = Date.now(); brain = brainJob(); }
+    return send(res, 200, { thinks: flintChat.hostedQueue(), plans, recommend: !!recsAsked && Date.now() - recsAsked < 10 * 60_000, brain });
   }
   if (a === 'pets' && b === 'say' && m === 'POST' && hostSide(me) && !members.some(x => x.pet && x.owner === me.id && !x.removed && !x.office)) {
     const body = await readBody(req);

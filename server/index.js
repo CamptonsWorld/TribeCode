@@ -1194,7 +1194,7 @@ async function apiInProject(req, res, url) {
     const pid = P.current() || P.defaultId(), ch = P.channelOf(pid) || 'general';
     const recent = n => store.readJSONL(`chat/${ch}.jsonl`, n).filter(x => x && !x.deleted && !x.enc);
     if (!b && m === 'GET') {
-      const helpers = members.filter(x => x.role === 'agent' && !x.removed && x.owner && (x.pet || x.tokenHash) && !x.office).map(x => ({ id: x.id, name: x.name, color: x.color, owner: nameOf(x.owner), bio: x.petBio || '', brain: x.pet ? brainLabel(x) : 'Connected AI', hosted: x.ownBrain === 'hosted', profile: x.brainDoc ? x.brainDoc.length : 0 }));
+      const helpers = members.filter(x => x.role === 'agent' && !x.removed && x.owner && (x.pet || x.tokenHash) && !x.office).map(x => ({ id: x.id, name: x.name, color: x.color, owner: nameOf(x.owner), bio: x.petBio || '', brain: x.pet ? brainLabel(x) : 'Connected AI', hosted: x.ownBrain === 'hosted', profile: x.brainDoc ? x.brainDoc.length : 0, ...(me.role === 'host' && x.brainDoc ? { doc: x.brainDoc } : {}) }));   // the host sees each brain in full (it runs on their computer)
       const open = recent(200).filter(x => x.vote && x.vote.request && x.vote.status === 'open').map(x => ({ id: x.id, ch, q: x.vote.q, by: nameOf(x.vote.request.by), text: x.vote.request.text || '', at: x.at }));
       return send(res, 200, { test: testLinks.view(testLinks.running()), helpers, open, md: !!sessionMd.fileFor(pid) });
     }

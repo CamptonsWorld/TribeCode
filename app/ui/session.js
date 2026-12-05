@@ -296,7 +296,8 @@ END`;
           ${(x.options || []).length ? `<select class="input ssn-role" data-member="${esc(x.id)}" aria-label="${esc(x.name)}'s role">${[...new Set([x.role, ...x.options])].map(r => `<option value="${esc(r)}"${r === x.role ? ' selected' : ''}>${esc(ROLE_LABEL[r] || r)}</option>`).join('')}</select>` : ''}</div>`).join('') || '<p class="ssn-meta">Nobody has joined yet.</p>'}</div>
       ${window.TribeRoles ? '<div class="ssn-acts ssn-acts-l"><button type="button" class="btn" data-c="perms">All privileges</button></div>' : ''}
       <h3>Helpers <span class="ssn-n">${d.helpers.length}</span></h3>
-      <div class="ssn-helpers">${d.helpers.map(h => `<div class="ssn-hl"><span class="ssn-dot" style="background:${esc(h.color || '#9B7BFF')}"></span><div><b>${esc(h.name)}</b> <small>${esc(h.owner)}'s · ${esc(h.brain)}</small>${h.bio ? `<small class="ssn-bio">${esc(h.bio)}</small>` : ''}</div></div>`).join('') || '<p class="ssn-meta">No helpers yet.</p>'}</div>
+      <div class="ssn-helpers">${d.helpers.map(h => `<div class="ssn-hl"><span class="ssn-dot" style="background:${esc(h.color || '#9B7BFF')}"></span><div><b>${esc(h.name)}</b> <small>${esc(h.owner)}'s · ${esc(h.brain)}</small>${h.bio ? `<small class="ssn-bio">${esc(h.bio)}</small>` : ''}${h.doc ? `<details class="ssn-brain"><summary>Brain</summary><pre>${esc(h.doc)}</pre></details>` : ''}</div></div>`).join('') || '<p class="ssn-meta">No helpers yet.</p>'}</div>
+      ${hostWin() ? `<h3>The app</h3><div class="ssn-acts ssn-acts-l"><button type="button" class="btn primary" data-c="app">Open the live app</button><button type="button" class="btn" data-c="chat">Back to the chat</button></div>` : ''}
       <h3>Sum up the chat</h3>
       <div class="ssn-sum"><button type="button" class="btn" data-c="sum">Summarize</button><div class="ssn-out" hidden></div></div>
       <h3>Meeting notes and raw data</h3>
@@ -326,6 +327,8 @@ END`;
         catch (x) { toast(x.message); }
         c.disabled = false; c.textContent = 'Ask for fresh ones'; return;
       }
+      if (c.dataset.c === 'app') { if (window.TribePreview) window.TribePreview.open(); return; }
+      if (c.dataset.c === 'chat') { if (window.TribePreview) try { window.TribePreview.close(); } catch {} if (window.TribeShell) window.TribeShell.go('chat'); return; }
       if (c.dataset.c === 'mine') {
         c.disabled = true;
         try { const r = await C.api('/sessionlink/hostlink', { method: 'POST', body: {} }); const u = r.url && /^https?:/.test(r.url) ? r.url : location.origin + r.path; try { await navigator.clipboard.writeText(u); toast('Your own link is copied. It signs in as you, so keep it private.'); } catch { prompt('Your own link (keep it private)', u); } }
@@ -404,7 +407,7 @@ END`;
     document.documentElement.classList.toggle('session-tribe', on);
     document.documentElement.classList.toggle('session-guest', on && guest);
     document.documentElement.classList.toggle('ssn-hostwin', on && hostWin());
-    if (on && hostWin() && !root) { document.title = `${proj()} · Host`; setTimeout(panel, 300); }
+    if (on && hostWin() && !root) { document.title = `${proj()} · Host`; setTimeout(() => { if (window.TribeShell) window.TribeShell.go('chat'); panel(); }, 300); }
     bar();
     if (!on) return;
     let fresh = false; try { fresh = localStorage.getItem('tribecode.session.new') === '1'; localStorage.removeItem('tribecode.session.new'); } catch {}

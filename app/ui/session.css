@@ -99,8 +99,13 @@ html.session-guest #pj-plus, html.session-guest #dash-coach { display: none !imp
   .ssn-role { flex: 1 1 100%; }
 }
 
-/* the host window (#host): the Session panel is the whole window */
-html.ssn-hostwin .ssn-veil { padding: 0; background: var(--canvas); }
-html.ssn-hostwin .ssn.ssn-panel { width: min(880px, 100%); max-height: 100dvh; height: 100dvh; border: 0; border-left: 1px solid var(--edge); border-right: 1px solid var(--edge); border-radius: 0; padding: 28px 32px; }
+/* the host window (#host): the whole operation in one window. The app (Messages, everyone in it, the preview) on the
+   left, the Session panel docked on the right: requests, push-through, people and roles, helpers and their brains. */
+html.ssn-hostwin body { padding-right: min(440px, 46vw); }
+html.ssn-hostwin .ssn-veil { left: auto; width: min(440px, 46vw); padding: 0; background: none; place-items: stretch; z-index: 950; }
+html.ssn-hostwin .ssn.ssn-panel { width: 100%; max-height: 100dvh; height: 100dvh; border: 0; border-left: 1px solid var(--edge); border-radius: 0; padding: 22px 22px 28px; background: var(--surface); }
 html.ssn-hostwin .ssn.ssn-panel [data-x] { display: none; }
-@media (max-width: 560px) { html.ssn-hostwin .ssn.ssn-panel { padding: 18px 16px; border: 0; } }
+.ssn-brain { margin-top: 6px; }
+.ssn-brain summary { cursor: pointer; font-size: 12.5px; color: var(--muted); }
+.ssn-brain pre { margin: 6px 0 0; padding: 10px; max-height: 260px; overflow: auto; white-space: pre-wrap; font: 12px/1.45 var(--mono, ui-monospace, monospace); color: var(--text); background: var(--canvas); border: 1px solid var(--edge); border-radius: var(--r-sm); }
+@media (max-width: 760px) { html.ssn-hostwin body { padding-right: 0; } html.ssn-hostwin .ssn-veil { width: 100%; } }

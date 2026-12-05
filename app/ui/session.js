@@ -44,7 +44,11 @@
     document.addEventListener('keydown', esc_);
     return root.firstElementChild;
   }
-  function close() { if (root) { root.remove(); root = null; } }
+  function close() { if (root) { root.remove(); root = null; } if (hostWin()) setTimeout(() => { if (!root) panel(); }, 250); }
+  // The host window (open <tribe>/#host in an app window): the Session panel fills the window and stays open, refreshing
+  // itself while you are not typing. scripts/session-link.js prints the command; the panel is the same one as in Messages.
+  const hostWin = () => /(^|[#&])host\b/.test(location.hash.slice(1)) && lead();
+  setInterval(() => { if (!hostWin() || !root) return; const a = document.activeElement; if (a && root.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return; const y = root.firstElementChild ? root.firstElementChild.scrollTop : 0; panel().then(() => { if (root && root.firstElementChild) root.firstElementChild.scrollTop = y; }); }, 15000);
 
   // ---------- the guide ----------
   const proj = () => { const p = (st().projects || []).find(x => x.id === C.project()) || {}; return p.name || 'this project'; };
@@ -399,6 +403,8 @@ END`;
     const on = !!(info && info.testTribe), guest = !!me().guest;
     document.documentElement.classList.toggle('session-tribe', on);
     document.documentElement.classList.toggle('session-guest', on && guest);
+    document.documentElement.classList.toggle('ssn-hostwin', on && hostWin());
+    if (on && hostWin() && !root) { document.title = `${proj()} · Host`; setTimeout(panel, 300); }
     bar();
     if (!on) return;
     let fresh = false; try { fresh = localStorage.getItem('tribecode.session.new') === '1'; localStorage.removeItem('tribecode.session.new'); } catch {}
@@ -411,6 +417,7 @@ END`;
     landed = true;
   }
   C.on('hello', () => setTimeout(check, 60));
+  addEventListener('hashchange', () => { if (/(^|[#&])host\b/.test(location.hash.slice(1))) check(); });
   C.on('ws', m => { if (m && m.type === 'pet-think') onThink(m); });
   C.on('presence', () => bar());
   setInterval(bar, 700);   // follows opening and leaving your helper's private chat (cheap: redraws only on change)

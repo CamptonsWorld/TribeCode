@@ -98,3 +98,9 @@ html.session-guest #pj-plus, html.session-guest #dash-coach { display: none !imp
   .ssn-bar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .ssn-role { flex: 1 1 100%; }
 }
+
+/* the host window (#host): the Session panel is the whole window */
+html.ssn-hostwin .ssn-veil { padding: 0; background: var(--canvas); }
+html.ssn-hostwin .ssn.ssn-panel { width: min(880px, 100%); max-height: 100dvh; height: 100dvh; border: 0; border-left: 1px solid var(--edge); border-right: 1px solid var(--edge); border-radius: 0; padding: 28px 32px; }
+html.ssn-hostwin .ssn.ssn-panel [data-x] { display: none; }
+@media (max-width: 560px) { html.ssn-hostwin .ssn.ssn-panel { padding: 18px 16px; border: 0; } }

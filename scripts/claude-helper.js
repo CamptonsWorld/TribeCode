@@ -30,12 +30,19 @@ async function api(p, method = 'GET', body) {
   return j;
 }
 
+// Where Claude Code is: --claude-bin or CLAUDE_BIN, else the native installer's ~/.local/bin/claude(.exe), else claude on PATH
+const CLAUDE_BIN = (() => {
+  const given = opt('--claude-bin', process.env.CLAUDE_BIN || ''); if (given) return /\s/.test(given) && process.platform === 'win32' ? `"${given}"` : given;
+  const home = require('node:os').homedir(), local = path.join(home, '.local', 'bin', process.platform === 'win32' ? 'claude.exe' : 'claude');
+  if (fs.existsSync(local)) return /\s/.test(local) && process.platform === 'win32' ? `"${local}"` : local;
+  return process.platform === 'win32' ? 'claude.cmd' : 'claude';
+})();
 function claude(prompt, cwd, tools, dirs = []) {
   if (DRY) return Promise.resolve(`(dry run) would ask Claude: ${prompt.split('\n')[0].slice(0, 120)}`);
   return new Promise((resolve, reject) => {
     const args = ['-p', '--output-format', 'text', '--permission-mode', 'acceptEdits', '--allowedTools', tools, ...dirs.flatMap(d => ['--add-dir', d]), ...(mcpFile ? ['--mcp-config', mcpFile] : [])];
     const win = process.platform === 'win32';
-    const ch = spawn(win ? 'claude.cmd' : 'claude', args.map(a => (win && /\s/.test(a) ? `"${a}"` : a)), { cwd, shell: win, stdio: ['pipe', 'pipe', 'pipe'] });
+    const ch = spawn(CLAUDE_BIN, args.map(a => (win && /\s/.test(a) ? `"${a}"` : a)), { cwd, shell: win, stdio: ['pipe', 'pipe', 'pipe'] });
     let out = '', err = '';
     const kill = setTimeout(() => { try { ch.kill(); } catch {} }, 10 * 60_000);
     ch.stdout.on('data', d => { out += d; }); ch.stderr.on('data', d => { err += d; });
@@ -70,6 +77,20 @@ async function pictures(t) {
   return out;
 }
 
+// --artifact <claude.ai artifact link>: the live page people already share. After each released change, Claude
+// republishes the app in this folder to that same link, so the live project is the one being edited.
+const ARTIFACT = opt('--artifact', process.env.CLAUDE_HELPER_ARTIFACT || '');
+let publishing = Promise.resolve();
+function publish(title) {
+  publishing = publishing.then(async () => {
+    const prompt = `The app in this folder just changed ("${title}"). Republish it to the existing artifact ${ARTIFACT} with your Artifact tool, updating that same link (pass it as url; read it first if the tool asks). ` +
+      'If the app is split into several files, publish index.html with the other files it uses. Do not change any file here. Reply with one short line: published, or why not.';
+    const r = await claude(prompt, repo, 'Read,Glob,Artifact');
+    log(`live page: ${String(r || '').split('\n')[0].slice(0, 160)}`);
+  });
+  return publishing;
+}
+
 async function work(t) {
   done.add(t.id);
   log(`working on: ${t.title}`);
@@ -85,6 +106,7 @@ async function work(t) {
   await api('/tasks/' + encodeURIComponent(t.id), 'PATCH', { status: 'done' });   // the card says Released (server/votes.js released)
   if (summary) try { await api('/chat/general', 'POST', { text: summary.slice(0, 600) }); } catch {}
   log(`released: ${t.title}`);
+  if (ARTIFACT && !DRY) publish(t.title).catch(e => log('publish failed:', e.message));
 }
 
 async function answer(m, text) {

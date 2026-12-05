@@ -9,7 +9,8 @@
 //     card says Released and the live preview reloads for everyone;
 //   - answers "@claude ..." in Messages when it is a question (a request is already a card: server/flintchat.js);
 //   - thinks for friends' transferred-brain helpers (GET /api/pets/thinking -> POST /api/pets/say), quietly, and sums up
-//     recommended actions for the Board when the host asks (POST /api/sessionlink/recommend).
+//     recommended actions for the Board when the host asks (POST /api/sessionlink/recommend), and keeps the living
+//     brain (BRAIN.md: where the project stands, from everything said in the chat; POST /api/sessionlink/brain).
 // Claude Code must be installed and signed in (`claude`). --dry skips Claude and only says what it would do (tests).
 'use strict';
 const { spawn, execFileSync } = require('node:child_process');
@@ -162,6 +163,23 @@ async function planFor(p) {
   planning.delete(p.card);
 }
 
+// The living brain: one short assessment of the whole project from everything said in the chat, rewritten here in the
+// background (claude -p, no window) when the server says it is due (a burst of talk, 20 minutes, or the host's Refresh now).
+// It lands in BRAIN.md next to SESSION.md, in the host window, and in every helper's thinking.
+let assessing = false;
+async function assess(b) {
+  assessing = true;
+  const prompt = `You are ${me.name}, the host's Claude in a TribeCode session about the app in this folder${b.project ? ` (${b.project})` : ''}. Keep the project's living brain: one short, honest assessment a newcomer can read in a minute.\n\n` +
+    `The brain so far:\n${b.current || '(none yet)'}\n\nThe chat (friends and their AI helpers), oldest first:\n${b.chat || '(no chat yet)'}\n\n` +
+    'Read SESSION.md and glance at the app\'s files if it helps. Do not edit anything. Reply with ONLY the new brain in Markdown, under 350 words, with these headings: ' +
+    '"## Where it stands", "## Decided", "## Open questions", "## Who wants what" (one line per person, by name), "## Next best step". Keep what is still true from the old brain; drop what is done or outdated. Plain words.';
+  try {
+    const text = DRY ? `## Where it stands\n- (dry run) ${b.chat.split('\n').length} lines of chat read\n## Next best step\n- Keep going` : await claude(prompt, repo, 'Read,Glob,Grep');
+    if (text) { await api('/sessionlink/brain', 'POST', { text, by: me.name }); log('the living brain is updated (BRAIN.md)'); }
+  } catch (e) { log('brain update failed:', e.message); }
+  assessing = false;
+}
+
 // Helpers' replies, plans and recommendations: polled on their own beat, so a long build never keeps the chat waiting.
 const RECOMMEND_MIN = Number(opt('--recommend-every', 20));   // minutes between automatic recommended actions (0 = off)
 let lastRec = Date.now(), seenAtRec = 0;
@@ -169,6 +187,7 @@ async function brainTick() {
   const th = await api('/pets/thinking');
   for (const p of th.plans || []) if (!planning.has(p.card)) planFor(p);
   for (const q of th.thinks || []) if (!thinkingNow.has(q.think)) thinkFor(q);
+  if (th.brain && !assessing) assess(th.brain);
   if (th.recommend && !recBusy) { lastRec = Date.now(); recommend(); }
   else if (RECOMMEND_MIN && !recBusy && Date.now() - lastRec > RECOMMEND_MIN * 60_000) {   // every so often, when the chat has moved on
     lastRec = Date.now();

@@ -91,6 +91,19 @@ END`;
     assert.ok(qc, 'a card'); assert.equal(qc.vote.status, 'open', 'a friend can\'t push through: it is a vote');
     assert.equal((await jen('/sessionlink/recommend')).items.length, 1, 'used up');
 
+    // 4b. the living brain: the host taps Refresh now, their Claude reads the chat and writes it; BRAIN.md and every helper get it
+    assert.equal((await dani('/sessionlink/brain')).status, 403, 'guests do not open the panel');
+    assert.equal((await host('/sessionlink/brain', 'POST', { ask: true })).status, 202);
+    const bj = await waitFor(async () => (await claude('/pets/thinking')).brain);
+    assert.ok(bj, 'the brain is asked for'); assert.match(bj.chat, /curtain call/, 'it reads the chat'); assert.equal(bj.project, 'UCPS Theater');
+    assert.equal((await claude('/sessionlink/brain', 'POST', { text: '## Where it stands\n- Title goes gold\n## Who wants what\n- Dani: gold curtains', by: 'Claude' })).status, 200);
+    const gb = await host('/sessionlink/brain'); assert.match(gb.text, /Title goes gold/); assert.equal(gb.asked, false);
+    assert.match(fs.readFileSync(path.join(app, 'BRAIN.md'), 'utf8'), /Title goes gold/, 'BRAIN.md next to the app');
+    assert.equal((await jen('/chat/general', 'POST', { text: '@nova where are we?' })).status, 200);
+    const q3 = await waitFor(async () => ((await claude('/pets/thinking')).thinks || [])[0]);
+    assert.ok(q3 && /Title goes gold/.test(q3.system), 'the helper thinks with the living brain');
+    await claude('/pets/say', 'POST', { think: q3.think, text: 'Gold title, curtains next.' });
+
     // 5. the host pushes a change through, at once
     const push = await host('/sessionlink/push', 'POST', { text: 'Make the curtain open slower' }); assert.equal(push.status, 200, JSON.stringify(push));
     const pc = await waitFor(async () => (await msgs()).find(m => m.id === push.card));

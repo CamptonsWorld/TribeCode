@@ -271,10 +271,14 @@ END`;
   setInterval(() => boardRecs(false), 1500);
 
   // ---------- the host's control panel ----------
+  // a few lines of Markdown (headings, bullets, bold) as safe HTML, for the project brain
+  const mdLite = t => esc(t).split('\n').map(l => l.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')).map(l => /^#{1,4}\s/.test(l) ? `<h4>${l.replace(/^#+\s*/, '')}</h4>` : /^\s*[-*]\s/.test(l) ? `<li>${l.replace(/^\s*[-*]\s/, '')}</li>` : l.trim() ? `<p>${l}</p>` : '').join('').replace(/(<li>.*?<\/li>)+/g, m => `<ul>${m}</ul>`);
+  const ago = iso => { const m = Math.round((Date.now() - Date.parse(iso)) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : new Date(iso).toLocaleDateString(); };
+  C.on('ws', m => { if (m && m.type === 'brain' && root && root.querySelector('[data-pb]') && !hostWin()) panel(); });
   async function panel() {
     if (!lead()) return;
-    let d = null, pm = null, rc = { items: [] };
-    try { [d, pm, rc] = await Promise.all([C.api('/sessionlink'), C.api('/perms').catch(() => null), C.api('/sessionlink/recommend').catch(() => ({ items: [] }))]); } catch (e) { return toast(e.message); }
+    let d = null, pm = null, rc = { items: [] }, br = {};
+    try { [d, pm, rc, br] = await Promise.all([C.api('/sessionlink'), C.api('/perms').catch(() => null), C.api('/sessionlink/recommend').catch(() => ({ items: [] })), C.api('/sessionlink/brain').catch(() => ({}))]); } catch (e) { return toast(e.message); }
     const host = me().role === 'host';
     const people = ((pm && pm.members) || []).filter(x => x.id !== me().id && x.role !== 'host');
     const ROLE_LABEL = { admin: 'Admin: runs the session with you', mod: 'Mod: tidies chat and the Board', builder: 'Builder: votes and builds', spectator: 'Spectator: reads only' };
@@ -283,6 +287,9 @@ END`;
       ${t ? `<div class="ssn-link"><input class="input" readonly value="${esc(link)}" aria-label="Session link"><button type="button" class="btn primary" data-c="copy">Copy</button></div>
         <p class="ssn-meta">${t.guests.length} guest${t.guests.length === 1 ? '' : 's'} · ends ${esc(new Date(t.ends).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }))}</p>
         ${host ? '<div class="ssn-acts ssn-acts-l"><button type="button" class="btn" data-c="mine">Copy my own link</button><small class="ssn-meta">Opens this session as you, the host, on your phone or another computer. Keep it to yourself.</small></div>' : ''}` : '<p class="ssn-meta">No session link is running. Start one from Sharing.</p>'}
+      <h3>Project brain ${br.at ? `<small>${esc(ago(br.at))}${br.by ? ' · ' + esc(br.by) : ''}</small>` : ''}</h3>
+      <div class="ssn-pb" data-pb>${br.text ? mdLite(br.text) : `<p class="ssn-meta">Everything said in the chat feeds one short assessment of the project. ${br.claude ? 'Your Claude writes it after a burst of talk or every 20 minutes.' : 'Start the session with --claude and your Claude keeps it current.'}</p>`}</div>
+      <div class="ssn-acts ssn-acts-l"><button type="button" class="btn" data-c="brain"${br.asked ? ' disabled' : ''}>${br.asked ? 'Your Claude is reading the chat…' : 'Refresh now'}</button><small class="ssn-meta">Also in BRAIN.md next to SESSION.md. Every helper reads it.</small></div>
       <h3>Waiting for you <span class="ssn-n">${d.open.length}</span></h3>
       <div class="ssn-reqs">${d.open.length ? d.open.map(r => `<div class="ssn-req" data-id="${esc(r.id)}" data-ch="${esc(r.ch)}"><div><b>${esc(r.q)}</b><small>${esc(r.by)}</small></div>
           ${host ? '<button type="button" class="btn" data-r="decline">Not yet</button><button type="button" class="btn primary" data-r="approve">Push through</button>' : ''}</div>`).join('') : '<p class="ssn-meta">Nothing waiting. Requests from the chat show up here.</p>'}</div>
@@ -317,6 +324,7 @@ END`;
       const rr = tg.closest('[data-rec]'); if (rr) { rr.disabled = true; try { await C.api('/recommended/' + encodeURIComponent(rr.dataset.rec), { method: 'POST', body: { push: rr.dataset.push === '1' } }); const row = rr.closest('.ssn-req'); row.classList.add('done'); row.querySelectorAll('button').forEach(x => x.remove()); row.querySelector('small').textContent = rr.dataset.push === '1' ? 'Pushed through. Your Claude is on it.' : 'Put to a vote in Messages.'; } catch (x) { rr.disabled = false; toast(x.message); } return; }
       const c = tg.closest('[data-c]'); if (!c) return;
       if (c.dataset.c === 'perms') { close(); window.TribeRoles.open(); return; }
+      if (c.dataset.c === 'brain') { c.disabled = true; try { await C.api('/sessionlink/brain', { method: 'POST', body: { ask: true } }); c.textContent = 'Your Claude is reading the chat…'; } catch (x) { c.disabled = false; toast(x.message); } return; }
       if (c.dataset.c === 'push') {
         const inp = el.querySelector('[data-push]'); if (!inp.value.trim()) return inp.focus();
         c.disabled = true; try { await C.api('/sessionlink/push', { method: 'POST', body: { text: inp.value.trim() } }); inp.value = ''; toast('Pushed through. Your Claude is on it; the card is in Messages.'); } catch (x) { toast(x.message); } c.disabled = false; return;

@@ -21,7 +21,7 @@ const titleOf = q => { const t = String(q || '').trim().replace(/^(please\s+)?(c
 // fix/meeting: a feature list ("Ability to click the letters…", several lines, a "- " list) is a request too, not a question.
 const LISTY = q => { const ls = String(q || '').split(/\n+/).map(l => l.trim()).filter(l => l && l !== '-'); return /^(ability to|i want|i'd like|we need|we want|let'?s|it should|new order)\b/i.test(ls[0] || '') || (ls.length >= 2 && String(q).length > 40 && !ls.some(l => /\?$/.test(l))); };
 const ASKS = { test: (t, raw) => { t = String(t || '').trim(); return ASKS0.test(t) || (t.length > 120 && VERBS.test(t)) || (raw != null && LISTY(raw)); } };
-module.exports = function flintChat({ isOnline = () => false, store, llm, kb, facts, loadTasks, createTask = null, votes = () => null, leadDecides = () => false, plan, brainHub, postChat, sendTo, getMembers, dms, P, chans, nameOf, petSaved = () => {}, log = () => {} }) {
+module.exports = function flintChat({ isOnline = () => false, store, llm, kb, facts, loadTasks, createTask = null, votes = () => null, leadDecides = () => false, plan, brainHub, postChat, sendTo, getMembers, dms, P, chans, nameOf, petSaved = () => {}, projectBrain = () => '', log = () => {} }) {
   const seen = new Set(), recent = new Map(), busy = new Map(), warned = new Map();
   const human = m => !!m && m.role !== 'agent' && m.role !== 'spectator';
   const who = id => (id === 'flint' ? 'Flint' : id === 'tribecode' ? 'TribeCode' : id === 'brain' ? 'Local Brain' : nameOf(id));
@@ -192,6 +192,7 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
         : read(ch, hosted ? 30 : 16).map(line).join('\n');
       const system = `You are ${pet.name}, ${hosted ? `${who(pet.owner)}'s own AI helper` : 'a small, cheerful office pet and AI helper'} in TribeCode, a place where friends build one app together. ${pet.petBio || ''} ` +
         (hosted && pet.brainDoc ? `\n\nYour profile, written by ${who(pet.owner)}'s own ${pet.brainFrom || 'AI'} (speak and think like this; it is who you are and what you know about ${who(pet.owner)}):\n${clip(pet.brainDoc, 6000)}\n\n` : '') +
+        (hosted && projectBrain() ? `Where the project stands (the group's living brain, kept current by the host's Claude):\n${clip(projectBrain(), 2500)}\n\n` : '') +
         'Answer in 1-3 short sentences, plain words, no headings. Never claim to be a person.' +
         (dm ? ` This is your private chat with ${who(me.id)}. To change your name, picture or profile they tap Edit at the top of this chat. To change the app they just ask you ("make the title gold") and it goes to the group as a card.` : '') +
         (roster(pet) && !dm ? ` Other AI helpers here: ${roster(pet)}. To ask one of them, write @ and their first name; only do that when it really helps.` : '') + (task ? ' You just put their request on the Board as a task; say you picked it up and that the group approves changes before they reach the main app.' : '');

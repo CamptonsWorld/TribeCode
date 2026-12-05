@@ -400,6 +400,81 @@ END`;
       ${lead() ? '<button type="button" class="ssn-chip primary" data-sb="panel">Session panel</button>' : ''}`;
   }
 
+  // ---------- phones: one row of labelled tabs at the bottom (like Discord), everything else under More ----------
+  // The chat header keeps the channel and the call; search, pins, invite, notifications and the summary move to More.
+  const ICO = id => `<svg class="i" aria-hidden="true"><use href="#${id}"/></svg>`;
+  const press = sel => { const b = document.querySelector(sel); if (b) { b.click(); return true; } return false; };
+  const preview = () => { if (window.TribePreview && window.TribePreview.open) { try { return window.TribePreview.open(); } catch {} } location.hash = '#/preview/' + encodeURIComponent(C.project() || ''); };
+  const offPreview = () => { if (document.body.classList.contains('pvw-on')) press('#pvw .pvw-back'); };
+  const toChat = () => { offPreview(); if (window.TribeDM && document.body.classList.contains('dm-open')) window.TribeDM.back(); if (window.TribeShell) window.TribeShell.go('chat'); };
+  function tabs() {
+    let t = document.getElementById('ssn-tabs');
+    if (!document.documentElement.classList.contains('session-tribe')) { if (t) t.remove(); return; }
+    if (!t) {
+      t = document.createElement('nav'); t.id = 'ssn-tabs'; t.className = 'ssn-tabs'; t.setAttribute('aria-label', 'Session');
+      document.body.appendChild(t);
+      t.addEventListener('click', e => {
+        const k = e.target.closest('[data-st]'); if (!k) return;
+        const w = k.dataset.st;
+        if (w === 'chat') toChat();
+        else if (w === 'board') { offPreview(); if (window.TribeShell) window.TribeShell.go('tasks'); }
+        else if (w === 'app') preview();
+        else if (w === 'helper') { const p = myPet(); p ? talk() : helper(); }
+        else if (w === 'panel') panel();
+        else if (w === 'more') more();
+        setTimeout(litTabs, 80);
+      });
+    }
+    const pet = myPet(), sig = [lead(), pet && pet.id, pet && pet.name].join('|');
+    if (t.dataset.sig !== sig) {
+      t.dataset.sig = sig;
+      const items = [['chat', 'i-chat', 'Chat'], ['board', 'i-vote', 'Board'], ['app', 'i-play', 'App'],
+        lead() && !pet ? ['panel', 'i-grid', 'Panel'] : ['helper', 'i-sparkle', pet ? first(pet.name) : 'Helper'], ['more', 'i-list', 'More']];
+      t.innerHTML = items.map(([k, i, l]) => `<button type="button" data-st="${k}" aria-label="${esc(l)}">${ICO(i)}<span>${esc(l)}</span></button>`).join('');
+    }
+    litTabs();
+  }
+  function litTabs() {
+    const t = document.getElementById('ssn-tabs'); if (!t) return;
+    const h = location.hash, vis = id => { const v = document.getElementById(id); return v && !v.classList.contains('hidden'); };
+    const on = /preview/.test(h) || document.body.classList.contains('pvw-on') ? 'app' : document.body.classList.contains('dm-open') ? 'helper' : vis('view-tasks') ? 'board' : vis('view-chat') ? 'chat' : '';
+    t.querySelectorAll('[data-st]').forEach(b => b.classList.toggle('on', b.dataset.st === on));
+  }
+  function more() {
+    const row = (k, i, l, s) => `<button type="button" class="ssn-mi" data-m="${k}">${ICO(i)}<span><b>${esc(l)}</b>${s ? `<small>${esc(s)}</small>` : ''}</span></button>`;
+    const pet = myPet();
+    const el = sheet(`<div class="ssn-ph"><h2>More</h2><button type="button" class="btn sm" data-x>Close</button></div>
+      <div class="ssn-menu">
+        ${lead() ? row('panel', 'i-grid', 'Session panel', 'Requests, people, helpers and the link') : ''}
+        ${lead() && pet ? row('helper', 'i-sparkle', `Talk to ${first(pet.name)}`, 'Your helper\'s own chat') : ''}
+        ${row('search', 'i-search', 'Search this chat')}
+        ${row('pins', 'i-pin', 'Pinned messages')}
+        ${row('sum', 'i-spark', 'Summarize the chat', 'Or turn it into tasks')}
+        ${row('files', 'i-folder', 'Files')}
+        ${lead() ? row('invite', 'i-users', 'Invite someone') : ''}
+        ${row('bell', 'i-bell', 'Notifications')}
+        ${row('guide', 'i-map', 'How this works')}
+        ${row('gear', 'i-gear', 'Settings')}
+      </div>`, 'ssn-more');
+    el.addEventListener('click', e => {
+      if (e.target.closest('[data-x]')) return close();
+      const k = e.target.closest('[data-m]'); if (!k) return;
+      const w = k.dataset.m; close();
+      const inChat = fn => { toChat(); setTimeout(fn, 160); };
+      if (w === 'panel') return panel();
+      if (w === 'helper') return talk();
+      if (w === 'guide') return guide(0);
+      if (w === 'files') return window.TribeShell && window.TribeShell.go('docs');
+      if (w === 'gear') return press('#ub-gear');
+      if (w === 'search') return inChat(() => press('#view-chat [data-ms-chan]'));
+      if (w === 'pins') return inChat(() => press('#view-chat .cb-pins'));
+      if (w === 'sum') return inChat(() => press('#view-chat .ab-spark'));
+      if (w === 'invite') return inChat(() => press('#view-chat .cb-inv'));
+      if (w === 'bell') return inChat(() => press('#ng-chat-bell') || press('#m2-bell'));
+    });
+  }
+  addEventListener('hashchange', () => setTimeout(litTabs, 60));
+
   // ---------- start ----------
   async function check() {
     try { info = await C.api('/testlink'); } catch { info = null; }
@@ -408,14 +483,14 @@ END`;
     document.documentElement.classList.toggle('session-guest', on && guest);
     document.documentElement.classList.toggle('ssn-hostwin', on && hostWin());
     if (on && hostWin() && !root) { document.title = `${proj()} · Host`; setTimeout(() => { if (window.TribeShell) window.TribeShell.go('chat'); panel(); }, 300); }
-    bar();
+    bar(); tabs();
     if (!on) return;
     let fresh = false; try { fresh = localStorage.getItem('tribecode.session.new') === '1'; localStorage.removeItem('tribecode.session.new'); } catch {}
     if (guest && (fresh || !ls.get('guide'))) {
       setTimeout(() => { if (window.TribeShell) window.TribeShell.go('chat'); }, 200);
       setTimeout(() => guide(0), 700);
-    } else if (guest && !landed && (!location.hash || /^#\/(hub)?$/.test(location.hash))) {
-      setTimeout(() => { if (window.TribeShell) window.TribeShell.go('chat'); }, 200);   // guests always open on Messages, phone or computer
+    } else if (!landed && !hostWin() && (!location.hash || /^#\/(hub|overview)?$/.test(location.hash))) {
+      setTimeout(() => { if (window.TribeShell) window.TribeShell.go('chat'); }, 200);   // everyone opens on Messages, phone or computer (the host too)
     }
     landed = true;
   }
@@ -423,7 +498,7 @@ END`;
   addEventListener('hashchange', () => { if (/(^|[#&])host\b/.test(location.hash.slice(1))) check(); });
   C.on('ws', m => { if (m && m.type === 'pet-think') onThink(m); });
   C.on('presence', () => bar());
-  setInterval(bar, 700);   // follows opening and leaving your helper's private chat (cheap: redraws only on change)
+  setInterval(() => { bar(); tabs(); }, 700);   // follows opening and leaving your helper's private chat (cheap: redraws only on change)
 
   window.TribeSession = { guide, helper, panel, think, check, talk, parseBrain, transferPrompt };
 })();

@@ -101,7 +101,16 @@
     const prevView = document.body.dataset.view || '', prevHash = location.hash;
     document.body.dataset.view = NAME; open = true;
     const crumb = $('#crumb-label'); if (crumb) crumb.textContent = T('Design');
-    if (location.hash !== '#/' + NAME) history.replaceState(null, '', location.pathname + location.search + '#/' + NAME);
+    const setHash = () => { if (open && location.hash !== '#/' + NAME) history.replaceState(null, '', location.pathname + location.search + '#/' + NAME); };
+    // "Open in canvas" from the full-screen preview: the preview may have just stepped Back off its own entry (preview.js
+    // leaveFocus, body[data-pvw-back]). That Back lands after this line, so name the place once it has: naming it now
+    // would rename the preview's entry, and the Back would land on an older #/preview entry and open the preview again.
+    if (document.body.dataset.pvwBack === '1') {
+      let done = false;
+      const go = () => { if (done) return; done = true; removeEventListener('popstate', on); if (document.body.dataset.view === NAME) setHash(); };
+      const on = () => setTimeout(go, 0);
+      addEventListener('popstate', on); setTimeout(go, 800);   // 800: a Back that never lands here (it stepped inside the preview's frame) must not leave this waiting
+    } else setHash();
     try { C.sendActivity && C.sendActivity('Design'); } catch {}
     if (!built) build();
     enterFocus(prevView === NAME ? '' : prevView, prevHash === '#/' + NAME ? '' : prevHash);

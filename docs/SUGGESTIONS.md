@@ -6,7 +6,7 @@ It works with no AI. With an AI it can add ideas of its own, and those wait for 
 
 ## Where it shows
 
-- **The project page**: a calm card with the best two and the count (`#pj-suggest-slot`).
+- **The project page**: Flint's card is the one next card there. The older card with the best two and the count (`#pj-suggest-slot`) is still drawn but stays hidden while Flint's card is on the page (`flintdash.css`).
 - **Inside each tool**: the same list filtered to that tool (`TribeSuggest.panel(box, { provider: 'site' })`). The website designer's Suggestions tab draws its cards with the same `TribeSuggest.card`.
 - **A sheet**: `TribeSuggest.open()` (the quick guide's button, Flint, "See all").
 - **Flint**: "what do you suggest?", "any ideas for the app?", "suggest less", "suggest more often", "turn off suggestions", "stop suggesting about photos", "why did you suggest that?".

@@ -321,7 +321,7 @@ def main():
 
             # Flint: a 402 for credits opens the plans once, then falls back quietly
             ok(api("/premium", "PUT", {"addCredits": -16}, token=host)); ok(api("/premium", "PUT", {"addCredits": -1, "account": aid}, token=host)); assert credits(host) == 0
-            pg.evaluate("() => window.TribeSettings.close()"); pg.wait_for_selector("#flint #fl-input", state="visible", timeout=15000)
+            pg.evaluate("() => window.TribeSettings.close()"); pg.click('#flint [data-sct="flint"]'); pg.wait_for_selector("#flint #fl-input", state="visible", timeout=15000)
             def ask(text, pg=pg):
                 n = pg.locator("#flint .fl-thread .fl-msg.fl").count()
                 pg.fill("#flint #fl-input", text); pg.press("#flint #fl-input", "Enter")
@@ -362,7 +362,7 @@ def main():
             co = pg.evaluate("() => window.TribePremium.checkout('hosted')"); assert co["ok"] is False and co["reason"] == "no-provider" and "free right now" in co["message"], co
             # Flint's line, in a new session: it doesn't promise a purchase
             p2 = cx.new_page(); p2.goto(BASE + "/?skipIntro=1"); p2.wait_for_function("() => window.TribeClient && window.TribeClient.connected() && window.TribePlans", timeout=20000)
-            p2.wait_for_selector("#flint #fl-input", state="visible", timeout=15000)
+            p2.click('#flint [data-sct="flint"]'); p2.wait_for_selector("#flint #fl-input", state="visible", timeout=15000)   # side chat tabs (PR #21): the right panel opens on Main, so pick the Flint tab first, as a person would
             a3_ = ask("imagine a quiet harbour at dawn in two lines", p2); assert "credits have run out" in a3_ and "plans" not in a3_.lower() and "own AI" in a3_, a3_
             assert ok(api("/premium", "PUT", {"plan": "premium"}, token=host))["plan"] == "premium", "by hand still works"
             b.close()

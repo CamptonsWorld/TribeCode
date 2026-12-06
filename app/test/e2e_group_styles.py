@@ -119,14 +119,17 @@ def main():
             es.close()
 
             # ---- 4: Company setup asks who has the final say; a council ----
-            pg.click("#co-make"); pg.wait_for_selector("#co-setup[data-step='1']")
+            # v0.52.0 "Company is something you turn on": the first question is how changes reach the main app
+            # (anyone, a lead, the group votes, C-suite), and that answer sets who has the final say; steps go by name now
+            pg.click("#co-make"); pg.wait_for_selector("#co-setup[data-step='how']")
+            assert pg.locator("#co-setup [data-how]").count() == 4 and pg.locator("#co-setup [data-how][aria-checked='true']").count() == 0 and pg.is_disabled("#cs-next"), "nothing is chosen for you"
+            pg.click("#co-setup [data-how='vote']"); pg.wait_for_selector("#co-setup[data-step='kind']")
             pg.click("#co-setup [data-tpl='club']") if pg.locator("#co-setup [data-tpl='club']").count() else pg.click("#co-setup [data-tpl]")
-            pg.wait_for_selector("#co-setup[data-step='2']"); pg.click("#cs-next"); pg.wait_for_selector("#co-setup[data-step='3']")
-            assert pg.locator("#cs-style [data-gstyle]").count() == 3 and pg.get_attribute("#cs-style [data-gstyle='lead']", "aria-checked") == "true"
-            pg.click("#cs-style [data-gstyle='council']"); pg.wait_for_selector("#cs-style [data-gstyle='council'][aria-checked='true']")
+            pg.wait_for_selector("#co-setup[data-step='name']"); pg.click("#cs-next"); pg.wait_for_selector("#co-setup[data-step='who']")
             assert "You decide the big things together" in pg.inner_text("#co-setup")
             pg.screenshot(path=str(SHOTS / "group-styles-setup-1440.png"))
-            pg.click("#cs-next"); pg.wait_for_selector("#co-setup[data-step='4']"); pg.click("#cs-next")
+            pg.click("#cs-next"); pg.wait_for_selector("#co-setup[data-step='check']"); pg.click("#cs-next")
+            pg.wait_for_selector("#view-company #co-more", timeout=20000); pg.click("#co-more > summary")   # v0.52.0 "Who's doing what": the roles are under More
             pg.wait_for_selector("#view-company .co-seat", timeout=20000)
             pg.wait_for_function("(TribeGroupStyle.view() || {}).style === 'council'", timeout=8000)
             DBG = lambda: pg.evaluate("[...document.querySelectorAll('#view-company .co-seat')].map(e => e.className + ' | ' + ((e.querySelector('.co-role') || {}).innerText || '-')).slice(0, 3).concat([TribeGroupStyle.leadName()])")

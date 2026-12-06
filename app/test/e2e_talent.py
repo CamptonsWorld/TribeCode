@@ -190,7 +190,9 @@ def main():
             # post a gig from the sheet, and the profile editor's Work section opens the work profile
             pg.click("[data-where=tribe]"); pg.click("#wk-get"); pg.wait_for_selector("#tl-pf"); pg.fill("#tl-p-title", "Trailer voice-over"); pg.click("#tl-p-go")
             pg.wait_for_function("document.querySelector('#view-work') && document.querySelector('#view-work').innerText.includes('Trailer voice-over')", timeout=8000)
-            pg.evaluate("TribeProfiles.edit()"); pg.wait_for_selector("#pf-work", timeout=8000)
+            pg.evaluate("TribeProfiles.edit()"); pg.wait_for_selector("#pf-editor details[data-sec=more]")
+            assert not pg.is_visible("#pf-work"), "the editor opens calm: Work profile sits under More"
+            pg.click("#pf-editor details[data-sec=more] > summary"); pg.wait_for_selector("#pf-work", timeout=8000)   # the one More fold holds status, links, showcase and work
             pg.click("#pf-work"); pg.wait_for_selector("#tl-wf"); assert pg.is_checked("#tl-w-open") and pg.locator("#tl-w-roles .on").count() == 1
             pg.click("#tl-w-roles [data-role=design]"); pg.click("#tl-w-save"); pg.wait_for_selector("#tl-wf", state="detached")
             assert sorted(ok(api("/talent/profile", token=maya))["profile"]["roles"]) == ["design", "growth"]

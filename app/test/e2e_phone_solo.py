@@ -55,7 +55,8 @@ def main():
             # 1. the chooser: four homes, one row each
             # polish: the phone "+" opens the instant Start sheet (setuplocal.js), with Join with a link; the old chooser stays for move/hosting steps
             pg.evaluate("TribeMobile.startTribe()")
-            pg.wait_for_selector("#tn #tn-name", state="visible"); assert pg.locator("#tn #tn-join").count() == 1   # the one create flow
+            pg.wait_for_selector("#tn #tn-name", state="visible"); assert pg.locator("#tn #tn-create").count() == 1 and pg.locator("#ph-start").count() == 0   # the one create flow (tribenew.js), not the old chooser
+            assert pg.locator("#tn #tn-join").count() == 0   # feat/live-preview (#14): a new tribe's first step is only its name and icon, no footer links
             pg.click("#tn #tn-x"); pg.wait_for_selector("#tn", state="detached")
             pg.evaluate("TribePhoneHost.open()")
             pg.wait_for_selector("#ph-start", state="visible")

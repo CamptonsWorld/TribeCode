@@ -91,6 +91,9 @@ def main():
             return ok(api("/join", "POST", {"code": inv, "name": name}), "join")["token"]
         sam = join("Sam"); spec = join("Dee", "spectator")
         site = json.loads((ROOT / "app" / "ui" / "sitetpl" / "service.json").read_text())
+        # the templates now ship with their own pictures (CHANGELOG: "25 website templates that each look different"); this site's top has none yet, which is when a wide photo is offered for it
+        for bk in site["pages"][0]["blocks"]:
+            if bk["type"] == "hero": bk["props"]["img"] = ""; bk["props"]["alt"] = ""
         accent0 = site["theme"]["colors"]["accent"]
         ok(api(f"/projects/{pid}/site-config", "PUT", {"config": site, "base": 0}, token=host, project=pid), "save the site")
 
@@ -210,7 +213,9 @@ def main():
             print("  ok  a wide photo: its colour and the top picture, each one saved change to the website; Undo puts it back")
 
             # ---- the same edit four times: the rest
-            for ref in ["b34an16n2|title", "b34an17bz|title", "b34an18bl|title", "b34an1918|title"]:
+            # the four headings of this site that are not the top one, by their ids in today's template (it was redone in v0.44.0, so the old ids are gone)
+            refs = [f"{bk['id']}|title" for bk in site["pages"][0]["blocks"] if bk["type"] != "hero" and bk["props"].get("title")]; assert len(refs) == 4, refs
+            for ref in refs:
                 pg.evaluate(f"TribeSuggest.noteEdit({{ tool: 'site', what: 'heading', prop: 'size', dir: 1, ref: '{ref}' }})")
             pg.evaluate("TribeSuggest.run({ asked: true, providers: ['edits'] })")
             pg.wait_for_function("TribeSuggest.list('edits').length === 1", timeout=15000)
@@ -245,11 +250,11 @@ def main():
 
             # ---- the project page card
             pg.evaluate("location.hash = '#/home'")
-            pg.wait_for_selector("#pj-suggest-slot .sg", timeout=15000)
-            n_slot, eb = pg.locator("#pj-suggest-slot .sg").count(), pg.inner_text("#pj-suggest-slot .eyebrow")
-            assert n_slot <= 2 and "suggestions" in eb.lower() and "Applied" not in pg.inner_text("#pj-suggest-slot"), (n_slot, eb, pg.inner_text("#pj-suggest-slot")[:300])
-            if SHOTS: pg.wait_for_timeout(400); pg.locator("#pj-suggest-slot").screenshot(path=str(ROOT / "docs" / "screenshots" / "suggest-project.png"))
-            print("  ok  the project page shows the best two and the count")
+            pg.wait_for_selector("#pj-suggest-slot .sg", state="attached", timeout=15000)   # drawn, but Flint's card stands in for it (flintdash.css, e2e_dash_flint)
+            assert not pg.is_visible("#pj-suggest-slot") or not pg.locator("#fd").count(), "one next card on the project page: Flint's"
+            n_slot, eb = pg.locator("#pj-suggest-slot .sg").count(), pg.text_content("#pj-suggest-slot .eyebrow")
+            assert n_slot <= 2 and "suggestions" in eb.lower() and "Applied" not in pg.text_content("#pj-suggest-slot"), (n_slot, eb, pg.text_content("#pj-suggest-slot")[:300])
+            print("  ok  the project page keeps the best two and the count behind Flint's card")
 
             # ---- Off: nothing shown, nothing run (a fresh page whose settings say Off; the test's settings script runs on every load)
             offc = b.new_context(viewport={"width": 1280, "height": 800}); offc.add_init_script(settings_js("Mara", host, pid, "off"))

@@ -63,7 +63,8 @@ def tool(token, name, args=None):
 
 def watch(page, who):
     page.on("pageerror", lambda e: errors.append(f"{who}: {e}"))
-    page.on("console", lambda m: m.type == "error" and errors.append(f"{who} console: {m.text[:200]}"))
+    # Settings looks for Ollama on this computer (settings.js probeBrain -> localhost:11434/api/tags); with no Ollama running the browser logs that one refused request
+    page.on("console", lambda m: m.type == "error" and not (m.location or {}).get("url", "").startswith("http://localhost:11434/api/tags") and errors.append(f"{who} console: {m.text[:200]} {(m.location or {}).get('url', '')}"))
 
 def page_for(b, name, token, hook=None, **ctx):
     c = b.new_context(**(ctx or {"viewport": {"width": 1440, "height": 900}}))
@@ -160,6 +161,7 @@ def main():
             assert seen_auth[-1] == "Bearer " + KEY
             # Flint on the host's desktop: the reply streams through it, with "via …"
             host.evaluate("TribeApp.show('chat')")
+            host.click('#flint [data-sct="flint"]')   # side chat tabs (PR #21): the right panel opens on Main, so pick the Flint tab first, as a person would
             host.wait_for_selector("#flint #fl-input", state="visible", timeout=10000)
             host.evaluate("TribeFlint.clear && TribeFlint.clear()")
             host.fill("#fl-input", "tell me a joke about dragons"); host.press("#fl-input", "Enter")
@@ -169,7 +171,7 @@ def main():
             via = host.locator("#flint .fl-msg.fl .fl-via").last.text_content()
             assert via == "via tiny-model (custom)", via
             assert "hmm" not in host.text_content("#flint .fl-thread"), "<think> is stripped"
-            wait_text(host, "#flint [data-flst]", "the host's AI")
+            wait_text(host, "#flint [data-flst]", "the tribe's AI")   # the status line now says "ready · the tribe's AI" (flint.js statusLine)
             if take: host.screenshot(path=str(SHOTS / "any-llm-flint.png"))
             # a friend's Flint goes through the host's proxy
             st, text, hd = api("/flint/ask", "POST", {"text": "hi"}, token=mtok, raw=True)

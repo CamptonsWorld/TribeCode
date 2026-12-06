@@ -44,6 +44,7 @@ def main():
             pg.wait_for_function("!document.querySelector('#flint-guide').classList.contains('on')", timeout=5000)
             # asking Flint to open Files: v0.27.2 he flies to the Files row as the small "at work" flame (flintfly.js), then Files opens
             # (the Home card keeps its own Flint bar in the hidden Home view, feat/flint-ai: type in the one on screen)
+            pg.click('#flint [data-sct="flint"]')   # side chat tabs (PR #21): the right panel opens on Main, so pick the Flint tab first, as a person would
             pg.locator("[data-flbar] input:visible, [data-flbar] textarea:visible").first.fill("open files"); pg.keyboard.press("Enter")
             pg.wait_for_function("(() => { const f = document.getElementById('flint-fly'); return f && f.classList.contains('on'); })()", timeout=6000)
             pg.wait_for_function("document.body.dataset.view === 'docs'", timeout=6000)

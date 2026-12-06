@@ -85,7 +85,7 @@
     pane.querySelector('.sc-bring').hidden = !lead();
     const inp = pane.querySelector('.sc-in');
     inp.placeholder = tab === 'ai' ? `Ask ${first(a.name)}…` : 'Message everyone · @flint to ask Flint';
-    if (!loaded) { load(); return; }
+    if (!loaded && C.hasToken && C.hasToken()) { load(); return; }   // no tribe yet (or the demo was left): nothing to fetch, the empty line shows
     const list = pane.querySelector('.sc-list'), rows = shown(tab);
     const atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
     list.innerHTML = rows.length ? rows.map(line).join('') : `<p class="sc-empty">${tab === 'ai' ? `Say something to ${esc(first(a.name))}. Ask for a change and it becomes a card everyone can approve.` : 'No messages yet. Say hi, or ask @flint for a change.'}</p>`;

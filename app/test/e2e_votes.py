@@ -127,7 +127,9 @@ def main():
             chat(maya).wait_for_selector(bubble(lvl))
             maya.hover(bubble(lvl) + " .mb p")
             maya.wait_for_selector("#qr-bar:not(.hidden) [data-q='👍']")
-            assert maya.locator("#qr-bar [data-q]").count() == 7, "six emoji + more"
+            # v0.52.0: ONE hover toolbar, six emoji + more reactions + the row's actions ("...")
+            assert maya.evaluate("[...document.querySelectorAll('#qr-bar [data-q]')].map(b => b.dataset.q).slice(6).join()") == "more,actions", "six emoji, then more reactions, then the message actions"
+            assert maya.locator("#qr-bar [data-q]").count() == 8, "six emoji + more + actions"
             maya.click("#qr-bar [data-q='👍']")
             milo.wait_for_function(f"document.querySelector(\"{bubble(lvl)} .rx[data-rx='👍']\")?.textContent.includes('1')")
             assert not milo.locator(f"{bubble(lvl)} .rx[data-rx='👍'].on").count(), "not Milo's reaction yet"

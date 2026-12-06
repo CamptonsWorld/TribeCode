@@ -161,7 +161,7 @@ def main():
                 c = b.new_context(viewport=vp, locale="en-US", **({"has_touch": True, "is_mobile": True} if size == "phone" else {}))
                 c.set_default_timeout(30000)
                 st = {"name": "Milo", "onboarded": True, "tour": {"done": True}, "server": {"url": BASE, "token": host}}
-                c.add_init_script("if (!localStorage.getItem('tribecode.settings.v1')) localStorage.setItem('tribecode.settings.v1', %s); localStorage.setItem('tribecode.helpers.v1', JSON.stringify({flint:1,brain:1,ai:1})); localStorage.setItem('tribecode.lang', '%s');" % (json.dumps(json.dumps(st)), lang))
+                c.add_init_script("try { if (!localStorage.getItem('tribecode.settings.v1')) localStorage.setItem('tribecode.settings.v1', %s); localStorage.setItem('tribecode.helpers.v1', JSON.stringify({flint:1,brain:1,ai:1})); localStorage.setItem('tribecode.lang', '%s'); } catch (e) {}" % (json.dumps(json.dumps(st)), lang))
                 pg = c.new_page(); pg.on("pageerror", lambda e: errors.append(str(e)[:160])); pg.on("dialog", lambda d: d.dismiss())
                 pg.goto(BASE + "/?skipIntro=1", wait_until="domcontentloaded")
                 pg.wait_for_function("window.TribeRouter && window.TribeHub && window.TribeShell && window.TribeClient && TribeClient.connected()", timeout=45000); pg.wait_for_timeout(1200)

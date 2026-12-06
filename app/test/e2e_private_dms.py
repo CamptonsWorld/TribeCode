@@ -113,7 +113,7 @@ def main():
             ok("both people read it in the app")
 
             # 9. no Edit / Forward on a private message; the server refuses them too
-            el = maya.locator("#dm-list .msg.pv-msg", has_text="secret-alpha").last; el.hover(); el.locator(".msg-more").click()
+            el = maya.locator("#dm-list .msg.pv-msg", has_text="secret-alpha").last; el.hover(); maya.click("#qr-bar:not(.hidden) [data-q='actions']")   # v0.52.0: one hover toolbar; its "..." opens the row's actions
             acts = maya.evaluate("[...document.querySelectorAll('#msg-menu [data-act]')].map(b => b.dataset.act)")
             assert "edit" not in acts and "forward" not in acts, acts
             maya.keyboard.press("Escape")

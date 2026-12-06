@@ -1,6 +1,6 @@
 # Desk pet: study plan
 
-Status: building wave 1 (first web build on `feat/desk-pets`, not merged, not on a real PC yet)   ·   Owner thread: the "desk pets" session, 2026-12-06
+Status: wave 1 live in v0.52.0; wave 2 (reach it from the app) built, not on a real PC yet   ·   Owner thread: the "desk pets" session, 2026-12-06
 
 Related: [DESIGN-PHILOSOPHY.md §15](DESIGN-PHILOSOPHY.md) (how small agent windows look, learned from Lens Chat), [SESSION-LINKS.md](SESSION-LINKS.md) (helpers and transfer brains), `CAMPTON_PHILOSOPHY.md` §4 (generated pixel art), §7 (AI tiers, the presence ladder).
 
@@ -100,7 +100,7 @@ Screens: `docs/screenshots/deskpet-*.png` (desktop 1400x900, phone 390x844, the 
 ## Waves
 
 - [x] **Wave 1 (this branch).** `app/ui/pixelportrait.js` (portraits from pictures and words, idle frames, look notes, text format, refine hook) · Nova's and Lumina's portraits in `app/ui/assets/pets/` · helpers named Nova or Lumina get their portrait in the app's pixel pals · `app/ui/deskpet.html` + `.js` + `.css` (the chat, the pet alone with `?pet=1`, four brains, look by talking, chats, folders, documents, commands, logs) · `app/src-tauri/capabilities/deskpet.json` · test `app/test/deskpet_test.js`.
-- [ ] **Wave 2: reach it from the app.** A Ctrl K entry and a row in the profile menu that open the chat window (`TribeDeskPet.open()`); in a session, "Take my helper to the desktop" fills the pet from the helper's sheet. The pet's saved picture becomes the helper's picture (one line in `session.js`, see Decisions).
+- [x] **Wave 2: reach it from the app** (2026-12-06, `app/ui/deskpetlink.js`, test `deskpet_link_test.js`; the profile-menu row and the saved picture back to the helper are not done). A Ctrl K entry and a row in the profile menu that open the chat window (`TribeDeskPet.open()`); in a session, "Take my helper to the desktop" fills the pet from the helper's sheet. The pet's saved picture becomes the helper's picture (one line in `session.js`, see Decisions).
 - [ ] **Wave 3: its own small app.** A second Tauri config (`TribeCode Pet`) with a tray icon, start with the computer, the key in the OS keychain, chats as `.md` files in a folder the person picks, remembered window place, calm-down for fullscreen and games.
 - [ ] **Wave 4: lighter and livelier.** The pet window as a tiny native Rust window; presence levels Lively and Showtime; a local MCP tool so Claude Code can make the pet react and speak; several pets.
 

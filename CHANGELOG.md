@@ -2,7 +2,8 @@
 
 ## Unreleased
 - **All messages in one file**: `scripts/all-messages.js` (and a .bat for the UCPS session) writes every channel and the private messages you are in to one Markdown file. Other people's private messages are left out.
-- **Phones**: unchanged.
+- **Take your helper to the desktop**: on your AI helper's sheet in a session, and "Open my desk pet" in Ctrl K. The desk pet opens with your helper's name and pixel picture.
+- **Phones**: the desk pet opens in a new tab.
 
 ## v0.52.0
 - **Messages window**: the People button in the bottom-left strip opens one window for friends, direct messages and your AI helper, with calls, video, screen share and captions in the conversation header. Each person gets a Tribe ID made and kept on their own device, and direct messages are signed with it. Choose which brain your helper uses.

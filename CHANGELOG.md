@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- **All messages in one file**: `scripts/all-messages.js` (and a .bat for the UCPS session) writes every channel and the private messages you are in to one Markdown file. Other people's private messages are left out.
+- **Phones**: unchanged.
+
 ## v0.52.0
 - **Messages window**: the People button in the bottom-left strip opens one window for friends, direct messages and your AI helper, with calls, video, screen share and captions in the conversation header. Each person gets a Tribe ID made and kept on their own device, and direct messages are signed with it. Choose which brain your helper uses.
 - **Chat feels instant**: your message appears right away with a small clock, then a tick once it arrives, never a faded duplicate. One toolbar on hover holds reactions and actions, and the typing line no longer sits under the box you type in.

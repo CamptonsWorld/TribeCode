@@ -1,6 +1,6 @@
 # TribeCode overhaul: study plan
 
-Status: **planned, waiting for Campton's go-ahead** · Written 2026-12-06 on `session-app-copy` (v0.52.0) · Nothing in this plan is built yet, and nothing gets deleted or rewritten until Campton says yes.
+Status: **building Stage 0 (launch week)**, approved by Campton 2026-12-06; stages 1 to 6 wait · Written 2026-12-06 on `session-app-copy` (v0.52.0) · Nothing in this plan is built yet, and nothing gets deleted or rewritten until Campton says yes.
 
 Covers: a fresh read of the whole codebase, how to segment it, an honest answer on Rust, a clutter list, the modes of TribeCode (Code, Studio, Guest, the Admin panel), local-first sign-in, where TribeCode Test goes, and features that are missing.
 
@@ -455,6 +455,22 @@ Decided in this plan (change any of them):
 - "Mode" means Code, Studio, Guest, Admin; the old Beginner / Intermediate / Advanced becomes Level (§4).
 - No hosted TribeCode account server (§5).
 - GitHub first, through the device flow and one GitHub App (§5).
+
+Decided by Campton, 2026-12-06:
+
+- "Launch week first": Stage 0 now, clean-up and the overhaul after.
+- Welcome back on test links: "cache them for now in this isolated test later can be a code or pin". So guests stay remembered as they are today, and a come-back code or PIN comes later. The Proof page lists it under "Not yet".
+
+Built in Stage 0 so far (branch `claude/launch-proof`):
+
+- `npm run prove` and five promise tests in `app/test/prove/` (no tracking, plain files, keys stay secret, works with no AI, no dependencies).
+- The first run found the server asking tribecode.org "are you up?" at start-up and every ten minutes. Fixed in `server/site.js`: it asks only once the tribe has a public address.
+- The Proof page (`site/proof.html`), linked from every footer, Settings › Legal and `SECURITY.md`.
+- `bin/tribecode.js` (`npm run here`): start on a folder, print the Claude Code line and a friend link.
+- A Claude Code plugin (`claude-plugin/`, `.claude-plugin/marketplace.json`); passes `claude plugin validate`.
+- A Claude Code block at the top of the README.
+
+Still open in Stage 0: rerun the whole claims ledger for v0.52; listen on this computer only until sharing is on; take "draft" off privacy and terms after Campton reads them.
 
 **Open, for Campton:**
 

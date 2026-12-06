@@ -159,6 +159,7 @@ END`;
             <div class="ssn-files">${s.files.map((f, i) => `<span class="ssn-file-chip">${esc(f.name)}<button type="button" data-rm="${i}" aria-label="Remove ${esc(f.name)}">×</button></span>`).join('')}<label class="btn ssn-file">Add files<input type="file" multiple accept="image/*,.txt,.md,.csv,.json,text/*" hidden></label></div>
             <small class="ssn-meta">Pictures go into the chat for everyone. Links and text files go into its memory.</small></div>
           <p class="ssn-meta">It thinks on the host's computer while the session runs, through the host's Claude. Nothing is stored with ChatGPT or Claude.</p>
+          ${pet && window.TribeDeskPetLink ? `<p class="ssn-meta"><button type="button" class="ssn-lnk" data-h="desk">Take it to the desktop</button> A small window with its picture and its own chat, kept on this device.</p>` : ''}
           <div class="ssn-err" role="alert"></div>
           <div class="ssn-acts"><button type="button" class="btn" data-h="${pet ? 'later' : 'back'}">${pet ? 'Close' : 'Back'}</button><button type="submit" class="btn primary">${pet ? 'Save' : 'Bring it'}</button></div>
           </form>`;
@@ -175,6 +176,7 @@ END`;
         const h = t.closest('[data-h]'); if (!h) return;
         const k = h.dataset.h;
         if (k === 'later') return close();
+        if (k === 'desk') { keep(); return window.TribeDeskPetLink.take({ name: s.name || (pet && pet.name), about: s.about || (pet && (pet.bio || pet.petBio)) || '', picture: s.pic }); }
         if (k === 'copy') { try { await navigator.clipboard.writeText(transferPrompt()); } catch { const pre = el.querySelector('.ssn-peek'); if (pre) pre.open = true; } keep(); s.copied = true; return draw(); }
         if (k === 'rebrain') { keep(); s.from = s.from === 'fresh' ? 'chatgpt' : s.from; s.step = 'brain'; return draw(); }
         if (k === 'back') { keep(); s.step = s.step === 'name' ? (s.from === 'fresh' ? 'from' : 'brain') : 'from'; return draw(); }

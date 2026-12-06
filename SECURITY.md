@@ -71,6 +71,17 @@ TribeCode is young and moves fast. Security fixes go into the latest release onl
 - **The host's computer is the tribe.** Anyone with access to the host's account or tribe folder has the whole tribe.
   Backups contain all chat, files and project history: keep them as private as the folder itself.
 
+## Check it yourself
+
+`npm run prove` runs TribeCode's promises as tests on your own computer: it starts the real server in a throwaway folder
+with no test switches, uses it, and reports what it found (no tracking, plain files, keys in no log and no file, works with
+no AI, no outside code packages). The tests are short and live in `app/test/prove/`. The same list, with everything
+TribeCode talks to and when, is at [tribecode.org/proof.html](https://tribecode.org/proof.html).
+
+By itself the host contacts one thing: GitHub, to look for a newer TribeCode version (at most every six hours). The
+website is asked whether it is up only once the tribe has a public address, which means after sharing was turned on. A
+copy run from source also fetches Flint's small word model once from Hugging Face; the installed app ships it.
+
 ## For developers
 
 `app/test/security_test.py`, `app/test/security2_test.py`, `app/test/security3_test.py` and `app/test/security4_test.py` are the regression tests for past

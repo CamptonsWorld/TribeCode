@@ -189,7 +189,7 @@
     + sec('Your data', `${on() ? row('Download my data', '<button class="btn" id="set-mydata">Download (.zip)</button>', 'Messages you wrote, tasks you made or own, docs you made, your uploads and your settings, in one .zip.', { keys: 'export gdpr data takeout' }) : ''}
       ${row('Crash reports', sw('set-crash', st.crashReports !== false, 'Send crash reports'), 'When something breaks, send the error and recent logs to the bug inbox. Repeats are filed once.', { keys: 'telemetry errors' })}
       ${slot('set-safety-row')}
-      ${row('Legal', '<span class="set-linkrow"><a href="privacy.html" target="_blank" rel="noopener">Privacy</a><a href="terms.html" target="_blank" rel="noopener">Terms</a></span>', 'Your tribe\'s data lives with its host, not with TribeCode.', { id: 'set-legal-privacy', keys: 'policy terms' })}`);
+      ${row('Legal', '<span class="set-linkrow"><a href="privacy.html" target="_blank" rel="noopener">Privacy</a><a href="terms.html" target="_blank" rel="noopener">Terms</a><a href="https://tribecode.org/proof.html" target="_blank" rel="noopener">Proof</a></span>', 'Your tribe\'s data lives with its host, not with TribeCode.', { id: 'set-legal-privacy', keys: 'policy terms' })}`);
   }
   const HOMES = [['', 'Where I left off'], ['hub', 'Home'], ['chat', 'Chat'], ['docs', 'Docs'], ['tasks', 'Tasks'], ['work', 'Work'], ['agents-hub', 'Your agents']];
   function tabWorkspace(st) {
@@ -270,7 +270,7 @@
       ${row('Report a bug', '<button class="btn" id="set-bug">Report a bug</button>', 'A screenshot, what you did, and the recent logs go to the bug inbox.', { keys: 'bug problem broken feedback' })}
       ${window.TribeFeedback ? row('Send feedback', '<button class="btn" id="set-feedback">Send feedback</button>', 'Ideas, wishes and what felt wrong.', { keys: 'idea wish' }) : ''}
       ${row('Support', '<a class="btn" href="support.html" target="_blank" rel="noopener">Contact support</a>', 'Help from a person.', { keys: 'help contact' })}`)
-    + sec('Legal', `${row('Privacy and terms', '<span class="set-linkrow"><a href="privacy.html" target="_blank" rel="noopener">Privacy</a><a href="terms.html" target="_blank" rel="noopener">Terms</a><a href="delete-account.html" target="_blank" rel="noopener">Delete on the web</a></span>', '', { id: 'set-legal', keys: 'policy' })}
+    + sec('Legal', `${row('Privacy and terms', '<span class="set-linkrow"><a href="privacy.html" target="_blank" rel="noopener">Privacy</a><a href="terms.html" target="_blank" rel="noopener">Terms</a><a href="https://tribecode.org/proof.html" target="_blank" rel="noopener">Proof</a><a href="delete-account.html" target="_blank" rel="noopener">Delete on the web</a></span>', '', { id: 'set-legal', keys: 'policy' })}
       ${row('Licenses', '<span class="set-linkrow"><a href="https://github.com/CamptonsWorld/TribeCode/blob/main/LICENSE" target="_blank" rel="noopener">MIT license</a><a href="https://github.com/CamptonsWorld/TribeCode/blob/main/NOTICE" target="_blank" rel="noopener">NOTICE</a></span>', 'TribeCode is open source. NOTICE credits the work it builds on.', { id: 'set-licenses', keys: 'open source notice credits' })}`);
   }
   const RENDER = { profile: tabProfile, account: tabAccount, ai: tabAI, notifications: tabNotifications, privacy: tabPrivacy, workspace: tabWorkspace, projects: tabProjects, admin: tabAdmin, a11y: tabA11y, storage: tabStorage, about: tabAbout };

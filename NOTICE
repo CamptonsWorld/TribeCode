@@ -230,3 +230,14 @@ TribeCode adds 31 parts made by editing those pixels (scripts/dev/office-looks-p
 curls, a buzz cut and a mohawk; striped, ringer, pocket and polo tees and a hoodie; cuffed jeans and a pleated skirt;
 soled sneakers and high-tops; a cardigan and a zip hoodie; three beards; four hats; a bow tie, a scarf, headphones and
 studs. They are derived from the CC0 parts as shipped in Pixel Agents (MIT) and are offered under the same terms.
+
+-------------------------------------------------------------------------------
+Twemoji (https://github.com/jdecked/twemoji), graphics CC-BY 4.0, by Twitter, Inc and other contributors
+-------------------------------------------------------------------------------
+TribeCode draws emoji with the Twemoji set so they look the same, flat and matte, on every device
+(app/ui/emojiflat.css, docs/DM-WINDOW-PLAN.md). The file app/ui/assets/emoji/TribeEmoji-Twemoji.woff2 is the
+"Twemoji Mozilla" color font (COLR), built from the Twemoji graphics with Mozilla's twemoji-colr build
+(https://github.com/mozilla/twemoji-colr, Apache License 2.0) and taken unchanged from Element Web
+(https://github.com/element-hq/element-web, apps/web/res/fonts/Twemoji_Mozilla/TwemojiMozilla-colr.woff2, 2026-12).
+The font file is included as is; it is renamed only. Graphics licence: Creative Commons Attribution 4.0
+International (CC-BY 4.0), https://creativecommons.org/licenses/by/4.0/

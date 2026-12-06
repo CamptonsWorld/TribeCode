@@ -176,7 +176,7 @@ def main():
             mem = [x for x in ok(api("/members", token=htok))["members"] if x["id"] == hc_id][0]
             assert mem["role"] == "agent" and mem["invited"] and mem["ownerName"] == "Campw" and mem["name"] == "Campw's Claude", mem
             shut()
-            pg.click("#ppl-btn"); pg.wait_for_selector("#ppl-panel:not([hidden])")
+            pg.evaluate("TribePeoplePanel.open()"); pg.wait_for_selector("#ppl-panel:not([hidden])")
             row = pg.locator(f"#ppl-panel .ppl-row[data-mid='{hc_id}']")
             row.wait_for(timeout=10000)
             assert "AI" in row.locator(".ppl-ai").text_content() and "invited by Campw" in row.text_content(), row.text_content()
@@ -213,7 +213,7 @@ def main():
             cmem = [x for x in ok(api("/members", token=htok))["members"] if x["id"] == cur_id][0]
             assert cmem["role"] == "agent" and cmem["invited"] and cmem["agentKind"] == "cursor" and cmem["ownerName"] == "Campw", cmem
             shut()
-            pg.click("#ppl-btn"); pg.wait_for_selector("#ppl-panel:not([hidden])")
+            pg.evaluate("TribePeoplePanel.open()"); pg.wait_for_selector("#ppl-panel:not([hidden])")
             crow = pg.locator(f"#ppl-panel .ppl-row[data-mid='{cur_id}']"); crow.wait_for(timeout=10000)
             assert "Campw's Cursor" in crow.text_content() and "invited by Campw" in crow.text_content() and crow.locator(".ppl-ai[data-kind='cursor'] svg[data-i='agent-cursor']").count() == 1, crow.text_content()
             assert "Invite your agent" in pg.text_content("#ppl-claude")

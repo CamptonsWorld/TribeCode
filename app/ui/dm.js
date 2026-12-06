@@ -245,12 +245,15 @@
       const stick = list.scrollHeight - list.scrollTop - list.clientHeight < 160 || mine;
       list.insertAdjacentHTML('beforeend', render(message, channel)); if (stick) list.scrollTop = list.scrollHeight;
       markRead(channel, message.at);
+    } else if (window.TribeMessages && window.TribeMessages.showing(channel)) {   // open in the Messages window (msgwin.js): read there
+      markRead(channel, message.at);
     } else if (!mine) {
       unread.set(channel, (unread.get(channel) || 0) + 1);
       const from = otherIn(channel);
       window.TribeApp && window.TribeApp.toast(`${nameOf(from || message.by)}: ${message.enc ? (window.TribeI18n ? window.TribeI18n.t('New message') : 'New message') : String(message.text || (message.media ? 'sent a ' + (message.media.kind === 'voice' ? 'voice note' : 'picture') : '')).slice(0, 80)}`);
       drawHead(); decorateRoom();
     }
+    changed();
   });
   C.on('presence', () => { if (view === 'general') drawHead(); });
   C.on('hello', async () => {
@@ -261,7 +264,7 @@
         const n = c.incoming.filter(at => !lastRead[c.channel] || at > lastRead[c.channel]).length;
         if (n) unread.set(c.channel, n); else unread.delete(c.channel);
       }
-      decorateRoom(); drawHead();
+      decorateRoom(); drawHead(); changed();
       if (view !== 'general' && withId) open(withId);   // reconnected: reload the open thread
       else if (isChan(view)) openChannel(view);
     } catch {}
@@ -270,5 +273,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
   C.on('project', () => { if (isChan(view)) back(); });   // feat/chat2: channels belong to one project
-  window.TribeDM = { open, back, openChannel, syncChannels, isChannel: isChan, current: () => view, unread: () => Object.fromEntries(unread), channelWith };
+  // the Messages window and its button follow the unread counts
+  const subs = new Set(); function changed() { subs.forEach(f => { try { f(); } catch {} }); }
+  window.TribeDM = { markRead: (ch, at) => { markRead(ch, at); drawHead(); decorateRoom(); changed(); }, total: () => totalUnread(), on: f => { subs.add(f); }, open, back, openChannel, syncChannels, isChannel: isChan, current: () => view, unread: () => Object.fromEntries(unread), channelWith };
 })();

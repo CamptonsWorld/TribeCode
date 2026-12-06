@@ -20,8 +20,8 @@
 
   // ---------- the button: top bar, left of the other status icons ----------
   const btn = document.createElement('button');
-  btn.id = 'ppl-btn'; btn.className = 'ppl-btn'; btn.type = 'button'; btn.title = 'People: who is online and where';
-  btn.setAttribute('aria-label', 'People'); btn.setAttribute('aria-haspopup', 'dialog'); btn.setAttribute('aria-expanded', 'false');
+  btn.id = 'ppl-btn'; btn.className = 'ppl-btn'; btn.type = 'button'; btn.title = 'Messages and friends';
+  btn.setAttribute('aria-label', 'Messages and friends'); btn.setAttribute('aria-haspopup', 'dialog'); btn.setAttribute('aria-expanded', 'false');
   btn.innerHTML = `${ICON}<span class="ppl-n" id="ppl-n" hidden>0</span>`;
   const tb = $('.titlebar .tb-right'); if (tb) tb.prepend(btn); else ($('.titlebar') || document.body).appendChild(btn);
 
@@ -147,8 +147,8 @@
   function badge() {
     const n = all().filter(m => m.online && m.id !== me().id).length, el = $('#ppl-n');
     if (el) { el.textContent = n; el.hidden = !n; }
-    btn.title = n ? `People: ${n} online` : 'People';
-    btn.setAttribute('aria-label', n ? `People, ${n} online` : 'People');
+    btn.title = n ? `Messages and friends: ${n} online` : 'Messages and friends';
+    btn.setAttribute('aria-label', n ? `Messages and friends, ${n} online` : 'Messages and friends');
   }
 
   // ---------- open / close ----------
@@ -165,7 +165,9 @@
     const p = $('#ppl-panel'); p.classList.remove('in'); p.hidden = true; $('#ppl-scrim').hidden = true;
     btn.setAttribute('aria-expanded', 'false'); document.body.classList.remove('ppl-on');
   }
-  btn.onclick = () => (open ? close() : show());
+  // Campton, 2026-12-06: the button opens the Messages window (friends, direct messages, calls: msgwin.js). This panel
+  // (who is around and where) opens from there, from Ctrl K and from Flint.
+  btn.onclick = () => (window.TribeMessages ? window.TribeMessages.toggle() : open ? close() : show());
   $('#ppl-whocan').onclick = () => { close(); window.TribeGroupStyle && window.TribeGroupStyle.open(); };   // feat/group-styles
   $('#ppl-scrim').onclick = close; $('#ppl-close').onclick = close; $('#ppl-invite').onclick = () => invite(); $('#ppl-claude').onclick = () => invite({ who: 'agent' });
   document.querySelectorAll('#ppl-panel [data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; focusId = null; draw(); load(); });
@@ -221,6 +223,6 @@
   const loadFriends = () => { if (C.connected && C.connected()) C.api('/friends').then(r => { friends = new Set(r.friends || []); }).catch(() => {}); };
   C.on('status', s => { if (s && s.status === 'online') loadFriends(); }); setTimeout(loadFriends, 800);
   // fix/batch-fixes: the old Friends button (friends.js) is retired; its entry points open the Friends tab here
-  window.TribeFriends = { open: () => show({ tab: 'friends', q: '' }), close, list: () => [...friends] };
+  window.TribeFriends = { open: () => (window.TribeMessages ? window.TribeMessages.open({ tab: 'friends' }) : show({ tab: 'friends', q: '' })), close, list: () => [...friends] };
   window.TribePeoplePanel = { open: show, close, isOpen: () => open, flint, draw };
 })();

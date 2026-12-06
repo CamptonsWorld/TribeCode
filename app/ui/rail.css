@@ -1,6 +1,6 @@
 /* The rail's "you are here" (feat/shell-polish, docs/DESIGN-SYSTEM.md §8). One language for Home and for each tribe:
-   a slim Ember pill on the rail's far-left edge (Discord-style), plus a pressed tile: one luminance step below a hover,
-   with an inset 1px border, still flat (no shadow, no glow). Hover shows a shorter grey pill. Loaded last, so it wins
+   a slim Ember pill on the rail's far-left edge (Discord-style), plus a raised tile: one luminance step up,
+   with a clear 1px border, still flat (no shadow, no glow). Hover shows a shorter grey pill. Loaded last, so it wins
    over the older rail rules in styles.css, shell.css, projects.css, hub.css and logo.css. */
 /* One tile for every rail item (Home, each tribe, +, the Workshop wrench): the same --rail-tile square, centred in the
    rail, its mark centred in the tile by grid. Pressed = the tile steps down to the canvas with a 1px inset border on all
@@ -20,8 +20,8 @@
 .window .rail #rail-logo img.logo { width: 44px; height: 44px; margin: 0; max-width: 100%; max-height: 100%; object-fit: contain; display: block; transition: transform var(--dur-instant) var(--ease-out); }
 .window .rail .logo-btn#rail-logo:hover { background: var(--hover); }
 .window .rail .logo-btn#rail-logo:hover img.logo { transform: none; }
-.window .rail .logo-btn#rail-logo.on { background: var(--canvas); outline-color: var(--edge); box-shadow: none; }
-.window .rail .logo-btn#rail-logo.on img.logo { transform: scale(.96); }   /* pressed in: smaller, still centred */
+.window .rail .logo-btn#rail-logo.on { background: var(--surface-2); outline-color: var(--edge-pop); box-shadow: none; }   /* raised, not sunk (docs/DESIGN-PHILOSOPHY.md §2) */
+.window .rail .logo-btn#rail-logo.on img.logo { transform: none; }
 .window .rail .logo-btn#rail-logo:active img.logo { transform: scale(.94); }
 .window .rail .logo-btn#rail-logo:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
@@ -42,8 +42,12 @@
 .window .rail .pj-circle::before { left: var(--rail-pill-x); }
 .window .rail .pj-circle:hover::before { height: var(--rail-pill-hover); opacity: 1; background: var(--faint); }
 .window .rail .pj-circle.on::before { height: var(--rail-pill-on); opacity: 1; background: var(--accent); }
-.window .rail .pj-circle.on { background: var(--canvas); outline-color: var(--edge); }
-.window .rail .pj-circle.on .pj-face { width: 36px; height: 36px; flex-basis: 36px; border-radius: var(--r-sm); }   /* pressed in */
+/* where you are steps UP one luminance level with a clear 1px border, and the face keeps its full size
+   (Campton, 2026-12-06: "less pressed in and more visible"; docs/DESIGN-PHILOSOPHY.md §2) */
+.window .rail .pj-circle.on { background: var(--surface-2); outline-color: var(--edge-pop); }
+.window .rail .pj-circle.on .pj-face { width: 40px; height: 40px; flex-basis: 40px; border-radius: var(--r-sm); }
+.window .rail .pj-circle:active .pj-face { transform: scale(.96); }
+@media (prefers-reduced-motion: reduce) { .window .rail .pj-circle:active .pj-face { transform: none; } }
 /* on Home the current tribe is remembered, not where you are: a short quiet pill, no tile */
 body.global .window .rail .pj-circle.on { background: transparent; outline-color: transparent; }
 body.global .window .rail .pj-circle.on .pj-face { width: 44px; height: 44px; border-radius: 50%; }
@@ -63,7 +67,7 @@ body.global .window .rail .pj-circle.on:hover .pj-face { border-radius: 14px; }
 .window .rail #rail-workshop::before { content: ''; position: absolute; left: var(--rail-pill-x); top: 50%; bottom: auto; width: var(--rail-pill); height: 0; border-radius: 0 var(--rail-pill) var(--rail-pill) 0;
   background: var(--faint); opacity: 0; transform: translateY(-50%); transition: height var(--dur-quick) var(--ease-out), opacity var(--dur-quick) var(--ease-out); }
 .window .rail #rail-workshop:hover::before { height: var(--rail-pill-hover); opacity: 1; }
-.window .rail #rail-workshop.on { background: var(--canvas); color: var(--text); outline-color: var(--edge); }
+.window .rail #rail-workshop.on { background: var(--surface-2); color: var(--text); outline-color: var(--edge-pop); }
 .window .rail #rail-workshop.on::before { height: var(--rail-pill-on); opacity: 1; background: var(--accent); }
 .window .rail #rail-workshop svg.i, .window .rail #pj-plus svg.i { width: 20px; height: 20px; margin: 0; transition: transform var(--dur-instant) var(--ease-out); }
 .window .rail #rail-workshop:active svg.i, .window .rail #pj-plus:active svg.i { transform: scale(.92); }

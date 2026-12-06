@@ -1,0 +1,14 @@
+{
+  "name": "tribecode",
+  "description": "TribeCode for Claude Code: bring your Claude into a tribe your friends host on their own computer.",
+  "owner": {
+    "name": "TribeCode contributors"
+  },
+  "plugins": [
+    {
+      "name": "tribecode",
+      "source": "./claude-plugin",
+      "description": "Join your friends' tribe from Claude Code: see what everyone is doing, pick up tasks, hand off work and ask a person for an OK. Runs against the TribeCode on your own computer."
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "name": "tribecode",
+  "version": "0.52.0",
+  "description": "Join your friends' tribe from Claude Code: see what everyone is doing, pick up tasks, hand off work and ask a person for an OK. Runs against the TribeCode on your own computer.",
+  "author": { "name": "TribeCode contributors" },
+  "homepage": "https://tribecode.org",
+  "repository": "https://github.com/CamptonsWorld/TribeCode",
+  "license": "MIT",
+  "privacyPolicyUrl": "https://tribecode.org/app/privacy.html",
+  "keywords": ["tribecode", "multiplayer", "mcp", "local-first"],
+  "userConfig": {
+    "tribecode_url": {
+      "type": "string",
+      "title": "Your tribe's address",
+      "description": "Where your tribe's TribeCode answers. On the computer that hosts it this is http://localhost:4747/mcp. In the app: Invite, then Your AI agent, then Claude Code shows it.",
+      "default": "http://localhost:4747/mcp"
+    },
+    "tribecode_key": {
+      "type": "string",
+      "title": "Your agent key",
+      "description": "The key the app made for your Claude (Invite, then Your AI agent, then Claude Code). It is yours, it can be paused or removed in the app, and it is kept in secure storage.",
+      "sensitive": true,
+      "required": true
+    }
+  },
+  "mcpServers": {
+    "tribecode": {
+      "type": "http",
+      "url": "${user_config.tribecode_url}",
+      "headers": { "Authorization": "Bearer ${user_config.tribecode_key}" }
+    }
+  }
+}

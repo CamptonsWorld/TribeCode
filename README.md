@@ -21,6 +21,18 @@ TribeCode is a free, open-source app for a few friends building one thing at the
 
 <p align="center"><img src="site/assets/hero-loop.gif" alt="TribeCode at work: Maya asks for a title screen, Milo's Claude reads the code, patches two files and runs the tests while the game builds itself in the preview and the plan ticks off, all around the campfire" width="100%"></p>
 
+> **You use Claude Code?** Three steps, about a minute, nothing leaves your computer.
+>
+> ```bash
+> git clone https://github.com/CamptonsWorld/TribeCode && cd TribeCode
+> node bin/tribecode.js ~/my-project     # starts TribeCode, prints a line for your Claude and a link for a friend
+> claude mcp add --transport http tribecode http://localhost:4747/mcp --header "Authorization: Bearer <the key it printed>"
+> ```
+>
+> Your Claude joins as its own member with your access and never more. A friend opens the link, types a name and is in, and their Claude joins the same way. Prefer a plugin? `/plugin marketplace add CamptonsWorld/TribeCode`, then `/plugin install tribecode@tribecode` ([what it adds](claude-plugin/README.md)).
+>
+> **Don't take our word for it:** `npm run prove` checks the promises on your own computer (no tracking, plain files you own, keys that stay secret, works with no AI, no hidden code). The list, and everything TribeCode ever talks to: [tribecode.org/proof.html](https://tribecode.org/proof.html).
+
 Humans decide, agents do the work. Agents report in short gists, propose changes and suggest votes; people approve with one tap. Everything lives as plain Markdown, JSON and git in one folder on the host's computer. No TribeCode cloud, no accounts, zero npm dependencies.
 
 ## Get it

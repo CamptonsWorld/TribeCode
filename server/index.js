@@ -564,9 +564,10 @@ const signin = require('./signin')({ devices, publicMember, tribe, addresses: ()
 const lanfind = require('./lanfind');
 if (require.main === module) lanfind.listen({ holds: signin.holds, cloud: CLOUD });
 const media = require('./media')({ dir: DIR, getMembers: () => members, deviceTokens: mid => devices.list().filter(d => d.member === mid).flatMap(d => d.tokens) });   // fix/security-2: signed media links
-const share = makeShare({ port: PORT, onChange: () => setTimeout(addressesChanged, 0) });
+const share = makeShare({ port: PORT, onChange: () => setTimeout(() => { if (share.publicUrl()) site.warm(); addressesChanged(); }, 0) });   // sharing just came on: check the website now, so the first link already goes through it
 setTimeout(addressesChanged, 0); setInterval(addressesChanged, 20_000).unref();   // feat/stablelinks: network changes too
 const site = require('./site')({ args, root: path.join(__dirname, '..'), log: m => console.log(m) });
+if (args['public-url'] || process.env.TRIBE_PUBLIC_URL) site.warm();   // a tribe started with a public address (a cloud host) is already shared
 // Repo autopilot, change requests, TRIBE_CONTEXT.md and the master integrator (server/repo.js): one hub
 // per project, each bound to its project's repo and files (--repo is the first project's repo).
 // GitHub sign-in (server/github-auth.js): device flow / gh CLI / token; pushAuth() gives the autopilot the host's login.

@@ -1682,3 +1682,20 @@ button.mk-send { border: 0; padding: 0; cursor: pointer; }
 .vs__mid { grid-template-columns: minmax(0, 1fr); }
 
 .stat[hidden] { display: none; }
+
+/* ---------- Proof page (proof.html): the promises, each with its test. Reuses the mission page's parts. ---------- */
+.pf-cmd { margin: 0 auto 12px; max-width: 560px; padding: 16px 18px; text-align: left; border: 1px solid var(--edge); border-radius: var(--r); background: var(--rail); overflow-x: auto; }
+.pf-cmd code { display: block; padding: 0; border: 0; background: none; font: 14px/1.7 var(--mono); color: var(--text); white-space: pre; }
+.pf-sub { margin: 12px auto 0; max-width: 62ch; font-size: 14px; line-height: 1.55; color: var(--faint); }
+.pf-page .ms-hero .pf-sub { margin-bottom: 48px; }
+.pf-ok { color: var(--ok); } .pf-ok .i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pf-card .pf-how { margin-top: 12px; font-size: 14px; color: var(--faint); } .pf-card .pf-how b { color: var(--muted); font-weight: 600; }
+.pf-card .pf-src { margin-top: 12px; font-size: 14px; } .pf-card .pf-src a, .pf-page .ms-list a { color: #E58A5E; }
+.pf-card--plain { background: var(--canvas); }
+.pf-table { margin-top: 20px; border: 1px solid var(--edge); border-radius: var(--r); overflow: hidden; }
+.pf-row { display: grid; grid-template-columns: 1.1fr 1fr 1.6fr; gap: 16px; padding: 14px 18px; border-top: 1px solid var(--stroke); font-size: 15px; line-height: 1.5; color: var(--muted); }
+.pf-row:first-child { border-top: 0; } .pf-row b { color: var(--text); font-weight: 600; }
+.pf-row--head { background: var(--surface); font-size: 13px; font-weight: 600; color: var(--faint); }
+.pf-page .ms-biz p { max-width: 70ch; } .pf-page .ms-biz h2 { margin: 0 0 10px; } .pf-page .ms-biz .pf-sub { margin-left: 0; }
+.pf-page .ms-list li { line-height: 1.55; } .pf-page .ms-how .pf-sub { margin-left: 0; }
+@media (max-width: 720px) { .pf-row { grid-template-columns: minmax(0, 1fr); gap: 4px; } .pf-row--head { display: none; } .pf-cmd code { font-size: 12.5px; } .pf-page .ms-hero .pf-sub { margin-bottom: 32px; } }

@@ -28,3 +28,4 @@ Launch week testing (docs/BATCH-TESTING.md):
 - Run only the tests for what you changed: `node scripts/dev/test-batch.js --only <words>` (all failures listed, no stop at the first).
 - Every push to main, dev and every pull request runs the essentials (`ci.yml`). Keep them green.
 - The whole suite and a Windows test installer run at 3 AM Arizona time when main changed (`nightly.yml`). Check last night's run (Actions > Nightly) before you start, and fix what it shows failing first.
+- Pull requests from `claude/*` branches merge themselves once CI passes (`automerge.yml`, docs/MERGE-FLOW.md), unless they're drafts, labelled `hold`, or change the version. A version bump always waits for Campton's OK.

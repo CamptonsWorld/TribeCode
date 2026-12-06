@@ -41,12 +41,23 @@ module.exports = function makeSite({ args = {}, root, log = () => {} }) {
     }
     site = null;
   }
-  if (process.env.TRIBE_TEST_SITE) site = process.env.TRIBE_TEST_SITE;   // tests point at a local copy
-  else if (candidate && !process.env.TRIBE_TEST) { probe(); setInterval(probe, 10 * 60_000).unref(); }
+  // Promise "nothing leaves this computer without a step you take" (app/test/prove/no_outside_contact.js): the website is
+  // only asked "are you up?" once this tribe has a public https address, which exists only after the person turned sharing
+  // on. Before that nothing is contacted: not at start-up, not on a timer.
+  let probing = null;
+  const fixed = !!process.env.TRIBE_TEST_SITE;
+  if (fixed) site = process.env.TRIBE_TEST_SITE;   // tests point at a local copy
+  function warm() {
+    if (fixed || !candidate || process.env.TRIBE_TEST) return Promise.resolve();
+    if (probing) return probing;
+    if (Date.now() - checked < 10 * 60_000) return Promise.resolve();
+    return (probing = probe().catch(() => {}).then(() => { probing = null; }));
+  }
   // Only public https hosts go through the site: a Wi-Fi address gains nothing from the extra hop.
   // feat/stablelinks: the link also carries the tribe's id and up to 2 more addresses (s= repeats, the first is the main
   // one, so an older go.html still works). go.html tries them in order and uses the first that answers as this tribe.
   const joinLink = (base, code, o = {}) => {
+    if (/^https:/.test(base)) warm();   // a public address is in use: keep what we know about the website fresh
     if (!(site && /^https:/.test(base))) return `${base}/join/${code}`;
     // a quick tunnel: the short form, tribecode.org/j#<name>/<code> (site/j/index.html hands it to go.html)
     const qt = base.match(/^https:\/\/([a-z0-9][a-z0-9-]{1,61}[a-z0-9])\.trycloudflare\.com$/i);
@@ -55,5 +66,5 @@ module.exports = function makeSite({ args = {}, root, log = () => {} }) {
     const t = o.tribeId && /^[a-z0-9]{6,40}$/i.test(o.tribeId) ? `&t=${o.tribeId}` : '';
     return `${site}/app/go.html#s=${encodeURIComponent(base)}${more}${t}&c=${encodeURIComponent(code)}`;
   };
-  return { url: () => site, candidate, joinLink };
+  return { url: () => site, candidate, joinLink, warm };
 };

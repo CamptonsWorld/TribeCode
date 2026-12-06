@@ -50,7 +50,7 @@ function main() {
   const limit = +(opt('--timeout') || 900) * 1000;   // a step that hangs for 15 minutes counts as failed
   for (const [k, s] of list.entries()) {
     const { env, cmd, args } = parse(s); const t = Date.now();
-    const r = spawnSync(cmd, args, { cwd: ROOT, env: { ...process.env, TRIBE_NO_DOWNLOAD: '1', ...env }, encoding: 'utf8', timeout: limit, maxBuffer: 64 * 1024 * 1024 });
+    const r = spawnSync(cmd, args, { cwd: ROOT, env: { ...process.env, TRIBE_NO_DOWNLOAD: '1', ...env }, encoding: 'utf8', timeout: limit, maxBuffer: 64 * 1024 * 1024, detached: process.platform !== 'win32' });   // its own process group: a test that cleans up its group can't stop the batch
     const ok = r.status === 0; const secs = Math.round((Date.now() - t) / 1000);
     const tail = ((r.stdout || '') + (r.stderr || '')).trim().split('\n').slice(-25).join('\n');
     results.push({ step: s, name: nameOf(s), ok, secs, tail, timedOut: r.error && r.error.code === 'ETIMEDOUT' });
@@ -69,5 +69,5 @@ function main() {
   return failed.length ? 1 : 0;
 }
 
-if (require.main === module) { try { process.exit(main()); } catch (e) { console.error(e.message); process.exit(2); } }
+if (require.main === module) { try { process.exitCode = main(); } catch (e) { console.error(e.message); process.exitCode = 2; } }   // exitCode, not exit(): let the summary finish writing to a pipe
 module.exports = { steps, parse, pick, nameOf };

@@ -1,0 +1,39 @@
+/* Flat emoji (docs/DESIGN-PHILOSOPHY.md §6, docs/DM-WINDOW-PLAN.md): one flat, matte emoji set on every device, drawn
+   by a color font instead of each system's glossy set. The font is Twemoji (graphics CC-BY 4.0, see NOTICE) built as
+   "Twemoji Mozilla" (COLR). The browser downloads it only when an emoji is on screen.
+   The face covers only characters that are emoji by default (plus hearts, a few hands and weather signs), so arrows,
+   checks, stars, digits and other symbols used as plain text keep the app's own font. It sits first in --font,
+   --display and --code (app/ui/styles.css). Emoji the set lacks fall back to the system's. */
+@font-face {
+  font-family: 'Tribe Emoji'; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url('assets/emoji/TribeEmoji-Twemoji.woff2') format('woff2');
+  unicode-range: U+1F000-1FAFF, U+E0020-E007F, U+200D, U+FE0F,
+    U+231A-231B, U+23E9-23EC, U+23F0, U+23F3, U+25FD-25FE, U+2614-2615, U+2648-2653, U+267F, U+2693, U+26A1, U+26AA-26AB,
+    U+26BD-26BE, U+26C4-26C5, U+26CE, U+26D4, U+26EA, U+26F2-26F3, U+26F5, U+26FA, U+26FD, U+2705, U+270A-270B, U+2728,
+    U+274C, U+274E, U+2753-2755, U+2757, U+2795-2797, U+27B0, U+27BF, U+2B1B-2B1C, U+2B50, U+2B55,
+    U+2764, U+2763, U+270C, U+261D, U+270D, U+263A, U+2639, U+2600-2604, U+2744, U+2708, U+2618, U+267B, U+2620, U+2640, U+2642;
+}
+
+/* places that named the system emoji fonts: the flat set first, and no dimming filter (flat color needs none) */
+.pj-face .pj-emo, .sx-emo, .sx-ttl .eyebrow .emo, .sx-chip .emo, .av-cat .emo, .tk-type .emo, .tk-do .emo, .tk-tchip .emo, .pfp-e, .su-e,
+.ad-hero .ad-title::before, button.claude[data-give]::before {
+  font-family: 'Tribe Emoji', 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; filter: none; }
+
+/* ---------- fitting ---------- */
+/* project faces: a clearer flat tint of the project's color with a 1px border of the same hue; the emoji is 58% of
+   the tile and optically centred (color fonts sit a little high in their line box) */
+.pj-face.emo, .pj-face.img { background: color-mix(in srgb, var(--pc, var(--accent)) 30%, var(--surface-2)) !important;
+  border: 1px solid color-mix(in srgb, var(--pc, var(--accent)) 55%, var(--edge-pop)); }
+.pj-face .pj-emo { font-size: 58cqi; line-height: 1; transform: translateY(3%); }
+
+/* the picker: every cell the same square, the glyph centred */
+.ep-c { font-size: 21px; }
+.ep-c, .ep-tab, .ep-tone, .ep-tones button, .ep-pv-e { font-family: 'Tribe Emoji', var(--font); line-height: 1; }
+.ep-c, .ep-tab { padding-top: 1px; }
+
+/* reaction chips: the emoji and the count share one centre line */
+.msg .rx { display: inline-flex; align-items: center; font-family: 'Tribe Emoji', var(--font); }
+.msg .rx > :first-child { line-height: 1; }
+
+/* channel faces in lists */
+.ch-ico, .ch-start-e { font-family: 'Tribe Emoji', var(--font); line-height: 1; }

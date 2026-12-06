@@ -339,8 +339,8 @@ def main():
             # ---------------- update icon: the same save / hand-off / restart flow ----------------
             assert host.locator("#update-pill").count() == 0
             host.wait_for_selector("#update-btn.ready:not(.hidden)")
-            # desktop: the header keeps People and the update button; you and the bell sit in the bottom-left user bar
-            _ids = host.evaluate("[...document.querySelectorAll('.titlebar .tb-right > *')].filter(e => e.offsetParent !== null).sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left).map(e => e.id).filter(Boolean)")   # in the order you see them (Flint is placed last with CSS order); assert _ids == ["ppl-btn", "bug-top", "update-btn", "tb-help", "panel-toggle"], _ids   # feat/presence: People sits in the top bar
+            # desktop: the header keeps the update button; you, Messages (People) and the bell sit in the bottom-left user bar
+            _ids = host.evaluate("[...document.querySelectorAll('.titlebar .tb-right > *')].filter(e => e.offsetParent !== null).sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left).map(e => e.id).filter(Boolean)")   # in the order you see them (Flint is placed last with CSS order); assert _ids == ["bug-top", "update-btn", "tb-help", "panel-toggle"], _ids   # People moved to the bottom-left strip (msgwin.js)
             assert host.evaluate("['#pf-btn', '#nf-bell'].every(s => document.querySelector(s).closest('#userbar')) && !document.querySelector('#fr-btn')"), "user bar holds profile and bell (Friends is in People)"
             order = host.evaluate("['#pf-btn', '#nf-bell'].map(s => document.querySelector(s).getBoundingClientRect().left)")
             assert order == sorted(order), order

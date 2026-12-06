@@ -394,7 +394,7 @@
     if (!items.some(x => x.id === m.item.id)) items.unshift(m.item);
     items = items.slice(0, 200);
     const loud = window.TribePrefs ? window.TribePrefs.onNotification(m.item) : true;   // feat/settings-tabs: sound, quiet hours, pop-ups (prefs.js)
-    if ($('#nf-panel').classList.contains('hidden') && !document.hidden && m.item.priority === 'high' && !meta.away && loud) toast(m.item.title);
+    if ($('#nf-panel').classList.contains('hidden') && !document.hidden && m.item.priority === 'high' && !meta.away && loud && !(m.item.type === 'dm' && window.TribeMessages && window.TribeMessages.showing(m.item.ref))) toast(m.item.title);   // not for the chat open in the Messages window
     render();
   });
   C.on('approval', m => { if (m.approval) { approvals.set(m.approval.id, m.approval); render(); } });

@@ -68,7 +68,7 @@ def main():
             host.evaluate("TribeFriends.open()"); host.wait_for_selector("#ppl-panel:not([hidden])")
             assert host.evaluate("document.querySelector('#ppl-panel [data-tab=friends]').getAttribute('aria-selected')") == "true", "old entry points land on Friends"
             host.click("#ppl-close"); host.wait_for_selector("#ppl-panel", state="hidden")
-            host.click("#ppl-btn"); host.click("#ppl-panel [data-tab=friends]")
+            host.evaluate("TribePeoplePanel.open()"); host.click("#ppl-panel [data-tab=friends]")   # the button now opens the Messages window (msgwin_test.js)
             star = f"#ppl-body [data-star='{sam['member']['id']}']"
             host.wait_for_selector(star, timeout=10000); host.click(star)
             host.wait_for_selector(star + ".on", timeout=10000)

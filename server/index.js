@@ -639,6 +639,7 @@ const canSeeCh = (me, ch) => {   // fix/security-2: typing only in channels you 
   const ag = /^agents-(.+)$/.exec(ch); return !!(ag && P.get(ag[1]) && P.canSee(me, ag[1]));
 };
 const dms = makeDm({ store, getMembers: () => members, sendTo, broadcast, bus, canSeeChannel: canSeeCh });
+const tribeIds = require('./identity')({ store, getMembers: () => members, canSee: (me, x) => presenceFor(me).some(y => y.id === x.id) });   // Tribe ID (docs/DM-WINDOW-PLAN.md): public IDs only
 places = require('./places')({ P, store: baseStore, getMembers: () => members, online, idleAll, canSeeChannel: canSeeCh, visible: canSeeMember, agentPlace });
 let flintChat = null, agentProf = null;   // feat/p15-agents-chat: @flint in chat (server/flintchat.js), agents' chat profiles (server/agentprof.js)
 let askai = null;   // server/askai.js (made below, once coord exists): @ai for people without their own Claude
@@ -1743,6 +1744,7 @@ async function apiInProject(req, res, url) {
   if (a === 'ghmailbox') return ghMailbox.route(req, res, ctx());   // the tribe's mailbox on GitHub (server/ghmailbox.js)
   if (a === 'dms') return dms.route(req, res, { m, me, send, fail });
   if (a === 'msgsearch' && m === 'GET') return msgIndex.route(req, res, { url, me, send, fail });   // p16: message search
+  if (a === 'identity') return tribeIds.route(req, res, { m, me, b, url, readBody, send, fail });   // Tribe ID: link, list, find
   if (a === 'keys') return dms.keysRoute(req, res, { m, me, b, url, readBody, send, fail });   // feat/p12-e2ee: device public keys
   if (a === 'chat' && b) {
     if (b === 'general') b = P.channelOf(P.current());   // #general is the current project's channel
@@ -1771,13 +1773,15 @@ async function apiInProject(req, res, url) {
       if (body.enc && dms.isDm(b)) {   // feat/p12-e2ee: a private message arrives sealed; the host stores only that
         const enc = dms.cleanEnc(b, me, body.enc); if (!enc) return fail(res, 400, 'this private message could not be checked');
         const cid = cidOf(body), dup = !!(cid.cid && cidSeen.has(`${b}:${me.id}:${cid.cid}`));
-        const msg = postChat(b, me.id, '', { ...cid, enc }); if (!dup) dms.onPost(b, me, '', msg);
+        const sig = tribeIds.cleanSig(b, me, body, enc.ct);   // signed with the sender's Tribe ID (kept only when it verifies)
+        const msg = postChat(b, me.id, '', { ...cid, enc, ...(sig ? { sig } : {}) }); if (!dup) dms.onPost(b, me, '', msg);
         return send(res, 200, { message: msg });
       }
       const text = str(body.text, 4000); if (!text) return fail(res, 400, 'empty message');
       const voted = chatx.command(b, me, text); if (voted) return send(res, 200, { message: voted });   // /vote posts a vote card
       const cid = cidOf(body), dup = !!(cid.cid && cidSeen.has(`${b}:${me.id}:${cid.cid}`));
-      const msg = postChat(b, me.id, text, cid); if (!dup) chatx.onPost(b, me, text, msg);   // commands, notifications, @brain, vote hints (not twice for a resend)
+      const sig = dms.isDm(b) ? tribeIds.cleanSig(b, me, body, text) : null;
+      const msg = postChat(b, me.id, text, sig ? { ...cid, sig } : cid); if (!dup) chatx.onPost(b, me, text, msg);   // commands, notifications, @brain, vote hints (not twice for a resend)
       return send(res, 200, { message: msg });
     }
   }

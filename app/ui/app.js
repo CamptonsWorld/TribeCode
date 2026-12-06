@@ -408,15 +408,18 @@
       <div><b>${esc(me.name || 'You')}</b><time>${when}</time><p>${md(text)}</p><span class="msg-state">${state === 'failed' ? `${obIco('x')}${obTr("Didn't send")} · <button class="linkish" data-retry>${obTr('Try again')}</button> · <button class="linkish" data-drop>${obTr('Delete')}</button>` : state === 'waiting' ? `${obIco('clock')}${obTr('Waiting to send')}` : 'Sending…'}</span></div></div>`);
     readingHistory = false; list.scrollTop = 1e9;
   }
-  function sendQueued(ch, path, body) {
-    const cid = C.newId(); pendingBubble(body.text, cid, C.connected() ? 'sending' : 'waiting', ch);
+  // o.quiet: the caller draws its own "sending" line (the Messages window, msgwin.js)
+  function sendQueued(ch, path, body, o) {
+    const cid = C.newId(), quiet = !!(o && o.quiet); if (!quiet) pendingBubble(body.text, cid, C.connected() ? 'sending' : 'waiting', ch);
+    const sign = b => (window.TribeID ? window.TribeID.signBody(ch, b) : Promise.resolve(b));   // a direct message carries your Tribe ID's signature (tribeid.js)
     if (C.send) C.send({ type: 'typing', channel: ch, stop: true });
     const E = window.TribeE2E;
     if (E && String(ch).startsWith('dm-')) {   // feat/p12-e2ee: a private message is sealed here, so the outbox and the server only see ciphertext
-      E.seal(ch, { ...body, cid }).then(b => C.queue(path, b, { kind: 'chat', ch }))
-        .catch(err => { pendingBubble(body.text, cid, 'failed', ch); toast(`Message not sent: ${err.message}`, 'err'); });
+      E.seal(ch, { ...body, cid }).then(sign).then(b => C.queue(path, b, { kind: 'chat', ch }))
+        .catch(err => { if (!quiet) pendingBubble(body.text, cid, 'failed', ch); toast(`Message not sent: ${err.message}`, 'err'); });
       return cid;
     }
+    if (String(ch).startsWith('dm-')) { sign({ ...body, cid }).then(b => C.queue(path, b, { kind: 'chat', ch })); return cid; }
     C.queue(path, { ...body, cid }, { kind: 'chat', ch });
     return cid;
   }
@@ -778,7 +781,7 @@
 
   // hooks for the updater's save + hand-off flow
   window.TribeApp = {
-    applyTheme, refresh, toast,
+    applyTheme, refresh, toast, sendQueued,
     session: () => {
       const me = C.state().me;
       const live = (C.state().members || []).filter(m => m.online && m.role !== 'agent' && (!me || m.id !== me.id)).map(m => ({ id: m.id, name: m.name }));

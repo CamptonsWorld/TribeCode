@@ -156,9 +156,9 @@ def main():
             except Exception: pg.click("#tour-invite")   # Home's tile moved: the Dashboard leads with the link hero; the sidebar's one Invite row opens the same sheet
             sheet("friend", None, "Home's Invite a friend")
             pg.evaluate(f"TribeProjects.switchTo('{cur}', 'home')"); pg.wait_for_function(f"TribeProjects.current() === '{cur}' && !document.body.classList.contains('global')", timeout=10000)
-            pg.click("#ppl-btn"); pg.wait_for_selector("#ppl-panel:not([hidden])")
+            pg.evaluate("TribePeoplePanel.open()"); pg.wait_for_selector("#ppl-panel:not([hidden])")
             pg.click("#ppl-invite"); sheet("friend", None, "People › Invite")
-            pg.click("#ppl-btn"); pg.wait_for_selector("#ppl-panel:not([hidden])"); pg.click("#ppl-claude"); sheet("agent", None, "People › Invite your agent")
+            pg.evaluate("TribePeoplePanel.open()"); pg.wait_for_selector("#ppl-panel:not([hidden])"); pg.click("#ppl-claude"); sheet("agent", None, "People › Invite your agent")
             pg.evaluate("TribeFriends.open()"); pg.wait_for_selector("#ppl-panel:not([hidden]) #ppl-guest")   # the old shim still opens Friends
             pg.click("#ppl-guest"); sheet("guest", None, "People › guest pass")
             pg.evaluate("TribeFriends.open()"); pg.click("#ppl-new-invite"); sheet("friend", cur, "People › Invite a friend (this project)")

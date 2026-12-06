@@ -64,7 +64,8 @@ def main():
         with sync_playwright() as pw:
             b = pw.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-proxy-server"])
             s = {"name": "Milo", "onboarded": True, "tour": {"done": True}, "server": {"url": BASE, "token": host}}
-            init = "if (!localStorage.getItem('tribecode.settings.v1')) localStorage.setItem('tribecode.settings.v1', %s); localStorage.setItem('tribecode.helpers.v1', JSON.stringify({flint:1,brain:1,ai:1}))" % json.dumps(json.dumps(s))
+            # try/catch: this also runs in the sandboxed preview frames (the live app on the home page), where localStorage throws
+            init = "try { if (!localStorage.getItem('tribecode.settings.v1')) localStorage.setItem('tribecode.settings.v1', %s); localStorage.setItem('tribecode.helpers.v1', JSON.stringify({flint:1,brain:1,ai:1})) } catch (e) {}" % json.dumps(json.dumps(s))
             c = b.new_context(viewport={"width": 1280, "height": 860}, accept_downloads=True); c.add_init_script(init)
             pg = c.new_page(); pg.on("pageerror", lambda e: errors.append(str(e))); pg.on("dialog", lambda d: d.accept())
             pg.goto(BASE + "/?skipIntro=1", wait_until="domcontentloaded")

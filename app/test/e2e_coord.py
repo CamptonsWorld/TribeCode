@@ -307,10 +307,10 @@ def ui_host(b, host, milo, maya, pq, b1):
             host.wait_for_selector(sel, state="visible")
         assert host.locator("#crumbs").is_hidden(), "the breadcrumb is gone on desktop: the sidebar already says where you are"
         # the nest: four rows; the full feature set lives in the Tasks & Board and Agents Hub tabs (e2e_nav.py covers it in depth)
-        for label in ["Messages", "Files", "Board", "Agents"]:   # Settings: the gear in the bottom-left user bar
+        for label in ["Messages", "Files", "Work board", "Agents"]:   # v0.52.0: Board is now Work board;   # Settings: the gear in the bottom-left user bar
             wait_text(host, "#tour-side", label)
         host.click("#nest-ws-tasks"); host.wait_for_selector("#view-tabs:not(.hidden)")
-        for label in ["Board", "Calendar", "More"]: wait_text(host, "#view-tabs", label)   # simplicity pass: Bugs inbox, Proposals, Milestones, Code, Visuals under More
+        for label in ["Work board", "Calendar", "More"]: wait_text(host, "#view-tabs", label)   # simplicity pass: Bugs inbox, Proposals, Milestones, Code, Visuals under More
         # Agents Hub: one dashboard (feat/agents-dash); deep views open as temporary tabs or pinned from "+"
         # Agents (v0.46): one page; the tab row only shows once a deep view is pinned (e2e_nav covers it)
         host.click("#nest-ws-agents")

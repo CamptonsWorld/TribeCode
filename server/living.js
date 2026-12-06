@@ -134,7 +134,7 @@ module.exports = function living({ P, W, base, perms, approvals, broadcast, post
       const what = [...new Set([...(fold ? h.what : []), ...(label ? [label] : staged.filter(f => !bad.includes(f)).map(f => path.basename(f)))])].slice(0, 20);
       const n = (fold ? h.n : 0) + 1;
       const msg = own ? `${own}\n\nTribe-By: ${wh.key}\n` : msgOf(wh, what, n);
-      await must(w, [...ident(wh), 'commit', '-q', ...(fold ? ['--amend'] : []), '-m', msg], { env: authorEnv(wh) });
+      await must(w, [...ident(wh), 'commit', '-q', ...(fold ? ['--amend', '--allow-empty'] : []), '-m', msg], { env: authorEnv(wh) });   // --allow-empty: a file made and removed again within the fold window nets to nothing, and git refuses that amend otherwise
       const sha = await must(w, ['rev-parse', 'HEAD']);
       tell(pid);
       try { const s = sync(); if (s && s.onSave) s.onSave(pid); } catch {}

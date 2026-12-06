@@ -154,12 +154,12 @@
       const s = st.shots[st.picks.shot || 0]; const im = await loadImg(visualUrl(s.slug, s.latest.ts)); if (st) st.picks.shotSrc = im ? shrink(im, 1200) : '';
     }
     if (st.source === 'timelapse' && st.shots.length && !st.picks.lapse) {
-      const slugs = st.lapse ? [st.lapse] : st.shots.slice(0, 8).map(s => s.slug), all = [];
-      for (const slug of slugs) for (const v of await versionsOf(st.pid, slug)) all.push({ slug, ts: v.ts, at: v.at });
+      const s0 = st, want = st.lapse, slugs = st.lapse ? [st.lapse] : st.shots.slice(0, 8).map(s => s.slug), all = [];
+      for (const slug of slugs) for (const v of await versionsOf(s0.pid, slug)) all.push({ slug, ts: v.ts, at: v.at });
       all.sort((a, b) => String(a.at).localeCompare(String(b.at)));
       const pick = all.length > 10 ? all.filter((_, i) => i % Math.ceil(all.length / 10) === 0).slice(0, 9).concat(all.slice(-1)) : all, out = [];
       for (const v of pick) { const im = await loadImg(visualUrl(v.slug, v.ts)); const d = im && shrink(im, 900); if (d) out.push(d); }
-      if (st) st.picks.lapse = out;
+      if (st === s0 && st.lapse === want) st.picks.lapse = out;   // a slower, older load (every screen) must not replace the screen picked since
     }
   }
   function imagesNow() {

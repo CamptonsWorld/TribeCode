@@ -253,6 +253,7 @@ def main():
             # ---- Flint opens it
             host.click("#nest-overview")
             host.wait_for_function("TribeWhiteboard.state().open === false", timeout=10000)
+            host.click('#flint [data-sct="flint"]')   # side chat tabs (PR #21): the right panel opens on Main, so pick the Flint tab first, as a person would
             host.wait_for_selector("#flint #fl-input", state="visible", timeout=15000)
             host.fill("#fl-input", "open the whiteboard"); host.press("#fl-input", "Enter")
             host.wait_for_function("TribeWhiteboard.state().open === true", timeout=10000)

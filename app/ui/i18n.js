@@ -1706,6 +1706,7 @@
     "How this group decides": ["Cómo decide este grupo","Como este grupo decide","Comment ce groupe décide","Wie diese Gruppe entscheidet","このグループの決め方","这个小组怎么决定","이 그룹의 결정 방식"],
     "How this group decides and who can do what": ["Cómo decide este grupo y quién puede hacer qué","Como este grupo decide e quem pode fazer o quê","Comment ce groupe décide et qui peut faire quoi","Wie diese Gruppe entscheidet und wer was darf","このグループの決め方と、誰が何をできるか","这个小组怎么决定，谁能做什么","이 그룹의 결정 방식과 누가 무엇을 할 수 있는지"],
     "Company": ["Empresa","Empresa","Entreprise","Firma","会社","公司","회사"],
+    "Company · off": ["Empresa · desactivada","Empresa · desativada","Entreprise · désactivée","Firma · aus","会社 · オフ","公司 · 关","회사 · 끔"],   // the eyebrow of Company's first screen (company.js drawEmpty); without a row it stayed English and missed the group's own word
     "Club": ["Club","Clube","Club","Club","クラブ","俱乐部","클럽"],
     "Studio": ["Estudio","Estúdio","Studio","Studio","スタジオ","工作室","스튜디오"],
     "Class": ["Clase","Turma","Classe","Klasse","クラス","班级","반"],

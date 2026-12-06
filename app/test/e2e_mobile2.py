@@ -78,7 +78,7 @@ def main():
             try: urllib.request.urlopen(BASE + "/api/health"); break
             except Exception: time.sleep(0.1)
         with sync_playwright() as p:
-            b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-proxy-server", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--autoplay-policy=no-user-gesture-required"])
+            b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--disable-features=OverscrollHistoryNavigation", "--no-proxy-server", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--autoplay-policy=no-user-gesture-required"])
             host = b.new_context(viewport={"width": 1440, "height": 900}).new_page(); watch(host, "host")
             named(host, "Milo")
             host.goto(BASE + "/?skipIntro=1")
@@ -161,10 +161,10 @@ def main():
             phone.click("#m2-send")
             wait_text(host, "#chat-list", "hello from the phone")
             no_overflow(phone, "chat")
-            # "+" menu (app/ui/plusmenu.js): attach, propose, poll, task, Claude, reminder, note, bug; "Quick poll" only when votes.js is loaded
+            # "+" menu (app/ui/plusmenu.js): attach, GIF, propose, poll, send later (v0.50, sched.js), task, Claude, reminder, note, bug; "Quick poll" only when votes.js is loaded
             phone.click("#m2-plus"); phone.wait_for_selector(".pl-pop.sheet .pl-menu")
             items = phone.eval_on_selector_all(".pl-menu [data-pl]", "els => els.map(e => e.dataset.pl)")
-            assert items[:5] == ["attach", "gif", "propose", "poll", "task"] and ("claude" in items or "ai" in items), items
+            assert items[:6] == ["attach", "gif", "propose", "poll", "later", "task"] and ("claude" in items or "ai" in items), items
             shot(phone, "plus")
             phone.click(".pl-menu [data-pl='poll']")
             phone.wait_for_function("TribeVotes.isOpen()")
@@ -207,8 +207,8 @@ def main():
             # ---- Talk to…: Flint, Ask AI, my Claude, my desktop, #agents, #general, DMs
             phone.evaluate("TribeMobile.talkTo()"); phone.wait_for_selector("#m2-talk-sheet")
             keys = phone.eval_on_selector_all("#m2-talk-sheet [data-talk]", "els => els.map(e => e.dataset.talk)")
-            # Flint (the built-in helper) then Ask AI (the tribe's AI, no Claude of your own needed); My Claude / My desktop only once you have a Claude
-            assert keys[:2] == ["flint", "ai"] and "agents" in keys and "general" in keys and f"dm:{milo}" in keys, keys
+            # Flint (the built-in helper), Flint in this chat (v0.50: he answers @flint in any channel), then Ask AI (the tribe's AI, no Claude of your own needed); My Claude / My desktop only once you have a Claude
+            assert keys[:3] == ["flint", "flintchat", "ai"] and "agents" in keys and "general" in keys and f"dm:{milo}" in keys, keys
             shot(phone, "talk-to")
             phone.click("#m2-talk-sheet [data-talk='ai']")
             phone.wait_for_function("document.querySelector('#chat-input').value.startsWith('@ai')")

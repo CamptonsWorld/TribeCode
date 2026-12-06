@@ -90,8 +90,12 @@ def main():
             pg = b.new_page(viewport={"width": 1360, "height": 860}); pg.on("pageerror", lambda e: errors.append(str(e)))
             pg.add_init_script("try { localStorage.setItem('tribecode.settings.v1', JSON.stringify({name: 'Camp', onboarded: true, tour: {done: true}, server: {url: '%s', token: '%s'}})); localStorage.setItem('tribecode.project:%s', '%s'); localStorage.setItem('tribecode.firstrun.done', '1') } catch (e) {}" % (BASE, host, BASE, pid))
             pg.goto(BASE + "/?skipIntro=1"); pg.wait_for_function("window.TribeClient && TribeClient.connected() && window.TribeVersions && window.TribeHome", timeout=20000)
-            pg.evaluate(f"TribeProjects.switchTo('{pid}', 'home')"); pg.wait_for_selector("#share-card", state="visible", timeout=15000)
-            pg.click("#sc-more"); pg.click("#hp-versions"); pg.wait_for_selector("#vr [data-sha]")
+            pg.evaluate(f"TribeProjects.switchTo('{pid}', 'home')")
+            # v0.52.0 "The app is the home page": this project has an index.html, so Home opens on the live app and Today brings back the dashboard
+            pg.wait_for_selector(".has-home [data-ph='today'][aria-expanded='false']", timeout=15000); assert not pg.is_visible("#share-card")
+            pg.click(".has-home .btn[data-ph='today']"); pg.wait_for_selector("#share-card", state="visible", timeout=15000)
+            pg.click("#sc-more"); pg.click("#tlv-more > summary"); pg.click("#tlv-sheet [data-tlv='folder']")   # docs/ONLINE-AND-SHARING.md: More options is the one Sharing sheet; the folder's menu (with History) is one step in
+            pg.click("#home-pop #hp-versions"); pg.wait_for_selector("#vr [data-sha]")
             assert "plain folder" in pg.inner_text("#vr-sub")
             assert pg.locator("#vr [data-sha]").count() >= 5 and "v1 demo" in pg.inner_text("#vr-list")
             pg.wait_for_selector("#vr-detail [data-restore-file]")

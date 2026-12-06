@@ -66,6 +66,7 @@ def main():
             maya = ok(api("/join", "POST", {"code": inv["code"], "name": "Maya"}))
             maya_tok, maya_id = maya["token"], maya["member"]["id"]
             host.evaluate("TribeStage.set(TribeProjects.current(), {vision:true, task:true, agent:false, repo:true}, {pin:true})")
+            host.click('#flint [data-sct="flint"]')   # side chat tabs (PR #21): the right panel opens on Main, so pick the Flint tab first, as a person would
             host.wait_for_selector("#flint #fl-input", state="visible", timeout=10000)
             host.wait_for_function("(TribeClient.state().members || []).some(m => m.name === 'Maya')", timeout=10000)
             assert "basic mode" in host.text_content("#flint [data-flst]"), "no model is configured"

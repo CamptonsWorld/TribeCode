@@ -1,7 +1,8 @@
 # Claims ledger
 
 Every factual or capability claim the website, the README and the first-run text make, with the evidence for it.
-Checked 2026-11-14 on the v0.38 work (branch `integ7`). Tests named here were run that day, one at a time, and passed
+Checked 2026-11-14 on the v0.38 work (branch `integ7`); every test named here was run again on 2026-12-06 for v0.52
+(see "Recheck for v0.52" at the end). Tests named here were run that day, one at a time, and passed
 unless the row says otherwise.
 
 - **Proven**: a test or a count in this repository shows it.
@@ -170,3 +171,27 @@ Checked 2026-11-15 on branch `feat/site-demos` (wave 1 merged in `integ9`).
 | Open-source numbers box | index | Shows the packaged version; with no answer from GitHub it hides the empty tiles and says where the numbers are | Proven | showed an error sentence |
 | Each AI helper uses its owner's own subscription or key | docs | `e2e_any_llm`, `security6_test` | Proven | |
 | Secrets and other people's DMs are never in a saved copy | docs | `security4_test`, `security6_test` | Proven | |
+
+## Recheck for v0.52
+
+Checked 2026-12-06 on main after v0.52.0. All 83 tests this page names were run one at a time.
+
+- 57 passed as they were.
+- 24 failed. 17 of those were tests that had not followed a change made on purpose (the Flint tab in the side chat,
+  the one hover bar on a message, "Work board", the app as the home page, Code under More). The tests now follow the
+  app. No claim changed because of them.
+- 7 were real faults, fixed in the same change, so the claims they back hold again:
+  - Saving a file and removing it again straight away gave an error (422) (`server/living.js`; `security6_test`)
+  - The side chat asked the server for messages with no tribe, also in the offline demo (`app/ui/sidechat.js`; `e2e_offline_demo`)
+  - The start-up build check could reach the network before the offline demo was ready (`app/ui/selfheal.js`; `e2e_offline_demo`)
+  - Share a clip: a slower load replaced the screen you picked; closing mid-load threw (`app/ui/shareclip.js`; `e2e_share_clip`)
+  - "Open in canvas" from the full-screen preview could reopen the preview on top (`app/ui/canvas/canvas.js`; `e2e_canvas_code`)
+  - Side chat text was under 13px in the right panel (`app/ui/sidechat.css`; `e2e_sidebar_widgets`)
+  - "Company · off" had no translation, so a group's own word was not used in other languages (`app/ui/i18n.js`; `e2e_group_styles`)
+- 2 could not be run in the cloud sandbox (they need the WebKit browser): `e2e_phone_calls`, `e2e_voice_notes`. Their
+  rows stay as they were and are not confirmed for v0.52.
+- One claim was reworded: the project page no longer shows its own suggestions card. Flint's card is the one next card
+  there (`docs/SUGGESTIONS.md`); suggestions still show in each tool, the sheet and Flint.
+- Known and open: `e2e_canvas_code` step 3 can fail about one run in six on a busy machine (the preview frame does not
+  attach); `e2e_dash_flint`, `e2e_rooms` and `e2e_polish_wave` are not named on this page and still have old checks.
+- The promise tests (`npm run prove`, `app/test/prove/`) passed 5 of 5 on the same day.

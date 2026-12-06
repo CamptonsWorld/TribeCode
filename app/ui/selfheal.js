@@ -375,10 +375,13 @@
     if (window.TribeClient && window.TribeClient.on) window.TribeClient.on('hello', m => { if (m && m.build) buildCheck(m.build, { from: 'hello', version: m.version }); });
     else if (n < 50) setTimeout(() => hookBuild(n + 1), 200);
   })();
-  if (pageBuild() && servedHere()) setTimeout(() => {   // a page with no tribe yet still checks once, on start
+  // a page with no tribe yet still checks once, on start. After the page's scripts have run, so the offline demo
+  // (offline.js, far below this file) is there to answer: on a slow start this used to go out to the network first.
+  const startCheck = () => setTimeout(() => {
     if ((window.TribeOffline && window.TribeOffline.solo && window.TribeOffline.solo())) return;
     fetch('/api/health', { cache: 'no-store' }).then(r => r.json()).then(hh => buildCheck(hh.build, { from: 'health', version: hh.version })).catch(() => {});
   }, 300);
+  if (pageBuild() && servedHere()) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startCheck, { once: true }); else startCheck(); }
 
   window.TribeSelfHeal = { clearCache: repair, repair, about, buildCheck, restartServer, check, refresh, shouldFile, report, reportsOn, versionCheck, healthy, logs: () => logs.slice(), state: () => ({ settled, bootErrors: bootErrors.slice(), healed: ss.get(HEAL), page: pageVersion() }) };
 })();

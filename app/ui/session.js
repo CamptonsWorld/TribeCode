@@ -389,6 +389,42 @@ END`;
 
   // ---------- the bar above Messages: your helper, its private chat, and the control panel for the host ----------
   const inPetDm = p => !!p && !!window.TribeDM && document.body.classList.contains('dm-open') && window.TribeDM.current() === window.TribeDM.channelWith(p.id);
+  // ---------- the app itself: full screen and a copy to keep (Campton, 2026-12-06) ----------
+  // Full screen is the live preview in its own tab: the preview's live stream reloads it whenever the folder changes, so
+  // a released change shows up for everyone at once. Download inlines the page's own stylesheets and scripts into one
+  // HTML file that opens offline (pictures and fonts from other sites stay as links).
+  function fullApp() {
+    if (window.TribePreview && window.TribePreview.openTab) { try { return window.TribePreview.openTab(); } catch {} }
+    toast('The app is still loading. Try again in a moment.');
+  }
+  async function saveCopy() {
+    try {
+      if (!window.TribePreview || !window.TribePreview.url) throw new Error('The app is still loading. Try again in a moment.');
+      let u = window.TribePreview.url();
+      if (!u) { try { window.TribePreview.open(); } catch {} await new Promise(r => setTimeout(r, 900)); u = window.TribePreview.url(); }
+      if (!u) throw new Error('There is no app to download yet.');
+      toast('Making your copy…');
+      const base = new URL(u, location.href), get = async x => { const r = await fetch(x, { credentials: 'include' }); if (!r.ok) throw new Error('Could not read ' + x.pathname.split('/').pop()); return r.text(); };
+      const doc = new DOMParser().parseFromString(await get(base), 'text/html');
+      const local = h => { try { const x = new URL(h, base); return x.origin === base.origin ? x : null; } catch { return null; } };
+      for (const l of [...doc.querySelectorAll('link[rel~="stylesheet"][href]')]) {
+        const x = local(l.getAttribute('href')); if (!x) continue;
+        const st = doc.createElement('style'); st.textContent = await get(x); l.replaceWith(st);
+      }
+      for (const sc of [...doc.querySelectorAll('script[src]')]) {
+        const x = local(sc.getAttribute('src')); if (!x) continue;
+        const n = doc.createElement('script'); for (const a of sc.attributes) if (a.name !== 'src') n.setAttribute(a.name, a.value);
+        n.textContent = (await get(x)).replace(/<\/script/gi, '<\\/script'); sc.replaceWith(n);
+      }
+      doc.querySelectorAll('script').forEach(sc => { if (/__tribe\/live|__tcReload/.test(sc.textContent)) sc.remove(); });   // the preview's live-reload helper is not part of the app
+      const html = '<!doctype html>\n' + doc.documentElement.outerHTML;
+      const name = (proj() || 'app').replace(/[^A-Za-z0-9 _-]+/g, '').trim().replace(/\s+/g, '-') || 'app';
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' })); a.download = name + '.html';
+      document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+      toast(`Saved ${name}.html. It opens in any browser, offline.`);
+    } catch (e) { toast(e.message || 'Could not make a copy.'); }
+  }
+
   function bar() {
     const col = document.querySelector('#view-chat .chat-col'); if (!col) return;
     let b = col.querySelector(':scope > .ssn-bar');
@@ -407,6 +443,8 @@ END`;
         if (w === 'card') { const p = myPet(); if (p) helperCard({ ...p, ownerName: me().name }); return; }
         if (w === 'recs') { if (window.TribeShell) window.TribeShell.go('tasks'); return; }
         if (w === 'preview') { if (window.TribePreview && window.TribePreview.open) { try { return window.TribePreview.open(); } catch {} } location.hash = '#/preview/' + encodeURIComponent(C.project() || ''); return; }
+        if (w === 'full') return fullApp();
+        if (w === 'save') return saveCopy();
         helper();
       });
     }
@@ -419,6 +457,8 @@ END`;
          <button type="button" class="ssn-chip" data-sb="card">Card</button><button type="button" class="ssn-chip" data-sb="helper">Edit</button>`
       : `${lead() && !pet ? '' : pet ? `<button type="button" class="ssn-chip" data-sb="talk"><span class="ssn-dot" style="background:${esc(pet.color)}"></span>Talk to ${esc(first(pet.name))} <small>@${esc(first(pet.name).toLowerCase())}</small></button>` : '<button type="button" class="ssn-chip primary-soft" data-sb="helper"><span class="ssn-dot" style="background:var(--accent)"></span>Bring your AI helper</button>'}
       <button type="button" class="ssn-chip" data-sb="preview">Preview</button>
+      <button type="button" class="ssn-chip" data-sb="full" title="The live app in its own tab. It updates by itself when a change is released">Full screen</button>
+      <button type="button" class="ssn-chip" data-sb="save" title="Download the app as one HTML file that works offline">Download</button>
       <button type="button" class="ssn-chip" data-sb="guide" aria-label="How this works">How it works</button>
       ${lead() ? '<button type="button" class="ssn-chip primary" data-sb="panel">Session panel</button>' : ''}`;
   }
@@ -473,6 +513,8 @@ END`;
         ${row('search', 'i-search', 'Search this chat')}
         ${row('pins', 'i-pin', 'Pinned messages')}
         ${row('sum', 'i-spark', 'Summarize the chat', 'Or turn it into tasks')}
+        ${row('full', 'i-play', `${proj()} full screen`, 'Updates by itself when a change is released')}
+        ${row('save', 'i-box', 'Download a copy', 'One HTML file that works offline')}
         ${row('files', 'i-folder', 'Files')}
         ${lead() ? row('invite', 'i-users', 'Invite someone') : ''}
         ${row('bell', 'i-bell', 'Notifications')}
@@ -490,6 +532,8 @@ END`;
       if (w === 'guide') return guide(0);
       if (w === 'install') return install();
       if (w === 'files') return window.TribeShell && window.TribeShell.go('docs');
+      if (w === 'full') return fullApp();
+      if (w === 'save') return saveCopy();
       if (w === 'gear') return press('#ub-gear');
       if (w === 'search') return inChat(() => press('#view-chat [data-ms-chan]'));
       if (w === 'pins') return inChat(() => press('#view-chat .cb-pins'));

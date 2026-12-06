@@ -49,7 +49,7 @@ module.exports = function demo(d) {
     const pid = r.project.id, done = [];
     P.addMember(pid, host.id, 'host');
     if (spec.bio) P.update(pid, { bio: String(spec.bio) });
-    // The project's VISION.md in the tribe folder (the Board's vision checks read it) starts from the repo's.
+    // The project's VISION.md in the tribe folder (the Work board's vision checks read it) starts from the repo's.
     try { const v = P.scopedStore(() => pid).p('VISION.md'); if (!fs.existsSync(v) && fs.existsSync(path.join(abs, 'VISION.md'))) fs.copyFileSync(path.join(abs, 'VISION.md'), v); } catch {}
     resetHub(pid); hubFor(pid);
     if (r.existed && flow.load(pid)) return { pid, existed: true, done };

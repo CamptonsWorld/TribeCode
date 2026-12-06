@@ -36,7 +36,7 @@
   const NOT_APPROVE = /\b(doesn'?t|does not|don'?t|not|never|isn'?t) (look|looks|sound|sounds|good)|\bnot approved?\b|\bdon'?t (merge|ship|add) it\b|\bnot yet\b/i;
   const ASK_AI = /^@?(ai|claude|flint)\b[,:]?\s+\S|\b(ask (the )?ai|hey ai|the ai (could|can|should) (tell|answer|explain))\b/i;
   const QUESTION = /^(does anyone know |anyone know )?(how (do|can|should) (i|we|you)|what'?s the best way to|what is the best way to|why (does|is|do|won'?t)|is there a way to|how to)\b.*\?\s*$/i;
-  const IDEA = /\bwhat if\b|^\s*idea\s*[:\-]|\bhow about (we|adding|making)\b|\bwouldn'?t it be (cool|fun|nice|great)\b|\bit would be (cool|fun|nice|great) (if|to)\b|\bmaybe we (could|can)\b|\bimagine if\b/i;   // feat/board: an idea for the Board
+  const IDEA = /\bwhat if\b|^\s*idea\s*[:\-]|\bhow about (we|adding|making)\b|\bwouldn'?t it be (cool|fun|nice|great)\b|\bit would be (cool|fun|nice|great) (if|to)\b|\bmaybe we (could|can)\b|\bimagine if\b/i;   // feat/board: an idea for the Work board
   const DECIDE = /\blet'?s (go with|use|pick|do|choose|stick with|keep) |\bwe('ll| will)? go with\b|\b(we )?decided (to|on)\b|\b(final (answer|call)|decision)\s*:/i;
 
   const lower = s => String(s || '').toLowerCase();

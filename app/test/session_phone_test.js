@@ -33,13 +33,14 @@ const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch:
     await pg.goto(B + '/join/ucps'); await pg.waitForSelector('#form:not(.hidden)'); await pg.fill('#name', 'Jen'); await pg.click('#go');
     await pg.waitForSelector('.ssn-guide', { timeout: 30000 }); await pg.click('[data-g="skip"]'); await sleep(900);
     const tabs = await pg.$$eval('#ssn-tabs button', bs => bs.filter(b => b.offsetParent).map(b => b.textContent.trim()));
-    assert.deepEqual(tabs, ['Chat', 'Board', 'App', 'Helper', 'More'], 'labelled tabs: ' + tabs);
+    assert.deepEqual(tabs, ['Chat', 'Work board', 'App', 'Helper', 'More'], 'labelled tabs: ' + tabs);
     assert.equal(await pg.evaluate(() => document.documentElement.scrollWidth), 390, 'nothing wider than the phone');
     const hidden = await pg.evaluate(() => ['.ab-spark', '[data-ms-chan]', '.cb-pins', '.cb-inv', 'header.titlebar', '#tabbar'].filter(s => { const e = document.querySelector(s); return e && e.offsetParent; }));
     assert.deepEqual(hidden, [], 'one clean header');
     const comp = await pg.evaluate(() => { const c = document.querySelector('#composer-mount').getBoundingClientRect(), t = document.querySelector('#ssn-tabs').getBoundingClientRect(); return c.bottom <= t.top + 1 && c.height > 30; });
     assert.ok(comp, 'the composer sits above the tabs');
     await shot(pg, 'ph-01-chat');
+    await pg.evaluate(() => { const l = document.querySelector('#ins-later'); if (l) l.click(); });   // the Home Screen sheet can arrive late
     await pg.click('#ssn-tabs [data-st="more"]'); await pg.waitForSelector('.ssn-more');
     const items = await pg.$$eval('.ssn-more [data-m]', bs => bs.map(b => b.dataset.m));
     for (const k of ['search', 'pins', 'sum', 'bell', 'guide', 'install']) assert.ok(items.includes(k), 'More has ' + k);
@@ -77,7 +78,8 @@ const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch:
     await hp.goto(B + hl.path); await sleep(4500);
     assert.equal(await hp.evaluate(() => document.body.dataset.view), 'chat', 'the host opens on Messages');
     const htabs = await hp.$$eval('#ssn-tabs button', bs => bs.map(b => b.textContent.trim()));
-    assert.deepEqual(htabs, ['Chat', 'Board', 'App', 'Panel', 'More']);
+    assert.deepEqual(htabs, ['Chat', 'Work board', 'App', 'Panel', 'More']);
+    await hp.evaluate(() => { const l = document.querySelector('#ins-later'); if (l) l.click(); });
     await hp.click('#ssn-tabs [data-st="panel"]'); await hp.waitForSelector('.ssn-panel'); await sleep(600);
     assert.ok(await hp.evaluate(() => { const r = document.querySelector('.ssn-panel').getBoundingClientRect(); return r.width <= 390 && r.left >= 0; }), 'the panel fits the phone');
     await shot(hp, 'ph-04-host-panel');

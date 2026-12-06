@@ -1,4 +1,4 @@
-"""The Board (feat/board: server/lanes.js, app/ui/lanes.js, app/ui/lanes-core.js, docs/BOARD-RESEARCH.md).
+"""The Work board (feat/board: server/lanes.js, app/ui/lanes.js, app/ui/lanes-core.js, docs/BOARD-RESEARCH.md).
 Host Camp (a lead), builder Maya, in the project "Game" (a folder, rule "Leads and admins").
   1. "let's go with the blue theme": Maya taps Save to board under it, the sheet guesses Decisions, and it lands in the
      Decisions lane with "See in chat", which goes back to the message.
@@ -149,7 +149,7 @@ def main():
             board(cp, "plan"); r = row(cp, "Co-op first"); cp.click(f"{r} [data-act='accept']")
             cp.wait_for_function("() => /Accepted by Camp/.test(document.querySelector('#lanes-list').innerText)", timeout=8000)
             vision = next((tmp / "tribe").rglob("VISION.md")).read_text(); assert "Co-op first, single player later" in vision and "## Plan updates" in vision, vision
-            ctx = ok(A("/context", raw=True)); assert "Co-op first, single player later" in ctx and "## Plan updates (accepted on the Board)" in ctx, ctx[-1500:]
+            ctx = ok(A("/context", raw=True)); assert "Co-op first, single player later" in ctx and "## Plan updates (accepted on the Work board)" in ctx, ctx[-1500:]
             assert A(f"/lanes/items/{ok(A('/lanes'))['lanes']['plan'][0]['id']}/decline", "POST", {}, token=maya)[0] == 403
 
             # 5. Requests: Maya's waiting request, approved from the lane

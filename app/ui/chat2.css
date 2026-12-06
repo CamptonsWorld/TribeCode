@@ -302,3 +302,18 @@ body[data-view="chat"] .ios-hint, body.kb-open .ios-hint { display: none !import
 .pa-cards label { display: inline-flex; align-items: center; gap: 8px; }
 .pa-cards small { font-size: 12.5px; line-height: 1.5; max-width: 60ch; }
 @media (max-width: 820px) { .msg-card .mc-k { display: none; } .msg-card .mc-t { white-space: normal; } }
+
+/* One hover toolbar on the row's top edge: quick reactions, more reactions, then the row's actions (2026-12-06).
+   Flat matte: a raised surface, 1px border, emoji at one even size. */
+.qr-bar:not(.touch) { gap: 0; padding: 3px; border-radius: 10px; border-color: var(--edge); background: var(--surface-2); align-items: center; }
+.qr-bar:not(.touch) button { width: 34px; height: 32px; border-radius: 7px; font-size: 18px; line-height: 1; }
+.qr-bar:not(.touch) button:hover, .qr-bar:not(.touch) button:focus-visible { background: var(--surface-3); }
+.qr-bar .qr-div { width: 1px; height: 20px; margin: 0 3px; background: var(--edge); flex: none; }
+.qr-bar .qr-act svg.i { width: 18px; height: 18px; }
+.msg.dx.qr-for .msg-more { opacity: 0 !important; }   /* the toolbar carries the actions; the button stays clickable for keyboards and old shortcuts */
+.msg.dx.qr-for { background: var(--surface); }
+/* the typing line: a quiet row above the composer that never covers it */
+.typing-line { margin: 0; padding: 2px 16px 4px; min-height: 18px; position: relative; z-index: 1; }
+/* a message on its way: same look as a sent one; only the tick waits */
+.mt .tk.tk-wait { color: var(--faint); }
+.mt .tk.tk-wait svg.i { width: 13px; height: 13px; }

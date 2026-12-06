@@ -121,7 +121,7 @@
   }
 
   // nav + views (the shell: app/ui/shell.js renders the nest, breadcrumbs and menus around these)
-  const VIEWS = { hub: 'Home', home: 'Dashboard', chat: 'Messages', requests: 'Requests', docs: 'Files', tasks: 'Board', board: 'Proposals', bugs: 'Bugs', repo: 'Code repository', calendar: 'Calendar', visuals: 'Visuals', coord: 'Coordinate' };
+  const VIEWS = { hub: 'Home', home: 'Dashboard', chat: 'Messages', requests: 'Requests', docs: 'Files', tasks: 'Work board', board: 'Proposals', bugs: 'Bugs', repo: 'Code repository', calendar: 'Calendar', visuals: 'Visuals', coord: 'Coordinate' };
   const ALIAS = { overview: 'home', inbox: 'home' };
   let current = 'home';
   function show(view) {
@@ -396,6 +396,14 @@
     if (list.querySelector('.empty-room')) list.innerHTML = '';
     const me = C.state().me || {}, when = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     const old = list.querySelector(`.msg.pending[data-cid="${CSS.escape(cid)}"]`); if (old) old.remove();
+    // Optimistic: the message looks exactly like a sent one, grouped with your last line, with a small clock where the
+    // tick goes. The tick only appears when the server has it (tribe.js swaps this bubble for the real message by its cid).
+    const X = window.TribeChatX;
+    if (X && X.html && state !== 'failed' && state !== 'waiting') {
+      if (list.querySelector(`.msg:not(.pending)[data-cid="${CSS.escape(cid)}"]`)) return;   // the real one is already here
+      list.insertAdjacentHTML('beforeend', X.html({ id: 'p-' + cid, cid, by: me.id, at: new Date().toISOString(), text, _pending: true }, ch));
+      readingHistory = false; list.scrollTop = 1e9; return;
+    }
     list.insertAdjacentHTML('beforeend', `<div class="msg mine pending ${state === 'failed' ? 'failed' : ''}" data-cid="${esc(cid)}"><div class="avatar" style="background:${esc(me.color || '#F26B1D')};color:${ink(me.color || '#F26B1D')}">${esc(initials(me.name || 'Me'))}</div>
       <div><b>${esc(me.name || 'You')}</b><time>${when}</time><p>${md(text)}</p><span class="msg-state">${state === 'failed' ? `${obIco('x')}${obTr("Didn't send")} · <button class="linkish" data-retry>${obTr('Try again')}</button> · <button class="linkish" data-drop>${obTr('Delete')}</button>` : state === 'waiting' ? `${obIco('clock')}${obTr('Waiting to send')}` : 'Sending…'}</span></div></div>`);
     readingHistory = false; list.scrollTop = 1e9;
@@ -420,9 +428,14 @@
     el.querySelector('[data-retry]').onclick = () => { pendingBubble(said, item.body.cid, 'sending', item.ch); C.queue(item.path, item.body, { kind: 'chat', ch: item.ch }); };
     el.querySelector('[data-drop]').onclick = () => el.remove();
   });
-  C.on('status', st => { if (st.status === 'online') document.querySelectorAll('.msg.pending:not(.failed) .msg-state').forEach(x => { x.textContent = obTr('Sending…'); }); });
+  C.on('status', st => { if (st.status === 'online') document.querySelectorAll('.msg.pending:not(.failed) .msg-state').forEach(x => x.remove()); });
   C.on('outbox-sent', ({ item }) => {   // p7: pictures and voice notes echo back without our bubble's text: drop the bubble once the server has it
-    const cid = item && item.body && item.body.cid; if (!cid || item.kind !== 'chat-media') return;
+    const cid = item && item.body && item.body.cid; if (!cid) return;
+    if (item.kind === 'chat') {   // the server has it: drop the optimistic bubble once the real message is drawn (or after a beat)
+      const drop = () => document.querySelectorAll(`.msg.pending[data-cid="${CSS.escape(cid)}"]`).forEach(el => { if (document.querySelector(`.msg:not(.pending)[data-cid="${CSS.escape(cid)}"]`)) el.remove(); else { const tk = el.querySelector('.tk-wait'); if (tk) { tk.classList.remove('tk-wait'); tk.innerHTML = '<svg class="i" viewBox="0 0 24 24"><path d="m4.5 12.5 4.5 4.5 10-10"/></svg>'; } } });
+      drop(); setTimeout(drop, 600); setTimeout(drop, 2500); return;
+    }
+    if (item.kind !== 'chat-media') return;
     setTimeout(() => document.querySelectorAll(`.msg.pending[data-cid="${CSS.escape(cid)}"]`).forEach(el => el.remove()), 400);
   });
 

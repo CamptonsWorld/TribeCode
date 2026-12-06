@@ -10,7 +10,7 @@ Checks:
  6 a non-decider's change to the style goes to a vote instead of being saved;
  7 a 390px phone fits, no page errors;
  8 under a council: the Company page offers a council member "Propose a change" (a request, not hidden buttons); the
-   Task Board is open to claim in the browser, its own switch is locked with the reason, and a task can be put to a
+   Work board is open to claim in the browser, its own switch is locked with the reason, and a task can be put to a
    vote that the council counts; the ? next step becomes "Ask them" for someone who can't do the step;
  9 My folder in Files: mine to write, "Send to the main copy" is refused with who can, and Ask them works.
 Usage: TRIBE_PORT_OFFSET=3320 python3 app/test/e2e_group_styles.py   (screenshots: docs/screenshots/group-styles-*.png)
@@ -154,7 +154,7 @@ def main():
                 time.sleep(0.25)
             assert v, "Propose a change didn't ask the council"
             ok(api(f"/chat/{chan}/vote/{v['id']}/close", "POST", {}, token=theo, project=pid), "withdraw the proposal")
-            # ---- 8: the Task Board under a council, in the browser ----
+            # ---- 8: the Work board under a council, in the browser ----
             coin = ok(api("/tasks", "POST", {"title": "Draw the coin"}, token=host, project=pid))["task"]
             tp.evaluate("TribeShell.go('tasks')")
             tp.wait_for_function("[...document.querySelectorAll('#board [data-sec=needs] h5')].some(h => h.textContent.includes('Open to claim'))", timeout=15000)

@@ -84,7 +84,7 @@ END`;
     assert.equal((await claude('/pets/thinking')).recommend, true);
     const saved = await claude('/sessionlink/recommend', 'POST', { items: '- Add a quiz after act 2 | Dani and Nova talked about it\n- Light the lobby doors | Jen said act 1 is dark', by: 'Claude' });
     assert.equal(saved.status, 200, JSON.stringify(saved)); assert.equal(saved.items.length, 2);
-    const list = await jen('/sessionlink/recommend'); assert.equal(list.items.length, 2, 'everyone sees them on the Board');
+    const list = await jen('/sessionlink/recommend'); assert.equal(list.items.length, 2, 'everyone sees them on the Work board');
     const quiz = list.items.find(i => /quiz/.test(i.title));
     assert.equal((await jen('/recommended/' + quiz.id, 'POST', { push: true })).status, 200);
     const qc = await waitFor(async () => (await msgs()).find(m => m.vote && m.vote.request && /quiz/i.test(m.vote.q)));

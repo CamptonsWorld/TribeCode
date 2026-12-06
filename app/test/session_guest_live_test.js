@@ -40,12 +40,12 @@ function socket(B, tok) {
     const host = api(B, t.token);
     assert.equal((await host('/tribe-link')).on, false, 'no one-year tribe invite in a session tribe');
 
-    // 2. a guest joins: a session tribe, opens on the tribe, and the Board is theirs to use
+    // 2. a guest joins: a session tribe, opens on the tribe, and the Work board is theirs to use
     const info = await api(B)('/join/ucps'); if (info.test) assert.equal(info.test.opens, 'tribe');
     const j = await api(B)('/join', 'POST', { code: 'ucps', name: 'Dani' }); assert.equal(j.status, 200, JSON.stringify(j));
     const dani = api(B, j.token), daniId = j.member.id;
     const tl = await dani('/testlink'); assert.equal(tl.testTribe, true); assert.equal(tl.canRun, false);
-    const task = await dani('/tasks', 'POST', { title: 'Sketch the lobby' }); assert.ok(task.status === 200 || task.status === 201, 'a guest uses the Board: ' + JSON.stringify(task));
+    const task = await dani('/tasks', 'POST', { title: 'Sketch the lobby' }); assert.ok(task.status === 200 || task.status === 201, 'a guest uses the Work board: ' + JSON.stringify(task));
 
     // 3. her helper, with a persona, thinking with her own key (her browser answers for it)
     const pet = await dani('/pets', 'POST', { name: 'Nova', personality: 'playful', about: 'A theater nerd who loves gold and puns.' }); assert.equal(pet.status, 200, JSON.stringify(pet));

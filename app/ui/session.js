@@ -264,7 +264,7 @@ END`;
     try { await C.api('/pets/say', { method: 'POST', body: { think: m.think, text, via: cfg.brain === 'openai' ? 'ChatGPT' : 'Claude' } }); } catch {}
   }
 
-  // ---------- recommended actions: in the panel, and on the Board for everyone ----------
+  // ---------- recommended actions: in the panel, and on the Work board for everyone ----------
   const recRows = (items, host) => items.length ? items.map(r => `<div class="ssn-req"><div><b>${esc(r.title)}</b><small>${esc(r.why || '')}${r.by ? ` · from ${esc(r.by)}` : ''}</small></div>
       <button type="button" class="btn" data-rec="${esc(r.id)}">Put to a vote</button>${host ? `<button type="button" class="btn primary" data-rec="${esc(r.id)}" data-push="1">Push through</button>` : ''}</div>`).join('')
     : '<p class="ssn-meta">None yet. Your Claude reads the chat and the helpers\' talk and suggests what to do next.</p>';
@@ -273,7 +273,7 @@ END`;
     const v = document.getElementById('view-tasks'), on = document.documentElement.classList.contains('session-tribe');
     let box = v && v.querySelector(':scope > .ssn-recs');
     if (!v || !on || v.classList.contains('hidden')) { recsSeen = false; if (!on && box) box.remove(); return; }
-    if (recsSeen && !force) return; recsSeen = true;   // fetch when the Board opens, or when the set changes
+    if (recsSeen && !force) return; recsSeen = true;   // fetch when the Work board opens, or when the set changes
     let items = []; try { items = (await C.api('/sessionlink/recommend')).items || []; } catch { return; }
     const sig = JSON.stringify(items.map(i => i.id)) + me().role; if (!force && sig === recsSig && box) return; recsSig = sig;
     if (!box) { box = document.createElement('section'); box.className = 'ssn-recs'; const board = v.querySelector('#board'); v.insertBefore(box, board);
@@ -295,7 +295,7 @@ END`;
     try { [d, pm, rc, br] = await Promise.all([C.api('/sessionlink'), C.api('/perms').catch(() => null), C.api('/sessionlink/recommend').catch(() => ({ items: [] })), C.api('/sessionlink/brain').catch(() => ({}))]); } catch (e) { return toast(e.message); }
     const host = me().role === 'host';
     const people = ((pm && pm.members) || []).filter(x => x.id !== me().id && x.role !== 'host');
-    const ROLE_LABEL = { admin: 'Admin: runs the session with you', mod: 'Mod: tidies chat and the Board', builder: 'Builder: votes and builds', spectator: 'Spectator: reads only' };
+    const ROLE_LABEL = { admin: 'Admin: runs the session with you', mod: 'Mod: tidies chat and the Work board', builder: 'Builder: votes and builds', spectator: 'Spectator: reads only' };
     const t = d.test, link = t ? (t.short || t.link) : '';
     // Simple shows what a session needs; Advanced adds the AI tools and the finer controls. Sections fold away and
     // remember it on this device (docs/SESSION-PANEL-PLAN.md).
@@ -330,6 +330,9 @@ END`;
       ${sec('app', 'i-play', 'The app', null, 'See it, full screen or a copy to keep', `
         <div class="ssn-row2"><button type="button" class="btn" data-c="app">See it here</button><button type="button" class="btn" data-c="full">Full screen</button><button type="button" class="btn" data-c="save">Download a copy</button>${hostWin() ? '<button type="button" class="btn" data-c="chat">Back to the chat</button>' : ''}</div>
         <small class="ssn-meta">Full screen updates by itself when a change is approved. The copy opens offline.</small>`)}
+      ${window.TribeCatalog ? sec('catalog', 'i-photo', 'Catalog', null, 'Pictures and links shared, with what Flint knows', `
+        <div class="ssn-row2"><button type="button" class="btn" data-c="catalog">Open the catalog</button></div>
+        <small class="ssn-meta">Flint reads every picture and link shared in the chat and keeps one honest line about each.</small>`) : ''}
       <p class="ssn-adv-k" data-adv>Advanced</p>
       ${sec('recs', 'i-spark', 'Recommended next', rc.items.length, rc.items.length ? 'Ideas from the chat and the helpers' : 'Ask your Claude for ideas', `
         <div class="ssn-reqs" data-recs>${recRows(rc.items, host)}</div>
@@ -366,11 +369,12 @@ END`;
       }
       if (c.dataset.c === 'recask') {
         c.disabled = true; c.textContent = 'Asking…';
-        try { const r = await C.api('/sessionlink/recommend', { method: 'POST', body: { ask: true } }); if (r.items) el.querySelector('[data-recs]').innerHTML = recRows(r.items, host); else toast('Your Claude is reading the chat. The actions show here and on the Board in a minute.'); }
+        try { const r = await C.api('/sessionlink/recommend', { method: 'POST', body: { ask: true } }); if (r.items) el.querySelector('[data-recs]').innerHTML = recRows(r.items, host); else toast('Your Claude is reading the chat. The actions show here and on the Work board in a minute.'); }
         catch (x) { toast(x.message); }
         c.disabled = false; c.textContent = 'Ask for fresh ones'; return;
       }
       if (c.dataset.c === 'app') { if (window.TribePreview) window.TribePreview.open(); return; }
+      if (c.dataset.c === 'catalog') { close(); return window.TribeCatalog && window.TribeCatalog.open(); }
       if (c.dataset.c === 'full') return fullApp();
       if (c.dataset.c === 'save') return saveCopy();
       if (c.dataset.c === 'chat') { if (window.TribePreview) try { window.TribePreview.close(); } catch {} if (window.TribeShell) window.TribeShell.go('chat'); return; }
@@ -531,7 +535,7 @@ END`;
     const pet = myPet(), sig = [lead(), pet && pet.id, pet && pet.name].join('|');
     if (t.dataset.sig !== sig) {
       t.dataset.sig = sig;
-      const items = [['chat', 'i-chat', 'Chat'], ['board', 'i-vote', 'Board'], ['app', 'i-play', 'App'],
+      const items = [['chat', 'i-chat', 'Chat'], ['board', 'i-vote', 'Work board'], ['app', 'i-play', 'App'],
         lead() && !pet ? ['panel', 'i-grid', 'Panel'] : ['helper', 'i-sparkle', pet ? first(pet.name) : 'Helper'], ['more', 'i-list', 'More']];
       t.innerHTML = items.map(([k, i, l]) => `<button type="button" data-st="${k}" aria-label="${esc(l)}">${ICO(i)}<span>${esc(l)}</span></button>`).join('');
     }
@@ -552,6 +556,7 @@ END`;
         ${lead() && pet ? row('helper', 'i-sparkle', `Talk to ${first(pet.name)}`, 'Your helper\'s own chat') : ''}
         ${row('search', 'i-search', 'Search this chat')}
         ${row('pins', 'i-pin', 'Pinned messages')}
+        ${window.TribeCatalog ? row('catalog', 'i-photo', 'Catalog', 'Pictures and links shared, with what Flint knows') : ''}
         ${row('sum', 'i-spark', 'Summarize the chat', 'Or turn it into tasks')}
         ${row('full', 'i-play', `${proj()} full screen`, 'Updates by itself when a change is released')}
         ${row('save', 'i-box', 'Download a copy', 'One HTML file that works offline')}
@@ -574,6 +579,7 @@ END`;
       if (w === 'files') return window.TribeShell && window.TribeShell.go('docs');
       if (w === 'full') return fullApp();
       if (w === 'save') return saveCopy();
+      if (w === 'catalog') return window.TribeCatalog && window.TribeCatalog.open();
       if (w === 'gear') return press('#ub-gear');
       if (w === 'search') return inChat(() => press('#view-chat [data-ms-chan]'));
       if (w === 'pins') return inChat(() => press('#view-chat .cb-pins'));

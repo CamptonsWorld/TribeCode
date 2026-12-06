@@ -210,7 +210,7 @@ def main():
             tasks = ok(api("/tasks", token=otok))["tasks"]
             assert any(t["title"] == "Add dark mode to the level editor" and t["source"] == "vote" for t in tasks), [t["title"] for t in tasks]
             maya.click(f"{card} [data-vt='board']")
-            wait_text(milo, card, "On the Board")
+            wait_text(milo, card, "On the Work board")
             props = ok(api("/proposals", token=otok))["proposals"]
             pr = next(x for x in props if x["title"] == "Add dark mode to the level editor")
             assert pr["votes"] == {oid: "yes", mid: "yes"} and pr["status"] == "approved", pr

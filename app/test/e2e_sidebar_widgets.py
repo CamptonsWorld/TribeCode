@@ -1,6 +1,6 @@
 """Sidebar widgets + the calmer right panel (app/ui/widgets.js, server/widgets.js, widgets.css).
 
-  Rows: Dashboard · Messages · Files · Design · Task Board · Agents Hub, then Preview game (a game-template project, opens the
+  Rows: Dashboard · Messages · Files · Design · Work board · Agents Hub, then Preview game (a game-template project, opens the
         preview pane), Website (only once the site is built), the tribe's widgets, and + Add (host and builders).
   + Add: the picker; Calendar adds a row that opens the calendar; a custom link opens in the preview pane; Remove
         (right-click) works; widgets persist across a reload and show for a second member; a spectator gets no + and a 403.
@@ -18,7 +18,7 @@ PORT = 4993 + int(os.environ.get("TRIBE_PORT_OFFSET", "0"))
 BASE = f"http://localhost:{PORT}"
 SHOTS = "--shots" in sys.argv or os.environ.get("TRIBE_SHOTS") == "1"
 PHONE = dict(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
-CORE = ["Dashboard", "Design Studio", "Messages", "Files", "Board", "Agents"]   # super wave: the Studio sits beside the Dashboard
+CORE = ["Dashboard", "Design Studio", "Messages", "Files", "Work board", "Agents"]   # super wave: the Studio sits beside the Dashboard
 errors = []
 
 

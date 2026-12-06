@@ -1,5 +1,5 @@
 // Sidebar widgets (feat/sidebar-widgets): the rows under a project's core rows (Dashboard · Messages · Files ·
-// Task Board · Agents Hub), drawn into #nest-extra:
+// Work board · Agents Hub), drawn into #nest-extra:
 //   Preview game / Preview app / Preview   while the project has something to run (opens the preview pane, preview.js)
 //   Website                                once the project's Website is built or set up (Files › Website, website.js)
 //   the tribe's added widgets              built-in views (Calendar, Bugs…), custom links and pinned docs
@@ -273,7 +273,7 @@
   };
   const PACKS = [
     { id: 'jam', emo: '🎮', name: 'Game jam', blurb: 'Calendar, Bugs, Milestones and Visuals', keys: ['calendar', 'bugs', 'milestones', 'visuals'] },
-    { id: 'launch', emo: '🚀', name: 'Ship a site', blurb: 'Website, Milestones and the Board', keys: ['website', 'milestones', 'board'] },
+    { id: 'launch', emo: '🚀', name: 'Ship a site', blurb: 'Website, Milestones and the Work board', keys: ['website', 'milestones', 'board'] },
     { id: 'crew', emo: '🔥', name: 'Weekly crew', blurb: 'Daily plan, Calendar and Secretary', keys: ['plan', 'calendar', 'secretary'] },
   ];
   function mini(k) {

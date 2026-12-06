@@ -249,7 +249,7 @@ body.tauri .win-ctl { display: flex; }
 @media (prefers-reduced-motion: reduce) { .jw-card { animation: none; } }
 
 /* the outbox: your message shows at once, faint until the server has it */
-.msg.pending { opacity: .62; }
+.msg.pending { opacity: 1; }
 .msg.pending .msg-state { display: block; margin-top: 2px; font-size: 12.5px; color: var(--faint, #94A3B8); }
 .msg.pending.failed { opacity: 1; }
 .msg.pending.failed .msg-state { color: #FF6F8E; }

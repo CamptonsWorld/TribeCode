@@ -7,9 +7,9 @@ sense.js Inspiration cards.
   2. Vision: category chips + "What's the gist?" fill VISION.md locally (what / for whom / done / out of scope); Save
      sets the sense kind (game).
   3. Role flows: the artist picks a palette, the engineer picks KAPLAY; each adds two typed starter tasks.
-  4. Where it lives → here on the host: the living repo in one click; the project is "going" and the Task Board shows its tabs.
+  4. Where it lives → here on the host: the living repo in one click; the project is "going" and the Work board shows its tabs.
   5. Make the starter: files land in the repo (index.html, src/main.js, design/palette.css), one commit.
-  6. Task Board: type chips on create, the "Who does it?" row (Flint only for text tasks), Suggested hidden at 3+ tasks.
+  6. Work board: type chips on create, the "Who does it?" row (Flint only for text tasks), Suggested hidden at 3+ tasks.
   7. Header: rename inline (Enter saves, Esc cancels), the face opens an emoji grid with Upload a picture.
   8. Inspiration cards: thumbnail strip, 17px/700 title, one line of body, the button bottom right.
   9. Phone 390px: Dashboard, a role chooser, the vision composer and the New task sheet never overflow. No console errors.
@@ -93,7 +93,7 @@ def main():
             host.evaluate("TribeApp.show('tasks')"); host.wait_for_timeout(300)
             assert host.locator("#view-tabs").is_hidden(), "no sub-tab row until the project is going"
             host.evaluate("TribeApp.show('bugs')"); host.wait_for_selector("#view-tabs:not(.hidden) #wt-bugs", timeout=5000)   # deep links still work
-            assert host.locator("#view-tabs #wt-calendar").count() == 0, "only the Board and the tab on screen"
+            assert host.locator("#view-tabs #wt-calendar").count() == 0, "only the Work board and the tab on screen"
             host.evaluate("TribeApp.show('home')"); host.wait_for_selector("#pj-check.hero [data-ck=vision]", timeout=10000)
 
             # 2. the vision: category chips + the gist -> a local draft; Save sets the kind
@@ -136,7 +136,7 @@ def main():
             host.wait_for_selector("#pj-check [data-step=task].on", timeout=10000, state="attached")
             assert host.evaluate("document.body.dataset.stage") == "growing"
 
-            # 4. Create the repo in one click -> going -> the Task Board gets its tabs
+            # 4. Create the repo in one click -> going -> the Work board gets its tabs
             host.click("#pj-check-all"); host.wait_for_selector("#pj-steps [data-ck=home]", timeout=15000)   # pass 6: See all steps is a sheet
             host.click("#pj-steps [data-ck=home]"); host.wait_for_selector("#lr-where [data-w=host]")
             host.click("#lr-where [data-w=host]")
@@ -159,7 +159,7 @@ def main():
             assert "starter" in logs, logs
             host.wait_for_timeout(400); host.evaluate("window.TribePreview && TribePreview.close && TribePreview.close()")
 
-            # 6. Task Board: type chips, Who does it?, Suggested only under 3 tasks
+            # 6. Work board: type chips, Who does it?, Suggested only under 3 tasks
             host.evaluate("TribeApp.show('tasks')"); host.wait_for_selector("#board .task", timeout=10000)
             host.click("#task-new"); host.wait_for_selector(".quick-wrap .tk-type")
             assert host.locator(".quick-wrap .tk-type").count() == 5

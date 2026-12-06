@@ -1,7 +1,7 @@
 // How far along the current project is, so the room panel and Flint can start simple and grow with the tribe.
 //   new      nothing yet (no vision, no task): the panel shows just people and Flint's nudges
 //   growing  something has started (a vision or a task): notes and Connect your AI appear
-//   going    3 of the 4 setup steps done (vision, task, AI, repo): everything shows, the Task Board gets its tabs
+//   going    3 of the 4 setup steps done (vision, task, AI, repo): everything shows, the Work board gets its tabs
 // body[data-vision] says whether the vision exists (the sidebar's "+ Add" waits for it).
 // projects.js reports the checklist after each Dashboard render; elsewhere we read /pulse once per project.
 (function () {

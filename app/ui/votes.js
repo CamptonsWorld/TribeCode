@@ -73,7 +73,7 @@
       const acts = rq ? (rq.stage === 'working' || rq.stage === 'released' ? `<div class="vt-stage st-${esc(rq.stage)}">${icon(rq.stage === 'released' ? 'i-check' : 'i-sparkle')}<span>${rq.stage === 'released' ? 'Released. It is in the main app.' : `${esc(nameOf(rq.pet))} is working on it.`}</span>${rq.stage === 'released' ? `<button type="button" class="btn primary vt-new" data-vt-new>${icon('i-play')}<span>Open the new version</span></button>` : ''}${v.reason === 'lead' ? `<small>Approved by ${esc(nameOf(v.closedBy))}</small>` : ''}</div>` : '')
         : decided && meM.role !== 'agent' && meM.role !== 'spectator' ? `<div class="vt-acts">
           ${v.task ? `<span class="vt-done">${icon('i-check')}Task · ${esc(v.task.title)}</span>` : `<button class="btn vt-btn" data-vt="task">${icon('i-check')}Make it a task</button>`}
-          ${v.proposal ? `<span class="vt-done">${icon('i-vote')}On the Board${v.proposal.status === 'approved' ? ' · approved' : ''}</span>` : `<button class="btn vt-btn" data-vt="board">${icon('i-vote')}Send to Board</button>`}</div>` : '';
+          ${v.proposal ? `<span class="vt-done">${icon('i-vote')}On the Work board${v.proposal.status === 'approved' ? ' · approved' : ''}</span>` : `<button class="btn vt-btn" data-vt="board">${icon('i-vote')}Send to Board</button>`}</div>` : '';
       foot = rq ? acts : `<div class="vt-res"><b>${esc(head2)}</b><span>${esc(counts)}</span></div>${acts}`;
     }
     const seenIds = Object.keys(v.seen || {});
@@ -82,7 +82,7 @@
       <div class="vt-eye"><span class="vt-k">${esc(head)}</span><span class="vt-when" ${open && v.deadline ? `data-dl="${esc(v.deadline)}"` : ''}>${esc(when)}</span></div>
       <div class="vt-q">${esc(v.pitch ? v.pitch.title : v.q)}</div>
       ${v.pitch && v.pitch.body ? `<div class="vt-pitch">${window.TribeMD ? window.TribeMD.render(v.pitch.body) : esc(v.pitch.body)}</div>` : ''}
-      ${v.pitch && open ? `<div class="vt-board">${icon('i-flag')}Goes to the Board if approved: milestone, tasks from its checklist</div>` : ''}
+      ${v.pitch && open ? `<div class="vt-board">${icon('i-flag')}Goes to the Work board if approved: milestone, tasks from its checklist</div>` : ''}
       ${rq ? `<div class="vt-sug">${icon('i-sparkle')}${esc(nameOf(rq.by))} asked ${esc(nameOf(rq.via || rq.pet))}</div>` : suggested ? `<div class="vt-sug">${icon('i-sparkle')}Suggested by ${esc(nameOf(v.suggested.agent))}${v.why ? ` · <span>${esc(v.why)}</span>` : ''}</div>` : ''}
       ${rq && rq.plan && rq.plan.length ? `<div class="vt-plan"><b>${esc(rq.planBy || 'Claude')}'s plan</b><ol>${rq.plan.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>` : rq && open && document.documentElement.classList.contains('session-tribe') && Date.now() - Date.parse(m.at) < 180000 ? `<div class="vt-plan pending">${icon('i-sparkle')}Writing a plan…</div>` : ''}
       ${rq && !open && v.reason === 'lead' ? '' : `<div class="vt-opts ${approve ? 'two' : ''}">${opts}</div>`}
@@ -119,7 +119,7 @@
         const r = await api(ch, `/${id}/${op}`);
         if (op === 'remind') toast(`Nudged ${(r.reminded || []).join(', ')}`);
         if (op === 'task' && r.task) toast(`Task created: ${r.task.title}`);
-        if (op === 'board' && r.proposal) toast(r.proposal.status === 'approved' ? `On the Board and approved: ${r.proposal.title}` : `Sent to the Board: ${r.proposal.title}`);
+        if (op === 'board' && r.proposal) toast(r.proposal.status === 'approved' ? `On the Work board and approved: ${r.proposal.title}` : `Sent to the Work board: ${r.proposal.title}`);
       });
     }
     const h = t.closest('.vt-hint[data-vh]');

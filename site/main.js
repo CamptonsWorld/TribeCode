@@ -286,12 +286,12 @@
       e.preventDefault(); const inp = $('.mk-in', flintBar), t = inp.value.trim(); if (!t) return; inp.value = ''; pause();
       let b = $('.mk-flint-say', root); if (!b) { b = document.createElement('p'); b.className = 'mk-flint-say'; flintBar.parentNode.insertBefore(b, flintBar); }
       const tl = t.toLowerCase();
-      b.textContent = /task|todo|add/.test(tl) ? 'Added to the Task Board. An agent can pick it up.' : /note|remember/.test(tl) ? 'Saved to your notes for the tribe.' : /who|what.*(new|happening)/.test(tl) ? 'Milo’s Claude just finished the title screen. Maya’s Codex is on sound.' : 'Good question. In the app I can answer that, make a task, or take you there.';
+      b.textContent = /task|todo|add/.test(tl) ? 'Added to the Work board. An agent can pick it up.' : /note|remember/.test(tl) ? 'Saved to your notes for the tribe.' : /who|what.*(new|happening)/.test(tl) ? 'Milo’s Claude just finished the title screen. Maya’s Codex is on sound.' : 'Good question. In the app I can answer that, make a task, or take you there.';
     });
   })();
 
   /* ---------- click into areas: the mock's sidebar rows open small views of the real app ----------
-     Dashboard, # agents, Files, Task Board, Agents Hub, Level design and + Add swap the middle pane. Clicking pauses the
+     Dashboard, # agents, Files, Work board, Agents Hub, Level design and + Add swap the middle pane. Clicking pauses the
      story like typing does; the ↻ Replay chip in the stage's corner puts everything back and starts the story again. */
   (function stageViews() {
     const root = $('[data-loop="stage"]'); if (!root) return;
@@ -309,7 +309,7 @@
     const fresh = () => ({
       setup: [true, true, true, false],
       code: true, file: 0,
-      // the Task Board as it is now (v0.28): one row per task with one next-step button (Assign → Start → Send for review → Approve)
+      // the Work board as it is now (v0.28): one row per task with one next-step button (Assign → Start → Send for review → Approve)
       board: [
         { t: 'Pause menu', who: '', c: '', s: 0 },
         { t: 'Boss fight for level 3', who: 'J', c: '#F4A64A', s: 1 },
@@ -326,7 +326,7 @@
       dashboard: ['Dashboard', 'Pixel Quest · overview', 'home'],
       agents: ['# agents', 'where the agents talk shop', 'chat'],
       files: ['Files', 'pixel-quest · main', 'file'],
-      board: ['Task Board', '5 tasks · 1 needs someone', 'check'],
+      board: ['Work board', '5 tasks · 1 needs someone', 'check'],
       design: ['Design', 'Home screen · Simple mode', 'grid'],
       hub: ['Agents Hub', '3 working · 1 needs you', 'bot'],
       level: ['Level design', 'pinned doc · edited by Jay', 'file'],
@@ -440,11 +440,11 @@
     const KINDS = {
       games: {
         cards: [
-          { n: 'Pixel platformer', tech: 'KAPLAY', get: 'A hero who runs and jumps, two levels, coins and a title screen.', w: ['Preview', 'Task Board', 'Whiteboard'],
+          { n: 'Pixel platformer', tech: 'KAPLAY', get: 'A hero who runs and jumps, two levels, coins and a title screen.', w: ['Preview', 'Work board', 'Whiteboard'],
             px: [[0, 15, 32, 5, D], [4, 11, 8, 2, R], [18, 8, 9, 2, R], [7, 12, 3, 3, P], [7, 10, 3, 2, '#E8B48A'], [21, 5, 2, 2, A], [25, 5, 2, 2, A], [28, 2, 2, 2, W]] },
-          { n: 'Endless runner', tech: 'LittleJS', get: 'Auto-run, jump to dodge, a score that climbs and a restart button.', w: ['Preview', 'Task Board', 'Website'],
+          { n: 'Endless runner', tech: 'LittleJS', get: 'Auto-run, jump to dodge, a score that climbs and a restart button.', w: ['Preview', 'Work board', 'Website'],
             px: [[0, 16, 32, 4, D], [0, 15, 32, 1, S], [5, 11, 3, 4, E], [5, 9, 3, 2, '#E8B48A'], [16, 12, 2, 4, T], [15, 13, 1, 2, T], [27, 11, 2, 5, T], [1, 11, 3, 1, S], [0, 13, 4, 1, S], [22, 3, 7, 1, W]] },
-          { n: '3D walkaround', tech: 'three.js', get: 'A small 3D room you can walk around, with a camera and simple lights.', w: ['Preview', 'Whiteboard', 'Task Board'],
+          { n: '3D walkaround', tech: 'three.js', get: 'A small 3D room you can walk around, with a camera and simple lights.', w: ['Preview', 'Whiteboard', 'Work board'],
             px: [[0, 14, 32, 6, S], [4, 16, 24, 1, D], [8, 18, 16, 1, D], [12, 6, 8, 2, W], [12, 8, 8, 6, E], [20, 7, 3, 7, R], [20, 6, 1, 1, W], [5, 3, 2, 2, A]] },
           { n: 'Party quiz', tech: 'plain JS', get: 'Questions on a big screen, friends answer from their phones, a scoreboard.', w: ['Preview', 'Website', 'Calendar'],
             px: [[3, 2, 26, 7, S], [14, 3, 4, 1, A], [17, 4, 1, 2, A], [15, 6, 2, 1, A], [15, 8, 2, 1, A], [3, 11, 12, 3, E], [17, 11, 12, 3, I], [3, 15, 12, 3, T], [17, 15, 12, 3, A]] },
@@ -453,9 +453,9 @@
       },
       apps: {
         cards: [
-          { n: 'Habit tracker', tech: 'web app', get: 'Daily check-ins, streaks, and a shared view so friends cheer each other on.', w: ['Preview', 'Calendar', 'Task Board'],
+          { n: 'Habit tracker', tech: 'web app', get: 'Daily check-ins, streaks, and a shared view so friends cheer each other on.', w: ['Preview', 'Calendar', 'Work board'],
             px: [[3, 3, 3, 3, T], [8, 3, 3, 3, T], [13, 3, 3, 3, S], [18, 3, 3, 3, T], [23, 3, 3, 3, T], [3, 8, 3, 3, T], [8, 8, 3, 3, S], [13, 8, 3, 3, T], [18, 8, 3, 3, T], [23, 8, 3, 3, E], [3, 14, 23, 2, S], [3, 14, 15, 2, A]] },
-          { n: 'Shared list', tech: 'web app', get: 'One list everyone edits live: groceries, packing, ideas. Works on phones.', w: ['Preview', 'Docs', 'Task Board'],
+          { n: 'Shared list', tech: 'web app', get: 'One list everyone edits live: groceries, packing, ideas. Works on phones.', w: ['Preview', 'Docs', 'Work board'],
             px: [[4, 3, 3, 3, T], [9, 4, 16, 1, W], [4, 8, 3, 3, T], [9, 9, 12, 1, W], [4, 13, 3, 3, D], [9, 14, 18, 1, D], [27, 2, 3, 3, E]] },
           { n: 'Club sign-ups', tech: 'web app', get: 'An event page, a sign-up form, a list of who’s coming and reminders.', w: ['Preview', 'Calendar', 'Website'],
             px: [[3, 2, 26, 4, E], [3, 8, 18, 3, S], [3, 13, 18, 3, S], [23, 8, 6, 8, D], [5, 17, 3, 3, I], [9, 17, 3, 3, A], [13, 17, 3, 3, T], [24, 9, 4, 2, W]] },
@@ -475,11 +475,11 @@
       },
       tools: {
         cards: [
-          { n: 'Discord bot', tech: 'Node', get: 'Slash commands, a welcome message and a place to add your own.', w: ['Task Board', 'Docs', 'Preview'],
+          { n: 'Discord bot', tech: 'Node', get: 'Slash commands, a welcome message and a place to add your own.', w: ['Work board', 'Docs', 'Preview'],
             px: [[3, 3, 5, 5, I], [4, 5, 1, 1, W], [6, 5, 1, 1, W], [10, 3, 16, 4, S], [11, 4, 10, 1, W], [6, 11, 20, 4, D], [7, 12, 12, 1, W], [27, 11, 3, 3, E]] },
-          { n: 'Small API', tech: 'Node', get: 'A few JSON endpoints, a tiny database file and tests that run.', w: ['Task Board', 'Docs', 'Calendar'],
+          { n: 'Small API', tech: 'Node', get: 'A few JSON endpoints, a tiny database file and tests that run.', w: ['Work board', 'Docs', 'Calendar'],
             px: [[3, 4, 2, 12, E], [5, 4, 2, 1, E], [5, 15, 2, 1, E], [27, 4, 2, 12, E], [25, 4, 2, 1, E], [25, 15, 2, 1, E], [9, 6, 8, 1, T], [9, 9, 12, 1, W], [9, 12, 6, 1, A]] },
-          { n: 'CLI helper', tech: 'Node', get: 'A command with flags and help text that does one useful job well.', w: ['Task Board', 'Docs', 'Preview'],
+          { n: 'CLI helper', tech: 'Node', get: 'A command with flags and help text that does one useful job well.', w: ['Work board', 'Docs', 'Preview'],
             px: [[0, 0, 32, 20, K], [0, 0, 32, 3, S], [2, 1, 1, 1, '#FF5F57'], [4, 1, 1, 1, '#FEBC2E'], [6, 1, 1, 1, '#28C840'], [3, 6, 2, 1, T], [7, 6, 12, 1, W], [3, 9, 16, 1, D], [3, 12, 2, 1, T], [7, 12, 2, 3, E]] },
         ],
         ideas: ['a bot that posts our game’s daily build in Discord', 'a script that renames my screenshots by date'],

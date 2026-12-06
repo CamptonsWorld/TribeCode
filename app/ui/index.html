@@ -51,7 +51,7 @@
 <link rel="stylesheet" href="notifgroups.css?v=0.51.1">
 <link rel="stylesheet" href="presence.css?v=0.51.1"><link rel="stylesheet" href="peoplepanel.css?v=0.51.1"><link rel="stylesheet" href="inviteagent.css?v=0.51.1"><link rel="stylesheet" href="inviteone.css?v=0.51.1">
 <link rel="stylesheet" href="cropper.css?v=0.51.1">
-<link rel="stylesheet" href="flint.css?v=0.51.1"><!-- feat/flint --><link rel="stylesheet" href="sidechat.css?v=0.51.1"><link rel="stylesheet" href="session.css?v=0.51.1"><link rel="stylesheet" href="pixelpal.css?v=0.51.1"><!-- meeting mode --><link rel="stylesheet" href="flintcreate.css?v=0.51.1"><link rel="stylesheet" href="creatorshell.css?v=0.51.1"><link rel="stylesheet" href="creatorwin.css?v=0.51.1"><!-- pass 9 --><!-- pass 4 --><link rel="stylesheet" href="flintpage.css?v=0.51.1"><!-- feat/flint-max --><link rel="stylesheet" href="flintmodel.css?v=0.51.1"><link rel="stylesheet" href="flintsetup.css?v=0.51.1"><link rel="stylesheet" href="flintdevice.css?v=0.51.1"><link rel="stylesheet" href="flintplan.css?v=0.51.1"><link rel="stylesheet" href="flintfacts.css?v=0.51.1"><!-- feat/flint-local --><!-- feat/build-feeds: Flint's local helper -->
+<link rel="stylesheet" href="flint.css?v=0.51.1"><!-- feat/flint --><link rel="stylesheet" href="sidechat.css?v=0.51.1"><link rel="stylesheet" href="session.css?v=0.51.1"><link rel="stylesheet" href="catalog.css?v=0.51.1"><link rel="stylesheet" href="pixelpal.css?v=0.51.1"><!-- meeting mode --><link rel="stylesheet" href="flintcreate.css?v=0.51.1"><link rel="stylesheet" href="creatorshell.css?v=0.51.1"><link rel="stylesheet" href="creatorwin.css?v=0.51.1"><!-- pass 9 --><!-- pass 4 --><link rel="stylesheet" href="flintpage.css?v=0.51.1"><!-- feat/flint-max --><link rel="stylesheet" href="flintmodel.css?v=0.51.1"><link rel="stylesheet" href="flintsetup.css?v=0.51.1"><link rel="stylesheet" href="flintdevice.css?v=0.51.1"><link rel="stylesheet" href="flintplan.css?v=0.51.1"><link rel="stylesheet" href="flintfacts.css?v=0.51.1"><!-- feat/flint-local --><!-- feat/build-feeds: Flint's local helper -->
 <link rel="stylesheet" href="aibasics.css?v=0.51.1"><link rel="stylesheet" href="aiconsent.css?v=0.51.1"><link rel="stylesheet" href="inspoboard.css?v=0.51.1"><!-- feat/flint-ai: ✦ basics + the inspiration board -->
 <link rel="stylesheet" href="flintrun.css?v=0.51.1"><!-- feat/flint-runthrough -->
 <link rel="stylesheet" href="assist.css?v=0.51.1"><!-- feat/assist -->
@@ -149,7 +149,7 @@
 <link rel="stylesheet" href="chat2.css?v=0.51.1"><!-- feat/chat2: channels, compact header, rich messages, GIFs, backgrounds -->
 <link rel="stylesheet" href="motion.css?v=0.51.1">
 <link rel="stylesheet" href="readability.css?v=0.51.1"><!-- v0.19: the readability floor for every pane; keep last -->
-<link rel="stylesheet" href="tasks.css?v=0.51.1"><!-- v0.27.2: the calm Task Board (cards, drawer, phone segments) -->
+<link rel="stylesheet" href="tasks.css?v=0.51.1"><!-- v0.27.2: the calm Work board (cards, drawer, phone segments) -->
 <link rel="stylesheet" href="pwa.css?v=0.51.1"><link rel="stylesheet" href="moderation.css?v=0.51.1"><!-- feat/appstore -->
 <link rel="stylesheet" href="dropzone.css?v=0.51.1"><!-- feat/dropzone -->
 <link rel="stylesheet" href="rail.css?v=0.51.1"><link rel="stylesheet" href="sidefoot.css?v=0.51.1"><link rel="stylesheet" href="reorder.css?v=0.51.1"><!-- feat/shell-polish: the rail's you-are-here (pill + pressed tile); keep last -->
@@ -259,7 +259,7 @@
           <div class="nest-line"><button class="nest-row core" data-nav="chat" data-pnav="chat" id="nest-chat"><svg class="i"><use href="#i-chat"/></svg><span>Messages</span><span class="n" id="nn-chat"></span></button><button class="nest-sub-toggle" id="streams-toggle" aria-expanded="false" aria-controls="nest-streams" title="Channels and direct messages" aria-label="Show channels"><svg class="i"><use href="#i-chev"/></svg></button></div>
           <div class="nest-streams" id="nest-streams" role="group" aria-label="Channels and direct messages"></div>
           <button class="nest-row core" data-nav="docs" data-pnav="docs" id="nest-docs"><svg class="i"><use href="#i-doc"/></svg><span>Files</span></button>
-          <button class="nest-row core" data-nav="tasks" data-pnav="ws-tasks" id="nest-ws-tasks"><svg class="i"><use href="#i-check"/></svg><span>Board</span><span class="n" id="nn-tasks"></span></button>
+          <button class="nest-row core" data-nav="tasks" data-pnav="ws-tasks" id="nest-ws-tasks"><svg class="i"><use href="#i-check"/></svg><span>Work board</span><span class="n" id="nn-tasks"></span></button>
           <button class="nest-row core" data-pnav="ws-agents" id="nest-ws-agents"><svg class="i"><use href="#i-robot"/></svg><span>Agents</span><span class="n" id="nn-agents"></span></button>
           <div class="nest-extra" id="nest-extra" role="group" aria-label="More for this project"></div><!-- feat/sidebar-widgets: Preview · Website · added widgets · + Add (widgets.js) -->
           <!-- Huddle and Capture to notes have no rows: the huddle starts from the chat header's call button and shows
@@ -324,7 +324,7 @@
      <section id="view-secretary" class="hidden"></section>
      <section id="view-requests" class="hidden"><div id="pj-requests"></div></section>
      <section id="view-tasks" class="hidden">
-      <div class="view-head"><h1>Board</h1><span class="faint" id="tasks-sub"></span>
+      <div class="view-head"><h1>Work board</h1><span class="faint" id="tasks-sub"></span>
         <button class="btn sm tk-ideas" id="task-new" title="Add a task, or get suggested ones" style="margin-left:auto"><svg class="i" style="width:14px;height:14px"><use href="#i-check"/></svg>New task</button></div>
       <div class="board" id="board"></div>
      </section>
@@ -520,7 +520,7 @@
 <script src="sharecard.js?v=0.51.1"></script><!-- Sharing and backup card, Put this tribe online (feat/real-tribe) -->
 <script src="versions.js?v=0.51.1"></script>
 <link rel="stylesheet" href="requests.css?v=0.51.1"><script src="requests.js?v=0.51.1"></script><!-- feat/requests: Add to main / Ask to add, the Requests list -->
-<link rel="stylesheet" href="lanes.css?v=0.51.1"><script src="lanes-core.js?v=0.51.1"></script><script src="lanes.js?v=0.51.1"></script><!-- feat/board: the Board's lanes, principles, Save to board -->
+<link rel="stylesheet" href="lanes.css?v=0.51.1"><script src="lanes-core.js?v=0.51.1"></script><script src="lanes.js?v=0.51.1"></script><!-- feat/board: the Work board's lanes, principles, Save to board -->
 <script src="healthpill.js?v=0.51.1"></script><!-- v0.20: reconnecting / offline / waiting to send -->
 <script src="panes.js?v=0.51.1"></script>
 <script src="logo.js?v=0.51.1"></script>
@@ -559,7 +559,7 @@
 <script src="flintmax.js?v=0.51.1"></script><script src="flintpage.js?v=0.51.1"></script><script src="flintlang.js?v=0.51.1"></script><!-- feat/languages: everyday requests in seven languages, before the rules --><script src="flintnlu.js?v=0.51.1"></script><script src="flintembed.js?v=0.51.1"></script><script src="flintmodel.js?v=0.51.1"></script><script src="flintsem.js?v=0.51.1"></script><script src="flintmeaning.js?v=0.51.1"></script><!-- feat/flint-meaning: the built-in word table, search by meaning with nothing to download --><script src="flintconv.js?v=0.51.1"></script><script src="flintplan.js?v=0.51.1"></script><script src="flintfacts.js?v=0.51.1"></script><script src="flintllm.js?v=0.51.1"></script><script src="flintsetup.js?v=0.51.1"></script><script src="flintdevice.js?v=0.51.1"></script><!-- feat/flint-local --><!-- feat/build-feeds: Flint tier 1, meaning-based matching on this device --><script src="flintcmds.js?v=0.51.1"></script><script src="flintlocal.js?v=0.51.1"></script><!-- flint-local: Flint understands and acts with no model -->
 <script src="aibasics-core.js?v=0.51.1"></script><script src="localdoc.js?v=0.51.1"></script><script src="flintgrow.js?v=0.51.1"></script><script src="inspoboard.js?v=0.51.1"></script><!-- feat/flint-ai: ✦ rules, grow your idea, the inspiration board -->
 <script src="polish.js?v=0.51.1"></script><script src="flintcreate.js?v=0.51.1"></script><!-- pass 4: Flint in the creators, Polish it -->
-<script src="flint.js?v=0.51.1"></script><!-- feat/flint: the built-in helper --><script src="flintgreet.js?v=0.51.1"></script><!-- p15: Flint says hello --><script src="sidechat.js?v=0.51.1"></script><script src="pixelpal.js?v=0.51.1"></script><script src="session.js?v=0.51.1"></script><!-- session links: guide, your AI helper, host panel --><!-- meeting mode: Main / Flint / My AI -->
+<script src="flint.js?v=0.51.1"></script><!-- feat/flint: the built-in helper --><script src="flintgreet.js?v=0.51.1"></script><!-- p15: Flint says hello --><script src="sidechat.js?v=0.51.1"></script><script src="pixelpal.js?v=0.51.1"></script><script src="session.js?v=0.51.1"></script><script src="catalog.js?v=0.51.1"></script><!-- session links: guide, your AI helper, host panel --><!-- meeting mode: Main / Flint / My AI -->
 <script src="aiconsent.js?v=0.51.1"></script><script src="aibasics.js?v=0.51.1"></script><!-- feat/flint-ai: the ✦ affordances; polish: ask once before a cloud AI -->
 <script src="flintrun.js?v=0.51.1"></script><!-- feat/flint-runthrough: local doc features, Watch Flint build + proof ZIPs --><!-- feat/flint-ai: the ✦ affordances -->
 <script src="flintmem.js?v=0.51.1"></script><!-- v0.27.1: Flint remembers you, teaches, writes docs, builds, learns skills -->

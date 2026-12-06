@@ -1,7 +1,7 @@
 // Project sense, client side (feat/project-sense): the Dashboard's small "Inspiration" card and the copy that follows
 // what the project is (a game, an app, a website…). Server side: server/sense.js (GET/PUT /api/projects/:id/sense).
 //   Inspiration   1–3 gentle cards (2 on phones): a palette, a feature idea, a reference to look at, a starter task.
-//                 More cycles; × hides one for you (kept on the host); "Make it a task" adds it to the Task Board.
+//                 More cycles; × hides one for you (kept on the host); "Make it a task" adds it to the Work board.
 //   This is a…    host and builders can correct the sensed kind (game · app · site · …) or hand it back to sensing,
 //                 and turn Flint's idea notes in chat off for this project.
 // Public: window.TribeSense = { card(p), get(), kind(), noun(), previewLabel(), refresh() }.

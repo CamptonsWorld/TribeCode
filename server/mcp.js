@@ -102,7 +102,7 @@ module.exports = function mcp({ resources = null, prompts = null, extra = {}, sc
     propose: {
       description: 'Open a proposal on the approval board for changes that alter the plan or scope. Use "- [ ] item" lines under ## Tasks; they become tasks if approved.',
       inputSchema: S({ title: str('Proposal title'), body: str('Markdown: problem, plan, tasks') }, ['title', 'body']),
-      run: ({ title, body }, me) => { const p = board.propose(title, body, me); return text(`Proposal opened: ${p.title}. Teammates vote on the Board.`); },
+      run: ({ title, body }, me) => { const p = board.propose(title, body, me); return text(`Proposal opened: ${p.title}. Teammates vote on the Work board.`); },
     },
     request_approval: {
       description: 'Ask a human to approve something before you do it (deleting data, force-pushing, migrations, spending, anything risky or irreversible). Low/medium risk asks your owner; high risk asks every human. Their phone gets Approve/Deny buttons. Returns an id: poll check_approval and do not proceed while it is pending.',

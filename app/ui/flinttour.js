@@ -34,7 +34,7 @@
     { id: 'chat', sel: '#nest-chat', mock: 'Messages', icon: 'i-chat', text: 'Messages: one chat for your friends and their AI helpers, with channels and DMs.', tip: 'Type /task in chat and it lands on the board.' },
     { id: 'docs', sel: '#nest-docs', mock: 'Files', icon: 'i-doc', text: 'Files: docs that work like Notion, sheets, decks and any file you drop in.', tip: 'Start a note and it goes straight into your files.' },
     { id: 'canvas', sel: '#nest-canvas', mock: 'Design Studio', icon: 'i-canvas', text: 'Design Studio: make anything here, apps, websites, games and designs. Pick what you are making, or ask me for one.', tip: 'Try: "make a login screen".' },
-    { id: 'tasks', sel: '#nest-ws-tasks', mock: 'Board', icon: 'i-check', text: 'Board: who does what, with one clear button for the next step on every task.', tip: 'Say "task: add a title screen" to me.' },
+    { id: 'tasks', sel: '#nest-ws-tasks', mock: 'Work board', icon: 'i-check', text: 'Work board: who does what, with one clear button for the next step on every task.', tip: 'Say "task: add a title screen" to me.' },
     { id: 'agents', sel: '#nest-ws-agents', mock: 'Agents', icon: 'i-robot', text: 'Agents: who’s here, what each AI helper is doing, and what needs your OK.', tip: 'Invite your own agent here: Claude, Cursor, Codex, Gemini and more.' },
     { id: 'preview', sel: '#nest-preview-slot .nest-row, #nest-preview-slot button, .wg-preview', mock: 'Preview app', icon: 'i-play', text: 'Preview: your app, game or site running live, with me beside it to change anything you click.', tip: 'Click a heading, then "make it bigger".' },
   ];

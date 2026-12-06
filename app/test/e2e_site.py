@@ -26,7 +26,7 @@ def no_overflow(pg, where):
 
 def demo(b):
     """The website demo (demo.html) matches the real app on dev: bubbles, the composer pill and "+" menu, proposals that land
-    on the Board, the top right (profile menu, bell, window lights), people, Workshop, the Secretary digest, Create project."""
+    on the Work board, the top right (profile menu, bell, window lights), people, Workshop, the Secretary digest, Create project."""
     shots = ROOT / "docs" / "screenshots"
     def enter(pg, tour=False):
         pg.goto(f"{SITE}/demo.html"); pg.fill("#name", "Sam"); pg.click("#join")
@@ -104,19 +104,19 @@ def demo(b):
     labels = [t.split("\n")[0] for t in dk.locator("#amenu .pl-item .pl-t").all_inner_texts()]
     assert labels == ["Photo or file", "Propose to the tribe", "Quick poll", "Task", "Ask my Claude", "Reminder or event", "Note", "Report a bug"], labels
     shot(dk, "demo-attach-menu.png")
-    # Propose to the tribe -> the proposal sheet -> a "Proposal to the tribe" card -> passes -> On the Board
+    # Propose to the tribe -> the proposal sheet -> a "Proposal to the tribe" card -> passes -> On the Work board
     dk.click("#amenu [data-pl=propose]"); dk.wait_for_selector("#pl-prop")
     assert dk.is_visible("#pl-title") and dk.is_visible("#pl-body") and dk.locator("#pl-dl option").count() == 4
     dk.fill("#pl-title", "Add a level select screen"); dk.fill("#pl-body", "So playtesters can jump straight to Level 2.\n- [ ] Level select UI\n- [ ] Remember unlocked levels")
     dk.wait_for_timeout(300); shot(dk, "demo-desktop-proposal.png")
     dk.click("#pl-prop [type=submit]")
     prop = dk.locator("#log .row.me .vt").last
-    prop.wait_for(); assert "proposal to the tribe" in prop.inner_text().lower() and "Goes to the Board if approved" in prop.inner_text()
+    prop.wait_for(); assert "proposal to the tribe" in prop.inner_text().lower() and "Goes to the Work board if approved" in prop.inner_text()
     assert prop.locator(".vt-pitch li").count() == 2
     dk.wait_for_timeout(3300); prop.locator('[data-vt$="|yes"]').click()
-    dk.wait_for_selector("#log .row.me .vt.st-passed .vt-ontb"); assert "On the Board" in prop.inner_text()
+    dk.wait_for_selector("#log .row.me .vt.st-passed .vt-ontb"); assert "On the Work board" in prop.inner_text()
     assert dk.evaluate("__demo.tasks.s.some(t => t.t === 'Level select UI')")
-    dk.wait_for_function("[...document.querySelectorAll('#log .sysline')].some(s => s.textContent.includes('on the Board'))", timeout=4000)
+    dk.wait_for_function("[...document.querySelectorAll('#log .sysline')].some(s => s.textContent.includes('on the Work board'))", timeout=4000)
     dk.wait_for_timeout(400); shot(dk, "demo-desktop-board.png")
     # profile menu
     dk.click("#pf-btn"); dk.wait_for_selector("#pf-menu .pf-item")

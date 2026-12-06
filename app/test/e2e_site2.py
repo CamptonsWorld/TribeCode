@@ -1,7 +1,7 @@
 """The download site's landing page (site/index.html), served on its own and fully offline.
 
 Checks: the nav (links, dropdowns, Download pill, live star count), the hero headline, clicking into the mock's areas
-(Dashboard, Files, Task Board, Agents Hub, # agents, + Add) with Replay, the corner fire, Start from something (tabs, chips, an
+(Dashboard, Files, Work board, Agents Hub, # agents, + Add) with Replay, the corner fire, Start from something (tabs, chips, an
 idea filling the hero box), the floating Flint (one-time bubble, panel, local answers, Esc, focus trap), the OS-aware download label
 (Windows and Mac user agents, linked to the right release asset), the stage mock advancing (its text grows over ~3 s),
 reduced motion showing the finished frame, the GitHub stats strip filled from a fixture, the fallback when the API is
@@ -107,7 +107,7 @@ def main():
             assert "Maya" in pg.inner_text("#stage-desc")
             # the stage is true to today's app: slate logo tile, the real sidebar, # general, Preview, In the room, Flint
             side = pg.inner_text(".mk-side")
-            for row in ["Dashboard", "Messages", "Files", "Task Board", "Agents Hub", "Add", "Invite friends"]:
+            for row in ["Dashboard", "Messages", "Files", "Work board", "Agents Hub", "Add", "Invite friends"]:
                 assert row in side, (row, side)
             assert pg.evaluate("document.querySelector('.mk-logo img').naturalWidth > 0")
             assert pg.evaluate("document.querySelectorAll('.mk-rail .mk-circle').length") >= 3 and pg.is_visible(".mk-bar__end .mk-lights")
@@ -135,7 +135,7 @@ def main():
             assert vp.evaluate("document.querySelector('.mk-convo').textContent.length") == frozen, "the story stays paused"
             vp.click(".mk-side [data-go=files]"); assert "src/scenes/title.js" in vp.inner_text("#mk-pane")
             vp.click("#mk-pane [data-seg=docs]"); assert "Level design" in vp.inner_text("#mk-pane") and "src/" not in vp.inner_text("#mk-pane .mv-files")
-            # v0.28 Task Board: counters and one row per task with one next-step button
+            # v0.28 Work board: counters and one row per task with one next-step button
             vp.click(".mk-side [data-go=board]"); assert vp.locator("#mk-pane .mv-tile").count() == 4 and vp.locator("#mk-pane .mv-trow").count() == 5
             assert vp.inner_text("#mk-pane .mv-act >> nth=0") == "Assign"
             vp.locator("#mk-pane .mv-act").nth(0).click()

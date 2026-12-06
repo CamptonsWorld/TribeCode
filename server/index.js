@@ -427,7 +427,8 @@ function sendTo(mid, msg) { const o = online.get(mid); if (o) for (const s of o.
 // ---------- chat ----------
 const channelOk = c => /^[a-z0-9][a-z0-9-]{0,31}$/.test(c);
 let chatHook = null;
-let msgIndex = null;   // p16: message search (server/msgsearch.js), kept fresh as messages come in
+let msgIndex = null;
+let catalogMod = null;   // the chat's living catalog of pictures and links (server/catalog.js)   // p16: message search (server/msgsearch.js), kept fresh as messages come in
 let rituals = null;   // feat/work-company: /standup answers + ritual runs (server/rituals.js)
 let captureHook = null;   // feat/captures (server/captures.js onChat)   // the secretary hears @secretary (server/secretary.js)
 // The outbox (app/ui/tribe.js) gives each message a client id (cid): the app shows it at once, the echo replaces it, and a
@@ -441,6 +442,7 @@ function postChat(channel, by, text, extra) {
   const msg = { id: id(12), at: new Date().toISOString(), by, text, ...extra };   // extra: media, replyTo, fwd (chatx.js), cid (outbox)
   if (extra && extra.cid) { cidSeen.set(`${channel}:${by}:${extra.cid}`, msg); if (cidSeen.size > 2000) cidSeen.delete(cidSeen.keys().next().value); }
   store.appendJSONL(`chat/${channel}.jsonl`, msg);
+  if (catalogMod && by !== 'tribecode') try { catalogMod.added(channel, msg); } catch (e) { console.error(e); }
   if (msgIndex) try { msgIndex.added(channel, msg); } catch (e) { console.error(e); }   // p16
   if (!dms.deliver(channel, msg)) broadcast({ type: 'chat', channel, message: msg });   // DMs reach only their two members
   if (by !== 'tribecode' && !channel.startsWith('dm-')) pocket.chat(channel, by, text, chansOk() && chansOk().isCustom(channel) ? (chansOk().byId(channel) || {}).name : P.byChannel(channel) ? 'general' : channel);   // @mentions + plain messages -> notification hub (p14: per project / channel settings)
@@ -478,7 +480,7 @@ function saveTask(t) {
   if (t.status === 'done' && was && was !== 'done' && syncHub) try { syncHub.onTaskDone(t); } catch {}   // feat/folder-sync: auto-ship on task Done
   return t;
 }
-// Session links: recommended actions on the Board (POST /api/sessionlink/recommend), summed up from the chat and the
+// Session links: recommended actions on the Work board (POST /api/sessionlink/recommend), summed up from the chat and the
 // helpers' talk by the host's Claude (scripts/claude-helper.js) or the tribe's AI. Anyone can put one to a vote.
 let recsAsked = 0;
 const RECS_SYSTEM = 'You read a group chat where friends and their AI helpers plan one app together. Suggest the 3 to 5 most useful next changes to the app that the chat points to and nobody has asked for as a card yet. Reply with lines only, each "- <short change, starting with a verb> | <why, from the chat, under 15 words>".';
@@ -656,6 +658,7 @@ const chans = require('./channels')({ store: baseStore, P, str, broadcast, getMe
 msgIndex = require('./msgsearch')({ store: baseStore, P, chans, dms, getMembers: () => members });   // p16: message search
 const hubInbox = require('./hubinbox')({ store: baseStore, P, chans, dms, nameOf, memberById });   // feat/p10-home: Home's Messages
 const embeds = require('./embeds')({ store: baseStore });
+catalogMod = require('./catalog')({ store, embeds, llm: process.env.TRIBE_TEST ? null : llm, describe: o => (flintChat ? flintChat.describe(o) : false), nameOf, log: m => console.error('  ' + m) });
 const gifs = require('./gifs')({ store: baseStore, pstore: store, P, channels: chans });
 // comms-smoke: meetings belong to the project where captions were turned on; optional after-huddle summary (server/huddlesum.js)
 const huddleSum = require('./huddlesum')({ P, brain, postChat, nameOf, log: m => console.error('  ' + m) });
@@ -904,7 +907,7 @@ mcpFlow = makeMcpFlow({ flow, P });
 // feat/ai-guides: the master guides, the project brief and the read tools an AI helper designs with (server/aiguides.js),
 // and the AGENTS.md a project folder gets (when the project is made, and whenever a design is written into the folder)
 aiGuides = require('./aiguides')({ P, base: baseStore, perms, site: siteDesign, app: appCreator, motion: motionStudio, requests: () => changeReq, files: designFiles, readVision: () => readVision(), facts: () => flintFacts.load(), tasks: () => loadTasks(), brain: pid => (brainHub ? brainHub.agentsLines(pid) : []), nameOf, members: () => members, log: m => console.error('  ' + m) });
-flintChat = require('./flintchat')({ isOnline: mid => !!(online.get(mid) && online.get(mid).sockets.size), store, llm, kb: flintKB, facts: flintFacts, loadTasks: () => loadTasks(), createTask: o => createTask(o), votes: () => chatx.votes, leadDecides: (me, pid) => !!me && (me.role === 'host' || me.role === 'admin') && (groupStyle.styleOf(pid).style === 'lead' || (!!process.env.TRIBE_TEST_TRIBE && me.role === 'host')), plan, brainHub: { search: (...x) => (brainHub ? brainHub.search(...x) : []) }, postChat: (...x) => postChat(...x), sendTo, getMembers: () => members, dms, P, chans, nameOf, petSaved: pet => { saveMembers(); pushPresence(); brainFile(pet); }, projectBrain: () => brainText(), log: m => console.error('  ' + m) });   // feat/p15-agents-chat
+flintChat = require('./flintchat')({ isOnline: mid => !!(online.get(mid) && online.get(mid).sockets.size), store, llm, kb: flintKB, facts: flintFacts, loadTasks: () => loadTasks(), createTask: o => createTask(o), votes: () => chatx.votes, leadDecides: (me, pid) => !!me && (me.role === 'host' || me.role === 'admin') && (groupStyle.styleOf(pid).style === 'lead' || (!!process.env.TRIBE_TEST_TRIBE && me.role === 'host')), plan, brainHub: { search: (...x) => (brainHub ? brainHub.search(...x) : []) }, postChat: (...x) => postChat(...x), sendTo, getMembers: () => members, dms, P, chans, nameOf, petSaved: pet => { saveMembers(); pushPresence(); brainFile(pet); }, projectBrain: () => brainText(), catalog: { note: ch => (catalogMod ? catalogMod.note(ch) : '') }, log: m => console.error('  ' + m) });   // feat/p15-agents-chat
 brainHub = require('./brainhub')({ P, store, captures, docs, dms, llm, nameOf, loadTasks: () => loadTasks(), facts: () => flintFacts.load(), repoStatus: pid => { const h = hubFor(pid); return h && h.status ? h.status() : null; }, broadcast: m => broadcast(m), log: m => console.error('  ' + m),
   changed: pid => brainChanged(pid) });   // p13 Files · What we know
 brainChanged = pid => { try { const h = hubFor(pid); if (h && h.context) h.context.touch(); } catch {} try { aiGuides.queueFolder(pid, 4000); } catch {} };
@@ -930,7 +933,7 @@ const chatSense = require('./chatsense')({ P, base: baseStore, getMembers: () =>
   company: () => company, sense: () => sense, bus, nameOf, str, log: m => console.error('  ' + m) });   // feat/chatsense: suggestion chips under chat messages (server/chatsense.js)
 lanesHub = require('./lanes')({ P, base: baseStore, store, getMembers: () => members, perms, bugs, suggest: () => suggestEngine, board, dms: { isDm: ch => dms.isDm(ch), canRead: (ch, me) => dms.canRead(ch, me) && true },
   readChannel: (ch, n) => store.readJSONL(`chat/${ch === 'general' ? P.channelOf(P.current() || P.defaultId()) : ch}.jsonl`, n), canSeeChannel: canSeeCh, readVision, nameOf, slug, str, broadcast,
-  touch: pid => { try { hubFor(pid).context.touch('lanes'); } catch {} }, log: m => console.error('  ' + m) });   // feat/board: the Board's lanes, principles, Save to board (server/lanes.js)
+  touch: pid => { try { hubFor(pid).context.touch('lanes'); } catch {} }, log: m => console.error('  ' + m) });   // feat/board: the Work board's lanes, principles, Save to board (server/lanes.js)
 const teamHub = require('./team')({ P, base: baseStore, perms, tribe, saveTribe: () => baseStore.writeJSON('.tribe/tribe.json', tribe), getMembers: () => members, saveMembers, invites: () => invites, saveInvites, code, linkFor,
   dropDevices: ids => { store.writeJSON('.tribe/devices.json', (store.readJSON('.tribe/devices.json', []) || []).filter(d => !ids.includes(d.member))); devices.reload(); },
   kick: ids => { for (const x of ids) { const o = online.get(x); if (o) for (const s of [...o.sockets]) { try { s.send({ type: 'team-removed' }); s.close(4003); } catch {} } } },
@@ -1251,7 +1254,7 @@ async function apiInProject(req, res, url) {
       const card = flintChat.requestCard(me, text, { push: true, why: `${me.name} pushed it through`, context: said ? `What the group has been saying (read SESSION.md too):\n${said}` : '' });
       return card ? send(res, 200, { card: card.id }) : fail(res, 503, 'Could not make the card.');
     }
-    // Recommended actions for the Board: what the helpers and the chat point to, summed up by the host's Claude (or the
+    // Recommended actions for the Work board: what the helpers and the chat point to, summed up by the host's Claude (or the
     // tribe's AI). GET lists them; POST { items: [{ title, why }] } saves a fresh set (the host's Claude, or the host);
     // POST /recommend/ask asks for a fresh set.
     if (b === 'recommend' && m === 'GET') return send(res, 200, { items: recsLoad(), asked: recsAsked });
@@ -1754,6 +1757,7 @@ async function apiInProject(req, res, url) {
     if (m === 'POST' && dms.isDm(b) && !(c === 'react' || c === 'pin' || c === 'read')) { const pr = dms.pair(b), other = pr && memberById(pr.find(x => x !== me.id)); if (other && !mine.canDm(me, other)) return fail(res, 403, `${other.name} only takes messages from some people`); }   // feat/settings-tabs: who can DM me
     if (m === 'POST' && chan2 && chan2.locked(me, b) && !['react', 'notes', 'send'].includes(c)) return fail(res, 403, chan2.lockMsg());   // p16-chan: announcements (replies go through send)
     if (c === 'vote' && m === 'POST' && parts[3] && process.env.TRIBE_TEST_TRIBE && (parts[4] === 'approve' || parts[4] === 'decline') && me.role !== 'host') return fail(res, 403, 'In this session only the host decides at once. Everyone else votes.');   // everything is a vote except the host
+    if (c === 'catalog' && m === 'GET') return send(res, 200, { items: catalogMod ? catalogMod.list(b) : [] });   // the living catalog (server/catalog.js)
     if (c) return chatx.route(req, res, { m, ch: b, action: c, arg: parts[3], sub: parts[4], me, readBody, send, fail, url });   // voice, image, send, react, pin, forward, vote…
     if (m === 'GET') {   // ?before=<message id> pages back through history
       const limit = Math.min(Number(url.searchParams.get('limit')) || 100, 500), before = str(url.searchParams.get('before') || '', 40);

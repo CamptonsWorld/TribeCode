@@ -63,7 +63,7 @@ const CAPS = [
 const CAP = Object.fromEntries(CAPS.map(c => [c.id, c]));
 const TEST_GUEST_CAPS = new Set(['calls.start', 'agents.add']);
 // A session tribe (TRIBE_TEST_TRIBE: the tribe exists only for this session) gives its friends the tribe's everyday tools
-// too: the Board, tasks, widgets and motion. Changing the app itself still goes through a request card the group approves.
+// too: the Work board, tasks, widgets and motion. Changing the app itself still goes through a request card the group approves.
 const SESSION_GUEST_CAPS = new Set([...TEST_GUEST_CAPS, 'board.manage', 'tasks.triage', 'widgets.edit', 'motion.edit']);
 const MAX_MUTE_MIN = 7 * 24 * 60;
 

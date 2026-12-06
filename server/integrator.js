@@ -46,7 +46,7 @@ module.exports = function integrator({ repo, enabled, G, store, settings, board,
     return '\n\nYou are the tribe\'s MASTER INTEGRATOR. Your job is to assemble everyone\'s work into main safely:\n' +
       '1. get_context and collect_changes: see every open branch vs main, linked tasks/proposals/change requests, drift, and which branches conflict with each other.\n' +
       '2. run_checks {branch} on each candidate (runs the host\'s check command in a temporary worktree). Ask owners to fix failures or conflicts in chat (post_chat); do not rewrite their branches.\n' +
-      '3. propose_integration {branches, order, notes} with a conflict-free order of green branches. This creates an approval request; humans vote on the Board.\n' +
+      '3. propose_integration {branches, order, notes} with a conflict-free order of green branches. This creates an approval request; humans vote on the Work board.\n' +
       '4. Only after it is approved, call integrate {id}. It merges in order into integration/<date>, runs the checks, then fast-forwards main and pushes. If anything fails it stops: report the failure in chat and propose a new plan.\n' +
       'Never force-push, never merge without an approved integration, and keep humans informed with short chat updates.';
   }
@@ -154,7 +154,7 @@ module.exports = function integrator({ repo, enabled, G, store, settings, board,
     if (rec.state === 'running') throw fail(`${id} is already running.`, 409);
     if (rec.state !== 'approved' && !(rec.state === 'failed' && rec.proposalStatus === 'approved')) {
       const t = rec.tally;
-      throw fail(rec.state === 'rejected' ? `Not merging: the proposal for ${id} was ${rec.proposalStatus}.` : `Not approved yet: ${id} needs a human approval on the Board${t ? ` (${t.yes} yes of ${t.needed} needed)` : ''}. Nothing was merged.`, 409);
+      throw fail(rec.state === 'rejected' ? `Not merging: the proposal for ${id} was ${rec.proposalStatus}.` : `Not approved yet: ${id} needs a human approval on the Work board${t ? ` (${t.yes} yes of ${t.needed} needed)` : ''}. Nothing was merged.`, 409);
     }
     if (!enabled()) throw fail('No project repo.');
     update(id, { status: 'running', startedBy: me.id });
@@ -240,7 +240,7 @@ module.exports = function integrator({ repo, enabled, G, store, settings, board,
       propose_integration: {
         description: 'Integrator: ask the humans to approve merging branches into main in a given order. Creates a Board proposal and a high-priority approval request; returns the integration id.',
         inputSchema: S({ branches: arr('Branches to merge'), order: arr('Merge order (defaults to branches)'), notes: str('Why, checks run, risks') }, ['branches']),
-        run: async (a, me) => { const r = await propose(a, me); return text({ id: r.id, proposal: r.proposal, state: r.state, branches: r.branches, next: 'Wait for the humans to approve on the Board, then call integrate with this id.' }); },
+        run: async (a, me) => { const r = await propose(a, me); return text({ id: r.id, proposal: r.proposal, state: r.state, branches: r.branches, next: 'Wait for the humans to approve on the Work board, then call integrate with this id.' }); },
       },
       integrate: {
         description: 'Integrator: after the humans approved, merge the branches in order into integration/<date>, run checks, and if green fast-forward main and push. Refuses without approval; stops and reports on any conflict or failure.',

@@ -155,7 +155,7 @@ def main():
             host.click('[data-col="doing"] .task'); host.click('#tk-drawer .tkd-who:has-text("Maya")'); host.keyboard.press("Escape")   # v0.27.2: assign in the task drawer
             friend.wait_for_function("!!document.querySelector('[data-col=\"doing\"] .task .tk-av[title=\"Maya\"]')", timeout=5000)
             # presence shows where people are
-            host.wait_for_function("document.querySelector('#room-list').innerText.includes('Task Board')", timeout=5000)
+            host.wait_for_function("document.querySelector('#room-list').innerText.includes('Work board')", timeout=5000)
             shot(host, "tasks-live")
 
             # stored as markdown on disk

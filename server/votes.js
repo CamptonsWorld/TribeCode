@@ -8,11 +8,11 @@
 //   kind 'poll'     2-6 custom options. Closes when everyone voted, when one option holds a majority of
 //                   the team, at the deadline, or when the author/host closes it. Most votes wins; a tie is a tie.
 //
-// Only humans vote (agents never, spectators never: the same rule as the Board). A member's Claude may
+// Only humans vote (agents never, spectators never: the same rule as the Work board). A member's Claude may
 // *suggest* a vote (MCP suggest_vote); it is labelled as such and rate-limited. When a vote closes:
 // a results line is posted (quoting the vote), the decision is logged in decisions/, and a low-priority
 // "Decided" item lands in everyone's Updates. A passed vote offers one tap to make it a task or send it
-// to the Board (board.propose, carrying the ballots over).
+// to the Work board (board.propose, carrying the ballots over).
 //
 // Requests (feat/test-link): an office pet or helper picks up "add a starfield" in Messages and posts it as ONE card, a
 // vote with `request: { by, pet, stage }`. The asker's own vote counts as yes. When it passes (or a lead asked, under
@@ -130,7 +130,7 @@ module.exports = function votes({ store, id, str, slug, find, update, postChat, 
     ch = chan(ch);
     if (isDm(ch)) throw err(400, 'votes live in team channels, not DMs');
     if (me.role === 'spectator') throw err(403, 'spectators can read but not start votes');
-    // A proposal to the tribe ("+" → Propose): a title + pitch, voted Approve / Not yet; if it passes it goes to the Board.
+    // A proposal to the tribe ("+" → Propose): a title + pitch, voted Approve / Not yet; if it passes it goes to the Work board.
     const pt = pitch && typeof pitch === 'object' && me.role !== 'agent' ? { title: str(pitch.title, 120).replace(/\s+/g, ' '), body: str(pitch.body, 4000) } : null;
     if (pt && !pt.title) throw err(400, 'give the proposal a title');
     if (pt) { question = `Proposal: ${pt.title}`; options = []; }
@@ -199,9 +199,9 @@ module.exports = function votes({ store, id, str, slug, find, update, postChat, 
       `# ${head}: ${v.q}\n\nDecided by a chat vote (${counts}).${v.suggested ? ` Suggested by ${nameOf(v.suggested.agent)}.` : ''}\n\n${Object.entries(v.ballots).map(([mid, o]) => `- ${nameOf(mid)}: ${label(v, o)}`).join('\n')}\n`);
     if (v.request) { requestDecided(ch, m); return; }
     bus.notify({ type: 'decision', priority: 'low', to: voters().map(x => x.id), from: 'tribecode', title: `Decided: ${clip(v.q, 120)}`, body: `${head} · ${counts}`, view: 'chat', ref: m.id });
-    // A passed proposal goes straight to the Board (milestone, tasks from its checklist, decision record), as its author.
+    // A passed proposal goes straight to the Work board (milestone, tasks from its checklist, decision record), as its author.
     if (v.council && hooks.decided) { try { hooks.decided(m); } catch (e) { console.error('votes decided', e); } }
-    if (v.pitch && v.status === 'passed' && board) { const by = member(m.by); if (by && isHuman(by)) { try { toBoard(ch, m.id, by); } catch (e) { /* already on the Board */ } } }
+    if (v.pitch && v.status === 'passed' && board) { const by = member(m.by); if (by && isHuman(by)) { try { toBoard(ch, m.id, by); } catch (e) { /* already on the Work board */ } } }
   }
 
   function cast(ch, vid, me, option) {
@@ -323,9 +323,9 @@ module.exports = function votes({ store, id, str, slug, find, update, postChat, 
     return { message: msg, task: msg.vote.task };
   }
   function toBoard(ch, vid, me) {
-    if (!isHuman(me)) throw err(403, 'only people send votes to the Board');
+    if (!isHuman(me)) throw err(403, 'only people send votes to the Work board');
     const m = get(ch, vid), v = m.vote;
-    if (!decided(v)) throw err(409, 'only a passed vote goes to the Board');
+    if (!decided(v)) throw err(409, 'only a passed vote goes to the Work board');
     if (v.proposal) return { message: m, proposal: v.proposal };
     const { counts } = resultLine(v);
     const ballots = v.kind === 'approve' ? Object.fromEntries(Object.entries(v.ballots).filter(([mid]) => isHuman(member(mid))).map(([mid, o]) => [mid, o === 'yes' ? 'yes' : 'no'])) : undefined;

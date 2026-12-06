@@ -1,4 +1,4 @@
-"""Badges count up and down (v0.26): the Task Board badge counts task updates from others since you last opened the
+"""Badges count up and down (v0.26): the Work board badge counts task updates from others since you last opened the
 board, and clears when you open it; the Inbox bell counts unread notifications, clears when you read them, and counts
 back up on the next one. Desktop and phone (the rack's Tasks and Updates badges).
 Usage: python app/test/e2e_counts.py   (honours TRIBE_PORT_OFFSET)"""
@@ -58,7 +58,7 @@ def main():
             badge = lambda: hp.evaluate("(document.getElementById('nn-tasks')||{}).textContent || ''")
             assert badge() == "", f"calm at start, got {badge()!r}"
 
-            # 1. Maya adds two tasks and moves one: the host's Task Board badge counts up
+            # 1. Maya adds two tasks and moves one: the host's Work board badge counts up
             t1 = api("/api/tasks", "POST", {"title": "Draw the title screen"}, maya)[1]["task"]
             api("/api/tasks", "POST", {"title": "Footstep sounds"}, maya)
             wait(lambda: badge() == "2", what="badge 2")

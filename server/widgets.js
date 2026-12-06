@@ -1,4 +1,4 @@
-// Sidebar widgets: the extra rows a tribe adds under a project's core rows (Dashboard · Messages · Files · Task Board ·
+// Sidebar widgets: the extra rows a tribe adds under a project's core rows (Dashboard · Messages · Files · Work board ·
 // Agents Hub), and the two rows that show by themselves when they apply (Preview game / app / site…, labelled by what
 // the project is: server/sense.js, then the shelf's types; and Website).
 //

@@ -1,4 +1,4 @@
-"""The composer + menu: proposals to the tribe go to the Board when approved; menu + proposal sheet on desktop and phone."""
+"""The composer + menu: proposals to the tribe go to the Work board when approved; menu + proposal sheet on desktop and phone."""
 import subprocess, tempfile, time, sys, json, urllib.request
 from playwright.sync_api import sync_playwright
 import os
@@ -17,7 +17,7 @@ assert m["vote"]["pitch"]["title"]=="Add a double jump" and m["text"].startswith
 api(f"/chat/general/vote/{m['id']}","POST",{"option":"yes"},maya); api(f"/chat/general/vote/{m['id']}","POST",{"option":"yes"},host)
 time.sleep(0.5)
 props=api("/proposals",tok=host)["proposals"]; print("board:", [(p["title"], p["status"]) for p in props])
-assert any(p["title"]=="Add a double jump" for p in props), "passed proposal should be on the Board"
+assert any(p["title"]=="Add a double jump" for p in props), "passed proposal should be on the Work board"
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path="/usr/bin/google-chrome",args=["--no-proxy-server"])
     for name,vp,mob in [("desk",{"width":1440,"height":900},False),("phone",{"width":390,"height":844},True)]:

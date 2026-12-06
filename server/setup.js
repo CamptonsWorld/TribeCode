@@ -1,7 +1,7 @@
 // Project setup (feat/setup-flow): the light, deterministic steps after the vision. No model needed.
 //   Role flows   small one-screen choosers: the artist picks a palette, the engineer picks the engine or stack, the
 //                designer picks the core loop (or the first screen), the writer picks a tagline. Each choice is kept
-//                per project and turns into two starter tasks on the Task Board.
+//                per project and turns into two starter tasks on the Work board.
 //   Repo         "Create the repo": a local git repo for a project that has none (a folder in the tribe's workspaces,
 //                a README and the vision, git init, a first commit). An existing folder that isn't a repo yet gets
 //                git init. Pushing to GitHub stays the existing flow (POST /api/flow/github) and is only offered
@@ -150,7 +150,7 @@ module.exports = function setup({ P, W, base, sense, buildKit = null, readVision
         templates: ((siteTpl() && siteTpl().list()) || []).map(t => ({ slug: t.slug, name: t.name, summary: t.summary, from: t.from })) },
     };
   }
-  // Two starter tasks per choice, typed for the Task Board's chips.
+  // Two starter tasks per choice, typed for the Work board's chips.
   function tasksFor(role, opt, o) {
     if (role === 'artist') return [[`Use the ${opt.name} palette as CSS variables`, 'design', `Colors: ${opt.colors.join(', ')}. Put them in one place (design/palette.css) so agents keep to them.`],
       [o.game ? `Draw the first sprite in the ${opt.name} palette` : `Style the first screen in the ${opt.name} palette`, 'design', '']];

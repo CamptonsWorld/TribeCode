@@ -1,4 +1,4 @@
-// The Board, the pure part (feat/board). Shared by the browser (window.TribeLanesCore, used by app/ui/lanes.js), the
+// The Work board, the pure part (feat/board). Shared by the browser (window.TribeLanesCore, used by app/ui/lanes.js), the
 // host (server/lanes.js) and app/test/e2e_board.py through them. No model: word rules only, so it works with no AI.
 //   guess(text) -> { lane, title }   lane: bug · decision · prompt · idea · plan · ask (a request) · idea by default
 //   titleOf(text, lane) · LANES · LABEL

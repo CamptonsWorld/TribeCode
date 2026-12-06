@@ -2,7 +2,7 @@
 // drives the real app. Ghost cursors with names glide (bezier paths) to real buttons and click them; text is typed
 // into the real inputs; the offline backend (offline.js) answers, so every screen is the true product, not a video:
 //   1 Start a project (the Onboarding Checklist)   2 Write the vision        3 Friends join, the checklist fills
-//   4 Add context (a file dropped in)               5 Messages               6 Task Board (create, drag to Done)
+//   4 Add context (a file dropped in)               5 Messages               6 Work board (create, drag to Done)
 //   7 Agents Hub (agents at work, a hand-off)       8 Flint answers + points 9 Preview: the game, played
 //   10 A doc written live with co-editors           11 The website designer  12 A vote passes, the milestone ships
 //   13 + Add a widget                               14 Approve from your phone   15 Make your own tribe
@@ -483,7 +483,7 @@
       if (D()) { const t = (db().tasks[PID] || []).find(x => x.status === 'doing') || (db().tasks[PID] || [])[0]; if (t) D().gist(t.id, t.assignee && member(t.assignee) && member(t.assignee).role === 'agent' ? t.assignee : 'claude-maya', 1); }
       if (!phone()) await move('maya', $('#chat-list'), 800, { dx: 0.5, dy: 0.85 });
     } },
-    { id: 'tasks', title: 'Board', flint: ["#nest-ws-tasks, #tabbar [data-nav=\"tasks\"]", "Click Board to see the plan as cards."], after: "A new task went on the board, an AI helper picked one up, and Maya checked it and moved it to Done.", cap: 'Make a task. An agent picks it up, a friend reviews, it’s done.', dur: 14000, pdur: 14000, async run() {
+    { id: 'tasks', title: 'Work board', flint: ["#nest-ws-tasks, #tabbar [data-nav=\"tasks\"]", "Click Board to see the plan as cards."], after: "A new task went on the board, an AI helper picked one up, and Maya checked it and moved it to Done.", cap: 'Make a task. An agent picks it up, a friend reviews, it’s done.', dur: 14000, pdur: 14000, async run() {
       dropCursor('jay');
       await go('tasks');
       await settle('#board [data-col]', 'board open');

@@ -124,7 +124,7 @@
     const a = db.approvals[0], now = Date.now();
     db.inbox = [
       { id: 'n-seed1', type: 'approval', title: 'Maya\'s Claude asks: merge the title screen', body: a.details, at: a.created, priority: 'high', approval: a.id, view: 'tasks' },
-      { id: 'n-seed2', type: 'proposal', title: 'Jay proposed v0.3: a boss and phone controls', body: 'Vote on the Board', at: new Date(now - 50 * 60e3).toISOString(), view: 'board' },
+      { id: 'n-seed2', type: 'proposal', title: 'Jay proposed v0.3: a boss and phone controls', body: 'Vote on the Work board', at: new Date(now - 50 * 60e3).toISOString(), view: 'board' },
       { id: 'n-seed3', type: 'mention', title: 'Rio mentioned you in #general', body: 'Footsteps next. Want to hear them?', at: new Date(now - 12 * 60e3).toISOString(), view: 'chat' },
     ];
   }
@@ -250,7 +250,7 @@
   function voteOn() {
     const pr = ((db().proposals || {})[PID] || []).find(p => p.status === 'open'); if (!pr) return;
     const who = ['maya', 'rio', 'jay', 'sam'].find(f => !(pr.votes || {})[f]); if (!who) return;
-    if (!member(who).online) where(who, 'Board');
+    if (!member(who).online) where(who, 'Work board');
     K().vote(PID, pr, who, 'yes');
     if (pr.status === 'open') say(who, `Voted yes on **${pr.title}** 🗳️`);
     else K().notify({ type: 'proposal', title: `Approved: ${pr.title}`, body: `Milestone ${pr.milestone} is planned`, view: 'board' });
@@ -318,7 +318,7 @@
       const pr = { ...def.next, kind: 'feature', status: 'open', created: iso(), votes: { [def.next.by]: 'yes' } };
       db().proposals[PID].unshift(pr); K().save();
       K().push({ type: 'proposal', proposal: { ...pr, tally: K().tally(pr) } });
-      K().notify({ type: 'proposal', title: `${name(pr.by)} proposed ${pr.title}`, body: 'Vote on the Board', view: 'board' });
+      K().notify({ type: 'proposal', title: `${name(pr.by)} proposed ${pr.title}`, body: 'Vote on the Work board', view: 'board' });
     }
     K().save();
     say('maya', pick([`New week, new milestone: **${m.version}**, ${m.short || m.title}. Who's in?`, `On to **${m.version}** (${m.short || m.title}). Agents, the board is yours 😄`, `**${m.version}** time: ${m.short || m.title}. Let's go!`], s.season));

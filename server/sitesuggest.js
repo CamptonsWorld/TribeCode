@@ -6,7 +6,7 @@
 //                                                      (the edit itself is a normal site-config save); kept as the element's history
 // What is read (project-visible only, never anything private):
 //   the project's main chat (not DMs, not deleted or system lines) · its tasks · its docs (not ones marked private) ·
-//   decisions and proposals from the Board · updates (gists) · open comments pinned on the site.
+//   decisions and proposals from the Work board · updates (gists) · open comments pinned on the site.
 // Private notes (the scratchpad), DMs, secrets and other projects are never read. Texts that look like a key or token are dropped.
 // Stored in .tribe/website/<pid>.suggest.json: { dismissed: { id: { by, at } }, applied: [ … last 100 ] }.
 'use strict';

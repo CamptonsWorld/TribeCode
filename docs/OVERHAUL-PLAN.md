@@ -55,7 +55,7 @@ Also stale: the claims ledger (`docs/CLAIMS.md`) was last checked at v0.38 and t
 
 ### What to build this week (small, in this order)
 
-1. **Close the welcome-back hole.** Coming back as an earlier guest needs proof from the same device (the sign-in cookie already there, or the Tribe ID). A typed name alone asks the host to say yes.
+1. **Close the welcome-back hole.** Welcome back was made for a friend returning after the link changed, and a new link is a new address, so their browser has no cookie and no Tribe ID to show. Proof from the device cannot cover that case until links stop changing (§6). So for now: a returning friend with device proof walks straight in; one without it waits for the host (or any admin) to press OK on "Jen is back on a new device". **Open for Campton:** that adds one tap for the host each time a friend returns after a restart. The alternative is a short personal come-back code each guest is shown once.
 2. **Fix the words.** Everywhere the site, README or app says or implies "direct" or "peer to peer": use "Your friends connect to your computer, not to ours." Each link type gets one honest line (private network; a link through Tailscale; a quick link Cloudflare can see into).
 3. **`npm run prove`: the promises as tests.** One command, about eight short tests, each named after a promise: no outside contact, files are plain, works offline, works with no AI, no dependency, no secret in an address or a log, a guest cannot become someone else, everything can be exported. It prints a plain scorecard.
 4. **A Proof page** at tribecode.org/proof and in the app's Help: each promise, one sentence, the test that proves it, and "check it yourself" with the one command. Plus the "What leaves this computer" table. The same facts in `SECURITY.md`.
@@ -412,7 +412,7 @@ Ranked by how much they matter. The first ten are in the stages below; the rest 
 6. **A quiet tray server** with Open in browser.
 7. **A readable activity log** and server log in Admin.
 8. **A "What leaves this computer" page** and "What's stored on this device" with Forget this device.
-9. **Sessions from the app:** start, end, pick a folder, all without bat files; and **Gather all messages** into one file (the "messages assembler" from the handoff).
+9. **Sessions from the app:** start, end, pick a folder, all without bat files; and Gather all messages (today a bat file on Campton's PC) as a button.
 10. **A health check** ("Check everything") that tests storage, the link, the AI helpers and updates, and says what is wrong in plain words.
 11. **Each agent in its own copy of the project** (a git worktree), merged only after an OK. Every rival tool now treats this as standard for running several agents at once.
 12. **A review screen for agent work:** the diff, the test result and Approve in one place.

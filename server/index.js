@@ -1519,6 +1519,23 @@ async function apiInProject(req, res, url) {
     const already = authed(req);
     if (already && already.role !== 'agent') return send(res, 200, { member: publicMember(already), tribe, project: addToProject(already, inv), existing: true, invitedBy: nameOf(inv.by) });
     const name = str(body.name, 32); if (!name) return fail(res, 400, 'name required');
+    // Session links (2026-12-06, Campton: "make sure their old logins from the other day work"): a quick-tunnel address
+    // changes when the host restarts, and a browser keeps its sign-in per address, so a friend who joined before arrives
+    // as a stranger. The same name on the session's own link is "Welcome back": they confirm, and carry on as themselves
+    // (their helper, messages and votes), with a fresh key. Everyone sees that they came back on a new device.
+    if (inv.test && !body.fresh) {
+      const key = name.trim().toLowerCase();
+      const was = members.find(x => !x.removed && x.role !== 'agent' && x.role !== 'host' && x.guestUntil && Date.parse(x.guestUntil) > Date.now() && String(x.name || '').trim().toLowerCase() === key);
+      if (was && !body.back) return send(res, 200, { returning: true, member: publicMember(was), tribe });
+      if (was) {
+        if (limited(req, 5, 60_000, 'welcome-back')) return fail(res, 429, 'slow down');
+        const token = id(32); was.tokenHash = hash(token); was.lastBack = new Date().toISOString(); saveMembers();
+        const pid = inv.project && P.get(inv.project) ? inv.project : P.defaultId();
+        try { P.inProject(pid, () => postChat('general', 'tribecode', `${was.name} is back, on a new device 👋`)); } catch {}
+        try { perms.audit(was, 'came back', was, { project: pid }); } catch {}
+        return send(res, 200, { member: publicMember(was), token, tribe, project: pid, back: true, invitedBy: nameOf(inv.by) });
+      }
+    }
     const out = joinByInvite(inv, { name, color: body.color });
     return send(res, 200, { member: publicMember(out.member), token: out.token, tribe, project: out.project, invitedBy: nameOf(inv.by) });   // p13: the welcome names who invited you
   }

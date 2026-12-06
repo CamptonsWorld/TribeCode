@@ -1,0 +1,41 @@
+# Merges a pull request by itself once its CI check passes, so changes don't wait on a person during launch week
+# (docs/MERGE-FLOW.md). Only for branches named claude/* or pc/*, never a draft, never one labelled "hold", and never
+# one that changes the version (app/src-tauri/tauri.conf.json) or the release workflow: releases still need
+# Campton's OK. A merge made here doesn't start push workflows, so it asks Pages to publish when the site changed.
+name: Auto-merge
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+jobs:
+  merge:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Merge if it's safe
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          case "$HEAD_BRANCH" in claude/*|pc/*) ;; *) echo "Not a claude/ or pc/ branch: leaving it for a person."; exit 0;; esac
+          owner="${REPO%%/*}"
+          pr=$(gh api "repos/$REPO/pulls?state=open&head=$owner:$HEAD_BRANCH&base=main" --jq '.[0].number // empty')
+          [ -n "$pr" ] || { echo "No open pull request into main for $HEAD_BRANCH."; exit 0; }
+          info=$(gh api "repos/$REPO/pulls/$pr")
+          [ "$(jq -r .head.sha <<<"$info")" = "$HEAD_SHA" ] || { echo "PR #$pr has newer commits; its own CI run decides."; exit 0; }
+          [ "$(jq -r .draft <<<"$info")" = "false" ] || { echo "PR #$pr is a draft."; exit 0; }
+          if jq -e '.labels[] | select(.name == "hold")' <<<"$info" >/dev/null; then echo "PR #$pr is on hold."; exit 0; fi
+          files=$(gh api "repos/$REPO/pulls/$pr/files?per_page=100&page=1" --jq '.[].filename'; gh api "repos/$REPO/pulls/$pr/files?per_page=100&page=2" --jq '.[].filename'; gh api "repos/$REPO/pulls/$pr/files?per_page=100&page=3" --jq '.[].filename')
+          if grep -qxE 'app/src-tauri/tauri.conf.json|\.github/workflows/release.yml' <<<"$files"; then echo "PR #$pr changes the version or the release: Campton merges it."; exit 0; fi
+          gh api -X PUT "repos/$REPO/pulls/$pr/merge" -f merge_method=merge -f sha="$HEAD_SHA" --jq .message
+          if grep -qE '^(app/ui/|site/|scripts/pages-compat/)' <<<"$files"; then gh workflow run pages.yml --repo "$REPO" --ref main && echo "Asked Pages to publish."; fi

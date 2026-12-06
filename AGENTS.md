@@ -3,6 +3,7 @@
 Read these before you change code:
 
 - `CAMPTON_PHILOSOPHY.md`: how Campton makes products across Lens, Tribe Code and ThumbDesk (beliefs, look, AI tiers, architecture, workflow). The same file lives in the Lens repo. Every feature Campton suggests gets a study plan `.md` in `docs/` before it is built (its §12).
+- `docs/HANDOFF-2026-12-06.md`: the latest handoff (where the code is, the UCPS session, what shipped, open items).
 - `HANDOFF.md`: what TribeCode is, how to run, test and ship, and a map of the code.
 - `docs/SESSION-HANDOFF.md`: the current state, work in flight, how releases are done, and how two sessions share this repo.
 - `docs/DESIGN-PHILOSOPHY.md`: TribeCode's look, feel, words and rules on one page. Read it and follow it on every change, and run its check (§14) before you finish.

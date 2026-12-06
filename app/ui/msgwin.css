@@ -37,7 +37,7 @@
 .mw-row { width: 100%; min-height: 52px; display: flex; align-items: center; gap: 10px; padding: 6px 8px; border: 1px solid transparent; border-radius: var(--r, 12px); background: none; color: var(--text); text-align: left; cursor: pointer; font: inherit;
   transition: background-color var(--dur-quick) var(--ease-out), border-color var(--dur-quick) var(--ease-out); }
 .mw-row:hover { background: var(--surface); }
-.mw-row.on { background: var(--surface-2); border-color: var(--edge-pop); }   /* where you are steps up */
+.mw-row.on { background: var(--raised, var(--surface-2)); border-color: var(--edge-pop); }   /* where you are steps up */
 .mw-fr { padding: 0 4px 0 0; cursor: default; }
 .mw-fr-open { flex: 1; min-width: 0; min-height: 52px; display: flex; align-items: center; gap: 10px; padding: 6px 8px; border: 0; border-radius: var(--r, 12px); background: none; color: inherit; text-align: left; cursor: pointer; font: inherit; }
 .mw-saved { padding: 6px 4px 6px 8px; }
@@ -154,7 +154,7 @@
   .mw-th .mw-face .mw-av.lg { width: 34px; height: 34px; }
   .mw-acts .mw-ib { width: 36px; }
   .mw-pid { display: none; }   /* the ID is on the Friends tab; the privacy line needs the room */
-  .mw-acts [data-mw="full"] { display: none; }
+  .mw-acts [data-mw="full"], .mw-acts [data-mw="screen"] { display: none; }   /* phones: screen sharing starts from the call itself */
   .mw-row, .mw-fr-open { min-height: 56px; }
   .mw-list { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
   .mw-chat { padding: 10px 10px 4px; }

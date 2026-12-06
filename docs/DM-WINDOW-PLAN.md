@@ -149,8 +149,9 @@ short form    tc:z6Mk…2doK   (first 4 and last 4 of the key part) for lists
 - **Chats tab:** Your AI helper first, then conversations by latest message, then everyone else in the tribe.
 - **Friends tab:** Your ID card (short ID, Copy, Show QR), Add a friend by ID, starred friends, saved IDs.
 - **Thread:** header with face, name, the honest privacy line, and Call, Video, Share screen, Captions, plus
-  "Open in the full chat" for voice notes, files and search. Bubbles are drawn by `chatx.js` (one renderer). A
-  composer with emoji and a picture button.
+  "Open in the full chat" for voice notes, files and search. Messages are drawn by `chatx.js` (one renderer), so
+  reactions, replies and edits work as in the chat. A composer with emoji. Pictures, voice notes and files stay in the
+  full chat for now (one tap from the header).
 - **Helper thread:** the same thread, plus a "Brain" button: The tribe's AI · My ChatGPT · My Claude · My own key.
 - **Phone:** full screen, list then thread.
 
@@ -182,7 +183,8 @@ messages.
 
 - 2026-12-06 **decided:** Ed25519, did:key form, prefix `tc:`. Private key stays in the browser.
 - 2026-12-06 **decided:** Twemoji as a font, CC-BY 4.0 credited in NOTICE.
-- 2026-12-06 **decided:** on phones the People button stays in the top bar.
+- 2026-12-06 **decided:** on phones the People button stays in the top bar. (It is hidden there while Chat is open, as before; the chat's own switcher lists DMs. **open:** give phones a Messages entry in the bottom rack.)
+- 2026-12-06 **decided:** "selected" uses the themed `--raised` token (lighter than the rail in every theme), with `--edge-pop` as the 1px border.
 - 2026-12-06 **decided:** no Claude subscription sign-in inside TribeCode (Anthropic's terms and our own rule).
 - **open:** the name, "Tribe ID" or "Lens ID". The format works for either.
 - **open:** register TribeCode for Sign in with ChatGPT (needs Campton's OpenAI developer account).

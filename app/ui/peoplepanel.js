@@ -223,6 +223,6 @@
   const loadFriends = () => { if (C.connected && C.connected()) C.api('/friends').then(r => { friends = new Set(r.friends || []); }).catch(() => {}); };
   C.on('status', s => { if (s && s.status === 'online') loadFriends(); }); setTimeout(loadFriends, 800);
   // fix/batch-fixes: the old Friends button (friends.js) is retired; its entry points open the Friends tab here
-  window.TribeFriends = { open: () => (window.TribeMessages ? window.TribeMessages.open({ tab: 'friends' }) : show({ tab: 'friends', q: '' })), close, list: () => [...friends] };
+  window.TribeFriends = { open: () => show({ tab: 'friends', q: '' }), close, list: () => [...friends] };
   window.TribePeoplePanel = { open: show, close, isOpen: () => open, flint, draw };
 })();

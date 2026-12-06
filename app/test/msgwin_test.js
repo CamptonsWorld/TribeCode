@@ -94,7 +94,7 @@ const ok = m => console.log('ok ', m);
     const stranger = await host.evaluate(`(async () => { const kp = await crypto.subtle.generateKey({ name: 'Ed25519' }, true, ['sign']); const raw = new Uint8Array(await crypto.subtle.exportKey('raw', kp.publicKey));
       const A = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'; let n = 0n; for (const x of [0xed, 1, ...raw]) n = n * 256n + BigInt(x); let s = ''; while (n > 0n) { s = A[Number(n % 58n)] + s; n /= 58n; } return 'tc:z' + s; })()`);
     await host.fill('#mw-addi', stranger); await host.press('#mw-addi', 'Enter'); await host.waitForSelector('#mw .mw-saved');
-    assert.match(await host.textContent('#mw .mw-saved'), /not reachable yet/);
+    assert.match(await host.textContent('#mw .mw-saved'), /Not reachable yet/);
     await host.waitForFunction(id => TribeID.idOf(TribeClient.state().members.find(m => m.name === 'Maya').id) === id || TribeID.refresh().then(() => false), mayaId, { timeout: 20000 });
     await host.fill('#mw-addi', 'did:key:' + mayaId.slice(3)); await host.press('#mw-addi', 'Enter');   // the did:key form works too
     await host.waitForSelector('#mw .mw-th'); assert.match(await host.textContent('#mw .mw-th .mw-tt b'), /Maya/);

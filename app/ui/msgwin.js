@@ -150,7 +150,7 @@
     const s = E() ? E().status(chanWith(m.id)) : 'plain', I = ID(), tid = I && I.idOf(m.id);
     const idBit = tid ? `<code class="mw-pid" title="${esc(first(m.name))}'s Tribe ID: ${esc(tid)}">${esc(I.short(tid))}</code>` : '';
     if (isAI(m)) return `${ico('sparkle', 13)}<span>Not private: ${esc(first(m.name))} is an AI and reads this to answer.</span>`;
-    if (s === 'private') return `${ico('lock', 13)}<span>Private: only you two can read this</span>${idBit}`;
+    if (s === 'private') return `${ico('lock', 13)}<span>Private: just you two can read this</span>${idBit}`;
     return `${ico('lock', 13)}<span>Not private yet: it locks once ${esc(first(m.name))} opens the app again</span>${idBit}`;
   }
   function drawHead() {

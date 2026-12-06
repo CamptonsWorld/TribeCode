@@ -51,6 +51,7 @@ Pushing from the Claude cloud sandbox:
   - `coord.js` + `agentnet.js`: agents panel, ownership, conflicts, hand-offs, reviews, daily plan, the #agents channel, delegation.
   - `notify.js` + `approvals.js` + `webpush.js`: inbox, phone push, one-tap approvals.
   - `chatx.js` + `dm.js` + `voice.js`: chat actions, DMs, voice, captions, meeting notes.
+  - `identity.js` + `app/ui/tribeid.js` + `app/ui/msgwin.js`: Tribe ID (a personal Ed25519 ID made on the device, public half only on the server, signed DMs) and the Messages window (friends, DMs, calls, your AI helper and its brain), opened from the People button in the bottom-left strip. `app/ui/emojiflat.css`: the flat emoji font. Plan: `docs/DM-WINDOW-PLAN.md`. Look and rules: `docs/DESIGN-PHILOSOPHY.md`.
   - `docs.js` + `docsx.js` + `live.js` + `ot.js`: docs and live co-editing.
   - `plan.js`: calendar (repeat weekly / weekdays / daily; `ritual` events call `rituals.js`).
   - `rituals.js`: standup / weekly review / retro rituals that collect answers in chat and write the doc.

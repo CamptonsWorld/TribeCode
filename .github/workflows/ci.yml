@@ -1,10 +1,13 @@
-# The essentials on every push to work branches (next/*, feat/*) and dev: the same checks the release gate runs,
-# so a broken build is caught before anyone says "release".
+# The essentials on every change: pushes to main, dev and work branches, and every pull request. The same checks the
+# release gate runs, so a broken build is caught before anyone says "release". About 10 minutes, no installers.
+# The whole suite and a Windows test build run once a night instead (nightly.yml, docs/BATCH-TESTING.md).
 name: CI
 
 on:
   push:
-    branches: ['next/**', 'feat/**', dev]
+    branches: [main, dev, 'next/**', 'feat/**']
+  pull_request:
+    branches: [main, dev]
   workflow_dispatch:
 
 concurrency:

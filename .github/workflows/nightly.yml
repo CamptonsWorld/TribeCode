@@ -1,0 +1,138 @@
+# Once a night (3 AM in Arizona), if main changed: the whole test suite in 6 slices at once, and a Windows test build
+# of the desktop app to try. Nothing is released and nothing is published: the installer is a download on the run's
+# page for 14 days. Releases still happen only when the version changes on main (release.yml).
+# Run it any time from the Actions tab: "Nightly" > "Run workflow" (it then runs even if main didn't change).
+# docs/BATCH-TESTING.md
+name: Nightly
+
+on:
+  schedule:
+    - cron: '0 10 * * *'   # 10:00 UTC = 3:00 AM America/Phoenix
+  workflow_dispatch:
+    inputs:
+      build:
+        description: 'Also make the Windows test build'
+        type: boolean
+        default: true
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  changed:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.c.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 50 }
+      - id: c
+        name: Did main change in the last day?
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          n=$(git log --since='25 hours ago' --oneline | wc -l)
+          echo "$n new commit(s) on main since yesterday"
+          if [ "$n" -gt 0 ]; then echo "run=true" >> "$GITHUB_OUTPUT"; else echo "run=false" >> "$GITHUB_OUTPUT"; fi
+
+  tests:
+    needs: changed
+    if: needs.changed.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Test tools
+        run: |
+          pip install playwright cryptography pyyaml
+          npm install --no-save --no-package-lock playwright@1.49.1
+          npx playwright install --with-deps chromium
+          git config --global user.name "TribeCode CI"; git config --global user.email "ci@tribecode.org"
+      - name: Slice ${{ matrix.shard }} of 6
+        env: { TRIBE_NO_DOWNLOAD: '1', TRIBE_TEST: '1' }
+        run: node scripts/dev/test-batch.js --shard ${{ matrix.shard }}/6 --report report/slice-${{ matrix.shard }}.md
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: report-${{ matrix.shard }}
+          path: report/
+          if-no-files-found: ignore
+
+  summary:
+    needs: tests
+    if: always() && needs.tests.result != 'skipped'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: report-*, merge-multiple: true, path: report }
+      - name: One summary for the night
+        run: |
+          { echo "## Nightly tests"; echo; cat report/*.md 2>/dev/null || echo "No reports (a slice did not finish)."; } >> "$GITHUB_STEP_SUMMARY"
+
+  windows-build:
+    needs: changed
+    if: needs.changed.outputs.run == 'true' && (github.event_name == 'schedule' || inputs.build)
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: app/src-tauri -> target
+      - name: Cache Tauri's bundling tools
+        uses: actions/cache@v4
+        with:
+          path: ~/AppData/Local/tauri
+          key: tauri-tools-windows-latest-v2
+      - name: Pre-fetch the Windows installer tools
+        continue-on-error: true
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          function Fetch($tag, $repo, $pattern, $dir) {
+            for ($i = 0; $i -lt 5; $i++) { gh release download $tag --repo $repo --pattern $pattern --dir $dir --clobber; if ($LASTEXITCODE -eq 0) { return $true }; Start-Sleep -Seconds 20 }
+            return $false
+          }
+          $t = Join-Path $env:LOCALAPPDATA 'tauri'; $n = Join-Path $t 'NSIS'
+          New-Item -ItemType Directory -Force $t | Out-Null
+          if (-not (Test-Path (Join-Path $n 'makensis.exe'))) {
+            if (Fetch 'nsis-3.13' 'tauri-apps/binary-releases' 'nsis-3.13.zip' $env:RUNNER_TEMP) {
+              Expand-Archive (Join-Path $env:RUNNER_TEMP 'nsis-3.13.zip') -DestinationPath $t -Force
+              if (Test-Path (Join-Path $t 'nsis-3.13')) { if (Test-Path $n) { Remove-Item $n -Recurse -Force }; Rename-Item (Join-Path $t 'nsis-3.13') 'NSIS' }
+            }
+          }
+          $d = Join-Path $n 'Plugins\x86-unicode\additional'
+          New-Item -ItemType Directory -Force $d | Out-Null
+          if (-not (Test-Path (Join-Path $d 'nsis_tauri_utils.dll'))) { Fetch 'nsis_tauri_utils-v0.5.3' 'tauri-apps/nsis-tauri-utils' 'nsis_tauri_utils.dll' $d | Out-Null }
+          Get-ChildItem $n -Recurse -Filter 'nsis_tauri_utils.dll' | ForEach-Object { $_.FullName }
+
+      - name: Build the tribe server sidecar
+        shell: bash
+        run: node scripts/build-sidecar.js
+      - name: Install Tauri CLI
+        working-directory: app
+        run: npm install
+      - name: A test build, not a release (no updater files, no signing)
+        shell: bash
+        run: |
+          node -e "const f='app/src-tauri/tauri.conf.json',c=require('./'+f);c.bundle.createUpdaterArtifacts=false;require('fs').writeFileSync(f,JSON.stringify(c,null,2))"
+      - name: Build
+        working-directory: app
+        run: npx tauri build --bundles nsis
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TribeCode-nightly-windows-${{ github.run_number }}
+          path: app/src-tauri/target/release/bundle/nsis/*.exe
+          retention-days: 14

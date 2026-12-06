@@ -21,3 +21,10 @@ Building UI:
 Changing the website designer, App Creator or Motion Studio (a section, layout, part, kit, look, step or MCP tool): run `node scripts/dev/ai-guides.js` so the guides for AI agents in `docs/ai/` follow, and keep `app/ui/aiguide-core.js` (the steps' examples and the design rules) true.
 
 After changing a token in `app/ui/styles.css` or `app/ui/motion.css`, run `node scripts/dev/design-tokens.js`.
+
+Launch week testing (docs/BATCH-TESTING.md):
+
+- Don't bump the version for each change. A release happens only when Campton says "release"; changes batch up on main.
+- Run only the tests for what you changed: `node scripts/dev/test-batch.js --only <words>` (all failures listed, no stop at the first).
+- Every push to main, dev and every pull request runs the essentials (`ci.yml`). Keep them green.
+- The whole suite and a Windows test installer run at 3 AM Arizona time when main changed (`nightly.yml`). Check last night's run (Actions > Nightly) before you start, and fix what it shows failing first.

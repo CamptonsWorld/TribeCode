@@ -31,7 +31,7 @@ function assemble(dir, opts = {}) {
   const byId = new Map(members.filter(m => m && m.id).map(m => [m.id, m]));
   const host = readJSON(path.join(T, 'host.json'), {}) || {};
   const me = opts.me || host.hostId || (members.find(m => m.role === 'host') || {}).id;
-  if (!me || !byId.has(me)) throw new Error('Could not tell who the host is (pass --me <member id>)');
+  if (!me || !byId.has(me)) throw new Error('Could not tell whose tribe this is (pass --me <member id>)');
   const nameOf = id => id === 'tribecode' || id === 'flint' ? 'Flint' : (byId.get(id) || {}).name || 'Someone who left';
 
   // Channel names: each project's #general, then created channels.

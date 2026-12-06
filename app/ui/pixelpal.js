@@ -2,7 +2,8 @@
 // profile its owner pasted (the Picture line's emoji, or its first letter), an animated sprite sheet from the same art,
 // and the helper's card: its .md sheet (name, personality, how it talks, taste, what it remembers) laid out as a living
 // card with the sprite bobbing on it. No network, no AI: a 32x32 canvas, posterized and outlined, scaled up crisp.
-// Public: window.TribePixel = { avatar(glyph, color) -> png data URL, sprite(glyph, color) -> { url, frames, size },
+// A name with its own portrait (Nova, Lumina: app/ui/pixelportrait.js) gets that picture instead, with its idle frames.
+// Public: window.TribePixel = { named(name) -> portrait or null, avatar(glyph, color) -> png data URL, sprite(glyph, color) -> { url, frames, size },
 //                               parse(md) -> fields, card({ md, name, owner, color, glyph, pic }) -> HTML }
 (function () {
   'use strict';
@@ -34,10 +35,14 @@
     return out;
   }
   const up = (src, scale) => { const c = document.createElement('canvas'); c.width = src.width * scale; c.height = src.height * scale; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(src, 0, 0, c.width, c.height); return c; };
-  function avatar(glyph, color) { try { return up(art(glyph, color), 8).toDataURL('image/png'); } catch { return null; } }
+  // A helper with its own portrait (app/ui/pixelportrait.js): Nova and Lumina ship with theirs, made from their
+  // inspiration pictures by scripts/dev/pet-portraits.js. named('Nova Star') -> the portrait, or null.
+  const named = name => { const k = String(name || '').trim().toLowerCase().split(/\s+/)[0]; return (window.TribePortrait && window.TribePortraitData && Object.prototype.hasOwnProperty.call(window.TribePortraitData, k) && window.TribePortraitData[k]) || null; };
+  function avatar(glyph, color) { try { const p = named(glyph); return p ? window.TribePortrait.png(p, 256) : up(art(glyph, color), 8).toDataURL('image/png'); } catch { return null; } }
   // four frames side by side: rest, up a pixel, rest, down a pixel (an idle bob), each 128px
   function sprite(glyph, color) {
     try {
+      const p = named(glyph); if (p) return { ...window.TribePortrait.sheet(p, 96), portrait: true };   // its idle frames: a twinkle, then a blink
       const frames = [0, -1, 0, 1].map(dy => art(glyph, color, dy)), s = document.createElement('canvas'); s.width = G * 4; s.height = G;
       const x = s.getContext('2d'); frames.forEach((f, i) => x.drawImage(f, i * G, 0));
       return { url: up(s, 4).toDataURL('image/png'), frames: 4, size: G * 4 };
@@ -55,14 +60,14 @@
     return out;
   }
   function card({ md = '', name = '', owner = '', color = '#9B7BFF', glyph = '', bio = '' } = {}) {
-    const f = parse(md), g = glyph || f.glyph || name, sp = sprite(g, color);
+    const f = parse(md), g = named(f.name || name) ? (f.name || name) : glyph || f.glyph || name, sp = sprite(g, color);
     const row = (label, v) => v ? `<div class="pxp-row"><span>${esc(label)}</span><p>${esc(v)}</p></div>` : '';
     return `<div class="pxp-card" style="--pxp-c:${esc(color)}">
-      <div class="pxp-top">${sp ? `<div class="pxp-sprite" role="img" aria-label="${esc(name)}, pixel art" style="background-image:url(${sp.url})"></div>` : ''}
+      <div class="pxp-top">${sp ? `<div class="pxp-sprite${sp.portrait ? ' pxp-idle' : ''}" role="img" aria-label="${esc(name)}, pixel art" style="background-image:url(${sp.url})"></div>` : ''}
         <div class="pxp-id"><b>${esc(f.name || name)}</b>${owner ? `<small>${esc(owner)}'s helper</small>` : ''}${f.personality ? `<span class="pxp-tag">${esc(f.personality)}</span>` : ''}</div></div>
       <div class="pxp-rows">${row('Looks like', f.picture)}${row('Talks', f.talk)}${row('Knows', f.about)}${row('Taste here', f.taste)}${row('Helps by', f.help)}
         ${f.remember.length ? `<div class="pxp-row"><span>Remembers</span><ul>${f.remember.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}${row('Never', f.never)}
         ${!md && bio ? row('About', bio) : ''}</div></div>`;
   }
-  window.TribePixel = { avatar, sprite, parse, card };
+  window.TribePixel = { avatar, sprite, parse, card, named };
 })();

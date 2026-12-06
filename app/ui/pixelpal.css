@@ -3,6 +3,9 @@
 .pxp-top { display: flex; align-items: center; gap: 14px; }
 .pxp-sprite { width: 96px; height: 96px; flex: none; border-radius: var(--r-sm); border: 1px solid var(--edge); background-size: 400% 100%; background-position: 0 0; image-rendering: pixelated; animation: pxp-bob 0.9s steps(4) infinite; }
 @keyframes pxp-bob { to { background-position: -400% 0; } }
+/* a portrait's idle sheet: 8 frames of 96px (a twinkle, then a blink), then a rest */
+.pxp-sprite.pxp-idle { background-size: 768px 96px; animation: pxp-idle 3.2s steps(8) infinite; }
+@keyframes pxp-idle { 0%, 55% { background-position: 0 0; } 100% { background-position: -768px 0; } }
 @media (prefers-reduced-motion: reduce) { .pxp-sprite { animation: none; } }
 :root[data-motion="off"] .pxp-sprite { animation: none; }
 .pxp-id { display: grid; gap: 3px; min-width: 0; }

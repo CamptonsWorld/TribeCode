@@ -12,6 +12,8 @@ Every doc in the repo, one line each, with its status. Updated 2026-11-12 (v0.31
 | [CHANGELOG.md](../CHANGELOG.md) | Every release | current |
 | [SECURITY.md](../SECURITY.md) | What is protected, how to report a problem | current |
 | [CONTEXT.md](CONTEXT.md) | The living vision, user requests and decisions | current |
+| [DESK-PET-PLAN.md](DESK-PET-PLAN.md) | The desk pet study plan: research, Rust or web, the feature set, waves, what is built | building wave 1 |
+| [DESIGN-PHILOSOPHY.md §15](DESIGN-PHILOSOPHY.md) | How small agent windows look, learned from Lens Chat | current |
 
 ## docs/
 

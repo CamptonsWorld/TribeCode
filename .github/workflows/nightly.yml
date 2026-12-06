@@ -55,6 +55,7 @@ jobs:
           pip install playwright cryptography pyyaml
           npm install --no-save --no-package-lock playwright@1.49.1
           npx playwright install --with-deps chromium
+          python -m playwright install chromium   # the Python tests that don't use /usr/bin/google-chrome need their own browser
           git config --global user.name "TribeCode CI"; git config --global user.email "ci@tribecode.org"
       - name: Slice ${{ matrix.shard }} of 6
         env: { TRIBE_NO_DOWNLOAD: '1', TRIBE_TEST: '1' }

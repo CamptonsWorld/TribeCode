@@ -28,11 +28,12 @@ const api = (B, tok) => async (p, method = 'GET', body) => { const r = await fet
     await fp.goto(B + '/join/ucps'); await fp.waitForSelector('#form:not(.hidden)'); await fp.fill('#name', 'Dani'); await fp.click('#go');
     await fp.waitForSelector('.ssn-guide', { timeout: 30000 }); await fp.keyboard.press('Escape').catch(() => {});
     await fp.evaluate(() => document.querySelectorAll('.ssn-sheet, .ssn-guide').forEach(e => e.closest('.ssn-ov, .ssn-root, body > div') && e.remove()));
-    await fp.waitForSelector('.ssn-bar [data-sb="full"]', { timeout: 15000 });
-    assert.ok(await fp.$('.ssn-bar [data-sb="save"]'), 'Download in the bar');
+    await fp.waitForSelector('.ssn-bar [data-sb="app"]', { timeout: 15000 });
+    const appMenu = async () => { await fp.evaluate(() => { document.querySelector('.ssn-amenu') || document.querySelector('.ssn-bar [data-sb="app"]').click(); }); await fp.waitForSelector('.ssn-amenu [data-am="save"]'); };
+    await appMenu();
 
     // Download: one HTML file, stylesheet and script inside, no live-reload helper
-    const [dl] = await Promise.all([fp.waitForEvent('download', { timeout: 20000 }), fp.click('.ssn-bar [data-sb="save"]')]);
+    const [dl] = await Promise.all([fp.waitForEvent('download', { timeout: 20000 }), fp.evaluate(() => document.querySelector('.ssn-amenu [data-am="save"]').click())]);
     const html = fs.readFileSync(await dl.path(), 'utf8');
     assert.match(dl.suggestedFilename(), /\.html$/);
     assert.match(html, /h1\{color:gold\}/, 'the stylesheet is inlined');
@@ -41,7 +42,8 @@ const api = (B, tok) => async (p, method = 'GET', body) => { const r = await fet
     assert.doesNotMatch(html, /__tribe\/live|__tcReload/, 'no preview helper');
 
     // Full screen: the live app in its own tab, which reloads when the folder changes
-    const [tab] = await Promise.all([ctx.waitForEvent('page', { timeout: 20000 }), fp.evaluate(() => document.querySelector('.ssn-bar [data-sb="full"]').click())]);
+    await appMenu();
+    const [tab] = await Promise.all([ctx.waitForEvent('page', { timeout: 20000 }), fp.evaluate(() => document.querySelector('.ssn-amenu [data-am="full"]').click())]);
     await tab.waitForSelector('#t', { timeout: 20000 }); assert.equal(await tab.textContent('#t'), 'Curtain up');
     await sleep(1500);
     fs.writeFileSync(path.join(app, 'index.html'), fs.readFileSync(path.join(app, 'index.html'), 'utf8').replace('Curtain up', 'Encore'));

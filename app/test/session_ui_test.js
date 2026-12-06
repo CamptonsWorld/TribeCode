@@ -83,6 +83,7 @@ const api = (B, tok) => async (p, method = 'GET', body) => { const r = await fet
     await hp.evaluate(() => TribeShell.go('chat')); await sleep(600);
     assert.equal(await hp.isVisible('.ssn-bar [data-sb="panel"]'), true, 'the host has the Session panel');
     await hp.click('.ssn-bar [data-sb="panel"]'); await hp.waitForSelector('.ssn-panel'); await sleep(300);
+    await hp.click('[data-ssnmode="advanced"]'); await hp.evaluate(() => { document.querySelector('.ssn-sec[data-sec="notes"]').open = true; });   // notes live under Advanced
     await hp.fill('[data-nt="t"]', 'Meeting notes 4 Dec'); await hp.fill('[data-nt="x"]', 'Act 2 needs a quiz.\nDani wants a gold title.\nJen: a starfield on the curtain.');
     await shot(hp, '41-host-session-panel');
     await hp.click('[data-c="notes"]'); await sleep(600);

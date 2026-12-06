@@ -32,6 +32,7 @@
   };
   const PERS = [['curious', 'Curious'], ['playful', 'Playful'], ['calm', 'Calm'], ['bold', 'Bold'], ['wise', 'Wise'], ['tidy', 'Tidy']];
   let info = null, root = null, landed = false;
+  const ICO = id => `<svg class="i" aria-hidden="true"><use href="#${id}"/></svg>`;
 
   // ---------- a sheet ----------
   function sheet(html, cls = '') {
@@ -296,34 +297,54 @@ END`;
     const people = ((pm && pm.members) || []).filter(x => x.id !== me().id && x.role !== 'host');
     const ROLE_LABEL = { admin: 'Admin: runs the session with you', mod: 'Mod: tidies chat and the Board', builder: 'Builder: votes and builds', spectator: 'Spectator: reads only' };
     const t = d.test, link = t ? (t.short || t.link) : '';
-    const el = sheet(`<div class="ssn-ph"><h2>Session</h2><button type="button" class="btn" data-x>Close</button></div>
-      ${t ? `<div class="ssn-link"><input class="input" readonly value="${esc(link)}" aria-label="Session link"><button type="button" class="btn primary" data-c="copy">Copy</button></div>
-        <p class="ssn-meta">${t.guests.length} guest${t.guests.length === 1 ? '' : 's'} · ends ${esc(new Date(t.ends).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }))}</p>
-        ${host ? '<div class="ssn-acts ssn-acts-l"><button type="button" class="btn" data-c="mine">Copy my own link</button><small class="ssn-meta">Opens this session as you, the host, on your phone or another computer. Keep it to yourself.</small></div>' : ''}` : '<p class="ssn-meta">No session link is running. Start one from Sharing.</p>'}
-      <h3>Project brain ${br.at ? `<small>${esc(ago(br.at))}${br.by ? ' · ' + esc(br.by) : ''}</small>` : ''}</h3>
-      <div class="ssn-pb" data-pb>${br.text ? mdLite(br.text) : `<p class="ssn-meta">Everything said in the chat feeds one short assessment of the project. ${br.claude ? 'Your Claude writes it after a burst of talk or every 20 minutes.' : 'Start the session with --claude and your Claude keeps it current.'}</p>`}</div>
-      <div class="ssn-acts ssn-acts-l"><button type="button" class="btn" data-c="brain"${br.asked ? ' disabled' : ''}>${br.asked ? 'Your Claude is reading the chat…' : 'Refresh now'}</button><small class="ssn-meta">Also in BRAIN.md next to SESSION.md. Every helper reads it.</small></div>
-      <h3>Waiting for you <span class="ssn-n">${d.open.length}</span></h3>
-      <div class="ssn-reqs">${d.open.length ? d.open.map(r => `<div class="ssn-req" data-id="${esc(r.id)}" data-ch="${esc(r.ch)}"><div><b>${esc(r.q)}</b><small>${esc(r.by)}</small></div>
-          ${host ? '<button type="button" class="btn" data-r="decline">Not yet</button><button type="button" class="btn primary" data-r="approve">Push through</button>' : ''}</div>`).join('') : '<p class="ssn-meta">Nothing waiting. Requests from the chat show up here.</p>'}</div>
-      ${host ? `<h3>Push a change through</h3><p class="ssn-meta">Everyone else's changes are a vote. Yours can go straight to your Claude.</p>
-        <div class="ssn-link"><input class="input" data-push maxlength="300" placeholder="e.g. Make the curtain open slower" aria-label="Change to push through"><button type="button" class="btn primary" data-c="push">Push through</button></div>` : ''}
-      <h3>Recommended actions <span class="ssn-n">${rc.items.length}</span></h3>
-      <div class="ssn-reqs" data-recs>${recRows(rc.items, host)}</div>
-      <div class="ssn-acts ssn-acts-l"><button type="button" class="btn" data-c="recask">${rc.items.length ? 'Ask for fresh ones' : 'Ask your Claude and the helpers'}</button></div>
-      <h3>People and roles <span class="ssn-n">${people.length}</span></h3>
-      <div class="ssn-reqs">${people.map(x => `<div class="ssn-req ssn-person"><span class="ssn-dot" style="background:${esc(x.color || '#888')}"></span><div><b>${esc(x.name)}</b><small>${esc((ROLE_LABEL[x.role] || x.label || x.role).split(':')[0])}</small></div>
-          ${(x.options || []).length ? `<select class="input ssn-role" data-member="${esc(x.id)}" aria-label="${esc(x.name)}'s role">${[...new Set([x.role, ...x.options])].map(r => `<option value="${esc(r)}"${r === x.role ? ' selected' : ''}>${esc(ROLE_LABEL[r] || r)}</option>`).join('')}</select>` : ''}</div>`).join('') || '<p class="ssn-meta">Nobody has joined yet.</p>'}</div>
-      ${window.TribeRoles ? '<div class="ssn-acts ssn-acts-l"><button type="button" class="btn" data-c="perms">All privileges</button></div>' : ''}
-      <h3>Helpers <span class="ssn-n">${d.helpers.length}</span></h3>
-      <div class="ssn-helpers">${d.helpers.map(h => `<div class="ssn-hl"><span class="ssn-dot" style="background:${esc(h.color || '#9B7BFF')}"></span><div><b>${esc(h.name)}</b> <small>${esc(h.owner)}'s · ${esc(h.brain)}</small>${h.bio ? `<small class="ssn-bio">${esc(h.bio)}</small>` : ''}${h.doc ? `<details class="ssn-brain"><summary>Brain</summary><pre>${esc(h.doc)}</pre></details>` : ''}</div><button type="button" class="btn sm" data-card="${esc(h.id)}">Card</button></div>`).join('') || '<p class="ssn-meta">No helpers yet.</p>'}</div>
-      ${hostWin() ? `<h3>The app</h3><div class="ssn-acts ssn-acts-l"><button type="button" class="btn primary" data-c="app">Open the live app</button><button type="button" class="btn" data-c="chat">Back to the chat</button></div>` : ''}
-      <h3>Sum up the chat</h3>
-      <div class="ssn-sum"><button type="button" class="btn" data-c="sum">Summarize</button><div class="ssn-out" hidden></div></div>
-      <h3>Meeting notes and raw data</h3>
-      <input class="input" data-nt="t" maxlength="80" placeholder="Title, e.g. Meeting notes 4 Dec" aria-label="Notes title">
-      <textarea class="input ssn-ta" data-nt="x" rows="5" placeholder="Paste notes, a list or raw data. It goes into SESSION.md, which every AI helper reads before it works." aria-label="Notes"></textarea>
-      <div class="ssn-acts"><label class="btn ssn-file">Add a file<input type="file" accept=".txt,.md,.csv,.json,text/*" hidden></label><button type="button" class="btn primary" data-c="notes">Add to SESSION.md</button></div>`, 'ssn-panel');
+    // Simple shows what a session needs; Advanced adds the AI tools and the finer controls. Sections fold away and
+    // remember it on this device (docs/SESSION-PANEL-PLAN.md).
+    const opened = ls.get('open') || {}, isOpen = (k, def) => (k in opened ? !!opened[k] : def);
+    const adv = ls.get('mode') === 'advanced';
+    const sec = (k, icon, title, count, hint, body, o = {}) => `<details class="ssn-sec" data-sec="${k}"${o.adv ? ' data-adv' : ''}${isOpen(k, !!o.open) ? ' open' : ''}>
+        <summary><span class="ssn-si">${ICO(icon)}</span><span class="ssn-st"><b>${esc(title)}</b><small>${esc(hint)}</small></span>${count != null ? `<span class="ssn-n${o.hot ? ' hot' : ''}">${count}</span>` : ''}<svg class="i ssn-chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+        <div class="ssn-sb">${body}</div></details>`;
+    const names = list => { const n = list.map(x => first(x.name)); return n.length ? n.slice(0, 3).join(', ') + (n.length > 3 ? ` and ${n.length - 3} more` : '') : ''; };
+    const ends = t ? new Date(t.ends).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '';
+    const waitN = d.open.length;
+    const el = sheet(`<div class="ssn-ph"><div class="ssn-pt"><small>${esc(proj())}</small><h2>Session</h2></div>
+        <div class="ssn-mode" role="radiogroup" aria-label="How much to show"><button type="button" data-ssnmode="simple" aria-pressed="${!adv}">Simple</button><button type="button" data-ssnmode="advanced" aria-pressed="${adv}">Advanced</button></div>
+        <button type="button" class="btn sm ssn-x" data-x aria-label="Close">${ICO('i-x')}</button></div>
+      <div class="ssn-hero">${t ? `<span class="ssn-live"><span class="ssn-dot"></span>Open now</span>
+        <div class="ssn-link"><input class="input" readonly value="${esc(link)}" aria-label="Session link"><button type="button" class="btn primary" data-c="copy">Copy link</button></div>
+        <p class="ssn-meta">${t.guests.length} guest${t.guests.length === 1 ? '' : 's'} · ends ${esc(ends)}</p>
+        ${host ? '<div class="ssn-acts ssn-acts-l" data-adv><button type="button" class="btn sm" data-c="mine">Copy my own link</button><small class="ssn-meta">Signs in as you on your phone or another computer. Keep it to yourself.</small></div>' : ''}`
+        : '<p class="ssn-meta">No session link is running. Start one from Sharing.</p>'}</div>
+      ${sec('wait', 'i-inbox', 'Waiting for you', waitN, waitN ? `${waitN} request${waitN === 1 ? '' : 's'} to approve` : 'Nothing waiting', `
+        <div class="ssn-reqs">${waitN ? d.open.map(r => `<div class="ssn-req" data-id="${esc(r.id)}" data-ch="${esc(r.ch)}"><div><b>${esc(r.q)}</b><small>${esc(r.by)}</small></div>
+          ${host ? '<button type="button" class="btn" data-r="decline">Not yet</button><button type="button" class="btn primary" data-r="approve">Approve</button>' : ''}</div>`).join('') : '<p class="ssn-meta">Requests from the chat and the helpers show up here.</p>'}</div>
+        ${host ? `<span class="ssn-l ssn-l-top">Push a change through</span>
+        <div class="ssn-link"><input class="input" data-push maxlength="300" placeholder="e.g. Make the curtain open slower" aria-label="Change to push through"><button type="button" class="btn" data-c="push">Send to my Claude</button></div>
+        <small class="ssn-meta">Everyone else's changes are a vote. Yours can go straight to your Claude.</small>` : ''}`, { open: true, hot: waitN > 0 })}
+      ${sec('people', 'i-users', 'People', people.length, names(people) || 'Nobody has joined yet', `
+        <div class="ssn-reqs">${people.map(x => `<div class="ssn-req ssn-person"><span class="ssn-dot" style="background:${esc(x.color || '#888')}"></span><div><b>${esc(x.name)}</b><small>${esc((ROLE_LABEL[x.role] || x.label || x.role).split(':')[0])}</small></div>
+          ${(x.options || []).length ? `<select class="input ssn-role" data-adv data-member="${esc(x.id)}" aria-label="${esc(x.name)}'s role">${[...new Set([x.role, ...x.options])].map(r => `<option value="${esc(r)}"${r === x.role ? ' selected' : ''}>${esc(ROLE_LABEL[r] || r)}</option>`).join('')}</select>` : ''}</div>`).join('') || '<p class="ssn-meta">Share the link above. Friends show up here when they join.</p>'}</div>
+        ${window.TribeRoles ? '<div class="ssn-acts ssn-acts-l" data-adv><button type="button" class="btn sm" data-c="perms">All privileges</button></div>' : ''}`)}
+      ${sec('helpers', 'i-sparkle', 'AI helpers', d.helpers.length, names(d.helpers) || 'No helpers yet', `
+        <div class="ssn-helpers">${d.helpers.map(h => `<div class="ssn-hl"><span class="ssn-dot" style="background:${esc(h.color || '#9B7BFF')}"></span><div><b>${esc(h.name)}</b> <small>${esc(h.owner)}'s · ${esc(h.brain)}</small>${h.bio ? `<small class="ssn-bio">${esc(h.bio)}</small>` : ''}${h.doc ? `<details class="ssn-brain" data-adv><summary>Brain</summary><pre>${esc(h.doc)}</pre></details>` : ''}</div><button type="button" class="btn sm" data-card="${esc(h.id)}">Card</button></div>`).join('') || '<p class="ssn-meta">Friends bring their helper from the bar above Messages.</p>'}</div>`)}
+      ${sec('app', 'i-play', 'The app', null, 'See it, full screen or a copy to keep', `
+        <div class="ssn-row2"><button type="button" class="btn" data-c="app">See it here</button><button type="button" class="btn" data-c="full">Full screen</button><button type="button" class="btn" data-c="save">Download a copy</button>${hostWin() ? '<button type="button" class="btn" data-c="chat">Back to the chat</button>' : ''}</div>
+        <small class="ssn-meta">Full screen updates by itself when a change is approved. The copy opens offline.</small>`)}
+      <p class="ssn-adv-k" data-adv>Advanced</p>
+      ${sec('recs', 'i-spark', 'Recommended next', rc.items.length, rc.items.length ? 'Ideas from the chat and the helpers' : 'Ask your Claude for ideas', `
+        <div class="ssn-reqs" data-recs>${recRows(rc.items, host)}</div>
+        <div class="ssn-acts ssn-acts-l"><button type="button" class="btn sm" data-c="recask">${rc.items.length ? 'Ask for fresh ones' : 'Ask your Claude and the helpers'}</button></div>`, { adv: true })}
+      ${sec('brain', 'i-brain', 'Project brain', null, br.at ? `Updated ${ago(br.at)}${br.by ? ' by ' + br.by : ''}` : 'One short read on the whole project', `
+        <div class="ssn-pb" data-pb>${br.text ? mdLite(br.text) : `<p class="ssn-meta">Everything said in the chat feeds one short assessment of the project. ${br.claude ? 'Your Claude writes it after a burst of talk or every 20 minutes.' : 'Start the session with --claude and your Claude keeps it current.'}</p>`}</div>
+        <div class="ssn-acts ssn-acts-l"><button type="button" class="btn sm" data-c="brain"${br.asked ? ' disabled' : ''}>${br.asked ? 'Your Claude is reading the chat…' : 'Refresh now'}</button><small class="ssn-meta">Also in BRAIN.md. Every helper reads it.</small></div>`, { adv: true })}
+      ${sec('sum', 'i-list', 'Sum up the chat', null, 'A short summary to post or keep', `
+        <div class="ssn-sum"><button type="button" class="btn sm" data-c="sum">Summarize</button><div class="ssn-out" hidden></div></div>`, { adv: true })}
+      ${sec('notes', 'i-doc', 'Notes for every AI', null, 'Meeting notes or raw data into SESSION.md', `
+        <input class="input" data-nt="t" maxlength="80" placeholder="Title, e.g. Meeting notes 4 Dec" aria-label="Notes title">
+        <textarea class="input ssn-ta" data-nt="x" rows="5" placeholder="Paste notes, a list or raw data. Every AI helper reads SESSION.md before it works." aria-label="Notes"></textarea>
+        <div class="ssn-acts"><label class="btn ssn-file">Add a file<input type="file" accept=".txt,.md,.csv,.json,text/*" hidden></label><button type="button" class="btn primary" data-c="notes">Add to SESSION.md</button></div>`, { adv: true })}`, 'ssn-panel' + (adv ? ' adv' : ''));
+    el.addEventListener('toggle', e => { const dd = e.target.closest && e.target.closest('details.ssn-sec'); if (!dd || e.target !== dd) return; const o = ls.get('open') || {}; o[dd.dataset.sec] = dd.open; ls.set('open', o); }, true);
+    el.querySelector('.ssn-mode').addEventListener('click', e => { const b = e.target.closest("[data-ssnmode]"); if (!b) return; const a = b.dataset.ssnmode === "advanced"; ls.set('mode', a ? 'advanced' : 'simple'); el.classList.toggle('adv', a); el.querySelectorAll("[data-ssnmode]").forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
     el.addEventListener('click', async e => {
       const tg = e.target;
       if (tg.closest('[data-x]')) return close();
@@ -350,6 +371,8 @@ END`;
         c.disabled = false; c.textContent = 'Ask for fresh ones'; return;
       }
       if (c.dataset.c === 'app') { if (window.TribePreview) window.TribePreview.open(); return; }
+      if (c.dataset.c === 'full') return fullApp();
+      if (c.dataset.c === 'save') return saveCopy();
       if (c.dataset.c === 'chat') { if (window.TribePreview) try { window.TribePreview.close(); } catch {} if (window.TribeShell) window.TribeShell.go('chat'); return; }
       if (c.dataset.c === 'mine') {
         c.disabled = true;
@@ -379,7 +402,8 @@ END`;
       try { await C.api('/perms/assign', { method: 'POST', body: { member: sel.dataset.member, role: sel.value } }); toast('Role changed.'); sel.closest('.ssn-req').querySelector('small').textContent = (ROLE_LABEL[sel.value] || sel.value).split(':')[0]; }
       catch (x) { toast(x.message); }
     }));
-    el.querySelector('input[type=file]').addEventListener('change', async e => {
+    const nf = el.querySelector('.ssn-sec[data-sec="notes"] input[type=file]');
+    if (nf) nf.addEventListener('change', async e => {
       const f = e.target.files && e.target.files[0]; if (!f) return;
       if (f.size > 400_000) return toast('That file is over 400 KB. Paste the part that matters.');
       el.querySelector('[data-nt="x"]').value = await f.text();
@@ -425,6 +449,27 @@ END`;
     } catch (e) { toast(e.message || 'Could not make a copy.'); }
   }
 
+  // One slim row that never wraps (docs/SESSION-PANEL-PLAN.md): your helper on the left; on the right the app (one menu:
+  // see it here, full screen, a copy to keep), How it works, and for the host Session with what waits for you.
+  let waiting = 0, waitAt = 0;
+  async function pollWaiting() {
+    if (!lead() || !document.documentElement.classList.contains('session-tribe') || Date.now() - waitAt < 20000) return;
+    waitAt = Date.now(); try { const d = await C.api('/sessionlink'); waiting = (d.open || []).length; } catch {}
+  }
+  C.on('ws', m => { if (m && m.type === 'chat' && lead()) waitAt = 0; });
+  let amenu = null;
+  function appMenu(anchor) {
+    if (amenu) { amenu.remove(); amenu = null; return; }
+    amenu = document.createElement('div'); amenu.className = 'ssn-amenu'; amenu.setAttribute('role', 'menu');
+    amenu.innerHTML = [['preview', 'i-eye', 'See it here', 'Beside the chat'], ['full', 'i-play', 'Full screen', 'In a new tab. Updates by itself'], ['save', 'i-box', 'Download a copy', 'One file that opens offline']]
+      .map(([k, i, l, sub]) => `<button type="button" role="menuitem" data-am="${k}">${ICO(i)}<span><b>${esc(l)}</b><small>${esc(sub)}</small></span></button>`).join('');
+    const r = anchor.getBoundingClientRect(); amenu.style.top = Math.round(r.bottom + 6) + 'px'; amenu.style.right = Math.max(8, Math.round(innerWidth - r.right)) + 'px';
+    amenu.addEventListener('click', e => { const k = e.target.closest('[data-am]'); if (!k) return; amenu.remove(); amenu = null;
+      if (k.dataset.am === 'full') return fullApp(); if (k.dataset.am === 'save') return saveCopy(); preview(); });
+    document.body.appendChild(amenu); const f = amenu.querySelector('button'); if (f) f.focus();
+  }
+  document.addEventListener('pointerdown', e => { if (amenu && !e.target.closest('.ssn-amenu, [data-sb="app"]')) { amenu.remove(); amenu = null; } }, true);
+  document.addEventListener('keydown', e => { if (amenu && e.key === 'Escape') { amenu.remove(); amenu = null; } });
   function bar() {
     const col = document.querySelector('#view-chat .chat-col'); if (!col) return;
     let b = col.querySelector(':scope > .ssn-bar');
@@ -437,35 +482,30 @@ END`;
         if (w === 'panel') return panel();
         if (w === 'guide') return guide(0);
         if (w === 'talk') return talk();
+        if (w === 'app') return appMenu(k);
         if (w === 'group') return window.TribeDM && window.TribeDM.back();
-        if (w === 'pic') { const p = myPet(); if (!p || !window.TribeCropper) return; const url = await window.TribeCropper.pick({ size: 256, title: `${first(p.name)}'s picture` }); if (!url) return;
-          try { await C.api('/agentprofile/' + encodeURIComponent(p.id) + '/photo', { method: 'POST', body: { image: url, still: null } }); const sv = ls.get('helper') || {}; sv.pic = url; ls.set('helper', sv); toast(`${first(p.name)} has a new picture.`); } catch (x) { toast(x.message); } return; }
         if (w === 'card') { const p = myPet(); if (p) helperCard({ ...p, ownerName: me().name }); return; }
-        if (w === 'recs') { if (window.TribeShell) window.TribeShell.go('tasks'); return; }
-        if (w === 'preview') { if (window.TribePreview && window.TribePreview.open) { try { return window.TribePreview.open(); } catch {} } location.hash = '#/preview/' + encodeURIComponent(C.project() || ''); return; }
-        if (w === 'full') return fullApp();
-        if (w === 'save') return saveCopy();
         helper();
       });
     }
+    pollWaiting();
     const pet = myPet(), dm = inPetDm(pet);
-    const sig = [pet && pet.id, pet && pet.name, dm, lead()].join('|'); if (b.dataset.sig === sig) return; b.dataset.sig = sig;
+    const sig = [pet && pet.id, pet && pet.name, pet && pet.color, dm, lead(), waiting].join('|'); if (b.dataset.sig === sig) return; b.dataset.sig = sig;
     b.classList.toggle('ssn-bar-dm', dm);
     b.innerHTML = dm
-      ? `<button type="button" class="ssn-chip" data-sb="group" aria-label="Back to the group chat"><span aria-hidden="true">‹</span> Group chat</button>
+      ? `<button type="button" class="ssn-chip" data-sb="group" aria-label="Back to the group chat"><svg class="i ssn-back" aria-hidden="true"><use href="#i-chev"/></svg>Group chat</button>
          <span class="ssn-dmt"><b>${esc(pet.name)}</b> <small>just you two · it knows the group chat</small></span>
          <button type="button" class="ssn-chip" data-sb="card">Card</button><button type="button" class="ssn-chip" data-sb="helper">Edit</button>`
-      : `${lead() && !pet ? '' : pet ? `<button type="button" class="ssn-chip" data-sb="talk"><span class="ssn-dot" style="background:${esc(pet.color)}"></span>Talk to ${esc(first(pet.name))} <small>@${esc(first(pet.name).toLowerCase())}</small></button>` : '<button type="button" class="ssn-chip primary-soft" data-sb="helper"><span class="ssn-dot" style="background:var(--accent)"></span>Bring your AI helper</button>'}
-      <button type="button" class="ssn-chip" data-sb="preview">Preview</button>
-      <button type="button" class="ssn-chip" data-sb="full" title="The live app in its own tab. It updates by itself when a change is released">Full screen</button>
-      <button type="button" class="ssn-chip" data-sb="save" title="Download the app as one HTML file that works offline">Download</button>
-      <button type="button" class="ssn-chip" data-sb="guide" aria-label="How this works">How it works</button>
-      ${lead() ? '<button type="button" class="ssn-chip primary" data-sb="panel">Session panel</button>' : ''}`;
+      : `${pet ? `<button type="button" class="ssn-chip ssn-me" data-sb="talk"><span class="ssn-dot" style="background:${esc(pet.color)}"></span>Talk to ${esc(first(pet.name))}</button>`
+          : lead() ? '' : '<button type="button" class="ssn-chip ssn-me" data-sb="helper">' + ICO('i-sparkle') + 'Bring your AI helper</button>'}
+      <span class="ssn-sp"></span>
+      <button type="button" class="ssn-chip" data-sb="app" aria-haspopup="menu" title="See the app, full screen or download a copy">${ICO('i-play')}${esc(proj())}<svg class="i ssn-dn" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <button type="button" class="ssn-chip ssn-ic" data-sb="guide" aria-label="How this works" title="How this works">?</button>
+      ${lead() ? `<button type="button" class="ssn-chip ssn-panelb" data-sb="panel">${ICO('i-grid')}Session${waiting ? `<span class="ssn-n hot">${waiting}</span>` : ''}</button>` : ''}`;
   }
 
   // ---------- phones: one row of labelled tabs at the bottom (like Discord), everything else under More ----------
   // The chat header keeps the channel and the call; search, pins, invite, notifications and the summary move to More.
-  const ICO = id => `<svg class="i" aria-hidden="true"><use href="#${id}"/></svg>`;
   const press = sel => { const b = document.querySelector(sel); if (b) { b.click(); return true; } return false; };
   const preview = () => { if (window.TribePreview && window.TribePreview.open) { try { return window.TribePreview.open(); } catch {} } location.hash = '#/preview/' + encodeURIComponent(C.project() || ''); };
   const offPreview = () => { if (document.body.classList.contains('pvw-on')) press('#pvw .pvw-back'); };
@@ -596,5 +636,5 @@ END`;
   C.on('presence', () => bar());
   setInterval(() => { bar(); tabs(); }, 700);   // follows opening and leaving your helper's private chat (cheap: redraws only on change)
 
-  window.TribeSession = { guide, helper, helperCard, panel, think, check, talk, parseBrain, transferPrompt, install, installNudge };
+  window.TribeSession = { guide, helper, helperCard, panel, think, check, talk, parseBrain, transferPrompt, install, installNudge, fullApp, saveCopy };
 })();

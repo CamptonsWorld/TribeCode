@@ -7,7 +7,7 @@
    it is saved on this phone, with the one button "Share this tribe". A part that needs another person (the
    invite sheet) says so inline with that one button; an invite call never raises a pop-up (p15), and the words "real tribe" appear nowhere.
 3. A tribe kept in the browser on a computer: "Put this tribe online" moves it to this computer in one step and comes
-   back to the view you were in (the Task Board), with its task still there.
+   back to the view you were in (the Work board), with its task still there.
 Usage: python app/test/e2e_real_tribe.py
 """
 import json, os, subprocess, sys, tempfile, time, urllib.request

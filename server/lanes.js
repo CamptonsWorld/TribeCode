@@ -1,5 +1,5 @@
-// The Board (feat/board, docs/BOARD-RESEARCH.md): one place that sorts what a tribe keeps track of, so nothing said in
-// chat gets lost and the group stays true to its principles. The Task Board workspace is the Board; its lanes are
+// The Work board (feat/board, docs/BOARD-RESEARCH.md): one place that sorts what a tribe keeps track of, so nothing said in
+// chat gets lost and the group stays true to its principles. The Work board workspace is the Work board; its lanes are
 // Tasks · Requests · Ideas · Prompts · Plan · Bugs · Decisions under a short "Our principles" card.
 //
 // Each lane reads the store that already exists. Only Prompts, Plan updates and saved asks live here:
@@ -47,11 +47,11 @@ module.exports = function lanes({ P, base, store, getMembers, perms, bugs, sugge
   const ownerOf = me => (me && me.role === 'agent' && me.owner ? member(me.owner) : null);
   const isLead = (me, pid) => { if (!me || me.role === 'agent' || me.role === 'spectator') return false; if (me.role === 'host') return true; try { return !!(perms && (perms.can(me, 'settings.edit', pid) || perms.can(me, 'board.manage', pid))); } catch { return me.role === 'admin'; } };
   function canAdd(me, pid) {
-    if (!me || me.role === 'spectator') throw err(403, 'Watchers can read the Board but not add to it.');
+    if (!me || me.role === 'spectator') throw err(403, 'Watchers can read the Work board but not add to it.');
     if (me.role !== 'agent') return;
     // an AI helper: never above its owner, and only with the Tasks switch on
     if (me.paused) throw err(403, 'Paused by your owner.');
-    if (Array.isArray(me.scopes) && !me.scopes.includes('tasks')) throw err(403, 'Your owner turned off Tasks for you, and the Board sits with Tasks.');
+    if (Array.isArray(me.scopes) && !me.scopes.includes('tasks')) throw err(403, 'Your owner turned off Tasks for you, and the Work board sits with Tasks.');
     const o = ownerOf(me); if (me.owner && !o) throw err(403, 'Your owner left the tribe.');
     try { if (perms && perms.actingRole && perms.actingRole(me, pid) === 'spectator') throw err(403, 'Your owner can only watch right now, so you can only read.'); } catch (e) { if (e.status) throw e; }
   }
@@ -81,7 +81,7 @@ module.exports = function lanes({ P, base, store, getMembers, perms, bugs, sugge
     return inP(pid, () => {
       const day = new Date().toISOString().slice(0, 10), rel = `decisions/${day}-${slug(title).slice(0, 60) || 'decision'}.md`;
       const meta = { date: day, by: by || me.id, savedBy: me.id, ...(link ? { channel: link.channel, msg: link.msgId } : {}), ...(why ? { why: clip(why, 400) } : {}) };
-      store.writeMd(rel, meta, `# ${title}\n\n${why ? `${why}\n\n` : ''}${link ? `Decided in #${link.channel}.` : `Logged on the Board by ${nameOf(me.id)}.`}`);
+      store.writeMd(rel, meta, `# ${title}\n\n${why ? `${why}\n\n` : ''}${link ? `Decided in #${link.channel}.` : `Logged on the Work board by ${nameOf(me.id)}.`}`);
       try { touch(pid); } catch {}
       return { lane: 'decision', id: rel.replace(/^decisions\//, '').replace(/\.md$/, ''), title };
     });
@@ -103,7 +103,7 @@ module.exports = function lanes({ P, base, store, getMembers, perms, bugs, sugge
       const S = suggest(); if (!S) throw err(500, 'Ideas are not ready yet.');
       const r = S.propose(pid, me, { title, why: why || (link ? `${link.who} said it in #${link.channel}.` : text.slice(0, 400)), kind: 'idea', from: link ? [{ kind: 'chat', ref: `${link.channel}/${link.msgId}`, who: link.who }] : undefined, action: { type: 'note' } });
       if (r.error) throw err(400, r.error);
-      return { lane, id: r.id, title, say: r.already ? 'That idea is already on the Board.' : 'Saved to Ideas.' };
+      return { lane, id: r.id, title, say: r.already ? 'That idea is already on the Work board.' : 'Saved to Ideas.' };
     }
     // prompts, plan updates, asks: this file's own store
     const s = load(pid);
@@ -114,7 +114,7 @@ module.exports = function lanes({ P, base, store, getMembers, perms, bugs, sugge
     return { lane, id: it.id, title, item: it, say: lane === 'prompt' ? 'Saved to Prompts.' : lane === 'plan' ? 'Saved to Plan. A lead can accept it into the plan.' : 'Saved to Requests.' };
   }
   async function saveFromChat(me, pid, body) {
-    if (me.role === 'agent') throw err(403, 'AI helpers add to the Board with board_add.');
+    if (me.role === 'agent') throw err(403, 'AI helpers add to the Work board with board_add.');
     const from = messageFor(me, body.channel, body.msgId);
     const lane = CORE.LANES.includes(body.lane) && !['task', 'request'].includes(body.lane) ? body.lane : CORE.guess(from.m.text).lane;
     return add(me, pid, { lane, title: clip(body.title, 160) || CORE.titleOf(from.m.text, lane), text: lane === 'prompt' || lane === 'plan' ? from.m.text : '', why: '' }, from);
@@ -151,7 +151,7 @@ module.exports = function lanes({ P, base, store, getMembers, perms, bugs, sugge
   }
   const KEY = /^(idea|prompt|plan|ask|bug|decision|task|request|proposal):[\w:.|\/-]{1,80}$/;
   function flag(me, pid, body) {
-    if (!me || me.role === 'spectator') throw err(403, 'Watchers can read the Board but not flag items.');
+    if (!me || me.role === 'spectator') throw err(403, 'Watchers can read the Work board but not flag items.');
     if (me.role === 'agent') canAdd(me, pid);
     const key = String(body.key || ''); if (!KEY.test(key)) throw err(400, 'Which item?');
     const reason = clip(body.reason, 300); if (!reason) throw err(400, 'Say in a few words why it may not fit.');
@@ -198,7 +198,7 @@ module.exports = function lanes({ P, base, store, getMembers, perms, bugs, sugge
     try {
       const s = load(pid), pr = principlesOf(pid, s), L = ['## Our principles', '', ...pr.text.split('\n').map(l => l.trim()).filter(Boolean).map(l => (/^[-*]\s/.test(l) ? l : `- ${l}`)).slice(0, 12), ''];
       const acc = s.items.filter(x => x.lane === 'plan' && x.status === 'accepted').slice(-6).reverse();
-      if (acc.length) { L.push('## Plan updates (accepted on the Board)', ''); acc.forEach(x => L.push(`- ${String(x.decidedAt || '').slice(0, 10)}: ${clip(x.title, 140)}${x.text && clip(x.text, 200) !== x.title ? ` · ${clip(x.text, 200)}` : ''} (accepted by ${x.decidedByName || 'a lead'})`)); L.push(''); }
+      if (acc.length) { L.push('## Plan updates (accepted on the Work board)', ''); acc.forEach(x => L.push(`- ${String(x.decidedAt || '').slice(0, 10)}: ${clip(x.title, 140)}${x.text && clip(x.text, 200) !== x.title ? ` · ${clip(x.text, 200)}` : ''} (accepted by ${x.decidedByName || 'a lead'})`)); L.push(''); }
       const open = Object.entries(s.flags).filter(([, f]) => !f.resolved).slice(-5);
       if (open.length) { L.push('## Flagged: may not fit our principles', ''); open.forEach(([k, f]) => L.push(`- ${clip(f.title || k, 100)}: ${clip(f.reason, 160)} (flagged by ${f.byName})`)); L.push(''); }
       return L;
@@ -223,7 +223,7 @@ module.exports = function lanes({ P, base, store, getMembers, perms, bugs, sugge
       if (b === 'flag' && !c && m === 'POST') return send(res, 200, flag(me, pid, body));
       if (b === 'flag' && c === 'resolve' && m === 'POST') return send(res, 200, resolveFlag(me, pid, body));
       return fail(res, 404, 'not found');
-    } catch (e) { if (!e.status) log('lanes: ' + (e.stack || e.message)); return fail(res, e.status || 500, e.status ? e.message : 'The Board could not do that just now.'); }
+    } catch (e) { if (!e.status) log('lanes: ' + (e.stack || e.message)); return fail(res, e.status || 500, e.status ? e.message : 'The Work board could not do that just now.'); }
   }
 
   // ---------- MCP: an AI helper reads and adds, within its owner's switches ----------

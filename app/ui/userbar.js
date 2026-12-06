@@ -1,4 +1,4 @@
-// Desktop: your avatar, Friends and the inbox bell live in a small bar at the bottom left of the sidebar (like a
+// Desktop: your avatar, Messages (friends, direct messages, calls: msgwin.js) and the inbox bell live in a small bar at the bottom left of the sidebar (like a
 // chat app's user panel), instead of the top right. Phones keep them where they are. The buttons are moved, not
 // copied, so their own scripts (profilemenu.js, notify.js) keep working unchanged.
 (() => {
@@ -52,7 +52,7 @@
     if (!phone.matches) {
       const b = build(); if (!b.isConnected) document.body.appendChild(b);   // wedged into the bottom-left corner, across the rail and the sidebar
       $('#ub-face').appendChild(pf);
-      const acts = $('#ub-acts'); if (bell) acts.appendChild(bell);
+      const acts = $('#ub-acts'), ppl = $('#ppl-btn'); if (ppl) acts.appendChild(ppl); if (bell) acts.appendChild(bell);   // Messages and friends sit here, bottom left (msgwin.js), then the bell
       document.body.classList.add('has-userbar'); label(); size();
     } else {
       // phones: you (and Settings) sit at the bottom of the side panel the fire logo opens; the rack keeps the tabs (People is in the top bar)
@@ -60,6 +60,7 @@
       $('#ub-face').appendChild(pf);
       const anchor = $('#sync-status');
       if (bell && bell.parentNode !== tb) tb.insertBefore(bell, anchor && anchor.parentNode === tb ? anchor : null);
+      const ppl = $('#ppl-btn'); if (ppl && ppl.parentNode !== tb) tb.prepend(ppl);   // phones: Messages stays in the top bar
       document.body.classList.remove('has-userbar'); b.style.width = ''; label();
     }
   }

@@ -2001,7 +2001,7 @@ h1.hi { margin: 0 0 6px; color: var(--w); font: 800 26px/1.15 'Inter Display', I
     { group: 'Add' },
     { k: 'attach', i: 'clip', t: 'Photo or file', s: 'Images go in the chat, files go to Docs' },
     { group: 'Decide together' },
-    { k: 'propose', i: 'flag', t: 'Propose to the tribe', s: 'Everyone votes; approved ideas go to the Board' },
+    { k: 'propose', i: 'flag', t: 'Propose to the tribe', s: 'Everyone votes; approved ideas go to the Work board' },
     { k: 'poll', i: 'poll', t: 'Quick poll', s: 'Ask everyone to pick', hide: thread !== 'room' },
     { group: 'Get it done' },
     { k: 'task', i: 'tasks', t: 'Task', s: box.value.trim() ? `“${box.value.trim().slice(0, 40)}”` : 'Add it to the board' },
@@ -2056,7 +2056,7 @@ h1.hi { margin: 0 0 6px; color: var(--w); font: 800 26px/1.15 'Inter Display', I
     if (k === 'attach') $('#file').click();
     else if (k === 'claude') { switchThread('dm:Claude'); toast("In the demo you borrow Milo's Claude."); }
   });
-  // Propose to the tribe: title, pitch (a "- [ ]" checklist becomes tasks), when voting closes -> a vote; approved -> the Board
+  // Propose to the tribe: title, pitch (a "- [ ]" checklist becomes tasks), when voting closes -> a vote; approved -> the Work board
   function propose() {
     const pre = box.value.trim();
     plusFrame(`<form class="pl-form" id="pl-prop">
@@ -2066,7 +2066,7 @@ h1.hi { margin: 0 0 6px; color: var(--w); font: 800 26px/1.15 'Inter Display', I
         <textarea id="pl-body" rows="5" placeholder="Why it matters, and what it takes.&#10;- [ ] Checklist items become tasks if it passes"></textarea>
         <label class="pl-row">Voting closes
           <select id="pl-dl"><option value="0">when decided</option><option value="60">in 1 hour</option><option value="1440" selected>in 24 hours</option><option value="4320">in 3 days</option></select></label>
-        <p class="pl-hint">Everyone in this project votes. If it's approved it goes to the Board: a milestone, a decision record, and tasks from the checklist.</p>
+        <p class="pl-hint">Everyone in this project votes. If it's approved it goes to the Work board: a milestone, a decision record, and tasks from the checklist.</p>
         <div class="pl-foot"><button type="button" class="btn" data-x>Cancel</button><button class="btn primary" type="submit">Propose</button></div>
       </form>`, true);
     $('#pl-title').focus(); $('#pl-prop [data-x]').onclick = closeMenu;
@@ -2114,11 +2114,11 @@ h1.hi { margin: 0 0 6px; color: var(--w); font: 800 26px/1.15 'Inter Display', I
     if (open) foot = `<div class="vt-foot"><span>${voted} of 4 voted${left.length && left.length <= 3 ? ` · waiting on ${esc(vNames(left))}` : ''}</span></div>`;
     else foot = `<div class="vt-res"><b>Approved</b><span>${v.yes.length} approve · ${v.no.length} not yet</span></div><div class="vt-acts">
         ${v.task ? `<span class="vt-done">${ic('check', 14)}Task · ${esc(v.task)}</span>` : `<button type="button" class="vt-btn" data-vtask="${v.id}">${ic('tasks', 14)}Make it a task</button>`}
-        ${v.board ? `<span class="vt-done vt-ontb">${ic('poll', 14)}On the Board · approved</span>` : `<button type="button" class="vt-btn" data-vboard="${v.id}">${ic('poll', 14)}Send to Board</button>`}</div>`;
+        ${v.board ? `<span class="vt-done vt-ontb">${ic('poll', 14)}On the Work board · approved</span>` : `<button type="button" class="vt-btn" data-vboard="${v.id}">${ic('poll', 14)}Send to Board</button>`}</div>`;
     return `<div class="vt ${open ? 'open' : 'closed'} st-${v.status} ${v.sug ? 'sug' : ''}" data-vote="${v.id}" role="group" aria-label="${head}">
       <div class="vt-eye"><span class="vt-k">${head}</span><span class="vt-when">${when}</span></div>
       <div class="vt-q">${esc(v.q)}</div>${pitchHtml(v.pitch)}
-      ${v.kind === 'proposal' && open ? `<div class="vt-board">${ic('flag', 14)}Goes to the Board if approved: milestone, tasks from its checklist</div>` : ''}
+      ${v.kind === 'proposal' && open ? `<div class="vt-board">${ic('flag', 14)}Goes to the Work board if approved: milestone, tasks from its checklist</div>` : ''}
       ${v.sug ? `<div class="vt-sug">${ic('spark', 12)}Suggested by ${esc(v.sug)}${v.why ? ` · <span>${esc(v.why)}</span>` : ''}</div>` : ''}
       <div class="vt-opts two">${opt('yes', labels[0], 'check')}${opt('no', labels[1], 'clock')}</div>${foot}</div>`;
   }
@@ -2136,7 +2136,7 @@ h1.hi { margin: 0 0 6px; color: var(--w); font: 800 26px/1.15 'Inter Display', I
       const items = (v.pitch || '').split('\n').filter(x => /^\s*-\s*\[\s?\]/.test(x)).map(x => x.replace(/^\s*-\s*\[\s?\]\s*/, '').trim()).filter(Boolean);
       items.forEach(t => tasks.s.push(T(t, 'Claude', { from: 'Claude', why: `From the checklist of “${v.q}”.` })));
       if (items.length) { if (S.view === 'tasks') renderTasks(); else { S.unread.tasks++; renderNav(); } }
-      later(async () => { await wait(500); sys(`Approved: <b>${esc(v.q)}</b> → on the Board, milestone v0.2${items.length ? ` · ${items.length} task${items.length > 1 ? 's' : ''}` : ''}`); });
+      later(async () => { await wait(500); sys(`Approved: <b>${esc(v.q)}</b> → on the Work board, milestone v0.2${items.length ? ` · ${items.length} task${items.length > 1 ? 's' : ''}` : ''}`); });
     }
     addNote(`<b>Decided</b>: ${esc(v.q.replace(/^Approve:\s*/, '').replace(/\?$/, ''))}. Team vote ${v.yes.length}–${v.no.length}.`);
     addRecent('check', `<b>Team vote passed</b>: ${esc(v.q)} (${v.yes.length}–${v.no.length})`);
@@ -2162,7 +2162,7 @@ h1.hi { margin: 0 0 6px; color: var(--w); font: 800 26px/1.15 'Inter Display', I
       toast('Added to Tasks › Suggested'); return;
     }
     const bd = e.target.closest('[data-vboard]');
-    if (bd) { const v = VOTES[bd.dataset.vboard]; v.board = true; renderVote(v.id); toast(`On the Board and approved: ${v.q}`); }
+    if (bd) { const v = VOTES[bd.dataset.vboard]; v.board = true; renderVote(v.id); toast(`On the Work board and approved: ${v.q}`); }
   });
 
   // voice playback

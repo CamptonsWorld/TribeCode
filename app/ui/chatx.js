@@ -107,6 +107,7 @@
   const tintOf = id => (id === 'brain' ? '#38C6B1' : id === 'tribecode' || id === 'flint' ? '#F26B1D' : isAgent(id) ? (member(id) || {}).color || '#38C6B1' : colorOf(id));
   const face = id => { const c = tintOf(id); return `<i class="rx-f" style="background:${esc(c)};color:${ink(c)}">${isAgent(id) ? '✦' : esc(initials(nameOf(id)).slice(0, 1))}</i>`; };
   const TICK1 = '<svg class="i" viewBox="0 0 24 24"><path d="m4.5 12.5 4.5 4.5 10-10"/></svg>';
+  const CLOCK = '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><path d="M12 8v4.5l2.5 1.5"/></svg>';   // waiting for the server: becomes a tick when it has the message
   const TICK2 = '<svg class="i" viewBox="0 0 24 24"><path d="m1.5 12.5 4.5 4.5 10-10"/><path d="m11.5 16 1 1 10-10"/></svg>';
   const kb = n => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${(n / 1024).toFixed(1)} KB`);
   function linkChips(text) {
@@ -147,7 +148,7 @@
     return `<div class="msg dx sys msg-card" data-card="${esc(m.card)}" data-id="${esc(m.id)}" data-at="${esc(m.at)}" data-by="${esc(m.by)}"><span class="mc-i" aria-hidden="true">${glyph}</span><span class="mc-k">${esc(c[1])}</span><p class="mc-t">${window.TribeMD ? window.TribeMD.inline(line) : esc(line)}</p><time class="mc-w">${esc(when)}</time></div>`;
   }
   function html(m, ch) {
-    msgs.set(m.id, { m, ch });
+    if (!m._pending) msgs.set(m.id, { m, ch });
     if (m.card && !m.deleted) return cardHtml(m);
     if (m.enc && !m.deleted) {   // feat/p12-e2ee: a private message is opened here, on this device, or says plainly why it can't be
       const E = window.TribeE2E, v = E ? E.view(m, ch) : { s: 'nokey' };
@@ -162,7 +163,7 @@
       : ai ? AP().avatar(m.by)
       : agent ? `<div class="avatar av-agent">${icon('i-sparkle')}</div>`
       : `<div class="avatar" style="background:${esc(colorOf(m.by))};color:${ink(colorOf(m.by))}">${esc(initials(nameOf(m.by)))}</div>`;
-    const meta = `<span class="mt">${m.edited && !m.deleted ? '<span class="edited">edited</span>' : ''}<time datetime="${esc(m.at)}">${when}</time>${mine ? `<span class="tk">${TICK1}</span>` : ''}</span>`;
+    const meta = `<span class="mt">${m.edited && !m.deleted ? '<span class="edited">edited</span>' : ''}<time datetime="${esc(m.at)}">${when}</time>${mine ? (m._pending ? `<span class="tk tk-wait" title="Sending">${CLOCK}<span class="sr">sending</span></span>` : `<span class="tk">${TICK1}</span>`) : ''}</span>`;
     let body = '';
     const rich = !sys && !m.deleted && !m.media && !m.enc && R() ? R().parts(m, ch) : null;   // no link previews for private words (a preview would ask the server)
     if (sys) body = `<p title="${esc(when)}">${sysIcon(m)}${md(sysText(m))}</p>` + (m.capture && window.TribeCaptures ? window.TribeCaptures.card(m.capture, ch) : '') + (m.meeting && window.TribeMeetings ? window.TribeMeetings.card(m.meeting, ch) : '');   // p14: the meeting card (meetings.js)   // feat/captures: the capture card
@@ -192,8 +193,8 @@
     const gut = `<time class="gut-t" aria-hidden="true">${esc(when)}</time>`;   // continuation lines: the time shows in the gutter on hover
     const kind = m.deleted ? '' : m.vote ? 'has-vote' : m.media && m.media.kind === 'voice' ? 'has-vn' : m.media && m.media.kind === 'image' ? (m.text ? 'has-img' : 'has-img img-solo')
       : Array.isArray(m.images) && m.images.length ? 'has-img has-grid' : rich && rich.only ? 'has-img img-solo has-gif' : m.gist ? 'gist-msg' : '';
-    const more = sys || m.deleted ? '' : `<button class="msg-more" aria-label="Message actions" title="More">${icon('i-more')}</button>`;
-    return `<div class="msg dx ${m.enc ? 'pv-msg' : ''} ${sys ? 'sys' : ''} ${brain ? 'brain' : ''} ${agent ? 'agent' : ''} ${ai ? 'ai-msg' : ''} ${flint ? 'flint-msg' : ''} ${mine ? 'mine' : ''} ${m.deleted ? 'deleted' : ''} ${kind}" data-id="${esc(m.id)}" data-at="${esc(m.at)}" data-by="${esc(m.by)}">${av}${sys ? '' : gut}
+    const more = sys || m.deleted || m._pending ? '' : `<button class="msg-more" aria-label="Message actions" title="More">${icon('i-more')}</button>`;
+    return `<div class="msg dx ${m.enc ? 'pv-msg' : ''} ${sys ? 'sys' : ''} ${brain ? 'brain' : ''} ${agent ? 'agent' : ''} ${ai ? 'ai-msg' : ''} ${flint ? 'flint-msg' : ''} ${mine ? 'mine' : ''} ${m.deleted ? 'deleted' : ''} ${m._pending ? 'pending' : ''} ${kind}" data-id="${esc(m.id)}"${m.cid ? ` data-cid="${esc(m.cid)}"` : ''} data-at="${esc(m.at)}" data-by="${esc(m.by)}">${av}${sys ? '' : gut}
       <div class="mb">${nm}${body}</div>${more}</div>`;
   }
   function rerender(id) {
@@ -292,7 +293,7 @@
     if (!l) return;
     // Ticks inside your bubbles: ✓ sent, ✓✓ read (your own agent's channel has receipts). The last one
     // carries .rcpt and a spoken "delivered" / "read".
-    const mine = [...l.querySelectorAll('.msg[data-by]')].filter(el => el.dataset.by === me());
+    const mine = [...l.querySelectorAll('.msg[data-by]:not(.pending)')].filter(el => el.dataset.by === me());
     const live = r && ch !== 'general';
     mine.forEach((el, i) => {
       const tk = el.querySelector('.mt .tk'); if (!tk) return;
@@ -433,17 +434,19 @@
     clearTimeout(qrHide);
     const b = qrBar(), mine = e.m.reactions || {};
     qrFor = el.dataset.id; qrTouch = touch;
+    document.querySelectorAll('.msg.qr-for').forEach(x => x.classList.remove('qr-for')); if (!touch) el.classList.add('qr-for');
     b.dataset.id = e.m.id;
     b.innerHTML = QUICK.map(x => `<button type="button" data-q="${x}" class="${(mine[x] || []).includes(me()) ? 'on' : ''}" aria-label="React ${x}" title="React ${x}">${x}</button>`).join('')
-      + `<button type="button" data-q="more" class="qr-more" aria-label="More reactions" title="More reactions">${icon('i-smile-plus')}</button>`;
+      + `<button type="button" data-q="more" class="qr-more" aria-label="More reactions" title="More reactions">${icon('i-smile-plus')}</button>`
+      + (touch || !el.querySelector('.msg-more') ? '' : `<span class="qr-div" aria-hidden="true"></span><button type="button" data-q="actions" class="qr-more qr-act" aria-label="Message actions" title="Reply, edit, pin and more">${icon('i-more')}</button>`);   // one toolbar: reactions and the row's actions together
     b.classList.toggle('touch', touch);
     b.classList.remove('hidden');
     const r = (el.querySelector('.mb') || el).getBoundingClientRect(), w = b.offsetWidth, h = b.offsetHeight;
     let top, left;
     if (touch) { top = r.top - h - 8; left = r.left; if (top < 8) top = r.bottom + 8; }
-    else {   // feat/chat2: inside the hovered row's top-right, beside its "..." button
-      const row = el.getBoundingClientRect(), more = el.querySelector('.msg-more'), mr = more && more.getBoundingClientRect();
-      top = row.top - Math.round(h / 2) + 4; left = (mr && mr.width ? mr.left - 4 : row.right - 8) - w;
+    else {   // one toolbar on the row's top edge, at its right, like modern chat apps (the row's own "..." hides while it shows)
+      const row = el.getBoundingClientRect();
+      top = row.top - Math.round(h / 2); left = row.right - 14 - w;
       const list = el.closest('.chat'); if (list && top < list.getBoundingClientRect().top) top = row.top + 2;
     }
     b.style.top = Math.max(8, Math.min(innerHeight - h - 8, top)) + 'px';
@@ -452,7 +455,7 @@
   }
   function hideQuick(now) {
     clearTimeout(qrHide);
-    const go = () => { const b = $('#qr-bar'); if (b) b.classList.add('hidden'); qrFor = null; };
+    const go = () => { const b = $('#qr-bar'); if (b) b.classList.add('hidden'); qrFor = null; document.querySelectorAll('.msg.qr-for').forEach(x => x.classList.remove('qr-for')); };
     if (now) go(); else qrHide = setTimeout(go, 160);
   }
   function closePicker() { const p = $('#rx-picker'); if (p) p.remove(); }
@@ -490,6 +493,7 @@
       e.preventDefault(); e.stopPropagation();
       const id = $('#qr-bar').dataset.id, x = msgs.get(id); if (!x) return;
       if (q.dataset.q === 'more') { openPicker(id, q); hideQuick(true); closeMenu(); return; }
+      if (q.dataset.q === 'actions') { const row = document.querySelector(`.chat:not(.hidden) .msg[data-id="${CSS.escape(id)}"] .msg-more`); hideQuick(true); if (row) row.click(); return; }
       hideQuick(true); closeMenu(); react(x.ch, id, q.dataset.q);
       return;
     }

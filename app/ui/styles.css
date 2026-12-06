@@ -1,9 +1,9 @@
 /* TribeCode desktop UI: flat matte bento (see docs/DESIGN-SYSTEM.md, tokens in tokens.css).
    Depth comes from luminance steps and 1px borders only: no glows, no blur, no gradient fills. */
 :root {
-  --font: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --display: 'Inter Display', 'Inter', system-ui, sans-serif;
-  --code: 'JetBrains Mono', 'Cascadia Code', 'SF Mono', ui-monospace, Menlo, Consolas, monospace;   /* code, keys, paths: only where text is code */
+  --font: 'Tribe Emoji', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --display: 'Tribe Emoji', 'Inter Display', 'Inter', system-ui, sans-serif;
+  --code: 'Tribe Emoji', 'JetBrains Mono', 'Cascadia Code', 'SF Mono', ui-monospace, Menlo, Consolas, monospace;   /* code, keys, paths: only where text is code */
   --mono: var(--font);   /* labels and eyebrows: the app's own rounded sans (Camp: no monospace in the UI) */
   --accent: #F26B1D; --accent-2: #38C6B1; --peer: #6C7CFF; --ember: #FF6F8E; --amber: #FFB86B; --online: #3BD16F;
   --brand: var(--accent); --live: var(--accent-2); --alert: var(--ember);
@@ -249,7 +249,7 @@ body.tauri .win-ctl { display: flex; }
 @media (prefers-reduced-motion: reduce) { .jw-card { animation: none; } }
 
 /* the outbox: your message shows at once, faint until the server has it */
-.msg.pending { opacity: .62; }
+.msg.pending { opacity: 1; }
 .msg.pending .msg-state { display: block; margin-top: 2px; font-size: 12.5px; color: var(--faint, #94A3B8); }
 .msg.pending.failed { opacity: 1; }
 .msg.pending.failed .msg-state { color: #FF6F8E; }

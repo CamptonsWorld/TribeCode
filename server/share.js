@@ -120,7 +120,7 @@ module.exports = function makeShare({ port, log = console.log, onChange = () => 
       // fix/security-2: checked against Cloudflare's published SHA-256 before it is unpacked, made executable or run
       const t = a.tgz ? path.join(BIN_DIR, a.name) : exe;
       const v = await verifiedDownload(a.name, t);
-      if (a.tgz) { spawnSync('tar', ['-xzf', t, '-C', BIN_DIR]); try { fs.unlinkSync(t); } catch {} }
+      if (a.tgz) { spawnSync('tar', ['-xzf', t, '-C', BIN_DIR], { windowsHide: true }); try { fs.unlinkSync(t); } catch {} }
       log(`  Public:   cloudflared ${v.tag} verified against Cloudflare's SHA-256`);
       if (!WIN) fs.chmodSync(exe, 0o755);
       return bin('cloudflared', true);

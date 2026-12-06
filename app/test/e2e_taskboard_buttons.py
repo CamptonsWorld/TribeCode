@@ -1,4 +1,4 @@
-"""Every button on the Task Board does what it says (feat/tasks-company).
+"""Every button on the Work board does what it says (feat/tasks-company).
 Board · Bugs · Proposals · Milestones · Calendar · Code repository · Visuals: first the buttons the user named, with
 the exact effect each must have (Release with no repository explains and offers to set one up; Drift radar explains
 why it's empty; New proposal opens the form; the Code repository tab can create one ...). Then a sweep clicks every

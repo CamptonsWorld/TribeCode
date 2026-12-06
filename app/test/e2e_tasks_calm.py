@@ -1,4 +1,4 @@
-"""The Task Board dashboard (v0.28): stat tiles that filter (Needs someone · In progress · Waiting for review · Done this
+"""The Work board dashboard (v0.28): stat tiles that filter (Needs someone · In progress · Waiting for review · Done this
 week · Overdue), one "Add a task" line with type / for me / due chips, full-width rows grouped by what happens next
 (Needs someone, In progress, Waiting for review, Up next, Done collapsed to three), one always-visible next-step button
 per row (Assign → Start → Send for review → Approve / Send back → Reopen), the "⋯" menu, the drawer, drag between

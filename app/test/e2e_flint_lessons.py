@@ -1,7 +1,7 @@
 """Flint's lessons (app/ui/flintlessons.js): a short lesson for every feature, opened by "teach me <feature>" or
 "how do I <thing>" in Flint's chat, the website designer or the canvas, with "Show me" ringing the real control.
 
-  Flint's chat: "teach me tasks" opens the Tasks lesson; Show me goes to the Task Board and rings it.
+  Flint's chat: "teach me tasks" opens the Tasks lesson; Show me goes to the Work board and rings it.
   "how do i make a website" opens the website designer lesson; Show me opens the designer and rings its blocks.
   In the designer: "teach me export". Every one of the 14 lessons' Show me finds its real control in a project.
   Phone 390px: the lesson card fits. No console errors.

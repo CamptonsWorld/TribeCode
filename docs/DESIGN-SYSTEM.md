@@ -1,5 +1,7 @@
 # TribeCode design system
 
+The exact values. The principles, and the check to run before any change, are in [DESIGN-PHILOSOPHY.md](DESIGN-PHILOSOPHY.md).
+
 **Tactile Matte Developer UI × Editorial Flat Vector.** Clean, high-craft precision. TribeCode deliberately rejects the usual "AI-generated / vibecoded" tropes: no neon outer glows, no glassmorphism or backdrop blur, no chaotic multi-stop gradients.
 
 ## 1. Style
@@ -47,6 +49,7 @@ Light mode mirrors the same rules: paper canvas `#F4F5F7`, white cards, `#DADFE6
 - **Radii:** 8px controls, 12px cards, 16px panels/windows. Corners on the brand mark stay sharp.
 - **Motion:** short and functional (120–220 ms ease-out), opacity/translate only. Respect `prefers-reduced-motion`. A speaking indicator is a solid teal ring, not a halo.
 - **Icons:** 1.6px line icons (Lucide style); only status dots, avatars and the flame are filled.
+- **Emoji:** content only, never chrome, drawn flat by the "Tribe Emoji" font (`app/ui/emojiflat.css`, Twemoji, CC-BY 4.0) so they match on every device. The fitting rules are in [DESIGN-PHILOSOPHY.md](DESIGN-PHILOSOPHY.md) §6.
 
 ## 4. Section clarity
 
@@ -92,7 +95,9 @@ Tokens live in [`app/ui/tokens.css`](../app/ui/tokens.css) (app) and at the top 
 - **No project selected:** the Global Hub (`#/hub`) is the main screen and the four rows become Hub · Global docs · All repos · Agent fleet.
 - **The right panel is contextual.** "In the room" lists people, agents and helpers (Secretary, local model, repo autopilot) and the private scratchpad; clicking an agent opens its detail there (task, hand-offs, conflicts, reviews, recent timeline). It hides with the X in its own corner and comes back from a slim tab on the main column's right edge.
 - **The Guide is tucked away** (`app/ui/guide.js`, pages in `docs/guide/`): no row, no floating button. It opens from the profile menu (phones: the profile sheet), Ctrl K and the "? Guide" link at the bottom of Settings, as a reading layer like the Workshop.
-- **Top right:** the update icon (only when an update is ready) · bell · profile (rightmost) · window lights.
+- **Top right (desktop):** the update icon (only when an update is ready) · help · Flint · window lights. It stays quiet.
+- **Bottom left (desktop):** you (avatar, name, where the tribe runs) · Messages (friends, direct messages, calls, your AI helper: `app/ui/msgwin.js`) · the bell · Settings. Phones keep Messages and the bell in the top bar.
+- **Where you are steps up.** The rail tile of the tribe you are in is the `--raised` surface with a 1px `--edge-pop` border and a full-size face; it never sinks to the canvas ([DESIGN-PHILOSOPHY.md](DESIGN-PHILOSOPHY.md) §2).
 
 ## 9. Illustration and motion standard
 

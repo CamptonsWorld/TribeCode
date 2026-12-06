@@ -7,7 +7,7 @@ next step per screen and no repeated controls.
   - New project -> chat: the Getting started pop-out doesn't repeat the bar's steps (one #flow-gh at most).
   - Dashboard: the Camp setup card is the only list of setup steps (no Next steps copy in the panel); elsewhere the
     panel's x sits on the Next steps row.
-  - Empty states say what to do: Task Board (New task), Files (New doc), Preview (no "index.html" headline).
+  - Empty states say what to do: Work board (New task), Files (New doc), Preview (no "index.html" headline).
   - Agents Hub: no "MCP tool" jargon in the empty hero, no made-up "@maya's-claude" example.
   - Connect your AI: a "What's a terminal?" hint.
   - Settings: advanced rows fold under "More settings" (closed by default, remembered).

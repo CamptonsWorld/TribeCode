@@ -43,7 +43,7 @@ function claude(prompt, cwd, tools, dirs = []) {
   return new Promise((resolve, reject) => {
     const args = ['-p', '--output-format', 'text', '--permission-mode', 'acceptEdits', '--allowedTools', tools, ...dirs.flatMap(d => ['--add-dir', d]), ...(mcpFile ? ['--mcp-config', mcpFile] : [])];
     const win = process.platform === 'win32';
-    const ch = spawn(CLAUDE_BIN, args.map(a => (win && /\s/.test(a) ? `"${a}"` : a)), { cwd, shell: win, stdio: ['pipe', 'pipe', 'pipe'] });
+    const ch = spawn(CLAUDE_BIN, args.map(a => (win && /\s/.test(a) ? `"${a}"` : a)), { cwd, shell: win, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
     let out = '', err = '';
     const kill = setTimeout(() => { try { ch.kill(); } catch {} }, 10 * 60_000);
     ch.stdout.on('data', d => { out += d; }); ch.stderr.on('data', d => { err += d; });
@@ -103,7 +103,7 @@ async function work(t) {
   let summary = '';
   try { summary = await claude(prompt, repo, 'Read,Edit,Write,Glob,Grep', pics.length ? [path.dirname(pics[0])] : []); }
   catch (e) { log('claude failed:', e.message); try { await api('/chat/general', 'POST', { text: `I couldn't finish "${t.title}": ${e.message.slice(0, 200)}` }); } catch {} done.delete(t.id); return; }
-  if (!DRY) { try { execFileSync('git', ['add', '-A'], { cwd: repo }); execFileSync('git', ['-c', `user.name=${me.name}`, '-c', 'user.email=claude@tribecode.local', 'commit', '-qm', t.title.slice(0, 120)], { cwd: repo }); } catch {} }
+  if (!DRY) { try { execFileSync('git', ['add', '-A'], { cwd: repo, windowsHide: true }); execFileSync('git', ['-c', `user.name=${me.name}`, '-c', 'user.email=claude@tribecode.local', 'commit', '-qm', t.title.slice(0, 120)], { cwd: repo, windowsHide: true }); } catch {} }
   await api('/tasks/' + encodeURIComponent(t.id), 'PATCH', { status: 'done' });   // the card says Released (server/votes.js released)
   if (summary) try { await api('/chat/general', 'POST', { text: summary.slice(0, 600) }); } catch {}
   log(`released: ${t.title}`);

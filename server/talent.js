@@ -12,7 +12,7 @@
 //                  whole tribe) and hidden (a lead hid it as spam). A gig of kind "offer" is one you post for yourself
 //                  ("I'll design your logo"): deliver, timeline, places [projectIds], requests [{ id, member, note,
 //                  project, status: requested|accepted|declined, task? }]. Accepting a request makes a task assigned to
-//                  the poster through the Task Board's accept flow (server/taskflow.js).
+//                  the poster through the Work board's accept flow (server/taskflow.js).
 //   timebank.json  [ { id, from, to, hours, note, task?, at, by, ok: { from, to }, status: proposed|confirmed|declined } ]
 //   compute.json   { offers: [ { id, member, what, hoursPerWeek, rules, on, at } ], requests: [ { id, offer, by, hours, note, status, approval, used, at } ] }
 //   public/<id>.json  ready-to-upload public gig bundles (opt-in; the poster picks a public contact)

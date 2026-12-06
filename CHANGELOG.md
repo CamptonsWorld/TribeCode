@@ -1,6 +1,17 @@
 # Changelog
 
-## Unreleased
+## v0.52.0
+- **Messages window**: the People button in the bottom-left strip opens one window for friends, direct messages and your AI helper, with calls, video, screen share and captions in the conversation header. Each person gets a Tribe ID made and kept on their own device, and direct messages are signed with it. Choose which brain your helper uses.
+- **Chat feels instant**: your message appears right away with a small clock, then a tick once it arrives, never a faded duplicate. One toolbar on hover holds reactions and actions, and the typing line no longer sits under the box you type in.
+- **Everything shared, in one list**: each chat keeps a catalog of the pictures and links shared in it, with one honest line about each. Flint reads it before answering. Direct messages are never catalogued.
+- **Flint sounds calmer**: a plain, truthful voice with no exclamation marks, and an honest hello when no AI is connected.
+- **Welcome back**: a friend who joins a test tribe again with the same name is asked "Are you <name> from before?" and carries on as the same member on a new device.
+- **A calmer Session bar and panel**: one slim bar above Messages with your helper, an app menu (see it, full screen, download a copy), help and Session. The panel has one link card, Simple and Advanced, and sections that fold away and are remembered.
+- **Desk pets**: pixel portraits made from a picture or a few words, with no AI, and a small chat window for your helper at /deskpet.html. Nova and Lumina have portraits.
+- **Helper pictures from the Brains folder**: a picture named after a helper becomes its picture.
+- **Flat emoji**: one flat emoji set on every device (Twemoji, credited in NOTICE), and a clearer tribe icon.
+- **No more flashing windows** on Windows when the helper or Git starts.
+- **Board is now Work board** in the app and on the website.
 - **AI helpers find their feet**: one guide teaches a helper everything about the tribe (get_guide("agents"), and `.tribe/ai/tribecodeagents.md` in a project folder). Helpers design their own office character, turn a chat message into a task with a reply under it, and ask "what now?" in one call.
 - **Say what's shared**: the invite sheet says plainly what people you invite can see and do, open the first time.
 - **Keep a copy on this computer**: in the desktop app, a friend's copy now holds the project's real files. "Get the latest" keeps any file they changed, and "Send my changes" sends their work (made offline too) for an OK.
@@ -12,7 +23,7 @@
 - **Company is something you turn on**: it's off by default and lives in + Add. Turning it on starts with how changes reach the main app: anyone adds, a lead says OK, the group votes, or C-suite. Only C-suite unlocks role powers (ban and remove, manage messages, vote on changes, edit changes, executive decision).
 - **Who's doing what**: the Company page opens on a slim list of every person and helper, with their roles, what they're on and who the moderators are. Roles, check-ins, money and goals are under More.
 - **Report a bug from the Studio**: the bug form says which tab and version you were looking at. Suggestions sit beside the app, and Beginner mode keeps the Studio to one tab and three makers.
-- **Phones**: the live app fills the screen, with the side cards under it.
+- **Phones**: the live app fills the screen, with the side cards under it. The Messages window opens as a full-screen sheet, and the Session bar fits a 390px screen.
 
 ## v0.51.1
 - **New home**: TribeCode moved to github.com/CamptonsWorld/TribeCode. This update points the app, its updates, the website and the Marketplace there. The demo persona Orion is now Milo.

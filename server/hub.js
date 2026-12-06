@@ -84,7 +84,7 @@ module.exports = function hub({ P, base, getMembers, presenceFor, loadTasks, doc
         const title = (r.body.match(/^#\s+(.+)$/m) || [])[1] || f.replace(/^.*[\\/]/, '').replace(/\.md$/, '');
         add({ id: `decision:${f.replace(/^.*[\\/]/, '')}`, kind: 'decision', at, title: clip(plain(title), 140), by: r.meta.by || null, byName: r.meta.by ? nameOf(r.meta.by) : '', ref: { type: r.meta.vote ? 'chat' : 'decision', id: r.meta.vote || null } });
       }
-      // proposals (the Board): new ones and how they ended
+      // proposals (the Work board): new ones and how they ended
       for (const f of pstore.listMd('proposals')) {
         const r = pstore.readMd(f); if (!r || !r.meta || !r.meta.id) continue; const x = r.meta;
         add({ id: `proposal:${x.id}`, kind: 'proposal', at: x.closed || x.created, title: clip(plain(x.title), 140), by: x.by || null, byName: x.by ? nameOf(x.by) : '',

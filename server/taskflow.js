@@ -1,4 +1,4 @@
-// How work is shared on the Task Board (feat/tasks-company).
+// How work is shared on the Work board (feat/tasks-company).
 //   Lead assigns (default): a lead (host, admin, mod, project host, or anyone with settings.edit) assigns a task to
 //     someone; it stays "Assigned to you · Accept / Decline" for that person until they answer. Only an accepted task
 //     counts as theirs, and accepting starts it (In progress). Declining hands it back to whoever assigned it, with

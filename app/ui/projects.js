@@ -537,7 +537,7 @@ ${canEdit ? `        <section class="pj-context pj-files-slim${filesOpen ? ' ope
     const own = $('[data-ock-task]');
     if (own) own.onsubmit = async e => {
       e.preventDefault(); const inp = own.querySelector('input'), title = inp.value.trim(); if (!title) { inp.focus(); return; }
-      try { await C.api('/tasks', { method: 'POST', body: { title } }); toast(`Added “${title}” to the Board`, 'ok'); overview(); } catch (err) { toast(err.message, 'err'); }
+      try { await C.api('/tasks', { method: 'POST', body: { title } }); toast(`Added “${title}” to the Work board`, 'ok'); overview(); } catch (err) { toast(err.message, 'err'); }
     };
     const list = $('#ock-sugg');
     if (list) (async () => {
@@ -549,7 +549,7 @@ ${canEdit ? `        <section class="pj-context pj-files-slim${filesOpen ? ' ope
       list.innerHTML = sg.slice(0, 4).map(x => `<button type="button" class="ock-sg" data-title="${esc(x.title)}" title="${esc(x.why || '')}"><span aria-hidden="true">＋</span>${esc(x.title)}</button>`).join('');
       list.querySelectorAll('.ock-sg').forEach(b => b.onclick = async () => {
         b.disabled = true;
-        try { await C.api('/tasks', { method: 'POST', body: { title: b.dataset.title } }); toast(`Added “${b.dataset.title}” to the Board`, 'ok'); overview(); } catch (err) { b.disabled = false; toast(err.message, 'err'); }
+        try { await C.api('/tasks', { method: 'POST', body: { title: b.dataset.title } }); toast(`Added “${b.dataset.title}” to the Work board`, 'ok'); overview(); } catch (err) { b.disabled = false; toast(err.message, 'err'); }
       });
     })();
   }
@@ -671,7 +671,7 @@ ${canEdit ? `        <section class="pj-context pj-files-slim${filesOpen ? ' ope
       ${sec(`Approvals${pend.length ? ` ${chip(pend.length, true)}` : ''}`, d.approvals.slice(0, 12).map(a => `<div class="pj-req-row" data-ap="${esc(a.id)}"><div><b>${esc(a.title)}</b><div class="faint">${esc(a.byName)} · ${esc(a.risk)} risk · ${ago(a.created)}</div></div>
         ${a.status === 'pending' && (a.to || []).includes(me().id) ? `<div class="pj-actions"><button class="btn primary" data-ap-do="approve">Approve</button><button class="btn" data-ap-do="deny">Deny</button></div>` : chip(a.status, a.status === 'pending')}</div>`), 'No agent is waiting on anyone.')}
       ${sec('Change requests', d.changes.slice(0, 12).map(c => `<div class="pj-req-row" data-go="repo"><div><b>${esc(c.title)}</b><div class="faint">${esc(c.byName)}${c.claimedByName ? ' · taken by ' + esc(c.claimedByName) : ''} · ${ago(c.created)}</div></div>${chip(c.status, c.status === 'open')}</div>`), 'No “needs a desktop” requests.')}
-      ${sec('Proposals', d.proposals.slice(0, 12).map(x => `<div class="pj-req-row" data-go="board"><div><b>${esc(x.title)}</b><div class="faint">${ago(x.created)}</div></div>${chip(x.status, x.status === 'open')}</div>`), 'No proposals. Propose a scope change from the Board.')}
+      ${sec('Proposals', d.proposals.slice(0, 12).map(x => `<div class="pj-req-row" data-go="board"><div><b>${esc(x.title)}</b><div class="faint">${ago(x.created)}</div></div>${chip(x.status, x.status === 'open')}</div>`), 'No proposals. Propose a scope change from the Work board.')}
     </div>`;
     if (window.TribeAskAgent) window.TribeAskAgent.mountRequests(el.querySelector('.pj-req'));   // feat/any-llm: Ask an agent requests
     el.querySelectorAll('[data-go]').forEach(x => x.onclick = () => App().show(x.dataset.go));

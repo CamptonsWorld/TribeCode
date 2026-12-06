@@ -1,7 +1,7 @@
 // The shell around every view (the mix of Discord and the Claude desktop app):
 //   far-left circle rail (projects.js draws the circles) | the project's nest | main | right panel.
 // The nest is communication and core only: Dashboard, Messages (with #general, #agents and DMs under it), Files,
-// Task Board and Agents Hub (then Preview / Website / added widgets / + Add: widgets.js), then Settings and Invite friends. Task Board and Agents Hub are tabbed workspaces:
+// Work board and Agents Hub (then Preview / Website / added widgets / + Add: widgets.js), then Settings and Invite friends. Work board and Agents Hub are tabbed workspaces:
 // a tab bar (#view-tabs) at the top of main holds what used to be the Project Hub and Coordinate & Ops groups
 // (Board · Bugs · Proposals · Milestones · Calendar · Code repository · Visuals · Roles · Requests, and Agents · Your agents ·
 // Ownership · Conflicts · Hand-offs · Reviews · Daily plan · Secretary). The last tab per workspace is remembered,
@@ -43,7 +43,7 @@
     { key: 'docs', label: 'Files', icon: 'i-doc', group: 'core', keys: 'documents notes files pages', run: () => { if (document.body.dataset.view === 'docs' && window.TribeDocs && window.TribeDocs.shelf) window.TribeDocs.shelf(); App().show('docs'); } },
     { key: 'canvas', label: 'Design Studio', icon: 'i-canvas', group: 'core', keys: 'design studio create make anything app website game video canvas figma frames components auto layout mockup ui screens draw', run: () => { const W = window, inPj = W.TribeClient && W.TribeClient.project && W.TribeClient.project(); if (inPj && W.TribeDesignFlow && W.TribeDesignFlow.open && W.TribeDesignData) return W.TribeDesignFlow.open({});   // pass 3: Ctrl K and Flint open Design the way the row does (the creation flow; the canvas is under Continue)
       const o = () => W.TribeCanvas && W.TribeCanvas.open(); if (W.TribeCanvas) o(); else addEventListener('load', o, { once: true }); } },   // P1-A design canvas (app/ui/canvas/canvas.js)
-    { key: 'ws-tasks', label: 'Board', icon: 'i-check', group: 'core', keys: 'tasks board workspace kanban bugs proposals task board lanes ideas prompts decisions principles plan requests', run: () => openWs('tasks') },
+    { key: 'ws-tasks', label: 'Work board', icon: 'i-check', group: 'core', keys: 'tasks board workspace kanban bugs proposals task board lanes ideas prompts decisions principles plan requests', run: () => openWs('tasks') },
     { key: 'ws-agents', label: 'Agents', icon: 'i-robot', group: 'core', keys: 'agents hub fleet office desks floor coordinate ops claude workspace ai helpers', run: () => openWs('agents') },
     { key: 'company', label: 'Company', icon: 'i-flag', group: 'core', keys: 'company business seats ceo org chart goals okr decisions standup board', when: () => !!(window.TribeCompany && (window.TribeCompany.get() || (window.TribeCompany.view() || {}).canLead)), run: () => window.TribeCompany && window.TribeCompany.open() },   // v0.27 company (app/ui/company.js adds its sidebar row)
     { key: 'docs-files', label: 'Project files', tab: 'Files', slug: 'files', icon: 'i-doc', group: 'docs', keys: 'documents notes files pages journal', run: () => App().show('docs') },
@@ -53,7 +53,7 @@
     { key: 'brain-decisions', label: 'Decisions', icon: 'i-vote', kind: 'Go to', keys: 'decisions decided agreed brain files', run: () => window.TribeFilesBrain && window.TribeFilesBrain.go('decisions') },
     { key: 'brain-questions', label: 'Open questions', icon: 'i-help', kind: 'Go to', keys: 'questions open unanswered ask brain files', run: () => window.TribeFilesBrain && window.TribeFilesBrain.go('questions') },
     { key: 'academy', label: 'Skills lessons', tab: 'Skills', slug: 'academy', icon: 'i-spark', group: 'docs', keys: 'academy skills learn lessons course roles seat ceo cto design growth sales support ops finance legal founder basics pricing legal documents nda contract privacy policy terms offload free ai models gemini ollama', run: () => { const o = () => window.TribeAcademy && window.TribeAcademy.open(); if (window.TribeAcademy) o(); else addEventListener('load', o, { once: true }); } },   // v0.27 company: Role Academy, Legal, Offload (app/ui/academy.js)
-    { key: 'tasks', label: 'Tasks', tab: 'Board', slug: 'board', icon: 'i-check', group: 'tasks', keys: 'tasks todo kanban', run: () => App().show('tasks') },
+    { key: 'tasks', label: 'Tasks', tab: 'Work board', slug: 'board', icon: 'i-check', group: 'tasks', keys: 'tasks todo kanban', run: () => App().show('tasks') },
     { key: 'bugs', label: 'Bugs', tab: 'Bugs', slug: 'bugs', icon: 'i-bug', group: 'tasks', keys: 'bug inbox issues', run: () => App().show('bugs') },
     { key: 'board', label: 'Proposals', tab: 'Proposals', slug: 'proposals', icon: 'i-vote', group: 'tasks', keys: 'approval board vote vision', run: () => App().show('board') },
     { key: 'milestones', label: 'Milestones', tab: 'Milestones', slug: 'milestones', icon: 'i-flag', group: 'tasks', keys: 'roadmap goals', run: () => { App().show('board'); setTimeout(() => { const m = $('#ms-list'); m && m.closest('.card').scrollIntoView({ block: 'center' }); }, 120); } },
@@ -93,14 +93,14 @@
     { key: 'customize', label: 'Customize', icon: 'i-sparkle', kind: 'Action', keys: 'look theme background accent banner cover density font size tribe name emoji icon', run: () => window.TribeLook && window.TribeLook.open(isGlobal() ? 'tribe' : 'project') },   // feat/customize (app/ui/look.js)
   ];
   const byKey = k => DEST.find(d => d.key === k);
-  const WS = { docs: { label: 'Files', row: 'docs' }, tasks: { label: 'Board', row: 'ws-tasks' }, agents: { label: 'Agents', row: 'ws-agents' } };
+  const WS = { docs: { label: 'Files', row: 'docs' }, tasks: { label: 'Work board', row: 'ws-tasks' }, agents: { label: 'Agents', row: 'ws-agents' } };
   // shown: its own condition, plus the person's experience mode (app/ui/modes.js). The palette still finds everything.
   const shown = d => (!d.when || d.when()) && (!window.TribeMode || window.TribeMode.allows(window.TribeMode.minFor(d.key)));
   const tabsOf = w => DEST.filter(d => d.group === w && shown(d));
   const wsOf = key => { const d = byKey(key); return d && WS[d.group] ? d.group : null; };
   const TKEY = w => `tribecode.tab.${w}`;
   // A workspace opens on its last tab (if it is still there).
-  // feat/setup-flow: until the project is "going" (stage.js), the Task Board is just the Board (deep links still work)
+  // feat/setup-flow: until the project is "going" (stage.js), the Work board is just the Work board (deep links still work)
   const gated = w => w === 'tasks' && !!document.body.dataset.stage && document.body.dataset.stage !== 'going' && document.body.dataset.repo !== '1';   // qa-pass: brought-in code keeps the tabs
   window.addEventListener('tribe:stage', () => { tabsSig = ''; drawTabs(); });
   function openWs(w) {
@@ -127,7 +127,7 @@
   const TAB_ICO = { tasks: 'board', bugs: 'bug', board: 'vote', milestones: 'flag', calendar: 'calendar', repo: 'git', visuals: 'photo', roles: 'people', requests: 'inbox',
     agents: 'agent', 'agents-hub': 'plug', 'mcp-directory': 'link', ownership: 'map', conflicts: 'merge', handoffs: 'hand', reviews: 'eye', plan: 'sun', secretary: 'quill' };   // feat/shell-polish
   const HOT = { requests: 1, reviews: 1, handoffs: 1 };
-  const TASKS_MAIN = ['tasks', 'calendar'];   // simplicity pass: the Board's own tabs; the rest open from More (moreViews)
+  const TASKS_MAIN = ['tasks', 'calendar'];   // simplicity pass: the Work board's own tabs; the rest open from More (moreViews)
   function go(key) {
     const d = byKey(key); if (!d) return;
     closePop(); closeDrawer();
@@ -198,7 +198,7 @@
           return `<button role="tab" class="wt ${on ? 'on' : ''}" id="wt-${esc(k)}${m && m !== 'files' ? '-' + m : ''}" data-tab="${esc(k)}"${m ? ` data-cfseg="${m}"` : ''} aria-selected="${on}" tabindex="${on ? 0 : -1}">${window.TribeFilesView ? `<span class="wt-ic">${window.TribeFilesView.icon(ic, 14)}</span>` : ''}${esc(l)}</button>`; }).join('')}</div>`;   // feat/files-dash: small stroke icons, no emoji
         bar.classList.add('wt-files');
       } else { bar.classList.remove('wt-files');
-      // simplicity pass: the Board shows Board and Calendar (plus the view on screen); every other view sits under More,
+      // simplicity pass: the Work board shows Board and Calendar (plus the view on screen); every other view sits under More,
       // two taps away. The lane chips under the title do the sorting, so the tab row stays one short line.
       const extra = w === 'tasks' ? list.filter(t => !TASKS_MAIN.includes(t.key)) : [], shownT = w === 'tasks' ? list.filter(t => TASKS_MAIN.includes(t.key) || t.key === cur) : list;
       const moreN = extra.filter(t => t.key !== cur).reduce((a, t) => a + (COUNT[t.key] && HOT[t.key] ? counts[t.key] || 0 : 0), 0);
@@ -220,7 +220,7 @@
     const shown = crumb ? crumb.textContent : '', local = window.TribeI18n && window.TribeI18n.t ? window.TribeI18n.t(text) : text;
     if (crumb && shown !== text && shown !== local) crumb.textContent = text;
   }
-  // More views (the Board): Bugs inbox, Proposals, Milestones, Code, Visuals, Roles, Requests: a small menu under the button
+  // More views (the Work board): Bugs inbox, Proposals, Milestones, Code, Visuals, Roles, Requests: a small menu under the button
   function moreViews(anchor) {
     const cur = current(), extra = tabsOf('tasks').filter(t => !TASKS_MAIN.includes(t.key));
     const el = pop(anchor, `<div class="sh-menu" id="wt-more-menu">${extra.map(t => { const n = COUNT[t.key] && counts[t.key] ? counts[t.key] : 0;
@@ -236,7 +236,7 @@
     const n = e.key === 'Home' ? all[0] : e.key === 'End' ? all[all.length - 1] : all[(i + (e.key === 'ArrowRight' ? 1 : -1) + all.length) % all.length];
     if (n) { e.preventDefault(); go(n.dataset.tab); setTimeout(() => { const f = document.getElementById('wt-' + n.dataset.tab); if (f) f.focus(); }, 30); }
   });
-  // The Tasks & Board row also carries data-nav="tasks" (the Board); with another tab remembered it opens that one instead.
+  // The Tasks & Board row also carries data-nav="tasks" (the Work board); with another tab remembered it opens that one instead.
   addEventListener('click', e => {
     const r = e.target.closest && e.target.closest('#nest-ws-tasks'); if (!r) return;
     const last = lsGet(TKEY('tasks')); if (!last || last === 'tasks' || !tabsOf('tasks').some(t => t.key === last)) return;
@@ -384,7 +384,7 @@
     const groupH = (label, items) => items.length ? `<h6>${esc(label)}</h6>${items.map(row).join('')}` : '';
     const el = pop(anchor, `<div class="sh-menu sh-projects sh-switch">
         <h6>Tribe</h6><button data-sw="hub" class="${isGlobal() ? 'on' : ''}"><span class="pj-face sm tribe-face">${esc(tribe.charAt(0).toUpperCase())}</span><span>${esc(tribe)}<small>${on ? 'Home · every project' : 'Not connected yet'}</small></span>${isGlobal() ? ico('i-tick', 14) : ''}</button>
-        ${cur ? `<h6>${esc((list.find(p => p.id === cur) || {}).name || 'Project')}</h6><div class="sw-views">${[['home', 'Dashboard', 'i-home'], ['tasks', 'Board', 'i-check'], ['repo', 'Code', 'i-git'], ['updates', 'Timeline', 'i-bell']].map(([k, l, i]) => `<button data-dest="${k}" class="sw-view">${ico(i, 15)}<span>${l}</span></button>`).join('')}</div>` : ''}
+        ${cur ? `<h6>${esc((list.find(p => p.id === cur) || {}).name || 'Project')}</h6><div class="sw-views">${[['home', 'Dashboard', 'i-home'], ['tasks', 'Work board', 'i-check'], ['repo', 'Code', 'i-git'], ['updates', 'Timeline', 'i-bell']].map(([k, l, i]) => `<button data-dest="${k}" class="sw-view">${ico(i, 15)}<span>${l}</span></button>`).join('')}</div>` : ''}
         ${groupH('Pinned', pinnedL)}${groupH('Collaborative rooms', rooms)}${groupH(rooms.length || pinnedL.length ? 'Personal' : 'Projects', personal)}
         <button data-sw="workshop" class="sw-scratch"><span class="sw-ico">${ico('i-wrench')}</span><span>Workshop<small>Skills, recipes, templates and assets</small></span></button>
         <button data-sw="scratch" class="sw-scratch"><span class="sw-ico">${ico('i-quill')}</span><span>Personal scratchpad<small>Notes only you see</small></span></button>

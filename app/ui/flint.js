@@ -275,11 +275,11 @@
     if ((m = RX.note.exec(t))) return note(text.slice(text.length - m[1].length).trim());
     // Setup steps by name: Flint does them (and shows where they live) instead of explaining
     if ((m = RX.doStep.exec(t))) { const k = /task/.test(t) ? 'newtask' : /vision/.test(t) ? 'vision' : /repo/.test(t) ? 'repo' : 'claude';
-      if (window.TribeProjects && window.TribeProjects.step) { window.TribeProjects.step(k); return say(k === 'newtask' ? 'Opened the Board with a new task ready. Give it a short name.' : k === 'vision' ? 'Opened it. Say what you’re making in a sentence or two.' : k === 'repo' ? 'Setting up the code: a home for it on the tribe’s computer.' : 'Here’s how to connect your AI. Pick your tool and copy one line.'); } }
+      if (window.TribeProjects && window.TribeProjects.step) { window.TribeProjects.step(k); return say(k === 'newtask' ? 'Opened the Work board with a new task ready. Give it a short name.' : k === 'vision' ? 'Opened it. Say what you’re making in a sentence or two.' : k === 'repo' ? 'Setting up the code: a home for it on the tribe’s computer.' : 'Here’s how to connect your AI. Pick your tool and copy one line.'); } }
     if ((m = RX.nav.exec(t))) { const map = { files: 'docs', docs: 'docs', documents: 'docs', code: 'docs', tasks: 'tasks', 'task board': 'tasks', board: 'tasks', chat: 'chat', messages: 'chat', home: 'hub', dashboard: 'home', overview: 'home', repo: 'repo', guide: 'guide', settings: 'settings', calendar: 'calendar', 'agents hub': 'agents', agents: 'agents', mcp: 'mcp', bugs: 'bugs', website: 'website', whiteboard: 'whiteboard', 'white board': 'whiteboard' }, v = map[m[1]];
       // Flint flies to the place in the sidebar first, so you learn where it lives, then opens it
       const ROW = { docs: '#nest-docs', tasks: '#nest-ws-tasks', chat: '#nest-chat', hub: '#rail-logo', home: '#nest-home', agents: '#nest-ws-agents', repo: '#pin-repo .nest-row', settings: '#ub-gear', calendar: '#nest-extra [data-wkey="calendar"]', bugs: '#nest-extra [data-wkey="bugs"]', website: '#nest-extra [data-wkey="website"]', whiteboard: '#wg-whiteboard' }, row = ROW[v] && document.querySelector(ROW[v]);
-      const NAME = { docs: 'Files', tasks: 'Board', chat: 'Messages', hub: 'Home', home: 'The Dashboard', agents: 'Agents', repo: 'Code', settings: 'Settings', calendar: 'Calendar', mcp: 'The MCP page', bugs: 'Bugs', website: 'Website', whiteboard: 'The whiteboard' };
+      const NAME = { docs: 'Files', tasks: 'Work board', chat: 'Messages', hub: 'Home', home: 'The Dashboard', agents: 'Agents', repo: 'Code', settings: 'Settings', calendar: 'Calendar', mcp: 'The MCP page', bugs: 'Bugs', website: 'Website', whiteboard: 'The whiteboard' };
       if (v === 'agents' || v === 'mcp') { if (FF()) { if (seen(row)) FF().done(row, 'Opening'); } else if (row && row.offsetParent && window.TribeFlintGuide && !matchMedia('(max-width: 820px)').matches) window.TribeFlintGuide.point(row, `${NAME[v]} lives here. Opening it for you.`, { next: 'Thanks' });
         if (v === 'mcp' && window.TribeMcpDir && window.TribeMcpDir.open) window.TribeMcpDir.open(); else { const inTribe = !!(C && C.hasToken && C.hasToken() && C.project && C.project()); if (inTribe && window.TribeShell) window.TribeShell.go('ws-agents'); else if (window.TribeAgentsHub) window.TribeAgentsHub.open({ global: true }); }   // feat/agents-free: never a dead end (no tribe: the Agent fleet)
         return say(`Opened ${NAME[v].replace(/^The /, 'the ')}.`); }
@@ -572,7 +572,7 @@
       ['🤖', 'Prompt for my AI helper', 'Keeps it in your part of the code', () => go('copy a prompt for my ai')],
       ['📰', "What's new?", 'A quick catch-up on the project', () => go("what's new?")],
       ['📝', 'Take a note', 'Saved for the whole tribe', () => fill('note: ')],
-      ['✅', 'Make a task', 'Straight onto the Board', () => fill('task: ')],
+      ['✅', 'Make a task', 'Straight onto the Work board', () => fill('task: ')],
       ['📄', 'Write a doc', 'A page, plan or write-up in Files', () => fill('write a doc about ')],
       ['📊', 'Make a sheet', 'A table with working formulas', () => fill('make a sheet for ')],
       ['🎞️', 'Make slides', 'A deck you can present', () => fill('make slides about ')],

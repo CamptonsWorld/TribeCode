@@ -2,7 +2,7 @@
 // Alt+↑ / Alt+↓. Lists:
 //   rail      the tribe's projects and the Workshop wrench, under the Home logo (Home stays first)   per tribe
 //   home      Home's sidebar rows: Home, Files, Design, Code, Work, Agent fleet                     per tribe
-//   project   a project's rows: Dashboard, Messages, Files, Design, Task Board, Agents Hub…        per project
+//   project   a project's rows: Dashboard, Messages, Files, Design, Work board, Agents Hub…        per project
 //   extra     a project's added rows: Website and widgets                                          the tribe's (widgets.js)
 //   cards     the live widget cards, in a project or on Home                                       the tribe's / yours (widgets.js)
 // Pointer events cover mouse, touch and pen (touch and pen need a long-press, so scrolling still scrolls). A flat 2px

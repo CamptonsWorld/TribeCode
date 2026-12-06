@@ -280,6 +280,16 @@
     });
   }
 
+  function welcomeBack(m) {
+    return new Promise(done => {
+      const first = esc(String(m.name || '').split(' ')[0]);
+      $('#jbody').innerHTML = `<div class="eyebrow"><span class="dot"></span>Welcome back</div><h1>Are you ${first} from before?</h1>
+        <p class="lead">Carry on as ${first}: your helper, your messages and your votes are all still here.</p>
+        <div class="pet-acts" style="margin-top:16px"><button type="button" class="btn" id="wb-new">I'm someone else</button><button type="button" class="btn primary" id="wb-yes">Continue as ${first}</button></div>`;
+      $('#wb-yes').onclick = () => done(true); $('#wb-new').onclick = () => done(false); $('#wb-yes').focus();
+    });
+  }
+
   function joined(name) {
     $('#jbody').innerHTML = `<div class="done-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></div>
       <div class="eyebrow"><span class="dot"></span>Joined</div><h1>You're in, ${esc(name.split(' ')[0])}</h1><p class="lead">Opening your tribe…</p>`;
@@ -290,8 +300,14 @@
     const name = $('#name').value.trim(); if (!name) return $('#name').focus();
     $('#go').disabled = true; $('#go').textContent = 'Joining…'; $('#err').textContent = '';
     try {
-      const r = await fetch('/api/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, name, color }) });
-      const d = await r.json(); if (!r.ok) throw new Error(d.error);
+      let r = await fetch('/api/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, name, color }) });
+      let d = await r.json(); if (!r.ok) throw new Error(d.error);
+      if (d.returning) {   // you joined this session before (maybe at an older address): carry on as yourself
+        const back = await welcomeBack(d.member || { name });
+        r = await fetch('/api/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, name, color, ...(back ? { back: true } : { fresh: true }) }) });
+        d = await r.json(); if (!r.ok) throw new Error(d.error);
+        if (back) photo = null;   // keep the picture you already have
+      }
       window.TribeStore.set({ name, color, server: { url: location.origin, token: d.token } });
       if (photo) { try { await fetch('/api/profile/avatar', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + d.token }, body: JSON.stringify({ image: photo, still: null }) }); } catch {} }   // feat/betajoin: your picture, saved with the join
       try { if (d.invitedBy) localStorage.setItem('tribecode.invitedBy', d.invitedBy); } catch {}   // p13: the welcome names who invited you

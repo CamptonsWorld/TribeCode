@@ -12,7 +12,7 @@ const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return
 
 // Office pets (feat/test-link): AI helpers that live on the office floor (members with role 'agent' and pet: true, made by
 // the TribeCode Test app or the host). Write @gitcat (their first name) in Messages and the pet answers as itself, with the
-// tribe's AI. A request ("add a starfield", "can you fix the title") becomes a task on the Board, assigned to the pet, and
+// tribe's AI. A request ("add a starfield", "can you fix the title") becomes a task on the Work board, assigned to the pet, and
 // the pet says so: changes still reach the main app through How we decide, never straight from chat.
 const ASKS0 = /^(please\s+)?(can|could|would)\s+you\b|^(please\s+)?(add|make|change|fix|build|create|put|move|remove|rename|turn|show|write|draw|give|set|update|replace|swap)\b|^(i|we)('d| would)?\s+(want|like|need)\b|^(let'?s|can we|could we|how about)\b/i;
 // A long message that names changes anywhere (a feature list) is a request too (UCPS meeting: a list got a Guide snippet).
@@ -21,7 +21,8 @@ const titleOf = q => { const t = String(q || '').trim().replace(/^(please\s+)?(c
 // fix/meeting: a feature list ("Ability to click the letters…", several lines, a "- " list) is a request too, not a question.
 const LISTY = q => { const ls = String(q || '').split(/\n+/).map(l => l.trim()).filter(l => l && l !== '-'); return /^(ability to|i want|i'd like|we need|we want|let'?s|it should|new order)\b/i.test(ls[0] || '') || (ls.length >= 2 && String(q).length > 40 && !ls.some(l => /\?$/.test(l))); };
 const ASKS = { test: (t, raw) => { t = String(t || '').trim(); return ASKS0.test(t) || (t.length > 120 && VERBS.test(t)) || (raw != null && LISTY(raw)); } };
-module.exports = function flintChat({ isOnline = () => false, store, llm, kb, facts, loadTasks, createTask = null, votes = () => null, leadDecides = () => false, plan, brainHub, postChat, sendTo, getMembers, dms, P, chans, nameOf, petSaved = () => {}, projectBrain = () => '', log = () => {} }) {
+module.exports = function flintChat({ isOnline = () => false, store, llm, kb, facts, loadTasks, createTask = null, votes = () => null, leadDecides = () => false, plan, brainHub, postChat, sendTo, getMembers, dms, P, chans, nameOf, petSaved = () => {}, projectBrain = () => '', catalog = null, log = () => {} }) {
+  const catalogNote = ch => { try { const n = catalog ? catalog.note(ch) : ''; return n ? `\n\nPictures and links shared in this chat (what you know about them):\n${n}` : ''; } catch { return ''; } };
   const seen = new Set(), recent = new Map(), busy = new Map(), warned = new Map();
   const human = m => !!m && m.role !== 'agent' && m.role !== 'spectator';
   const who = id => (id === 'flint' ? 'Flint' : id === 'tribecode' ? 'TribeCode' : id === 'brain' ? 'Local Brain' : nameOf(id));
@@ -95,6 +96,10 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
     return card;
   }
 
+  // Flint's voice (Campton, 2026-12-06): a friendly helper, completely truthful, calm. Says plainly what it knows and what it
+  // doesn't, never guesses or pretends, no hype and no exclamation marks.
+  const VOICE = 'Your voice: warm, calm and friendly, like a helpful teammate. Be completely truthful: say what you know, say plainly when you do not know or are unsure, and never invent facts, files or results. ' +
+    'No exclamation marks, no hype, no filler praise, no emoji. Short plain sentences, 1-4 of them, no headings. Never claim to be a person.';
   async function answer(ch, me, text, msg) {
     const raw = String(text).replace(/@flint\b/ig, ' ').trim(), q = clip(raw, 1500) || 'Hi';
     if (flintRequest(ch, me, q, raw)) return;
@@ -109,7 +114,7 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
         .map(x => `${who(x.by)}: ${x.text ? clip(x.text, 200) : ''}${x.images && x.images.length ? ` [shared ${x.images.length} picture${x.images.length === 1 ? '' : 's'}]` : ''}`).join('\n');
       const brain = clip(projectBrain() || '', 1500);
       const system = `You are Flint, ${hn}'s own AI helper and the guide of this TribeCode session, where friends and their AI helpers build one app together. ` +
-        `You think on ${hn}'s computer, through ${hn}'s Claude, and you can read the app's files and SESSION.md in this folder. Answer in 1-4 short sentences, plain words, no headings. Never claim to be a person.` +
+        `You think on ${hn}'s computer, through ${hn}'s Claude, and you can read the app's files and SESSION.md in this folder. ${VOICE}` + catalogNote(ch) +
         (brain ? `\n\nWhere the project stands (the living brain):\n${brain}` : '');
       const prompt = `Recent messages:\n${lines || '(none)'}\n\n${known ? `What the tribe has written down:\n${clip(known, 800)}\n\n` : ''}${who(me.id)} says to you: ${q}`;
       const id = 'th' + Math.random().toString(36).slice(2, 10);
@@ -122,7 +127,7 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
     try {
       const ctx = store.readJSONL(`chat/${ch}.jsonl`, 20).filter(x => x && !x.deleted && !x.enc && x.text && x.id !== msg.id).map(x => `${who(x.by)}: ${clip(x.text, 300)}`).join('\n');
       const system = 'You are Flint, the friendly built-in guide of TribeCode, answering in a group chat of friends who build software together. ' +
-        'Answer in 1-4 short sentences, plain words, no headings. Only use what is given; if you do not know, say so. Never claim to be a person.';
+        'Only use what is given. ' + VOICE + catalogNote(ch);
       const prompt = `Recent messages in this chat:\n${ctx || '(none)'}\n\n${known ? `What the tribe has written down:\n${known}\n\n` : ''}${who(me.id)} asks you: ${q}`;
       const run = () => llm.stream({ system, prompt, maxTokens: 320, timeoutMs: 45_000, me });
       const r = llm.asCaller ? await llm.asCaller(me, run) : await run();
@@ -130,8 +135,11 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
     } catch (e) { reply = ''; if (e && e.status && e.status !== 503) log(`flint chat: ${String(e.message || e).slice(0, 120)}`); }
     clearInterval(beat);
     if (!reply) {
-      reply = known ? `No AI is on right now, so this is from what the tribe has written down:\n\n${known}`
-        : 'No AI is on right now, and I found nothing about that in Files, tasks or meetings. Ask me about tasks, meetings or something you saved, or the host can turn on an AI in Settings › Plan & AI.';
+      const greet = !raw || /^(hi|hey|hello|yo|sup|hiya)\b[\s.!?]*$/i.test(raw);
+      const near = known ? clip(String(known).split(/\n\s*\n/)[0].replace(/\s+/g, ' '), 260) : '';
+      reply = greet ? `Hi ${who(me.id).split(' ')[0]}. I'm Flint. My AI isn't on right now, so I can't think freely, but I can still find tasks, meetings and things the tribe saved. What do you need?`
+        : near ? `My AI isn't on right now, so I can't give you a real answer. The closest thing the tribe wrote down is: ${near}`
+        : 'My AI isn\'t on right now, and I found nothing about that in Files, tasks or meetings. I would rather say that than guess. The host can turn an AI on in Settings › Plan & AI.';
     }
     typing(ch, true);
     postChat(ch, 'flint', reply.length > 3000 ? reply.slice(0, 2999) + '…' : reply, { ai: true, ...(via ? { via: clip(via, 60) } : { basic: true }), replyTo: { id: msg.id, by: me.id, text: clip(text, 120) } });
@@ -177,6 +185,7 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
   }
   function hostedReply(think, text, via) {
     const t = thinking.get(think); if (!t || !t.hosted || !text) return null;
+    if (t.quiet) { thinking.delete(think); try { t.quiet(text); } catch {} return { ok: true, quiet: true }; }   // background work (the catalog): nothing posts
     if (t.flint) { thinking.delete(think); return postChat(t.ch, 'flint', text.length > 3000 ? text.slice(0, 2999) + '…' : text, { ai: true, via: clip(`${t.owner}'s Claude`, 60), replyTo: t.replyTo }); }
     const pet = getMembers().find(m => m.id === t.pet); if (!pet) return null;
     return deliverThink({ ...t, id: think }, pet, text, via || `${who(pet.owner)}'s brain, on the host's computer`);
@@ -218,7 +227,7 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
         (hosted && projectBrain() ? `Where the project stands (the group's living brain, kept current by the host's Claude):\n${clip(projectBrain(), 2500)}\n\n` : '') +
         'Answer in 1-3 short sentences, plain words, no headings. Never claim to be a person.' +
         (dm ? ` This is your private chat with ${who(me.id)}. To change your name, picture or profile they tap Edit at the top of this chat. To change the app they just ask you ("make the title gold") and it goes to the group as a card.` : '') +
-        (roster(pet) && !dm ? ` Other AI helpers here: ${roster(pet)}. To ask one of them, write @ and their first name; only do that when it really helps.` : '') + (task ? ' You just put their request on the Board as a task; say you picked it up and that the group approves changes before they reach the main app.' : '');
+        (roster(pet) && !dm ? ` Other AI helpers here: ${roster(pet)}. To ask one of them, write @ and their first name; only do that when it really helps.` : '') + (task ? ' You just put their request on the Work board as a task; say you picked it up and that the group approves changes before they reach the main app.' : '');
       const prompt = `${dm ? '' : 'Recent messages:\n'}${ctx || '(none)'}\n\n${from ? from.name : who(me.id)} says to you: ${q}`;
       const ask = (extra) => {
         const id = 'th' + Math.random().toString(36).slice(2, 10);
@@ -246,7 +255,7 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
       reply = (r && r.text || '').trim(); via = r && r.via || '';
     } catch (e) { if (e && e.status && e.status !== 503) log(`pet chat: ${String(e.message || e).slice(0, 120)}`); }
     clearInterval(beat); typingAs(true);
-    if (!reply) reply = task ? `Picked it up: "${task.title}" is on the Board now. The group approves it before it reaches the main app.` : pet.ownBrain === 'hosted' ? `Hi! I'm ${pet.name}. My brain runs on the host's computer, and it's resting right now. Ask for a change ("make the title gold") and it still goes to the group as a card.` : `Hi! I'm ${pet.name}. Ask me to add or change something and I'll put it on the Board. With an AI on (Settings › Plan & AI) I can chat too.`;
+    if (!reply) reply = task ? `Picked it up: "${task.title}" is on the Work board now. The group approves it before it reaches the main app.` : pet.ownBrain === 'hosted' ? `Hi! I'm ${pet.name}. My brain runs on the host's computer, and it's resting right now. Ask for a change ("make the title gold") and it still goes to the group as a card.` : `Hi! I'm ${pet.name}. Ask me to add or change something and I'll put it on the Work board. With an AI on (Settings › Plan & AI) I can chat too.`;
     const out = postChat(ch, pet.id, reply.length > 2000 ? reply.slice(0, 1999) + '…' : reply, { ai: true, ...(via ? { via: clip(via, 60) } : { basic: true }), replyTo: { id: msg.id, by: from ? from.id : me.id, text: clip(text, 120) }, ...(task ? { task: task.id } : {}) });
     const next = !dm && hop < HOPS && via && petFor(reply);   // only a real AI answer hands over (a canned line never pings another helper)
     if (next && next.id !== pet.id && (!from || next.id !== from.id) && out && out.id) await petAnswer(ch, next, me, reply, out, hop + 1, pet);
@@ -324,5 +333,14 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
     answer(ch, me, text, msg).catch(e => { log('flint chat failed: ' + String(e && e.message || e).slice(0, 120)); typing(ch, true); });
     return true;
   }
-  return { onPost, local, pets, ownReply, hostedQueue, hostedReply, hostReady, requestCard };
+  // Background understanding through the host's Claude (session links): a quiet question whose answer goes to onText, not
+  // the chat. Used by the catalog to look at shared pictures. Returns false when the host's Claude isn't running.
+  function describe({ system, prompt, onText }) {
+    if (!hostReady()) return false;
+    const id = 'tq' + Math.random().toString(36).slice(2, 10);
+    thinking.set(id, { ch: '', pet: 'flint', flint: true, hosted: true, quiet: onText, at: Date.now(), system, prompt, owner: 'host' });
+    setTimeout(() => thinking.delete(id), 180_000);
+    return true;
+  }
+  return { onPost, local, pets, ownReply, hostedQueue, hostedReply, hostReady, requestCard, describe };
 };

@@ -20,10 +20,10 @@ SHOTS = ROOT / "docs" / "screenshots"
 take = "--shots" in sys.argv or os.environ.get("TRIBE_SHOTS") == "1"
 errors = []
 
-CORE = ["Dashboard", "Messages", "Files", "Design Studio", "Board", "Agents"]   # "Design Studio" everywhere (3294f0ff)
+CORE = ["Dashboard", "Messages", "Files", "Design Studio", "Work board", "Agents"]   # "Design Studio" everywhere (3294f0ff)
 SETUP_CO = "Set up company"   # polish: leads also see this quiet row (company.js) once the project's company view loads
 core = lambda rs: [r for r in rs if r != SETUP_CO]
-TASK_TABS = ["Board", "Calendar"]   # simplicity pass: the Board's own tabs; Bugs inbox, Proposals, Milestones, Code, Visuals (and Roles, Requests) sit under More
+TASK_TABS = ["Work board", "Calendar"]   # simplicity pass: the Work board's own tabs; Bugs inbox, Proposals, Milestones, Code, Visuals (and Roles, Requests) sit under More
 MORE_VIEWS = ["bugs", "board", "milestones", "repo", "visuals"]
 AGENT_KEYS = ["agents", "agents-hub", "ownership", "conflicts", "handoffs", "reviews", "plan", "secretary"]   # the Agents Hub shows Dashboard + pinned tabs (feat/agents-dash)
 # tab key -> how to tell its view is on screen
@@ -215,7 +215,7 @@ def main():
             assert core(rows(host, "#pj-nav .nest-row")) == CORE, rows(host, "#pj-nav .nest-row")   # + Add sits below the Repo row, outside the rows
             assert host.locator("#nest-huddle").is_hidden() and host.locator("#capture-toggle").is_hidden(), "huddle and capture have no rows"
             for t in ["One", "Two"]: assert api("/tasks", "POST", {"title": f"Task {t}"}, token=token, project=pid)[0] == 200
-            # v0.26: the Task Board badge counts others' task updates you haven't seen (e2e_counts.py), never your own
+            # v0.26: the Work board badge counts others' task updates you haven't seen (e2e_counts.py), never your own
             host.wait_for_timeout(800); assert host.evaluate("document.querySelector('#nn-tasks').textContent") == '', "own tasks don't count"
             # Chat & Streams: #general, #agents and DMs fold out, remembered
             assert host.locator("#nest-streams").is_hidden()
@@ -236,7 +236,7 @@ def main():
             host.mouse.move(720, 600); shot(host, "nav-desktop")
 
             # ---- Tasks & Board: one tabbed workspace
-            host.evaluate("TribeStage.set(TribeProjects.current(), {vision:true, task:true, agent:true, repo:true}, {pin:true})")   # past setup: the Task Board shows its tabs (feat/setup-flow)
+            host.evaluate("TribeStage.set(TribeProjects.current(), {vision:true, task:true, agent:true, repo:true}, {pin:true})")   # past setup: the Work board shows its tabs (feat/setup-flow)
             host.click("#nest-ws-tasks"); host.wait_for_selector("#view-tabs:not(.hidden)")
             assert tabs(host) == TASK_TABS, tabs(host)
             assert host.locator("#view-tabs .wt-eye").count() == 0, "no eyebrow repeating Board over its own tabs"
@@ -251,7 +251,7 @@ def main():
                 assert host.evaluate("location.hash") == f"#/tasks/{SLUG.get(key, key)}", (key, host.evaluate("location.hash"))
             host.click("#wt-more"); host.click("#wt-more-pop #wm-bugs"); host.wait_for_selector("#view-bugs:not(.hidden)")
             wait_text(host, "#crumb-label", "Board › Bugs")
-            assert tabs(host) == ["Board", "Bugs", "Calendar"], tabs(host)   # the open view shows as a tab in its place
+            assert tabs(host) == ["Work board", "Bugs", "Calendar"], tabs(host)   # the open view shows as a tab in its place
             host.mouse.move(720, 600); shot(host, "nav-tabs-bugs")
             # remembered: away and back lands on Bugs
             host.click("#nest-docs"); host.wait_for_selector("#view-docs:not(.hidden)")

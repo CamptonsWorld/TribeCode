@@ -42,7 +42,7 @@ def main():
         pg.locator(run).scroll_into_view_if_needed(); pg.wait_for_timeout(400)
         pg.click(f'{run} .mk-row[data-row=tasks]')
         assert pg.locator(f'{run} .fv-cols').count() == 1 and pg.get_attribute(f'{run} .mk-row[data-row=tasks]', "aria-selected") == "true"
-        pg.wait_for_function("document.querySelector('[data-app=run] .fa-fl__thread').textContent.includes('Task Board lives here')", timeout=4000)
+        pg.wait_for_function("document.querySelector('[data-app=run] .fa-fl__thread').textContent.includes('Work board lives here')", timeout=4000)
         pg.focus(f'{run} .mk-row[data-row=tasks]'); pg.keyboard.press("ArrowDown")
         assert pg.locator(f'{run} .fv-wb').count() == 1, "arrow key opens the whiteboard"
         st = pg.locator(f'{run} .fv-sticky').first; bb = st.bounding_box()

@@ -1,6 +1,6 @@
 // The composer "+" (desktop pill and phone composer): one menu for everything you can add to a conversation.
 //   Add:      Photo or file
-//   Decide:   Propose to the tribe (title + pitch → a vote; if approved it goes to the Board with its checklist as tasks)
+//   Decide:   Propose to the tribe (title + pitch → a vote; if approved it goes to the Work board with its checklist as tasks)
 //             Quick poll
 //   Do:       Task · Ask my Claude · Reminder · Note · Report a bug
 // Desktop: a flat popover above the button. Phone: a bottom sheet. Public: window.TribePlus = { open(anchor), propose(prefill) }.
@@ -163,7 +163,7 @@
         <textarea id="pl-body" rows="5" placeholder="Why it matters, and what it takes.&#10;- [ ] Checklist items become tasks if it passes">${esc(prefill.body || '')}</textarea>
         <label class="pl-row">Voting closes
           <select id="pl-dl"><option value="0">when decided</option><option value="60">in 1 hour</option><option value="1440" selected>in 24 hours</option><option value="4320">in 3 days</option></select></label>
-        <p class="pl-hint">Everyone in this project votes. If it's approved it goes to the Board: a milestone, a decision record, and tasks from the checklist.</p>
+        <p class="pl-hint">Everyone in this project votes. If it's approved it goes to the Work board: a milestone, a decision record, and tasks from the checklist.</p>
         <div class="pl-foot"><button type="button" class="btn" data-x>Cancel</button><button class="btn primary" type="submit">Propose</button></div>
       </form>`, 'form');
     place(anchorBtn);

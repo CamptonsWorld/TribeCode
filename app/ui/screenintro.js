@@ -134,7 +134,7 @@
         bullets: ['Drag sections to put them in order', 'Fonts and colours in one place', 'Publish it when you are ready'] },
     ],
     tasks: [
-      { eyebrow: 'Board', title: 'Who does what, and what is next', body: 'Tasks, ideas, bugs and decisions in one place. Pick a lane at the top, then give work to people or AI helpers.', art: 'tasks',
+      { eyebrow: 'Work board', title: 'Who does what, and what is next', body: 'Tasks, ideas, bugs and decisions in one place. Pick a lane at the top, then give work to people or AI helpers.', art: 'tasks',
         bullets: ['A calendar for dates', 'Bugs inbox, proposals and milestones under More'] },
     ],
     code: [

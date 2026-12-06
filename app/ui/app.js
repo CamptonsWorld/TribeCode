@@ -121,7 +121,7 @@
   }
 
   // nav + views (the shell: app/ui/shell.js renders the nest, breadcrumbs and menus around these)
-  const VIEWS = { hub: 'Home', home: 'Dashboard', chat: 'Messages', requests: 'Requests', docs: 'Files', tasks: 'Board', board: 'Proposals', bugs: 'Bugs', repo: 'Code repository', calendar: 'Calendar', visuals: 'Visuals', coord: 'Coordinate' };
+  const VIEWS = { hub: 'Home', home: 'Dashboard', chat: 'Messages', requests: 'Requests', docs: 'Files', tasks: 'Work board', board: 'Proposals', bugs: 'Bugs', repo: 'Code repository', calendar: 'Calendar', visuals: 'Visuals', coord: 'Coordinate' };
   const ALIAS = { overview: 'home', inbox: 'home' };
   let current = 'home';
   function show(view) {
@@ -396,19 +396,30 @@
     if (list.querySelector('.empty-room')) list.innerHTML = '';
     const me = C.state().me || {}, when = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     const old = list.querySelector(`.msg.pending[data-cid="${CSS.escape(cid)}"]`); if (old) old.remove();
+    // Optimistic: the message looks exactly like a sent one, grouped with your last line, with a small clock where the
+    // tick goes. The tick only appears when the server has it (tribe.js swaps this bubble for the real message by its cid).
+    const X = window.TribeChatX;
+    if (X && X.html && state !== 'failed' && state !== 'waiting') {
+      if (list.querySelector(`.msg:not(.pending)[data-cid="${CSS.escape(cid)}"]`)) return;   // the real one is already here
+      list.insertAdjacentHTML('beforeend', X.html({ id: 'p-' + cid, cid, by: me.id, at: new Date().toISOString(), text, _pending: true }, ch));
+      readingHistory = false; list.scrollTop = 1e9; return;
+    }
     list.insertAdjacentHTML('beforeend', `<div class="msg mine pending ${state === 'failed' ? 'failed' : ''}" data-cid="${esc(cid)}"><div class="avatar" style="background:${esc(me.color || '#F26B1D')};color:${ink(me.color || '#F26B1D')}">${esc(initials(me.name || 'Me'))}</div>
       <div><b>${esc(me.name || 'You')}</b><time>${when}</time><p>${md(text)}</p><span class="msg-state">${state === 'failed' ? `${obIco('x')}${obTr("Didn't send")} · <button class="linkish" data-retry>${obTr('Try again')}</button> · <button class="linkish" data-drop>${obTr('Delete')}</button>` : state === 'waiting' ? `${obIco('clock')}${obTr('Waiting to send')}` : 'Sending…'}</span></div></div>`);
     readingHistory = false; list.scrollTop = 1e9;
   }
-  function sendQueued(ch, path, body) {
-    const cid = C.newId(); pendingBubble(body.text, cid, C.connected() ? 'sending' : 'waiting', ch);
+  // o.quiet: the caller draws its own "sending" line (the Messages window, msgwin.js)
+  function sendQueued(ch, path, body, o) {
+    const cid = C.newId(), quiet = !!(o && o.quiet); if (!quiet) pendingBubble(body.text, cid, C.connected() ? 'sending' : 'waiting', ch);
+    const sign = b => (window.TribeID ? window.TribeID.signBody(ch, b) : Promise.resolve(b));   // a direct message carries your Tribe ID's signature (tribeid.js)
     if (C.send) C.send({ type: 'typing', channel: ch, stop: true });
     const E = window.TribeE2E;
     if (E && String(ch).startsWith('dm-')) {   // feat/p12-e2ee: a private message is sealed here, so the outbox and the server only see ciphertext
-      E.seal(ch, { ...body, cid }).then(b => C.queue(path, b, { kind: 'chat', ch }))
-        .catch(err => { pendingBubble(body.text, cid, 'failed', ch); toast(`Message not sent: ${err.message}`, 'err'); });
+      E.seal(ch, { ...body, cid }).then(sign).then(b => C.queue(path, b, { kind: 'chat', ch }))
+        .catch(err => { if (!quiet) pendingBubble(body.text, cid, 'failed', ch); toast(`Message not sent: ${err.message}`, 'err'); });
       return cid;
     }
+    if (String(ch).startsWith('dm-')) { sign({ ...body, cid }).then(b => C.queue(path, b, { kind: 'chat', ch })); return cid; }
     C.queue(path, { ...body, cid }, { kind: 'chat', ch });
     return cid;
   }
@@ -420,9 +431,14 @@
     el.querySelector('[data-retry]').onclick = () => { pendingBubble(said, item.body.cid, 'sending', item.ch); C.queue(item.path, item.body, { kind: 'chat', ch: item.ch }); };
     el.querySelector('[data-drop]').onclick = () => el.remove();
   });
-  C.on('status', st => { if (st.status === 'online') document.querySelectorAll('.msg.pending:not(.failed) .msg-state').forEach(x => { x.textContent = obTr('Sending…'); }); });
+  C.on('status', st => { if (st.status === 'online') document.querySelectorAll('.msg.pending:not(.failed) .msg-state').forEach(x => x.remove()); });
   C.on('outbox-sent', ({ item }) => {   // p7: pictures and voice notes echo back without our bubble's text: drop the bubble once the server has it
-    const cid = item && item.body && item.body.cid; if (!cid || item.kind !== 'chat-media') return;
+    const cid = item && item.body && item.body.cid; if (!cid) return;
+    if (item.kind === 'chat') {   // the server has it: drop the optimistic bubble once the real message is drawn (or after a beat)
+      const drop = () => document.querySelectorAll(`.msg.pending[data-cid="${CSS.escape(cid)}"]`).forEach(el => { if (document.querySelector(`.msg:not(.pending)[data-cid="${CSS.escape(cid)}"]`)) el.remove(); else { const tk = el.querySelector('.tk-wait'); if (tk) { tk.classList.remove('tk-wait'); tk.innerHTML = '<svg class="i" viewBox="0 0 24 24"><path d="m4.5 12.5 4.5 4.5 10-10"/></svg>'; } } });
+      drop(); setTimeout(drop, 600); setTimeout(drop, 2500); return;
+    }
+    if (item.kind !== 'chat-media') return;
     setTimeout(() => document.querySelectorAll(`.msg.pending[data-cid="${CSS.escape(cid)}"]`).forEach(el => el.remove()), 400);
   });
 
@@ -765,7 +781,7 @@
 
   // hooks for the updater's save + hand-off flow
   window.TribeApp = {
-    applyTheme, refresh, toast,
+    applyTheme, refresh, toast, sendQueued,
     session: () => {
       const me = C.state().me;
       const live = (C.state().members || []).filter(m => m.online && m.role !== 'agent' && (!me || m.id !== me.id)).map(m => ({ id: m.id, name: m.name }));

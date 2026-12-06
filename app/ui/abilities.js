@@ -5,7 +5,7 @@
 //     tribe you join (PUT /api/talent/profile).
 //   * "Create a gig for yourself": an offer ("I'll design your logo") with title, description, what you deliver,
 //     timeline, price or terms and tags, shown in the Work gigs of the places you pick. Others Request it; you Accept
-//     (it becomes a task assigned to you through the Task Board's accept flow) or Decline. Offline it waits here and
+//     (it becomes a task assigned to you through the Work board's accept flow) or Decline. Offline it waits here and
 //     posts when you're connected.
 //   * The profile page per member (people list, chat avatars, seats): abilities, open gigs, finished work.
 //   * Find people: Work › Find people filters by skill and hours free (talent.js draws the list, calls profile()).

@@ -1,4 +1,4 @@
-// The Board (feat/board, docs/BOARD-RESEARCH.md, server/lanes.js): the Task Board workspace sorts everything a tribe
+// The Work board (feat/board, docs/BOARD-RESEARCH.md, server/lanes.js): the Work board workspace sorts everything a tribe
 // keeps track of. On top, a short "Our principles" card (leads edit). Under it, one row of lane chips with counts:
 // All · Tasks · Requests · Ideas · Prompts · Plan · Bugs · Decisions. Tasks is the task board as it was (#board); every
 // other lane is one calm list: title, who, when, and one action for its lane (Approve, Use, Accept, I'll fix it, Make a
@@ -62,7 +62,7 @@
   const count = lane => lane === 'all' ? null : lane === 'plan' ? items('plan').filter(x => x.status === 'proposed').length : items(lane).length;
   const keyOf = x => `${x.lane === 'ask' ? 'ask' : x.src === 'proposal' ? 'proposal' : x.lane}:${x.id}`;
 
-  // ---------- the shell inside the Task Board view ----------
+  // ---------- the shell inside the Work board view ----------
   function mountShell() {
     const v = $('#view-tasks'); if (!v) return;
     if (!$('#lanes-top')) { const t = document.createElement('div'); t.id = 'lanes-top'; const b = $('#board'); b ? b.before(t) : v.appendChild(t); }
@@ -90,7 +90,7 @@
     if (s === sig && list.firstChild) return; sig = s;
     if (cur === 'task') { list.innerHTML = ''; list.hidden = true; return; }
     list.hidden = false;
-    if (!d) { list.innerHTML = `<p class="faint ln-none">The Board shares what your tribe keeps track of. Start a tribe or join one to use it.</p>`; return; }
+    if (!d) { list.innerHTML = `<p class="faint ln-none">The Work board shares what your tribe keeps track of. Start a tribe or join one to use it.</p>`; return; }
     const rows = items(cur), add = ADD[cur] && d.canAdd ? addHtml(cur) : '';
     const reqSlot = cur === 'request' ? `<div id="ln-req" class="ln-req"></div>` : '';
     const body = rows.filter(x => cur !== 'request' || x.lane === 'ask').map(rowHtml).join('');
@@ -99,7 +99,7 @@
     if (cur === 'request' && window.TribeRequests && pid()) window.TribeRequests.mount(list.querySelector('#ln-req'), { project: pid(), bare: true, onCount: () => {} });
     wireList(list);
   }
-  const EMPTY = { all: 'Nothing on the Board yet. Save a chat message to it, or add something to a lane.', idea: 'No ideas yet. “What if…” in chat can be saved here.', prompt: 'No prompts yet. Save one that worked, so the tribe can use it too.', plan: 'No plan changes waiting.', bug: 'No open bugs.', decision: 'No decisions logged yet. “Let’s go with…” in chat can be saved here.' };
+  const EMPTY = { all: 'Nothing on the Work board yet. Save a chat message to it, or add something to a lane.', idea: 'No ideas yet. “What if…” in chat can be saved here.', prompt: 'No prompts yet. Save one that worked, so the tribe can use it too.', plan: 'No plan changes waiting.', bug: 'No open bugs.', decision: 'No decisions logged yet. “Let’s go with…” in chat can be saved here.' };
   function addHtml(lane) {
     const [label, ph] = ADD[lane], long = lane === 'prompt' || lane === 'plan';
     return `<form class="ln-add" id="ln-add" data-lane="${lane}"><label class="ln-add-l"><span class="eyebrow">${esc(label)}</span>
@@ -289,8 +289,8 @@
         sh.el.querySelectorAll('[data-save]').forEach(x => { x.disabled = true; });
         try {
           const r = await C.api('/lanes/save', { method: 'POST', body: { channel: msg.channel || 'general', msgId: msg.id, lane: b.dataset.save, title: sh.el.querySelector('#ln-save-t').value.trim() } });
-          done = true; sh.close(); toast(r.say || 'Saved to the Board.'); sig = ''; if (document.body.dataset.view === 'tasks') load(); else d = null;
-          resolveP({ say: r.say || 'Saved to the Board.', lane: r.lane });
+          done = true; sh.close(); toast(r.say || 'Saved to the Work board.'); sig = ''; if (document.body.dataset.view === 'tasks') load(); else d = null;
+          resolveP({ say: r.say || 'Saved to the Work board.', lane: r.lane });
         } catch (e) { toast(e.message, 'err'); sh.el.querySelectorAll('[data-save]').forEach(x => { x.disabled = false; }); }
       });
     });

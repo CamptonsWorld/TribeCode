@@ -12,12 +12,12 @@
   "font": {
     "font": {
       "$type": "fontFamily",
-      "$value": "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif",
+      "$value": "'Tribe Emoji', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif",
       "css": "var(--font)"
     },
     "display": {
       "$type": "fontFamily",
-      "$value": "'Inter Display', 'Inter', system-ui, sans-serif",
+      "$value": "'Tribe Emoji', 'Inter Display', 'Inter', system-ui, sans-serif",
       "css": "var(--display)"
     },
     "mono": {

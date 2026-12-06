@@ -1,6 +1,6 @@
 // App languages (v0.26): the same eight as the website (site/i18n.js): English, Español, Português, Français, Deutsch,
 // 日本語, 简体中文, 한국어. Settings › Language picks one; the first time, the app follows the device's language.
-// How: the app's chrome (sidebar, rack, Settings, Inbox, Task Board, Preview, common buttons) is translated by exact
+// How: the app's chrome (sidebar, rack, Settings, Inbox, Work board, Preview, common buttons) is translated by exact
 // text: text nodes, placeholders, titles and aria-labels whose English matches a key below swap to the chosen language,
 // and a MutationObserver keeps re-rendered views translated. Chat, docs, task titles and anything people write are
 // never touched (only exact matches of these UI strings). The original English is remembered, so switching back works.
@@ -418,7 +418,7 @@
     "Start a note and it goes straight into your files.": ["Empieza una nota y va directa a tus archivos.","Comece uma nota e ela vai direto para os seus arquivos.","Commencez une note, elle va directement dans vos fichiers.","Starte eine Notiz und sie landet direkt in deinen Dateien.","メモを始めるとそのままファイルに入ります。","开始一条笔记，它会直接进入你的文件。","메모를 시작하면 바로 파일에 들어가요."],
     "Design: a canvas like Figma. Draw screens, or ask me for one, then send it to the app as code.": ["Diseño: un lienzo como Figma. Dibuja pantallas o pídeme una y envíala a la app como código.","Design: uma tela como o Figma. Desenhe telas ou me peça uma e envie para o app como código.","Design : un canevas comme Figma. Dessinez des écrans ou demandez-m’en un, puis envoyez-le à l’app en code.","Design: eine Leinwand wie Figma. Zeichne Screens oder frag mich nach einem und schick ihn als Code an die App.","デザイン：Figma のようなキャンバス。画面を描くか私に頼んで、コードとしてアプリに送れます。","设计：像 Figma 一样的画布。画界面或让我来画，然后以代码形式发送到应用。","디자인: 피그마 같은 캔버스예요. 화면을 그리거나 저에게 부탁한 뒤 코드로 앱에 보내요."],
     "Try: \"make a login screen\".": ["Prueba: \"make a login screen\".","Experimente: \"make a login screen\".","Essayez : \"make a login screen\".","Probier: \"make a login screen\".","試してみて：\"make a login screen\"。","试试：\"make a login screen\"。","해 보세요: \"make a login screen\"."],
-    "Task Board: who does what, with one clear button for the next step on every task.": ["Tablero de tareas: quién hace qué, con un botón claro para el siguiente paso en cada tarea.","Quadro de tarefas: quem faz o quê, com um botão claro para o próximo passo em cada tarefa.","Tableau des tâches : qui fait quoi, avec un bouton clair pour l’étape suivante de chaque tâche.","Aufgabenboard: wer macht was, mit einem klaren Knopf für den nächsten Schritt jeder Aufgabe.","タスクボード：誰が何をするか。各タスクに次のステップのボタンがひとつ。","任务板：谁做什么，每个任务都有一个清晰的下一步按钮。","작업 보드: 누가 무엇을 하는지, 작업마다 다음 단계 버튼이 하나 있어요."],
+    "Work board: who does what, with one clear button for the next step on every task.": ["Tablero de tareas: quién hace qué, con un botón claro para el siguiente paso en cada tarea.","Quadro de tarefas: quem faz o quê, com um botão claro para o próximo passo em cada tarefa.","Tableau des tâches : qui fait quoi, avec un bouton clair pour l’étape suivante de chaque tâche.","Aufgabenboard: wer macht was, mit einem klaren Knopf für den nächsten Schritt jeder Aufgabe.","タスクボード：誰が何をするか。各タスクに次のステップのボタンがひとつ。","任务板：谁做什么，每个任务都有一个清晰的下一步按钮。","작업 보드: 누가 무엇을 하는지, 작업마다 다음 단계 버튼이 하나 있어요."],
     "Say \"task: add a title screen\" to me.": ["Dime \"task: add a title screen\".","Diga \"task: add a title screen\" para mim.","Dites-moi \"task: add a title screen\".","Sag mir \"task: add a title screen\".","私に \"task: add a title screen\" と言ってみて。","对我说 \"task: add a title screen\"。","저에게 \"task: add a title screen\"이라고 말해 보세요."],
     "Agents Hub: everyone’s AI helpers, what they’re working on, and their hand-offs.": ["Centro de agentes: los ayudantes de IA de todos, en qué trabajan y sus traspasos.","Central de agentes: os ajudantes de IA de todos, no que estão trabalhando e as passagens.","Hub des agents : les assistants IA de chacun, ce qu’ils font et leurs passations.","Agenten-Hub: die KI-Helfer aller, woran sie arbeiten und ihre Übergaben.","エージェントハブ：みんなの AI ヘルパー、作業中のこと、引き継ぎ。","智能体中心：每个人的 AI 助手、正在做什么以及交接。","에이전트 허브: 모두의 AI 도우미, 하고 있는 일, 인계 내용이 보여요."],
     "Connect your Claude Code, Codex or Gemini here.": ["Conecta aquí tu Claude Code, Codex o Gemini.","Conecte aqui seu Claude Code, Codex ou Gemini.","Connectez ici votre Claude Code, Codex ou Gemini.","Verbinde hier dein Claude Code, Codex oder Gemini.","Claude Code、Codex、Gemini はここでつなぎます。","在这里连接你的 Claude Code、Codex 或 Gemini。","여기서 Claude Code, Codex, Gemini를 연결해요."],
@@ -723,7 +723,7 @@
     'Dashboard': ['Panel', 'Painel', 'Tableau de bord', 'Übersicht', 'ダッシュボード', '仪表板', '대시보드'],
     'Messages': ['Mensajes', 'Mensagens', 'Messages', 'Nachrichten', 'メッセージ', '消息', '메시지'],
     'Files': ['Archivos', 'Arquivos', 'Fichiers', 'Dateien', 'ファイル', '文件', '파일'],
-    'Task Board': ['Tablero de tareas', 'Quadro de tarefas', 'Tableau des tâches', 'Aufgabenboard', 'タスクボード', '任务板', '작업 보드'],
+    'Work board': ['Tablero de tareas', 'Quadro de tarefas', 'Tableau des tâches', 'Aufgabenboard', 'タスクボード', '任务板', '작업 보드'],
     'Agents Hub': ['Centro de agentes', 'Central de agentes', 'Centre des agents', 'Agenten-Hub', 'エージェントハブ', '代理中心', '에이전트 허브'],
     'Settings': ['Ajustes', 'Configurações', 'Paramètres', 'Einstellungen', '設定', '设置', '설정'],
     'Invite friends': ['Invitar amigos', 'Convidar amigos', 'Inviter des amis', 'Freunde einladen', '友だちを招待', '邀请朋友', '친구 초대'],
@@ -772,7 +772,7 @@
     'In progress': ['En curso', 'Em andamento', 'En cours', 'In Arbeit', '進行中', '进行中', '진행 중'],
     'Review': ['Revisión', 'Revisão', 'Relecture', 'Review', 'レビュー', '审核', '검토'],
     'Done': ['Hecho', 'Concluído', 'Terminé', 'Fertig', '完了', '完成', '완료'],
-    // v0.28 Task Board dashboard: tiles, sections, row buttons, menus, the drawer
+    // v0.28 Work board dashboard: tiles, sections, row buttons, menus, the drawer
     'Needs someone': ['Sin asignar', 'Sem responsável', 'À attribuer', 'Braucht jemanden', '担当者なし', '待认领', '담당자 필요'],
     'Unassigned': ['Sin asignar', 'Sem responsável', 'Non attribuée', 'Nicht zugewiesen', '未割当', '未分配', '미배정'],
     'No one': ['Nadie', 'Ninguém', 'Personne', 'Niemand', '担当なし', '无人', '없음'],

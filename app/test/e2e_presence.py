@@ -72,10 +72,9 @@ def main():
             B.evaluate("TribeApp.show('docs')")
             B.wait_for_function(f"(TribePresence.of('{aid}') || {{}}).id === '{slug}'", timeout=10000)
             B.wait_for_function(f"[...document.querySelectorAll(\"[data-slug='{slug}'] .pz-stack[data-pz-ids*='{aid}']\")].some(e => e.getClientRects().length)", timeout=10000)
-            assert B.evaluate("document.querySelector('#ppl-btn').closest('.titlebar') !== null"), "People sits in the top bar"
-            assert not B.evaluate("!!document.querySelector('#ppl-btn').closest('#tour-side, .side, #userbar')"), "not in the left pane"
+            assert B.evaluate("document.querySelector('#ppl-btn').closest('#userbar') !== null"), "People sits in the bottom-left strip (Campton, 2026-12-06; it opens the Messages window: msgwin_test.js)"
             B.wait_for_function("document.querySelector('#ppl-n') && !document.querySelector('#ppl-n').hidden && +document.querySelector('#ppl-n').textContent >= 1")
-            B.click("#ppl-btn"); B.wait_for_selector("#ppl-panel:not([hidden])")
+            B.evaluate("TribePeoplePanel.open()"); B.wait_for_selector("#ppl-panel:not([hidden])")
             row = f"#ppl-body .ppl-row[data-mid='{aid}']"
             B.wait_for_function(f"(document.querySelector(\"{row}\") || {{}}).textContent && document.querySelector(\"{row}\").textContent.includes('in Launch plan doc')", timeout=10000)
             assert "Ana" in B.text_content(row) and "online" in B.text_content(row)
@@ -125,7 +124,7 @@ def main():
                 pl = X.evaluate(f"TribePresence.of('{aid}')"); assert pl["l"] == "messages" and not pl.get("id"), pl
             cdm = [t for d_, t in clog if d_ == "in" and kind(t) == "place" and aid in t]
             assert cdm and all("dm-" not in t and bid not in t for t in cdm), cdm
-            C.click("#ppl-btn"); C.wait_for_selector("#ppl-panel:not([hidden])")
+            C.evaluate("TribePeoplePanel.open()"); C.wait_for_selector("#ppl-panel:not([hidden])")
             C.wait_for_function(f"document.querySelector(\"{row}\").textContent.includes('in messages')", timeout=10000)
             assert C.locator(f"{row} .ppl-jump").count() == 0, "no Jump to into someone's DM"
             # phone: a full-screen sheet, no sideways scroll

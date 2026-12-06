@@ -1,4 +1,4 @@
-// Task news (v0.26): the Task Board badge counts task updates you haven't seen — a task someone else added, moved,
+// Task news (v0.26): the Work board badge counts task updates you haven't seen — a task someone else added, moved,
 // assigned or finished since you last opened the board. Opening the board clears it; new changes count it back up;
 // your own changes never count. (Before v0.26 the badge showed the number of open tasks, which never went down.)
 // Seen-time is per project and per device: localStorage 'tribecode.tasks.seen.<project>'.

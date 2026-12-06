@@ -6,7 +6,7 @@ other screen's slides are in Help › Tour this screen. Automated browsers never
   - Without ?screenintro=1: nothing shows and TribeIntro.maybe() resolves false.
   - With ?screenintro=1: the first screen's intro shows; Esc skips it. Home's first open shows 3 slides: Next, Back,
     arrow keys, the dots, Get started on the last; remembered after a reload.
-  - Dashboard, Messages, Files, Task Board, Design Studio, Code, Work, Settings and App Creator open with no intro.
+  - Dashboard, Messages, Files, Work board, Design Studio, Code, Work, Settings and App Creator open with no intro.
   - Help › Tour this screen on Messages shows its one slide (no dots); Skip closes it.
   - No stacking: a screen opened under an intro, and a maybe() called while one is up, wait their turn.
   - "Show intros again" brings Home's welcome back.

@@ -31,7 +31,7 @@
             <div class="lead">Changes sent from phones and anywhere you can't push. Anyone (or any agent) can take one; patches apply into <code>change/&lt;id&gt;</code> with one click.</div>
             <div id="cr-list"></div></section>
           <section class="card" id="br-card"><h3>${icon('git', 17)}Branches</h3><div class="lead" id="br-lead">Every branch compared with main, with drift and conflict hints.</div><div id="br-list"></div></section>
-          <section class="card" id="int-card"><h3>${icon('vote', 17)}Integrations</h3><div class="lead">The integrator agent proposes a merge order; humans approve on the Board; then it merges, checks and pushes.</div><div id="int-list"></div></section>
+          <section class="card" id="int-card"><h3>${icon('vote', 17)}Integrations</h3><div class="lead">The integrator agent proposes a merge order; humans approve on the Work board; then it merges, checks and pushes.</div><div id="int-list"></div></section>
         </div>
         <div class="repo-col">
           <section class="card" id="ap-card"><h3>${icon('zap', 17)}Autopilot</h3><div id="ap-body"></div></section>

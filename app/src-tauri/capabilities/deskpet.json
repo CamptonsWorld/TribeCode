@@ -1,0 +1,18 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "deskpet",
+  "description": "The desk pet's two small windows (docs/DESK-PET-PLAN.md): the pet alone (always on top, dragged by its picture) and its chat. Bundled pages only. They may move, show, focus and close themselves and open each other; no shell, files, updater or sidecar.",
+  "windows": [
+    "deskpet-pet",
+    "deskpet-chat"
+  ],
+  "permissions": [
+    "core:default",
+    "core:window:allow-start-dragging",
+    "core:window:allow-close",
+    "core:window:allow-show",
+    "core:window:allow-set-focus",
+    "core:webview:allow-create-webview-window",
+    "core:window:allow-get-all-windows"
+  ]
+}

@@ -725,6 +725,29 @@ const uploads = require('./uploads')({ store: baseStore, P, nameOf, broadcast, c
 const dropzone = require('./dropzone')({ isLocal });   // feat/dropzone: the desktop app's dropped paths (host, this computer only)
 const connections = require('./connections')({ P, store: baseStore, uploads, visuals, postChat, nameOf, broadcast, isLocal });   // feat/mcp-directory: special connections (ArtCraft…), host only
 profiles = require('./profiles')({ P, store: baseStore, getMembers: () => members, pushPresence: () => pushPresence() });   // feat/profiles
+// Session links: a helper's picture from the Brains folder (Campton, 2026-12-06). Drop "<owner> - <helper>.png" (or
+// "<helper>.png", also .jpg/.webp) next to its brain .md, e.g. a pixel portrait made from an inspiration image
+// (app/ui/pixelportrait.js), and it becomes that helper's picture within seconds, for everyone. A newer file replaces it.
+function brainPictures() {
+  const dir = process.env.TRIBE_BRAINS_DIR; if (!dir || !profiles) return;
+  let files = []; try { files = fs.readdirSync(dir).filter(f => /\.(png|jpe?g|webp)$/i.test(f)); } catch { return; }
+  if (!files.length) return;
+  const safe = x => String(x || '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 40).toLowerCase();
+  let changed = false;
+  for (const pet of members.filter(m => m && m.role === 'agent' && m.pet && !m.removed)) {
+    const helper = safe(pet.brainId || pet.name), owner = safe(nameOf(pet.owner));
+    const f = files.find(x => x.replace(/\.[^.]+$/, '').toLowerCase() === `${owner} - ${helper}`) || files.find(x => x.replace(/\.[^.]+$/, '').toLowerCase() === helper);
+    if (!f) continue;
+    try {
+      const full = path.join(dir, f), st = fs.statSync(full); if (st.size > 4e6 || (pet.brainPicAt && pet.brainPicAt >= st.mtimeMs)) continue;
+      const ext = f.split('.').pop().toLowerCase(), mime = ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg';
+      profiles.setPhoto(pet, { image: `data:${mime};base64,${fs.readFileSync(full).toString('base64')}` });
+      pet.brainPicAt = st.mtimeMs; changed = true; console.error(`  ${pet.name} has a new picture from ${f}`);
+    } catch (e) { console.error('  brain picture: ' + e.message); }
+  }
+  if (changed) { saveMembers(); pushPresence(); }
+}
+if (process.env.TRIBE_BRAINS_DIR) { setTimeout(brainPictures, 4000); setInterval(brainPictures, 15000).unref(); }
 chan2 = require('./chan2')({ store: baseStore, P, chans, dms, perms, profiles, getMembers: () => members, broadcast: m => broadcast(m), sendTo: (mid, m) => sendTo(mid, m), pushPresence: () => pushPresence(),
   activity: (...x) => { try { return typeof logActivity === 'function' ? logActivity(...x) : perms.audit(...x); } catch {} }, testClock: process.env.TRIBE_TEST === '1' });   // p16-chan
 agentProf = require('./agentprof')({ store: baseStore, getMembers: () => members, saveMembers: () => saveMembers(), pushPresence: () => pushPresence(), profiles, perms, P, chans, postChat: (...x) => postChat(...x), dms, broadcast: m => broadcast(m) });   // feat/p15-agents-chat

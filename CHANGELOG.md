@@ -1,8 +1,12 @@
 # Changelog
 
-## Unreleased
-- **All messages in one file**: `scripts/all-messages.js` (and a .bat for the UCPS session) writes every channel and the private messages you are in to one Markdown file. Other people's private messages are left out.
+## v0.52.1
+- **Nothing leaves your computer at start-up**: the desktop app no longer asks tribecode.org "are you up?" when it starts and every ten minutes. It checks only once your tribe has a public address. This is what the new Proof page promises.
+- **Proof page**: tribecode.org/proof lists each promise with the test that proves it, and `npm run prove` runs those tests on your own computer. Linked from every footer, Settings > Legal and SECURITY.md.
+- **For Claude Code users**: a Claude Code plugin in the repo, and `npm run here` starts TribeCode on a folder and prints the Claude Code line and a friend link.
 - **Take your helper to the desktop**: on your AI helper's sheet in a session, and "Open my desk pet" in Ctrl K. The desk pet opens with your helper's name and pixel picture.
+- **All messages in one file**: `scripts/all-messages.js` (and a .bat for the UCPS session) writes every channel and the private messages you are in to one Markdown file. Other people's private messages are left out.
+- **Seven fixes**: saving a file and removing it again straight away no longer errors; the offline demo no longer reaches for the network on start; Share a clip keeps the screen you picked; "Open in canvas" from full-screen preview no longer reopens the preview; side chat text is easier to read; "Company · off" is translated.
 - **Phones**: the desk pet opens in a new tab.
 
 ## v0.52.0

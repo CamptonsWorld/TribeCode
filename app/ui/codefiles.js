@@ -59,6 +59,9 @@
     py: 'and as assert async await break class continue def del elif else except False finally for from global if import in is lambda None nonlocal not or pass raise return self True try while with yield',
     rs: 'as async await break const continue crate dyn else enum extern false fn for if impl in let loop match mod move mut pub ref return self Self static struct super trait true type unsafe use where while i32 i64 u8 u32 u64 usize f32 f64 bool str String Vec Option Some None Result Ok Err',
   };
+  const LANG_NAME = { js: 'JavaScript', ts: 'TypeScript', json: 'JSON', css: 'CSS', html: 'HTML', md: 'Markdown', py: 'Python', rs: 'Rust' };
+  // feat/editor-keys: the editor's keys, shown on hover (docs/EDITOR-UPGRADE.md)
+  const EDIT_KEYS = 'Keys: Tab / Shift Tab indent · Ctrl / comment · Alt ↑↓ move lines · Shift Alt ↑↓ copy lines · Ctrl Shift K delete line · Ctrl D select word, then the next match · Ctrl L select line · Ctrl S save · Esc stop editing';
   const LANG = { js: 'js', mjs: 'js', cjs: 'js', jsx: 'js', ts: 'ts', tsx: 'ts', json: 'json', css: 'css', scss: 'css', html: 'html', htm: 'html', svg: 'html', xml: 'html', md: 'md', markdown: 'md', py: 'py', rs: 'rs' };
   const RULES = {
     js: [['c', /\/\/[^\n]*|\/\*[\s\S]*?\*\//y], ['s', /`(?:\\[\s\S]|[^`\\])*`|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/y], ['n', /\b(?:0x[\da-fA-F]+|\d[\d_]*\.?\d*(?:e[+-]?\d+)?)\b/y], ['w', /[A-Za-z_$][\w$]*/y]],
@@ -331,6 +334,8 @@
 
   // ---------- the viewer ----------
   async function openFile(path) {
+    if (file && file.path === path && file.editing) return;
+    if (!dropOk()) return;
     sel = path; file = { path, loading: true };
     document.querySelectorAll('#cf-tree .cf-row').forEach(r => r.classList.toggle('on', r.dataset.path === path));
     drawView();
@@ -388,19 +393,52 @@
     const ol = otherLock(f.path), ml = myLock(f.path);
     return `<div class="cf-ed-wrap">
       ${ol ? `<div class="cf-ed-warn">🔒 <b>${esc(ol.name || 'Someone')}</b> has locked this file. You can look, but saving waits until they unlock it.</div>` : ''}
-      <textarea class="cf-ed" id="cf-ed" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Edit ${esc(f.path)}">${esc(f.draft)}</textarea>
+      <div class="cf-ed-box"><pre class="cf-ed-gut" id="cf-ed-gut" aria-hidden="true"></pre><textarea class="cf-ed" id="cf-ed" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="Edit ${esc(f.path)}" aria-describedby="cf-ed-st" title="${esc(EDIT_KEYS)}">${esc(f.draft)}</textarea></div>
+      <div class="cf-ed-st" id="cf-ed-st" aria-live="off"></div>
       <div class="cf-ed-bar"><input class="input" id="cf-ed-msg" placeholder="What did you change? (optional)" maxlength="160">
         <button class="btn" id="cf-lock" aria-pressed="${!!ml}" title="Lock the file so nobody else saves over it">${ml ? '🔓 Unlock' : '🔒 Lock'}</button>
         <button class="btn ghost" id="cf-ed-cancel">Cancel</button><button class="btn primary" id="cf-ed-save" ${ol ? 'disabled' : ''}>Save <small>Ctrl S</small></button></div></div>`;
   }
   function wireEditor(f) {
     const ta = $('#cf-ed'); if (!ta) return;
-    ta.oninput = () => { f.draft = ta.value; };
-    ta.onkeydown = e => {
-      if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); const a = ta.selectionStart, z = ta.selectionEnd; ta.setRangeText('  ', a, z, 'end'); f.draft = ta.value; }
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); }
-      if (e.key === 'Escape') { e.preventDefault(); cancel(); }
+    const K = window.TribeCodeEdit, ext = extOf(f.path), unit = K ? K.detectIndent(f.text || f.draft || '') : '  ';
+    const gut = $('#cf-ed-gut'), st = $('#cf-ed-st');
+    let nLines = 0;
+    const gutter = () => { const n = ta.value.split('\n').length; if (gut && n !== nLines) { nLines = n; gut.textContent = Array.from({ length: n }, (_, i) => i + 1).join('\n') + '\n'; } if (gut) gut.scrollTop = ta.scrollTop; };
+    const status = () => { if (!st || !K) return; const p = K.lineCol(ta.value, ta.selectionEnd), sel = Math.abs(ta.selectionEnd - ta.selectionStart);
+      st.innerHTML = `<span>Ln ${p.ln}, Col ${p.col}${sel ? ` (${sel} selected)` : ''}</span><span>${unit === '\t' ? 'Tabs' : `Spaces: ${unit.length}`}</span>${LANG_NAME[LANG[ext]] ? `<span>${LANG_NAME[LANG[ext]]}</span>` : ''}<span class="${f.draft !== (f.text || '') ? 'dirty' : ''}">${f.draft !== (f.text || '') ? '● Not saved' : 'Saved'}</span>`; };
+    // one edit from the keys core, applied so the browser's own Ctrl Z undoes it
+    const put = ed => {
+      if (!ed) return false;
+      const len = ta.value.length; ta.focus(); ta.setSelectionRange(ed.from, ed.to);
+      let ok = false;
+      try { ok = ed.insert ? document.execCommand('insertText', false, ed.insert) : (ed.from === ed.to || document.execCommand('delete')); } catch {}
+      if (!ok || ta.value.length !== len - (ed.to - ed.from) + ed.insert.length) { ta.setRangeText(ed.insert, ed.from, ed.to); }
+      ta.setSelectionRange(ed.sel[0], ed.sel[1]); f.draft = ta.value; gutter(); status(); return true;
     };
+    const pick = r => { if (r) { ta.setSelectionRange(r[0], r[1]); status(); } return !!r; };
+    ta.oninput = () => { f.draft = ta.value; gutter(); status(); };
+    ta.onscroll = () => { if (gut) gut.scrollTop = ta.scrollTop; };
+    ta.onkeyup = ta.onclick = ta.onselect = status;
+    ta.onkeydown = e => {
+      const mod = e.ctrlKey || e.metaKey, k = e.key, s = ta.selectionStart, z = ta.selectionEnd, v = ta.value;
+      if (mod && !e.altKey && k.toLowerCase() === 's') { e.preventDefault(); save(); return; }
+      if (k === 'Escape') { e.preventDefault(); cancel(); return; }
+      if (!K || e.isComposing) { if (k === 'Tab' && !e.shiftKey) { e.preventDefault(); ta.setRangeText('  ', s, z, 'end'); f.draft = ta.value; } return; }
+      let done = false;
+      if (k === 'Tab' && !mod && !e.altKey) done = put(e.shiftKey ? K.outdent(v, s, z, unit) : K.indent(v, s, z, unit)) || e.shiftKey;
+      else if (k === 'Enter' && !mod && !e.altKey && !e.shiftKey) done = put(K.newline(v, s, z, unit, ext));
+      else if (k === 'Backspace' && !mod && !e.altKey) done = put(K.backspace(v, s, z, unit));
+      else if (!mod && !e.altKey && k.length === 1 && '()[]{}"\'`'.includes(k)) done = put(K.pair(v, s, z, k));
+      else if (mod && !e.altKey && (k === '/' || e.code === 'Slash')) done = put(K.toggleComment(v, s, z, f.path)) || true;
+      else if (e.altKey && !mod && (k === 'ArrowUp' || k === 'ArrowDown')) done = put(e.shiftKey ? K.duplicateLines(v, s, z, k === 'ArrowUp' ? -1 : 1) : K.moveLines(v, s, z, k === 'ArrowUp' ? -1 : 1)) || true;
+      else if (mod && e.shiftKey && k.toLowerCase() === 'k') done = put(K.deleteLines(v, s, z));
+      else if (mod && !e.shiftKey && !e.altKey && k.toLowerCase() === 'd') done = pick(K.selectNext(v, s, z)) || true;
+      else if (mod && !e.shiftKey && !e.altKey && k.toLowerCase() === 'l') done = pick(K.selectLine(v, s, z));
+      else if (k === 'Home' && !mod && !e.altKey) { const h = K.home(v, ta.selectionDirection === 'backward' ? s : z); if (e.shiftKey) { const anchor = ta.selectionDirection === 'backward' ? z : s; ta.setSelectionRange(Math.min(anchor, h), Math.max(anchor, h), h < anchor ? 'backward' : 'forward'); } else ta.setSelectionRange(h, h); status(); done = true; }
+      if (done) { e.preventDefault(); e.stopPropagation(); }   // the editor's key: not also Help's Ctrl / or a view's shortcut
+    };
+    gutter(); status();
     const cancel = () => { if (f.draft !== (f.text || '') && !confirm('Drop your changes?')) return; f.editing = false; drawView(); };
     async function save() {
       const b = $('#cf-ed-save'); if (!b || b.disabled) return; b.disabled = true; b.textContent = 'Saving…';
@@ -473,7 +511,12 @@
     const fa = $('#cf-freeai'); if (fa) fa.onclick = () => window.TribeAIBridge.open({ src: 'file', files: [{ path: f.path, text: f.editing ? f.draft : f.text }] });   // feat/agents-free
     const ab = $('#cf-ask'); if (ab) ab.onclick = () => window.TribeAskAgent ? window.TribeAskAgent.open({ text: `About \`${f.path}\`${ref ? ` (branch ${ref})` : ''}: ` }) : toast('Ask an agent is not available here.');
   }
+  // feat/editor-keys: never lose an edit by closing the file, opening another one or leaving the page
+  const dirty = () => !!(file && file.editing && file.draft !== (file.text || ''));
+  const dropOk = () => !dirty() || confirm(`Drop your changes to ${file.path.split('/').pop()}?`);
+  addEventListener('beforeunload', e => { if (dirty()) { e.preventDefault(); e.returnValue = ''; } });
   function closeFile() {
+    if (!dropOk()) return;
     const p = file && file.path; file = null; drawView();
     if (p) { const r = document.querySelector(`#cf-tree .cf-row[data-path="${CSS.escape(p)}"]`); if (r) r.focus({ preventScroll: true }); }
   }
@@ -611,7 +654,7 @@
 
   // ---------- keys ----------
   document.addEventListener('keydown', e => {
-    if (!isCode || seg === 'files' || !visible()) return;
+    if (!isCode || seg === 'files' || !visible() || e.defaultPrevented) return;   // the editor's own Esc (keep or drop changes) wins
     const t = e.target, typing = t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
     if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) { const s = $(seg === 'code' ? '#cf-q' : '#cf-dq'); if (s) { e.preventDefault(); s.focus(); s.select(); } }
     else if (e.key === 'Escape' && !document.querySelector('.cf-menu-wrap') && !document.querySelector('.modal:not(.hidden)')) {

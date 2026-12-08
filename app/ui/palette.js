@@ -42,7 +42,18 @@
     ];
   }
 
+  // feat/editor-keys: VS Code-style matching (initials, every word, a loose in-order match) with the matched letters
+  // marked, recently run rows first, "> " for commands only, Ctrl Shift P opens straight into commands (palette-core.js)
+  const P = window.TribePaletteCore, RKEY = 'tribecode.palette.recent';
+  const idOf = it => it.kind + '|' + it.label;
+  let recent = []; try { recent = JSON.parse(localStorage.getItem(RKEY) || '[]'); } catch {}
+  const CMD = new Set(['Action', 'Go to']);
   function score(q, it) {
+    if (P) {
+      if (!q) return (CMD.has(it.kind) ? 1 : 0.5) + P.boost(recent, idOf(it)) * 4;
+      const r = P.rank(q, it.label, it.keys); if (!r) { it._hits = null; return -1; }
+      it._hits = r.hits; return r.score + P.boost(recent, idOf(it));
+    }
     if (!q) return it.kind === 'Action' || it.kind === 'Go to' ? 1 : 0.5;
     const hay = (it.label + ' ' + (it.keys || '')).toLowerCase(), label = it.label.toLowerCase();
     if (label.startsWith(q)) return 100 - label.length / 100;
@@ -54,32 +65,39 @@
 
   const norm = l => String(l || '').toLowerCase().split(/ & | · /)[0].trim();   // "Visuals & screenshots" ~ "Visuals"
   function draw() {
-    const q = $('#pal-input').value.trim().toLowerCase();
-    const extra = providers.flatMap(f => { try { return f(q) || []; } catch (e) { console.error(e); return []; } });
+    const raw = $('#pal-input').value, cmds = /^\s*>/.test(raw), q = raw.replace(/^\s*>/, '').trim().toLowerCase();
+    const extra = providers.flatMap(f => { try { return f(q) || []; } catch (e) { console.error(e); return []; } }).filter(it => !cmds || CMD.has(it.kind));
     const dests = new Set([...items, ...extra].filter(it => it.dest).map(it => norm(it.label)));
-    const ranked = [...items, ...extra].filter(it => it.dest || it.kind !== 'Go to' || !dests.has(norm(it.label))).map(it => [it.score !== undefined ? it.score : score(q, it), it]).filter(([s]) => s >= 0).sort((a, b) => b[0] - a[0]).map(([, it]) => it);
+    const ranked = [...items.filter(it => !cmds || CMD.has(it.kind)), ...extra].filter(it => it.dest || it.kind !== 'Go to' || !dests.has(norm(it.label))).map(it => [it.score !== undefined ? it.score : score(q, it), it]).filter(([s]) => s >= 0).sort((a, b) => b[0] - a[0]).map(([, it]) => it);
     const grouped = ranked.filter(it => it.group).slice(0, 6);   // p16: a group (Messages) keeps its rows together, after the rest
     shown = [...ranked.filter(it => !it.group).slice(0, 12 - grouped.length), ...grouped];
     sel = Math.min(sel, Math.max(0, shown.length - 1));
-    $('#pal-list').innerHTML = shown.length ? shown.map((it, i) => `${it.group && (!i || shown[i - 1].group !== it.group) ? `<div class="pal-group eyebrow">${esc(it.group)}</div>` : ''}<button class="pal-item ${i === sel ? 'on' : ''}" data-i="${i}"><span class="k">${it.kind}</span>${it.icon && /^[\w-]+$/.test(it.icon) ? `<svg class="i pal-ic" aria-hidden="true"><use href="#${it.icon}"/></svg>` : ''}<span class="l">${esc(it.label)}</span>${it.hint ? `<span class="h">${esc(it.hint)}</span>` : ''}</button>`).join('')
+    $('#pal-list').innerHTML = shown.length ? shown.map((it, i) => `${it.group && (!i || shown[i - 1].group !== it.group) ? `<div class="pal-group eyebrow">${esc(it.group)}</div>` : ''}<button class="pal-item ${i === sel ? 'on' : ''}" data-i="${i}"><span class="k">${it.kind}</span>${it.icon && /^[\w-]+$/.test(it.icon) ? `<svg class="i pal-ic" aria-hidden="true"><use href="#${it.icon}"/></svg>` : ''}<span class="l">${P && q && it._hits && it.score === undefined ? P.highlight(it.label, it._hits, esc) : esc(it.label)}</span>${it.hint ? `<span class="h">${esc(it.hint)}</span>` : ''}</button>`).join('')
       : window.TribeUI.emptyHTML({ kind: 'no-results', bare: true, cls: 'pal-none', title: 'Nothing matches', line: 'Try another word.' });
     $('#pal-list').querySelectorAll('[data-i]').forEach(b => { b.onmousemove = () => { if (sel !== +b.dataset.i) { sel = +b.dataset.i; $('#pal-list').querySelectorAll('[data-i]').forEach(x => x.classList.toggle('on', +x.dataset.i === sel)); } }; b.onclick = () => run(+b.dataset.i); });
   }
-  function run(i) { const it = shown[i]; close(); if (it) setTimeout(it.run, 30); }
+  function run(i) {
+    const it = shown[i]; close(); if (!it) return;
+    if (P && !it.group) { recent = P.remember(recent, idOf(it), 8); try { localStorage.setItem(RKEY, JSON.stringify(recent)); } catch {} }
+    setTimeout(it.run, 30);
+  }
 
-  async function open() {
-    $('#palette').classList.remove('hidden'); const inp = $('#pal-input'); inp.value = ''; sel = 0;
+  async function open(prefix) {
+    $('#palette').classList.remove('hidden'); const inp = $('#pal-input'); inp.value = typeof prefix === 'string' ? prefix : ''; sel = 0;
     items = actions(); draw(); inp.focus(); await build(); draw();
   }
   function close() { $('#palette').classList.add('hidden'); }
 
   document.addEventListener('keydown', e => {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('#palette').classList.contains('hidden') ? open() : close(); return; }
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'k') { e.preventDefault(); $('#palette').classList.contains('hidden') ? open() : close(); return; }
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === 'p') { e.preventDefault(); open('> '); return; }   // VS Code's command palette
     if ($('#palette').classList.contains('hidden')) return;
     if (e.key === 'Escape') { e.preventDefault(); close(); }
     else if (e.key === 'ArrowDown') { e.preventDefault(); sel = Math.min(shown.length - 1, sel + 1); draw(); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(0, sel - 1); draw(); }
     else if (e.key === 'Enter') { e.preventDefault(); run(sel); }
+    else if (e.key === 'PageDown' || e.key === 'End' && e.ctrlKey) { e.preventDefault(); sel = Math.max(0, shown.length - 1); draw(); }
+    else if (e.key === 'PageUp' || e.key === 'Home' && e.ctrlKey) { e.preventDefault(); sel = 0; draw(); }
   });
   document.addEventListener('input', e => { if (e.target.id === 'pal-input') { sel = 0; draw(); } });
   document.addEventListener('click', e => { if (e.target.id === 'palette') close(); });

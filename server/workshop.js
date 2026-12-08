@@ -404,7 +404,8 @@ module.exports = function workshop({ store, P, approvals, getMembers, nameOf, po
     }
     if (changed) notify();
   }
-  const sweeper = setInterval(sweep, 2000); sweeper.unref();
+  if (approvals && approvals.onDecided) approvals.onDecided(() => setImmediate(sweep));   // perf: settle at once when a person decides (approvals.onDecided); the slow timer only catches closes and edits by hand (each sweep reads the pending folder)
+  const sweeper = setInterval(sweep, approvals && approvals.onDecided ? 60_000 : 2000); sweeper.unref();
 
   function remove(iid, me) {
     const it = loadItem(iid); if (!it) throw err(404, 'not in the Workshop');

@@ -118,7 +118,8 @@ module.exports = function agentnet({ P, store, id, str, broadcast, bus, getMembe
     }
     if (changed) save();
   }
-  setInterval(sync, 3000).unref();
+  if (approvals && approvals.onDecided) approvals.onDecided(() => setImmediate(sync));   // perf: settle at once when a person decides (approvals.onDecided); the slow timer only catches closes and edits by hand
+  setInterval(sync, approvals && approvals.onDecided ? 60_000 : 3000).unref();
   function answer(did, accept, reason, me) {
     sync();
     const d = db.delegations.find(x => x.id === did && (x.project || P.defaultId()) === pid());

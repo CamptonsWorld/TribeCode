@@ -241,3 +241,13 @@ TribeCode draws emoji with the Twemoji set so they look the same, flat and matte
 (https://github.com/element-hq/element-web, apps/web/res/fonts/Twemoji_Mozilla/TwemojiMozilla-colr.woff2, 2026-12).
 The font file is included as is; it is renamed only. Graphics licence: Creative Commons Attribution 4.0
 International (CC-BY 4.0), https://creativecommons.org/licenses/by/4.0/
+
+-------------------------------------------------------------------------------
+Ideas from (no code included): the code editor's keys and the Ctrl K palette's matching
+-------------------------------------------------------------------------------
+app/ui/codeedit-core.js and app/ui/palette-core.js are TribeCode's own code. Their approach follows ideas from these
+MIT-licensed projects, credited with thanks (docs/EDITOR-UPGRADE.md): CodeJar by Anton Medvedev
+(https://github.com/antonmedv/codejar), indent-textarea and text-field-edit by Federico Brigante
+(https://github.com/fregante/indent-textarea), fzy by John Hawthorn (https://github.com/jhawthorn/fzy), command-score
+by Superhuman (https://github.com/superhuman/command-score), cmdk by Paco Coursey (https://github.com/pacocoursey/cmdk)
+and the default key map of Visual Studio Code by Microsoft (https://github.com/microsoft/vscode).

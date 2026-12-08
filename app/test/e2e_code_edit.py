@@ -73,6 +73,7 @@ def main():
             pg.keyboard.type("\n<div>"); pg.keyboard.press("Enter"); pg.keyboard.type("x = f(1")
             assert val().endswith("<div>\n  x = f(1)"), repr(val()[-40:])          # Enter indents after a tag; ( closes itself
             pg.keyboard.type(")"); assert val().endswith("x = f(1)"), repr(val()[-20:])   # ...and ) types over it
+            if os.environ.get("TRIBE_SHOTS") == "1": pg.screenshot(path=str(tmp / "editor.png"))
             pg.keyboard.press("Control+/"); assert val().endswith("<!-- x = f(1) -->"), repr(val()[-30:])
             pg.keyboard.press("Control+z"); assert val().endswith("  x = f(1)"), repr(val()[-30:])   # undo still works
             pg.keyboard.press("Alt+ArrowUp"); assert val().endswith("  x = f(1)\n<div>"), repr(val()[-30:])

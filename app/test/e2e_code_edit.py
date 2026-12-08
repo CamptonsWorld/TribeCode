@@ -66,7 +66,21 @@ def main():
             pg.click("#cf-tree .cf-row[data-path='index.html']")
             pg.wait_for_selector("#cf-edit", timeout=10000); pg.click("#cf-edit")
             pg.wait_for_selector("#cf-ed"); pg.click("#cf-ed"); pg.keyboard.press("Control+End"); pg.keyboard.type("\n<!-- edited in TribeCode -->")
-            pg.keyboard.press("Control+s")
+            # feat/editor-keys: line numbers, the status line, and the keys people know from VS Code (docs/EDITOR-UPGRADE.md)
+            val = lambda: pg.eval_on_selector("#cf-ed", "t => t.value")
+            assert pg.inner_text("#cf-ed-gut").startswith("1\n2"), "line numbers"
+            assert "Not saved" in pg.inner_text("#cf-ed-st") and "Ln " in pg.inner_text("#cf-ed-st"), pg.inner_text("#cf-ed-st")
+            pg.keyboard.type("\n<div>"); pg.keyboard.press("Enter"); pg.keyboard.type("x = f(1")
+            assert val().endswith("<div>\n  x = f(1)"), repr(val()[-40:])          # Enter indents after a tag; ( closes itself
+            pg.keyboard.type(")"); assert val().endswith("x = f(1)"), repr(val()[-20:])   # ...and ) types over it
+            pg.keyboard.press("Control+/"); assert val().endswith("<!-- x = f(1) -->"), repr(val()[-30:])
+            pg.keyboard.press("Control+z"); assert val().endswith("  x = f(1)"), repr(val()[-30:])   # undo still works
+            pg.keyboard.press("Alt+ArrowUp"); assert val().endswith("  x = f(1)\n<div>"), repr(val()[-30:])
+            pg.keyboard.press("Control+Shift+K"); pg.keyboard.press("Control+Shift+K")
+            assert val().endswith("<!-- edited in TribeCode -->"), repr(val()[-40:])
+            # closing with unsaved changes asks first (dismissed: the edit stays)
+            pg.once("dialog", lambda d: d.dismiss()); pg.click("#cf-close"); assert pg.query_selector("#cf-ed"), "kept the draft"
+            pg.click("#cf-ed"); pg.keyboard.press("Control+s")
             pg.wait_for_selector("#cf-edit", timeout=10000)
             assert "edited in TribeCode" in (repo / "index.html").read_text()
             b.close()

@@ -1,6 +1,6 @@
 # Saved Tribe ID, accounts optional: study plan
 
-Status: building wave 1   ·   Owner thread: [Make accounts optional with saved Tribe ID](https://claude.ai/code/project/chan_018boJ48PonboF7LtxzYDjrn?thread=cmsg_018boJ48PonboF7LtxzYDjrnVZaXGGkYGZoLhvByLkv2GP)
+Status: building waves 1 and 3   ·   Owner thread: [Make accounts optional with saved Tribe ID](https://claude.ai/code/project/chan_018boJ48PonboF7LtxzYDjrn?thread=cmsg_018boJ48PonboF7LtxzYDjrnVZaXGGkYGZoLhvByLkv2GP)
 
 ## The ask
 
@@ -84,12 +84,16 @@ shape with a brighter edge (`--edge-pop`), above the ID card. Checked at 1400x90
   Tribe ID(s) (`accounts.json` `tribeIds`, public only) so a new device signed in to it says "This account's Tribe ID is
   tc:z…: restore it from your backup". Signing up with `link: true` carries the device's ID over. The key itself never
   goes to the account. Guests and people without accounts keep wave 1 unchanged.
-- [ ] **Wave 3: link GitHub to your Tribe ID (eventually)**. Two ways, both optional, both public-only:
-  1. through the host's existing GitHub sign-in (`server/oauth.js`): on success, record `{ provider: 'github', login }`
-     beside the member's public ID in `.tribe/identities.json`, shown as "GitHub @login" on their profile;
-  2. with no host: the device signs `tribecode-github-v1|<login>|<Tribe ID>` and the person posts it as a public gist;
-     anyone can check the gist against the ID (Keybase-style). Nothing calls GitHub until the person asks.
-  Needs Campton's word on which one first (see Decisions).
+- [x] **Wave 3: link GitHub to your Tribe ID** (stacked on wave 1). A signed public gist, public only, optional:
+  Friends › Your Tribe ID › **Link GitHub**: type your GitHub username, **Copy the note** (signed by your Tribe ID:
+  `tribecode-github-v1|<login>|<Tribe ID>|<date>`), post it as a public gist, paste the gist's link, **Link**. This
+  browser reads the gist and checks owner, ID and signature; the tribe keeps `{ login, gist, at, sig }` beside your
+  public ID only after checking the signature itself (`POST /api/identity/github`, no network). Friends see
+  "GitHub @login" on your row and a GitHub button that checks the gist from their own browser. **Unlink GitHub** removes
+  it. A new ID (restored or lost) drops the link, since the gist names the old ID. Test: `app/test/tribeid_github_test.js`.
+- [ ] **Later, GitHub through the host's sign-in**: when a host has turned on GitHub sign-in (`server/oauth.js`), the
+  same link can be made with one click instead of a gist. Kept for later because it needs each host to register an
+  OAuth app, and the gist works for everyone today.
 
 ## Decisions
 
@@ -97,7 +101,7 @@ shape with a brighter edge (`--edge-pop`), above the ID card. Checked at 1400x90
   file, not a cookie, because cookies travel to the server.
 - 2026-12-08, decided: accounts stay optional and off by default; nothing in this plan requires one.
 - **open**: the name, "Tribe ID" or "Lens ID" (Campton said "tribe ID" in this ask).
-- **open**: wave 3, host sign-in first or signed-gist first.
+- 2026-12-08, decided (Campton: "do what you recommend"): GitHub is linked by a signed public gist first. It needs no account, no OAuth app and no server call to GitHub; any friend can check it. Host sign-in comes later as a shortcut.
 - **open**: whether an account may also hold an encrypted copy of the backup (convenient, but it puts a sealed key on a
   server, which the Proof page would then have to say).
 
@@ -107,5 +111,10 @@ shape with a brighter edge (`--edge-pop`), above the ID card. Checked at 1400x90
   backup sheet checks the passphrase and downloads a sealed file; no request carried the file or the passphrase;
   clearing IndexedDB makes a new ID and shows the lost card; wrong passphrase refused; right one restores the same ID and
   the tribe links it again; tampered and foreign files refused.
+- `node app/test/tribeid_github_test.js`: the server keeps a GitHub link only when it is signed by the member's own ID for
+  their own gist (forged, other user's gist and bad names refused; re-publishing keeps it; unlink works); Link GitHub in the
+  window refuses a gist posted by someone else and links your own (also with Windows line ends); a friend sees
+  "GitHub @login" and Check confirms it; a gist that changed owner or lost the statement fails the check; every gist read
+  came from a browser, never the tribe's computer.
 - `node app/test/msgwin_test.js` and `node app/test/identity_test.js` still pass.
 - Checked in headless Chromium at 1400x900 and 390x844. Not yet checked on a real phone, Safari or Firefox.

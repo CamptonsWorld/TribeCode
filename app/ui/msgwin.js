@@ -3,7 +3,7 @@
 // (userbar.js) and in the top bar on phones.
 //
 //   Chats     your AI helper first, then conversations by latest message, then everyone else you can message.
-//   Friends   your Tribe ID (copy, QR, save a backup, restore), add a friend by ID, starred friends, IDs saved on this device.
+//   Friends   your Tribe ID (copy, QR, save a backup, restore, link GitHub by a signed gist), add a friend by ID, starred friends, IDs saved on this device.
 //   Thread    the same messages as the chat's DM (drawn by chatx.js, sealed by e2ee.js, signed by tribeid.js), a
 //             composer, and Call · Video · Share screen · Call notes · Open in the full chat in the header.
 //   Helper    its thread has Brain: the tribe's AI, My ChatGPT / My Claude (copy one prompt, paste the answer back:
@@ -120,11 +120,12 @@
     } else {
       const I = ID(), id = I ? I.id() : '', starred = people.filter(m => friends.has(m.id)), others = people.filter(m => !friends.has(m.id));
       const fr = m => `<div class="mw-row mw-fr${cur === m.id ? ' on' : ''}"><button type="button" class="mw-fr-open" data-open="${esc(m.id)}"><span class="mw-face">${face(m)}<i class="mw-dot${m.online ? ' on' : ''}" aria-hidden="true"></i></span>
-        <span class="mw-t"><b>${esc(m.name)}</b><small>${esc(I && I.idOf(m.id) ? I.short(I.idOf(m.id)) : statusLine(m))}</small></span></button>
+        <span class="mw-t"><b>${esc(m.name)}</b><small>${esc(I && I.idOf(m.id) ? I.short(I.idOf(m.id)) : statusLine(m))}${I && I.githubOf && I.githubOf(m.id) ? ` · GitHub @${esc(I.githubOf(m.id).login)}` : ''}</small></span></button>
+        ${I && I.githubOf && I.githubOf(m.id) ? `<button type="button" class="mw-ib" data-ghcheck="${esc(m.id)}" aria-label="Check ${esc(first(m.name))}'s GitHub link" title="Check on GitHub">${ico('github', 16)}</button>` : ''}
         <button type="button" class="mw-ib mw-star${friends.has(m.id) ? ' on' : ''}" data-star="${esc(m.id)}" aria-pressed="${friends.has(m.id)}" aria-label="${friends.has(m.id) ? 'Remove from friends' : 'Add to friends'}: ${esc(m.name)}" title="${friends.has(m.id) ? 'Friend' : 'Add to friends'}">${STAR(friends.has(m.id))}</button></div>`;
       const saved = I ? I.contacts().filter(c => !s || (c.name || '').toLowerCase().includes(s) || c.id.toLowerCase().includes(s)) : [];
       const idCard = `<div class="mw-id" id="mw-id"><span class="eyebrow">Your Tribe ID</span>${id
-        ? `<code class="mw-idv" id="mw-idv" title="${esc(id)}">${esc(I.short(id))}</code><div class="mw-idb"><button type="button" class="btn sm" data-mw="copyid">${ico('copy', 14)}Copy</button><button type="button" class="btn sm" data-mw="qr">${ico('grid', 14)}Show QR</button></div><small>Made on this device and kept here. Friends add you with it. No account needed.</small>${keptLine(I)}`
+        ? `<code class="mw-idv" id="mw-idv" title="${esc(id)}">${esc(I.short(id))}</code><div class="mw-idb"><button type="button" class="btn sm" data-mw="copyid">${ico('copy', 14)}Copy</button><button type="button" class="btn sm" data-mw="qr">${ico('grid', 14)}Show QR</button></div><small>Made on this device and kept here. Friends add you with it. No account needed.</small>${keptLine(I)}${ghLine(I)}`
         : `<small id="mw-noid">${I && I.failed() ? "This device can't make an ID (it needs a newer browser or a secure address). Everything else works." : 'Making your ID…'}</small>`}</div>`;
       const lost = I && I.lost && I.lost(), lostCard = lost && !s ? `<div class="mw-id mw-lost" role="status"><span class="eyebrow">Your earlier Tribe ID</span><small>This browser no longer has the key for <code title="${esc(lost)}">${esc(I.short(lost))}</code>, so a new ID was made. If you saved a backup, restore it to get the earlier one back.</small><div class="mw-idb"><button type="button" class="btn sm" data-mw="idrestore">${ico('upload', 14)}Restore from backup</button></div></div>` : '';
       const addBox = `<form class="mw-addf" id="mw-addf" autocomplete="off"><label class="eyebrow" for="mw-addi">Add a friend by ID</label><div class="mw-addr"><input class="input" id="mw-addi" placeholder="tc:z6Mk…" aria-label="A friend's Tribe ID" spellcheck="false"><button type="submit" class="btn primary sm">Add</button></div><small class="mw-addm" id="mw-addm" role="status"></small></form>`;
@@ -334,6 +335,44 @@
     return `<small class="mw-kept" id="mw-kept">${k.backedUp ? `Backup saved ${esc(when)}.` : 'Clearing this browser would lose it. Save a backup to keep it.'}</small>
       <div class="mw-idb"><button type="button" class="btn sm" data-mw="idbackup">${ico('download', 14)}${k.backedUp ? 'New backup' : 'Save a backup'}</button><button type="button" class="btn sm" data-mw="idrestore">${ico('upload', 14)}Restore</button></div>`;
   }
+  // ---------- GitHub, linked by a signed public gist (optional; tribeid.js) ----------
+  function ghLine(I) {
+    if (!I || !I.githubOf) return '';
+    const g = I.githubOf(meId());
+    return g ? `<small class="mw-gh" id="mw-gh">GitHub: <a href="${esc(g.gist)}" target="_blank" rel="noopener">@${esc(g.login)}</a>. Friends can check it.</small><div class="mw-idb"><button type="button" class="btn sm" data-mw="ghunlink">Unlink GitHub</button></div>`
+      : `<small class="mw-gh" id="mw-gh">GitHub: not linked. Optional, and no account is made.</small><div class="mw-idb"><button type="button" class="btn sm" data-mw="ghlink">${ico('github', 14)}Link GitHub</button></div>`;
+  }
+  const ghWhy = w => ({ link: 'Paste the link of the gist, like https://gist.github.com/you/…', missing: "That gist wasn't found. Make sure it is public.", owner: 'That gist belongs to a different GitHub account than the one in the statement.', statement: "That gist doesn't hold the statement for this Tribe ID. Copy it again.", signature: "The statement's signature doesn't match this Tribe ID.", network: "GitHub couldn't be reached. Try again.", login: 'That is not a GitHub username.', 'no-id': "This device doesn't have an ID yet." })[w] || w || 'That did not work.';
+  let ghDraft = null;
+  function ghSheet() {
+    ghDraft = null;
+    openSheet(`<span class="eyebrow">Your Tribe ID</span><h3>Link GitHub</h3>
+      <p class="mw-fine">Friends can see your GitHub name beside your ID and check it's really you. You post a short signed note as a public gist; nothing signs in and no account is made.</p>
+      <ol class="mw-steps"><li><b>Your GitHub username</b><div class="mw-addr"><input class="input" id="mw-ghl" placeholder="username" aria-label="Your GitHub username" autocomplete="username" spellcheck="false"><button type="button" class="btn primary sm" data-mw="ghcopy">${ico('copy', 14)}Copy the note</button></div><textarea class="input mw-ta" id="mw-ght" rows="3" readonly hidden aria-label="The note to post"></textarea></li>
+        <li><b>Make a public gist with it</b><div class="mw-sr"><a class="btn sm" href="https://gist.github.com/" target="_blank" rel="noopener">${ico('external', 14)}Open GitHub Gist</a></div><small>Paste the note, choose "Create public gist".</small></li>
+        <li><b>Paste the gist's link</b><input class="input" id="mw-ghu" placeholder="https://gist.github.com/…" aria-label="The gist's link" spellcheck="false"></li></ol>
+      <p class="mw-fine">Checking it opens the gist from this browser. The tribe's computer never calls GitHub.</p>
+      <p class="mw-err" id="mw-err" role="alert"></p>
+      <div class="mw-sf"><button type="button" class="btn" data-mw="sheetclose">Cancel</button><button type="button" class="btn primary" data-mw="ghlinkgo">Link</button></div>`, 'Link GitHub');
+  }
+  async function ghCopy() {
+    const err = $('#mw-err', sheet), ta = $('#mw-ght', sheet);
+    try {
+      ghDraft = await ID().githubStatement($('#mw-ghl', sheet).value); ta.value = ghDraft.text; err.textContent = '';
+      try { await navigator.clipboard.writeText(ghDraft.text); toast('The note is copied.'); } catch { ta.hidden = false; ta.select(); }
+    } catch (e) { err.textContent = ghWhy(e.message); }
+  }
+  async function ghLink() {
+    const err = $('#mw-err', sheet), btn = sheet.querySelector('[data-mw="ghlinkgo"]'); btn.disabled = true;
+    try { const g = await ID().linkGithub($('#mw-ghu', sheet).value); closeSheet(); toast(`GitHub @${g.login} is linked to your Tribe ID.`); drawList(); }
+    catch (e) { err.textContent = ghWhy(e.message); } finally { if (btn.isConnected) btn.disabled = false; }
+  }
+  async function ghCheck(mid, btn) {
+    const m = member(mid); btn.disabled = true;
+    const r = await ID().checkGithub(mid); btn.disabled = false;
+    toast(r.ok ? `Checked: GitHub @${r.login} posted ${first(m && m.name)}'s Tribe ID.` : `Couldn't confirm ${first(m && m.name)}'s GitHub link. ${ghWhy(r.why)}`, r.ok ? undefined : 'warn');
+  }
+
   const lockNote = '<p class="mw-fine">The file is locked with your passphrase and saved only where you put it. Nothing is sent to the tribe or to TribeCode. Without the passphrase nobody can open it, us included.</p>';
   function backupSheet() {
     openSheet(`<span class="eyebrow">Your Tribe ID</span><h3>Save a backup</h3>
@@ -377,6 +416,7 @@
     const tb = t.closest('.mw-tabs [data-tab]'); if (tb) { tab = tb.dataset.tab; setPref('tab', tab); return drawList(); }
     const op = t.closest('[data-open]'); if (op) return openThread(op.dataset.open);
     const sb = t.closest('[data-star]'); if (sb) return star(sb.dataset.star);
+    const gc = t.closest('[data-ghcheck]'); if (gc) return ghCheck(gc.dataset.ghcheck, gc);
     const fg = t.closest('[data-forget]'); if (fg) { ID().forget(fg.dataset.forget); return drawList(); }
     const br = t.closest('[data-brain]'); if (br) { const k = br.dataset.brain; return k === 'host' ? saveBrain('host') : k === 'key' ? brainSheet('key') : brainSheet('transfer', { from: k }); }
     const pv = t.closest('[data-prov]'); if (pv) { sheet.querySelectorAll('[data-prov]').forEach(b => { b.classList.toggle('on', b === pv); b.setAttribute('aria-checked', String(b === pv)); }); return; }
@@ -400,6 +440,10 @@
     if (k === 'idbackupgo') return doBackup();
     if (k === 'idrestore') return restoreSheet();
     if (k === 'idrestorego') return doRestore();
+    if (k === 'ghlink') return ghSheet();
+    if (k === 'ghcopy') return ghCopy();
+    if (k === 'ghlinkgo') return ghLink();
+    if (k === 'ghunlink') return ID().unlinkGithub().then(() => { toast('GitHub is unlinked.'); drawList(); }).catch(e => toast(e.message));
     if (k === 'idpick') return sheet && $('#mw-rf', sheet).click();
     if (k === 'invite') { close(); return window.TribeApp && window.TribeApp.openInvite && window.TribeApp.openInvite({ who: 'friend' }); }
     if (k === 'around') { close(); return window.TribePeoplePanel && window.TribePeoplePanel.open({ tab: 'tribe', q: '' }); }

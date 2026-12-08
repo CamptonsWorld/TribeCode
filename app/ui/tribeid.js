@@ -14,10 +14,13 @@
 //   Backup    backup(passphrase) -> a small file locked with your passphrase (PBKDF2-SHA256 600k -> AES-GCM). It is
 //             handed to you as a download and never sent anywhere. restore(text, passphrase) brings the same ID back
 //             on this or another device. Not a cookie on purpose: a cookie goes to the server with every request.
+//   GitHub    optional. githubStatement(login) signs "tribecode-github-v1|<login>|<ID>|<at>" into a short text the person
+//             posts as a public gist; linkGithub(gistUrl) checks that gist from this browser and tells the tribe. Anyone
+//             can checkGithub(memberId) from their own browser. GitHub is only called when the person clicks.
 //
 // A browser without WebCrypto Ed25519, or a page on a plain http:// address, cannot make an ID. Everything else works.
 //   window.TribeID = { supported, ready, id, short, publish, ids, idOf, refresh, signBody, verify, add, contacts, forget, on,
-//                      saved, lost, backup, restore, persist }
+//                      saved, lost, backup, restore, persist, githubStatement, linkGithub, unlinkGithub, githubOf, checkGithub }
 (function () {
   'use strict';
   const C = () => window.TribeClient;
@@ -133,13 +136,61 @@
   // saved() -> what this device keeps, for the Friends card: { id, persisted, backedUp, lost }
   const saved = () => { const r = remembered(); return { id: r.id || '', persisted: !!r.persisted, backedUp: r.backedUp || '', lost: r.lost && r.lost !== (mine && mine.id) ? r.lost : '' }; };
 
+  // ---------- GitHub, linked by a signed public gist (docs/TRIBE-ID-SAVED.md wave 3) ----------
+  const LOGIN_RE = /^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i;
+  const GH_API = () => String(window.TRIBE_GITHUB_API || 'https://api.github.com').replace(/\/+$/, '');
+  const ghText = (login, id, at) => `tribecode-github-v1|${String(login).toLowerCase()}|${id}|${at}`;
+  // githubStatement(login) -> { text, login, at, sig }: what goes in the public gist
+  async function githubStatement(login) {
+    login = String(login || '').trim().replace(/^@/, ''); if (!LOGIN_RE.test(login)) throw new Error('login');
+    const d = await ready(); if (!d) throw new Error('no-id');
+    const at = new Date().toISOString(), sig = await sign(ghText(login, d.id, at));
+    const text = `I link my GitHub account to my TribeCode Tribe ID.\n\nGitHub: @${login}\nTribe ID: ${d.id}\nDate: ${at}\nSignature: ${sig}\n\nAnyone can check this in TribeCode (Messages, Friends). The signature is made by the Tribe ID's key, which never leaves its device.\n`;
+    return { text, login, at, sig };
+  }
+  // parse a statement back: { login, id, at, sig } or null
+  const parseStatement = t => { const g = k => ((String(t || '').match(new RegExp('^' + k + ': *(\\S+)\\s*$', 'm')) || [])[1] || ''); const r = { login: g('GitHub').replace(/^@/, ''), id: g('Tribe ID'), at: g('Date'), sig: g('Signature') }; return LOGIN_RE.test(r.login) && ID_RE.test(r.id) && r.at && r.sig ? r : null; };
+  const gistIdOf = u => (String(u || '').trim().match(/^(?:https:\/\/gist\.github\.com\/(?:[A-Za-z\d-]+\/)?)?([0-9a-f]{20,40})\/?$/) || [])[1] || '';
+  async function verifyWith(id, text, sigB64) {
+    try { const raw = keyOf(id); if (!raw) return false; const k = await subtle.importKey('raw', raw, { name: 'Ed25519' }, false, ['verify']); return await subtle.verify({ name: 'Ed25519' }, k, unb64(sigB64), TE.encode(text)); } catch { return false; }
+  }
+  // readGist(urlOrId, expect { id, login? }) -> { ok, login, gist, at, sig } | { ok: false, why: 'link' | 'missing' | 'owner' | 'statement' | 'signature' | 'network' }
+  async function readGist(u, expect) {
+    const gid = gistIdOf(u); if (!gid) return { ok: false, why: 'link' };
+    let j; try { const r = await fetch(`${GH_API()}/gists/${gid}`, { headers: { Accept: 'application/vnd.github+json' }, credentials: 'omit', referrerPolicy: 'no-referrer' }); if (r.status === 404) return { ok: false, why: 'missing' }; if (!r.ok) return { ok: false, why: 'network' }; j = await r.json(); } catch { return { ok: false, why: 'network' }; }
+    const owner = String((j.owner && j.owner.login) || '');
+    const st = Object.values(j.files || {}).map(f => parseStatement(f && f.content)).find(x => x && x.id === expect.id);
+    if (!st) return { ok: false, why: 'statement' };
+    if (!owner || owner.toLowerCase() !== st.login.toLowerCase() || (expect.login && owner.toLowerCase() !== expect.login.toLowerCase())) return { ok: false, why: 'owner' };
+    if (expect.sig && expect.sig !== st.sig) return { ok: false, why: 'statement' };
+    if (!(await verifyWith(st.id, ghText(st.login, st.id, st.at), st.sig))) return { ok: false, why: 'signature' };
+    return { ok: true, login: owner, gist: `https://gist.github.com/${owner}/${gid}`, at: st.at, sig: st.sig };
+  }
+  // linkGithub(gistUrl) -> { login, gist } after checking the gist from this browser. Throws with a why.
+  async function linkGithub(u) {
+    const d = await ready(); if (!d) throw new Error('no-id');
+    if (!published) await publish();
+    const r = await readGist(u, { id: d.id }); if (!r.ok) throw new Error(r.why);
+    const out = await C().api('/identity/github', { method: 'POST', body: { login: r.login, gist: r.gist, at: r.at, sig: r.sig } });
+    gh[meId()] = out.github; emit(); return out.github;
+  }
+  async function unlinkGithub() { await C().api('/identity/github', { method: 'DELETE' }); delete gh[meId()]; emit(); }
+  const githubOf = mid => gh[mid] || null;
+  // checkGithub(memberId) -> readGist result: the gist still exists, is theirs and holds their ID's signature
+  const ghChecked = new Map();
+  async function checkGithub(mid) {
+    const g = gh[mid], id = ids[mid]; if (!g || !id) return { ok: false, why: 'missing' };
+    const key = g.gist + '|' + id; if (ghChecked.has(key)) return ghChecked.get(key);
+    const r = await readGist(g.gist, { id, login: g.login, sig: g.sig }); if (r.why !== 'network') ghChecked.set(key, r); return r;
+  }
+
   const sign = async text => { const d = await ready(); return d ? b64(await subtle.sign({ name: 'Ed25519' }, d.priv, TE.encode(text))) : null; };
 
   // ---------- the tribe's public IDs ----------
-  let ids = {}, published = '';
+  let ids = {}, gh = {}, published = '';
   async function refresh() {
     if (!C() || !C().connected()) return ids;
-    try { ids = (await C().api('/identity')).ids || {}; emit(); } catch {}
+    try { const r = await C().api('/identity'); ids = r.ids || {}; gh = r.github || {}; emit(); } catch {}
     return ids;
   }
   async function publish() {
@@ -212,5 +263,5 @@
 
   window.TribeID = { supported, ready, id: () => (mine ? mine.id : ''), failed: () => failed || !supported, short, clean, keyOf, publish, refresh, ids: () => ids, idOf: mid => ids[mid] || '',
     signBody, verify, add, contacts, forget, on: f => { subs.add(f); return () => subs.delete(f); },
-    saved, lost: () => saved().lost, backup, restore, persist };
+    saved, lost: () => saved().lost, backup, restore, persist, githubStatement, linkGithub, unlinkGithub, githubOf, checkGithub };
 })();

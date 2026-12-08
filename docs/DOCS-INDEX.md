@@ -20,7 +20,7 @@ Every doc in the repo, one line each, with its status. Updated 2026-11-12 (v0.31
 | Doc | Area | What it is | Status |
 | --- | --- | --- | --- |
 | [ACCOUNTS](ACCOUNTS.md) | Accounts | TribeCode has always signed people in with a per-tribe member key (an invite link, Discord/GitHub/Google, a device link or, on the host computer, a re | current |
-| [TRIBE-ID-SAVED](TRIBE-ID-SAVED.md) | Keep your Tribe ID with no account: kept in the browser, a passphrase-locked backup file, restore; account and GitHub waves | building |
+| [TRIBE-ID-SAVED](TRIBE-ID-SAVED.md) | Keep your Tribe ID with no account: kept in the browser, a passphrase-locked backup file, restore; link GitHub by a signed gist; account wave next | building |
 | [AD-PLAYBOOK](AD-PLAYBOOK.md) | Marketing | How TribeCode's short video ads are made, so every cut follows the same rules. | current |
 | [ANY-LLM](ANY-LLM.md) | AI | Any AI works: Claude Code, Codex, Gemini CLI, Cursor, local models, or none. | current |
 | [APP-STORE](APP-STORE.md) | Phones | Store rules, packaging and the review checklist for iPhone and Android. | current |

@@ -392,7 +392,7 @@
   C.on('project', () => setTimeout(reload, 50));
   C.on('chat', ev => { if (ev && ev.message && ev.message.by === me().id && items.length) reload(); });   // one of mine just went out
   let lastCh = null;
-  setInterval(() => { const c = cur(); if (c !== lastCh) { lastCh = c; if (C.hasToken()) reload(); } wireSend(); }, 700);
+  setInterval(() => { if (document.hidden) return; const c = cur(); if (c !== lastCh) { lastCh = c; if (C.hasToken()) reload(); } wireSend(); }, 700);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
   window.TribeSched = { sendLater, remindMsg, menuItems, menuAct, plusItem, openMsg, parseWhen, parseTask, setStatus, reload, state: () => ({ items: items.slice(), reminders: reminders.slice() }), COMMANDS: CMDS.map(c => c.n) };

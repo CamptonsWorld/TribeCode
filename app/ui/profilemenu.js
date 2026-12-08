@@ -116,6 +116,6 @@
 
   addEventListener('tribe-local-profile', paint);
   C.on('hello', paint); C.on('presence', paint); C.on('ws', m => { if (m && (m.type === 'presence' || m.type === 'members')) paint(); });
-  setInterval(paint, 3000); paint();
+  setInterval(() => { if (!document.hidden) paint(); }, 3000); paint();   // perf: idle while the tab is hidden
   window.TribeProfileMenu = { open, close, paint };
 })();

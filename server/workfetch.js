@@ -83,8 +83,8 @@ function checkUrl(raw, { allowLocal = false } = {}) {
   if (!host || /[\s\\]/.test(host)) throw refuse('That is not a web address.');
   return u;
 }
-// Resolve the host and check every address. -> { address, family }
-async function resolveChecked(u, { allowLocal = false, lookup = dns.lookup } = {}) {
+// Resolve the host and check every address. -> [{ address, family }, …] in the order the resolver gave them
+async function resolveAllChecked(u, { allowLocal = false, lookup = dns.lookup } = {}) {
   const host = u.hostname.replace(/^\[|\]$/g, '');
   let addrs;
   if (net.isIP(host)) addrs = [{ address: host, family: net.isIP(host) }];
@@ -97,8 +97,10 @@ async function resolveChecked(u, { allowLocal = false, lookup = dns.lookup } = {
     if (allowLocal && isLoopback(a.address) && (host === 'localhost' || isLoopback(host))) continue;
     if (!isPublic(a.address)) throw refuse('That address points at a private or local network, so it won’t be fetched.');
   }
-  return { address: addrs[0].address, family: addrs[0].family || net.isIP(addrs[0].address) };
+  return addrs.map(a => ({ address: a.address, family: a.family || net.isIP(a.address) }));
 }
+// -> { address, family }: the first checked address
+const resolveChecked = async (u, opts) => (await resolveAllChecked(u, opts))[0];
 function getOnce(u, pin, { etag, maxBytes, deadline, request }) {
   return new Promise((res, rej) => {
     const mod = request || (u.protocol === 'https:' ? https.request : http.request);
@@ -121,7 +123,7 @@ function getOnce(u, pin, { etag, maxBytes, deadline, request }) {
       r.on('error', () => { clearTimeout(timer); rej(failed('The feed stopped part-way.')); });
     });
     const timer = setTimeout(() => { req.destroy(); rej(failed('The feed took too long.')); }, left);
-    req.on('error', e => { clearTimeout(timer); rej(e.code === 'refused' || e.code === 'failed' ? e : failed('Couldn’t reach the feed’s server.')); });
+    req.on('error', e => { clearTimeout(timer); rej(e.code === 'refused' || e.code === 'failed' ? e : Object.assign(failed('Couldn’t reach the feed’s server.'), { unreachable: true })); });
     req.end();
   });
 }
@@ -129,8 +131,14 @@ async function safeFetch(raw, opts = {}) {
   const maxBytes = opts.maxBytes || MAX_BYTES, deadline = Date.now() + (opts.timeoutMs || TIMEOUT);
   let u = checkUrl(raw, opts);
   for (let hop = 0; ; hop++) {
-    const pin = await resolveChecked(u, opts);
-    const r = await getOnce(u, pin, { etag: opts.etag, maxBytes, deadline, request: opts.request });
+    // A name can have an IPv6 and an IPv4 address (localhost: ::1 and 127.0.0.1) and only one may answer, as on a
+    // network with no IPv6. Every address was checked above, so the next one is tried when one can't be reached.
+    const pins = await resolveAllChecked(u, opts);
+    let r;
+    for (let i = 0; i < pins.length; i++) {
+      try { r = await getOnce(u, pins[i], { etag: opts.etag, maxBytes, deadline, request: opts.request }); break; }
+      catch (e) { if (!e.unreachable || i === pins.length - 1) throw e; }
+    }
     if (!r.redirect && r.redirect !== '') return r;
     if (hop >= MAX_HOPS) throw refuse('The feed redirects too many times.');
     let next; try { next = new URL(r.redirect, u); } catch { throw refuse('The feed redirects somewhere that isn’t a web address.'); }

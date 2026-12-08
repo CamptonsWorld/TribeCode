@@ -3,7 +3,7 @@
 // (userbar.js) and in the top bar on phones.
 //
 //   Chats     your AI helper first, then conversations by latest message, then everyone else you can message.
-//   Friends   your Tribe ID (copy, QR), add a friend by ID, starred friends, IDs saved on this device.
+//   Friends   your Tribe ID (copy, QR, save a backup, restore), add a friend by ID, starred friends, IDs saved on this device.
 //   Thread    the same messages as the chat's DM (drawn by chatx.js, sealed by e2ee.js, signed by tribeid.js), a
 //             composer, and Call · Video · Share screen · Call notes · Open in the full chat in the header.
 //   Helper    its thread has Brain: the tribe's AI, My ChatGPT / My Claude (copy one prompt, paste the answer back:
@@ -124,10 +124,11 @@
         <button type="button" class="mw-ib mw-star${friends.has(m.id) ? ' on' : ''}" data-star="${esc(m.id)}" aria-pressed="${friends.has(m.id)}" aria-label="${friends.has(m.id) ? 'Remove from friends' : 'Add to friends'}: ${esc(m.name)}" title="${friends.has(m.id) ? 'Friend' : 'Add to friends'}">${STAR(friends.has(m.id))}</button></div>`;
       const saved = I ? I.contacts().filter(c => !s || (c.name || '').toLowerCase().includes(s) || c.id.toLowerCase().includes(s)) : [];
       const idCard = `<div class="mw-id" id="mw-id"><span class="eyebrow">Your Tribe ID</span>${id
-        ? `<code class="mw-idv" id="mw-idv" title="${esc(id)}">${esc(I.short(id))}</code><div class="mw-idb"><button type="button" class="btn sm" data-mw="copyid">${ico('copy', 14)}Copy</button><button type="button" class="btn sm" data-mw="qr">${ico('grid', 14)}Show QR</button></div><small>Made on this device and kept here. Friends add you with it.</small>`
+        ? `<code class="mw-idv" id="mw-idv" title="${esc(id)}">${esc(I.short(id))}</code><div class="mw-idb"><button type="button" class="btn sm" data-mw="copyid">${ico('copy', 14)}Copy</button><button type="button" class="btn sm" data-mw="qr">${ico('grid', 14)}Show QR</button></div><small>Made on this device and kept here. Friends add you with it. No account needed.</small>${keptLine(I)}`
         : `<small id="mw-noid">${I && I.failed() ? "This device can't make an ID (it needs a newer browser or a secure address). Everything else works." : 'Making your ID…'}</small>`}</div>`;
+      const lost = I && I.lost && I.lost(), lostCard = lost && !s ? `<div class="mw-id mw-lost" role="status"><span class="eyebrow">Your earlier Tribe ID</span><small>This browser no longer has the key for <code title="${esc(lost)}">${esc(I.short(lost))}</code>, so a new ID was made. If you saved a backup, restore it to get the earlier one back.</small><div class="mw-idb"><button type="button" class="btn sm" data-mw="idrestore">${ico('upload', 14)}Restore from backup</button></div></div>` : '';
       const addBox = `<form class="mw-addf" id="mw-addf" autocomplete="off"><label class="eyebrow" for="mw-addi">Add a friend by ID</label><div class="mw-addr"><input class="input" id="mw-addi" placeholder="tc:z6Mk…" aria-label="A friend's Tribe ID" spellcheck="false"><button type="submit" class="btn primary sm">Add</button></div><small class="mw-addm" id="mw-addm" role="status"></small></form>`;
-      list.innerHTML = (s ? '' : idCard + addBox)
+      list.innerHTML = (s ? '' : lostCard + idCard + addBox)
         + sec('Friends', starred.length ? starred.map(fr).join('') : '<p class="mw-empty">Star someone to keep them here.</p>', starred.length || null)
         + (others.length ? sec('In this tribe', others.map(fr).join('')) : '')
         + (saved.length ? sec('Saved IDs', saved.map(c => `<div class="mw-row mw-fr mw-saved"><span class="mw-face"><span class="mw-plus">${ico('key')}</span></span><span class="mw-t"><b>${c.name ? esc(c.name) : `<code title="${esc(c.id)}">${esc(I.short(c.id))}</code>`}</b><small>Not reachable yet</small></span><button type="button" class="mw-ib" data-forget="${esc(c.id)}" aria-label="Remove this saved ID" title="Remove">${ico('x', 15)}</button></div>`).join('')) : '')
@@ -251,8 +252,8 @@
     { k: 'key', name: 'My own key', sub: 'An OpenAI or Anthropic key, kept on this device only.', icon: 'key' },
   ];
   const brainNow = pet => { const p = prefs().brain; return pet && pet.hosted ? (p === 'claude' ? 'claude' : 'chatgpt') : p === 'key' ? 'key' : 'host'; };
-  function openSheet(html) {
-    closeSheet(); const main = $('#mw-main', el) ; sheet = document.createElement('div'); sheet.className = 'mw-sheet'; sheet.innerHTML = `<div class="mw-sheet-in" role="dialog" aria-label="Brain">${html}</div>`;
+  function openSheet(html, label = 'Brain') {
+    closeSheet(); const main = $('#mw-main', el) ; sheet = document.createElement('div'); sheet.className = 'mw-sheet'; sheet.innerHTML = `<div class="mw-sheet-in" role="dialog" aria-label="${esc(label)}">${html}</div>`;
     (cur ? main : $('.mw-win', el)).appendChild(sheet); const f = sheet.querySelector('textarea, input, button'); if (f) f.focus();
     return sheet;
   }
@@ -326,6 +327,50 @@
       <p class="mw-fine">It only holds your public ID. Your key never leaves this device.</p><div class="mw-sf"><button type="button" class="btn" data-mw="sheetclose">Close</button><button type="button" class="btn primary" data-mw="copyid">Copy</button></div>`);
   }
 
+  // ---------- keeping your ID: no account, a backup file you hold (tribeid.js, docs/TRIBE-ID-SAVED.md) ----------
+  function keptLine(I) {
+    const k = I && I.saved ? I.saved() : null; if (!k) return '';
+    const when = k.backedUp ? new Date(k.backedUp).toLocaleDateString() : '';
+    return `<small class="mw-kept" id="mw-kept">${k.backedUp ? `Backup saved ${esc(when)}.` : 'Clearing this browser would lose it. Save a backup to keep it.'}</small>
+      <div class="mw-idb"><button type="button" class="btn sm" data-mw="idbackup">${ico('download', 14)}${k.backedUp ? 'New backup' : 'Save a backup'}</button><button type="button" class="btn sm" data-mw="idrestore">${ico('upload', 14)}Restore</button></div>`;
+  }
+  const lockNote = '<p class="mw-fine">The file is locked with your passphrase and saved only where you put it. Nothing is sent to the tribe or to TribeCode. Without the passphrase nobody can open it, us included.</p>';
+  function backupSheet() {
+    openSheet(`<span class="eyebrow">Your Tribe ID</span><h3>Save a backup</h3>
+      <p class="mw-fine">Keep this file to bring the same ID back after clearing this browser, or to use it on another device. No account needed.</p>
+      <input class="input" id="mw-bp1" type="password" autocomplete="new-password" placeholder="Passphrase (8 or more characters)" aria-label="Passphrase">
+      <input class="input" id="mw-bp2" type="password" autocomplete="new-password" placeholder="The passphrase again" aria-label="The passphrase again">
+      ${lockNote}<p class="mw-err" id="mw-err" role="alert"></p>
+      <div class="mw-sf"><button type="button" class="btn" data-mw="sheetclose">Cancel</button><button type="button" class="btn primary" data-mw="idbackupgo">${ico('download', 14)}Save backup file</button></div>`, 'Save a backup');
+  }
+  async function doBackup() {
+    const p1 = $('#mw-bp1', sheet).value, p2 = $('#mw-bp2', sheet).value, err = $('#mw-err', sheet);
+    if (p1.length < 8) { err.textContent = 'Use 8 or more characters.'; return $('#mw-bp1', sheet).focus(); }
+    if (p1 !== p2) { err.textContent = 'The two passphrases are different.'; return $('#mw-bp2', sheet).focus(); }
+    try {
+      const { text, name } = await ID().backup(p1);
+      const url = URL.createObjectURL(new Blob([text], { type: 'application/json' })), a = document.createElement('a');
+      a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+      closeSheet(); toast('Backup saved. Keep the file and the passphrase somewhere safe.'); drawList();
+    } catch (e) { err.textContent = e.message === 'no-id' ? "This device doesn't have an ID yet." : 'That did not work. Try again.'; }
+  }
+  function restoreSheet() {
+    openSheet(`<span class="eyebrow">Your Tribe ID</span><h3>Restore from backup</h3>
+      <button type="button" class="btn sm mw-file" data-mw="idpick">${ico('upload', 14)}Choose the backup file</button><input type="file" id="mw-rf" accept=".json,.tribeid,application/json" hidden>
+      <textarea class="input mw-ta" id="mw-rt" rows="3" spellcheck="false" placeholder="…or paste what is in the file" aria-label="The backup file's text"></textarea>
+      <input class="input" id="mw-rp" type="password" autocomplete="current-password" placeholder="Passphrase" aria-label="Passphrase">
+      <p class="mw-fine">The ID on this device is replaced by the one in the backup. Friends who added that ID will see you again.</p>
+      <p class="mw-err" id="mw-err" role="alert"></p>
+      <div class="mw-sf"><button type="button" class="btn" data-mw="sheetclose">Cancel</button><button type="button" class="btn primary" data-mw="idrestorego">Restore</button></div>`, 'Restore from backup');
+    const f = $('#mw-rf', sheet); f.addEventListener('change', async () => { const file = f.files && f.files[0]; if (file && file.size < 20000) { $('#mw-rt', sheet).value = await file.text(); $('#mw-rp', sheet).focus(); } });
+  }
+  async function doRestore() {
+    const err = $('#mw-err', sheet), text = $('#mw-rt', sheet).value, pass = $('#mw-rp', sheet).value;
+    if (!text.trim()) { err.textContent = 'Choose the backup file first.'; return; }
+    try { const r = await ID().restore(text, pass); closeSheet(); toast(`Your Tribe ID ${ID().short(r.id)} is back on this device.`); drawList(); }
+    catch (e) { err.textContent = e.message === 'wrong-pass' ? "That passphrase doesn't open this backup." : e.message === 'unsupported' ? "This browser can't hold a Tribe ID." : "That isn't a Tribe ID backup file."; }
+  }
+
   // ---------- clicks ----------
   function onClick(e) {
     const t = e.target;
@@ -351,6 +396,11 @@
     if (k === 'agent') { close(); return window.TribeApp && window.TribeApp.openInvite && window.TribeApp.openInvite({ who: 'agent' }); }
     if (k === 'copyid') return copyId();
     if (k === 'qr') return showQr();
+    if (k === 'idbackup') return backupSheet();
+    if (k === 'idbackupgo') return doBackup();
+    if (k === 'idrestore') return restoreSheet();
+    if (k === 'idrestorego') return doRestore();
+    if (k === 'idpick') return sheet && $('#mw-rf', sheet).click();
     if (k === 'invite') { close(); return window.TribeApp && window.TribeApp.openInvite && window.TribeApp.openInvite({ who: 'friend' }); }
     if (k === 'around') { close(); return window.TribePeoplePanel && window.TribePeoplePanel.open({ tab: 'tribe', q: '' }); }
   }

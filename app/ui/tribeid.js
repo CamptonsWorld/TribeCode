@@ -8,9 +8,16 @@
 //   Signing   every direct message you send carries sig { k, h, s } (signBody). verify(m, ch) checks one you received:
 //             true (signed by the sender's ID), false (signed, but it does not check out), null (not signed).
 //   Contacts  IDs you saved that are not in this tribe: kept on this device only, for when IDs can be reached online.
+//   Saved     no account needed (docs/TRIBE-ID-SAVED.md). The key stays in IndexedDB and this browser is asked to keep it
+//             (navigator.storage.persist, so it is not cleared to free space). The public ID is also remembered in
+//             localStorage ("tribecode.tribeid.v1", public only), so a lost key is noticed instead of silently replaced.
+//   Backup    backup(passphrase) -> a small file locked with your passphrase (PBKDF2-SHA256 600k -> AES-GCM). It is
+//             handed to you as a download and never sent anywhere. restore(text, passphrase) brings the same ID back
+//             on this or another device. Not a cookie on purpose: a cookie goes to the server with every request.
 //
 // A browser without WebCrypto Ed25519, or a page on a plain http:// address, cannot make an ID. Everything else works.
-//   window.TribeID = { supported, ready, id, short, publish, ids, idOf, refresh, signBody, verify, add, contacts, forget, on }
+//   window.TribeID = { supported, ready, id, short, publish, ids, idOf, refresh, signBody, verify, add, contacts, forget, on,
+//                      saved, lost, backup, restore, persist }
 (function () {
   'use strict';
   const C = () => window.TribeClient;
@@ -56,11 +63,76 @@
         rec = { id: 'tc:z' + b58(full), priv: kp.privateKey, at: Date.now() };
         await idb('readwrite', s => s.put(rec, 'me'));
       }
+      const was = remembered();
+      if (was.id && was.id !== rec.id) remember({ lost: was.id, previous: [was.id, ...(was.previous || [])].slice(0, 5), backedUp: null });   // the key that ID needed is gone from this browser
+      remember({ id: rec.id, at: was.id === rec.id ? was.at : new Date().toISOString() });
       mine = { id: rec.id, priv: rec.priv };
+      persist();
       return mine;
     })().catch(() => { failed = true; return null; }).finally(() => { making = null; emit(); });
     return making;
   }
+  // ---------- kept on this device, no account needed ----------
+  const SAVED = 'tribecode.tribeid.v1';   // public facts only: { id, at, backedUp, lost, previous, persisted }
+  function remembered() { try { const r = JSON.parse(localStorage.getItem(SAVED) || '{}'); return r && typeof r === 'object' ? r : {}; } catch { return {}; } }
+  function remember(patch) { const r = { ...remembered(), ...patch }; for (const k of Object.keys(r)) if (r[k] == null) delete r[k]; try { localStorage.setItem(SAVED, JSON.stringify(r)); } catch {} return r; }
+  let asked = null;
+  function persist() {   // ask once per page; the answer is remembered so the card can say whether it is kept
+    if (asked) return asked;
+    const sm = navigator.storage;
+    asked = !sm || !sm.persist ? Promise.resolve(false)
+      : (sm.persisted ? sm.persisted() : Promise.resolve(false)).then(on => on || sm.persist()).then(on => { remember({ persisted: !!on }); emit(); return !!on; }).catch(() => false);
+    return asked;
+  }
+
+  // ---------- backup and restore: a passphrase-locked file you keep ----------
+  const KIND = 'tribecode-id-backup', ITER = 600000;
+  const bytesB64 = u8 => b64(u8), u8 = n => crypto.getRandomValues(new Uint8Array(n));
+  async function lockKey(pass, salt, iter) {
+    const base = await subtle.importKey('raw', TE.encode(String(pass).normalize('NFC')), 'PBKDF2', false, ['deriveKey']);
+    return subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: iter }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  }
+  const passOk = p => typeof p === 'string' && p.length >= 8;
+  // backup(passphrase) -> { text, name } (the file's text and a suggested file name). Throws 'short' or 'no-id'.
+  async function backup(pass) {
+    if (!passOk(pass)) throw new Error('short');
+    const d = await ready(); if (!d) throw new Error('no-id');
+    const jwk = await subtle.exportKey('jwk', d.priv);
+    const salt = u8(16), iv = u8(12), key = await lockKey(pass, salt, ITER);
+    const ct = await subtle.encrypt({ name: 'AES-GCM', iv }, key, TE.encode(JSON.stringify({ id: d.id, d: jwk.d, x: jwk.x })));
+    const text = JSON.stringify({ kind: KIND, v: 1, id: d.id, made: new Date().toISOString(), kdf: { name: 'PBKDF2-SHA256', iter: ITER, salt: bytesB64(salt) }, iv: bytesB64(iv), ct: b64(ct) }, null, 2);
+    remember({ backedUp: new Date().toISOString() }); emit();
+    return { text, name: `tribe-id-${d.id.slice(4, 12)}.tribeid.json` };
+  }
+  const idFromX = x => { const raw = unb64(x); if (raw.length !== 32) return ''; const full = new Uint8Array(34); full[0] = 0xed; full[1] = 0x01; full.set(raw, 2); return 'tc:z' + b58(full); };
+  // restore(text, passphrase) -> { id }. Throws 'bad-file' | 'wrong-pass' | 'unsupported'. The restored ID replaces this device's.
+  async function restore(text, pass) {
+    if (!supported) throw new Error('unsupported');
+    let f; try { f = JSON.parse(String(text || '').trim()); } catch { throw new Error('bad-file'); }
+    if (!f || f.kind !== KIND || f.v !== 1 || !f.kdf || !ID_RE.test(String(f.id || ''))) throw new Error('bad-file');
+    const iter = Number(f.kdf.iter); if (!(iter >= 100000 && iter <= 5000000)) throw new Error('bad-file');
+    let inner;
+    try {
+      const key = await lockKey(String(pass || ''), unb64(f.kdf.salt), iter);
+      inner = JSON.parse(new TextDecoder().decode(await subtle.decrypt({ name: 'AES-GCM', iv: unb64(f.iv) }, key, unb64(f.ct))));
+    } catch { throw new Error('wrong-pass'); }
+    if (!inner || inner.id !== f.id || idFromX(inner.x) !== inner.id) throw new Error('bad-file');
+    const priv = await subtle.importKey('jwk', { kty: 'OKP', crv: 'Ed25519', d: inner.d, x: inner.x, ext: true }, { name: 'Ed25519' }, true, ['sign']);
+    const test = TE.encode('tribecode-id-restore'), pubKey = await subtle.importKey('raw', unb64(inner.x), { name: 'Ed25519' }, false, ['verify']);
+    if (!(await subtle.verify({ name: 'Ed25519' }, pubKey, await subtle.sign({ name: 'Ed25519' }, priv, test), test))) throw new Error('bad-file');
+    if (making) await making.catch(() => null);
+    const old = mine && mine.id;
+    await idb('readwrite', s => s.put({ id: inner.id, priv, at: Date.now() }, 'me'));
+    mine = { id: inner.id, priv }; failed = false; published = '';
+    const was = remembered(), prev = [old, ...(was.previous || [])].filter(x => x && x !== inner.id);
+    remember({ id: inner.id, at: new Date().toISOString(), backedUp: was.backedUp && old === inner.id ? was.backedUp : new Date().toISOString(), lost: null, previous: prev.slice(0, 5) });
+    persist(); emit();
+    publish().then(refresh);
+    return { id: inner.id };
+  }
+  // saved() -> what this device keeps, for the Friends card: { id, persisted, backedUp, lost }
+  const saved = () => { const r = remembered(); return { id: r.id || '', persisted: !!r.persisted, backedUp: r.backedUp || '', lost: r.lost && r.lost !== (mine && mine.id) ? r.lost : '' }; };
+
   const sign = async text => { const d = await ready(); return d ? b64(await subtle.sign({ name: 'Ed25519' }, d.priv, TE.encode(text))) : null; };
 
   // ---------- the tribe's public IDs ----------
@@ -139,5 +211,6 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else setTimeout(boot, 0);
 
   window.TribeID = { supported, ready, id: () => (mine ? mine.id : ''), failed: () => failed || !supported, short, clean, keyOf, publish, refresh, ids: () => ids, idOf: mid => ids[mid] || '',
-    signBody, verify, add, contacts, forget, on: f => { subs.add(f); return () => subs.delete(f); } };
+    signBody, verify, add, contacts, forget, on: f => { subs.add(f); return () => subs.delete(f); },
+    saved, lost: () => saved().lost, backup, restore, persist };
 })();

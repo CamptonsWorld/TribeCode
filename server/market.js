@@ -289,7 +289,8 @@ module.exports = function market({ P, store, root, approvals, widgets, shelf, do
       pending = keep; savePending();
     } finally { sweeping = false; }
   }
-  if (tick) { const t = setInterval(() => { sweep().catch(() => {}); }, 3000); if (t.unref) t.unref(); }
+  if (tick && approvals && approvals.onDecided) approvals.onDecided(() => setImmediate(() => sweep().catch(() => {})));   // perf: settle at once when a person decides (approvals.onDecided); the slow timer only catches closes and edits by hand
+  if (tick) { const t = setInterval(() => { sweep().catch(() => {}); }, approvals && approvals.onDecided ? 60_000 : 3000); if (t.unref) t.unref(); }
 
   // "Trending on GitHub" (server/trending.js): the daily feed, shown as Marketplace cards so Add works the same.
   // A repo the daily download added after this release isn't in marketplace.json yet, so it joins the catalog here.

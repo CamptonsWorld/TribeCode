@@ -52,6 +52,7 @@ const VERSION = process.env.TRIBE_VERSION || (() => { try { return require('../a
 // (<meta name="tribe-build">, never rewritten here), so a server that kept running after its files were updated shows up as
 // a mismatch (docs/UPDATES.md). TRIBE_BUILD_ID overrides it (tests); the desktop bundle sets globalThis.__TRIBE_BUILD.
 const BUILD = String(process.env.TRIBE_BUILD_ID || globalThis.__TRIBE_BUILD || (() => { try { return require('../app/package.json').tribeBuild || ''; } catch { return ''; } })()).slice(0, 64);
+const BOOT = Date.now();   // fix/dev-refresh: --dev sends it in hello, so open tabs reload once after scripts/live.js restarts the server
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => (v.startsWith('--') ? [...a, [v.slice(2), arr[i + 1] && !arr[i + 1].startsWith('--') ? arr[i + 1] : true]] : a), []));
 const PORT = Number(args.port || process.env.TRIBE_PORT || process.env.PORT || 4747);   // PORT: cloud hosts (Render, Koyeb, Railway) set it
 // Cloud mode (docs/CLOUD.md): a tribe server on a free cloud host. Nobody there is "the host machine", so the first
@@ -2008,6 +2009,12 @@ function joinGuideMd(req, res, code) {
   res.writeHead(ok ? 200 : 410, { 'Content-Type': 'text/markdown; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' });
   res.end(md);
 }
+// perf: the app's text files go out gzipped when the browser asks (about 13 MB of scripts and styles become about 4 MB,
+// which matters for friends on a phone over the invite tunnel). Each packed file is kept in memory until it changes on disk.
+const zlib = require('node:zlib');
+const GZIP_EXT = new Set(['.html', '.js', '.css', '.json', '.svg', '.webmanifest']);
+const gzCache = new Map();   // absolute path -> { base: the file's size/mtime/version key, body: gzipped bytes }
+const acceptsGzip = req => /\bgzip\b(?!;\s*q=0(\.0+)?\b)/i.test(String(req.headers['accept-encoding'] || ''));
 function serveStatic(req, res, url) {
   if (applink.serve(req, res, url)) return;   // /app/<key>/: a project's app for the Home Screen (server/applink.js)
   if (devices.serveApp(req, res, url, UI)) return;
@@ -2031,13 +2038,23 @@ function serveStatic(req, res, url) {
   if (!file.startsWith(UI + path.sep)) return fail(res, 403, 'forbidden');
   fs.stat(file, (serr, st) => {
     if (serr || !st.isFile()) return fail(res, 404, 'not found');
-    const tag = `W/"${st.size.toString(36)}-${Math.round(st.mtimeMs).toString(36)}-${VERSION}-${BUILD}"`;
-    const head = { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache', ETag: tag, ...SAFE_HEADERS(file) };
+    const gz = GZIP_EXT.has(path.extname(file)) && st.size >= 1024 && acceptsGzip(req);
+    const base = `${st.size.toString(36)}-${Math.round(st.mtimeMs).toString(36)}-${VERSION}-${BUILD}`;
+    const tag = `W/"${base}${gz ? '-gz' : ''}"`;
+    const head = { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache', ETag: tag, ...(GZIP_EXT.has(path.extname(file)) ? { Vary: 'Accept-Encoding' } : {}), ...SAFE_HEADERS(file) };
     if (req.headers['if-none-match'] === tag) { res.writeHead(304, head); return res.end(); }
+    const join = joinCode && rel === '/join.html';
+    const cached = gz && !join && gzCache.get(file);
+    if (cached && cached.base === base) { res.writeHead(200, { ...head, 'Content-Encoding': 'gzip' }); return res.end(cached.body); }
     fs.readFile(file, (err, data) => {
       if (err) return fail(res, 404, 'not found');
-      res.writeHead(200, head);
-      res.end(joinCode && rel === '/join.html' ? Buffer.from(stampHtml(file, data).toString().split('__JOIN_MD__').join(`/join/${joinCode}.md`)) : stampHtml(file, data));
+      const body = join ? Buffer.from(stampHtml(file, data).toString().split('__JOIN_MD__').join(`/join/${joinCode}.md`)) : stampHtml(file, data);
+      if (!gz) { res.writeHead(200, head); return res.end(body); }
+      zlib.gzip(body, { level: 6 }, (zerr, packed) => {
+        if (zerr) { res.writeHead(200, head); return res.end(body); }
+        if (!join) { gzCache.delete(file); gzCache.set(file, { base, body: packed }); if (gzCache.size > 800) gzCache.delete(gzCache.keys().next().value); }
+        res.writeHead(200, { ...head, 'Content-Encoding': 'gzip' }); res.end(packed);
+      });
     });
   });
 }
@@ -2082,7 +2099,7 @@ server.on('upgrade', (req, sock) => {
   netHub.touch(me, req);
   dashboard.seen(me.id, s.project);
   pocket.attach(me, s);   // idle/away tracking for notifications
-  s.send({ type: 'hello', addresses: tribeAddresses(), member: publicMember(me), tribe, members: presenceFor(me), version: VERSION, build: BUILD, huddle: !seesHuddle(me) ? [] : huddleState(), huddleDm: seesHuddle(me) ? huddleDm : null, project: s.project, projects: rooms.listFor(me), places: places.snapshot(me) });
+  s.send({ type: 'hello', addresses: tribeAddresses(), member: publicMember(me), tribe, members: presenceFor(me), version: VERSION, build: BUILD, ...(args.dev ? { boot: BOOT } : {}), huddle: !seesHuddle(me) ? [] : huddleState(), huddleDm: seesHuddle(me) ? huddleDm : null, project: s.project, projects: rooms.listFor(me), places: places.snapshot(me) });
   pushPresence();
   s.on('message', msg => P.inProject(s.project || P.defaultId(), () => onMessage(msg)));
   function onMessage(msg) {

@@ -139,8 +139,8 @@ body.dt-guided #dt-speed { display: none; }
 /* v0.26 Flint's card: chapter header + progress, what this chapter shows, the explanation, an "On screen" line, and a
    bigger recap with what's next. Flat, matte, 1px borders like the app's other cards. */
 .dt-say { position: fixed; left: 50%; bottom: 72px; z-index: 9995; transform: translate(-50%, 8px); opacity: 0; display: grid; gap: 8px;
-  width: min(600px, calc(100vw - 32px)); padding: 14px 18px 16px; border: 1px solid #2A313C; border-radius: 16px; background: #1B2028; color: #F8FAFC;
-  box-shadow: 0 18px 50px rgba(0, 0, 0, .45); transition: opacity .25s, transform .25s, width .3s; pointer-events: none; }
+  width: min(600px, calc(100vw - 32px)); padding: 14px 18px 16px; border: 1px solid var(--edge, #2A313C); border-radius: 16px; background: var(--raised, #1B2028); color: var(--text, #F8FAFC);
+  transition: opacity var(--dur-base, .2s) var(--ease-out, ease-out), transform var(--dur-base, .2s) var(--ease-out, ease-out), width var(--dur-slow, .32s) var(--ease-out, ease-out); pointer-events: none; }
 .dt-say.in { opacity: 1; transform: translate(-50%, 0); }
 .dt-say-head { display: flex; align-items: center; gap: 12px; }
 .dt-say-head img { flex: none; width: 34px; height: 34px; }

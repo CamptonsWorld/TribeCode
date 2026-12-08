@@ -96,7 +96,8 @@ module.exports = function askai({ store, id, str, P, getMembers, presenceFor, po
     }
     if (changed) save();
   }
-  setInterval(sync, 3000).unref();
+  if (approvals && approvals.onDecided) approvals.onDecided(() => setImmediate(sync));   // perf: settle at once when a person decides (approvals.onDecided); the slow timer only catches closes and edits by hand
+  setInterval(sync, approvals && approvals.onDecided ? 60_000 : 3000).unref();
 
   async function route(req, res, { m, b, me, readBody, send, fail }) {
     if (!me) return fail(res, 401, 'not a member');

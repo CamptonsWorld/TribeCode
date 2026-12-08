@@ -24,7 +24,11 @@ const ok = m => console.log('ok ', m);
   const PORT = 8440 + Number(process.env.TRIBE_PORT_OFFSET || 0), B = `http://localhost:${PORT}`;
   const srv = spawn(process.execPath, [ROOT + '/server/index.js', '--port', String(PORT), '--dir', path.join(dir, 'tribe'), '--ollama', 'http://localhost:9'],
     { env: { ...process.env, HOME: dir, USERPROFILE: dir, TRIBE_TEST: '1', TRIBE_NO_DOWNLOAD: '1', TRIBE_NO_GH: '1' }, stdio: 'ignore' });
-  const b = await chromium.launch(); const errs = [];
+  // The Tribe ID needs WebCrypto Ed25519 (Chrome 137 and later). Playwright's own Chromium can be older (1.49 ships 131,
+  // where an ID can't be made and the window says so), so use the machine's Chrome when there is one, as the Python
+  // tests do (/usr/bin/google-chrome on GitHub's Ubuntu machines).
+  const SYS = '/usr/bin/google-chrome';
+  const b = await chromium.launch(fs.existsSync(SYS) ? { executablePath: SYS } : {}); const errs = [];
   const shot = async (pg, name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, name + '.png') }); } };
   try {
     for (let i = 0; i < 160; i++) { try { if ((await fetch(B + '/api/health')).ok) break; } catch {} await sleep(150); }

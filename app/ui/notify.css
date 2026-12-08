@@ -158,7 +158,6 @@
 }
 
 /* v0.25 inbox design pass: colour-coded kinds, a clear empty state, a real footer */
-.nf-panel { box-shadow: -18px 0 48px rgba(0, 0, 0, .35); }
 .nf-tabs button.on { background: var(--accent, #F26B1D); color: var(--on-action, #fff); border-color: transparent; }
 .nf-tabs button.on span { color: inherit; }
 .nf-item { padding: 12px; border: 1px solid transparent; margin-bottom: 4px; border-radius: 12px; }

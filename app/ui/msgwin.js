@@ -521,7 +521,7 @@
   setTimeout(badge, 900);
 
   if (window.TribePalette && window.TribePalette.register) window.TribePalette.register(() => [
-    { kind: 'Action', label: 'Messages', keys: 'messages dm direct friends chat call tribe id helper', run: () => open({ tab: 'chats' }) },
+    { kind: 'Action', label: 'Friends and direct messages', keys: 'messages dm direct friends chat call tribe id helper', run: () => open({ tab: 'chats' }) },
     { kind: 'Action', label: 'My Tribe ID', keys: 'tribe id identity key add friend qr', run: () => open({ tab: 'friends' }) }]);
 
   window.TribeMessages = { open, close, toggle: () => (isOpen ? close() : open()), isOpen: () => isOpen, showing, badge };

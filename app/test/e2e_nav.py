@@ -20,8 +20,8 @@ SHOTS = ROOT / "docs" / "screenshots"
 take = "--shots" in sys.argv or os.environ.get("TRIBE_SHOTS") == "1"
 errors = []
 
-CORE = ["Dashboard", "Messages", "Files", "Design Studio", "Work board", "Agents"]   # "Design Studio" everywhere (3294f0ff)
-SETUP_CO = "Set up company"   # polish: leads also see this quiet row (company.js) once the project's company view loads
+CORE = ["Dashboard", "Design Studio", "Messages", "Files", "Work board", "Agents"]   # "Design Studio" everywhere (3294f0ff); second, under Dashboard, since "Studio as the centre" (#2, docs/TRIBE-AGENTS-SEAMLESS.md 6a)
+SETUP_CO = "Set up company"   # the old quiet row for leads (company.js); gone since Company became opt-in (wave 7)
 core = lambda rs: [r for r in rs if r != SETUP_CO]
 TASK_TABS = ["Work board", "Calendar"]   # simplicity pass: the Work board's own tabs; Bugs inbox, Proposals, Milestones, Code, Visuals (and Roles, Requests) sit under More
 MORE_VIEWS = ["bugs", "board", "milestones", "repo", "visuals"]
@@ -208,8 +208,10 @@ def main():
 
             # ---- four rows, exactly, in order; nothing else between them and Settings
             assert core(rows(host, "#pj-nav .nest-row.core")) == CORE, rows(host, "#pj-nav .nest-row.core")
-            host.wait_for_selector("#nest-company.co-subtle:not(.hidden)", timeout=10000)
-            assert rows(host, "#pj-nav .nest-row.core") == CORE + [SETUP_CO], rows(host, "#pj-nav .nest-row.core")
+            # Company is opt-in since wave 7 (company.js nav(), company_optin_test.js): no "Set up company" row until it is on
+            host.wait_for_timeout(1500)
+            assert host.locator("#nest-company:not(.hidden)").count() == 0, "no Company row until Company is turned on"
+            assert rows(host, "#pj-nav .nest-row.core") == CORE, rows(host, "#pj-nav .nest-row.core")
             api("/vision", "PUT", {"text": "# Nav\n\nA small test project."}, token=host.evaluate("TribeStore.get().server.token"), project=pid)   # + Add waits for the vision (feat/setup-flow)
             host.wait_for_selector("#nest-add", state="visible", timeout=10000)   # the + row (widgets.js) closes the list for the host
             assert core(rows(host, "#pj-nav .nest-row")) == CORE, rows(host, "#pj-nav .nest-row")   # + Add sits below the Repo row, outside the rows
@@ -250,7 +252,7 @@ def main():
                 assert host.evaluate("document.querySelector('#nest-ws-tasks').classList.contains('on')"), key
                 assert host.evaluate("location.hash") == f"#/tasks/{SLUG.get(key, key)}", (key, host.evaluate("location.hash"))
             host.click("#wt-more"); host.click("#wt-more-pop #wm-bugs"); host.wait_for_selector("#view-bugs:not(.hidden)")
-            wait_text(host, "#crumb-label", "Board › Bugs")
+            wait_text(host, "#crumb-label", "Work board › Bugs")   # Board is "Work board" since v0.52
             assert tabs(host) == ["Work board", "Bugs", "Calendar"], tabs(host)   # the open view shows as a tab in its place
             host.mouse.move(720, 600); shot(host, "nav-tabs-bugs")
             # remembered: away and back lands on Bugs
@@ -293,7 +295,7 @@ def main():
             host.evaluate("document.querySelector('#crumb-section').click()"); host.wait_for_selector("#section-menu")
             menu = host.evaluate("[...document.querySelectorAll('#section-menu h6, #section-menu button')].map(e => (e.tagName === 'H6' ? '# ' : '') + (e.querySelector('span') || e).textContent.trim())")
             assert menu[:len(CORE)] == CORE, menu
-            assert "# Board" in menu and "# Agents" in menu, menu
+            assert "# Work board" in menu and "# Agents" in menu, menu
             assert menu[menu.index("# Agents") + 1:] == ["Agents dashboard", "Your AI tools", "TribeCode MCP", "Ownership map", "Conflict radar", "Hand-offs", "Reviews", "Daily plan", "Secretary"], menu
             host.click("#section-menu [data-dest='calendar']"); host.wait_for_selector("#view-calendar:not(.hidden)")
 

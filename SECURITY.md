@@ -80,7 +80,8 @@ TribeCode talks to and when, is at [tribecode.org/proof.html](https://tribecode.
 
 By itself the host contacts one thing: GitHub, to look for a newer TribeCode version (at most every six hours). The
 website is asked whether it is up only once the tribe has a public address, which means after sharing was turned on. A
-copy run from source also fetches Flint's small word model once from Hugging Face; the installed app ships it.
+copy run from source also fetches Flint's small word model once from Hugging Face; the installed app ships it. Opening the Marketplace's "Trending on GitHub" list
+fetches the day's list from GitHub, at most once a day.
 
 ## For developers
 

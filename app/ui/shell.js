@@ -39,10 +39,10 @@
   let lastDest = '';
   const DEST = [
     { key: 'home', label: 'Dashboard', icon: 'i-home', group: 'core', keys: 'home overview project dashboard living update', run: () => App().show('home') },
-    { key: 'chat', label: 'Messages', icon: 'i-chat', group: 'core', keys: 'messages general talk channels streams dm', run: () => { if (window.TribeDM && window.TribeDM.current && window.TribeDM.current() !== 'general' && window.TribeDM.back) window.TribeDM.back(); App().show('chat'); } },
-    { key: 'docs', label: 'Files', icon: 'i-doc', group: 'core', keys: 'documents notes files pages', run: () => { if (document.body.dataset.view === 'docs' && window.TribeDocs && window.TribeDocs.shelf) window.TribeDocs.shelf(); App().show('docs'); } },
     { key: 'canvas', label: 'Design Studio', icon: 'i-canvas', group: 'core', keys: 'design studio create make anything app website game video canvas figma frames components auto layout mockup ui screens draw', run: () => { const W = window, inPj = W.TribeClient && W.TribeClient.project && W.TribeClient.project(); if (inPj && W.TribeDesignFlow && W.TribeDesignFlow.open && W.TribeDesignData) return W.TribeDesignFlow.open({});   // pass 3: Ctrl K and Flint open Design the way the row does (the creation flow; the canvas is under Continue)
       const o = () => W.TribeCanvas && W.TribeCanvas.open(); if (W.TribeCanvas) o(); else addEventListener('load', o, { once: true }); } },   // P1-A design canvas (app/ui/canvas/canvas.js)
+    { key: 'chat', label: 'Messages', icon: 'i-chat', group: 'core', keys: 'messages general talk channels streams dm', run: () => { if (window.TribeDM && window.TribeDM.current && window.TribeDM.current() !== 'general' && window.TribeDM.back) window.TribeDM.back(); App().show('chat'); } },
+    { key: 'docs', label: 'Files', icon: 'i-doc', group: 'core', keys: 'documents notes files pages', run: () => { if (document.body.dataset.view === 'docs' && window.TribeDocs && window.TribeDocs.shelf) window.TribeDocs.shelf(); App().show('docs'); } },
     { key: 'ws-tasks', label: 'Work board', icon: 'i-check', group: 'core', keys: 'tasks board workspace kanban bugs proposals task board lanes ideas prompts decisions principles plan requests', run: () => openWs('tasks') },
     { key: 'ws-agents', label: 'Agents', icon: 'i-robot', group: 'core', keys: 'agents hub fleet office desks floor coordinate ops claude workspace ai helpers', run: () => openWs('agents') },
     { key: 'company', label: 'Company', icon: 'i-flag', group: 'core', keys: 'company business seats ceo org chart goals okr decisions standup board', when: () => !!(window.TribeCompany && (window.TribeCompany.get() || (window.TribeCompany.view() || {}).canLead)), run: () => window.TribeCompany && window.TribeCompany.open() },   // v0.27 company (app/ui/company.js adds its sidebar row)
@@ -353,7 +353,8 @@
     return list.filter(shown).map(d => `<button data-dest="${esc(d.key)}" class="${d.key === cur ? 'on' : ''}">${ico(d.icon)}<span>${esc(d.label)}</span>${COUNT[d.key] && counts[d.key] ? `<span class="n ${HOT[d.key] ? 'hot' : ''}">${counts[d.key]}</span>` : ''}</button>`).join('');
   }
   function sectionMenu(anchor) {
-    const core = DEST.filter(d => d.group === (isGlobal() ? 'global' : 'core'));
+    // the nest's rows in its order; Company only once it is on, like its row (company.js nav(), wave 7). Ctrl K still finds it
+    const core = DEST.filter(d => d.group === (isGlobal() ? 'global' : 'core') && (d.key !== 'company' || !!(window.TribeCompany && window.TribeCompany.get())));
     const html = `<div class="sh-menu">${menuRows(core)}${isGlobal() ? '' : Object.entries(WS).map(([g, w]) => `<h6>${esc(w.label)}</h6>${menuRows(DEST.filter(d => d.group === g))}`).join('')}</div>`;
     const el = pop(anchor, html, { id: 'section-menu', side: 'below' });
     el.querySelectorAll('[data-dest]').forEach(b => b.onclick = () => go(b.dataset.dest));

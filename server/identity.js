@@ -12,6 +12,12 @@
 //   Signed   a direct message may carry sig { k, h, s }: s = Ed25519("tribecode-dm-v1|<channel>|<cid>|<h>"), h = sha256 of
 //            what was sent (the ciphertext for a private message, else the text). cleanSig() keeps it only when it
 //            verifies and k is the sender's linked ID. Unsigned messages work as before.
+//   GitHub   optional, the person's choice (docs/TRIBE-ID-SAVED.md wave 3). The device signs
+//            "tribecode-github-v1|<login, lower case>|<Tribe ID>|<at>" and the person posts that statement as a public gist.
+//            POST /api/identity/github { login, gist, at, sig } keeps { login, gist, at, sig } beside the public ID once the
+//            signature checks out against the member's linked ID. This computer never calls GitHub: whoever wants to be sure
+//            opens the gist from their own browser (tribeid.js checkGithub). DELETE /api/identity/github unlinks it.
+//            GET /api/identity also answers github: { <member id>: { login, gist, at, sig } }.
 'use strict';
 const crypto = require('node:crypto');
 
@@ -49,6 +55,9 @@ function verify(id, text, sigB64) {
 const sha256 = s => crypto.createHash('sha256').update(String(s), 'utf8').digest('hex');
 const proofText = (memberId, at) => `tribecode-id-v1|${memberId}|${at}`;
 const dmText = (channel, cid, h) => `tribecode-dm-v1|${channel}|${cid}|${h}`;
+const LOGIN_RE = /^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i;   // GitHub's own username rule
+const GIST_RE = /^https:\/\/gist\.github\.com\/[A-Za-z\d-]{1,39}\/[0-9a-f]{20,40}$/;
+const ghText = (login, id, at) => `tribecode-github-v1|${String(login).toLowerCase()}|${id}|${at}`;
 
 module.exports = function identity({ store, getMembers, canSee = () => true }) {
   const FILE = '.tribe/identities.json';
@@ -61,8 +70,21 @@ module.exports = function identity({ store, getMembers, canSee = () => true }) {
     if (!keyOf(id)) return { error: 'That is not a Tribe ID.' };
     if (!Number.isFinite(at) || Math.abs(Date.now() - at) > 10 * 60_000) return { error: 'The proof is too old. Try again.' };
     if (!verify(id, proofText(me.id, at), body.sig)) return { error: 'The proof did not match this ID.' };
-    const a = all(); a[me.id] = { id, at: new Date().toISOString() }; store.writeJSON(FILE, a);
+    const a = all(), was = a[me.id];
+    a[me.id] = { id, at: new Date().toISOString(), ...(was && was.id === id && was.github ? { github: was.github } : {}) };   // a GitHub link belongs to that ID only
+    store.writeJSON(FILE, a);
     return { id };
+  }
+  const ghOf = mid => { const r = all()[mid]; return r && ID_RE.test(r.id) && r.github && LOGIN_RE.test(r.github.login) ? r.github : null; };
+  function linkGithub(me, body) {
+    const mine = of(me.id); if (!mine) return { error: 'Make your Tribe ID first.' };
+    const login = String((body && body.login) || '').replace(/^@/, ''), gist = String((body && body.gist) || ''), at = String((body && body.at) || '');
+    if (!LOGIN_RE.test(login)) return { error: 'That is not a GitHub username.' };
+    if (!GIST_RE.test(gist) || gist.split('/')[3].toLowerCase() !== login.toLowerCase()) return { error: 'Use the link of the gist you made: https://gist.github.com/<you>/…' };
+    if (!/^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(at)) return { error: 'The statement has no date.' };
+    if (!verify(mine, ghText(login, mine, at), body.sig)) return { error: 'The statement was not signed by your Tribe ID.' };
+    const a = all(); a[me.id] = { ...a[me.id], github: { login, gist, at, sig: String(body.sig) } }; store.writeJSON(FILE, a);
+    return { github: a[me.id].github };
   }
   function find(me, id) {
     if (!keyOf(id)) return null;
@@ -80,7 +102,16 @@ module.exports = function identity({ store, getMembers, canSee = () => true }) {
     return verify(mine, dmText(channel, cid, h), sg.s) ? { k: mine, h, s: String(sg.s) } : null;
   }
   async function route(req, res, { m, me, b, url, readBody, send, fail }) {
-    if (m === 'GET' && !b) { const a = all(), ids = {}; for (const x of getMembers()) if (!x.removed && a[x.id] && ID_RE.test(a[x.id].id) && (x.id === me.id || canSee(me, x))) ids[x.id] = a[x.id].id; return send(res, 200, { ids }); }
+    if (m === 'GET' && !b) {
+      const a = all(), ids = {}, github = {};
+      for (const x of getMembers()) if (!x.removed && a[x.id] && ID_RE.test(a[x.id].id) && (x.id === me.id || canSee(me, x))) { ids[x.id] = a[x.id].id; const g = ghOf(x.id); if (g) github[x.id] = g; }
+      return send(res, 200, { ids, github });
+    }
+    if (b === 'github' && (m === 'POST' || m === 'DELETE')) {
+      if (me.role === 'agent' || me.role === 'spectator') return fail(res, 403, 'People have Tribe IDs.');
+      if (m === 'DELETE') { const a = all(); if (a[me.id]) { delete a[me.id].github; store.writeJSON(FILE, a); } return send(res, 200, { ok: true }); }
+      const r = linkGithub(me, await readBody(req)); return r.error ? fail(res, 400, r.error) : send(res, 200, r);
+    }
     if (m === 'GET' && b === 'find') { const hit = find(me, String(url.searchParams.get('id') || '').slice(0, 80)); return hit ? send(res, 200, { member: hit }) : fail(res, 404, 'Nobody in this tribe has that ID yet.'); }
     if (m === 'POST' && !b) {
       if (me.role === 'agent' || me.role === 'spectator') return fail(res, 403, 'People have Tribe IDs.');
@@ -88,6 +119,6 @@ module.exports = function identity({ store, getMembers, canSee = () => true }) {
     }
     return fail(res, 405, 'method not allowed');
   }
-  return { route, of, find, cleanSig, link };
+  return { route, of, find, cleanSig, link, linkGithub, ghOf };
 };
-Object.assign(module.exports, { keyOf, idOf, verify, sha256, proofText, dmText, b58encode, b58decode, ID_RE });
+Object.assign(module.exports, { keyOf, idOf, verify, sha256, proofText, dmText, ghText, b58encode, b58decode, ID_RE, LOGIN_RE, GIST_RE });

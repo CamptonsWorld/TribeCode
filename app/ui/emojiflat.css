@@ -21,10 +21,11 @@
 
 /* ---------- fitting ---------- */
 /* project faces: a clearer flat tint of the project's color with a 1px border of the same hue; the emoji is 58% of
-   the tile and optically centred (color fonts sit a little high in their line box) */
+   the tile and optically centred (color fonts sit a little high in their line box); never under the 12px text floor
+   (a 22px face would give 11.6px) */
 .pj-face.emo, .pj-face.img { background: color-mix(in srgb, var(--pc, var(--accent)) 30%, var(--surface-2)) !important;
   border: 1px solid color-mix(in srgb, var(--pc, var(--accent)) 55%, var(--edge-pop)); }
-.pj-face .pj-emo { font-size: 58cqi; line-height: 1; transform: translateY(3%); }
+.pj-face .pj-emo { font-size: max(12px, 58cqi); line-height: 1; transform: translateY(3%); }
 
 /* the picker: every cell the same square, the glyph centred */
 .ep-c { font-size: 21px; }

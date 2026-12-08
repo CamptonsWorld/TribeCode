@@ -332,9 +332,9 @@
     if (e.target && e.target.id === 'ap-cmd' && e.key === 'Enter') setSetting('checkCommand', e.target.value);
     if (e.key === 'Escape') { const m = $('#repo-modal'); if (m && !m.classList.contains('hidden')) m.classList.add('hidden'); }
   });
-  // Ctrl+Shift+K: capture phase so the Ctrl+K palette doesn't also open.
+  // Ctrl+Shift+K: capture phase so the Ctrl+K palette doesn't also open. In the code editor it deletes the line, as in VS Code (codefiles.js).
   window.addEventListener('keydown', e => {
-    if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'k') { e.preventDefault(); e.stopImmediatePropagation(); Ctx.toggle(); }
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'k' && !(e.target && e.target.id === 'cf-ed')) { e.preventDefault(); e.stopImmediatePropagation(); Ctx.toggle(); }
   }, true);
   async function refreshIntegrations() { try { integrations = (await C.api('/integrations')).integrations; renderIntegrations(); } catch {} }
   const isShown = () => !$('#view-repo').classList.contains('hidden');

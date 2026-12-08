@@ -207,9 +207,10 @@
       <p class="io-guest-line"><button type="button" class="linkish" id="io-who-guest" data-io-who="guest">${esc(T('Just a quick look? Make a guest pass for one day'))}</button></p>
       <details class="io-manage io-ways" id="io-ways" hidden><summary>More ways to share</summary><div id="io-ways-body"></div></details>`;
     const box = $('#io-once-box');
-    box.addEventListener('toggle', () => { st.once = box.open; $('#io-once').setAttribute('aria-checked', String(box.open)); if (st.preset && box.open) st.preset = ''; sync(); });
+    // these events can arrive after the sheet closed (toggle is async; a select fires change on blur): st is null then
+    box.addEventListener('toggle', () => { if (!st) return; st.once = box.open; $('#io-once').setAttribute('aria-checked', String(box.open)); if (st.preset && box.open) st.preset = ''; sync(); });
     const pj = $('#io-project'); if (pj) pj.onclick = () => { st.proj = !st.proj; pj.setAttribute('aria-checked', String(st.proj)); if (st.preset && !st.proj) st.preset = ''; sync(); };
-    ['#inv-hours', '#inv-uses', '#inv-role'].forEach(s => $(s).addEventListener('change', () => { st.made = null; sync(); }));
+    ['#inv-hours', '#inv-uses', '#inv-role'].forEach(s => $(s).addEventListener('change', () => { if (!st) return; st.made = null; sync(); }));
     $('#tl-qrb').onclick = () => { const q = $('#tl-qr'), v = $('#tl-copy').dataset.v; if (!v) return; q.innerHTML = window.TribeQR.svg(v); $('#tl-qrb').setAttribute('aria-expanded', String(!q.classList.toggle('hidden'))); };
     const tsh = $('#tl-share'); if (tsh) tsh.onclick = () => { const v = $('#tl-copy').dataset.v; if (v) navigator.share({ title: 'Join me on TribeCode', text: `Join ${(C.state().tribe || {}).name || 'my tribe'} on TribeCode: ${v}`, url: v }).catch(() => {}); };
     $('#tl-copy').onclick = async () => { if (await copyText($('#tl-copy').dataset.v)) { toast('Tribe link copied'); done(); } else getSelection().selectAllChildren($('#tl-link')); };

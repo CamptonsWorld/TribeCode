@@ -1,5 +1,7 @@
 # Accounts
 
+Accounts are optional. Nobody needs one: an invite link, a device link or **Continue as guest** is enough, and each person's Tribe ID is kept on their device with a backup file they hold ([TRIBE-ID-SAVED.md](TRIBE-ID-SAVED.md)).
+
 TribeCode has always signed people in with a per-tribe member key (an invite link, Discord/GitHub/Google, a device link or, on the host computer, a reclaim). This adds the front end of real accounts on top of that, a scaffold for the server side, and a clean-up script for the data, so launch is a matter of finishing the TODO list below.
 
 ## On this device (app/ui/accounts.js)

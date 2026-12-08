@@ -42,10 +42,14 @@ const { startServer, LOCAL, sleep } = require('./lib.js');
       'api.github.com': 'a look at GitHub for a newer TribeCode version (the host only, at most every six hours)',
       'huggingface.co': 'a copy from source only: Flint\'s small word model, fetched once (the installed app ships it)',
     };
-    const all = [...new Set(s.outside())], server = all.filter(h => !KNOWN[h]), web = [...seen];
+    // Hugging Face answers huggingface.co with a redirect to its own download servers (us.aws.cdn.hf.co,
+    // cas-bridge.xethub.hf.co, cdn-lfs*.huggingface.co: the same hosts server/packs.js accepts). That is the same one
+    // fetch of the same model file, so it counts as the huggingface.co line, not as a new contact.
+    const known = h => KNOWN[h] ? h : (/(^|\.)hf\.co$|^cdn-lfs(-[a-z0-9-]+)?\.huggingface\.co$/.test(h) ? 'huggingface.co' : '');
+    const all = [...new Set(s.outside())], server = all.filter(h => !known(h)), web = [...seen];
     assert.deepEqual(server, [], 'the server reached outside this computer: ' + server.join(', '));
     assert.deepEqual(web, [], 'the app in the browser reached outside this computer: ' + web.join(', '));
     console.log('ok: the app in the browser contacted nothing outside this computer, and the server only what is listed');
-    for (const h of all) console.log('    listed: ' + h + ', ' + KNOWN[h]);
+    for (const h of all) console.log('    listed: ' + h + ', ' + KNOWN[known(h)] + (known(h) !== h ? ' (Hugging Face\'s download server)' : ''));
   } finally { if (browser) await browser.close(); await s.stop(); }
 })().catch(e => { console.error(e.message || e); process.exit(1); });

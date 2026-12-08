@@ -391,7 +391,7 @@
 <div id="huddle-audio" hidden></div>
 
 <!-- ============ Command palette ============ -->
-<div class="modal palette hidden" id="palette"><div class="pal-card"><div class="pal-in"><svg class="i"><use href="#i-search"/></svg><input id="pal-input" placeholder="Type a command, doc, task or person…" autocomplete="off"><span class="kbd">Esc</span></div><div id="pal-list"></div></div></div>
+<div class="modal palette hidden" id="palette"><div class="pal-card"><div class="pal-in"><svg class="i"><use href="#i-search"/></svg><input id="pal-input" placeholder="Type a command, doc, task or person… (&gt; for commands only)" autocomplete="off"><span class="kbd">Esc</span></div><div id="pal-list"></div></div></div>
 
 <!-- ============ Invite modal ============ -->
 <div class="modal hidden" id="invite-modal" role="dialog" aria-label="Invite"><div class="modal-card" id="invite-body"></div></div>
@@ -456,6 +456,7 @@
 <script src="uikit.js?v=0.52.1"></script><!-- feat/ui-consistent: TribeUI.empty + the one Esc rule -->
 <script src="board.js?v=0.52.1"></script>
 <script src="bugs.js?v=0.52.1"></script>
+<script src="palette-core.js?v=0.52.1"></script><!-- feat/editor-keys: the palette's matching -->
 <script src="palette.js?v=0.52.1"></script>
 <script src="plan.js?v=0.52.1"></script><script src="meetings.js?v=0.52.1"></script><!-- p14: scheduled meetings -->
 <script src="docsx.js?v=0.52.1"></script>
@@ -588,6 +589,7 @@
 <script src="roles.js?v=0.52.1"></script><!-- feat/roles: roles & privileges (server/perms.js) -->
 <script src="members.js?v=0.52.1"></script><!-- p16: Members (server/team.js) -->
 <script src="betakit.js?v=0.52.1"></script><!-- feat/betakit: remove, links off, feedback, note for new people, start fresh -->
+<script src="codeedit-core.js?v=0.52.1"></script><!-- feat/editor-keys: the code editor's keys -->
 <script src="codefiles.js?v=0.52.1"></script><!-- feat/files-code: Files · Code · Docs -->
 <script src="i18n.js?v=0.52.1"></script><!-- v0.26: app languages (translates the chrome by exact text) --><!-- i18n-more.js (more rows, patterns and plurals) is loaded by i18n.js only when the language is not English -->
 <script src="framerun.js?v=0.52.1"></script><script src="starterkit.js?v=0.52.1"></script><script src="motionkit.js?v=0.52.1"></script><script src="motionsocial.js?v=0.52.1"></script><script src="motionstudio.js?v=0.52.1"></script><script src="shareclip-core.js?v=0.52.1"></script><script src="shareclip.js?v=0.52.1"></script><script src="designflow-data.js?v=0.52.1"></script><script src="appfeatures.js?v=0.52.1"></script><script src="appcreator-data.js?v=0.52.1"></script><script src="appcreator-more.js?v=0.52.1"></script><script src="appcreator-parts.js?v=0.52.1"></script><script src="appcreator-core.js?v=0.52.1"></script><script src="appcreator-plus.js?v=0.52.1"></script><script src="appcreator.js?v=0.52.1"></script><script src="designflow.js?v=0.52.1"></script><!-- feat/design-flow: Design is a creation flow (templates, starters, a plan) -->

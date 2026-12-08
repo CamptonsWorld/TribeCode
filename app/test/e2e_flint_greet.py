@@ -80,7 +80,7 @@ def main():
             pg.close(); pg = open_app(ctx, "", "deskb", "bubble")
             # the bubble (its own rules, forced with ?flintgreet=bubble): once, near the Ask box, clear of the composer, gone after ~6 s
             pg.wait_for_selector("#flg-bubble", state="visible", timeout=12000)
-            bb = pg.locator("#flg-bubble").bounding_box(); bar = pg.locator("#flint .fl-bar").bounding_box()
+            bb = pg.locator("#flg-bubble").bounding_box(); bar = pg.locator("#flint .fl-bar >> visible=true").bounding_box()   # the Ask box you can see: the side chat (sidechat.js) adds its own .fl-bar, one of the two hidden
             assert bb["y"] + bb["height"] <= bar["y"] + 1, (bb, bar)
             assert bb["x"] + bb["width"] <= 1440 and bb["x"] > 900, bb
             for sel in ["#composer-mount", ".composer"]:
@@ -134,7 +134,9 @@ def main():
             # ---- a screen intro first: the bubble waits for it and never stacks on it
             ctx = b.new_context(viewport={"width": 1440, "height": 900}, storage_state=state)
             ctx.add_init_script("window.__both=false;new MutationObserver(()=>{if(document.querySelector('#flg-bubble')&&document.querySelector('#sci'))window.__both=true}).observe(document,{childList:true,subtree:true})")
-            pg = open_app(ctx, "&screenintro=1", "intro", "bubble")
+            # a signed-in member starts on the Dashboard, whose intro waits in Help since the 2026-12-04 review
+            # (screenintro.js AUTO): Home in the Global Hub is the one that opens by itself
+            pg = open_app(ctx, "&screenintro=1", "intro", "bubble"); pg.evaluate("TribeHub.open('home')")
             pg.wait_for_selector("#sci.on", timeout=12000)
             time.sleep(4)
             assert pg.locator("#flg-bubble").count() == 0, "the bubble showed over a screen intro"

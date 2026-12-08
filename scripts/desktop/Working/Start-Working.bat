@@ -33,7 +33,9 @@ if not exist "TribeCode\server\index.js" (
   git clone https://github.com/CamptonsWorld/TribeCode.git TribeCode || (pause & exit /b 1)
 )
 cd TribeCode
-git fetch --quiet origin
+rem An older copy may still point at the retired old repo: always follow CamptonsWorld/TribeCode.
+git remote set-url origin https://github.com/CamptonsWorld/TribeCode.git
+git fetch --quiet --prune origin
 git checkout --quiet -B main origin/main
 git branch --quiet --set-upstream-to=origin/main main
 

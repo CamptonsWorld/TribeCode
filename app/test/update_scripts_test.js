@@ -101,7 +101,16 @@ const sh = (cwd, cmd, ...a) => { const r = spawnSync(cmd, a, { cwd, encoding: 'u
     for (const f of ['Tools/tribecode-update.ps1', 'Working/Start-Working.bat']) assert.ok(!fs.readFileSync(path.join(D, f), 'utf8').includes('orionopenwow'), f + ' uses CamptonsWorld');
     assert.ok(fs.readFileSync(path.join(D, 'Working/Start-Working.bat'), 'utf8').includes('taskkill /F /IM tribecode.exe') && !/tribecode:\/\/working/.test(fs.readFileSync(path.join(D, 'Working/Start-Working.bat'), 'utf8')), 'Dev restarts the frameless app window plainly (a launch link would loop)');
     assert.ok(fs.readFileSync(path.join(D, 'Tools/Open-TribeCode-Release.ps1'), 'utf8').includes('LocalPort 4848'), 'Release stops the Dev server first');
+    assert.ok(fs.readFileSync(path.join(D, 'Working/Start-Working.bat'), 'utf8').includes('git remote set-url origin https://github.com/CamptonsWorld/TribeCode.git'), 'Dev repoints an old clone at CamptonsWorld before it pulls');
     console.log('ok  Set up TribeCode Dev makes the Dev and Release shortcuts');
+  }
+  // fix/dev-refresh: the Dev lane restarts the server for every file it loads, and tabs reload after a restart
+  {
+    const live = fs.readFileSync(path.join(ROOT, 'scripts/live.js'), 'utf8'), tribe = fs.readFileSync(path.join(ROOT, 'app/ui/tribe.js'), 'utf8'), srv = fs.readFileSync(path.join(ROOT, 'server/index.js'), 'utf8');
+    assert.ok(/function serverUses/.test(live) && live.includes('files.some(serverUses)'), 'live.js restarts when shared code the server loads changes');
+    assert.ok(srv.includes('args.dev ? { boot: BOOT }'), 'a --dev server sends its boot stamp in hello');
+    assert.ok(/seenBoot && seenBoot !== m\.boot/.test(tribe), 'tabs reload once when the dev server restarted');
+    console.log('ok  Dev lane refreshes after every pull');
   }
   fs.rmSync(tmp, { recursive: true, force: true });
   console.log('update_scripts_test: all ok');

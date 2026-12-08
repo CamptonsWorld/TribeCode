@@ -52,6 +52,7 @@ const VERSION = process.env.TRIBE_VERSION || (() => { try { return require('../a
 // (<meta name="tribe-build">, never rewritten here), so a server that kept running after its files were updated shows up as
 // a mismatch (docs/UPDATES.md). TRIBE_BUILD_ID overrides it (tests); the desktop bundle sets globalThis.__TRIBE_BUILD.
 const BUILD = String(process.env.TRIBE_BUILD_ID || globalThis.__TRIBE_BUILD || (() => { try { return require('../app/package.json').tribeBuild || ''; } catch { return ''; } })()).slice(0, 64);
+const BOOT = Date.now();   // fix/dev-refresh: --dev sends it in hello, so open tabs reload once after scripts/live.js restarts the server
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => (v.startsWith('--') ? [...a, [v.slice(2), arr[i + 1] && !arr[i + 1].startsWith('--') ? arr[i + 1] : true]] : a), []));
 const PORT = Number(args.port || process.env.TRIBE_PORT || process.env.PORT || 4747);   // PORT: cloud hosts (Render, Koyeb, Railway) set it
 // Cloud mode (docs/CLOUD.md): a tribe server on a free cloud host. Nobody there is "the host machine", so the first
@@ -2082,7 +2083,7 @@ server.on('upgrade', (req, sock) => {
   netHub.touch(me, req);
   dashboard.seen(me.id, s.project);
   pocket.attach(me, s);   // idle/away tracking for notifications
-  s.send({ type: 'hello', addresses: tribeAddresses(), member: publicMember(me), tribe, members: presenceFor(me), version: VERSION, build: BUILD, huddle: !seesHuddle(me) ? [] : huddleState(), huddleDm: seesHuddle(me) ? huddleDm : null, project: s.project, projects: rooms.listFor(me), places: places.snapshot(me) });
+  s.send({ type: 'hello', addresses: tribeAddresses(), member: publicMember(me), tribe, members: presenceFor(me), version: VERSION, build: BUILD, ...(args.dev ? { boot: BOOT } : {}), huddle: !seesHuddle(me) ? [] : huddleState(), huddleDm: seesHuddle(me) ? huddleDm : null, project: s.project, projects: rooms.listFor(me), places: places.snapshot(me) });
   pushPresence();
   s.on('message', msg => P.inProject(s.project || P.defaultId(), () => onMessage(msg)));
   function onMessage(msg) {

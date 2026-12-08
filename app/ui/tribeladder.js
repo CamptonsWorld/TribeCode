@@ -207,7 +207,7 @@
     const c = C(); if (c && c.on) ['status', 'presence', 'hello'].forEach(ev => c.on(ev, () => paint()));
     if (ST() && ST().on) ST().on(() => paint());
     addEventListener('tribe-local-home', () => paint());
-    setInterval(paint, 5000);
+    setInterval(() => { if (!document.hidden) paint(); }, 5000);   // perf: idle while the tab is hidden
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else setTimeout(boot, 0);
   window.TribeLadder = { open, close, current: () => current(), paint, share, shareLine, state: () => (sh ? { step: current() } : null) };

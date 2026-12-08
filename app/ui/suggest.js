@@ -347,7 +347,7 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden) schedule(2000); });
   window.addEventListener('hashchange', () => setTimeout(paintSlot, 400));
   // the project page redraws often: fill its slot when it comes back empty (as sharecard.js does)
-  setInterval(() => { const sl = document.getElementById('pj-suggest-slot'); if (sl && !sl.firstElementChild && mode() !== 'off') { sl.__sgx = null; paintSlot(); } }, 2000);
+  setInterval(() => { if (document.hidden) return; const sl = document.getElementById('pj-suggest-slot'); if (sl && !sl.firstElementChild && mode() !== 'off') { sl.__sgx = null; paintSlot(); } }, 2000);
 
   window.TribeSuggest = { register, panel, open, list, count, run, feedback, apply: applyItem, undo: undoItem, why, card, noteEdit, noteSiteEdit, flint, idle, on, siteApply, makeTask, chipText, paintSlot, mode, paused, _providers: () => [...providers.keys()], _state: () => [...providers.values()].map(v => ({ id: v.def.id, busy: v.busy, dirty: v.dirty, at: v.at, n: v.items.length, err: v.err })) };
   schedule(1500);

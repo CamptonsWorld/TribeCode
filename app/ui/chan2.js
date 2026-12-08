@@ -471,7 +471,7 @@
   }
   const lists = new WeakSet();
   function watchLists() { for (const l of [$('#chat-list'), $('#dm-list')]) if (l && !lists.has(l)) { lists.add(l); new MutationObserver(() => soon(false)).observe(l, { childList: true }); } }
-  setInterval(() => { watchInput(); watchLists(); if (cur() !== seen.ch && C.connected()) { lockCheck(true); soon(true); } }, 1000);
+  setInterval(() => { if (document.hidden) return; watchInput(); watchLists(); if (cur() !== seen.ch && C.connected()) { lockCheck(true); soon(true); } }, 1000);
 
   window.TribeStatus = Object.assign(window.TribeStatus || {}, { setMine, openMine, dndOn, mine: () => ({ ...st.status }), _idleFor: ms => { lastAct = Date.now() - ms; idleCheck(); } });
   window.TribeChan2 = { load, state: () => st, listHtml, wire, ordered, group, menuHtml, menuAct, isAnnounce, emojiImg, customList, decorate: decorateAll, manageEmoji, retention: retentionDialog, seenNow: () => ({ ...seen }), reloadSeen: loadSeen };

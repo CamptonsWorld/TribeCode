@@ -49,7 +49,7 @@
   // The host window (open <tribe>/#host in an app window): the Session panel fills the window and stays open, refreshing
   // itself while you are not typing. scripts/session-link.js prints the command; the panel is the same one as in Messages.
   const hostWin = () => /(^|[#&])host\b/.test(location.hash.slice(1)) && lead();
-  setInterval(() => { if (!hostWin() || !root) return; const a = document.activeElement; if (a && root.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return; const y = root.firstElementChild ? root.firstElementChild.scrollTop : 0; panel().then(() => { if (root && root.firstElementChild) root.firstElementChild.scrollTop = y; }); }, 15000);
+  setInterval(() => { if (document.hidden || !hostWin() || !root) return; const a = document.activeElement; if (a && root.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return; const y = root.firstElementChild ? root.firstElementChild.scrollTop : 0; panel().then(() => { if (root && root.firstElementChild) root.firstElementChild.scrollTop = y; }); }, 15000);
 
   // ---------- the guide ----------
   const proj = () => { const p = (st().projects || []).find(x => x.id === C.project()) || {}; return p.name || 'this project'; };
@@ -284,7 +284,7 @@ END`;
     box.innerHTML = `<h3>Recommended next <small>from the chat and the helpers</small></h3><div class="ssn-reqs">${recRows(items, me().role === 'host')}</div>`;
   }
   C.on('ws', m => { if (m && m.type === 'recommended') { recsSig = ''; boardRecs(true); } });
-  setInterval(() => boardRecs(false), 1500);
+  setInterval(() => { if (!document.hidden) boardRecs(false); }, 1500);   // perf: idle while the tab is hidden
 
   // ---------- the host's control panel ----------
   // a few lines of Markdown (headings, bullets, bold) as safe HTML, for the project brain
@@ -642,7 +642,7 @@ END`;
   addEventListener('hashchange', () => { if (/(^|[#&])host\b/.test(location.hash.slice(1))) check(); });
   C.on('ws', m => { if (m && m.type === 'pet-think') onThink(m); });
   C.on('presence', () => bar());
-  setInterval(() => { bar(); tabs(); }, 700);   // follows opening and leaving your helper's private chat (cheap: redraws only on change)
+  setInterval(() => { if (document.hidden) return; bar(); tabs(); }, 700);   // follows opening and leaving your helper's private chat (cheap: redraws only on change)
 
   window.TribeSession = { guide, helper, helperCard, panel, think, check, talk, parseBrain, transferPrompt, install, installNudge, fullApp, saveCopy };
 })();

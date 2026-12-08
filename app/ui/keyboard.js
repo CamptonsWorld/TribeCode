@@ -51,7 +51,7 @@
   }
   document.addEventListener('input', e => { if (e.target && e.target.id === 'chat-input') { clearTimeout(t); t = setTimeout(save, 300); } }, true);
   document.addEventListener('submit', e => { if (e.target && e.target.id === 'chat-form') { try { localStorage.removeItem(key()); } catch {} } }, true);
-  setInterval(restore, 700);   // channel, DM or project changed: swap in that conversation's draft
+  setInterval(() => { if (!document.hidden) restore(); }, 700);   // channel, DM or project changed: swap in that conversation's draft
   addEventListener('pagehide', save);
 })();
 
@@ -86,6 +86,6 @@
     f.parentNode.insertBefore(d, f);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bar); else bar();
-  setInterval(bar, 3000);
+  setInterval(() => { if (!document.hidden) bar(); }, 3000);   // perf: idle while the tab is hidden
   window.TribeComposer = { fmt, grow };
 })();

@@ -2054,6 +2054,7 @@
   }
   function set(code) {
     if (!supported(code)) return; cur = code; try { localStorage.setItem(KEY, code); } catch {}
+    if (code !== 'en' && !moreLoaded()) loadMore(() => { if (cur === code) set(code); });   // perf: the extra rows come the first time another language is picked
     unhold();   // a new language gets a fresh try
     patCache.clear(); if (TERMS) { const keep = TERMS; TERMS = null; terms(keep); }
     pairs(); apply(); window.dispatchEvent(new CustomEvent('tribe-lang', { detail: { lang: cur } }));
@@ -2065,6 +2066,24 @@
   const picker = (cls, opts) => `<label class="lang-pick${cls ? ' ' + cls : ''}"${opts && opts.reload ? ' data-lang-reload' : ''}><svg class="ti-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg><span class="lang-pick-name">Language</span><select data-lang-pick data-i18n-skip>${LANGS.map(([k, n]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`;
   document.addEventListener('change', e => { const el = e.target; if (!(el && el.matches && el.matches('[data-lang-pick]'))) return; set(el.value); if (el.closest('[data-lang-reload]')) { try { location.reload(); } catch {} } });
   window.addEventListener('tribe-lang', () => document.querySelectorAll('[data-lang-pick],#set-lang').forEach(el => { if (el.value !== cur) el.value = cur; }));
+  // perf (audit 2026-12-08): i18n-more.js is 1.35 MB of rows nobody reading English needs. It loads right after this
+  // file, in the same blocking way as before, only when the language isn't English; English readers get it the first
+  // time they pick another language (set above). Same-origin and parser-inserted, so document.write is synchronous here.
+  const ME = document.currentScript, MORE_SRC = (ME && ME.src ? ME.src.replace(/i18n\.js(\?|$)/, 'i18n-more.js$1') : 'i18n-more.js');
+  let morePending = null;
+  function moreLoaded() { return Object.keys(MORE.rows).length > 0 || hasMoreTag() && !morePending; }
+  function loadMore(done) {
+    if (morePending) { morePending.push(done); return; }
+    morePending = [done];
+    const el = document.createElement('script'); el.src = MORE_SRC;
+    el.onload = el.onerror = () => { const fns = morePending; morePending = null; fns.forEach(f => { try { f && f(); } catch {} }); };
+    document.head.appendChild(el);
+  }
+  const hasMoreTag = () => { try { return !!document.querySelector('script[src*="i18n-more.js"]'); } catch { return true; } };   // no DOM (the node tests load the files themselves): leave it
+  if (cur !== 'en' && !hasMoreTag()) {
+    if (ME && !ME.async && !ME.defer && document.readyState === 'loading') document.write('<script src="' + MORE_SRC.replace(/"/g, '&quot;') + '"><\/script>');
+    else loadMore(() => { patCache.clear(); pairs(); if (document.body) apply(); window.dispatchEvent(new CustomEvent('tribe-lang', { detail: { lang: cur } })); });
+  }
   function start() { apply(); observe(); }
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
   window.TribeI18n = { lang: () => cur, set, t, n, date, time, rel, num, list, add, addPatterns, addPlurals, terms: x => (typeof x === 'string' ? withTerms(x) : terms(x)), words, plainWords, has, picker, held: () => HELD.slice(), LANGS, RTL, apply, _more: () => MORE, _table: () => D };   // _more, _table: for the audit tools

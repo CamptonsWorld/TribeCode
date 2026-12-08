@@ -142,6 +142,12 @@
     }).catch(() => { failing = false; lastFailover = Date.now(); });
   }
 
+  let seenBoot = 0;   // fix/dev-refresh: the dev server's boot stamp (hello.boot), only sent by `--dev`
+  function devReload() {
+    const busy = (window.TribeDocs && window.TribeDocs.isDirty()) || (window.TribeHuddle && window.TribeHuddle.inCall());
+    if (busy) window.TribeApp && window.TribeApp.toast('A new version is ready. It loads when you finish what you are doing.');
+    else setTimeout(() => location.reload(), 300);
+  }
   function connect() {
     clearTimeout(retryTimer); retryTimer = null;
     // Replacing a socket: detach it first, or its close event would schedule yet another connect()
@@ -176,11 +182,10 @@
       if (m.type === 'bug') emit('bug', m.bug);
       if (['repo', 'repo-activity', 'repo-settings', 'change', 'context'].includes(m.type)) emit(m.type, m); // app/ui/repo.js
       if (m.type === 'notification' || m.type === 'approval') emit(m.type, m);   // notify.js
-      if (m.type === 'dev-reload') {
-        const busy = (window.TribeDocs && window.TribeDocs.isDirty()) || (window.TribeHuddle && window.TribeHuddle.inCall());
-        if (busy) window.TribeApp && window.TribeApp.toast('A new version is ready. It loads when you finish what you are doing.');
-        else setTimeout(() => location.reload(), 300);
-      }
+      if (m.type === 'dev-reload') devReload();
+      // fix/dev-refresh: a dev server (scripts/live.js) that restarted after a pull says so with a new boot stamp: reload once,
+      // so the page never keeps running the old screens against the new server
+      if (m.type === 'hello' && m.boot) { if (seenBoot && seenBoot !== m.boot) devReload(); seenBoot = m.boot; }
       if (m.type === 'huddle') { state.huddle = m.members; emit('huddle', m.members); }
       if (m.type === 'rtc') emit('rtc', m);
       if (m.type === 'claims') { state.claims = m.claims; emit('claims', m.claims); }

@@ -180,6 +180,8 @@ body.dfl-side #wdz { right: 300px; }
 .dfl-chip:hover { border-color: var(--brand); }
 .dfl-chip:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
 @media (prefers-reduced-motion: reduce) { .dfl-chip { transition: none; } }
+/* the other makers' chips share .dfl-chip with the plan chip (height 30px): on a phone they are 36px tap targets */
+@media (max-width: 600px) { .dfl-chips .dfl-chip { min-height: 36px; } }
 
 /* feat/live-preview: the Studio opens on what the project made (dashband.js mountStudio), live, above the makers */
 .dfl-band { margin: 0 0 24px; }

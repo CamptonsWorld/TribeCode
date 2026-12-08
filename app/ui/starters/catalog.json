@@ -563,7 +563,7 @@
     "Add a dark and light switch"
    ],
    "controls": "The range picker redraws everything.",
-   "size": 11147,
+   "size": 11146,
    "files": [
     "app.js",
     "config.js",
@@ -1440,7 +1440,7 @@
     "Make the food a pixel-art apple"
    ],
    "controls": "Arrow keys or WASD steer, Space pauses. On a phone: the pad in the corner.",
-   "size": 64384,
+   "size": 64531,
    "files": [
     "common-snake.css",
     "config.js",

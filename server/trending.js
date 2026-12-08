@@ -1,7 +1,9 @@
 // "Trending on GitHub": the daily feed of viral, permissively licensed open source repos for building apps, games and
 // sites (templates/trending.json, checked by scripts/dev/trending-check.js). The bundled copy ships with each release;
-// the server (it runs on the host's machine) also refreshes it once a day from the main branch on GitHub, so a tribe
-// sees new repos without updating TribeCode. The download is cached in .tribe/trending.json; offline, or when the
+// the server (it runs on the host's machine) also refreshes it from the main branch on GitHub, at most once a day and
+// only when someone opens the trending list (never by itself on a timer: the Proof page promises the server contacts
+// nothing by itself but the new-version check, app/test/prove/no_outside_contact.js), so a tribe sees new repos
+// without updating TribeCode. That look shows the copy it has; the next one shows what the refresh brought. The download is cached in .tribe/trending.json; offline, or when the
 // download is bad, the newest good copy wins (cache or bundled). Nothing runs in tests (TRIBE_TEST) or with
 // TRIBE_NO_DOWNLOAD set. The Marketplace serves it at GET /api/market/trending (server/market.js).
 'use strict';
@@ -38,9 +40,7 @@ module.exports = function trending({ store, root, env = process.env, fetchFn = (
       return { ok: true, updated: feed.updated };
     } catch (e) { lastError = String(e.message || e).slice(0, 200); return { ok: false, error: lastError }; }
   }
-  if (auto && !off()) {
-    setTimeout(() => refresh().catch(() => {}), 20000).unref?.();
-    setInterval(() => refresh().catch(() => {}), 6 * 3600e3).unref?.();   // checks every 6 hours, downloads at most once a day
-  }
-  return { get: () => ({ updated: feed.updated, about: feed.about, source, items: feed.items, error: lastError || undefined }), refresh };
+  // someone is looking: refresh in the background if the copy is over a day old (refresh() keeps it to once a day)
+  const look = () => { if (auto && !off()) refresh().catch(() => {}); };
+  return { get: () => { look(); return { updated: feed.updated, about: feed.about, source, items: feed.items, error: lastError || undefined }; }, refresh };
 };

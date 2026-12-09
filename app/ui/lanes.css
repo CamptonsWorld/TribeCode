@@ -102,3 +102,22 @@
 @media (min-width: 821px) { .ln-chip { padding: 0 10px 0 8px; gap: 5px; } }
 /* every lane pill leads with its icon: a bold, minimal line in the brightest ink (white on dark), before the word */
 .ln-chips .ln-chip .ln-i { width: 13px; height: 13px; color: var(--text); stroke-width: 3.2px; }
+
+/* docs/WORK-BOARD-PLAN.md: every chip true. Section labels, the plan card, a request's stage and steps, a decision's result. */
+.ln-sec { display: block; margin: 6px 2px -4px; }
+.ln-req .rq-none { display: none; }   /* the lane has its own empty line, shown only when all three kinds are empty */
+.ln-result { color: var(--text); border-color: var(--edge-pop); background: var(--surface-2); }
+.ln-steps { margin: 4px 0 0; padding: 0 0 0 18px; display: grid; gap: 2px; color: var(--muted); font-size: 13px; line-height: 1.6; max-width: 65ch; }
+.ln-row[data-stage="released"] .ln-ico { color: var(--live-ink); }
+.ln-row[data-stage="declined"] .ln-ico { color: var(--muted); }
+.ln-acts .btn[aria-pressed="true"] { border-color: var(--accent); }
+.ln-plan { display: grid; gap: 8px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--surface); }
+.ln-plan-none { margin: 0; font-size: 13px; }
+.ln-ms { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; border-top: 1px solid var(--edge); }
+.ln-ms-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; min-height: 36px; padding: 4px 0; border-bottom: 1px solid var(--edge); font-size: 13px; }
+.ln-ms-row:last-child { border-bottom: 0; }
+.ln-ms-row b { color: var(--text); font-variant-numeric: tabular-nums; }
+.ln-ms-t { color: var(--text); min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 820px) { .ln-ms-row { grid-template-columns: auto 1fr; } .ln-ms-row .ln-state { grid-column: 2; } }
+/* the "why" box is two lines of ordinary text (a global textarea.input rule made it 220px of code font) */
+.ln-add textarea.ln-add-x { height: 68px; max-height: 240px; font-family: inherit; font-size: 14px; }

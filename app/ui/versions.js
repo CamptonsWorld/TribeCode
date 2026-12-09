@@ -7,7 +7,7 @@
 // p15 (the living repo, server/living.js): each version shows who made it with their avatar, a person filter, one file's
 // history, and "Changes waiting for your OK" on top: who, what changed, the diff, and Approve / Ask for changes /
 // Discard for leads (Keep the main version / Use theirs / Keep both after a clash).
-// Public: window.TribeVersions = { open(pid, o), close(), isOpen() }
+// Public: window.TribeVersions = { open(pid, o), close(), isOpen() }   o: { path?, waiting?, sha? }
 (function () {
   'use strict';
   const C = () => window.TribeClient, S = () => window.TribeStore, A = () => window.TribeApp;
@@ -53,6 +53,7 @@
     $('#vr-shots', el).onclick = () => { close(); A().show('visuals'); };
     $('#vr-save', el).onclick = async () => { try { const r = await api(`/projects/${encodeURIComponent(pid)}/versions`, { method: 'POST', body: {} }); toast(r.version ? 'Saved a version.' : r.note); load(); } catch (e) { toast(e.message); } };
     await load();
+    if (o.sha) await show(String(o.sha));   // opened on one version (the Work board's Storehouse: "See what changed")
     return el;
   }
   // Saved designs live with the website: Files › Website on a host (the preview's Saved button shows the same list),

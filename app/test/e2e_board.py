@@ -183,7 +183,7 @@ def main():
             board(ph, "all"); ph.wait_for_selector("#lanes-list .ln-row")
             assert ph.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "no sideways scroll"
             chips = ph.eval_on_selector_all("#ln-chips .ln-chip", "bs => bs.map(b => [b.innerText.replace(/\\s+/g, ' ').trim(), b.getBoundingClientRect().height])")
-            assert [c[0].split(" ")[0] for c in chips] == ["All", "Tasks", "Requests", "Ideas", "Prompts", "Plan", "Bugs", "Decisions"], chips
+            assert [c[0].split(" ")[0] for c in chips] == ["All", "Tasks", "Requests", "Ideas", "Prompts", "Plan", "Bugs", "Decisions", "Storehouse"], chips
             assert all(h >= 36 for _, h in chips), chips
             assert any(c[0].startswith("Decisions") and c[0].endswith("1") for c in chips), chips
             lanes = ph.eval_on_selector_all("#lanes-list .ln-row .ln-lane", "e => e.map(x => x.innerText)")

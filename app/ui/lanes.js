@@ -1,6 +1,7 @@
 // The Work board (feat/board, docs/BOARD-RESEARCH.md, server/lanes.js): the Work board workspace sorts everything a tribe
 // keeps track of. On top, a short "Our principles" card (leads edit). Under it, one row of lane chips with counts:
-// All · Tasks · Requests · Ideas · Prompts · Plan · Bugs · Decisions. Tasks is the task board as it was (#board); every
+// All · Tasks · Requests · Ideas · Prompts · Plan · Bugs · Decisions · Storehouse (docs/WORK-BOARD-PLAN.md: each chip reads the
+// real thing; the last one is app/ui/storehouse.js). Tasks is the task board as it was (#board); every
 // other lane is one calm list: title, who, when, and one action for its lane (Approve, Use, Accept, I'll fix it, Make a
 // task). The same single list works on phones. Anyone can flag an item "Doesn't fit our principles?"; a lead resolves it.
 // Save to board: a chat chip (chatsense kind "board") and the message ••• menu guess the lane from the words and let the
@@ -20,9 +21,10 @@
   const LKEY = 'tribecode.lane';
   const lsGet = k => { try { return localStorage.getItem(k); } catch { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
-  const LANES = [['all', 'All', 'list'], ['task', 'Tasks', 'tasks'], ['request', 'Requests', 'inbox'], ['idea', 'Ideas', 'spark'], ['prompt', 'Prompts', 'quill'], ['plan', 'Plan', 'map'], ['bug', 'Bugs', 'bug'], ['decision', 'Decisions', 'vote']];
+  // docs/WORK-BOARD-PLAN.md: the last chip is the storehouse (app/ui/storehouse.js): versions, iterations, everything kept
+  const LANES = [['all', 'All', 'list'], ['task', 'Tasks', 'tasks'], ['request', 'Requests', 'inbox'], ['idea', 'Ideas', 'spark'], ['prompt', 'Prompts', 'quill'], ['plan', 'Plan', 'map'], ['bug', 'Bugs', 'bug'], ['decision', 'Decisions', 'vote'], ['store', 'Storehouse', 'shelf']];
   const ICON = Object.fromEntries(LANES.map(([k, , i]) => [k, i])); ICON.ask = 'inbox';
-  const ADD = { idea: ['Add an idea', 'What if…'], prompt: ['Add a prompt', 'Name it, like “Level brief”'], plan: ['Propose a change to the plan', 'Co-op first, single player later'], decision: ['Log a decision', 'Go with the blue theme'], bug: ['Report a bug', 'What went wrong?'] };
+  const ADD = { request: ['Ask for something', 'Can someone record the song?'], idea: ['Add an idea', 'What if…'], prompt: ['Add a prompt', 'Name it, like “Level brief”'], plan: ['Propose a change to the plan', 'Co-op first, single player later'], decision: ['Log a decision', 'Go with the blue theme'], bug: ['Report a bug', 'What went wrong?'] };
   let cur = lsGet(LKEY) || 'task', d = null, reqs = [], loading = null, sig = '';
   if (!LANES.some(([k]) => k === cur)) cur = 'task';
 
@@ -52,15 +54,21 @@
     const L = (d && d.lanes) || {};
     const map = {
       task: () => tasks().map(t => ({ id: t.id, lane: 'task', title: t.title, byName: t.assignee ? nameOf(t.assignee) : '', who: t.assignee ? `${first(nameOf(t.assignee))} has it` : 'Nobody yet', at: t.updated || t.created })),
-      request: () => reqs.map(r => ({ id: r.key, lane: 'request', title: `${first(r.byName)} asks to add ${r.files || r.n || ''} change${(r.files || r.n) === 1 ? '' : 's'}`, byName: r.byName, at: r.at || r.sent || '', req: r })).concat((L.asks || []).map(x => ({ ...x, lane: 'ask' }))),
-      idea: () => L.ideas || [], prompt: () => L.prompts || [], plan: () => L.plan || [], bug: () => L.bugs || [], decision: () => L.decisions || [],
+      // Requests: the request cards from chat (with their stage), changes waiting to be added, and saved asks
+      request: () => (L.requests || []).concat(reqs.map(r => ({ id: r.key, lane: 'request', title: `${first(r.byName)} asks to add ${r.files || r.n || ''} change${(r.files || r.n) === 1 ? '' : 's'}`, byName: r.byName, at: r.at || r.sent || '', req: r }))).concat((L.asks || []).map(x => ({ ...x, lane: 'ask' }))),
+      idea: () => L.ideas || [], prompt: () => L.prompts || [], plan: () => L.plan || [],
+      bug: () => (L.bugs || []).concat(lane === 'all' ? [] : L.fixed || []),
+      decision: () => (L.voting || []).concat(L.decisions || []),
     };
-    if (lane === 'all') return Object.keys(map).flatMap(k => map[k]()).sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
+    const t = x => { const n = Date.parse(x.at || ''); return Number.isFinite(n) ? n : 0; };
+    if (lane === 'all') return Object.keys(map).flatMap(k => map[k]()).sort((a, b) => t(b) - t(a));
     return map[lane] ? map[lane]() : [];
   }
   const nameOf = id => (((C.state() || {}).members || []).find(m => m.id === id) || {}).name || '';
-  const count = lane => lane === 'all' ? null : lane === 'plan' ? items('plan').filter(x => x.status === 'proposed').length : items(lane).length;
-  const keyOf = x => `${x.lane === 'ask' ? 'ask' : x.src === 'proposal' ? 'proposal' : x.lane}:${x.id}`;
+  // the number on a chip is what is still open in that lane (Decisions and Prompts: everything kept)
+  const OPEN = { request: x => !x.card || x.stage === 'vote' || x.stage === 'working', plan: x => x.status === 'proposed', bug: x => !x.fixed };
+  const count = lane => lane === 'all' || lane === 'store' ? null : items(lane).filter(OPEN[lane] || (() => true)).length;
+  const keyOf = x => `${x.card ? 'card' : x.open ? 'vote' : x.lane === 'ask' ? 'ask' : x.src === 'proposal' ? 'proposal' : x.lane}:${x.id}`;
 
   // ---------- the shell inside the Work board view ----------
   function mountShell() {
@@ -91,18 +99,42 @@
     if (cur === 'task') { list.innerHTML = ''; list.hidden = true; return; }
     list.hidden = false;
     if (!d) { list.innerHTML = `<p class="faint ln-none">The Work board shares what your tribe keeps track of. Start a tribe or join one to use it.</p>`; return; }
+    if (cur === 'store') {   // the storehouse draws itself (app/ui/storehouse.js)
+      if (!list.querySelector('#sth')) list.innerHTML = '<div id="sth" class="sth"></div>';
+      if (window.TribeStorehouse) window.TribeStorehouse.mount(list.querySelector('#sth'), { project: pid(), canLead: !!d.canLead });
+      else list.innerHTML = '<p class="faint ln-none">The storehouse is still loading.</p>';
+      return;
+    }
     const rows = items(cur), add = ADD[cur] && d.canAdd ? addHtml(cur) : '';
-    const reqSlot = cur === 'request' ? `<div id="ln-req" class="ln-req"></div>` : '';
-    const body = rows.filter(x => cur !== 'request' || x.lane === 'ask').map(rowHtml).join('');
-    const empty = !rows.length ? `<p class="faint ln-none">${esc(EMPTY[cur] || 'Nothing here yet.')}</p>` : '';
-    list.innerHTML = `${add}${reqSlot}<div class="ln-list" role="list">${body}</div>${cur === 'request' ? '' : empty}`;
+    const sec = (label, xs) => (xs.length ? `${label ? `<span class="eyebrow ln-sec">${esc(label)}</span>` : ''}<div class="ln-list" role="list">${xs.map(rowHtml).join('')}</div>` : '');
+    let body;
+    if (cur === 'request') {
+      // one list, three kinds: request cards from chat, changes waiting to be added (app/ui/requests.js draws those), saved asks
+      const cards = rows.filter(x => x.card), st = s => cards.filter(x => x.stage === s);
+      body = sec('', st('vote')) + sec('Being worked on', st('working')) + `<div id="ln-req" class="ln-req"></div>` + sec('Asked on the board', rows.filter(x => x.lane === 'ask')) + sec('Released', st('released')) + sec('Not yet', st('declined'));
+    } else if (cur === 'bug') body = sec('', rows.filter(x => !x.fixed)) + sec('Fixed lately', rows.filter(x => x.fixed));
+    else if (cur === 'decision') body = sec('Being decided', rows.filter(x => x.open)) + sec(rows.some(x => x.open) ? 'Decided' : '', rows.filter(x => !x.open));
+    else if (cur === 'plan') body = sec(rows.some(x => x.status === 'proposed') ? 'Changes proposed' : '', rows.filter(x => x.status === 'proposed')) + sec('Changes decided', rows.filter(x => x.status !== 'proposed'));
+    else body = sec('', rows);
+    const none = cur === 'plan' ? !rows.length && !hasPlan() : cur === 'bug' ? !rows.some(x => !x.fixed) : !rows.length;
+    const empty = none ? `<p class="faint ln-none">${esc(EMPTY[cur] || 'Nothing here yet.')}</p>` : '';
+    list.innerHTML = `${cur === 'plan' ? planHtml() : ''}${add}${cur === 'bug' ? empty : ''}${body}${cur === 'bug' ? '' : empty}`;   // the plan as it stands comes first
     if (cur === 'request' && window.TribeRequests && pid()) window.TribeRequests.mount(list.querySelector('#ln-req'), { project: pid(), bare: true, onCount: () => {} });
     wireList(list);
   }
-  const EMPTY = { all: 'Nothing on the Work board yet. Save a chat message to it, or add something to a lane.', idea: 'No ideas yet. “What if…” in chat can be saved here.', prompt: 'No prompts yet. Save one that worked, so the tribe can use it too.', plan: 'No plan changes waiting.', bug: 'No open bugs.', decision: 'No decisions logged yet. “Let’s go with…” in chat can be saved here.' };
+  const EMPTY = { all: 'Nothing on the Work board yet. Save a chat message to it, or add something to a lane.', request: 'No requests yet. Ask for a change in Messages, like “@flint make the title gold”, or ask for something here.', idea: 'No ideas yet. “What if…” in chat can be saved here.', prompt: 'No prompts yet. Save one that worked, so the tribe can use it too.', plan: 'No plan written yet. Propose the first line of it here.', bug: 'No open bugs.', decision: 'No decisions yet. A vote in chat, “/decide”, or “Let’s go with…” saved from chat lands here.' };
+  // Plan: the plan as it stands (the first lines of the vision, the milestones), above the changes proposed to it
+  const hasPlan = () => !!(d && d.plan && ((d.plan.goal || []).length || (d.plan.milestones || []).length));
+  function planHtml() {
+    if (!hasPlan()) return '';
+    const p = d.plan, ms = p.milestones || [];
+    return `<section class="ln-plan" id="ln-plan" aria-labelledby="ln-plan-h"><div class="ln-pr-head"><span class="eyebrow" id="ln-plan-h">The plan</span><button type="button" class="linkish ln-pr-edit" id="ln-plan-open">${ic('open', 14)}Open the vision</button></div>
+      ${(p.goal || []).length ? `<ul class="ln-pr-list" id="ln-plan-goal">${p.goal.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : '<p class="faint ln-plan-none">The vision has no lines yet.</p>'}
+      ${ms.length ? `<ol class="ln-ms" id="ln-plan-ms" aria-label="Milestones">${ms.map(m => `<li class="ln-ms-row"><b>${esc(m.version)}</b><span class="ln-ms-t">${esc(m.title)}</span><span class="ln-state">${m.status === 'released' ? 'Released' : m.total ? `${m.done} of ${m.total} tasks done` : 'Planned'}</span></li>`).join('')}</ol>` : ''}</section>`;
+  }
   function addHtml(lane) {
     const [label, ph] = ADD[lane], long = lane === 'prompt' || lane === 'plan';
-    return `<form class="ln-add" id="ln-add" data-lane="${lane}"><label class="ln-add-l"><span class="eyebrow">${esc(label)}</span>
+    return `<form class="ln-add" id="ln-add" data-lane="${lane === 'request' ? 'ask' : lane}"><label class="ln-add-l"><span class="eyebrow">${esc(label)}</span>
       <span class="ln-add-row"><input class="input" id="ln-add-t" maxlength="160" placeholder="${esc(ph)}" aria-label="${esc(label)}" autocomplete="off">
       <button type="submit" class="btn primary ln-add-go">${ic('plus', 14)}Add</button></span></label>
       ${long ? `<textarea class="input ln-add-x" id="ln-add-x" rows="2" maxlength="6000" placeholder="${lane === 'prompt' ? 'The prompt itself' : 'Why, in a sentence (optional)'}" aria-label="${lane === 'prompt' ? 'Prompt text' : 'Why'}"></textarea>` : ''}</form>`;
@@ -110,29 +142,46 @@
   function rowHtml(x) {
     const f = d && d.flags && d.flags[keyOf(x)];
     const who = x.who || (x.byName ? first(x.byName) : '');
-    const meta = [who, x.at ? ago(x.at) : '', x.lane === 'prompt' ? `used ${x.used || 0} time${x.used === 1 ? '' : 's'}` : '', x.lane === 'bug' && x.assigneeName ? `${first(x.assigneeName)} is on it` : '', x.lane === 'plan' && x.status !== 'proposed' ? `${x.status === 'accepted' ? 'Accepted' : 'Declined'} by ${first(x.decidedByName)}` : ''].filter(Boolean).join(' · ');
-    return `<article class="ln-row" role="listitem" data-key="${esc(keyOf(x))}" data-ln="${esc(x.lane)}" data-id="${esc(x.id)}">
+    const sev = x.lane === 'bug' && /^(high|critical)$/.test(x.severity || '') ? (x.severity === 'critical' ? 'Critical' : 'High') : '';
+    const meta = (x.card
+      ? [`${who || 'Someone'} asked`, x.stage === 'vote' ? `${x.yes} of ${x.needed} needed to approve` : x.approvedBy && x.approvedBy.length ? `${names(x.approvedBy.map(first))} approved` : '', ago(x.stage === 'released' ? x.released || x.at : x.at)]
+      : x.open ? [`${who || 'Someone'} asked`, `${x.voted} of ${x.n} voted`, ago(x.at)]
+      : x.lane === 'decision' ? [x.counts || '', x.how === 'vote' && who ? `${who} asked` : who, x.milestone ? `milestone ${x.milestone}` : '', ago(x.at)]
+      : [who, x.at ? ago(x.at) : '', x.lane === 'prompt' ? `used ${x.used || 0} time${x.used === 1 ? '' : 's'}` : '', sev, x.lane === 'bug' && x.assigneeName ? (x.fixed ? `fixed by ${first(x.assigneeName)}` : `${first(x.assigneeName)} is on it`) : '', x.lane === 'plan' && x.status !== 'proposed' ? `${x.status === 'accepted' ? 'Accepted' : 'Declined'} by ${first(x.decidedByName)}` : '']).filter(Boolean).join(' · ');
+    const badge = cur === 'all' ? K.LABEL[x.lane] || '' : '', result = x.lane === 'decision' && !x.open && x.result ? x.result : '';
+    const steps = x.card && x.stage === 'vote' && x.steps && x.steps.length ? `<ol class="ln-steps">${x.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : '';
+    const menu = menuHtml(x);
+    return `<article class="ln-row" role="listitem" data-key="${esc(keyOf(x))}" data-ln="${esc(x.lane)}" data-id="${esc(x.id)}"${x.card ? ` data-stage="${esc(x.stage)}"` : ''}>
       <span class="ln-ico" aria-hidden="true">${ic(ICON[x.lane] || 'list', 16)}</span>
       <div class="ln-main"><b class="ln-t">${esc(x.title)}</b>
-        <span class="ln-meta">${cur === 'all' ? `<span class="ln-lane">${esc(K.LABEL[x.lane] || '')}</span>` : ''}<span>${esc(meta)}</span>${x.link ? `<button type="button" class="linkish ln-see" data-see="${esc(x.link.channel)}/${esc(x.link.msgId)}">See in chat</button>` : ''}</span>
-        ${x.lane === 'prompt' && x.text ? `<p class="ln-text">${esc(String(x.text).slice(0, 220))}</p>` : x.lane === 'plan' && x.text && x.text !== x.title ? `<p class="ln-text">${esc(String(x.text).slice(0, 220))}</p>` : ''}
-        ${f ? flagHtml(f) : ''}</div>
-      <div class="ln-acts">${actHtml(x)}<button type="button" class="btn sm ghost ln-more" data-more aria-label="More for ${esc(x.title)}" aria-haspopup="menu">${ic('more', 15)}</button></div></article>`;
+        <span class="ln-meta">${badge ? `<span class="ln-lane">${esc(badge)}</span>` : ''}${result ? `<span class="ln-lane ln-result">${esc(result)}</span>` : ''}<span>${esc(meta)}</span>${x.link ? `<button type="button" class="linkish ln-see" data-see="${esc(x.link.channel)}/${esc(x.link.msgId)}">See in chat</button>` : ''}</span>
+        ${x.lane === 'prompt' && x.text ? `<p class="ln-text">${esc(String(x.text).slice(0, 220))}</p>` : (x.lane === 'plan' || x.lane === 'decision') && x.text && x.text !== x.title ? `<p class="ln-text">${esc(String(x.text).slice(0, 220))}</p>` : ''}
+        ${steps}${f ? flagHtml(f) : ''}</div>
+      <div class="ln-acts">${actHtml(x)}${menu ? `<button type="button" class="btn sm ghost ln-more" data-more aria-label="More for ${esc(x.title)}" aria-haspopup="menu">${ic('more', 15)}</button>` : ''}</div></article>`;
   }
+  const names = l => (l.length <= 2 ? l.join(' and ') : `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}`);
   function flagHtml(f) {
     if (f.resolved) return `<p class="ln-flag is-done">${ic('check', 13)}<span>Checked by ${esc(first(f.resolvedByName))}${f.note ? `: ${esc(f.note)}` : ''}</span></p>`;
     return `<p class="ln-flag" data-flag="1">${ic('flag', 13)}<span>${esc(first(f.byName))} asks if this fits our principles: “${esc(f.reason)}”</span>${d.canLead ? `<button type="button" class="linkish ln-resolve" data-resolve>Resolve</button>` : ''}</p>`;
   }
   function actHtml(x) {
     const b = (act, label, primary) => `<button type="button" class="btn sm${primary ? ' primary' : ''}" data-act="${act}">${esc(label)}</button>`;
+    const state = t => `<span class="ln-state">${esc(t)}</span>`, canDo = meRole() !== 'spectator' && meRole() !== 'agent';
+    if (x.card) {   // a request card from chat: the row says its stage, and the button is the next real step
+      if (x.stage === 'vote') return x.canVote ? `<button type="button" class="btn sm" data-act="voteno" aria-pressed="${x.myVote === 'no'}">Not yet</button><button type="button" class="btn sm primary" data-act="voteyes" aria-pressed="${x.myVote === 'yes'}">${x.myVote === 'yes' ? 'Approved' : 'Approve'}</button>` : state('Voting');
+      if (x.stage === 'working') return state(`${first(x.helper || 'A helper')} is working on it`) + (x.task ? b('cardtask', 'Open task') : '');
+      if (x.stage === 'released') return state('Released') + b('seeit', 'See it');
+      return state('Not yet');
+    }
+    if (x.open) return b('govote', 'Vote in chat', x.canVote && !x.myVote);
     switch (x.lane) {
       case 'task': return b('open', 'Open');
-      case 'request': return x.req && x.req.canDecide && x.req.status === 'waiting' ? b('approve', 'Approve', true) : `<span class="ln-state">${esc(x.req && x.req.status === 'changes' ? 'Asked for changes' : 'Waiting')}</span>`;
-      case 'ask': return b('askwho', 'Ask someone');
+      case 'request': return x.req && x.req.canDecide && x.req.status === 'waiting' ? b('approve', 'Approve', true) : state(x.req && x.req.status === 'changes' ? 'Asked for changes' : 'Waiting');
+      case 'ask': return canDo ? b('totask', 'Make a task') : '';
       case 'prompt': return b('use', 'Use', true);
-      case 'plan': return x.status === 'proposed' ? (d.canLead ? b('decline', 'Decline') + b('accept', 'Accept', true) : `<span class="ln-state">Waiting for a lead</span>`) : '';
-      case 'bug': return x.assignee ? '' : b('fix', 'I’ll fix it', true) + (d.canLead ? b('assign', 'Assign') : '');
-      case 'idea': return b('totask', 'Make a task');
+      case 'plan': return x.status === 'proposed' ? (d.canLead ? b('decline', 'Decline') + b('accept', 'Accept', true) : state('Waiting for a lead')) : '';
+      case 'bug': return x.fixed ? state('Fixed') : !canDo ? '' : !x.assignee ? b('fix', 'I’ll fix it', true) + (d.canLead ? b('assign', 'Assign') : '') : x.assignee === meId() || d.canLead ? b('fixed', 'Fixed', true) : '';
+      case 'idea': return x.src === 'proposal' ? b('propvote', 'Vote') : canDo ? b('totask', 'Make a task') : '';
       default: return '';
     }
   }
@@ -151,6 +200,7 @@
     if (tl) tl.onkeydown = e => { if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return; const bs = [...tl.querySelectorAll('[data-lane]')], i = bs.indexOf(document.activeElement); if (i < 0) return; const n = bs[(i + (e.key === 'ArrowRight' ? 1 : -1) + bs.length) % bs.length]; n.focus(); e.preventDefault(); };
     const ed = top.querySelector('#ln-pr-edit'); if (ed) ed.onclick = () => editPrinciples(top);
   }
+  const show = v => window.TribeApp && window.TribeApp.show && window.TribeApp.show(v);
   function editPrinciples(top) {
     const box = top.querySelector('#ln-principles'); if (!box || box.querySelector('#ln-pr-form')) return;
     const text = (d.principles && d.principles.text) || '';
@@ -175,6 +225,7 @@
       try { const r = await C.api('/lanes/items', { method: 'POST', body }); toast(r.say || 'Added.'); t.value = ''; if (x) x.value = ''; await load(); const n = $('#ln-add-t'); if (n) n.focus(); }
       catch (err) { toast(err.message, 'err'); }
     };
+    const po = list.querySelector('#ln-plan-open'); if (po) po.onclick = () => show('board');   // the vision lives on the Approval board
     list.querySelectorAll('.ln-row').forEach(row => {
       const x = items(cur).find(i => keyOf(i) === row.dataset.key) || items('all').find(i => keyOf(i) === row.dataset.key); if (!x) return;
       row.querySelectorAll('[data-act]').forEach(b => b.onclick = () => act(b.dataset.act, x, b));
@@ -188,7 +239,13 @@
     try {
       if (a === 'open') { window.TribeTasks && window.TribeTasks.open && (setLane('task'), window.TribeTasks.open(x.id)); return; }
       if (a === 'approve') { await C.api(`/projects/${encodeURIComponent(pid())}/living/waiting/${encodeURIComponent(x.id)}/approve`, { method: 'POST', body: { note: '' } }); toast('Added to the main version.'); }
-      if (a === 'askwho') { window.TribeRequests && window.TribeRequests.askChange({ pid: pid() }); if (btn) btn.disabled = false; return; }
+      // a request card: the same vote as its card in chat (server/votes.js); pressing your own choice again takes it back
+      if (a === 'voteyes' || a === 'voteno') { const r = await C.api(`/chat/${encodeURIComponent(x.link.channel)}/vote/${encodeURIComponent(x.id)}/cast`, { method: 'POST', body: { option: a === 'voteyes' ? 'yes' : 'no' } }); const v = (r.message || {}).vote || {}; toast(v.status === 'passed' ? 'Approved. It is being worked on.' : v.status === 'failed' ? 'The group said not yet.' : (v.ballots || {})[meId()] ? 'Your vote is in.' : 'Your vote is taken back.'); }
+      if (a === 'cardtask') { if (window.TribeTasks && window.TribeTasks.open) { setLane('task'); window.TribeTasks.open(x.task.id); } return; }
+      if (a === 'seeit') { if (btn) btn.disabled = false; const Pv = window.TribePreview; if (Pv && Pv.open) { Pv.open(); setTimeout(() => { try { Pv.refresh(); } catch {} }, 300); } else show('preview'); return; }
+      if (a === 'govote') { if (btn) btn.disabled = false; return jump(x.link.channel, x.link.msgId); }
+      if (a === 'propvote') { if (btn) btn.disabled = false; return show('board'); }
+      if (a === 'fixed') { await C.api(`/bugs/${encodeURIComponent(x.id)}`, { method: 'PATCH', body: { status: 'resolved' } }); toast('Marked as fixed.'); }
       if (a === 'use') {
         const text = x.text || x.title;
         try { await navigator.clipboard.writeText(text); } catch { const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch {} ta.remove(); }
@@ -199,7 +256,12 @@
       if (a === 'accept' || a === 'decline') { await C.api(`/lanes/items/${encodeURIComponent(x.id)}/${a}`, { method: 'POST', body: {} }); toast(a === 'accept' ? 'Accepted. The plan and the vision now include it.' : 'Declined.'); }
       if (a === 'fix') { await C.api(`/bugs/${encodeURIComponent(x.id)}`, { method: 'PATCH', body: { assignee: 'me', status: 'progress' } }); toast('It is yours. Good luck.'); }
       if (a === 'assign') { if (btn) btn.disabled = false; return pickPerson(x); }
-      if (a === 'totask') { await C.api('/tasks', { method: 'POST', body: { title: x.title, body: x.text ? String(x.text).slice(0, 1000) : undefined } }); toast('Made it a task.'); if (window.TribeTasks && window.TribeTasks.load) window.TribeTasks.load(); }
+      if (a === 'totask') {
+        await C.api('/tasks', { method: 'POST', body: { title: x.title, body: x.text ? String(x.text).slice(0, 1000) : undefined } });
+        // it is a task now, so it leaves this lane: an idea is answered "yes" in the suggestion queue, a saved ask is taken off
+        try { if (x.lane === 'ask') await C.api(`/lanes/items/${encodeURIComponent(x.id)}`, { method: 'DELETE' }); else if (x.src === 'suggest') await C.api(`/projects/${encodeURIComponent(pid())}/suggest/feedback`, { method: 'POST', body: { id: x.id, verdict: 'yes', kind: 'idea', title: x.title } }); } catch {}
+        toast('Made it a task. It is in Tasks now.'); if (window.TribeTasks && window.TribeTasks.load) window.TribeTasks.load();
+      }
     } catch (e) { toast(e.message, 'err'); if (btn) btn.disabled = false; return; }
     sig = ''; await load();
   }
@@ -212,15 +274,16 @@
     });
   }
   function closePop() { const m = $('#ln-pop'); if (m) m.remove(); }
+  // what the row's "more" menu holds; a row with nothing in it gets no button
+  function menuHtml(x) {
+    const own = x.by === meId(), canRm = ['prompt', 'plan', 'ask'].includes(x.lane) && !x.card && (own || (d && d.canLead));
+    const f = d && d.flags && d.flags[keyOf(x)];
+    return `${meRole() !== 'spectator' && (!f || f.resolved) ? `<button type="button" role="menuitem" data-m="flag">${ic('flag', 14)}Doesn’t fit our principles?</button>` : ''}${x.link ? `<button type="button" role="menuitem" data-m="see">${ic('chat', 14)}See in chat</button>` : ''}${x.lane === 'prompt' ? `<button type="button" role="menuitem" data-m="use">${ic('copy', 14)}Copy for my AI</button>` : ''}${canRm ? `<button type="button" role="menuitem" data-m="rm" class="danger">${ic('delete', 14)}Remove</button>` : ''}`;
+  }
   function moreMenu(x, anchor) {
     closePop();
-    const own = x.by === meId(), canRm = ['prompt', 'plan', 'ask'].includes(x.lane) && (own || (d && d.canLead));
-    const f = d && d.flags && d.flags[keyOf(x)];
     const m = document.createElement('div'); m.id = 'ln-pop'; m.className = 'ln-pop'; m.setAttribute('role', 'menu');
-    m.innerHTML = `${meRole() !== 'spectator' && (!f || f.resolved) ? `<button type="button" role="menuitem" data-m="flag">${ic('flag', 14)}Doesn’t fit our principles?</button>` : ''}
-      ${x.link ? `<button type="button" role="menuitem" data-m="see">${ic('chat', 14)}See in chat</button>` : ''}
-      ${x.lane === 'prompt' ? `<button type="button" role="menuitem" data-m="use">${ic('copy', 14)}Copy for my AI</button>` : ''}
-      ${canRm ? `<button type="button" role="menuitem" data-m="rm" class="danger">${ic('delete', 14)}Remove</button>` : ''}`;
+    m.innerHTML = menuHtml(x);
     if (!m.querySelector('button')) return;
     document.body.appendChild(m);
     const r = anchor.getBoundingClientRect();
@@ -306,7 +369,8 @@
   // ---------- live ----------
   const visible = () => document.body.dataset.view === 'tasks';
   if (C.on) {
-    C.on('ws', m => { if (!m || !visible()) return; if (['lanes', 'bug', 'suggest', 'proposal', 'living', 'task', 'tasks'].includes(m.type)) { clearTimeout(load.t); load.t = setTimeout(load, 300); } });
+    // a vote or a request card changing in chat changes Requests and Decisions too
+    C.on('ws', m => { if (!m || !visible()) return; if (['lanes', 'bug', 'suggest', 'proposal', 'living', 'task', 'tasks', 'task-removed', 'milestones', 'vision'].includes(m.type) || ((m.type === 'chat-update' || m.type === 'chat') && m.message && m.message.vote)) { clearTimeout(load.t); load.t = setTimeout(load, 300); } });
     C.on('project', () => { d = null; reqs = []; sig = ''; if (visible()) setTimeout(load, 200); });
   }
   window.TribeLanes = { load, lane: k => (k ? setLane(k) : cur), saveFrom, menuItems, menuAct, data: () => d, jump };

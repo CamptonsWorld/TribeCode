@@ -957,9 +957,10 @@ const chatSense = require('./chatsense')({ P, base: baseStore, getMembers: () =>
   readChannel: (ch, n) => store.readJSONL(`chat/${ch === 'general' ? P.channelOf(P.current() || P.defaultId()) : ch}.jsonl`, n), canSeeChannel: canSeeCh,
   createTask: o => createTask(o), saveTask: t => saveTask(t), taskFlow, bugs, plan, askai: () => askai, approvals, llm, requests: () => requestsHub, suggest: () => suggestEngine, groupStyle: () => groupStyle,
   company: () => company, sense: () => sense, bus, nameOf, str, log: m => console.error('  ' + m) });   // feat/chatsense: suggestion chips under chat messages (server/chatsense.js)
-lanesHub = require('./lanes')({ P, base: baseStore, store, getMembers: () => members, perms, bugs, suggest: () => suggestEngine, board, dms: { isDm: ch => dms.isDm(ch), canRead: (ch, me) => dms.canRead(ch, me) && true },
+lanesHub = require('./lanes')({ P, base: baseStore, store, getMembers: () => members, perms, bugs, suggest: () => suggestEngine, board, votes: () => chatx.votes, dms: { isDm: ch => dms.isDm(ch), canRead: (ch, me) => dms.canRead(ch, me) && true },
   readChannel: (ch, n) => store.readJSONL(`chat/${ch === 'general' ? P.channelOf(P.current() || P.defaultId()) : ch}.jsonl`, n), canSeeChannel: canSeeCh, readVision, nameOf, slug, str, broadcast,
   touch: pid => { try { hubFor(pid).context.touch('lanes'); } catch {} }, log: m => console.error('  ' + m) });   // feat/board: the Work board's lanes, principles, Save to board (server/lanes.js)
+const storeHub = require('./storehouse')({ P, lanes: lanesHub, versions: versionsHub, store, nameOf, broadcast: m => broadcast(m), log: m => console.error('  ' + m) });   // docs/WORK-BOARD-PLAN.md: versions, iterations, everything kept
 const teamHub = require('./team')({ P, base: baseStore, perms, tribe, saveTribe: () => baseStore.writeJSON('.tribe/tribe.json', tribe), getMembers: () => members, saveMembers, invites: () => invites, saveInvites, code, linkFor,
   dropDevices: ids => { store.writeJSON('.tribe/devices.json', (store.readJSON('.tribe/devices.json', []) || []).filter(d => !ids.includes(d.member))); devices.reload(); },
   kick: ids => { for (const x of ids) { const o = online.get(x); if (o) for (const s of [...o.sockets]) { try { s.send({ type: 'team-removed' }); s.close(4003); } catch {} } } },
@@ -971,6 +972,7 @@ const sessionMd = require('./sessionmd')({ P, nameOf: x => (x === 'flint' ? 'Fli
 const planQueue = new Map();   // card id -> { ch, q, text, by, at, claimed }
 chatx.votes.hooks.request = (m, stage, pid) => {
   sessionMd.request(pid, m, stage);
+  try { storeHub.onRequest(m, stage, pid); } catch (e) { console.error(e); }   // the saved version a released request points to
   if (process.env.TRIBE_TEST_TRIBE && stage === 'asked' && m && m.vote && m.vote.request) planQueue.set(m.id, { ch: P.channelOf(pid) || 'general', q: m.vote.q, text: m.vote.request.text || '', by: nameOf(m.vote.request.by), at: Date.now() });
   for (const [k, v] of planQueue) if (Date.now() - v.at > 30 * 60_000) planQueue.delete(k);
 };
@@ -1709,6 +1711,7 @@ async function apiInProject(req, res, url) {
   if (a === 'projects' && c === 'seatpilot') return seatpilot.route(req, res, ctx());   // v0.27 company: seat autopilot (server/seatpilot.js)
   if (a === 'projects' && c === 'sense') return sense.route(req, res, ctx());
   if (a === 'chatsense') return chatSense.route(req, res, ctx());   // feat/chatsense
+  if (a === 'lanes' && b === 'storehouse') return storeHub.route(req, res, ctx());   // the Work board's Storehouse chip
   if (a === 'lanes') return lanesHub.route(req, res, ctx());   // feat/board
   if (a === 'projects' && c === 'suggest') return suggestEngine.route(req, res, ctx());   // the tribe's suggestions (server/suggest.js)
   if (a === 'site-designer' || (a === 'projects' && (c === 'site-config' || c === 'site-autofill' || c === 'site-comments' || c === 'site-proposals' || c === 'site-suggestions' || c === 'brand'))) return siteDesign.route(req, res, { ...ctx(), d: parts[3] });

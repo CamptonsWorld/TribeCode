@@ -55,6 +55,8 @@ Smaller things found on the way:
 
 - The row's "..." button opened nothing when no menu item applied (a watcher, or an item already flagged).
 - The board did not redraw when a vote in chat changed, because it did not listen for chat updates.
+- The "why" box under Plan and the prompt box under Prompts were 220px tall in a code font: a global `textarea.input`
+  rule from another feature reached them.
 
 ## Plan
 
@@ -108,7 +110,33 @@ by `lanes.js`.
 Plain browser JS and CSS, tokens only, flat matte, stroke icons, 36px targets, no banned words in the UI, works with no
 AI, nothing duplicated (History stays the one place to restore). `docs/DESIGN-PHILOSOPHY.md` §14 was run before finishing.
 
-## Status
+## Status (2026-12-09)
 
-- Wave 1: planned.
-- Wave 2: planned.
+- **Wave 1: built.** Every chip reads the real thing and every row button does what it says. Requests has the
+  request cards from the project's chat with their stage and the real vote; Decisions has results, counts, the person,
+  the real time, the way back to chat and the votes still open; Plan shows the plan above its proposed changes; Bugs
+  has Fixed and keeps fixed bugs; an idea or a saved ask that becomes a task leaves its lane; a proposal gets Vote.
+  A row with nothing in its "more" menu has no "more" button. The board redraws when a vote changes in chat.
+- **Wave 2: built, first cut.** The Storehouse chip: totals, iterations (the open one and the closed ones), version
+  entries for released requests (who asked, who approved, who built it, files changed, the saved version), decisions,
+  finished tasks, fixed bugs, plan changes and milestones under each iteration. "See what changed" opens History on
+  that version (`TribeVersions.open(pid, { sha })`), where restore already lives. A lead closes an iteration with a
+  name (the newest saved version gets that name in History unless a person already named it) and can undo the last
+  close. The approval of a released request is part of its version entry, not a second decision row.
+- **Honest limits of this cut.**
+  - The saved version of a release is read a few seconds after the request is released (saves land a little late).
+    Requests released before this change have no recorded version; the storehouse then uses the newest save made
+    between approval and release, and says "No saved version" when there is none.
+  - A project with no folder has no file history. The storehouse says so and still keeps everything else.
+  - Only the project's main channel is read for request cards and votes.
+  - With nine chips the row scrolls inside itself when the column is narrow (it already did with eight at 1400px with
+    the right panel open). The chips were not made smaller.
+- **Left for later:** the list under "Later waves" above.
+
+Test: `app/test/work_board_test.js` (Requests through Released, Decisions, Plan, Bugs, Ideas, Prompts, All, the
+Storehouse with close and undo, and the phone at 390px). `app/test/e2e_board.py` expects nine chips.
+
+Design check (`docs/DESIGN-PHILOSOPHY.md` §14): tokens only, no shadow, glow, blur or gradient; stroke icons; looked
+at 1400x900 and 390x844 screenshots, targets 36px or more, reduced motion respected (one chevron turn); plain words and
+none of the banned ones; nothing needs AI; no secret shown; restore stays in History (one way to do it); test and
+`package.json` line added; this plan kept current.

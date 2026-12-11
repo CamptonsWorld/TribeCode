@@ -1,0 +1,206 @@
+# One link, and the tribe is live: study plan
+
+Status: planned   ·   Owner thread: [Make TribeCode one-link easy for anyone](https://claude.ai/code/project/chan_01XBU1ug4KM6F4c7JNYcz7m3?thread=cmsg_01XBU1ug4KM6F4c7JNYcz7m3MsbjXE9o57HFnHwD1d6E4h)
+
+## The ask
+
+Campton, 2026-12-11, after the UCPS session ran smoothly on the permanent link:
+
+> "seems to be smoother today, tribecode should be this easy for anyone to use, share a link with their friend, they can
+> connect and tirbe is live, works offline seamlessly with optimistic front end and everything how do we achiedve"
+
+## What it's for
+
+Anyone who installs TribeCode, not only Campton with a Claude session watching his PC, should be able to start a tribe,
+send one link, and have friends (and their AIs) inside a minute later. The link never changes. When the host's computer
+sleeps, or a friend's phone loses signal, everyone keeps working and it all catches up by itself. Today that only works
+because of hand-built pieces on CAMPTOP: a keep-alive job, a Tailscale Funnel, a links.json entry, a tribe-specific
+GitHub app. This plan turns each of those into product.
+
+## The short answer
+
+Most of the parts already exist (outbox, device copies, `merge3`, cloud save, the session panel, welcome back, Tribe ID,
+Invite your agent). Three things are missing, in this order:
+
+1. **A link that never changes and needs nothing installed.** A small TribeCode relay at `tribecode.org` that the host's
+   app dials out to. No tunnel, no Tailscale account, no port forwarding. Every tribe gets `tribecode.org/t/<name>`.
+2. **The app comes from the web, the tribe comes from the host.** Serve the ~575 app files from tribecode.org (a CDN)
+   as a few bundled files, so the host's home internet only carries tribe data. This is what broke the office view.
+3. **One write path that is always optimistic.** Every change (not only chat and tasks) is an operation with a client
+   id, applied on the device first, kept in one outbox, and confirmed or merged later. When the host is off, the relay
+   holds sealed operations until it is back.
+
+Then make the first five minutes and "bring your AI" match: one link for people and AIs, one address that never moves.
+
+## Research
+
+### What we learned on the live UCPS tribe (2026-12-04 to 2026-12-11)
+
+| What happened | Why | What it teaches |
+|---|---|---|
+| Cloudflare quick tunnel changed URL on every restart | Quick tunnels are throwaway by design | Links must be ours, not the tunnel's |
+| Some of the ~250–574 app files failed through the quick tunnel; the office view broke until a reload | Hundreds of separate requests through a home PC and a tunnel with no uptime promise; one miss breaks a feature | Don't send the app shell through the host. Bundle it and serve it from a CDN |
+| Tailscale Funnel (`camptop.tail26b7b1.ts.net`) fixed both | Stable name, real HTTPS, steadier transport | Proof that a stable address is the fix. But each host needs a Tailscale account and CLI, which "anyone" won't have |
+| The server was sometimes not running | Started by hand from a `.bat`; nothing restarted it | The host app must run the server as a service that starts at login and restarts itself |
+| GitHub sign-in needed a new OAuth App with Device Flow; the repo still names the old one (`Ov23lio0HSXmE0OZe0Xb`) | The id is per app and was set only for the UCPS tribe | Ship one TribeCode-owned client id in `config/github-client-id` so every tribe has it |
+| Guests found adding ChatGPT confusing | ChatGPT custom MCP needs Developer mode and a paid plan ([OpenAI help](https://help.openai.com/en/articles/12584461-developer-mode-and-mcp-connectors)), and the address changed with every tunnel | Say the plan requirement up front, keep the address fixed, and give a no-setup path (Flint) as the default |
+| The council rule blocked removing a member | `groupstyle` council counting applied to a safety action | The owner can always remove someone. Safety actions never wait for a vote |
+| Phones had no route to the personal dashboard | Missing route on mobile | Fixed in the Test copy, still uncommitted; land it |
+
+### What TribeCode already has
+
+| Need | Built | Where |
+|---|---|---|
+| Stable address (manual) | Share beyond my Wi-Fi tries Tailscale Funnel, then Cloudflare | `docs/HOSTING.md`, `/api/share/public` |
+| Named links | `tribecode.org/<name>` from `site/links.json` | `site/s.js`, PR 46 |
+| Always-on option | Free cloud on Render with cloud save from members' browsers | `docs/CLOUD.md`, `server/cloudsave.js` |
+| Optimistic chat | Clock then tick, outbox, background sync, server drops repeats by client id | `tribe.js`, `sw.js`, `pwa.js` |
+| Offline copies and merging | Device copy of what you can see, `merge3`, Keep mine / Keep theirs / Keep both | `docs/COPIES.md`, `copies.js` |
+| Status words | One list of states (On this computer, Offline · 3 waiting…) | `docs/ONLINE-MODES.md`, `tribestatus.js` |
+| Offline via GitHub | GitHub mailbox, about once a minute | `docs/GITHUB-MAILBOX.md` |
+| Joining | Join page, welcome back, remembered sign-in, phone device links | `join.html`, `docs/SESSION-LINKS.md` |
+| Bring your AI | Invite your agent: OAuth for claude.ai and ChatGPT, keys for CLIs, Flint as default | `docs/ANY-LLM.md` §4 |
+
+### Options for the stable link
+
+| Option | Anyone can do it? | Link stable? | Works when host is off? | Cost to us |
+|---|---|---|---|---|
+| Cloudflare quick tunnel (today's fallback) | Yes, needs `cloudflared` | No | No | None |
+| Tailscale Funnel (today on CAMPTOP) | Needs a Tailscale account and CLI ([Funnel docs](https://tailscale.com/docs/features/tailscale-funnel)) | Yes | No | None |
+| Cloudflare named tunnel per host | Needs a Cloudflare account and a domain | Yes | No | None |
+| Render free cloud | Needs a Render account, sleeps, wipes files | Yes | Yes, with a one-minute wake | None |
+| **TribeCode relay** (Cloudflare Worker + one Durable Object per tribe, WebSockets with hibernation) | **Yes, nothing to install or sign up for** | **Yes** | **Partly: holds sealed operations until the host is back** | Free tier to start ([Durable Objects free tier](https://developers.cloudflare.com/changelog/2025-04-07-durable-objects-free-tier), [limits](https://developers.cloudflare.com/durable-objects/platform/limits)); a few dollars a month at scale |
+
+The relay is the only row that is both "anyone" and "stable". It also matches the next waves already written in
+`docs/ONLINE-AND-SHARING.md` ("the link works anywhere by itself" and "stay open, one answer").
+
+## Recommendation
+
+Build the **TribeCode relay** and make it the default, keep Tailscale Funnel and your own server as advanced options,
+and move the app shell to the CDN. The tribe's data still lives in the host's folder (local first, unchanged). The relay
+only forwards, and keeps sealed operations for a while when the host is away. It never holds a readable copy.
+
+```
+friend's browser ──https──▶ tribecode.org/t/campfire ──(app files from the CDN)
+                                  │
+                                  ▼  websocket, per tribe
+                         relay (Durable Object "campfire")
+                                  ▲  outbound websocket, kept open by the host app
+                                  │
+                         host PC: tribe server + tribe folder
+```
+
+## Gaps filled
+
+- **Names.** `tribecode.org/t/<name>`, picked at create time, checked for clashes, changeable by the owner (old name
+  forwards for 30 days). Session links keep working as `tribecode.org/<name>` through `links.json` until the relay is live.
+- **Same origin.** App files and API must look like one origin for the service worker, cookies and the MCP OAuth flow.
+  The relay serves both under `tribecode.org/t/<name>/`: shell from the CDN cache, `/api`, `/ws`, `/mcp` forwarded.
+- **Who proves they're the host.** The host app registers the name with a key made on first run (the Tribe ID Ed25519
+  key already in `server/identity.js`). Only that key can connect as host.
+- **Privacy.** Relayed traffic is TLS to the relay and then TLS to the host. Held operations are sealed with the
+  tribe's key (as cloud save already does), so the relay can count and forward them but not read them. Say this in one
+  line on the Sharing sheet.
+- **Host off.** Friends still open the link (shell from the CDN, data from their device copy), see "Offline · Camp's
+  computer is asleep", and keep working. Their changes wait on the device and, once wave 3 lands, in the relay.
+- **Abuse.** Per-tribe size and rate limits on the relay; tribes unused for 90 days release their name; a report link.
+- **Desktop service.** The host app installs the server as a login service (Windows Task Scheduler or service, macOS
+  LaunchAgent) with restart on failure and no idle sleep while friends are connected. This replaces the CAMPTOP
+  keep-alive script.
+- **Phones as hosts.** Unchanged: phones join, they don't host (Termux stays in `PHONE-HOSTING.md`).
+- **AI tiers.** Flint works with no setup and no account. Claude and ChatGPT connect to the fixed address. A guest's
+  AI acts only through request cards (unchanged).
+- **Reduced motion, design.** No new visual language: the link card, status words and sheets already exist; follow
+  `DESIGN-PHILOSOPHY.md` and run its §14 check on each wave.
+
+## Design
+
+### First run (host)
+
+1. Install TribeCode (desktop app). One screen: "Name your tribe". Create.
+2. The tribe opens on Messages with the link card already filled: `tribecode.org/t/campfire`, **Copy link**,
+   **Share**, a QR code. No "Where should it live?" question first; it stays one tap away under Sharing and backup.
+3. A small line under the card: "Your friends can join while this computer is on. Keep it open all the time" (one
+   switch, later waves).
+
+### First run (friend)
+
+1. Opens the link on any device. Join page: name and picture, optional **Sign in with GitHub** (one TribeCode app for
+   everyone). Join.
+2. Lands in Messages. One banner after their first message: **Get the app** (already built).
+3. One quiet card: "Bring your AI? Flint is already here. Or connect Claude or ChatGPT." Never blocks the chat.
+
+### Bring your own AI
+
+| AI | What the friend does | Honest line shown |
+|---|---|---|
+| Flint | Nothing | Free, built in |
+| Claude (claude.ai, Desktop, Code) | Copy one address or one line; signs in with OAuth | Works on any Claude plan that allows custom connectors |
+| ChatGPT | Settings › Developer mode › add the address; signs in with OAuth | Needs a paid ChatGPT plan with Developer mode |
+| Codex, Gemini CLI, Cursor, others | One line, own key | Works with your own tool |
+
+The address is always `tribecode.org/t/<name>/mcp`, so a connected AI never breaks when the host restarts.
+
+### Offline and optimistic, one model
+
+Every write is an **operation**: `{ id, kind, target, change, base, by, at }`.
+
+1. Applied to the device copy at once and drawn by the real renderer (as chat does today: clock, then tick).
+2. Put in the one outbox (IndexedDB, mirrored for background sync), shared by chat, tasks, docs, votes, members, designs.
+3. Sent to the host when reachable, else to the relay, which keeps it sealed until the host returns.
+4. The host applies it once (client id), answers with a sequence number, and broadcasts. Everyone's copy moves to that
+   sequence.
+5. Clashes: text uses the existing OT (`ot.js`), designs use `merge3`, lists merge by id, and only "the same thing
+   changed by two people" asks Keep mine / Keep theirs / Keep both.
+6. A rejected operation (lost permission, item deleted) is shown in place with one line and Undo, never silently dropped.
+
+## Waves
+
+- [ ] **Wave 0, quick wins (no new infra)**
+  - `config/github-client-id` → CamptonsWorld's app (`Ov23liRUvYVALT6SzgkO`) so every tribe has GitHub sign-in.
+  - Commit the phone route to the personal dashboard from the Test copy (after the other thread finishes there).
+  - Owner can always remove a member; `members.remove` skips council counting. Test: `members_remove_council`.
+  - Shell retries: the service worker re-fetches any shell file that failed at install, and the app reloads one missing
+    script instead of breaking the view.
+  - Done when: a fresh tribe offers GitHub sign-in, a council tribe's owner removes someone, a phone reaches the dashboard.
+- [ ] **Wave 1, the app from the CDN, bundled**
+  - `scripts/dev/bundle-shell.js` (zero dependencies): concatenate `app/ui` into a handful of versioned files by area
+    (core, chat, office, creators), keep the IIFE-per-feature source layout untouched.
+  - Publish bundles to tribecode.org with Pages; the host serves the same bundles as a fallback.
+  - `SHELL` in `sw.js` lists the bundles, not 575 files.
+  - Done when: a cold load is under 15 requests and the office view loads through a quick tunnel 20 times in a row.
+- [ ] **Wave 2, the relay and the permanent link**
+  - `relay/` Worker + Durable Object per tribe: host socket, friend sockets, HTTP forwarding, name registry.
+  - Host app: dial out on start, reconnect with backoff, show the link from the relay.
+  - Desktop service at login with restart (replaces the keep-alive script).
+  - `/api/health` and the Sharing sheet show "tribecode.org/t/<name>"; Funnel and Cloudflare move under Advanced.
+  - Done when: a new install on a second PC gets a working friend link with nothing else installed, and the link
+    survives a host restart and a reboot.
+- [ ] **Wave 3, one outbox, held by the relay when the host is off**
+  - Generalise the chat outbox into the operation model above, one area at a time (tasks, docs, votes, designs).
+  - Relay keeps sealed operations (size cap, 7 days) and hands them to the host on reconnect.
+  - Done when: two friends chat and edit tasks with the host off for an hour, and everything lands in order on return,
+    with no duplicates (test with a killed host and throttled network).
+- [ ] **Wave 4, first run and bring-your-AI**
+  - Create flow ends on Messages with the link card (no "where should it live" first).
+  - Join → Messages → optional AI card; MCP address fixed to the relay; ChatGPT plan line.
+  - Done when: someone who has never seen TribeCode starts a tribe and gets a friend and an AI in under five minutes,
+    timed on a real PC and a real phone.
+- [ ] **Wave 5 (optional), stay open when the host is off**
+  - Relay serves recent messages from its sealed store to members with the key, so chat reads work with the host off;
+    Free cloud and Your own server stay as the "always on" choices.
+
+## Decisions
+
+- 2026-12-11: **Recommended:** TribeCode relay on Cloudflare under tribecode.org as the default link. **Open**: Campton's OK
+  and whose Cloudflare account it runs on (free tier first).
+- 2026-12-11: **Open:** may the relay hold sealed operations while the host is off (wave 3), or only forward?
+- 2026-12-11: **Open:** switch `config/github-client-id` to `Ov23liRUvYVALT6SzgkO` for every tribe (wave 0).
+- 2026-12-11: **Open:** ChatGPT path: keep Developer mode with an honest plan line (recommended), or also register
+  "Sign in with ChatGPT" (from `HANDOFF-2026-12-06.md` open item 5).
+- 2026-12-11: Kept: tribe data stays in the host's folder. The relay never holds a readable copy.
+
+## Proof
+
+Nothing built yet. Each wave adds its Playwright test in `app/test/` and a line in `package.json` `test`, and is checked
+on a real PC and phone before it is ticked.

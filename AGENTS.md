@@ -16,6 +16,7 @@ Building UI:
 - Flat matte: 1px borders, depth from luminance steps only. No glows, shadows, blur or gradients.
 - Motion: `--dur-*` and `--ease-*` from `app/ui/motion.css`, named properties only, and respect `prefers-reduced-motion`. Wrap section changes in `TribeMotion.swap(fn)`.
 - Add new shell files to `SHELL` in `app/ui/sw.js` and bump `const CACHE`.
+- The server joins `index.html`'s neighbouring `<script src>` and stylesheet tags into a few bundles (`server/shellbundle.js`, docs/ONE-LINK-TRIBE.md). Keep new tags next to the others (comments between are fine). A script that reads its own address (`document.currentScript`, `script[src*=…]`) goes in `KEEP` there. `?bundle=0` or `TRIBE_NO_BUNDLE=1` shows the page unbundled.
 - Every feature gets a Playwright test in `app/test/` and a line in `package.json` `test`.
 
 Changing the website designer, App Creator or Motion Studio (a section, layout, part, kit, look, step or MCP tool): run `node scripts/dev/ai-guides.js` so the guides for AI agents in `docs/ai/` follow, and keep `app/ui/aiguide-core.js` (the steps' examples and the design rules) true.

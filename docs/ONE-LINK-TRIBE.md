@@ -1,6 +1,6 @@
 # One link, and the tribe is live: study plan
 
-Status: building wave 0   ·   Owner thread: [Make TribeCode one-link easy for anyone](https://claude.ai/code/project/chan_01XBU1ug4KM6F4c7JNYcz7m3?thread=cmsg_01XBU1ug4KM6F4c7JNYcz7m3MsbjXE9o57HFnHwD1d6E4h)
+Status: waves 0 and 1 built, wave 2 next   ·   Owner thread: [Make TribeCode one-link easy for anyone](https://claude.ai/code/project/chan_01XBU1ug4KM6F4c7JNYcz7m3?thread=cmsg_01XBU1ug4KM6F4c7JNYcz7m3MsbjXE9o57HFnHwD1d6E4h)
 
 ## The ask
 
@@ -164,14 +164,22 @@ Every write is an **operation**: `{ id, kind, target, change, base, by, at }`.
   - Shell retries: the service worker tries each app file up to three times when the network drops it or a tunnel
     answers 5xx, and falls back to the cached copy (`fetchTry` in `app/ui/sw.js`; install already retried once).
   - Done when: a fresh tribe offers GitHub sign-in, a council tribe's owner removes someone, a phone reaches the dashboard.
-- [ ] **Wave 1, the app from the CDN, bundled**
-  - `scripts/dev/bundle-shell.js` (zero dependencies): concatenate `app/ui` into a handful of versioned files by area
-    (core, chat, office, creators), keep the IIFE-per-feature source layout untouched.
-  - Publish bundles to tribecode.org with Pages; the host serves the same bundles as a fallback.
-  - `SHELL` in `sw.js` lists the bundles, not 575 files.
-  - Done when: a cold load is under 15 requests and the office view loads through a quick tunnel 20 times in a row.
+- [x] **Wave 1, the app in a few files** (built 2026-12-11)
+  - `server/shellbundle.js` (zero dependencies) joins each run of neighbouring script and stylesheet tags in
+    `index.html` into one stylesheet, one script and one defer script, served at content-hashed addresses next to the
+    page (also under `/m/<key>/`), gzipped and cacheable for good. The source files stay one IIFE per feature and are
+    still edited live: a bundle is rebuilt when one of its files changes, and `index.html`'s ETag follows.
+  - Safety: each file is wrapped in try/catch (one file that throws doesn't stop the rest), files with top-level
+    `let/const/class` stay unwrapped, a bundle that doesn't parse isn't used, and files that read their own address
+    (`i18n.js`, `themes.js`, `framerun.js`) stay separate. `?bundle=0` or `TRIBE_NO_BUNDLE=1` turns it off.
+  - Result: a cold load went from 594 requests to 33 (574 tags in `index.html` to 10), no page errors.
+    Test: `app/test/shell_bundle_live_test.js` (in CI essentials).
+  - Moved to wave 2: serving the bundles from tribecode.org's CDN, because the page and its API must share one origin
+    (service worker, cookies, MCP sign-in), which the relay gives us.
+  - Later: the service worker still precaches the individual files listed in `SHELL`; switch it to the bundles.
 - [ ] **Wave 2, the relay and the permanent link**
   - `relay/` Worker + Durable Object per tribe: host socket, friend sockets, HTTP forwarding, name registry.
+  - The relay serves the app's bundles from the CDN and forwards only `/api`, `/ws` and `/mcp` to the host.
   - Host app: dial out on start, reconnect with backoff, show the link from the relay.
   - Desktop service at login with restart (replaces the keep-alive script).
   - `/api/health` and the Sharing sheet show "tribecode.org/t/<name>"; Funnel and Cloudflare move under Advanced.

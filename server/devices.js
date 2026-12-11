@@ -15,7 +15,7 @@ const MAX_DEVICES = 20;        // per member
 const IDLE_DAYS = 90, DAY = 86400_000, MAX_DAYS = 365;
 const TOUCH_MS = 3600_000;     // "last used" is saved at most once an hour per device
 
-module.exports = function makeDevices({ store, id, hash, str, getMembers, publicMember, tribe, stamp = (f, d) => d }) {
+module.exports = function makeDevices({ store, id, hash, str, getMembers, publicMember, tribe, stamp = (f, d) => d, virtual = () => false }) {
   let devices = store.readJSON('.tribe/devices.json', []);
   const save = () => store.writeJSON('.tribe/devices.json', devices);
   const memberById = mid => getMembers().find(m => m.id === mid) || null;
@@ -136,6 +136,7 @@ module.exports = function makeDevices({ store, id, hash, str, getMembers, public
     }
     let rel; try { rel = decodeURIComponent(rest); } catch { res.writeHead(400); res.end(); return true; }
     if (rel === '/') rel = '/index.html';
+    if (virtual(req, res, rel)) return true;   // the app shell's bundles (server/shellbundle.js)
     const file = path.resolve(UI, '.' + rel);
     if (!file.startsWith(UI + path.sep)) { res.writeHead(403); res.end(); return true; }
     fs.readFile(file, (err, data) => {

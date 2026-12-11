@@ -1,0 +1,19 @@
+# TribeCode relay (docs/ONE-LINK-TRIBE.md wave 2). Deployed by .github/workflows/relay.yml.
+name = "tribecode-relay"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+ROOT_DOMAIN = "tribecode.org"
+
+[[durable_objects.bindings]]
+name = "TRIBE"
+class_name = "TribeRelay"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["TribeRelay"]
+
+# Every <name>.tribecode.org goes to the relay. Needs tribecode.org's DNS on Cloudflare and a proxied wildcard record
+# (*.tribecode.org). Uncomment once the zone is there:
+# routes = [{ pattern = "*.tribecode.org/*", zone_name = "tribecode.org" }]

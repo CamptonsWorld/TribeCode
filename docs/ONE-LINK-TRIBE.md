@@ -1,6 +1,6 @@
 # One link, and the tribe is live: study plan
 
-Status: waves 0 and 1 built, wave 2 next   ·   Owner thread: [Make TribeCode one-link easy for anyone](https://claude.ai/code/project/chan_01XBU1ug4KM6F4c7JNYcz7m3?thread=cmsg_01XBU1ug4KM6F4c7JNYcz7m3MsbjXE9o57HFnHwD1d6E4h)
+Status: waves 0 and 1 built; wave 2 built, waiting to deploy   ·   Owner thread: [Make TribeCode one-link easy for anyone](https://claude.ai/code/project/chan_01XBU1ug4KM6F4c7JNYcz7m3?thread=cmsg_01XBU1ug4KM6F4c7JNYcz7m3MsbjXE9o57HFnHwD1d6E4h)
 
 ## The ask
 
@@ -23,7 +23,8 @@ Most of the parts already exist (outbox, device copies, `merge3`, cloud save, th
 Invite your agent). Three things are missing, in this order:
 
 1. **A link that never changes and needs nothing installed.** A small TribeCode relay at `tribecode.org` that the host's
-   app dials out to. No tunnel, no Tailscale account, no port forwarding. Every tribe gets `tribecode.org/t/<name>`.
+   app dials out to. No tunnel, no Tailscale account, no port forwarding. Every tribe gets `<name>.tribecode.org`
+   (`tribecode.org/<name>` can keep forwarding to it).
 2. **The app comes from the web, the tribe comes from the host.** Serve the ~575 app files from tribecode.org (a CDN)
    as a few bundled files, so the host's home internet only carries tribe data. This is what broke the office view.
 3. **One write path that is always optimistic.** Every change (not only chat and tasks) is an operation with a client
@@ -81,7 +82,7 @@ and move the app shell to the CDN. The tribe's data still lives in the host's fo
 only forwards, and keeps sealed operations for a while when the host is away. It never holds a readable copy.
 
 ```
-friend's browser ──https──▶ tribecode.org/t/campfire ──(app files from the CDN)
+friend's browser ──https──▶ campfire.tribecode.org ──(app files from the CDN)
                                   │
                                   ▼  websocket, per tribe
                          relay (Durable Object "campfire")
@@ -92,10 +93,11 @@ friend's browser ──https──▶ tribecode.org/t/campfire ──(app files 
 
 ## Gaps filled
 
-- **Names.** `tribecode.org/t/<name>`, picked at create time, checked for clashes, changeable by the owner (old name
+- **Names.** `<name>.tribecode.org`, picked at create time, checked for clashes, changeable by the owner (old name
   forwards for 30 days). Session links keep working as `tribecode.org/<name>` through `links.json` until the relay is live.
-- **Same origin.** App files and API must look like one origin for the service worker, cookies and the MCP OAuth flow.
-  The relay serves both under `tribecode.org/t/<name>/`: shell from the CDN cache, `/api`, `/ws`, `/mcp` forwarded.
+- **Same origin.** App files and API must look like one origin for the service worker, cookies and the MCP OAuth flow,
+  and the app calls `/api` from the origin's root, so each tribe needs its own host name: `<name>.tribecode.org`, not a
+  path. Found while building wave 2.
 - **Who proves they're the host.** The host app registers the name with a key made on first run (the Tribe ID Ed25519
   key already in `server/identity.js`). Only that key can connect as host.
 - **Privacy.** Relayed traffic is TLS to the relay and then TLS to the host. Held operations are sealed with the
@@ -118,7 +120,7 @@ friend's browser ──https──▶ tribecode.org/t/campfire ──(app files 
 ### First run (host)
 
 1. Install TribeCode (desktop app). One screen: "Name your tribe". Create.
-2. The tribe opens on Messages with the link card already filled: `tribecode.org/t/campfire`, **Copy link**,
+2. The tribe opens on Messages with the link card already filled: `campfire.tribecode.org`, **Copy link**,
    **Share**, a QR code. No "Where should it live?" question first; it stays one tap away under Sharing and backup.
 3. A small line under the card: "Your friends can join while this computer is on. Keep it open all the time" (one
    switch, later waves).
@@ -139,7 +141,7 @@ friend's browser ──https──▶ tribecode.org/t/campfire ──(app files 
 | ChatGPT | Settings › Developer mode › add the address; signs in with OAuth | Needs a paid ChatGPT plan with Developer mode |
 | Codex, Gemini CLI, Cursor, others | One line, own key | Works with your own tool |
 
-The address is always `tribecode.org/t/<name>/mcp`, so a connected AI never breaks when the host restarts.
+The address is always `<name>.tribecode.org/mcp`, so a connected AI never breaks when the host restarts.
 
 ### Offline and optimistic, one model
 
@@ -177,12 +179,24 @@ Every write is an **operation**: `{ id, kind, target, change, base, by, at }`.
   - Moved to wave 2: serving the bundles from tribecode.org's CDN, because the page and its API must share one origin
     (service worker, cookies, MCP sign-in), which the relay gives us.
   - Later: the service worker still precaches the individual files listed in `SHELL`; switch it to the bundles.
-- [ ] **Wave 2, the relay and the permanent link**
-  - `relay/` Worker + Durable Object per tribe: host socket, friend sockets, HTTP forwarding, name registry.
-  - The relay serves the app's bundles from the CDN and forwards only `/api`, `/ws` and `/mcp` to the host.
-  - Host app: dial out on start, reconnect with backoff, show the link from the relay.
-  - Desktop service at login with restart (replaces the keep-alive script).
-  - `/api/health` and the Sharing sheet show "tribecode.org/t/<name>"; Funnel and Cloudflare move under Advanced.
+- [ ] **Wave 2, the relay and the permanent link** (relay and host link built 2026-12-11; not deployed yet)
+  - [x] `relay/` (Cloudflare Worker + one Durable Object per tribe, WebSocket hibernation): the host's socket, friends'
+    sockets, HTTP forwarding with streamed answers (Server-Sent Events work), the name given to the first Ed25519 key
+    that signs for it, a calm "this tribe's computer is off or asleep" page (503) when the host is away.
+  - [x] `server/relaylink.js`: the tribe server dials out, signs with a key kept in `.tribe/relay.json`, replays each
+    request on 127.0.0.1 with `X-Forwarded-For` always set (a relayed request is never local), carries `/ws`,
+    reconnects with backoff. `GET/POST/DELETE /api/share/relay`; **Share beyond my Wi-Fi** tries the relay first
+    (named after the tribe link's slug) and falls back to Tailscale, then Cloudflare, as soon as the relay can't be
+    reached. Once online it is the tribe's public address for invites.
+  - [x] Test: `app/test/relay_live_test.js` runs the relay in `wrangler dev`: page and bundles, API not local, join,
+    live chat over the socket, a second key refused, off and asleep, back after a restart, Share beyond my Wi-Fi.
+    Also checked in Chrome through the relay: join page and app load with no page errors.
+  - [x] `.github/workflows/relay.yml`: the test on changes; deploy from main once the Cloudflare secrets exist.
+  - [ ] **Deploy** (Campton): a Cloudflare account, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository
+    secrets, tribecode.org's DNS on Cloudflare with a proxied `*.tribecode.org` record, then uncomment `routes` in
+    `relay/wrangler.toml` and run Actions › Relay.
+  - [ ] Sharing sheet: show "Your permanent link" with the name and Change name; desktop service at login with restart
+    (replaces the keep-alive script); serve bundles from the CDN edge.
   - Done when: a new install on a second PC gets a working friend link with nothing else installed, and the link
     survives a host restart and a reboot.
 - [ ] **Wave 3, one outbox, held by the relay when the host is off**
@@ -203,6 +217,8 @@ Every write is an **operation**: `{ id, kind, target, change, base, by, at }`.
 
 - 2026-12-11: Campton chose "Yes, start with quick wins": wave 0 now, then wave 1, then the relay on a free Cloudflare account.
 - 2026-12-11: Wave 0 switches `config/github-client-id` to `Ov23liRUvYVALT6SzgkO` (the CamptonsWorld app, Device Flow on).
+- 2026-12-11: Links are `<name>.tribecode.org` (a host name per tribe), because the app calls `/api` from its origin's
+  root. This needs tribecode.org's DNS on Cloudflare (GitHub Pages keeps serving tribecode.org itself).
 - 2026-12-11: **Recommended:** TribeCode relay on Cloudflare under tribecode.org as the default link. **Open**: Campton's OK
   and whose Cloudflare account it runs on (free tier first).
 - 2026-12-11: **Open:** may the relay hold sealed operations while the host is off (wave 3), or only forward?

@@ -6,6 +6,14 @@ A tribe lives on **one computer: the host**. That computer runs the tribe server
 
 Friends on the same Wi-Fi can join right away: the invite QR code uses your network address. To reach friends anywhere, pick one of the options below.
 
+## The permanent link (coming: docs/ONE-LINK-TRIBE.md)
+
+**Share beyond my Wi-Fi** first tries the TribeCode relay: your tribe gets `https://<name>.tribecode.org`, the same
+address after every restart, with nothing to install and no account. The tribe server dials out to the relay, so no
+tunnel or port forwarding is needed, and the relay keeps no tribe data. Until the relay is live (or if it can't be
+reached), it falls back to the options below. API: `GET/POST {name}/DELETE /api/share/relay` (POST/DELETE: the tribe's
+computer only). `TRIBE_RELAY=off` turns it off.
+
 ## Compare
 
 | | Your PC + Tailscale Funnel | Your PC + Cloudflare quick tunnel | Always-on cloud server |

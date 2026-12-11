@@ -1,0 +1,54 @@
+# The TribeCode relay (relay/, docs/ONE-LINK-TRIBE.md wave 2): test it end to end on changes, deploy it from main.
+# Deploying needs two repository secrets: CLOUDFLARE_API_TOKEN ("Edit Cloudflare Workers" template) and
+# CLOUDFLARE_ACCOUNT_ID. Without them the deploy step says so and passes.
+name: Relay
+
+on:
+  push:
+    branches: [main]
+    paths: ['relay/**', 'server/relaylink.js', 'app/test/relay_live_test.js', '.github/workflows/relay.yml']
+  pull_request:
+    branches: [main]
+    paths: ['relay/**', 'server/relaylink.js', 'app/test/relay_live_test.js', '.github/workflows/relay.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: relay-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+        working-directory: relay
+      - name: Relay end to end
+        env: { TRIBE_NO_DOWNLOAD: '1', TRIBE_TEST: '1', WRANGLER_SEND_METRICS: 'false' }
+        run: node app/test/relay_live_test.js
+
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+        working-directory: relay
+      - name: Deploy
+        working-directory: relay
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::notice::No Cloudflare secrets yet: add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID to deploy the relay."; exit 0
+          fi
+          npx wrangler deploy

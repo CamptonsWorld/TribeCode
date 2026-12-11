@@ -54,7 +54,10 @@ const PLAIN = {
 // What a council decides together, and what needs a second person when the group is open.
 const COUNCIL_CAPS = ['approvals.approve', 'repo.merge', 'site.publish', 'roles.assign', 'settings.edit', 'group.decide', 'project.delete', 'files.delete', 'members.remove'];
 const SECOND_CAPS = ['files.delete', 'project.delete', 'members.remove', 'roles.assign', 'group.decide'];
-const OPEN_KEEP = ['roles.manage_admins', 'github.use_host'];   // stay with the host and admins even when the group is open
+const OPEN_KEEP = ['roles.manage_admins', 'github.use_host'];
+// Safety never waits for a vote (docs/ONE-LINK-TRIBE.md wave 0): the owner and admins can always remove someone, whatever
+// the group style. The UCPS tribe's council blocked its own owner from removing a member.
+const SAFETY_CAPS = ['members.remove'];   // stay with the host and admins even when the group is open
 const LOW_RISK = ['tasks.triage', 'board.manage', 'widgets.edit', 'approvals.approve_low', 'chat.moderate', 'members.invite', 'project.create'];
 const STYLE_TEXT = {
   lead: { name: 'One lead', line: 'One person has the final say. You choose what to call them.' },
@@ -155,6 +158,7 @@ module.exports = function groupstyle({ P, store, perms, getMembers, votes, bus, 
     if (untouched(pid) && !db.permits.length) return base;   // existing tribes: exactly as before
     const g = get(pid), rule = ruleFor(g, cap);
     if (m.role === 'agent') return rule === 'one' ? base : false;   // a helper never decides what the group decides together
+    if (base && SAFETY_CAPS.includes(cap) && isPerson(m) && (m.role === 'host' || RANK[perms.actingRole(m, pid)] >= RANK.admin)) return true;
     if (rule === 'lead') return base && RANK[perms.actingRole(m, pid)] >= RANK.admin;
     if (rule === 'one') return holds(g, m, cap, pid, base) || hasPermit(m.id, cap, pid);
     if (!isPerson(m)) return false;

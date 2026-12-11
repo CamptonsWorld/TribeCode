@@ -1,6 +1,6 @@
 # One link, and the tribe is live: study plan
 
-Status: planned   ·   Owner thread: [Make TribeCode one-link easy for anyone](https://claude.ai/code/project/chan_01XBU1ug4KM6F4c7JNYcz7m3?thread=cmsg_01XBU1ug4KM6F4c7JNYcz7m3MsbjXE9o57HFnHwD1d6E4h)
+Status: building wave 0   ·   Owner thread: [Make TribeCode one-link easy for anyone](https://claude.ai/code/project/chan_01XBU1ug4KM6F4c7JNYcz7m3?thread=cmsg_01XBU1ug4KM6F4c7JNYcz7m3MsbjXE9o57HFnHwD1d6E4h)
 
 ## The ask
 
@@ -159,9 +159,10 @@ Every write is an **operation**: `{ id, kind, target, change, base, by, at }`.
 - [ ] **Wave 0, quick wins (no new infra)**
   - `config/github-client-id` → CamptonsWorld's app (`Ov23liRUvYVALT6SzgkO`) so every tribe has GitHub sign-in.
   - Commit the phone route to the personal dashboard from the Test copy (after the other thread finishes there).
-  - Owner can always remove a member; `members.remove` skips council counting. Test: `members_remove_council`.
-  - Shell retries: the service worker re-fetches any shell file that failed at install, and the app reloads one missing
-    script instead of breaking the view.
+  - The owner and admins can always remove a member: `members.remove` skips council counting for them
+    (`SAFETY_CAPS` in `server/groupstyle.js`). Test: `app/test/council_remove_live_test.js`.
+  - Shell retries: the service worker tries each app file up to three times when the network drops it or a tunnel
+    answers 5xx, and falls back to the cached copy (`fetchTry` in `app/ui/sw.js`; install already retried once).
   - Done when: a fresh tribe offers GitHub sign-in, a council tribe's owner removes someone, a phone reaches the dashboard.
 - [ ] **Wave 1, the app from the CDN, bundled**
   - `scripts/dev/bundle-shell.js` (zero dependencies): concatenate `app/ui` into a handful of versioned files by area
@@ -192,10 +193,11 @@ Every write is an **operation**: `{ id, kind, target, change, base, by, at }`.
 
 ## Decisions
 
+- 2026-12-11: Campton chose "Yes, start with quick wins": wave 0 now, then wave 1, then the relay on a free Cloudflare account.
+- 2026-12-11: Wave 0 switches `config/github-client-id` to `Ov23liRUvYVALT6SzgkO` (the CamptonsWorld app, Device Flow on).
 - 2026-12-11: **Recommended:** TribeCode relay on Cloudflare under tribecode.org as the default link. **Open**: Campton's OK
   and whose Cloudflare account it runs on (free tier first).
 - 2026-12-11: **Open:** may the relay hold sealed operations while the host is off (wave 3), or only forward?
-- 2026-12-11: **Open:** switch `config/github-client-id` to `Ov23liRUvYVALT6SzgkO` for every tribe (wave 0).
 - 2026-12-11: **Open:** ChatGPT path: keep Developer mode with an honest plan line (recommended), or also register
   "Sign in with ChatGPT" (from `HANDOFF-2026-12-06.md` open item 5).
 - 2026-12-11: Kept: tribe data stays in the host's folder. The relay never holds a readable copy.

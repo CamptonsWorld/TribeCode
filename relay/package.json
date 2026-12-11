@@ -1,0 +1,13 @@
+{
+  "name": "tribecode-relay",
+  "private": true,
+  "description": "TribeCode relay: every tribe at https://<name>.tribecode.org (docs/ONE-LINK-TRIBE.md wave 2)",
+  "scripts": {
+    "dev": "wrangler dev --var DEV:1",
+    "deploy": "wrangler deploy",
+    "test": "node ../app/test/relay_live_test.js"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

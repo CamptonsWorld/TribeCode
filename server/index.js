@@ -191,6 +191,7 @@ function send(res, status, body, headers = {}) {
 // feat/group-styles: a refusal says who CAN do it (when a capability check just said no), so the app can offer "Ask them".
 const fail = (res, status, error) => { let need = null; if (status === 403 && res && res._me) { try { need = perms.refused(res._me); } catch {} } return send(res, status, need ? { error, need } : { error }); };
 function readBody(req, limit = 256 * 1024) {
+  if (req.tribeBody !== undefined) return Promise.resolve(req.tribeBody);   // already read once on the way (the relay try in /api/share/public)
   return new Promise((resolve, reject) => {
     let size = 0; const chunks = [];
     req.on('data', c => { size += c.length; if (size > limit) { reject(Object.assign(new Error('body too large'), { status: 413 })); req.destroy(); } else chunks.push(c); });
@@ -572,6 +573,10 @@ const lanfind = require('./lanfind');
 if (require.main === module) lanfind.listen({ holds: signin.holds, cloud: CLOUD });
 const media = require('./media')({ dir: DIR, getMembers: () => members, deviceTokens: mid => devices.list().filter(d => d.member === mid).flatMap(d => d.tokens) });   // fix/security-2: signed media links
 const share = makeShare({ port: PORT, onChange: () => setTimeout(() => { if (share.publicUrl()) site.warm(); addressesChanged(); }, 0) });   // sharing just came on: check the website now, so the first link already goes through it
+// docs/ONE-LINK-TRIBE.md wave 2: the permanent link through the TribeCode relay (https://<name>.tribecode.org). When it is
+// online it is the tribe's public address, ahead of a Tailscale Funnel or a Cloudflare tunnel.
+const relay = require('./relaylink')({ store, port: PORT, log: m => console.log('  ' + m), onChange: () => setTimeout(addressesChanged, 0) });
+{ const tunnelUrl = share.publicUrl; share.publicUrl = () => relay.publicUrl() || tunnelUrl(); }
 setTimeout(addressesChanged, 0); setInterval(addressesChanged, 20_000).unref();   // feat/stablelinks: network changes too
 const site = require('./site')({ args, root: path.join(__dirname, '..'), log: m => console.log(m) });
 if (args['public-url'] || process.env.TRIBE_PUBLIC_URL) site.warm();   // a tribe started with a public address (a cloud host) is already shared
@@ -1586,6 +1591,32 @@ async function apiInProject(req, res, url) {
     }
     if (c === 'test-expire' && m === 'POST' && process.env.TRIBE_TEST && isLocal(req)) return send(res, 200, { ok: signin.expire(String(b)) });   // tests only
     return signin.route(req, res, { b, c, m, me, tokenHash: tokenHashOf(req), readBody, send, fail });
+  }
+  if (a === 'share' && b === 'relay') {   // GET the permanent link's state; POST {name} turns it on; DELETE turns it off (the tribe's computer only)
+    if (!me) return fail(res, 401, 'not a member of this tribe');
+    if (m === 'GET') return send(res, 200, relay.status());
+    if (me.role !== 'host') return fail(res, 403, 'only the tribe\'s computer can set up its permanent link');
+    try {
+      if (m === 'POST') { const body = await readBody(req); return send(res, 200, relay.start(str(body.name || '', 40))); }
+      if (m === 'DELETE') return send(res, 200, relay.stop());
+    } catch (e) { return fail(res, e.status || 400, e.message); }
+    return fail(res, 405, 'GET, POST or DELETE');
+  }
+  // "Share beyond my Wi-Fi" tries the permanent relay link first (nothing to install), then Tailscale Funnel, then Cloudflare.
+  if (a === 'share' && b === 'public' && me && process.env.TRIBE_RELAY !== 'off') {
+    const relayView = () => { const r = relay.status(); return { ...share.status(), status: 'on', provider: 'relay', url: r.url, message: 'Your tribe’s permanent link. It stays the same and needs nothing installed.', relay: r }; };
+    if (m === 'GET' && relay.status().online) return send(res, 200, relayView());
+    if (m === 'POST' && me.role === 'host') {
+      const body = await readBody(req).catch(() => ({})); req.tribeBody = body;
+      if (!body.provider || body.provider === 'relay') {
+        const slug = String((tribeLink(false) || {}).slug || tribe.name || 'tribe').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'tribe';
+        try { relay.start(relay.status().name || slug); } catch {}
+        if (await relay.whenOnline(8000)) return send(res, 200, relayView());
+        const why = relay.status().error; relay.stop();
+        if (body.provider === 'relay') return fail(res, 502, why || 'The TribeCode relay can’t be reached right now.');
+      }
+    }
+    if (m === 'DELETE' && me.role === 'host' && relay.status().on) relay.stop();
   }
   if (a === 'device-link' || a === 'devices' || a === 'share') {
     const h = await (a === 'share' ? share : devices).route(req, res, { a, b, m, me, tokenHash: tokenHashOf(req), readBody, send, fail, limited });

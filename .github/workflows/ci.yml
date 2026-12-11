@@ -35,6 +35,7 @@ jobs:
           node app/test/ot_test.js
           node app/test/flat_matte_test.js
           node app/test/static_gzip_test.js
+          node app/test/shell_bundle_live_test.js
           python3 app/test/security_test.py
           python3 app/test/security2_test.py
           python3 app/test/security3_test.py

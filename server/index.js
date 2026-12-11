@@ -557,8 +557,14 @@ const claims = makeClaims({ store, id, broadcast, nameOf, project: () => P.curre
 // ---------- web: device links (/m/<key>/) + public https address ----------
 // Pages carry the server version they were served with (<meta name="tribe-version">): app/ui/selfheal.js compares it
 // with the running server's version, so a page cached before an update (service worker, an old tab) knows it is stale.
-const stampHtml = (file, data) => (path.extname(file) === '.html' ? Buffer.from(String(data).replace(/<meta name="tribe-version" content="[^"]*">/, `<meta name="tribe-version" content="${VERSION}">`)) : data);
-const devices = makeDevices({ store, id, hash, str, getMembers: () => members, publicMember, tribe, stamp: stampHtml });
+const shell = require('./shellbundle')({ ui: UI });   // docs/ONE-LINK-TRIBE.md wave 1: index.html's ~490 files in a few bundles
+const stampHtml = (file, data, bundle = true) => {
+  if (path.extname(file) !== '.html') return data;
+  let t = String(data).replace(/<meta name="tribe-version" content="[^"]*">/, `<meta name="tribe-version" content="${VERSION}">`);
+  if (bundle && file === path.join(UI, 'index.html')) t = shell.rewrite(t);
+  return Buffer.from(t);
+};
+const devices = makeDevices({ store, id, hash, str, getMembers: () => members, publicMember, tribe, stamp: stampHtml, virtual: (req, res, rel) => shell.serve(req, res, rel) });
 // feat/devicelink: Sign in on another device: a QR (one-time link) or a typed code the first device approves (server/signin.js),
 // and a small Wi-Fi question "who holds this code?" for a desktop app that knows no address yet (server/lanfind.js).
 const signin = require('./signin')({ devices, publicMember, tribe, addresses: () => tribeAddresses(), limited: (...x) => limited(...x), getMembers: () => members });
@@ -2037,25 +2043,28 @@ function serveStatic(req, res, url) {
     res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8', ...SAFE_HEADERS('x.html') });
     return res.end(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TribeCode</title><body style="font:16px system-ui;background:#12151A;color:#E6E9EE;display:grid;place-items:center;min-height:90vh;margin:0;padding:16px"><div style="max-width:420px"><h1 style="font-size:22px">This tribe link isn't active</h1><p style="color:#9AA4B2;line-height:1.6">The host may have renamed it or turned it off. Ask them for the new link.</p></div>`);
   }
+  if (shell.serve(req, res, rel)) return;
   const file = path.resolve(UI, '.' + rel);
   if (!file.startsWith(UI + path.sep)) return fail(res, 403, 'forbidden');
+  const noBundle = url.searchParams.get('bundle') === '0';
   fs.stat(file, (serr, st) => {
     if (serr || !st.isFile()) return fail(res, 404, 'not found');
     const gz = GZIP_EXT.has(path.extname(file)) && st.size >= 1024 && acceptsGzip(req);
-    const base = `${st.size.toString(36)}-${Math.round(st.mtimeMs).toString(36)}-${VERSION}-${BUILD}`;
+    let base = `${st.size.toString(36)}-${Math.round(st.mtimeMs).toString(36)}-${VERSION}-${BUILD}`;
+    if (rel === '/index.html' && !noBundle) { try { base += '-' + require('node:crypto').createHash('sha1').update(stampHtml(file, fs.readFileSync(file))).digest('hex').slice(0, 10); } catch {} }   // a bundled file changed: index.html changes too
     const tag = `W/"${base}${gz ? '-gz' : ''}"`;
     const head = { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache', ETag: tag, ...(GZIP_EXT.has(path.extname(file)) ? { Vary: 'Accept-Encoding' } : {}), ...SAFE_HEADERS(file) };
     if (req.headers['if-none-match'] === tag) { res.writeHead(304, head); return res.end(); }
     const join = joinCode && rel === '/join.html';
-    const cached = gz && !join && gzCache.get(file);
+    const cached = gz && !join && !noBundle && rel !== '/index.html' && gzCache.get(file);   // index.html's bundles can change without its own mtime
     if (cached && cached.base === base) { res.writeHead(200, { ...head, 'Content-Encoding': 'gzip' }); return res.end(cached.body); }
     fs.readFile(file, (err, data) => {
       if (err) return fail(res, 404, 'not found');
-      const body = join ? Buffer.from(stampHtml(file, data).toString().split('__JOIN_MD__').join(`/join/${joinCode}.md`)) : stampHtml(file, data);
+      const body = join ? Buffer.from(stampHtml(file, data).toString().split('__JOIN_MD__').join(`/join/${joinCode}.md`)) : stampHtml(file, data, !noBundle);
       if (!gz) { res.writeHead(200, head); return res.end(body); }
       zlib.gzip(body, { level: 6 }, (zerr, packed) => {
         if (zerr) { res.writeHead(200, head); return res.end(body); }
-        if (!join) { gzCache.delete(file); gzCache.set(file, { base, body: packed }); if (gzCache.size > 800) gzCache.delete(gzCache.keys().next().value); }
+        if (!join && !noBundle && rel !== '/index.html') { gzCache.delete(file); gzCache.set(file, { base, body: packed }); if (gzCache.size > 800) gzCache.delete(gzCache.keys().next().value); }
         res.writeHead(200, { ...head, 'Content-Encoding': 'gzip' }); res.end(packed);
       });
     });

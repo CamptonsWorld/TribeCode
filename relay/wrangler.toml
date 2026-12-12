@@ -3,6 +3,10 @@ name = "tribecode-relay"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
 
+# Every <name>.tribecode.org (and auth.tribecode.org) goes to the relay: *.tribecode.org is AAAA 100:: proxied on
+# Cloudflare (2026-12-12). Top-level key: it must sit above the first [table], or TOML files it under that table.
+routes = [{ pattern = "*.tribecode.org/*", zone_name = "tribecode.org" }]
+
 [vars]
 ROOT_DOMAIN = "tribecode.org"
 
@@ -13,10 +17,6 @@ class_name = "TribeRelay"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["TribeRelay"]
-
-# Every <name>.tribecode.org goes to the relay. Needs tribecode.org's DNS on Cloudflare and a proxied wildcard record
-# (*.tribecode.org: AAAA 100:: proxied, added 2026-12-12).
-routes = [{ pattern = "*.tribecode.org/*", zone_name = "tribecode.org" }]
 
 # GitHub web sign-in (relay/src/ghauth.mjs, docs/GITHUB-WEB-SIGNIN.md) at https://auth.tribecode.org/gh/*.
 # Secrets, set by .github/workflows/relay.yml from the repo secrets of the same names:

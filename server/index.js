@@ -605,7 +605,10 @@ const accounts = require('./accounts')({ store: baseStore, getMembers: () => mem
   });   // feat/nav-accounts: accounts scaffold, off unless TRIBE_ACCOUNTS=1 (docs/ACCOUNTS.md)
 const oauth = require('./oauth')({ store: baseStore, getMembers: () => members, saveMembers, publicMember, isLocal, str, limited, devices, tribe,
   publicBase: () => args['public-url'] || process.env.TRIBE_PUBLIC_URL || share.publicUrl(), findInvite, joinByInvite, addToProject, accounts, log: m => console.log('  ' + m) });
-const githubAuth = require('./github-auth')({ W, store: baseStore, getMembers: () => members, isLocal, str, log: m => console.log('  ' + m) });
+let ghCollab = null;   // instant GitHub collaboration (server/ghcollab.js, docs/GITHUB-COLLAB.md)
+const githubAuth = require('./github-auth')({ W, store: baseStore, getMembers: () => members, isLocal, str, log: m => console.log('  ' + m), collab: () => ghCollab });
+ghCollab = require('./ghcollab')({ W, store: baseStore, getMembers: () => members, broadcast: x => broadcast(x), log: m => console.log('  ' + m),
+  projectRepos: () => { try { return syncHub ? P.all().map(p => syncHub.load(p.id).settings).filter(st => st && st.kind !== 'folder' && st.repo).map(st => st.repo) : []; } catch { return []; } } });
 const hubs = new Map();
 function hubFor(pid) {
   const p = P.get(pid) || P.get(P.defaultId());

@@ -215,7 +215,7 @@
     + sec('Where projects live', `${row('Default home for new projects', `<select class="input set-select" id="set-projhome" aria-label="Default home for new projects">${PHOMES.map(([v, l]) => `<option value="${v}" ${v === (pr.projectHome || 'ask') ? 'selected' : ''}>${l}</option>`).join('')}</select>`, 'Where a new project is kept unless you pick another place.', { keys: 'new project location where' })}
       ${on() && window.TribeStorage ? `<div class="set-row set-row-wide" id="set-storage-row" data-keys="storage sync drafts"><div class="set-l"><b>Storage &amp; sync</b><small>Where your tribe, code and drafts are kept, and what keeps them safe.</small></div><div class="set-c" id="set-storage"></div></div>` : ''}
       ${desk ? row('Folder', `<div class="folder"><input class="input" id="set-folder" value="${esc(st.folder)}" spellcheck="false" aria-label="Folder"><button class="btn" id="set-browse">Browse</button></div>`, 'Docs, tasks and chat live here as plain files.') : ''}`)
-    + sec('GitHub', on() && window.TribeGitHub ? row('GitHub', '<div id="set-github"></div>', 'Sign in once and everything pushes on its own.', { keys: 'git push ship repo' }) : row('GitHub', '<span class="faint">Start your tribe first (Home › Create your first project), then sign in here.</span>', 'Sign in once and everything pushes on its own.'))
+    + sec('GitHub', on() && window.TribeGitHub ? row('GitHub', '<div id="set-github"></div>', 'Sign in once and everything pushes on its own.', { keys: 'git push ship repo' }) + (isHost() && window.TribeGhNudge ? row('Team code', '<div id="set-ghteam"></div>', 'Members who link GitHub are added to these repos at once, using your GitHub sign-in.', { keys: 'github collaborators invite team repo access members' }) : '') : row('GitHub', '<span class="faint">Start your tribe first (Home › Create your first project), then sign in here.</span>', 'Sign in once and everything pushes on its own.'))
     + ext;
   }
   function tabAdmin(st) {
@@ -456,6 +456,7 @@
     const f = q('#set-folder'); if (f) f.onchange = () => S.set({ folder: f.value.trim() });
     click('#set-browse', async () => { const p = await window.TribeHost.pickFolder(); if (p) { S.set({ folder: p }); draw(); toast('Restart TribeCode to use the new folder.'); } });
     const gh = q('#set-github'); if (gh) window.TribeGitHub.mount(gh);
+    const ght = q('#set-ghteam'); if (ght) window.TribeGhNudge.team(ght);   // instant GitHub collaboration (ghnudge.js)
     for (const x of Object.values(EXTRA).flat()) { const el = box.querySelector(`[data-ext="${x.id}"]`); if (!el) continue; try { const out = x.render(el); if (typeof out === 'string') el.innerHTML = out; else if (out && out.catch) out.catch(e => console.warn('settings section', x.id, e)); } catch (e) { console.warn('settings section', x.id, e); } }
 
     // Tribe & admin

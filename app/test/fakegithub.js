@@ -1,6 +1,6 @@
 // A small local stand-in for the parts of api.github.com the GitHub mailbox uses (tests only; GitHub is never called).
 //   GET /user · GET/POST/PATCH git refs (ETag + 304, fast-forward check) · GET/POST git commits, trees, blobs ·
-//   POST/PUT/GET pages · CORS for browsers.
+//   POST/PUT/GET pages · PUT collaborators + PATCH /user/repository_invitations (ghcollab.js) · CORS for browsers.
 // Test helpers: GET /_fake/state -> { refs, files: { line: { path: text } }, writes: [{ login, line }], pages }
 //               POST /_fake/inject { line, path, text, login } writes a file as someone (an outsider, for example).
 // Tokens look like ghp_<login>_<anything>; the login is the part after ghp_.
@@ -11,6 +11,7 @@ const crypto = require('node:crypto');
 
 function make() {
   const blobs = new Map(), trees = new Map(), commits = new Map(), refs = new Map(), writes = [], pages = new Map();
+  const invites = new Map(), collabs = []; let invN = 0;   // repo collaborators (server/ghcollab.js)
   const hash = (k, v) => crypto.createHash('sha1').update(k + JSON.stringify(v)).digest('hex');
   const putBlob = buf => { const sha = hash('blob', buf.toString('base64')); blobs.set(sha, buf); return sha; };
   const filesOf = line => { const c = commits.get(refs.get(line)); if (!c) return {}; const t = trees.get(c.tree) || {}; const o = {}; for (const [p, s] of Object.entries(t)) o[p] = blobs.get(s).toString('utf8'); return o; };
@@ -28,15 +29,25 @@ function make() {
     const send = (st, body, extra = {}) => { res.writeHead(st, { 'Content-Type': 'application/json', ...cors, ...extra }); res.end(body == null ? '' : JSON.stringify(body)); };
     if (m === 'OPTIONS') { res.writeHead(204, cors); return res.end(); }
     let body = {}; if (m !== 'GET') { const ch = []; for await (const c of req) ch.push(c); try { body = JSON.parse(Buffer.concat(ch).toString() || '{}'); } catch {} }
-    if (p === '/_fake/state') { const files = {}; for (const l of refs.keys()) files[l] = filesOf(l); return send(200, { refs: Object.fromEntries(refs), files, writes, pages: Object.fromEntries(pages) }); }
+    if (p === '/_fake/state') { const files = {}; for (const l of refs.keys()) files[l] = filesOf(l); return send(200, { refs: Object.fromEntries(refs), files, writes, pages: Object.fromEntries(pages), collabs, invites: [...invites.values()] }); }
     if (p === '/_fake/inject' && m === 'POST') { commitFiles(body.line || 'tribe-data', { [body.path]: body.text }, body.login || 'outsider'); return send(200, { ok: true }); }
     const login = loginOf(req);
     if (p === '/user') return login ? send(200, { login }) : send(401, { message: 'Bad credentials' });
+    let iv;
+    if ((iv = /^\/user\/repository_invitations\/(\d+)$/.exec(p)) && m === 'PATCH') {
+      const inv = invites.get(Number(iv[1])); if (!inv || !login || inv.invitee.toLowerCase() !== login.toLowerCase()) return send(404, { message: 'Not Found' });
+      invites.delete(inv.id); collabs.push({ repo: inv.repo, login: inv.invitee, permission: inv.permission }); return send(204, null);
+    }
     const r = /^\/repos\/([\w.-]+)\/([\w.-]+)(\/.*)?$/.exec(p); if (!r) return send(404, { message: 'Not Found' });
     if (!login) return send(401, { message: 'Requires authentication' });
     const repo = `${r[1]}/${r[2]}`, rest = r[3] || '';
     if (!rest && m === 'GET') return send(200, { full_name: repo, private: true, default_branch: 'main' });
     let x;
+    if ((x = /^\/collaborators\/([\w-]+)$/.exec(rest)) && m === 'PUT') {
+      if (/^nope/i.test(r[1])) return send(404, { message: 'Not Found' });
+      if (collabs.some(c => c.repo === repo && c.login.toLowerCase() === x[1].toLowerCase())) return send(204, null);
+      const inv = { id: ++invN, repo, invitee: x[1], inviter: login, permission: body.permission || 'push' }; invites.set(inv.id, inv); return send(201, { id: inv.id });
+    }
     if ((x = /^\/git\/ref\/heads\/(.+)$/.exec(rest)) && m === 'GET') {
       const sha = refs.get(x[1]); if (!sha) return send(404, { message: 'Not Found' });
       const etag = `"${sha}"`; if (req.headers['if-none-match'] === etag) { res.writeHead(304, { ...cors, ETag: etag }); return res.end(); }

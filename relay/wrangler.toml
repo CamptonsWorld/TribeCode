@@ -15,5 +15,9 @@ tag = "v1"
 new_sqlite_classes = ["TribeRelay"]
 
 # Every <name>.tribecode.org goes to the relay. Needs tribecode.org's DNS on Cloudflare and a proxied wildcard record
-# (*.tribecode.org). Uncomment once the zone is there:
-# routes = [{ pattern = "*.tribecode.org/*", zone_name = "tribecode.org" }]
+# (*.tribecode.org: AAAA 100:: proxied, added 2026-12-12).
+routes = [{ pattern = "*.tribecode.org/*", zone_name = "tribecode.org" }]
+
+# GitHub web sign-in (relay/src/ghauth.mjs, docs/GITHUB-WEB-SIGNIN.md) at https://auth.tribecode.org/gh/*.
+# Secrets, set by .github/workflows/relay.yml from the repo secrets of the same names:
+#   GH_CLIENT_ID, GH_CLIENT_SECRET, GH_STATE_KEY (any long random string). Optional var GH_SCOPE (OAuth Apps only).

@@ -5,6 +5,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const { spawn, execFileSync } = require('node:child_process'); const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
+const lf = s => s.replace(/\r\n/g, '\n');   // git on Windows may write the live files with CRLF (core.autocrlf)
 const ROOT = path.resolve(__dirname, '..', '..'), PORT = 7700 + Math.floor(Math.random() * 200), B = `http://127.0.0.1:${PORT}`;
 (async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'reviews-'));
@@ -52,7 +53,7 @@ const ROOT = path.resolve(__dirname, '..', '..'), PORT = 7700 + Math.floor(Math.
     // everyone says yes: it goes live on the last yes
     await api(D, rv('vote'), 'POST', { vote: 'up' }); await api(H, rv('vote'), 'POST', { vote: 'up' });
     r = await api(J, rv('vote'), 'POST', { vote: 'up' }); assert.equal(r.s, 200, r.t); assert.equal(r.j.promoted && r.j.promoted.promoted, true, 'live on the last yes: ' + r.t);
-    assert.equal(g('show', 'main:index.html'), '<h1>BIG stage, curtain up</h1>'); assert.equal(fs.readFileSync(path.join(repo, 'index.html'), 'utf8'), '<h1>BIG stage, curtain up</h1>\n', 'the live files changed');
+    assert.equal(g('show', 'main:index.html'), '<h1>BIG stage, curtain up</h1>'); assert.equal(lf(fs.readFileSync(path.join(repo, 'index.html'), 'utf8')), '<h1>BIG stage, curtain up</h1>\n', 'the live files changed');
     assert.equal(g('show', 'main:keep.txt'), 'keep'); assert.match(g('log', '-1', '--format=%s', 'main'), /Bigger stage: everyone said yes \(Campton, Dani, Jen\)|everyone said yes/);
     assert.match(await chat(), /“Bigger stage” is live now/);
     assert.match(g('for-each-ref', '--format=%(refname)', 'refs/tribe/promoted'), /bigger-stage/, 'the copy is kept aside, not lost');

@@ -220,7 +220,10 @@
     const early = () => setTimeout(() => { booting = false; if (bootErrors.length) check('error during start'); }, 800);
     if (document.readyState === 'complete') early(); else addEventListener('load', early);
     // Settle as soon as the shell is up; give up waiting at WAIT (~6 s).
-    const poll = () => { if (settled) return; if (!booting && healthy()) return check('healthy'); if (Date.now() - t0 >= WAIT) return check('watchdog'); setTimeout(poll, 400); };
+    // 2026-12-12 (UCPS: Dani on an iPhone over 5G): a slow phone link can still be downloading scripts at 6 s, and the clear-and-reload
+    // then started the whole download again. The ~6 s count starts once the page has finished loading (up to 2 minutes for the download).
+    let loadedAt = document.readyState === 'complete' ? Date.now() : 0; if (!loadedAt) addEventListener('load', () => { loadedAt = Date.now(); });
+    const poll = () => { if (settled) return; if (!booting && healthy()) return check('healthy'); const since = loadedAt || (Date.now() - t0 >= 120000 ? t0 : 0); if (since && Date.now() - since >= WAIT) return check('watchdog'); setTimeout(poll, 400); };
     setTimeout(poll, 400);
     // the server's version: on every hello (connect and reconnect), and once for pages with no tribe yet
     const hook = (n = 0) => { if (window.TribeClient && window.TribeClient.on) window.TribeClient.on('hello', m => versionCheck(m && m.version)); else if (n < 50) setTimeout(() => hook(n + 1), 200); };

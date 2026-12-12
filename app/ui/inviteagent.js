@@ -83,7 +83,7 @@
   async function mount(el, opts) {
     unmount(); root = el; if (!el) return;
     const me = C.state().me || {};
-    if (me.role === 'agent' || me.role === 'spectator' || me.guest) { el.innerHTML = `<p class="io-calm">${me.role === 'spectator' ? 'Spectators watch along, so they can\'t bring an AI in.' : 'Guests can\'t bring an AI in.'}</p>`; return; }
+    if (me.role === 'agent' || me.role === 'spectator' || (me.guest && !me.testLink)) { el.innerHTML = `<p class="io-calm">${me.role === 'spectator' ? 'Spectators watch along, so they can\'t bring an AI in.' : 'Guests can\'t bring an AI in.'}</p>`; return; }
     copiedCode = false; made = {}; target = {}; ask = null; showSetup = {};
     // feat/easy-start: a tribe that lives in this browser has no address an AI could reach yet: say so, with the one button
     if (window.TribeOffline && window.TribeOffline.solo && window.TribeOffline.solo()) {

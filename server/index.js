@@ -123,7 +123,7 @@ const saveInvites = () => store.writeJSON('.tribe/invites.json', invites);
 // feat/roles: roles & privileges (server/perms.js): host, admin, mod, builder, spectator, agent; the capability table, mutes, audit log.
 const perms = require('./perms')({ P, store: baseStore, getMembers: () => members, saveMembers: () => saveMembers(), bus, broadcast: m => broadcast(m), pushPresence: () => pushPresence(),
   pushProjects: () => rooms.pushProjects(), postChat: (...x) => postChat(...x), str: (v, n) => str(v, n), ownerId: () => tribe.owner || null });   // p16: the tribe's owner (server/team.js)
-const publicMember = m => m && ({ id: m.id, name: m.name, color: m.color, role: m.role, joined: m.joined, ...(m.mode ? { mode: m.mode } : {}), ...(Array.isArray(m.projects) ? { projects: m.projects } : {}), ...(m.guestUntil ? { guest: true, guestUntil: m.guestUntil } : {}), ...(m.avatar ? { avatar: m.avatar } : {}), ...(perms.mutedUntil(m.id) ? { mutedUntil: perms.mutedUntil(m.id) } : {}) });   // avatar: from Sign in with Discord/GitHub/Google (server/oauth.js), https provider CDN only
+const publicMember = m => m && ({ id: m.id, name: m.name, color: m.color, role: m.role, joined: m.joined, ...(m.mode ? { mode: m.mode } : {}), ...(Array.isArray(m.projects) ? { projects: m.projects } : {}), ...(m.guestUntil ? { guest: true, guestUntil: m.guestUntil } : {}), ...(m.testLink ? { testLink: true } : {}), ...(m.avatar ? { avatar: m.avatar } : {}), ...(perms.mutedUntil(m.id) ? { mutedUntil: perms.mutedUntil(m.id) } : {}) });   // avatar: from Sign in with Discord/GitHub/Google (server/oauth.js), https provider CDN only
 
 // ---------- helpers ----------
 // Addresses phones and other computers can use to reach this server (Tailscale first: it works anywhere).
@@ -444,6 +444,7 @@ function postChat(channel, by, text, extra) {
   const msg = { id: id(12), at: new Date().toISOString(), by, text, ...extra };   // extra: media, replyTo, fwd (chatx.js), cid (outbox)
   if (extra && extra.cid) { cidSeen.set(`${channel}:${by}:${extra.cid}`, msg); if (cidSeen.size > 2000) cidSeen.delete(cidSeen.keys().next().value); }
   store.appendJSONL(`chat/${channel}.jsonl`, msg);
+  if (chan2 && chan2.aiRead && (by === 'flint' || (memberById(by) || {}).role === 'agent')) try { chan2.aiRead(channel, by, msg.at); } catch (e) { console.error(e); }   // AI helpers in "Seen by"
   if (catalogMod && by !== 'tribecode') try { catalogMod.added(channel, msg); } catch (e) { console.error(e); }
   if (msgIndex) try { msgIndex.added(channel, msg); } catch (e) { console.error(e); }   // p16
   if (!dms.deliver(channel, msg)) broadcast({ type: 'chat', channel, message: msg });   // DMs reach only their two members
@@ -715,6 +716,8 @@ versionsHub = require('./versions')({ P, W, perms, broadcast, nameOf, syncLog: p
 // p15: the living repo: each save a version with its author, and who can change the main version (server/living.js, docs/LIVING-REPO.md)
 livingHub = require('./living')({ P, W, base: baseStore, perms, approvals, broadcast, postChat, bus, getMembers: () => members, versions: versionsHub, sync: () => syncHub, requests: () => requestsHub, log: m => console.error('  ' + m), defaultRule: pid => groupStyle.mainRule(pid), counting: pid => groupStyle.counting(pid) });
 // feat/requests: Ask to add mirrored as GitHub pull requests, and "Ask Maya to change this" (server/requests.js)
+// Review copies (server/reviews.js, docs/REVIEW-COPIES.md): a copy at its own link, played beside the live app, live when everyone says yes
+const reviewsHub = require('./reviews')({ P, versions: versionsHub, living: () => livingHub, getMembers: () => members, postChat, bus, broadcast, sync: () => syncHub, perms, log: m => console.error('  ' + m) });
 requestsHub = require('./requests')({ P, living: livingHub, sync: () => syncHub, getMembers: () => members, createTask: o => createTask(o), saveTask: t => saveTask(t), taskFlow, bus, postChat, str, log: m => console.error('  ' + m) });
 approvals.onDecided(a => livingHub.onDecided(a));   // feat/folder-sync: Versions (server/versions.js)
 folderHome.watchAll();
@@ -1026,7 +1029,7 @@ const mcp = makeMcp({
     },
   },
   resources: () => mergeRes(aiGuides.resources, agentYoke.resources), prompts: () => mergePrompts(aiGuides.prompts, agentYoke.prompts), yoke: agentYoke,
-  docs, claims, extraTools: { ...aiGuides.mcpTools, ...agentTools, ...appCreator.mcpTools, ...motionStudio.mcpTools, ...visuals.mcpTools, ...mcpFlow.tools, ...makeWorkshopMcp(workshop, { current: () => P.current() }), ...require('./mcp-preview')(preview, P), ...whiteboard.mcpTools, ...showcase.mcpTools, ...siteDesign.mcpTools, ...suggestEngine.mcpTools, ...captures.mcpTools, ...(brainHub ? brainHub.mcpTools : {}), ...assetLib.mcpTools, ...company.mcpTools, ...taskFlow.mcpTools, ...ledger.mcpTools, ...seatpilot.mcpTools, ...talent.mcpTools /* v0.27 company */, ...market.mcpTools, ...academy.mcpTools, ...flintMem.mcpTools, ...agentProf.mcpTools, ...publishHub.mcpTools, ...jamHub.mcpTools, ...pinsHub.mcpTools, ...buildKit.mcpTools, ...canvasAI.mcpTools, ...lanesHub.mcpTools, ...inviteClaude.mcpTools(), ...agentYoke.mcpTools, ...agentSeam.mcpTools, ...require('./makes-mcp')({ living: () => livingHub, P }) }, port: PORT, gate: { tool: (me, n, a) => office.refuse() || inviteClaude.gateTool(me, n, a), listable: (me, n) => inviteClaude.listable(me, n) }, coordTools: h => { const shipTools = ship.mcpTools(h); return { ...coord.mcpTools(h), ...agentnet.mcpTools(h), ...canvasAI.mcpTools, ...shipTools, ...syncHub.mcpTools(h, shipTools), ...checksHub.mcpTools(h) }; },   // sync wraps ship_status and adds ship_now; request_ship and the rest stay
+  docs, claims, extraTools: { ...aiGuides.mcpTools, ...agentTools, ...appCreator.mcpTools, ...motionStudio.mcpTools, ...visuals.mcpTools, ...mcpFlow.tools, ...makeWorkshopMcp(workshop, { current: () => P.current() }), ...require('./mcp-preview')(preview, P), ...whiteboard.mcpTools, ...showcase.mcpTools, ...siteDesign.mcpTools, ...suggestEngine.mcpTools, ...captures.mcpTools, ...(brainHub ? brainHub.mcpTools : {}), ...assetLib.mcpTools, ...company.mcpTools, ...taskFlow.mcpTools, ...ledger.mcpTools, ...seatpilot.mcpTools, ...talent.mcpTools /* v0.27 company */, ...market.mcpTools, ...academy.mcpTools, ...flintMem.mcpTools, ...agentProf.mcpTools, ...publishHub.mcpTools, ...jamHub.mcpTools, ...pinsHub.mcpTools, ...buildKit.mcpTools, ...canvasAI.mcpTools, ...lanesHub.mcpTools, ...inviteClaude.mcpTools(), ...agentYoke.mcpTools, ...agentSeam.mcpTools, ...require('./makes-mcp')({ living: () => livingHub, P }), ...reviewsHub.mcpTools }, port: PORT, gate: { tool: (me, n, a) => office.refuse() || inviteClaude.gateTool(me, n, a), listable: (me, n) => inviteClaude.listable(me, n) }, coordTools: h => { const shipTools = ship.mcpTools(h); return { ...coord.mcpTools(h), ...agentnet.mcpTools(h), ...canvasAI.mcpTools, ...shipTools, ...syncHub.mcpTools(h, shipTools), ...checksHub.mcpTools(h) }; },   // sync wraps ship_status and adds ship_now; request_ship and the rest stay
   chat: {
     post(me, text, channel) {   // feat/chat2: optional channel ("design", "#design"); #general by default
       const tx = str(text, 4000); if (!tx) return; const muted = perms.muteBlock(me); if (muted) throw new Error(muted);   /* feat/roles */
@@ -1549,7 +1552,9 @@ async function apiInProject(req, res, url) {
       host: (() => { const h = members.find(x => x.role === 'host'); return { name: h ? String(h.name || '').split(' ')[0] : '', place: CLOUD ? 'server' : 'computer' }; })(),
       test: testLinks.inviteInfo(inv),   // feat/test-link: the join page says it's a test and how long it lasts
       kind: groupStyle.typeInfo().word || '',   // feat/tribetype: "a game studio" on the join page (empty for friends)
-      members: (proj ? members.filter(x => proj.members[x.id]) : members).slice(0, 6).map(x => ({ name: x.name, color: x.color })) });
+      members: (proj ? members.filter(x => proj.members[x.id]) : members).slice(0, 6).map(x => ({ name: x.name, color: x.color })),
+      // 2026-12-12 (UCPS: Dani and Jen thought a new address meant a new account): a session link's join page lists who joined before, to tap and come back as yourself
+      back: inv.test ? members.filter(x => !x.removed && x.role !== 'agent' && x.role !== 'host' && x.guestUntil && Date.parse(x.guestUntil) > Date.now()).slice(0, 12).map(x => ({ name: x.name, color: x.color })) : [] });
   }
 
   if (a === 'join' && m === 'POST') {
@@ -1567,7 +1572,9 @@ async function apiInProject(req, res, url) {
     // (their helper, messages and votes), with a fresh key. Everyone sees that they came back on a new device.
     if (inv.test && !body.fresh) {
       const key = name.trim().toLowerCase();
-      const was = members.find(x => !x.removed && x.role !== 'agent' && x.role !== 'host' && x.guestUntil && Date.parse(x.guestUntil) > Date.now() && String(x.name || '').trim().toLowerCase() === key);
+      const pool = members.filter(x => !x.removed && x.role !== 'agent' && x.role !== 'host' && x.guestUntil && Date.parse(x.guestUntil) > Date.now()), low = x => String(x.name || '').trim().toLowerCase();
+      const firstOf = s => s.split(/\s+/)[0], byFirst = pool.filter(x => firstOf(low(x)) === firstOf(key));
+      const was = pool.find(x => low(x) === key) || (byFirst.length === 1 ? byFirst[0] : null);   // "Jen Laird" finds Jen: the same first name, when only one guest has it
       if (was && !body.back) return send(res, 200, { returning: true, member: publicMember(was), tribe });
       if (was) {
         if (limited(req, 5, 60_000, 'welcome-back')) return fail(res, 429, 'slow down');
@@ -1642,6 +1649,7 @@ async function apiInProject(req, res, url) {
   if (a === 'projects' && c === 'folder') return folderHome.route(req, res, ctx());
   if (a === 'projects' && c === 'versions') return versionsHub.route(req, res, ctx());
   if (a === 'projects' && c === 'living') return livingHub.route(req, res, ctx());   // p15: the living repo (server/living.js)
+  if (a === 'projects' && c === 'reviews') return reviewsHub.route(req, res, ctx());   // review copies (server/reviews.js)
   if (a === 'requests') return requestsHub.route(req, res, ctx());   // feat/requests
   if (a === 'notify') { const h = await pocket.route(req, res, { m, b, c, me, readBody, send, fail }); if (h !== null) return; }
 

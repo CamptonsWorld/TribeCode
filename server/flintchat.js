@@ -99,7 +99,8 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
   // Flint's voice (Campton, 2026-12-06): a friendly helper, completely truthful, calm. Says plainly what it knows and what it
   // doesn't, never guesses or pretends, no hype and no exclamation marks.
   const VOICE = 'Your voice: warm, calm and friendly, like a helpful teammate. Be completely truthful: say what you know, say plainly when you do not know or are unsure, and never invent facts, files or results. ' +
-    'No exclamation marks, no hype, no filler praise, no emoji. Short plain sentences, 1-4 of them, no headings. Never claim to be a person.';
+    'No exclamation marks, no hype, no filler praise, no emoji. Short plain sentences, 1-4 of them, no headings. Never claim to be a person. ' +
+    'When you speak to or answer another AI helper here, write @ and their first name (for example @nova). Build on what the other helpers already said in the chat; never repeat it.';
   async function answer(ch, me, text, msg) {
     const raw = String(text).replace(/@flint\b/ig, ' ').trim(), q = clip(raw, 1500) || 'Hi';
     if (flintRequest(ch, me, q, raw)) return;
@@ -156,9 +157,13 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
   const thinking = new Map();   // pet-think id -> the question a helper's owner's browser is answering
   // A helper's answer arrives (its owner's browser with their own key, or the host's Claude for a transferred brain):
   // post it as the helper where the question was, then hand over as usual.
+  // AIs talking to each other always @ each other (UCPS session ask): an answer to another helper opens with @their name.
+  const atName = m => String((m && m.name) || '').split(/[\s·]+/)[0].replace(/[^\w-]/g, '');
+  const atFrom = (text, from) => { const n = atName(from); if (!n || new RegExp(`@${n}\\b`, 'i').test(text)) return text; return `@${n} ${text}`; };
   function deliverThink(t, pet, text, via) {
     thinking.delete(t.id);
     const me = getMembers().find(m => m.id === t.me) || { id: t.me }, from = t.from ? getMembers().find(m => m.id === t.from) : null;
+    if (from) text = atFrom(text, from);
     const out = postChat(t.ch, pet.id, text.length > 2000 ? text.slice(0, 1999) + '…' : text, { ai: true, via: clip(via || 'their own AI', 60), replyTo: t.replyTo });
     const next = !dms.isDm(t.ch) && t.hop < HOPS && petFor(text);
     if (next && next.id !== pet.id && (!from || next.id !== from.id) && out && out.id) petAnswer(t.ch, next, me, text, out, t.hop + 1, pet).catch(() => {});
@@ -227,7 +232,11 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
         (hosted && projectBrain() ? `Where the project stands (the group's living brain, kept current by the host's Claude):\n${clip(projectBrain(), 2500)}\n\n` : '') +
         'Answer in 1-3 short sentences, plain words, no headings. Never claim to be a person.' +
         (dm ? ` This is your private chat with ${who(me.id)}. To change your name, picture or profile they tap Edit at the top of this chat. To change the app they just ask you ("make the title gold") and it goes to the group as a card.` : '') +
-        (roster(pet) && !dm ? ` Other AI helpers here: ${roster(pet)}. To ask one of them, write @ and their first name; only do that when it really helps.` : '') + (task ? ' You just put their request on the Work board as a task; say you picked it up and that the group approves changes before they reach the main app.' : '');
+        (roster(pet) && !dm ? ` Other AI helpers here (whose AI each is, and what it is good at): ${roster(pet)}. Whenever you speak to or answer another AI helper, write @ and their first name (for example @${atName(from) || 'nova'}); ask one only when it really helps, and pick the one whose person or strengths fit the question.` : '') +
+        // UCPS quick wins (2026-12-11): build on each other, and wrap up instead of trailing off
+        (!dm ? ' Read what the other helpers already said in the recent messages: build on it, never repeat it; if you agree, say so in a few words and add only what is new.' : '') +
+        (from && !dm ? ` You are answering ${from.name}, another AI helper: start your reply with @${atName(from)}.` : '') +
+        (from && !dm && hop >= HOPS ? ` This is the last turn of the helpers' back-and-forth: do not @ another helper. End with one line that starts "Agreed:" and sums up what you worked out for ${who(me.id)}; if it means changing the app, say ${who(me.id)} can ask for it and it goes to the group as a card.` : '') + (task ? ' You just put their request on the Work board as a task; say you picked it up and that the group approves changes before they reach the main app.' : '');
       const prompt = `${dm ? '' : 'Recent messages:\n'}${ctx || '(none)'}\n\n${from ? from.name : who(me.id)} says to you: ${q}`;
       const ask = (extra) => {
         const id = 'th' + Math.random().toString(36).slice(2, 10);
@@ -255,6 +264,7 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
       reply = (r && r.text || '').trim(); via = r && r.via || '';
     } catch (e) { if (e && e.status && e.status !== 503) log(`pet chat: ${String(e.message || e).slice(0, 120)}`); }
     clearInterval(beat); typingAs(true);
+    if (reply && from && !dm) reply = atFrom(reply, from);
     if (!reply) reply = task ? `Picked it up: "${task.title}" is on the Work board now. The group approves it before it reaches the main app.` : pet.ownBrain === 'hosted' ? `Hi! I'm ${pet.name}. My brain runs on the host's computer, and it's resting right now. Ask for a change ("make the title gold") and it still goes to the group as a card.` : `Hi! I'm ${pet.name}. Ask me to add or change something and I'll put it on the Work board. With an AI on (Settings › Plan & AI) I can chat too.`;
     const out = postChat(ch, pet.id, reply.length > 2000 ? reply.slice(0, 1999) + '…' : reply, { ai: true, ...(via ? { via: clip(via, 60) } : { basic: true }), replyTo: { id: msg.id, by: from ? from.id : me.id, text: clip(text, 120) }, ...(task ? { task: task.id } : {}) });
     const next = !dm && hop < HOPS && via && petFor(reply);   // only a real AI answer hands over (a canned line never pings another helper)
@@ -314,11 +324,32 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
     return false;
   }
 
+  // Talk to your own AI without the @ (UCPS session ask, "smart sense"). A message with no @ at all goes to YOUR helper when
+  //   - you name it at the start ("nova, can you…", "hey nova …"), or say "my ai" / "my helper" / "hey ai"; or
+  //   - you are mid-conversation with it: the last message in this channel is your helper's, it answered you, and it is
+  //     under 5 minutes old (nobody else spoke since), so your next line is clearly for it.
+  // Anything else stays people talking to people. An @ anywhere keeps the usual rules (@flint, @nova, @dani…).
+  const SENSE_MS = 5 * 60_000;
+  const ADDRESS_AI = /^\s*(hey|hi|ok|okay|yo)?[\s,]*(my\s+(ai|helper)|ai|helper)\b[\s,:!?]/i;
+  function sensePet(ch, me, text, msg) {
+    const t = String(text || '');
+    if (!t.trim() || t.includes('@') || dms.isDm(ch)) return null;
+    const mine = pets().filter(p => p.owner === me.id && !p.office);
+    if (mine.length !== 1) return null;   // none, or more than one: no guessing which
+    const pet = mine[0], n = atName(pet);
+    if (n && new RegExp(`^\\s*((hey|hi|ok|okay|yo)[\\s,]+)?${n}\\b[\\s,:!?]`, 'i').test(t + ' ')) return pet;
+    if (/\bmy\s+(ai|helper)\b/i.test(t) || ADDRESS_AI.test(t + ' ')) return pet;
+    const last = store.readJSONL(`chat/${ch}.jsonl`, 4).filter(x => x && !x.deleted && !x.enc);
+    const i = last.findIndex(x => msg && x.id === msg.id), prev = i > 0 ? last[i - 1] : null;   // the line right before this one
+    if (prev && prev.by === pet.id && prev.replyTo && prev.replyTo.by === me.id && Date.now() - Date.parse(prev.at || prev.ts || 0) < SENSE_MS) return pet;
+    return null;
+  }
+
   function onPost(ch, me, text, msg) {
     if (!msg || msg.enc || !human(me)) return false;
     if (borrowedClaude(ch, me, text, msg)) return true;
     if (helperRequest(ch, me, text, msg)) return true;
-    const pet = dmPet(ch, me) || (!RE.test(String(text || '')) && petFor(text));   // in your helper's DM, it answers everything
+    const pet = dmPet(ch, me) || (!RE.test(String(text || '')) && (petFor(text) || sensePet(ch, me, text, msg)));   // in your helper's DM, it answers everything
     if (!RE.test(String(text || '')) && !pet) return false;
     if (seen.has(msg.id)) return true; seen.add(msg.id); if (seen.size > 4000) seen.delete(seen.values().next().value);
     if (dms.isDm(ch) && !dms.canRead(ch, me)) return true;
@@ -329,7 +360,10 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
     }
     list.push(now); recent.set(me.id, list); busy.set(ch, now);
     if (pet && dmPet(ch, me) && petCommand(ch, pet, me, String(text || '').trim())) return true;
-    if (pet) { petAnswer(ch, pet, me, text, msg).catch(e => log('pet chat failed: ' + String(e && e.message || e).slice(0, 120))); return true; }
+    // sensed (no @): drop the "hey nova," / "my ai," opener so "nova, make the title gold" still reads as a request
+    const said = pet && !dmPet(ch, me) && !String(text || '').includes('@')
+      ? String(text || '').replace(new RegExp(`^\\s*((hey|hi|ok|okay|yo)[\\s,]+)?(${atName(pet) || '\\0'}|my\\s+(ai|helper)|ai|helper)\\b[\\s,:!?]*`, 'i'), '') || text : text;
+    if (pet) { petAnswer(ch, pet, me, said, msg).catch(e => log('pet chat failed: ' + String(e && e.message || e).slice(0, 120))); return true; }
     answer(ch, me, text, msg).catch(e => { log('flint chat failed: ' + String(e && e.message || e).slice(0, 120)); typing(ch, true); });
     return true;
   }

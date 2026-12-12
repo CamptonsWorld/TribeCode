@@ -49,7 +49,7 @@ function openUrl(u) {
 }
 const scrub = s => String(s || '').replace(/(gh[pousr]_|github_pat_)[\w]+/g, '***').slice(0, 200);
 
-module.exports = function githubAuth({ W, store, getMembers, isLocal, str, broadcast = () => {}, log = () => {} }) {
+module.exports = function githubAuth({ W, store, getMembers, isLocal, str, broadcast = () => {}, log = () => {}, collab = () => null }) {   // collab: server/ghcollab.js (instant repo access)
   const CONF = '.tribe/github.json';
   const conf = () => store.readJSON(CONF, {}) || {};
   // TribeCode's own GitHub OAuth App (BUILTIN_CLIENT_ID, a public id: the device flow needs no secret), so "Connect GitHub"
@@ -83,6 +83,7 @@ module.exports = function githubAuth({ W, store, getMembers, isLocal, str, broad
     W.writeSecret(mid, { ...W.readSecret(mid), githubToken: token, githubLogin: login, githubVia: via, githubAt: new Date().toISOString() });
     broadcast({ type: 'github', member: mid, signedIn: true });
     log(`GitHub: ${login} signed in (${via})`);
+    const cb = collab(); if (cb) cb.grant(mid).catch(e => log('GitHub collab: ' + e.message));   // on the tribe's code at once (docs/GITHUB-COLLAB.md)
     return login;
   }
   function signOut(mid) {
@@ -176,7 +177,8 @@ module.exports = function githubAuth({ W, store, getMembers, isLocal, str, broad
     const s = W.readSecret(me.id), local = isLocal(req), host = me.role === 'host';
     return { configured: !!clientId(), source: source(), ...(host ? { clientId: clientId() } : {}), signedIn: !!s.githubToken, login: s.githubToken ? s.githubLogin || null : null,
       via: s.githubToken ? s.githubVia || 'token' : null, flow: viewFlow(flows.get(me.id)), local, canConfigure: host && human(me),
-      gh: local && !process.env.TRIBE_NO_GH ? await W.ghStatus().catch(() => null) : null };
+      gh: local && !process.env.TRIBE_NO_GH ? await W.ghStatus().catch(() => null) : null,
+      nudge: !!(collab() && collab().nudge(me) && clientId()) };   // feat/gh-nudge: one skippable "Link GitHub" reminder
   }
 
   // ---------- is this person (or this computer) signed in to GitHub? (feat/tasks-company) ----------
@@ -209,6 +211,7 @@ module.exports = function githubAuth({ W, store, getMembers, isLocal, str, broad
     if (!me) return fail(res, 401, 'not a member of this tribe');
     if (!human(me)) return fail(res, 403, 'people sign in to GitHub, not agents');
     try {
+      if ((b === 'collab' || b === 'nudge') && collab()) { const h = await collab().route(req, res, { m, b, me, readBody, send, fail }); if (h !== null) return h; }
       if (!b && m === 'GET') return send(res, 200, { github: await status(req, me) });
       if (b === 'config' && (m === 'PUT' || m === 'POST')) {
         if (me.role !== 'host') return fail(res, 403, 'only the host sets the GitHub app');

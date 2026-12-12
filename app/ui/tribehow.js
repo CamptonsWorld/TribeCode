@@ -124,7 +124,7 @@
     const tribe = (c.state().tribe && c.state().tribe.name) || (note && note.tribe) || T('this tribe');
     const [a, b] = friendLines(d, note || {});
     const install = phone() && !installed() && window.TribeWeb && window.TribeWeb.showInstallSheet;
-    const ai = window.TribeInviteAgent && me.role !== 'spectator' && !me.guest && !me.guestUntil;   // feat/betajoin: Bring your AI (guests and spectators can't)
+    const ai = window.TribeInviteAgent && me.role !== 'spectator' && (me.testLink || (!me.guest && !me.guestUntil));   // a test link's guests may bring their AI (2026-12-11, UCPS: Dani saw Guests can't bring an AI in)   // feat/betajoin: Bring your AI (guests and spectators can't)
     const box = document.createElement('section'); box.id = 'th-card'; box.className = 'thw-card'; box.setAttribute('aria-labelledby', 'th-card-h');
     // simplicity pass: a row that does something IS its link (no title plus a second link saying the same words)
     box.innerHTML = `<div class="thw-main"><span class="eyebrow">${esc(T('How this tribe works'))}</span><h2 id="th-card-h">${esc(T('Welcome to {tribe}', { tribe }))}</h2>

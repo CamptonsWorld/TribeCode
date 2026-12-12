@@ -554,12 +554,14 @@ END`;
     const pet = myPet();
     const el = sheet(`<div class="ssn-ph"><h2>More</h2><button type="button" class="btn sm" data-x>Close</button></div>
       <div class="ssn-menu">
+        ${window.TribeHub ? row('dash', 'i-home', 'Your dashboard', 'Your own home: projects, notes and what needs you') : ''}
         ${lead() ? row('panel', 'i-grid', 'Session panel', 'Requests, people, helpers and the link') : ''}
         ${lead() && pet ? row('helper', 'i-sparkle', `Talk to ${first(pet.name)}`, 'Your helper\'s own chat') : ''}
         ${row('search', 'i-search', 'Search this chat')}
         ${row('pins', 'i-pin', 'Pinned messages')}
         ${window.TribeCatalog ? row('catalog', 'i-photo', 'Catalog', 'Pictures and links shared, with what Flint knows') : ''}
         ${row('sum', 'i-spark', 'Summarize the chat', 'Or turn it into tasks')}
+        ${window.TribeReview ? row('review', 'i-vote', 'Review copies', 'Try a change beside the live app; it goes live when everyone says yes') : ''}
         ${row('full', 'i-play', `${proj()} full screen`, 'Updates by itself when a change is released')}
         ${row('save', 'i-box', 'Download a copy', 'One HTML file that works offline')}
         ${row('files', 'i-folder', 'Files')}
@@ -575,10 +577,12 @@ END`;
       const w = k.dataset.m; close();
       const inChat = fn => { toChat(); setTimeout(fn, 160); };
       if (w === 'panel') return panel();
+      if (w === 'dash') { offPreview(); return window.TribeHub && window.TribeHub.open('home'); }
       if (w === 'helper') return talk();
       if (w === 'guide') return guide(0);
       if (w === 'install') return install();
       if (w === 'files') return window.TribeShell && window.TribeShell.go('docs');
+      if (w === 'review') return window.TribeReview.open();   // review copies (reviewcopy.js)
       if (w === 'full') return fullApp();
       if (w === 'save') return saveCopy();
       if (w === 'catalog') return window.TribeCatalog && window.TribeCatalog.open();

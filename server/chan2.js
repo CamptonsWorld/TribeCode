@@ -180,7 +180,9 @@ module.exports = function chan2({ store, P, chans, dms, perms, profiles, getMemb
       const aud = audience(file);
       if (aud.length > SMALL) return send(res, 200, { seen: [], off: false, small: false });
       const r = reads[file] || {};
-      return send(res, 200, { seen: aud.filter(x => x.id !== me.id && prefs(x.id).receipts && r[x.id]).map(x => ({ id: x.id, at: r[x.id] })), off: false, small: true });
+      // AI helpers show in "Seen by" too (UCPS session ask): Flint and any helper that read up to a point by answering here
+      const ais = Object.keys(r).filter(id => id !== me.id && (id === 'flint' || (member(id) && member(id).role === 'agent' && !member(id).removed))).map(id => ({ id, at: r[id], ai: true }));
+      return send(res, 200, { seen: [...aud.filter(x => x.id !== me.id && prefs(x.id).receipts && r[x.id]).map(x => ({ id: x.id, at: r[x.id] })), ...ais], off: false, small: true });
     }
     if (b === 'clock' && m === 'POST' && testClock) { const body = await readBody(req); skew = Number(body.skewMs) || 0; daily(); sweepStatus(); return send(res, 200, { now: new Date(now()).toISOString(), skew }); }
     if (me.role === 'agent') return fail(res, 403, 'AI helpers can\'t change this');
@@ -268,5 +270,12 @@ module.exports = function chan2({ store, P, chans, dms, perms, profiles, getMemb
     return fail(res, 405, 'not allowed');
   }
 
-  return { route, locked, lockMsg, hasEmoji, isLead, sweepRetention, sweepStatus, dims };
+  // An AI helper (or Flint) answered in this chat file: it has read everything up to its own message, so it is "Seen by".
+  function aiRead(file, id, at) {
+    if (!file || !id || dms.isDm(file)) return;
+    const r = (reads[file] = reads[file] || {}); if (r[id] && r[id] >= at) return;
+    r[id] = at; saveReads();
+    const aud = audience(file); if (aud.length <= SMALL) for (const x of aud) sendTo(x.id, { type: 'chan2-read', channel: file, ch: regIdOf(file), member: id, at, ai: true });
+  }
+  return { route, locked, lockMsg, hasEmoji, isLead, sweepRetention, sweepStatus, dims, aiRead };
 };

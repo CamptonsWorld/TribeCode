@@ -213,6 +213,20 @@ Every write is an **operation**: `{ id, kind, target, change, base, by, at }`.
   - Relay serves recent messages from its sealed store to members with the key, so chat reads work with the host off;
     Free cloud and Your own server stay as the "always on" choices.
 
+## Always on (parked 2026-12-12)
+
+ORION, 2026-12-12: "what if my computer is offline" · "we need a 24 7 version". Then: "tuck for now".
+
+Today the tribe is down while the host's computer is off (friends keep what is on their device; their writes wait).
+The 24/7 answer is a small always-on server running the tribe, reached through the same permanent link. Started on
+branch `claude/always-on` (draft PR), not merged:
+- `TRIBE_RELAY_NAME` starts the permanent link at boot; `TRIBE_RELAY_KEY` (`scripts/dev/relay-key.js`) keeps the name
+  after a wiped disk. Tested in `relay_live_test.js`.
+- `deploy/render-always-on.yaml` (paid Render instance with a disk) and `deploy/vps.sh` (any Docker server, one line).
+- Free Render's keep-awake now pings its own Render address, since a visit through the relay doesn't wake it.
+- **Open:** where it lives (recommended: Render always on; or a small VPS; free Render naps; or stay on the PC and
+  build wave 3 so the relay holds messages).
+
 ## Decisions
 
 - 2026-12-11: Campton chose "Yes, start with quick wins": wave 0 now, then wave 1, then the relay on a free Cloudflare account.

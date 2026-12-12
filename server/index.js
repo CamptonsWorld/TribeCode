@@ -2256,7 +2256,7 @@ function start() {
   if (CLOUD) {
     const hours = Number(process.env.TRIBE_KEEP_AWAKE_HOURS ?? 3);
     if (hours > 0) setInterval(() => {
-      const url = share.publicUrl(); if (!url || Date.now() - lastActivity > hours * 3600_000) return;
+      const url = process.env.RENDER_EXTERNAL_URL || process.env.TRIBE_PUBLIC_URL || share.publicUrl(); if (!url || Date.now() - lastActivity > hours * 3600_000) return;   // the host's own address: a visit through the relay doesn't count as waking it
       fetch(url + '/api/health', { headers: { 'x-tribe-ping': '1' } }).catch(() => {});
     }, 10 * 60_000).unref();
   }

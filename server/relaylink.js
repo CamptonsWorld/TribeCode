@@ -69,7 +69,16 @@ module.exports = function relayLink({ store, port, log = () => {}, onChange = ()
   let ws = null, state = { on: false, online: false, url: '', name: cfg.name || '', error: '' }, retry = 0, timer = null, fails = 0;
   const local = new Map();   // friend websocket id -> local socket
   const save = () => store.writeJSON(FILE, cfg);
+  // A cloud server whose disk can be wiped keeps its name with TRIBE_RELAY_KEY (node scripts/dev/relay-key.js makes one).
+  function envKey() {
+    const raw = String(process.env.TRIBE_RELAY_KEY || '').trim(); if (!raw) return null;
+    try {
+      const priv = raw.includes('BEGIN') ? crypto.createPrivateKey(raw) : crypto.createPrivateKey({ key: Buffer.from(raw, 'base64'), format: 'der', type: 'pkcs8' });
+      return { privateKey: priv.export({ type: 'pkcs8', format: 'pem' }), publicKey: b64u(crypto.createPublicKey(priv).export({ type: 'spki', format: 'der' }).subarray(-32)) };
+    } catch { log('relay: TRIBE_RELAY_KEY is not an Ed25519 key; ignoring it'); return null; }
+  }
   function keys() {
+    const k = envKey(); if (k) { cfg.privateKey = k.privateKey; cfg.publicKey = k.publicKey; return cfg; }
     if (!cfg.privateKey) {
       const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
       cfg.privateKey = privateKey.export({ type: 'pkcs8', format: 'pem' });
@@ -148,7 +157,10 @@ module.exports = function relayLink({ store, port, log = () => {}, onChange = ()
   }
   function status() { return { on: !!cfg.on, online: state.online, name: cfg.name || '', url: state.url || cfg.url || '', error: state.error || '', relay }; }
 
-  if (cfg.on && cfg.name) setTimeout(open, 0);
+  // An always-on server names its link in its settings: TRIBE_RELAY_NAME=ucps starts it at boot (TRIBE_RELAY=off wins).
+  const envName = String(process.env.TRIBE_RELAY_NAME || '').trim().toLowerCase();
+  if (process.env.TRIBE_RELAY !== 'off' && NAME.test(envName)) setTimeout(() => { try { start(envName); } catch (e) { log('relay: ' + e.message); } }, 0);
+  else if (cfg.on && cfg.name) setTimeout(open, 0);
   // Resolves true once online; false after ms, or as soon as a try fails (so "Share beyond my Wi-Fi" falls back quickly).
   async function whenOnline(ms = 8000) { const f0 = fails; for (let t = 0; t < ms && cfg.on && !state.online && fails === f0; t += 100) await new Promise(r => setTimeout(r, 100)); return state.online; }
   return { start, stop, status, whenOnline, publicUrl: () => (state.online ? state.url : '') };

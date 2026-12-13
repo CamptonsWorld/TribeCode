@@ -21,6 +21,11 @@ const titleOf = q => { const t = String(q || '').trim().replace(/^(please\s+)?(c
 // fix/meeting: a feature list ("Ability to click the letters…", several lines, a "- " list) is a request too, not a question.
 const LISTY = q => { const ls = String(q || '').split(/\n+/).map(l => l.trim()).filter(l => l && l !== '-'); return /^(ability to|i want|i'd like|we need|we want|let'?s|it should|new order)\b/i.test(ls[0] || '') || (ls.length >= 2 && String(q).length > 40 && !ls.some(l => /\?$/.test(l))); };
 const ASKS = { test: (t, raw) => { t = String(t || '').trim(); return ASKS0.test(t) || (t.length > 120 && VERBS.test(t)) || (raw != null && LISTY(raw)); } };
+// feat/flint-camera (docs/FLINT-CAMERA.md): "@flint try a darker lobby" is work in a separate copy, not a card: the copy can't
+// touch the live app, so nobody has to approve the attempt, only the result (a review copy goes live when everyone says yes).
+// "@flint show me the app" is a screenshot. Both need the host's Claude (scripts/claude-helper.js), which picks them up.
+const TRY = /^(please\s+)?(try|mock\s*-?\s*up|prototype|sketch( out)?|experiment( with)?)\b|\b(in|on|as|with) (a|an|its own|your own) ?(separate|review|safe|test|different)? (copy|version|branch)\b|\bseparate (copy|version)\b/i;
+const SNAP = /^(please\s+)?(show (me|us)( the (app|game|site|page|live app))?|screenshot|snap|take an? (screenshot|picture|photo|capture))\b|\b(screenshot|capture) of (the )?(app|live|game|site|page)\b/i;
 module.exports = function flintChat({ isOnline = () => false, store, llm, kb, facts, loadTasks, createTask = null, votes = () => null, leadDecides = () => false, plan, brainHub, postChat, sendTo, getMembers, dms, P, chans, nameOf, petSaved = () => {}, projectBrain = () => '', catalog = null, log = () => {} }) {
   const catalogNote = ch => { try { const n = catalog ? catalog.note(ch) : ''; return n ? `\n\nPictures and links shared in this chat (what you know about them):\n${n}` : ''; } catch { return ''; } };
   const seen = new Set(), recent = new Map(), busy = new Map(), warned = new Map();
@@ -103,6 +108,7 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
     'When you speak to or answer another AI helper here, write @ and their first name (for example @nova). Build on what the other helpers already said in the chat; never repeat it.';
   async function answer(ch, me, text, msg) {
     const raw = String(text).replace(/@flint\b/ig, ' ').trim(), q = clip(raw, 1500) || 'Hi';
+    if (flintJob(ch, me, q, raw, msg)) return;
     if (flintRequest(ch, me, q, raw)) return;
     typing(ch); const beat = setInterval(() => typing(ch), 3000);
     let reply = '', via = '';
@@ -188,6 +194,31 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
     }
     return out;
   }
+  // ---------- jobs for the host's Claude: a try in a separate copy, a screenshot (feat/flint-camera) ----------
+  const jobs = new Map();
+  function flintJob(ch, me, q, raw, msg) {
+    if (!process.env.TRIBE_TEST_TRIBE || !hostReady() || dms.isDm(ch)) return false;
+    const kind = SNAP.test(q.trim()) ? 'snap' : TRY.test(q.trim()) ? 'try' : null; if (!kind) return false;
+    for (const [k, v] of jobs) if (Date.now() - v.at > 45 * 60_000) jobs.delete(k);
+    const id = 'job' + Math.random().toString(36).slice(2, 10), replyTo = { id: msg.id, by: me.id, text: clip(raw || q, 120) };
+    const title = clip(titleOf(String(raw || q).replace(/^(please\s+)?(try|mock\s*-?\s*up|prototype|sketch( out)?|experiment( with)?)\s+/i, '').replace(/^(a|an|the|some)\s+/i, '')).replace(/\s+(in|on|as|with) (a|an|its own|your own) ?(separate|review|safe|test|different)? (copy|version|branch)\b.*$/i, ''), 60).replace(/^./, c => c.toUpperCase()) || 'Flint’s try';
+    jobs.set(id, { id, kind, ch, by: me.id, byName: who(me.id), text: String(raw || q).slice(0, 2000), title, replyTo, at: Date.now(), claimed: 0 });
+    if (kind === 'try') postChat(ch, 'flint', `I’ll try that in a separate copy, so the live app stays exactly as it is. When it’s ready I’ll post screenshots of the copy beside the live app, and everyone can play it and give it a thumbs-up (More › Review copies).`, { ai: true, replyTo });
+    else typing(ch);
+    return true;
+  }
+  function jobsQueue() {
+    const out = [];
+    for (const j of jobs.values()) if (!j.claimed) { j.claimed = Date.now(); out.push({ job: j.id, kind: j.kind, title: j.title, text: j.text, by: j.byName, replyTo: j.replyTo }); }
+    return out;
+  }
+  // the host's Claude finished a job: its closing words (if any) go to the chat as Flint, in reply to the ask
+  function jobReply(job, text, via) {
+    const j = jobs.get(job); if (!j) return null; jobs.delete(job); typing(j.ch, true);
+    if (!text) return { ok: true };
+    return postChat(j.ch, 'flint', text.length > 3000 ? text.slice(0, 2999) + '…' : text, { ai: true, via: clip(via || 'the host’s Claude', 60), replyTo: j.replyTo });
+  }
+  const jobOf = job => jobs.get(job) || null;
   function hostedReply(think, text, via) {
     const t = thinking.get(think); if (!t || !t.hosted || !text) return null;
     if (t.quiet) { thinking.delete(think); try { t.quiet(text); } catch {} return { ok: true, quiet: true }; }   // background work (the catalog): nothing posts
@@ -376,5 +407,5 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
     setTimeout(() => thinking.delete(id), 180_000);
     return true;
   }
-  return { onPost, local, pets, ownReply, hostedQueue, hostedReply, hostReady, requestCard, describe };
+  return { onPost, local, pets, ownReply, hostedQueue, hostedReply, hostReady, requestCard, describe, jobsQueue, jobReply, jobOf, TRY, SNAP };
 };

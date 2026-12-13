@@ -63,7 +63,11 @@ function connect(url, headers = {}) {
 }
 
 // ---------- the link ----------
-module.exports = function relayLink({ store, port, log = () => {}, onChange = () => {}, relay = process.env.TRIBE_RELAY || 'tribecode.org', dev = process.env.TRIBE_RELAY_DEV || '' }) {
+// port: this server's port, or (for server/farm.js) an async function that wakes the tribe and returns its port.
+// env: false when a farm drives this link (the tribe's name and key come from the farm, not this process's environment).
+module.exports = function relayLink({ store, port, log = () => {}, onChange = () => {}, relay = process.env.TRIBE_RELAY || 'tribecode.org', dev = process.env.TRIBE_RELAY_DEV || '', env = true }) {
+  const portNow = () => Promise.resolve(typeof port === 'function' ? port() : port);
+  let lastUse = Date.now();
   const FILE = '.tribe/relay.json';
   let cfg = store.readJSON(FILE, null) || {};
   let ws = null, state = { on: false, online: false, url: '', name: cfg.name || '', error: '' }, retry = 0, timer = null, fails = 0;
@@ -71,7 +75,7 @@ module.exports = function relayLink({ store, port, log = () => {}, onChange = ()
   const save = () => store.writeJSON(FILE, cfg);
   // A cloud server whose disk can be wiped keeps its name with TRIBE_RELAY_KEY (node scripts/dev/relay-key.js makes one).
   function envKey() {
-    const raw = String(process.env.TRIBE_RELAY_KEY || '').trim(); if (!raw) return null;
+    const raw = env ? String(process.env.TRIBE_RELAY_KEY || '').trim() : ''; if (!raw) return null;
     try {
       const priv = raw.includes('BEGIN') ? crypto.createPrivateKey(raw) : crypto.createPrivateKey({ key: Buffer.from(raw, 'base64'), format: 'der', type: 'pkcs8' });
       return { privateKey: priv.export({ type: 'pkcs8', format: 'pem' }), publicKey: b64u(crypto.createPublicKey(priv).export({ type: 'spki', format: 'der' }).subarray(-32)) };
@@ -106,7 +110,7 @@ module.exports = function relayLink({ store, port, log = () => {}, onChange = ()
   }
   function open() {
     clearTimeout(timer);
-    if (!cfg.on) return;
+    if (!cfg.on || relay === 'off') return;   // TRIBE_RELAY=off: never (a farm's tribe: the farm holds its link)
     const me = ws = connect(target(cfg.name), dev ? { 'x-relay-tribe': cfg.name } : {});
     me.on('message', raw => { if (me === ws) onFrame(me, raw); });
     me.on('close', (code, why) => {
@@ -129,11 +133,16 @@ module.exports = function relayLink({ store, port, log = () => {}, onChange = ()
     if (m.t === 'ready') { retry = 0; state = { ...state, online: true, url: m.url, error: '' }; cfg.url = m.url; save(); log('relay: online at ' + m.url); onChange(); return; }
     if (m.t === 'req') return request(me, m);
     if (m.t === 'open') return openLocal(me, m);
-    if (m.t === 'msg') { const s = local.get(m.id); if (s && s.sendText) s.sendText(m.bin ? Buffer.from(m.d, 'base64') : m.d); return; }
+    if (m.t === 'msg') { lastUse = Date.now(); const s = local.get(m.id); if (s && s.sendText) s.sendText(m.bin ? Buffer.from(m.d, 'base64') : m.d); return; }
     if (m.t === 'close') { const s = local.get(m.id); if (s) { local.delete(m.id); try { s.close(); } catch {} } return; }
   }
   const forwarded = h => ({ ...h, 'x-forwarded-for': h['x-forwarded-for'] || '0.0.0.0', 'x-forwarded-proto': 'https', 'x-tribe-relay': '1' });   // never local
+  const failed = (me, id, status, text) => { me.send(JSON.stringify({ t: 'head', id, s: status, h: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } })); me.send(JSON.stringify({ t: 'chunk', id, b: Buffer.from(text).toString('base64') })); me.send(JSON.stringify({ t: 'end', id })); };
   function request(me, m) {
+    lastUse = Date.now();
+    portNow().then(p => forward(me, m, p), e => failed(me, m.id, 503, (e && e.message) || 'This tribe is waking up. Try again in a moment.'));
+  }
+  function forward(me, m, port) {
     const body = m.b ? Buffer.from(m.b, 'base64') : null;
     const req = http.request({ host: '127.0.0.1', port, method: m.m, path: m.u, headers: { ...forwarded(m.h || {}), ...(body ? { 'content-length': body.length } : {}) } }, res => {
       me.send(JSON.stringify({ t: 'head', id: m.id, s: res.statusCode, h: res.headers }));
@@ -149,6 +158,10 @@ module.exports = function relayLink({ store, port, log = () => {}, onChange = ()
     req.end(body || undefined);
   }
   function openLocal(me, m) {
+    lastUse = Date.now();
+    portNow().then(p => openOn(me, m, p), () => me.send(JSON.stringify({ t: 'close', id: m.id, code: 1013 })));
+  }
+  function openOn(me, m, port) {
     const s = connect(`ws://127.0.0.1:${port}${m.u}`, forwarded(Object.fromEntries(Object.entries(m.h || {}).filter(([k]) => !/^sec-websocket|^upgrade$|^connection$/i.test(k)))));
     s.sendText = d => s.send(d);
     local.set(m.id, s);
@@ -158,11 +171,13 @@ module.exports = function relayLink({ store, port, log = () => {}, onChange = ()
   function status() { return { on: !!cfg.on, online: state.online, name: cfg.name || '', url: state.url || cfg.url || '', error: state.error || '', relay }; }
 
   // An always-on server names its link in its settings: TRIBE_RELAY_NAME=ucps starts it at boot (TRIBE_RELAY=off wins).
-  const envName = String(process.env.TRIBE_RELAY_NAME || '').trim().toLowerCase();
+  const envName = env ? String(process.env.TRIBE_RELAY_NAME || '').trim().toLowerCase() : '';
   if (process.env.TRIBE_RELAY !== 'off' && NAME.test(envName)) setTimeout(() => { try { start(envName); } catch (e) { log('relay: ' + e.message); } }, 0);
   else if (cfg.on && cfg.name) setTimeout(open, 0);
   // Resolves true once online; false after ms, or as soon as a try fails (so "Share beyond my Wi-Fi" falls back quickly).
   async function whenOnline(ms = 8000) { const f0 = fails; for (let t = 0; t < ms && cfg.on && !state.online && fails === f0; t += 100) await new Promise(r => setTimeout(r, 100)); return state.online; }
-  return { start, stop, status, whenOnline, publicUrl: () => (state.online ? state.url : '') };
+  // For the farm: when this tribe was last used, and whether a friend's live socket is open now.
+  const idleFor = () => (local.size ? 0 : Date.now() - lastUse);
+  return { start, stop, status, whenOnline, idleFor, publicUrl: () => (state.online ? state.url : '') };
 };
 module.exports.connect = connect;

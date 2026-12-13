@@ -28,7 +28,7 @@ jobs:
         working-directory: relay
       - name: Relay end to end
         env: { TRIBE_NO_DOWNLOAD: '1', TRIBE_TEST: '1', WRANGLER_SEND_METRICS: 'false' }
-        run: node app/test/relay_live_test.js && node app/test/gh_web_signin_test.js
+        run: node app/test/relay_live_test.js && node app/test/farm_live_test.js && node app/test/gh_web_signin_test.js
 
   deploy:
     needs: test

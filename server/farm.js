@@ -1,0 +1,173 @@
+#!/usr/bin/env node
+// TribeCode Cloud: one always-on server that hosts everyone's tribes (docs/ONE-LINK-TRIBE.md "Always on").
+//
+// Nobody's own computer has to be on. Someone opens https://start.tribecode.org, names a tribe, and lands in it signed
+// in as its host; friends join at https://<name>.tribecode.org (tribecode.org/t/<name> forwards there).
+//
+// How: the farm holds one relay link per tribe (server/relaylink.js; an idle link costs almost nothing, the relay
+// hibernates). The tribe's own server (server/index.js, one process per tribe, its own folder) starts only when a request
+// or a live socket arrives, and stops after FARM_IDLE_MIN quiet minutes, so a few dozen run at a time while thousands
+// exist. At most FARM_MAX_AWAKE run at once; the least recently used idle one makes room.
+//
+// Run: node server/farm.js            (Docker: deploy/vps.sh farm)
+// Settings: FARM_DIR (/data), FARM_START_NAME (start), FARM_IDLE_MIN (20), FARM_MAX_AWAKE (60), FARM_MAX_TRIBES (5000),
+// FARM_PORT_BASE (6000), FARM_CREATE_PER_HOUR (5, per address), TRIBE_RELAY / TRIBE_RELAY_DEV as for relaylink.
+'use strict';
+const fs = require('node:fs'), path = require('node:path'), http = require('node:http'), crypto = require('node:crypto'), { spawn } = require('node:child_process');
+const relayLink = require('./relaylink');
+
+const DIR = path.resolve(process.env.FARM_DIR || '/data');
+const START = (process.env.FARM_START_NAME || 'start').toLowerCase();
+const IDLE_MS = Number(process.env.FARM_IDLE_MS) || (Number(process.env.FARM_IDLE_MIN) || 20) * 60_000;
+const MAX_AWAKE = Number(process.env.FARM_MAX_AWAKE) || 60;
+const MAX_TRIBES = Number(process.env.FARM_MAX_TRIBES) || 5000;
+const PORT_BASE = Number(process.env.FARM_PORT_BASE) || 6000;
+const PER_HOUR = Number(process.env.FARM_CREATE_PER_HOUR) || 5;
+const ROOT_DOMAIN = process.env.TRIBE_RELAY || 'tribecode.org';
+const NAME = /^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/;
+const RESERVED = new Set(['www', 'api', 'relay', 'app', 'admin', 'mail', 'status', 'docs', 'help', 'about', 'tribecode', 'flint', 'auth', 'start', 'new', 'j', 't', 's', 'm', START]);
+const SERVER = path.join(__dirname, 'index.js');
+const log = m => console.log(new Date().toISOString().slice(11, 19), m);
+
+fs.mkdirSync(path.join(DIR, 'tribes'), { recursive: true }); fs.mkdirSync(path.join(DIR, 'keys'), { recursive: true });
+const REG = path.join(DIR, 'farm.json');
+let reg = (() => { try { return JSON.parse(fs.readFileSync(REG, 'utf8')); } catch { return { tribes: {} }; } })();
+const saveReg = () => { fs.writeFileSync(REG + '.tmp', JSON.stringify(reg, null, 2)); fs.renameSync(REG + '.tmp', REG); };
+const keyStore = name => { const f = path.join(DIR, 'keys', name + '.json'); return { readJSON: () => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } }, writeJSON: (_, v) => fs.writeFileSync(f, JSON.stringify(v), { mode: 0o600 }) }; };
+
+// ---------- tribes: asleep until needed ----------
+const running = new Map();   // name -> { child, port, ready: Promise<port> }
+const links = new Map();     // name -> relay link
+const usedPorts = new Set();
+const freePort = () => { for (let p = PORT_BASE; p < PORT_BASE + 20000; p++) if (!usedPorts.has(p)) { usedPorts.add(p); return p; } throw new Error('no free port'); };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+function wake(name) {
+  const r = running.get(name); if (r) return r.ready;
+  if (running.size >= MAX_AWAKE) {   // make room: the quietest tribe sleeps first
+    const quiet = [...running.keys()].map(n => [n, links.get(n) ? links.get(n).idleFor() : Infinity]).filter(([, idle]) => idle > 60_000).sort((a, b) => b[1] - a[1])[0];
+    if (!quiet) return Promise.reject(new Error('TribeCode Cloud is full right now. Try again in a minute.'));
+    sleep(quiet[0]);
+  }
+  const port = freePort(), dir = path.join(DIR, 'tribes', name);
+  const child = spawn(process.execPath, [SERVER, '--port', String(port), '--dir', dir], {
+    env: { ...process.env, TRIBE_HOST: '127.0.0.1', TRIBE_CLOUD: '1', TRIBE_RELAY: 'off', TRIBE_RELAY_NAME: '', TRIBE_RELAY_KEY: '', TRIBE_KEEP_AWAKE_HOURS: '0',
+      TRIBE_PUBLIC_URL: `https://${name}.${ROOT_DOMAIN}`, TRIBE_SETUP_CODE: reg.tribes[name] && reg.tribes[name].code || crypto.randomBytes(9).toString('base64url'), TRIBE_FARM: '1' },
+    stdio: ['ignore', 'ignore', 'pipe'] });
+  let errTail = ''; child.stderr.on('data', d => { errTail = (errTail + d).slice(-2000); });
+  const ready = (async () => {
+    for (let i = 0; i < 300; i++) {
+      if (child.exitCode !== null) throw new Error('this tribe could not start');
+      try { const res = await fetch(`http://127.0.0.1:${port}/api/health`); if (res.ok) return port; } catch {}
+      await wait(100);
+    }
+    throw new Error('this tribe is taking too long to wake up');
+  })();
+  const entry = { child, port, ready };
+  running.set(name, entry);
+  child.on('exit', code => { if (running.get(name) === entry) running.delete(name); usedPorts.delete(port); if (code && code !== 143 && code !== null) log(`${name}: stopped (${code}) ${errTail.split('\n').slice(-3).join(' | ')}`); });
+  ready.then(() => log(`${name}: awake on ${port} (${running.size} awake)`), () => { try { child.kill(); } catch {} });
+  return ready;
+}
+function sleep(name) {
+  const r = running.get(name); if (!r) return;
+  running.delete(name);
+  try { r.child.kill('SIGTERM'); } catch {}
+  setTimeout(() => { try { r.child.kill('SIGKILL'); } catch {} }, 10_000).unref();
+  log(`${name}: asleep (${running.size} awake)`);
+}
+setInterval(() => { for (const name of [...running.keys()]) { const l = links.get(name); if (!l || l.idleFor() > IDLE_MS) sleep(name); } }, Math.min(60_000, Math.max(1000, IDLE_MS / 4))).unref();
+
+function linkFor(name) {
+  if (links.has(name)) return links.get(name);
+  const l = relayLink({ store: keyStore(name), port: () => wake(name), env: false, log: m => log(`${name}: ${m}`) });
+  links.set(name, l);
+  return l;
+}
+
+// ---------- the start page and its API (served through the relay at https://<START>.tribecode.org) ----------
+const hits = new Map();
+const limited = ip => { const now = Date.now(), h = (hits.get(ip) || []).filter(t => now - t < 3600_000); h.push(now); hits.set(ip, h); return h.length > PER_HOUR; };
+const slug = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+const taken = name => !!reg.tribes[name];
+function json(res, status, o) { res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(o)); }
+function body(req) { return new Promise((resolve, reject) => { let s = ''; req.on('data', d => { s += d; if (s.length > 8192) { reject(new Error('too large')); req.destroy(); } }); req.on('end', () => { try { resolve(s ? JSON.parse(s) : {}); } catch { reject(new Error('bad JSON')); } }); }); }
+async function local(port, p, method, o, token) {
+  const r = await fetch(`http://127.0.0.1:${port}/api${p}`, { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: o ? JSON.stringify(o) : undefined });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status); return j;
+}
+
+async function create(req, res) {
+  const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+  let b; try { b = await body(req); } catch (e) { return json(res, 400, { error: e.message }); }
+  const title = String(b.tribe || '').trim().slice(0, 48), who = String(b.name || '').trim().slice(0, 32), name = slug(b.link || title);
+  if (!title || !who) return json(res, 400, { error: 'Give your tribe a name, and tell us yours.' });
+  if (!NAME.test(name) || RESERVED.has(name)) return json(res, 400, { error: 'That link can’t be used. Try letters and numbers, 3 to 40 long.' });
+  if (taken(name)) return json(res, 409, { error: `${name}.${ROOT_DOMAIN} is taken. Try another name.`, taken: true });
+  if (Object.keys(reg.tribes).length >= MAX_TRIBES) return json(res, 503, { error: 'TribeCode Cloud is full for now. Try again tomorrow.' });
+  if (limited(ip)) return json(res, 429, { error: 'That’s a lot of new tribes from here. Try again in an hour.' });
+  reg.tribes[name] = { title, created: new Date().toISOString(), code: crypto.randomBytes(9).toString('base64url') }; saveReg();
+  const l = linkFor(name);
+  try {
+    l.start(name);
+    if (!(await l.whenOnline(10_000))) throw new Error(l.status().error || 'The relay can’t be reached right now. Try again in a minute.');
+    const port = await wake(name);
+    const boot = await local(port, '/bootstrap', 'POST', { name: who, tribe: title });
+    const dev = await local(port, '/device-link', 'POST', { label: 'First device' }, boot.token);
+    const url = `https://${name}.${ROOT_DOMAIN}`;
+    log(`${name}: created by ${who}`);
+    return json(res, 200, { name, url, share: `https://${ROOT_DOMAIN}/t/${name}`, signin: url + dev.path });
+  } catch (e) {
+    l.stop(); links.delete(name); sleep(name); delete reg.tribes[name]; saveReg();
+    try { fs.rmSync(path.join(DIR, 'tribes', name), { recursive: true, force: true }); fs.rmSync(path.join(DIR, 'keys', name + '.json'), { force: true }); } catch {}
+    return json(res, /another tribe/.test(e.message) ? 409 : 502, { error: /another tribe/.test(e.message) ? `${name}.${ROOT_DOMAIN} is taken. Try another name.` : e.message });
+  }
+}
+
+const TOKENS = (() => { try { return fs.readFileSync(path.join(__dirname, '..', 'app', 'ui', 'tokens.css'), 'utf8'); } catch { return ':root{--canvas:#12151A;--surface:#1B2028;--border:#2A313C;--brand:#F26B1D;--white:#F8FAFC;--body:#94A3B8;--alert:#FF6F8E;--r-ctl:8px;--r-card:12px}'; } })();
+const PAGE = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Start a tribe · TribeCode</title><style>${TOKENS}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--canvas);color:var(--white);font:16px/1.5 var(--mono);padding:24px;box-sizing:border-box}
+main{width:100%;max-width:420px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-card);padding:28px}
+h1{font-size:22px;margin:0 0 6px}p{color:var(--body);margin:0 0 20px}label{display:block;font-size:14px;color:var(--body);margin:14px 0 6px}
+input{width:100%;box-sizing:border-box;background:var(--canvas);color:var(--white);border:1px solid var(--border);border-radius:var(--r-ctl);padding:10px 12px;font:inherit}
+input:focus{outline:none;border-color:var(--brand)}.link{font-size:14px;color:var(--body);margin-top:6px;min-height:21px}
+button{margin-top:22px;width:100%;background:var(--brand);color:var(--canvas);border:0;border-radius:var(--r-ctl);padding:12px;font:600 16px var(--mono);cursor:pointer}
+button[disabled]{opacity:.6;cursor:default}.err{color:var(--alert);margin-top:14px;min-height:24px;font-size:14px}</style>
+<main><h1>Start a tribe</h1><p>It runs in the cloud, so nobody’s computer has to stay on. Free while TribeCode Cloud is new.</p>
+<form id="f"><label for="t">Tribe name</label><input id="t" maxlength="48" required autocomplete="off" placeholder="Campfire Crew">
+<div class="link" id="l"></div><label for="n">Your name</label><input id="n" maxlength="32" required autocomplete="name">
+<button id="b">Start my tribe</button><div class="err" id="e" role="alert"></div></form></main>
+<script>
+var root=${JSON.stringify(ROOT_DOMAIN)},t=document.getElementById('t'),l=document.getElementById('l'),b=document.getElementById('b'),e=document.getElementById('e');
+var slug=function(s){return s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)};
+t.oninput=function(){var s=slug(t.value);l.textContent=s?'Your link: '+root+'/t/'+s:''};
+document.getElementById('f').onsubmit=function(ev){ev.preventDefault();e.textContent='';b.disabled=true;b.textContent='Starting your tribe…';
+fetch('api/create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tribe:t.value,name:document.getElementById('n').value})})
+.then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Something went wrong. Try again.');return j})})
+.then(function(j){b.textContent='Opening it…';location.href=j.signin})
+.catch(function(x){e.textContent=x.message;b.disabled=false;b.textContent='Start my tribe'})};
+</script></html>`;
+
+const startPage = http.createServer(async (req, res) => {
+  const u = new URL(req.url, 'http://x');
+  if (req.method === 'POST' && u.pathname === '/api/create') return create(req, res);
+  if (req.method === 'GET' && u.pathname === '/api/check') { const n = slug(u.searchParams.get('name')); return json(res, 200, { name: n, free: NAME.test(n) && !RESERVED.has(n) && !taken(n) }); }
+  if (req.method === 'GET' && u.pathname === '/api/health') return json(res, 200, { ok: true, farm: true, tribes: Object.keys(reg.tribes).length, awake: running.size });
+  if (req.method === 'GET' && (u.pathname === '/' || u.pathname === '/index.html')) { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "frame-ancestors 'none'" }); return res.end(PAGE); }
+  res.writeHead(404, { 'Content-Type': 'text/plain' }); res.end('not found');
+});
+
+function shutdown() { for (const n of [...running.keys()]) sleep(n); setTimeout(() => process.exit(0), 1500).unref(); }
+process.on('SIGTERM', shutdown); process.on('SIGINT', shutdown);
+
+if (require.main === module) {
+  startPage.listen(Number(process.env.FARM_HTTP_PORT) || 0, '127.0.0.1', async () => {
+    const port = startPage.address().port;
+    const front = relayLink({ store: keyStore('_' + START), port, env: false, log: m => log(`${START}: ${m}`) });
+    front.start(START);
+    log(`TribeCode Cloud: ${Object.keys(reg.tribes).length} tribes in ${DIR}; start page on ${port} -> https://${START}.${ROOT_DOMAIN}`);
+    for (const name of Object.keys(reg.tribes)) { try { linkFor(name).start(name); } catch (e) { log(`${name}: ${e.message}`); } await wait(50); }   // a gentle start: 20 links a second
+  });
+}
+module.exports = { wake, sleep, running, links };

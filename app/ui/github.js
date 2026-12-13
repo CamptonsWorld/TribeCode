@@ -5,6 +5,8 @@
 //     already copied, Open GitHub, a waiting line, and @name once approved,
 //   "Paste a token instead": GitHub's token page opens filled in, then paste. With no client id and no CLI login this is
 //     the main path, drawn as a button. The owner's own GitHub app sits under "Advanced", never up front.
+// feat/gh-web: with the relay's web sign-in there (docs/GITHUB-WEB-SIGNIN.md), Connect GitHub is GitHub's own page in a
+//   new tab: no code, no "requested from" page. The code stays as the fallback.
 // The token never reaches the browser.
 // Public: window.TribeGitHub = { mount(el), signIn(), status() }.
 (function () {
@@ -31,6 +33,11 @@
     let body;
     if (gh.signedIn) {
       body = `<div class="gh-row"><span class="gh-av">${GH}</span><span class="gh-who"><b id="gh-login">@${esc(gh.login || 'signed in')}</b><small>Your saves go to GitHub from this account${gh.via === 'gh' ? ' · the login on this computer' : gh.via === 'token' ? ' · with a token' : ''}</small></span><button class="btn ghost" data-gh="signout">Sign out</button></div>`;
+    } else if (f.state === 'pending' && f.web) {   // web sign-in (docs/GITHUB-WEB-SIGNIN.md): no code, GitHub's own page in a new tab
+      body = `<div class="gh-code gh-webwait"><span class="eyebrow">GitHub</span>
+        <small>Approve TribeCode on the GitHub tab. This finishes by itself.</small>
+        <div class="gh-acts"><button class="btn primary" data-gh="open">Open GitHub</button><button class="btn ghost" data-gh="cancel">Cancel</button></div>
+        <p class="gh-hint gh-waiting" id="gh-waiting" role="status"><span class="gh-dot" aria-hidden="true"></span>Waiting for GitHub.</p></div>`;
     } else if (f.state === 'pending') {
       body = `<div class="gh-code"><span class="eyebrow">Your code</span><code id="gh-code">${esc(f.userCode)}</code>
         <small class="gh-copied" id="gh-copied">${copied ? 'Copied. Paste it on GitHub, then tap Authorize.' : 'Type it on GitHub, then tap Authorize.'}</small>
@@ -82,6 +89,13 @@
   async function signIn(win) {
     if (!gh) await status();
     const desk = !!(window.TribeHost && window.TribeHost.isDesktop);
+    // one click on github.com when the web sign-in is there (no code, no "requested from" page); the code otherwise
+    if (gh.web && !desk && !gh.demo && /^https?:$/.test(location.protocol)) {
+      try {
+        const f = await C.api('/github/web', { method: 'POST', body: { origin: location.origin } });
+        gh.flow = f; redraw(); openGitHub(win); startPoll(2); return;
+      } catch (e) { console.warn('GitHub web sign-in, using the code instead:', e.message); }
+    }
     const f = await C.api('/github/device', { method: 'POST', body: { open: desk } });
     copied = await copy(f.userCode);
     gh.flow = f; redraw();

@@ -1,9 +1,10 @@
 // A small local stand-in for the parts of api.github.com the GitHub mailbox uses (tests only; GitHub is never called).
 //   GET /user · GET/POST/PATCH git refs (ETag + 304, fast-forward check) · GET/POST git commits, trees, blobs ·
-//   POST/PUT/GET pages · CORS for browsers.
+//   POST/PUT/GET pages · PUT collaborators + PATCH /user/repository_invitations (ghcollab.js) · CORS for browsers.
 // Test helpers: GET /_fake/state -> { refs, files: { line: { path: text } }, writes: [{ login, line }], pages }
 //               POST /_fake/inject { line, path, text, login } writes a file as someone (an outsider, for example).
-// Tokens look like ghp_<login>_<anything>; the login is the part after ghp_.
+// Tokens look like ghp_<login>_<anything> (ghu_ from the web sign-in); the login is the part after the prefix.
+// Web sign-in: GET /login/oauth/authorize approves at once; POST /login/oauth/access_token checks the secret and PKCE.
 // Usage: node app/test/fakegithub.js <port>   or   require('./fakegithub').start(port) -> Promise<server>
 'use strict';
 const http = require('node:http');
@@ -11,10 +12,12 @@ const crypto = require('node:crypto');
 
 function make() {
   const blobs = new Map(), trees = new Map(), commits = new Map(), refs = new Map(), writes = [], pages = new Map();
+  const invites = new Map(), collabs = []; let invN = 0;   // repo collaborators (server/ghcollab.js)
+  const web = { login: 'web-user', secret: 's3cret-for-tests', expires: 28800, codes: new Map(), refreshes: new Map(), grants: [] };   // web sign-in (GITHUB-WEB-SIGNIN.md)
   const hash = (k, v) => crypto.createHash('sha1').update(k + JSON.stringify(v)).digest('hex');
   const putBlob = buf => { const sha = hash('blob', buf.toString('base64')); blobs.set(sha, buf); return sha; };
   const filesOf = line => { const c = commits.get(refs.get(line)); if (!c) return {}; const t = trees.get(c.tree) || {}; const o = {}; for (const [p, s] of Object.entries(t)) o[p] = blobs.get(s).toString('utf8'); return o; };
-  const loginOf = req => { const m = /^Bearer\s+ghp_([A-Za-z0-9-]+)_/.exec(req.headers.authorization || ''); return m ? m[1] : null; };
+  const loginOf = req => { const m = /^Bearer\s+gh[pu]_([A-Za-z0-9-]+)_/.exec(req.headers.authorization || ''); return m ? m[1] : null; };
   function commitFiles(line, files, login) {
     const cur = refs.get(line), base = cur ? { ...trees.get(commits.get(cur).tree) } : {};
     for (const [p, t] of Object.entries(files)) base[p] = putBlob(Buffer.from(t));
@@ -27,16 +30,44 @@ function make() {
     const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization, Content-Type, If-None-Match, X-GitHub-Api-Version, Accept', 'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS', 'Access-Control-Expose-Headers': 'ETag' };
     const send = (st, body, extra = {}) => { res.writeHead(st, { 'Content-Type': 'application/json', ...cors, ...extra }); res.end(body == null ? '' : JSON.stringify(body)); };
     if (m === 'OPTIONS') { res.writeHead(204, cors); return res.end(); }
-    let body = {}; if (m !== 'GET') { const ch = []; for await (const c of req) ch.push(c); try { body = JSON.parse(Buffer.concat(ch).toString() || '{}'); } catch {} }
-    if (p === '/_fake/state') { const files = {}; for (const l of refs.keys()) files[l] = filesOf(l); return send(200, { refs: Object.fromEntries(refs), files, writes, pages: Object.fromEntries(pages) }); }
+    let body = {}, rawBody = ''; if (m !== 'GET') { const ch = []; for await (const c of req) ch.push(c); rawBody = Buffer.concat(ch).toString(); try { body = JSON.parse(rawBody || '{}'); } catch {} }
+    if (p === '/_fake/state') { const files = {}; for (const l of refs.keys()) files[l] = filesOf(l); return send(200, { refs: Object.fromEntries(refs), files, writes, pages: Object.fromEntries(pages), collabs, invites: [...invites.values()], grants: web.grants }); }
     if (p === '/_fake/inject' && m === 'POST') { commitFiles(body.line || 'tribe-data', { [body.path]: body.text }, body.login || 'outsider'); return send(200, { ok: true }); }
+    if (p === '/_fake/web' && m === 'POST') { Object.assign(web, body); return send(200, { ok: true }); }
+    if (p === '/login/oauth/authorize' && m === 'GET') {   // GitHub's own page: approve at once, back to redirect_uri
+      const q = url.searchParams, code = 'c' + crypto.randomBytes(8).toString('hex');
+      web.codes.set(code, { cid: q.get('client_id'), redirect: q.get('redirect_uri'), challenge: q.get('code_challenge'), scope: q.get('scope'), login: web.login });
+      web.grants.push({ cid: q.get('client_id'), scope: q.get('scope'), redirect: q.get('redirect_uri') });
+      const back = new URL(q.get('redirect_uri')); back.searchParams.set('code', code); back.searchParams.set('state', q.get('state') || '');
+      res.writeHead(302, { Location: back.href }); return res.end();
+    }
+    if (p === '/login/oauth/access_token' && m === 'POST') {
+      const f = Object.fromEntries(new URLSearchParams(rawBody));
+      if (f.client_secret !== web.secret) return send(200, { error: 'incorrect_client_credentials' });
+      const mint = lg => { const rt = 'ghr_' + crypto.randomBytes(16).toString('hex'); web.refreshes.set(rt, lg); return { access_token: `ghu_${lg}_${crypto.randomBytes(12).toString('hex')}`, token_type: 'bearer', scope: '', expires_in: web.expires, refresh_token: rt, refresh_token_expires_in: 15811200 }; };
+      if (f.grant_type === 'refresh_token') { const lg = web.refreshes.get(f.refresh_token); if (!lg) return send(200, { error: 'bad_refresh_token' }); web.refreshes.delete(f.refresh_token); web.grants.push({ refresh: lg }); return send(200, mint(lg)); }
+      const c = web.codes.get(f.code); web.codes.delete(f.code);
+      if (!c || c.cid !== f.client_id || c.redirect !== f.redirect_uri) return send(200, { error: 'bad_verification_code' });
+      if (c.challenge && crypto.createHash('sha256').update(String(f.code_verifier || '')).digest('base64url') !== c.challenge) return send(200, { error: 'invalid_grant', error_description: 'PKCE mismatch' });
+      return send(200, mint(c.login));
+    }
     const login = loginOf(req);
     if (p === '/user') return login ? send(200, { login }) : send(401, { message: 'Bad credentials' });
+    let iv;
+    if ((iv = /^\/user\/repository_invitations\/(\d+)$/.exec(p)) && m === 'PATCH') {
+      const inv = invites.get(Number(iv[1])); if (!inv || !login || inv.invitee.toLowerCase() !== login.toLowerCase()) return send(404, { message: 'Not Found' });
+      invites.delete(inv.id); collabs.push({ repo: inv.repo, login: inv.invitee, permission: inv.permission }); return send(204, null);
+    }
     const r = /^\/repos\/([\w.-]+)\/([\w.-]+)(\/.*)?$/.exec(p); if (!r) return send(404, { message: 'Not Found' });
     if (!login) return send(401, { message: 'Requires authentication' });
     const repo = `${r[1]}/${r[2]}`, rest = r[3] || '';
     if (!rest && m === 'GET') return send(200, { full_name: repo, private: true, default_branch: 'main' });
     let x;
+    if ((x = /^\/collaborators\/([\w-]+)$/.exec(rest)) && m === 'PUT') {
+      if (/^nope/i.test(r[1])) return send(404, { message: 'Not Found' });
+      if (collabs.some(c => c.repo === repo && c.login.toLowerCase() === x[1].toLowerCase())) return send(204, null);
+      const inv = { id: ++invN, repo, invitee: x[1], inviter: login, permission: body.permission || 'push' }; invites.set(inv.id, inv); return send(201, { id: inv.id });
+    }
     if ((x = /^\/git\/ref\/heads\/(.+)$/.exec(rest)) && m === 'GET') {
       const sha = refs.get(x[1]); if (!sha) return send(404, { message: 'Not Found' });
       const etag = `"${sha}"`; if (req.headers['if-none-match'] === etag) { res.writeHead(304, { ...cors, ETag: etag }); return res.end(); }

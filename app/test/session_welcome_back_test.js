@@ -27,10 +27,13 @@ const api = (B, tok) => async (p, method = 'GET', body) => { const r = await fet
     // the API alone: a matching name gets the question, never a key
     const ask = await api(B)('/join', 'POST', { code: 'ucps', name: ' jen ' });
     assert.equal(ask.returning, true); assert.equal(ask.token, undefined); assert.equal(ask.member.id, jenId);
+    // 2026-12-12 (UCPS): a longer name finds the same person by first name, and the join page lists who joined before
+    const full = await api(B)('/join', 'POST', { code: 'ucps', name: 'Jen Laird' }); assert.equal(full.returning, true, 'Jen Laird finds Jen'); assert.equal(full.member.id, jenId);
+    const inv = await api(B)('/invites/ucps'); assert.deepEqual((inv.back || []).map(m => m.name), ['Jen'], 'the join page can offer "Been here before? Tap your name"');
 
     // a new browser (a new address after a restart): Continue as Jen
     const pg = await (await b.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
-    await pg.goto(B + '/join/ucps'); await pg.waitForSelector('#form:not(.hidden)'); await pg.fill('#name', 'Jen'); await pg.click('#go');
+    await pg.goto(B + '/join/ucps'); await pg.waitForSelector('#form:not(.hidden)'); await pg.waitForSelector('#back-box [data-back="Jen"]'); await pg.click('#back-box [data-back="Jen"]');   // tap your name
     await pg.waitForSelector('#wb-yes', { timeout: 15000 }); assert.match(await pg.textContent('h1'), /Jen from before/);
     await pg.click('#wb-yes'); await pg.waitForFunction(() => location.pathname === '/' || /\/m\//.test(location.pathname), null, { timeout: 20000 });
     const tok = await pg.evaluate(() => JSON.parse(localStorage.getItem('tribecode.settings.v1') || '{}').server.token);

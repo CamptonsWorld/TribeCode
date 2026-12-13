@@ -14,10 +14,12 @@
 //
 // Not a general proxy: only the tribe's own host is ever behind a name, and requests go nowhere else.
 
+import { ghAuth } from './ghauth.mjs';   // GitHub web sign-in broker on auth.<ROOT_DOMAIN> (docs/GITHUB-WEB-SIGNIN.md)
+
 const MAX_BODY = 8 << 20;        // a request body the relay will carry
 const WAIT_MS = 30_000;          // time for the host to start answering
 const NAME = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
-const RESERVED = new Set(['www', 'api', 'relay', 'app', 'admin', 'mail', 'status', 'docs', 'help', 'about', 'tribecode', 'flint', 'j', 't', 's', 'm']);
+const RESERVED = new Set(['www', 'api', 'relay', 'app', 'admin', 'mail', 'status', 'docs', 'help', 'about', 'tribecode', 'flint', 'j', 't', 's', 'm', 'auth']);
 const HOP = new Set(['connection', 'keep-alive', 'transfer-encoding', 'upgrade', 'te', 'trailer', 'proxy-authorization', 'proxy-authenticate', 'host', 'content-length']);
 
 const b64 = buf => { let s = ''; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
@@ -43,6 +45,7 @@ function asleep(req, name) {
 export default {
   async fetch(req, env) {
     const url = new URL(req.url), name = tribeName(url, env, req.headers);
+    if (url.pathname.startsWith('/gh/') && (!name || name === 'auth')) return ghAuth(req, env);
     if (!name) {
       if (url.pathname === '/health') return Response.json({ ok: true, relay: 'tribecode' });
       return new Response('TribeCode relay. Open your tribe at https://<name>.' + (env.ROOT_DOMAIN || 'tribecode.org'), { status: 404 });

@@ -26,7 +26,16 @@ const { run } = require('./gitutil');
 
 const API = () => String(process.env.TRIBE_GITHUB_API || 'https://api.github.com').replace(/\/+$/, '');
 const WEB = () => String(process.env.TRIBE_GITHUB_WEB || 'https://github.com').replace(/\/+$/, '');
-const SCOPE = 'repo workflow';
+// Least privilege (docs/GITHUB-WEB-SIGNIN.md): an OAuth App asks for "repo" only (no "workflow"; TRIBE_GITHUB_SCOPE to
+// change it). A GitHub App (client id Iv…) asks for no scope at all: its permissions are set on the app, and a member's
+// sign-in only reaches the repos the app is installed on.
+const SCOPE = () => String(process.env.TRIBE_GITHUB_SCOPE || 'repo').trim();
+const isApp = id => /^Iv/.test(String(id || ''));
+// Web sign-in (no code to type, no "requested from <IP>" page): the relay's broker holds the client secret and the one
+// callback for every tribe (relay/src/ghauth.mjs). TRIBE_GITHUB_BROKER (or Settings broker) picks another one, "off" turns
+// it off. Or, for a self-hoster with a fixed address, TRIBE_GITHUB_CLIENT_SECRET: this server does the swap itself at
+// <its address>/api/github/web/callback. With neither, Connect GitHub falls back to the short code (device flow).
+const BROKER_DEFAULT = 'https://auth.tribecode.org';
 // TribeCode's own OAuth App client id (public, not a secret). Camp sets it in ONE place: config/github-client-id (a plain
 // text file in the repo; scripts/bundle-server.js bakes it into the desktop app's server). This constant is the fallback.
 // The Client ID lives in config/github-client-id (set 2026-11-30). Leave this empty.
@@ -49,7 +58,7 @@ function openUrl(u) {
 }
 const scrub = s => String(s || '').replace(/(gh[pousr]_|github_pat_)[\w]+/g, '***').slice(0, 200);
 
-module.exports = function githubAuth({ W, store, getMembers, isLocal, str, broadcast = () => {}, log = () => {} }) {
+module.exports = function githubAuth({ W, store, getMembers, isLocal, str, broadcast = () => {}, log = () => {}, collab = () => null }) {   // collab: server/ghcollab.js (instant repo access)
   const CONF = '.tribe/github.json';
   const conf = () => store.readJSON(CONF, {}) || {};
   // TribeCode's own GitHub OAuth App (BUILTIN_CLIENT_ID, a public id: the device flow needs no secret), so "Connect GitHub"
@@ -77,16 +86,18 @@ module.exports = function githubAuth({ W, store, getMembers, isLocal, str, broad
     if (r.status >= 300 || !r.data || !r.data.login) throw err(502, `GitHub answered HTTP ${r.status}`);
     return r.data.login;
   }
-  async function save(mid, token, via) {
+  async function save(mid, token, via, t = {}) {
     if (!TOKEN_RE.test(token)) throw err(400, 'that token does not look right');
     const login = await whoami(token);
-    W.writeSecret(mid, { ...W.readSecret(mid), githubToken: token, githubLogin: login, githubVia: via, githubAt: new Date().toISOString() });
+    const { githubRefresh, githubExpires, githubRefreshExpires, ...prev } = W.readSecret(mid);
+    W.writeSecret(mid, { ...prev, githubToken: token, githubLogin: login, githubVia: via, githubAt: new Date().toISOString(), ...expiry(t) });
     broadcast({ type: 'github', member: mid, signedIn: true });
     log(`GitHub: ${login} signed in (${via})`);
+    const cb = collab(); if (cb) cb.grant(mid).catch(e => log('GitHub collab: ' + e.message));   // on the tribe's code at once (docs/GITHUB-COLLAB.md)
     return login;
   }
   function signOut(mid) {
-    const { githubToken, githubLogin, githubVia, githubAt, ...rest } = W.readSecret(mid);
+    const { githubToken, githubLogin, githubVia, githubAt, githubRefresh, githubExpires, githubRefreshExpires, ...rest } = W.readSecret(mid);
     W.writeSecret(mid, Object.keys(rest).length ? rest : null);
     flows.delete(mid);
   }
@@ -120,12 +131,12 @@ module.exports = function githubAuth({ W, store, getMembers, isLocal, str, broad
 
   // ---------- device flow ----------
   const flows = new Map();   // member id -> { deviceCode, userCode, uri, expires, interval, state, login, error, timer }
-  function viewFlow(f) { return f ? { state: f.state, userCode: f.userCode, verificationUri: f.uri, expiresAt: new Date(f.expires).toISOString(), interval: f.interval, login: f.login || null, error: f.error || null } : { state: 'none' }; }
+  function viewFlow(f) { return f ? { state: f.state, web: !!f.web, userCode: f.userCode, verificationUri: f.uri, expiresAt: new Date(f.expires).toISOString(), interval: f.interval, login: f.login || null, error: f.error || null } : { state: 'none' }; }
   async function start(me) {
     const cid = clientId();
     if (!cid) throw err(400, 'GitHub sign-in needs an OAuth App client id first (Settings › GitHub)');
     const old = flows.get(me.id); if (old) clearTimeout(old.timer);
-    const r = await call(WEB() + '/login/device/code', { method: 'POST', form: { client_id: cid, scope: SCOPE } });
+    const r = await call(WEB() + '/login/device/code', { method: 'POST', form: isApp(cid) ? { client_id: cid } : { client_id: cid, scope: SCOPE() } });
     if (r.data.error) throw err(r.data.error === 'device_flow_disabled' ? 400 : 502, r.data.error === 'device_flow_disabled'
       ? 'Device Flow is off for this OAuth App: on GitHub, open the app\'s settings and tick "Enable Device Flow"'
       : r.data.error === 'unauthorized_client' || r.data.error === 'incorrect_client_credentials' ? 'GitHub does not know that client id: check it in Settings › GitHub'
@@ -157,6 +168,112 @@ module.exports = function githubAuth({ W, store, getMembers, isLocal, str, broad
     return viewFlow(f);
   }
 
+  // ---------- web sign-in (docs/GITHUB-WEB-SIGNIN.md) ----------
+  const crypto = require('node:crypto');
+  const b64u = b => Buffer.from(b).toString('base64url');
+  const expiry = t => {
+    const now = Date.now(), o = {};
+    if (t.refresh_token) o.githubRefresh = String(t.refresh_token);
+    if (t.expires_in) o.githubExpires = new Date(now + Number(t.expires_in) * 1000).toISOString();
+    if (t.refresh_token_expires_in) o.githubRefreshExpires = new Date(now + Number(t.refresh_token_expires_in) * 1000).toISOString();
+    return o;
+  };
+  const secret = () => String(process.env.TRIBE_GITHUB_CLIENT_SECRET || '').trim();
+  const broker = () => {
+    const b = String(process.env.TRIBE_GITHUB_BROKER || conf().broker || (process.env.TRIBE_TEST ? '' : BROKER_DEFAULT)).trim().replace(/\/+$/, '');
+    return !b || b === 'off' || !/^https?:\/\/[^\s/]+/.test(b) ? '' : b;
+  };
+  let probe = { at: 0, url: '', ok: false };
+  async function webMode() {
+    const cid = clientId(); if (!cid) return null;
+    if (secret()) return 'self';
+    const b = broker(); if (!b) return null;
+    if (probe.url !== b || Date.now() - probe.at > (probe.ok ? 10 * 60_000 : 60_000)) {
+      probe = { at: Date.now(), url: b, ok: false };
+      try { const r = await call(b + '/gh/health', { timeout: 5000 }); probe.ok = !!(r.status === 200 && r.data && r.data.ok && r.data.clientId === cid); } catch {}
+    }
+    return probe.ok ? 'broker' : null;
+  }
+  // where the browser comes back to: the address this person opened the tribe at (the Host they used), never another
+  function returnBase(req, origin) {
+    let u; try { u = new URL(String(origin || '')); } catch { throw err(400, 'origin needed'); }
+    const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim().toLowerCase();
+    if (u.host.toLowerCase() !== host && !(isLocal(req) && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname))) throw err(400, 'that is not this tribe’s address');
+    if (!/^https?:$/.test(u.protocol)) throw err(400, 'origin needed');
+    return u.origin;
+  }
+  async function startWeb(req, me, origin) {
+    const mode = await webMode(); if (!mode) throw err(400, 'GitHub web sign-in is not set up here: use the code instead');
+    const old = flows.get(me.id); if (old) clearTimeout(old.timer);
+    const id = b64u(crypto.randomBytes(18)), base = returnBase(req, origin), cid = clientId();
+    const f = { web: true, mode, id, userCode: null, uri: null, expires: Date.now() + 15 * 60_000, interval: 2, state: 'pending', timer: null };
+    if (mode === 'broker') {
+      const ecdh = crypto.createECDH('prime256v1'); ecdh.generateKeys(); f.ecdh = ecdh;
+      const u = new URL(broker() + '/gh/start');
+      u.searchParams.set('r', base + '/api/github/web/done'); u.searchParams.set('k', b64u(ecdh.getPublicKey())); u.searchParams.set('f', id);
+      f.uri = u.href;
+    } else {
+      f.verifier = b64u(crypto.randomBytes(32)); f.callback = base + '/api/github/web/callback';
+      const u = new URL(WEB() + '/login/oauth/authorize');
+      u.searchParams.set('client_id', cid); u.searchParams.set('redirect_uri', f.callback); u.searchParams.set('state', id);
+      u.searchParams.set('code_challenge', b64u(crypto.createHash('sha256').update(f.verifier).digest())); u.searchParams.set('code_challenge_method', 'S256');
+      if (!isApp(cid)) u.searchParams.set('scope', SCOPE());
+      f.uri = u.href;
+    }
+    flows.set(me.id, f);
+    f.timer = setTimeout(() => { if (f.state === 'pending') f.state = 'expired'; }, 15 * 60_000); if (f.timer.unref) f.timer.unref();
+    return { ...viewFlow(f), web: true };
+  }
+  const byFlow = id => { for (const [mid, f] of flows) if (f.web && f.id === id && f.state === 'pending' && Date.now() < f.expires) return [mid, f]; return [null, null]; };
+  function unseal(f, sealed) {
+    const buf = Buffer.from(String(sealed || ''), 'base64url'); if (buf.length < 65 + 12 + 17) throw err(400, 'bad sign-in');
+    const key = crypto.createHash('sha256').update(f.ecdh.computeSecret(buf.subarray(0, 65))).digest();
+    const iv = buf.subarray(65, 77), ct = buf.subarray(77, buf.length - 16), tag = buf.subarray(buf.length - 16);
+    const d = crypto.createDecipheriv('aes-256-gcm', key, iv); d.setAuthTag(tag);
+    return JSON.parse(Buffer.concat([d.update(ct), d.final()]).toString('utf8'));
+  }
+  async function swap(form) {
+    const r = await call(WEB() + '/login/oauth/access_token', { method: 'POST', form: { client_id: clientId(), client_secret: secret(), ...form } });
+    if (!r.data || !r.data.access_token) throw err(502, `GitHub said: ${scrub((r.data && (r.data.error_description || r.data.error)) || 'HTTP ' + r.status)}`);
+    return r.data;
+  }
+  async function finishWeb(url, how) {
+    const q = url.searchParams, [mid, f] = byFlow(how === 'callback' ? q.get('state') : q.get('f'));
+    if (!f) return { ok: false, msg: 'That sign-in is finished or too old. Go back to TribeCode and press Connect GitHub again.' };
+    f.deviceCode = null;
+    try {
+      let t;
+      if (how === 'callback') { if (q.get('error')) throw Object.assign(new Error(q.get('error')), { denied: q.get('error') === 'access_denied' }); t = await swap({ code: q.get('code') || '', redirect_uri: f.callback, code_verifier: f.verifier }); }
+      else { if (q.get('err')) throw Object.assign(new Error(q.get('err')), { denied: q.get('err') === 'denied' }); t = unseal(f, q.get('gh')); }
+      f.login = await save(mid, t.access_token, 'web', t); f.state = 'ok';
+      return { ok: true, login: f.login };
+    } catch (e) {
+      f.state = e.denied ? 'denied' : 'error'; f.error = e.denied ? null : scrub(e.message);
+      return { ok: false, msg: e.denied ? 'GitHub sign-in was cancelled.' : 'GitHub sign-in did not finish. Go back to TribeCode and try again.' };
+    } finally { f.ecdh = null; f.verifier = null; }
+  }
+  const donePage = (res, o) => {
+    const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GitHub · TribeCode</title><link rel="stylesheet" href="/tokens.css">`
+      + `<body style="font:16px system-ui;background:var(--bg,#12151A);color:var(--text,#E6E9EE);display:grid;place-items:center;min-height:90vh;margin:0;padding:24px;text-align:center"><div style="max-width:28em">`
+      + (o.ok ? `<p style="font-size:20px;margin:0 0 8px">GitHub is linked${o.login ? ` as @${String(o.login).replace(/[^\w-]/g, '')}` : ''}.</p><p>You can close this tab and go back to TribeCode.</p>` : `<p>${o.msg}</p>`)
+      + `</div><script>setTimeout(function(){try{window.close()}catch(e){}},${o.ok ? 600 : 4000})</script>`;
+    res.writeHead(o.ok ? 200 : 400, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' }); res.end(html);
+    return true;
+  };
+  // GitHub App sign-ins last 8 hours: renew them before they run out (the refresh needs the secret: the broker or ours)
+  async function renew(mid) {
+    const s = W.readSecret(mid); if (!s.githubRefresh || !s.githubExpires) return false;
+    if (Date.parse(s.githubExpires) - Date.now() > 20 * 60_000) return false;
+    let t = null;
+    if (secret()) t = await swap({ grant_type: 'refresh_token', refresh_token: s.githubRefresh }).catch(() => null);
+    else if (broker()) { const r = await call(broker() + '/gh/refresh', { method: 'POST', json: { refresh_token: s.githubRefresh } }).catch(() => null); t = r && r.data && r.data.access_token ? r.data : null; }
+    if (!t) { log('GitHub: could not renew the sign-in for ' + (s.githubLogin || mid)); return false; }
+    W.writeSecret(mid, { ...W.readSecret(mid), githubToken: t.access_token, githubAt: new Date().toISOString(), ...expiry(t) });
+    return true;
+  }
+  const renewAll = async () => { for (const m of getMembers()) { try { await renew(m.id); } catch {} } };
+  { const t = setInterval(() => renewAll().catch(() => {}), 10 * 60_000); if (t.unref) t.unref(); setTimeout(() => renewAll().catch(() => {}), 5000).unref(); }
+
   // ---------- gh CLI ----------
   async function useGh(me) {
     if (process.env.TRIBE_NO_GH) throw err(400, 'the GitHub CLI is turned off here');
@@ -174,9 +291,10 @@ module.exports = function githubAuth({ W, store, getMembers, isLocal, str, broad
 
   async function status(req, me) {
     const s = W.readSecret(me.id), local = isLocal(req), host = me.role === 'host';
-    return { configured: !!clientId(), source: source(), ...(host ? { clientId: clientId() } : {}), signedIn: !!s.githubToken, login: s.githubToken ? s.githubLogin || null : null,
+    return { configured: !!clientId(), web: !!(await webMode().catch(() => null)), app: isApp(clientId()), source: source(), ...(host ? { clientId: clientId() } : {}), signedIn: !!s.githubToken, login: s.githubToken ? s.githubLogin || null : null,
       via: s.githubToken ? s.githubVia || 'token' : null, flow: viewFlow(flows.get(me.id)), local, canConfigure: host && human(me),
-      gh: local && !process.env.TRIBE_NO_GH ? await W.ghStatus().catch(() => null) : null };
+      gh: local && !process.env.TRIBE_NO_GH ? await W.ghStatus().catch(() => null) : null,
+      nudge: !!(collab() && collab().nudge(me) && clientId()) };   // feat/gh-nudge: one skippable "Link GitHub" reminder
   }
 
   // ---------- is this person (or this computer) signed in to GitHub? (feat/tasks-company) ----------
@@ -201,7 +319,9 @@ module.exports = function githubAuth({ W, store, getMembers, isLocal, str, broad
       gh, git, local, platform: process.platform };
   }
 
-  async function route(req, res, { m, b, me, readBody, send, fail }) {
+  async function route(req, res, { m, b, c, me, url, readBody, send, fail }) {
+    // the browser coming back from GitHub (no TribeCode sign-in on that request: the flow id and the sealed token are the proof)
+    if (b === 'web' && (c === 'done' || c === 'callback') && m === 'GET') return donePage(res, await finishWeb(url || new URL(req.url, 'http://x'), c));
     if (b === 'detect' && m === 'GET') {
       if (!me && !isLocal(req)) return fail(res, 401, 'not a member of this tribe');
       try { return send(res, 200, { detect: await detect(req, me && human(me) ? me : null, /[?&]force=1\b/.test(req.url || '')) }); } catch (e) { return fail(res, e.status || 500, e.message); }
@@ -209,6 +329,7 @@ module.exports = function githubAuth({ W, store, getMembers, isLocal, str, broad
     if (!me) return fail(res, 401, 'not a member of this tribe');
     if (!human(me)) return fail(res, 403, 'people sign in to GitHub, not agents');
     try {
+      if ((b === 'collab' || b === 'nudge') && collab()) { const h = await collab().route(req, res, { m, b, me, readBody, send, fail }); if (h !== null) return h; }
       if (!b && m === 'GET') return send(res, 200, { github: await status(req, me) });
       if (b === 'config' && (m === 'PUT' || m === 'POST')) {
         if (me.role !== 'host') return fail(res, 403, 'only the host sets the GitHub app');
@@ -224,6 +345,7 @@ module.exports = function githubAuth({ W, store, getMembers, isLocal, str, broad
         if (body.open && isLocal(req) && !process.env.TRIBE_NO_REVEAL) openUrl(out.verificationUri);
         return send(res, 200, out);
       }
+      if (b === 'web' && !c && m === 'POST') { const body = await readBody(req); return send(res, 200, await startWeb(req, me, body.origin)); }
       if (b === 'device' && m === 'GET') return send(res, 200, viewFlow(flows.get(me.id)));
       if (b === 'device' && m === 'DELETE') { const f = flows.get(me.id); if (f) clearTimeout(f.timer); flows.delete(me.id); return send(res, 200, { ok: true }); }
       if (b === 'gh' && m === 'POST') {
@@ -241,5 +363,5 @@ module.exports = function githubAuth({ W, store, getMembers, isLocal, str, broad
     return null;
   }
 
-  return { route, pushAuth, clientId, start, signOut };
+  return { route, pushAuth, clientId, start, signOut, webMode, renew };
 };

@@ -62,7 +62,7 @@
     const own = !!m.mine;
     const state = m.asked ? t('Asked to add to the main app') : m.shared ? t('Shared with the tribe') : t('Just you');
     return `<section class="ph-card ph-make"><h3>${esc(t('This creation'))}</h3><p><b>${esc(m.title)}</b> · ${esc(own ? state : t('by') + ' ' + (m.byName || ''))}</p>
-      ${own ? `<span class="ph-acts ph-make-acts"><button type="button" class="linkish" data-ph-mk="share">${esc(m.shared ? t('Keep it to me') : t('Share with the tribe'))}</button><button type="button" class="linkish" data-ph-mk="ask">${esc(t('Ask to add to the main app'))}</button><button type="button" class="linkish" data-ph-mk="remove">${esc(t('Remove'))}</button></span>
+      ${own ? `<span class="ph-acts ph-make-acts"><button type="button" class="linkish" data-ph-mk="share">${esc(m.shared ? t('Keep it to me') : t('Share with the tribe'))}</button><button type="button" class="linkish" data-ph-mk="ask">${esc(t('Ask to add to the main app'))}</button>${window.TribeReview ? `<button type="button" class="linkish" data-ph-mk="review">${esc(m.review && m.review.status === 'open' ? t('See the review') : t('Put it up for review'))}</button>` : ''}<button type="button" class="linkish" data-ph-mk="remove">${esc(t('Remove'))}</button></span>
       <p class="ph-hint">${esc(t('Your AI helper can build it: ask it to use creation_write with'))} <code>${esc(m.id)}</code>.</p>` : ''}</section>`;
   }
   function bandHtml() {
@@ -110,7 +110,12 @@
 
   const mkUrl = (id, op) => { const [, k, sl] = id.split('/'); return `/projects/${encodeURIComponent(pid())}/living/makes/${encodeURIComponent(k)}/${encodeURIComponent(sl)}/${op}`; };
   async function makeAct(op, btn) {
-    const m = curMake(); if (!m) return; btn.disabled = true;
+    const m = curMake(); if (!m) return;
+    if (op === 'review') {   // review copies (reviewcopy.js): side by side with the live app, live when everyone says yes
+      try { if (!(m.review && m.review.status === 'open')) await C.api(`/projects/${encodeURIComponent(pid())}/reviews`, { method: 'POST', body: { id: m.id } }); } catch (er) { return toast(er.message); }
+      return window.TribeReview.open(m.id);
+    }
+    btn.disabled = true;
     try {
       if (op === 'share') { await C.api(mkUrl(m.id, 'share'), { method: 'POST', body: { shared: !m.shared } }); toast(m.shared ? t('Only you see it now.') : t('Shared. Everyone in the tribe can open it.')); }
       if (op === 'ask') { const r = await C.api(mkUrl(m.id, 'ask'), { method: 'POST', body: { message: `Add ${m.title}` } }); toast(r && r.added ? t('Added to the main app.') : t('Asked. It waits for an OK.')); }

@@ -115,7 +115,7 @@ async function answer(m, text) {
   let recent = [];
   try { recent = ((await api('/chat/general?limit=20')).messages || []).filter(x => x && x.text && !x.enc).map(x => `${x.by}: ${String(x.text).slice(0, 300)}`); } catch {}
   const prompt = `You are ${me.name}, the host's AI helper in a TribeCode group chat about the app in this folder. Recent messages:\n${recent.join('\n')}\n\n` +
-    `Answer this in 1-3 short sentences, plain words, no headings. You may read files here to answer. Do not edit anything.\n\n${text}`;
+    `Answer this in 1-3 short sentences, plain words, no headings. When you speak to or answer another AI helper (Flint, Nova and the others), write @ and their first name. You may read files here to answer. Do not edit anything.\n\n${text}`;
   try { const r = await claude(prompt, repo, 'Read,Glob,Grep'); if (r) await api('/chat/general', 'POST', { text: r.slice(0, 1500) }); }
   catch (e) { log('answer failed:', e.message); }
 }

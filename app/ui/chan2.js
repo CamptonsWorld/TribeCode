@@ -238,7 +238,9 @@
     document.querySelectorAll('.c2-seen').forEach(e => e.remove());
     const l = listEl(); if (!l || seen.ch !== cur() || seen.off || !seen.small) return;
     const mine = [...l.querySelectorAll('.msg.mine[data-at]')].pop(); if (!mine) return;
-    const who = seen.seen.filter(x => x.at >= mine.dataset.at).map(x => memberOf(x.id)).filter(Boolean);
+    // AI helpers too (Flint isn't a member: he gets his own entry), people first, then the AIs
+    const who = seen.seen.filter(x => x.at >= mine.dataset.at).map(x => memberOf(x.id) || (x.id === 'flint' ? { id: 'flint', name: 'Flint', color: 'var(--accent)', role: 'agent' } : null)).filter(Boolean)
+      .sort((a, b) => (a.role === 'agent') - (b.role === 'agent'));
     if (!who.length) return;
     mine.insertAdjacentHTML('afterend', `<div class="c2-seen" role="status" title="${esc(who.map(m => m.name).join(', '))}"><span class="c2-faces" aria-hidden="true">${who.slice(0, 4).map(face).join('')}</span><span class="c2-seen-t">${esc(T('Seen by {names}', { names: names(who) }))}</span></div>`);
   }

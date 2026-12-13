@@ -36,9 +36,10 @@ jobs:
           # old addresses keep working: friend links (go.html), the demo, /about/, and the old root service worker
           cp -R scripts/pages-compat/. _site/
           touch _site/.nojekyll
-          # unknown paths: under /app/ back to the app, anything else to the front page
+          # unknown paths: tribecode.org/t/<name> to https://<name>.tribecode.org and /start to TribeCode Cloud's start page
+          # (the relay's own routes do this too when the apex is proxied by Cloudflare); under /app/ back to the app; else the front page
           # works at tribecode.org (no prefix) and at <owner>.github.io/<repo>/ (one prefix segment)
-          printf '<!DOCTYPE html><meta charset="utf-8"><title>TribeCode</title><script>var g=/github\\.io$/.test(location.hostname),p=location.pathname.split("/").filter(Boolean),b=g&&p.length?"/"+p[0]:"",r=g?p[1]:p[0];location.replace(b+(r==="app"?"/app/":"/"))</script>' > _site/404.html
+          printf '<!DOCTYPE html><meta charset="utf-8"><title>TribeCode</title><script>var g=/github\\.io$/.test(location.hostname),p=location.pathname.split("/").filter(Boolean),b=g&&p.length?"/"+p[0]:"",r=g?p[1]:p[0],t=g?p[2]:p[1],h=location.hostname;if(!g&&r==="t"&&/^[a-z0-9-]{1,40}$/i.test(t||""))location.replace("https://"+t.toLowerCase()+"."+h+"/"+p.slice(2).join("/")+location.search);else if(!g&&r==="start")location.replace("https://start."+h+"/");else location.replace(b+(r==="app"?"/app/":"/"))</script>' > _site/404.html
           # the custom domain (also set in Settings > Pages); a fork deploys without it
           if [ "$GITHUB_REPOSITORY" = "CamptonsWorld/TribeCode" ]; then echo "tribecode.org" > _site/CNAME; fi
           ls -la _site

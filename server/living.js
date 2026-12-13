@@ -432,6 +432,8 @@ module.exports = function living({ P, W, base, perms, approvals, broadcast, post
   //   POST /api/projects/:id/living/makes/:key/:slug/share      { shared } the owner
   //   POST /api/projects/:id/living/makes/:key/:slug/ask        { message? } the owner: ask to add it to the main app
   //   POST /api/projects/:id/living/makes/:key/:slug/remove     the owner: put aside under refs/tribe/discarded/
+  //   GET  /api/projects/:id/living/makes/:key/:slug/files      the owner: every file (base64), for a working folder
+  //   POST /api/projects/:id/living/makes/:key/:slug/files      { files: [{ path, text | b64 | remove }], message } the owner: one version
   const makesFile = pid => `.tribe/living/makes-${String(pid).replace(/[^\w-]/g, '_')}.json`;
   const makesLoad = pid => (base.readJSON(makesFile(pid), null) || {}).list || [];
   const makesSave = (pid, list) => { fs.mkdirSync(base.p('.tribe/living'), { recursive: true }); base.writeJSON(makesFile(pid), { list }); };
@@ -481,6 +483,52 @@ module.exports = function living({ P, W, base, perms, approvals, broadcast, post
       return { saved: true };
     });
   }
+  // feat/flint-camera (docs/FLINT-CAMERA.md): a whole working folder for a creation, so an AI helper on the host can edit a
+  // copy with its own file tools and hand back every change as one version on the copy's line (never main).
+  //   makeFiles -> { tip, files: [{ path, b64 }], skipped }   at most 600 files / 40 MB; key files never leave
+  //   makeWriteMany(files: [{ path, text } | { path, b64 } | { path, remove: true }], message) -> { saved, files, tip }
+  async function makeFiles(pid, me, id) {
+    const r = makeOf(pid, id, me); if (!ownsMake(r, me)) throw fail(403, 'Only its maker works in this creation.');
+    const w = where(pid), tip = await tipOf(w, id); if (!tip) throw fail(404, 'That creation is gone.');
+    const tar = await new Promise(res => execFile('git', [...w.pre, 'archive', '--format=tar', tip, ...exclude], { cwd: w.dir, encoding: 'buffer', maxBuffer: 96 << 20, windowsHide: true }, (e, out) => res(e ? null : out)));
+    if (!tar) throw fail(422, 'Couldn’t read the creation’s files.');
+    const files = [], skipped = []; let total = 0;
+    for (const e of require('./tarlite').entries(tar)) {
+      const rel = e.path.replace(/\\/g, '/');
+      if (!rel || rel.endsWith('/') || SECRET.test(rel.split('/').pop())) continue;
+      if (files.length >= 600 || total + e.data.length > 40 * 1024 * 1024) { skipped.push(rel); continue; }
+      total += e.data.length; files.push({ path: rel, b64: Buffer.from(e.data).toString('base64') });
+    }
+    return { id, tip, files, skipped };
+  }
+  async function makeWriteMany(pid, me, id, files, message) {
+    const r = makeOf(pid, id, me); if (!ownsMake(r, me)) throw fail(403, 'Only its maker changes this creation. Make your own tab to try something.');
+    const list = Array.isArray(files) ? files.slice(0, 401) : [];
+    if (!list.length) return { same: true, files: 0 };
+    if (list.length > 400) throw fail(413, 'Up to 400 files in one go.');
+    return serial(pid, async () => {
+      const w = where(pid), tip = await tipOf(w, id); if (!tip) throw fail(404, 'That creation is gone.');
+      const wh = { ...who(me), key: keyOf(me) }, idx = path.join(await gitDir(w), `tribe-make-${process.pid}.index`), env = { GIT_INDEX_FILE: idx };
+      try {
+        await must(w, ['read-tree', tip], { env });
+        for (const f of list) {
+          const rel = relOk(f && f.path); if (SECRET.test(rel.split('/').pop())) throw fail(403, `${rel} can’t be changed here`);
+          if (f.remove || (f.text == null && f.b64 == null)) { await git(w, ['update-index', '--force-remove', '--', rel], { env }); continue; }
+          const buf = f.b64 != null ? Buffer.from(String(f.b64), 'base64') : Buffer.from(String(f.text), 'utf8');
+          if (buf.length > 8 * 1024 * 1024) throw fail(413, `${rel} is over 8 MB`);
+          const blob = await must(w, ['hash-object', '-w', '--stdin'], { input: buf });
+          await must(w, ['update-index', '--add', '--cacheinfo', `100644,${blob},${rel}`], { env });
+        }
+        const tree = await must(w, ['write-tree'], { env });
+        if (tree === await must(w, ['rev-parse', `${tip}^{tree}`])) return { same: true, files: 0 };
+        const what = String(message || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 120) || `${wh.short} changed ${list.length} file${list.length === 1 ? '' : 's'} in ${r.title}`;
+        const c = await must(w, ['commit-tree', tree, '-p', tip, '-m', `${what}\n\nTribe-By: ${wh.key}\n`], { env: authorEnv(wh) });
+        await must(w, ['update-ref', `refs/heads/${id}`, c, tip]);
+        makePatch(pid, id, {});
+        return { saved: true, files: list.length, tip: c };
+      } finally { try { fs.unlinkSync(idx); } catch {} }
+    });
+  }
   async function makeAsk(pid, me, id, message) {
     const r = makeOf(pid, id, me); if (!ownsMake(r, me)) throw fail(403, 'Only its maker asks to add it.');
     const w = where(pid), tip = await tipOf(w, id); if (!tip) throw fail(404, 'That creation is gone.');
@@ -523,7 +571,9 @@ module.exports = function living({ P, W, base, perms, approvals, broadcast, post
         if (!k && m === 'GET') return send(res, 200, await makesState(b, me));
         if (!k && m === 'POST') { const body = await readBody(req).catch(() => ({})); return send(res, 200, await serial(b, () => makeCreate(b, me, body))); }
         if (!id || !/^[a-z0-9-]{1,80}$/.test(k) || !/^[a-z0-9-]{1,40}$/.test(act)) return f(res, 404, 'not found');
-        const body = m === 'GET' ? {} : await readBody(req).catch(() => ({}));
+        const body = m === 'GET' ? {} : await readBody(req, op === 'files' ? 48 * 1024 * 1024 : undefined).catch(() => ({}));
+        if (op === 'files' && m === 'GET') return send(res, 200, await makeFiles(b, me, id));   // feat/flint-camera
+        if (op === 'files' && m === 'POST') return send(res, 200, await makeWriteMany(b, me, id, body.files, body.message));
         if (op === 'file' && (m === 'PUT' || m === 'POST')) return send(res, 200, await makeWrite(b, me, id, body.path, body.text == null ? null : String(body.text)));
         if (op === 'share' && m === 'POST') { const r = makeOf(b, id, me); if (!ownsMake(r, me)) return f(res, 403, 'Only its maker shares it.'); return send(res, 200, makePatch(b, id, { shared: body.shared !== false })); }
         if (op === 'ask' && m === 'POST') return send(res, 200, await makeAsk(b, me, id, body.message));
@@ -545,5 +595,5 @@ module.exports = function living({ P, W, base, perms, approvals, broadcast, post
 
   // the same rule Company's first question sets (companysetup.js), for setups that answer it up front (the TribeCode Test app)
   function setRule(pid, { rule, vote }) { const st = load(pid); if (RULES.includes(rule)) st.rule = rule; if (vote !== undefined) st.vote = vote === true; save(pid, st); broadcast({ type: 'living', project: pid }); return st; }
-  return { setRule, route, makesList: makesLoad, makeOk, makeCreate, makeWrite, makeAsk, makesState, makeOf, makePatch, ownsMake, saved, savedNow, write, peek, serial, canMain, isLead, state, onDecided, load, keyOf, sendNow, mineOf, external, patchRec, titleOf: (me, n, pid) => titleOf(who(me), n, pid) };
+  return { setRule, route, makesList: makesLoad, makeOk, makeCreate, makeWrite, makeFiles, makeWriteMany, makeAsk, makesState, makeOf, makePatch, ownsMake, saved, savedNow, write, peek, serial, canMain, isLead, state, onDecided, load, keyOf, sendNow, mineOf, external, patchRec, titleOf: (me, n, pid) => titleOf(who(me), n, pid) };
 };

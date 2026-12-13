@@ -455,5 +455,15 @@ module.exports = function chatx({ onUpdate = null, store, id, str, getMembers, p
     const msg = postChat(ch, me.id, text, { ...extra, ...(body.cid ? { cid: body.cid } : {}) }); onPost(ch, me, text, msg);
     return msg;
   }
-  return { postAs, route, onPost, command, askBrain, approvalAsked, mcpTools, appendNotes, receipt, votes, search, EMOJI };
+  // feat/flint-camera (docs/FLINT-CAMERA.md): pictures posted by the server for someone (an AI helper's screenshots), the
+  // same checks and storage as pictures pasted in the app. items: [{ data (base64 or data: URL), mime }], up to 6.
+  function postImages(ch, me, items, text = '', extra = {}) {
+    const list = (Array.isArray(items) ? items : []).slice(0, MAX_IMAGES + 1);
+    if (!list.length) throw Object.assign(new Error('no pictures'), { status: 400 });
+    if (list.length > MAX_IMAGES) throw Object.assign(new Error(`up to ${MAX_IMAGES} pictures at a time`), { status: 400 });
+    const images = list.map(it => ({ ...saveMedia(it && it.data, it && it.mime, 'image'), kind: 'image' }));
+    const t = str(text, 4000);
+    return images.length === 1 ? postChat(ch, me.id, t, { media: images[0], ...extra }) : postChat(ch, me.id, t, { images, ...extra });
+  }
+  return { postAs, postImages, route, onPost, command, askBrain, approvalAsked, mcpTools, appendNotes, receipt, votes, search, EMOJI };
 };

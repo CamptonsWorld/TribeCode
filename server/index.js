@@ -292,7 +292,7 @@ const ENDPOINT_LIMITS = [
   ['GET', /^captures(\/ask)?$/, 60, 'search-captures'], ['GET', /^talent\/public$/, 30, 'talent-public'],
   ['GET', /^thumb(\/|$)/, 60, 'thumb'], ['*', /^(export|flint\/proof\/save|flint\/blender|projects\/[^/]+\/site-config\/publish)(\/|$)/, 12, 'export'],
   ['POST', /^(ai\/(refine|extract|tags)|llm\/(ask|chat|stream)|askai|flint\/(ask|chat)|canvasai\/(ask|plan))(\/|$)/, 40, 'ai'],
-  ['POST', /^(uploads|visuals|captures|media)(\/|$)/, 40, 'upload'], ['POST', /^invites?(\/|$)/, 20, 'invite'],
+  ['POST', /^(uploads|visuals|captures|media)(\/|$)/, 40, 'upload'], ['POST', /^snap$/, 20, 'snap'], ['POST', /^invites?(\/|$)/, 20, 'invite'],
   ['POST', /^premium\/(checkout|portal)$/, 10, 'pay'], ['POST', /^premium\/webhook$/, 240, 'pay-hook'], ['*', /^premium\/(admin|history)$/, 30, 'pay-admin'],   // feat/auth3-pay
 ];
 function endpointLimited(req, sub, me) {
@@ -721,6 +721,20 @@ livingHub = require('./living')({ P, W, base: baseStore, perms, approvals, broad
 // feat/requests: Ask to add mirrored as GitHub pull requests, and "Ask Maya to change this" (server/requests.js)
 // Review copies (server/reviews.js, docs/REVIEW-COPIES.md): a copy at its own link, played beside the live app, live when everyone says yes
 const reviewsHub = require('./reviews')({ P, versions: versionsHub, living: () => livingHub, getMembers: () => members, postChat, bus, broadcast, sync: () => syncHub, perms, log: m => console.error('  ' + m) });
+// Flint's camera (server/snap.js, docs/FLINT-CAMERA.md): AI helpers photograph the live app or their review copy and show it in
+// the chat. An AI's pictures follow the same rule as its words: in a channel when it may speak there, else to its owner.
+const snapHub = require('./snap')({ P, preview, living: () => livingHub, chatx, chans, getMembers: () => members, perms, log: m => console.error('  ' + m),
+  // the host's own Claude speaks as Flint in a session (scripts/claude-helper.js), so its pictures do too
+  asFlint: me => !!process.env.TRIBE_TEST_TRIBE && !!me && me.role === 'agent' && !me.pet && !!me.owner && (members.find(y => y.id === me.owner) || {}).role === 'host',
+  hostName: () => (members.find(y => y.role === 'host') || {}).name || 'the host',
+  placeFor: (me, ch) => {
+    if (!me || me.role !== 'agent' || String(ch).startsWith('dm-')) return { ch, private: false };
+    const owner = me.owner && members.find(y => y.id === me.owner), hostHelper = !!process.env.TRIBE_TEST_TRIBE && !me.pet && !!owner && owner.role === 'host';
+    const mayHere = !agentProf || agentProf.mayPost(me, ch);
+    if (mayHere && (hostHelper || (askai && askai.addressed(me, ch)))) return { ch, private: false };
+    if (!me.owner) return { ch, private: false };
+    return { ch: dms.nameFor(me.owner, me.id), private: true };
+  } });
 requestsHub = require('./requests')({ P, living: livingHub, sync: () => syncHub, getMembers: () => members, createTask: o => createTask(o), saveTask: t => saveTask(t), taskFlow, bus, postChat, str, log: m => console.error('  ' + m) });
 approvals.onDecided(a => livingHub.onDecided(a));   // feat/folder-sync: Versions (server/versions.js)
 folderHome.watchAll();
@@ -1032,7 +1046,7 @@ const mcp = makeMcp({
     },
   },
   resources: () => mergeRes(aiGuides.resources, agentYoke.resources), prompts: () => mergePrompts(aiGuides.prompts, agentYoke.prompts), yoke: agentYoke,
-  docs, claims, extraTools: { ...aiGuides.mcpTools, ...agentTools, ...appCreator.mcpTools, ...motionStudio.mcpTools, ...visuals.mcpTools, ...mcpFlow.tools, ...makeWorkshopMcp(workshop, { current: () => P.current() }), ...require('./mcp-preview')(preview, P), ...whiteboard.mcpTools, ...showcase.mcpTools, ...siteDesign.mcpTools, ...suggestEngine.mcpTools, ...captures.mcpTools, ...(brainHub ? brainHub.mcpTools : {}), ...assetLib.mcpTools, ...company.mcpTools, ...taskFlow.mcpTools, ...ledger.mcpTools, ...seatpilot.mcpTools, ...talent.mcpTools /* v0.27 company */, ...market.mcpTools, ...academy.mcpTools, ...flintMem.mcpTools, ...agentProf.mcpTools, ...publishHub.mcpTools, ...jamHub.mcpTools, ...pinsHub.mcpTools, ...buildKit.mcpTools, ...canvasAI.mcpTools, ...lanesHub.mcpTools, ...inviteClaude.mcpTools(), ...agentYoke.mcpTools, ...agentSeam.mcpTools, ...require('./makes-mcp')({ living: () => livingHub, P }), ...reviewsHub.mcpTools }, port: PORT, gate: { tool: (me, n, a) => office.refuse() || inviteClaude.gateTool(me, n, a), listable: (me, n) => inviteClaude.listable(me, n) }, coordTools: h => { const shipTools = ship.mcpTools(h); return { ...coord.mcpTools(h), ...agentnet.mcpTools(h), ...canvasAI.mcpTools, ...shipTools, ...syncHub.mcpTools(h, shipTools), ...checksHub.mcpTools(h) }; },   // sync wraps ship_status and adds ship_now; request_ship and the rest stay
+  docs, claims, extraTools: { ...aiGuides.mcpTools, ...agentTools, ...appCreator.mcpTools, ...motionStudio.mcpTools, ...visuals.mcpTools, ...mcpFlow.tools, ...makeWorkshopMcp(workshop, { current: () => P.current() }), ...require('./mcp-preview')(preview, P), ...whiteboard.mcpTools, ...showcase.mcpTools, ...siteDesign.mcpTools, ...suggestEngine.mcpTools, ...captures.mcpTools, ...(brainHub ? brainHub.mcpTools : {}), ...assetLib.mcpTools, ...company.mcpTools, ...taskFlow.mcpTools, ...ledger.mcpTools, ...seatpilot.mcpTools, ...talent.mcpTools /* v0.27 company */, ...market.mcpTools, ...academy.mcpTools, ...flintMem.mcpTools, ...agentProf.mcpTools, ...publishHub.mcpTools, ...jamHub.mcpTools, ...pinsHub.mcpTools, ...buildKit.mcpTools, ...canvasAI.mcpTools, ...lanesHub.mcpTools, ...inviteClaude.mcpTools(), ...agentYoke.mcpTools, ...agentSeam.mcpTools, ...require('./makes-mcp')({ living: () => livingHub, P }), ...reviewsHub.mcpTools, ...snapHub.mcpTools }, port: PORT, gate: { tool: (me, n, a) => office.refuse() || inviteClaude.gateTool(me, n, a), listable: (me, n) => inviteClaude.listable(me, n) }, coordTools: h => { const shipTools = ship.mcpTools(h); return { ...coord.mcpTools(h), ...agentnet.mcpTools(h), ...canvasAI.mcpTools, ...shipTools, ...syncHub.mcpTools(h, shipTools), ...checksHub.mcpTools(h) }; },   // sync wraps ship_status and adds ship_now; request_ship and the rest stay
   chat: {
     post(me, text, channel) {   // feat/chat2: optional channel ("design", "#design"); #general by default
       const tx = str(text, 4000); if (!tx) return; const muted = perms.muteBlock(me); if (muted) throw new Error(muted);   /* feat/roles */
@@ -1370,10 +1384,11 @@ async function apiInProject(req, res, url) {
     if (!hostSide(me)) return fail(res, 403, 'only the host\'s Claude thinks for helpers');
     const plans = []; for (const [card, v] of planQueue) if (!v.claimed) { v.claimed = Date.now(); plans.push({ card, ch: v.ch, q: v.q, text: v.text, by: v.by }); }
     let brain = null; if (brainDue()) { brainClaimed = Date.now(); brain = brainJob(); }
-    return send(res, 200, { thinks: flintChat.hostedQueue(), plans, recommend: !!recsAsked && Date.now() - recsAsked < 10 * 60_000, brain });
+    return send(res, 200, { thinks: flintChat.hostedQueue(), jobs: flintChat.jobsQueue(), plans, recommend: !!recsAsked && Date.now() - recsAsked < 10 * 60_000, brain });
   }
   if (a === 'pets' && b === 'say' && m === 'POST' && hostSide(me) && !members.some(x => x.pet && x.owner === me.id && !x.removed && !x.office)) {
     const body = await readBody(req);
+    if (body.job) { const r = flintChat.jobReply(String(body.job), str(body.text, 3000), str(body.via, 60)); return r ? send(res, 200, { message: r }) : fail(res, 410, 'That job is done already.'); }   // feat/flint-camera
     const r = flintChat.hostedReply(String(body.think || ''), str(body.text, 2000), str(body.via, 60));
     return r ? send(res, 200, { message: r }) : fail(res, 410, 'That question already had its answer.');
   }
@@ -1654,6 +1669,7 @@ async function apiInProject(req, res, url) {
   if (a === 'projects' && c === 'versions') return versionsHub.route(req, res, ctx());
   if (a === 'projects' && c === 'living') return livingHub.route(req, res, ctx());   // p15: the living repo (server/living.js)
   if (a === 'projects' && c === 'reviews') return reviewsHub.route(req, res, ctx());   // review copies (server/reviews.js)
+  if (a === 'snap' && !b) return snapHub.route(req, res, ctx());   // Flint's camera (server/snap.js)
   if (a === 'requests') return requestsHub.route(req, res, ctx());   // feat/requests
   if (a === 'notify') { const h = await pocket.route(req, res, { m, b, c, me, readBody, send, fail }); if (h !== null) return; }
 

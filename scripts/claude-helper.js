@@ -10,7 +10,11 @@
 //   - answers "@claude ..." in Messages when it is a question (a request is already a card: server/flintchat.js);
 //   - thinks for friends' transferred-brain helpers (GET /api/pets/thinking -> POST /api/pets/say), quietly, and sums up
 //     recommended actions for the Board when the host asks (POST /api/sessionlink/recommend), and keeps the living
-//     brain (BRAIN.md: where the project stands, from everything said in the chat; POST /api/sessionlink/brain).
+//     brain (BRAIN.md: where the project stands, from everything said in the chat; POST /api/sessionlink/brain);
+//   - Flint's camera (docs/FLINT-CAMERA.md): "@flint try …" is made in a separate review copy (never the live app): the
+//     copy's files go to a working folder, Claude changes them, the copy gets them back as one version, Claude looks at
+//     its own screenshots and fixes what looks wrong, then the copy is posted beside the live app and put up for review.
+//     "@flint show me the app" posts a screenshot, and every released change comes with a picture of how it looks now.
 // Claude Code must be installed and signed in (`claude`). --dry skips Claude and only says what it would do (tests).
 'use strict';
 const { spawn, execFileSync } = require('node:child_process');
@@ -23,9 +27,9 @@ const EVERY = Number(opt('--every', 4000));
 const log = (...a) => console.log(new Date().toLocaleTimeString(), ...a);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-let token = '', me = null, repo = '', mcpFile = '';
+let token = '', me = null, repo = '', mcpFile = '', pid = '';
 async function api(p, method = 'GET', body) {
-  const r = await fetch(BASE + '/api' + p, { method, headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const r = await fetch(BASE + '/api' + p, { method, headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}), ...(pid ? { 'x-project': pid } : {}) }, body: body ? JSON.stringify(body) : undefined });
   const t = await r.text(); let j = {}; try { j = t ? JSON.parse(t) : {}; } catch { j = { error: t }; }
   if (!r.ok) throw Object.assign(new Error(j.error || r.statusText), { status: r.status });
   return j;
@@ -105,7 +109,11 @@ async function work(t) {
   catch (e) { log('claude failed:', e.message); try { await api('/chat/general', 'POST', { text: `I couldn't finish "${t.title}": ${e.message.slice(0, 200)}` }); } catch {} done.delete(t.id); return; }
   if (!DRY) { try { execFileSync('git', ['add', '-A'], { cwd: repo, windowsHide: true }); execFileSync('git', ['-c', `user.name=${me.name}`, '-c', 'user.email=claude@tribecode.local', 'commit', '-qm', t.title.slice(0, 120)], { cwd: repo, windowsHide: true }); } catch {} }
   await api('/tasks/' + encodeURIComponent(t.id), 'PATCH', { status: 'done' });   // the card says Released (server/votes.js released)
-  if (summary) try { await api('/chat/general', 'POST', { text: summary.slice(0, 600) }); } catch {}
+  if (summary) {   // the summary rides on a picture of how the live app looks now; just words when no picture can be taken
+    let shown = false;
+    if (!DRY) try { await sleep(800); const r = await api('/snap', 'POST', { target: 'live', as: 'flint', caption: summary.slice(0, 600) }); shown = !!r.posted; } catch (e) { log('no picture:', e.message); }
+    if (!shown) try { await api('/chat/general', 'POST', { text: summary.slice(0, 600) }); } catch {}
+  }
   log(`released: ${t.title}`);
   if (ARTIFACT && !DRY) publish(t.title).catch(e => log('publish failed:', e.message));
 }
@@ -180,6 +188,97 @@ async function assess(b) {
   assessing = false;
 }
 
+// ---------- Flint's camera (docs/FLINT-CAMERA.md) ----------
+// A working folder for a review copy: its files come from the server, Claude edits them with its own tools, and every
+// change goes back to the copy as one version (POST …/living/makes/<key>/<slug>/files). The live app is never touched.
+const SKIP_DIR = /^(\.git|node_modules|\.tribe)$/;
+function walk(dir, base = dir, out = []) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (e.isDirectory()) { if (!SKIP_DIR.test(e.name)) walk(path.join(dir, e.name), base, out); continue; }
+    if (e.isFile()) out.push(path.relative(base, path.join(dir, e.name)).split(path.sep).join('/'));
+  }
+  return out;
+}
+async function pullCopy(id) {
+  const [, k, sl] = id.split('/');
+  const r = await api(`/projects/${encodeURIComponent(pid)}/living/makes/${k}/${sl}/files`);
+  const dir = path.join(os.tmpdir(), `tribecode-copy-${PORT}-${sl}`);
+  fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
+  const had = new Map();
+  for (const f of r.files || []) { const p = path.join(dir, ...f.path.split('/')); fs.mkdirSync(path.dirname(p), { recursive: true }); const b = Buffer.from(f.b64, 'base64'); fs.writeFileSync(p, b); had.set(f.path, b); }
+  return { dir, had, k, sl };
+}
+async function pushCopy(w, message) {
+  const now = walk(w.dir), files = [];
+  for (const rel of now) { const b = fs.readFileSync(path.join(w.dir, ...rel.split('/'))); const was = w.had.get(rel); if (!was || !was.equals(b)) files.push({ path: rel, b64: b.toString('base64') }); }
+  for (const rel of w.had.keys()) if (!now.includes(rel)) files.push({ path: rel, remove: true });
+  if (!files.length) return { same: true, files: 0 };
+  const r = await api(`/projects/${encodeURIComponent(pid)}/living/makes/${w.k}/${w.sl}/files`, 'POST', { files, message });
+  for (const f of files) { if (f.remove) w.had.delete(f.path); else w.had.set(f.path, Buffer.from(f.b64, 'base64')); }
+  return r;
+}
+async function look(id, dir, device) {   // the copy as it is now, saved where Claude may read it
+  const r = await api('/snap', 'POST', { target: id, device, post: false, include: true });
+  const out = [];
+  for (const [i, im] of (r.images || []).entries()) { if (!im.b64) continue; const p = path.join(dir, `look-${Date.now().toString(36)}-${i}.png`); fs.writeFileSync(p, Buffer.from(im.b64, 'base64')); out.push(p); }
+  return out;
+}
+const PHONE = /\b(phone|mobile|iphone|android|small screen)\b/i;
+async function tryOut(j) {
+  log(`trying in a copy: ${j.title}`);
+  const device = PHONE.test(j.text) ? 'phone' : 'desktop';
+  let copy;
+  try { copy = await api(`/projects/${encodeURIComponent(pid)}/reviews`, 'POST', { title: j.title }); }
+  catch (e) { return api('/pets/say', 'POST', { job: j.job, text: `I couldn’t make a separate copy: ${e.message.slice(0, 200)}` }).catch(() => {}); }
+  const shots = path.join(os.tmpdir(), `tribecode-looks-${PORT}`); fs.mkdirSync(shots, { recursive: true });
+  try {
+    const w = await pullCopy(copy.id);
+    const ask = `You are Flint, ${first(j.by)}'s tribe's AI helper (thinking through the host's Claude). ${j.by} asked:\n\n${j.text}\n\n` +
+      `You are working in a SEPARATE REVIEW COPY of the app (this folder), not the live app: nothing here reaches the live app until every person in the tribe says yes. ` +
+      `Read SESSION.md first if it is here. Make the change by editing files in this folder only. Keep it small and careful, keep what already works, and don't add dependencies. ` +
+      `When you are done, reply with ONE or TWO short sentences that say what you changed and what to look at, in plain words.`;
+    let summary = DRY ? `(dry run) tried: ${j.title}` : await claude(ask, w.dir, 'Read,Edit,Write,Glob,Grep');
+    let r = await pushCopy(w, `Flint tried: ${j.title}`);
+    if (r.same && !DRY) { await api('/pets/say', 'POST', { job: j.job, text: `I looked, but didn’t change anything in the copy: ${String(summary).slice(0, 400)}` }); return; }
+    // Flint looks at his own work and fixes what looks wrong, once
+    if (!DRY) {
+      try {
+        const pics = await look(copy.id, shots, device);
+        if (pics.length) {
+          const check = `You just changed this copy of the app for: "${j.text.slice(0, 400)}". You said: "${String(summary).slice(0, 300)}".\n\nHere is a screenshot of the copy as it is now (read it): ${pics.join(', ')}\n\n` +
+            'Look at it carefully. If something is clearly broken or not what was asked (a blank page, overlapping text, a missing piece), fix it by editing files in this folder. ' +
+            'Reply with ONLY "OK" if it looks right, or one short sentence saying what you fixed.';
+          const verdict = (await claude(check, w.dir, 'Read,Edit,Write,Glob,Grep', [shots])).trim();
+          if (!/^ok\.?$/i.test(verdict)) { await pushCopy(w, `Flint fixed: ${j.title}`); summary = `${summary} ${verdict}`.trim(); log(`looked and fixed: ${verdict.slice(0, 120)}`); }
+          for (const p of pics) try { fs.unlinkSync(p); } catch {}
+        }
+      } catch (e) { log('could not look at the copy:', e.message); }
+    }
+    // the copy beside the live app, in the chat; then everyone is asked to play it and say yes or not yet
+    let shown = false;
+    try { const s2 = await api('/snap', 'POST', { target: copy.id, compare: true, device, as: 'flint', replyTo: j.replyTo, caption: `${String(summary).slice(0, 500)}` }); shown = !!s2.posted; }
+    catch (e) { log('no picture of the copy:', e.message); }
+    const [, k, sl] = copy.id.split('/');
+    await api(`/projects/${encodeURIComponent(pid)}/reviews/${k}/${sl}/ready`, 'POST', { note: String(summary).replace(/\s+/g, ' ').slice(0, 280) });
+    await api('/pets/say', 'POST', { job: j.job, text: shown ? '' : String(summary).slice(0, 600) });
+    log(`copy ready for review: ${copy.id}`);
+  } catch (e) {
+    log('try failed:', e.message);
+    await api('/pets/say', 'POST', { job: j.job, text: `I couldn’t finish trying “${j.title}” in the copy: ${e.message.slice(0, 200)}` }).catch(() => {});
+  }
+}
+async function snapJob(j) {
+  try {
+    const r = await api('/snap', 'POST', { target: 'live', device: PHONE.test(j.text) ? 'phone' : 'desktop', as: 'flint', replyTo: j.replyTo, caption: 'Here is the live app right now.' });
+    await api('/pets/say', 'POST', { job: j.job, text: r.posted ? '' : 'I took the screenshot, but it could not be posted here.' });
+  } catch (e) { await api('/pets/say', 'POST', { job: j.job, text: `I couldn’t take a screenshot: ${e.message.slice(0, 200)}` }).catch(() => {}); }
+}
+let trying = Promise.resolve();   // one try at a time: each one is Claude working in its own folder
+function job(j) {
+  if (j.kind === 'snap') return snapJob(j);
+  if (j.kind === 'try') { trying = trying.then(() => tryOut(j)); return trying; }
+}
+
 // Helpers' replies, plans and recommendations: polled on their own beat, so a long build never keeps the chat waiting.
 const RECOMMEND_MIN = Number(opt('--recommend-every', 20));   // minutes between automatic recommended actions (0 = off)
 let lastRec = Date.now(), seenAtRec = 0;
@@ -187,6 +286,7 @@ async function brainTick() {
   const th = await api('/pets/thinking');
   for (const p of th.plans || []) if (!planning.has(p.card)) planFor(p);
   for (const q of th.thinks || []) if (!thinkingNow.has(q.think)) thinkFor(q);
+  for (const j of th.jobs || []) job(j).catch(e => log('job:', e.message));
   if (th.brain && !assessing) assess(th.brain);
   if (th.recommend && !recBusy) { lastRec = Date.now(); recommend(); }
   else if (RECOMMEND_MIN && !recBusy && Date.now() - lastRec > RECOMMEND_MIN * 60_000) {   // every so often, when the chat has moved on
@@ -218,7 +318,7 @@ async function tick() {
     try { r = await api('/host/claude-helper', 'POST', {}); break; }
     catch (e) { if (ONCE && e.status) throw e; if (!said) { log(e.status === 409 ? 'Waiting for the test tribe to be set up…' : 'Waiting for TribeCode Test…'); said = true; } await sleep(5000); }
   }
-  token = r.token; me = r.agent; repo = r.repo;
+  token = r.token; me = r.agent; repo = r.repo; pid = (r.project && r.project.id) || '';
   if (!repo || !fs.existsSync(repo)) throw new Error('The session has no project folder yet.');
   mcpFile = path.join(os.tmpdir(), `tribecode-claude-helper-${PORT}.json`);
   fs.writeFileSync(mcpFile, JSON.stringify({ mcpServers: { tribecode: { type: 'http', url: r.mcp, headers: { Authorization: 'Bearer ' + token } } } }), { mode: 0o600 });

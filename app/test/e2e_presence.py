@@ -152,6 +152,20 @@ def main():
             B.wait_for_function(f"!!TribePresence.of('{aid}')", timeout=10000)
             B.evaluate("TribePeoplePanel.close()")
 
+            # 6b) the chat header and the sidebar: Ben joins #general, where Ana is. His face sits in the header with its
+            # buttons, and on the sidebar's Messages row (with where he is on hover), and it stays put: it used to be
+            # re-inserted on every repaint, which restarted its fade and made the "here now" icon flash.
+            B.evaluate("TribeApp.show('chat'); TribeDM.back && TribeDM.back()")
+            A.wait_for_selector(f"#chat-head .cb-acts > .pz-slot .pz-stack[data-pz-ids*='{bid}']", timeout=10000)
+            A.wait_for_selector(f"#nest-chat .pz-nest[data-pz-ids*='{bid}']", timeout=10000)
+            assert "Ben in #general" in A.get_attribute(f"#nest-chat .pz-nest[data-pz-ids*='{bid}']", "title")
+            assert A.locator(f"#nest-docs .pz-nest[data-pz-ids*='{bid}']").count() == 0, "Ben left Files"
+            A.evaluate("window.__pzAdds = 0; new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1 && (n.matches('.pz-slot, .pz-stack') || n.querySelector('.pz-stack'))) window.__pzAdds++; }))).observe(document.body, { childList: true, subtree: true })")
+            time.sleep(3)
+            assert A.evaluate("window.__pzAdds") == 0, f"the here-now avatars stay still: {A.evaluate('window.__pzAdds')} redraws in 3s"
+            if shots:
+                A.screenshot(path=str(ROOT / "docs" / "screenshots" / "presence-sidebar.png"))
+
             # 7) every place frame stayed within 512 bytes
             allp = [t for lg in (alog, blog, clog) for _, t in lg if kind(t) == "place"]
             assert allp and max(len(t.encode()) for t in allp) <= 512, max(len(t.encode()) for t in allp)
@@ -170,7 +184,7 @@ def main():
             b.close()
         bad = [e for e in errors if "ResizeObserver" not in e]
         assert not bad, bad
-        print("e2e_presence: OK (places, row and header avatars, People panel + Jump to, privacy, DMs, budget, last seen, phone)")
+        print("e2e_presence: OK (places, row, header and sidebar avatars, no flashing, People panel + Jump to, privacy, DMs, budget, last seen, phone)")
     except Exception:
         log.flush(); log.seek(0); print(log.read()[-3000:]); raise
     finally:

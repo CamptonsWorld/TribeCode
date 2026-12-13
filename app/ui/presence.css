@@ -1,7 +1,8 @@
 /* Where everyone is (feat/presence, presence.js): stacked avatars on a place and on its list rows, the "Maya is here"
    chip, and the two Settings switches. Flat matte: avatars are separated by a 2px ring in the surface color. */
 .pz-slot { display: inline-flex; align-items: center; flex: none; }
-.pz-stack { display: inline-flex; align-items: center; padding-left: 4px; animation: tm-fade-in var(--dur-quick) var(--ease-out); }
+/* no entrance animation: a stack is redrawn when people move, and a fade on each redraw read as a flashing icon */
+.pz-stack { display: inline-flex; align-items: center; padding-left: 4px; }
 .pz-stack .pz-av, .pz-stack .pf-av { width: 24px; height: 24px; font-size: 10px; margin-left: -6px; border: 2px solid var(--surface); box-sizing: content-box; }
 .pz-stack .pz-more { margin-left: -6px; min-width: 24px; height: 24px; padding: 0 5px; box-sizing: border-box; border-radius: 12px; border: 2px solid var(--surface); background: var(--surface-3, var(--surface-2)); color: var(--muted); font: 600 10px/20px var(--mono); text-align: center; }
 .pz-head { margin: 0 6px; }
@@ -32,8 +33,23 @@
 .pz-sw input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .pz-sw .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-@media (prefers-reduced-motion: reduce) { .pz-stack, .pz-hello { animation: none; } .pz-hello, .pz-sw input, .pz-sw input::after { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .pz-hello { animation: none; } .pz-hello, .pz-sw input, .pz-sw input::after { transition: none; } }
 /* the doc's top bar orders its items (doclayout.css): sit just before "✓ Saved", pushed right with it */
 .dl-acts > .pz-slot { order: 7; margin-left: auto; }
 .dl-acts > .pz-slot + .dl-save, .dl-acts > .pz-slot ~ .pz-hello + .dl-save { margin-left: 0; }
 .dl-acts > .pz-hello { order: 7; }
+
+/* the sidebar: who is in each section (Messages, Files, Work board…) and each channel, small and to the right */
+.nest-row > .pz-slot { margin-left: auto; flex: none !important; }
+.nest-streams .nest-row > span:not(.hash):not(.dm-dot):not(.pz-slot) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nest-row > .pz-slot + .n { margin-left: 2px; }
+.pz-nest { padding-left: 4px; }
+.pz-nest .pz-av, .pz-nest .pf-av { width: 16px; height: 16px; font-size: 8px; margin-left: -5px; border: 1.5px solid var(--surface); box-sizing: content-box; }
+.pz-nest .pz-more { margin-left: -5px; height: 16px; min-width: 16px; padding: 0 3px; font-size: 8.5px; line-height: 13px; border-width: 1.5px; }
+.nest-row:hover .pz-nest .pz-av, .nest-row:hover .pz-nest .pf-av, .nest-row:hover .pz-nest .pz-more { border-color: var(--hover); }
+.nest-row.on .pz-nest .pz-av, .nest-row.on .pz-nest .pf-av, .nest-row.on .pz-nest .pz-more { border-color: var(--sel); }
+/* the chat header: faces sit with its buttons, not on a row of their own */
+.cb-acts > .pz-slot { margin-right: 4px; }
+.cb-acts > .pz-hello { margin: 0 4px 0 0; }
+/* phone: the header's "friends here" pill already says who is in, so the faces would only crowd its buttons */
+@media (max-width: 820px) { body.m2-in-chat #chat-head .cb-acts > .pz-slot, body.m2-in-chat #chat-head .cb-acts > .pz-hello { display: none; } }

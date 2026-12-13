@@ -46,6 +46,7 @@
       return { k: 'chat', id: ch, l, pr };
     }
     if (!v || v === 'hub' || (W.TribeRouter && W.TribeRouter.isGlobal && W.TribeRouter.isGlobal())) return { k: 'home', id: '', l: 'Home', pr: '' };
+    if (v === 'home' && pr) return { k: 'home', id: 'dashboard', l: 'Dashboard', pr };   // the project's own dashboard
     const lab = (($('#crumb-label') || {}).textContent || v).trim().slice(0, 40);
     return { k: 'view', id: v, l: lab, pr };
   }
@@ -107,7 +108,7 @@
       case 'canvas': return `in design canvas “${l}”`;
       case 'files': return 'in Files';
       case 'board': return 'on the task board';
-      case 'home': return 'on Home';
+      case 'home': return p.pr ? 'on the dashboard' : 'on Home';
       case 'agent': return l;
       default: return `in ${l}`;
     }
@@ -127,7 +128,7 @@
       case 'canvas': if (W.TribeCanvas) W.TribeCanvas.open(p.id); break;
       case 'files': A.show('docs'); break;
       case 'board': A.show('tasks'); break;
-      case 'home': if (W.TribeHub) W.TribeHub.open('home'); else A.show('hub'); break;
+      case 'home': if (p.pr) A.show('home'); else if (W.TribeHub) W.TribeHub.open('home'); else A.show('hub'); break;
       default: if (W.TribeShell && W.TribeShell.go) W.TribeShell.go(p.id); else A.show(p.id);
     }
     setTimeout(soon, 200);
@@ -142,11 +143,13 @@
     const c = m.color || 'var(--peer)';
     return `<span class="pz-av pf-av ${cls || ''}" style="background:${esc(c)}">${esc(initials(m.name))}</span>`;
   }
+  // "Ben in #general · Cleo in Launch plan doc": who is where, for a section row's tooltip
+  const whereAll = list => list.map(m => `${m.name} ${label(places[m.id]) || 'is here'}`).join(' · ');
   function names(list) { const n = list.map(m => m.name); return n.length <= 1 ? n.join('') : n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1]; }
   function stack(list, o = {}) {
     if (!list.length) return '';
     const max = o.max || 3, shown = list.slice(0, max), more = list.length - shown.length;
-    const t = `${names(list)} ${list.length === 1 ? 'is' : 'are'} here now`;
+    const t = o.title ? o.title(list) : `${names(list)} ${list.length === 1 ? 'is' : 'are'} here now`;
     return `<span class="pz-stack ${o.cls || ''}" role="img" aria-label="${esc(t)}" title="${esc(t)}" data-pz-ids="${esc(list.map(m => m.id).join(','))}">${shown.map(m => face(m)).join('')}${more > 0 ? `<span class="pz-more">+${more}</span>` : ''}</span>`;
   }
   // put (or refresh) a stack into a host element without churn
@@ -155,10 +158,12 @@
     let el = host.querySelector(':scope > .pz-slot');
     const key = list.map(m => m.id + (m.color || '')).join(',');
     if (!list.length) { if (el) el.remove(); return; }
+    if (el && o.before === el) o = { ...o, before: el.nextSibling };
     if (!el) { el = document.createElement('span'); el.className = 'pz-slot ' + (o.slot || ''); if (o.before && host.contains(o.before)) host.insertBefore(el, o.before); else if (o.first) host.prepend(el); else host.appendChild(el); }
     if (o.before && host.contains(o.before) && el.nextSibling !== o.before && o.before.parentNode === host) host.insertBefore(el, o.before);   // keep it next to its anchor
-    if (el.dataset.k === key) return;
-    el.dataset.k = key; el.innerHTML = stack(list, o);
+    const tk = key + '|' + (o.title ? o.title(list) : '');
+    if (el.dataset.k === tk) return;
+    el.dataset.k = tk; el.innerHTML = stack(list, o);
   }
   let painting = false;
   function paint() {
@@ -170,7 +175,7 @@
       const ds = $('#dl-save') || $('#doc-status'), dh = ds ? ds.parentNode : $('.dl-head');   // beside "Saved" in the doc's top bar
       put(dh, doc ? at(p => p.k === 'doc' && p.id === doc.slug && (p.pr || pr) === pr) : [], { cls: 'pz-head', before: ds });
       const wdz = $('#wdz .wdz-top'); if (wdz) { const sd = W.TribeSiteDesigner && W.TribeSiteDesigner.state(); put(wdz, sd && sd.open ? at(p => p.k === 'site' && (p.pr || p.id) === (sd.pid || pr)) : [], { cls: 'pz-head', before: wdz.querySelector('.wdz-sp') }); }
-      const ch = $('#chat-head'); if (ch && ch.parentNode) { const cur = (W.TribeDM && W.TribeDM.current && W.TribeDM.current()) || 'general'; put(ch.parentNode, !document.body.classList.contains('dm-open') ? at(p => p.k === 'chat' && p.id === cur && (p.pr || pr) === pr) : [], { cls: 'pz-head', before: ch.nextSibling }); }
+      const ch = $('#chat-head'); if (ch) { const cur = (W.TribeDM && W.TribeDM.current && W.TribeDM.current()) || 'general'; put(ch.querySelector('.cb-acts') || ch, !document.body.classList.contains('dm-open') ? at(p => p.k === 'chat' && p.id === cur && (p.pr || pr) === pr) : [], { cls: 'pz-head', first: true }); }
       const td = $('#tk-drawer'); if (td) { const id = W.TribeTasks && W.TribeTasks.current && W.TribeTasks.current(); put(td, id && !td.hidden ? at(p => p.k === 'task' && p.id === id) : [], { cls: 'pz-head', slot: 'pz-drawer', first: true }); }
       const cvh = $('.cv-head-acts'); if (cvh) { const cv = W.TribeCanvas && W.TribeCanvas.state(); put(cvh, cv && cv.open ? at(p => p.k === 'canvas' && p.id === (cv.file || 'main') && (p.pr || pr) === pr) : [], { cls: 'pz-head', first: true }); }
       const pv = $('.pvw-bar'); if (pv) put(pv, document.body.classList.contains('pvw-focus') ? at(p => p.k === 'preview' && (p.pr || pr) === pr) : [], { cls: 'pz-head', before: pv.querySelector('.pvw-edit') });
@@ -182,22 +187,41 @@
       rows('.fx-card[data-gsite]', (p, el) => p.k === 'site' && (p.pr || p.id) === el.dataset.gsite);
       rows('.fx-card[data-gdesign]', (p, el) => { const [a, b] = el.dataset.gdesign.split('|'); return p.k === 'canvas' && p.id === b && p.pr === a; });
       rows('#board .task[data-id]', (p, el) => p.k === 'task' && p.id === el.dataset.id);
+      // the sidebar: small faces on the section each person is in (Messages, Files, Work board…) and on channel rows
+      const inPr = p => p.k === 'dm' || (p.pr || pr) === pr;
+      const nest = (sel, fn) => { const el = $(sel); if (el) put(el, at(p => inPr(p) && fn(p)), { cls: 'pz-nest', max: 2, title: whereAll, before: el.querySelector(':scope > .n') }); };
+      nest('#nest-overview', p => p.k === 'home' && !!p.pr);
+      nest('#nest-canvas', p => p.k === 'canvas' || p.k === 'site' || (p.k === 'view' && /^(app-creator|motion|canvas)/.test(p.id || '')));
+      nest('#nest-chat', p => p.k === 'chat' || p.k === 'dm');
+      nest('#nest-docs', p => p.k === 'doc' || p.k === 'files');
+      nest('#nest-ws-tasks', p => p.k === 'task' || p.k === 'board');
+      nest('#nest-ws-agents', p => p.k === 'agent' || (p.k === 'view' && /agent/.test(p.id || '')));
+      nest('#nest-preview', p => p.k === 'preview');
+      document.querySelectorAll('#nest-streams [data-stream]').forEach(el => {
+        const s = el.dataset.stream, id = s === 'general' ? 'general' : s.startsWith('ch:') ? s.slice(3) : null;
+        put(el, id ? at(p => p.k === 'chat' && p.id === id && inPr(p)) : [], { cls: 'pz-nest', max: 2, title: whereAll });
+      });
     } finally { painting = false; }
   }
   // repaint when lists redraw (throttled; the work is a few selector queries)
   let pT = null;
   new MutationObserver(muts => {
     if (painting) return;
-    if (muts.every(m => m.target.closest && m.target.closest('.pz-slot'))) return;
+    const ours = n => n.nodeType === 1 && (n.classList.contains('pz-slot') || n.classList.contains('pz-hello'));
+    if (muts.every(m => (m.target.closest && m.target.closest('.pz-slot, .pz-hello')) || ([...m.addedNodes, ...m.removedNodes].length && [...m.addedNodes, ...m.removedNodes].every(ours)))) return;
     if (!Object.keys(places).length) return;
     clearTimeout(pT); pT = setTimeout(paint, 200);
   }).observe(document.body, { childList: true, subtree: true });
 
   // ---------- "Maya is here" ----------
+  const helloAt = {};
   function hello(mid) {
     const m = memberOf(mid); if (!m) return;
+    const k = mid + '|' + sig(places[mid]), now = Date.now();   // once a minute per person and place: no chip each time someone flickers back
+    if (now - (helloAt[k] || 0) < 60_000) return; helloAt[k] = now;
     setTimeout(() => {
       const slot = [...document.querySelectorAll('.pz-slot')].find(s => vis(s) && s.closest('.dl-head, .dl-top, .wdz-top, #tk-drawer, .cv-head-acts, .pvw-bar, .chat-col, #view-chat'));
+      document.querySelectorAll('.pz-hello').forEach(x => x.remove());   // one chip at a time: the newest replaces the last
       const chip = document.createElement('span'); chip.className = 'pz-hello'; chip.setAttribute('role', 'status');
       chip.innerHTML = `<i aria-hidden="true"></i>${esc(m.name.split(/\s+/)[0])} is here`;
       if (slot) slot.after(chip); else { chip.classList.add('pz-hello-float'); document.body.appendChild(chip); }

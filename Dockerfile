@@ -9,6 +9,7 @@ COPY app/ui app/ui
 COPY templates templates
 COPY docs/guide docs/guide
 COPY scripts/mcp-stdio.js scripts/mcp-stdio.js
+COPY scripts/dev/relay-key.js scripts/dev/relay-key.js
 ENV TRIBE_CLOUD=1 TRIBE_DIR=/data TRIBE_HOST=0.0.0.0 NODE_ENV=production
 RUN mkdir -p /data && git config --global user.name "TribeCode" && git config --global user.email "tribe@localhost"
 EXPOSE 4747

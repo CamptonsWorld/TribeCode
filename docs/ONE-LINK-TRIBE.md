@@ -1,6 +1,6 @@
 # One link, and the tribe is live: study plan
 
-Status: waves 0 and 1 built; wave 2 built, waiting to deploy   ·   Owner thread: [Make TribeCode one-link easy for anyone](https://claude.ai/code/project/chan_01XBU1ug4KM6F4c7JNYcz7m3?thread=cmsg_01XBU1ug4KM6F4c7JNYcz7m3MsbjXE9o57HFnHwD1d6E4h)
+Status: waves 0–2 live; TribeCode Cloud (always on) building   ·   Owner thread: [Make TribeCode one-link easy for anyone](https://claude.ai/code/project/chan_01XBU1ug4KM6F4c7JNYcz7m3?thread=cmsg_01XBU1ug4KM6F4c7JNYcz7m3MsbjXE9o57HFnHwD1d6E4h)
 
 ## The ask
 
@@ -212,6 +212,42 @@ Every write is an **operation**: `{ id, kind, target, change, base, by, at }`.
 - [ ] **Wave 5 (optional), stay open when the host is off**
   - Relay serves recent messages from its sealed store to members with the key, so chat reads work with the host off;
     Free cloud and Your own server stay as the "always on" choices.
+
+## Always on: TribeCode Cloud (building 2026-12-13)
+
+ORION, 2026-12-12: "what if my computer is offline" · "we need a 24 7 version". 2026-12-13: "how do I set up the
+tribecode.org/t/TRIBENAMES for everyone in a cloud or a service effortless seamless?" · "give me the link, the steps,
+and then what to tell me userbase" · "no i want a cloud where my computer or no ones has to be ON all time time" · "and
+how much cost for 10k users".
+
+**The model.** One always-on server, the farm (`server/farm.js`), hosts everyone's tribes. Anyone opens
+`tribecode.org/start`, names a tribe and lands in it signed in as its host. Friends use `tribecode.org/t/<name>`, which
+the relay forwards to `https://<name>.tribecode.org`.
+- The farm holds one relay link per tribe. Idle links cost almost nothing, because the relay hibernates.
+- Each tribe's server (`server/index.js`, its own folder and process, cloud mode) starts on the first request or live
+  socket and stops after 20 quiet minutes. At most `FARM_MAX_AWAKE` (60) run at once; the quietest one sleeps to make room.
+- Starting a tribe: the farm bootstraps it locally and hands back a device link (`/m/<key>/`), so there's no setup code
+  and no account. Limits: 5 new tribes per address per hour, `FARM_MAX_TRIBES` in all. Names are reserved like the relay's.
+- Single tribes still work: `TRIBE_RELAY_NAME` + `TRIBE_RELAY_KEY` (`scripts/dev/relay-key.js`),
+  `deploy/render-always-on.yaml`.
+- Deploy: `deploy/vps.sh` (Docker on any Linux server; no domain, no open ports). The relay routes `tribecode.org/t/*`
+  and `tribecode.org/start`.
+- Test: `app/test/farm_live_test.js`. It covers the start page through the relay, create and sign in as host, taken and
+  reserved names, a friend joins, sleep and wake with data kept, farm restart, and `/t/<name>` forwarding.
+
+**Cost at 10k users** (prices read 2026-12-13). Assumptions: about 6 people per tribe (about 1,700 tribes), about 10%
+of tribes awake at once, about 160 MB per awake tribe (measured), about 100 GB of files, about 300 MB of traffic per
+user per month.
+| | Server | Relay (Cloudflare Workers Paid: $5 base, $0.15/M requests, $12.50/M GB-s) | Total / month |
+|---|---|---|---|
+| VPS, 32–64 GB (e.g. Hetzner CX53 €29.99, 32 GB, 20 TB traffic) | ~$35–70 | ~$50–600 | ~$100–700 |
+| Render (4c-32g $350, disk $0.25/GB, Pro $25, bandwidth $0.15/GB) | ~$400 + ~$450 traffic | same | ~$1,000–1,500 |
+
+The relay's range is mostly Durable Object time while tribes are busy. Serving the app files from the CDN edge, instead
+of through each tribe's object, is the next saving.
+
+**Next.** Each tribe's GitHub backup off the server; a per-tribe disk quota; a status page; and moving a PC tribe into
+the cloud with "Move it there".
 
 ## Decisions
 

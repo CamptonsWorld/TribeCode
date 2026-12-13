@@ -5,7 +5,11 @@ compatibility_date = "2026-11-01"
 
 # Every <name>.tribecode.org (and auth.tribecode.org) goes to the relay: *.tribecode.org is AAAA 100:: proxied on
 # Cloudflare (2026-12-12). Top-level key: it must sit above the first [table], or TOML files it under that table.
-routes = [{ pattern = "*.tribecode.org/*", zone_name = "tribecode.org" }]
+routes = [
+  { pattern = "*.tribecode.org/*", zone_name = "tribecode.org" },
+  { pattern = "tribecode.org/t/*", zone_name = "tribecode.org" },     # tribecode.org/t/<name> -> https://<name>.tribecode.org
+  { pattern = "tribecode.org/start", zone_name = "tribecode.org" },   # TribeCode Cloud's "Start a tribe" page
+]
 
 [vars]
 ROOT_DOMAIN = "tribecode.org"

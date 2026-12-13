@@ -46,6 +46,14 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url), name = tribeName(url, env, req.headers);
     if (url.pathname.startsWith('/gh/') && (!name || name === 'auth')) return ghAuth(req, env);
+    // tribecode.org/t/<name> is the link people share: it forwards to the tribe's own host name. tribecode.org/start
+    // opens TribeCode Cloud's "Start a tribe" page (server/farm.js).
+    const root = String(env.ROOT_DOMAIN || 'tribecode.org').toLowerCase();
+    if (url.hostname.toLowerCase() === root) {
+      const t = /^\/t\/([a-z0-9-]{1,40})(\/.*)?$/i.exec(url.pathname);
+      if (t) return Response.redirect(`https://${t[1].toLowerCase()}.${root}${t[2] || '/'}${url.search}`, 302);
+      if (/^\/start\/?$/.test(url.pathname)) return Response.redirect(`https://start.${root}/`, 302);
+    }
     if (!name) {
       if (url.pathname === '/health') return Response.json({ ok: true, relay: 'tribecode' });
       return new Response('TribeCode relay. Open your tribe at https://<name>.' + (env.ROOT_DOMAIN || 'tribecode.org'), { status: 404 });

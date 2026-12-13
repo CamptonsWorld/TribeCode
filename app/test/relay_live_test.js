@@ -94,6 +94,19 @@ const direct = async (p, m = 'GET', body, token) => { const r = await fetch(T + 
     r = await direct('/share/relay', 'POST', { name: NAME }, host); assert.equal(r.s, 200, r.t);
     for (let i = 0; i < 100 && !(await via('/_relay/status')).j.online; i++) await wait(150);
     r = await via('/api/health'); assert.equal(r.s, 200, 'back after a restart, same name');
+    // an always-on cloud server: TRIBE_RELAY_NAME starts the link at boot, and TRIBE_RELAY_KEY keeps the name after a wiped disk
+    process.env.TRIBE_RELAY_KEY = require('node:crypto').generateKeyPairSync('ed25519').privateKey.export({ type: 'pkcs8', format: 'der' }).toString('base64');
+    process.env.TRIBE_RELAY_NAME = 'always-on';
+    const blank = () => ({ readJSON: () => null, writeJSON: () => {} });
+    const lk = path.join(ROOT, 'server/relaylink.js');
+    let cloud = require(lk)({ store: blank(), port: TP, dev: R });
+    assert.equal(await cloud.whenOnline(8000) || (await wait(300), cloud.status().online), true, 'started by itself: ' + JSON.stringify(cloud.status()));
+    cloud.stop();
+    cloud = require(lk)({ store: blank(), port: TP, dev: R });   // the disk was wiped: no relay.json, same key from the environment
+    for (let i = 0; i < 80 && !cloud.status().online; i++) await wait(100);
+    assert.equal(cloud.status().online, true, 'the same name after a wipe: ' + JSON.stringify(cloud.status()));
+    assert.equal((await via('/api/health', { name: 'always-on' })).s, 200);
+    cloud.stop(); delete process.env.TRIBE_RELAY_NAME; delete process.env.TRIBE_RELAY_KEY;
     console.log('relay_live_test: passed');
   } finally { if (srv) srv.kill(); wr.kill(); }
 })().catch(e => { console.error(e); process.exit(1); });

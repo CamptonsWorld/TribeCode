@@ -1,0 +1,31 @@
+# TribeCode tribe that never sleeps, on Render (docs/ONE-LINK-TRIBE.md "Always on").
+# Render › New › Blueprint › this repository › Blueprint path: deploy/render-always-on.yaml
+# Unlike render.yaml (free, naps, files wiped on each nap), this runs all the time on a paid instance and keeps the
+# tribe's files on a disk. With TRIBE_RELAY_NAME set, the tribe is at https://<name>.tribecode.org once the relay is live.
+services:
+  - type: web
+    name: tribecode-always-on
+    runtime: docker
+    plan: starter
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    disk:
+      name: tribe
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: TRIBE_CLOUD
+        value: "1"
+      - key: TRIBE_SETUP_CODE
+        generateValue: true
+      - key: TRIBE_KEEP_AWAKE_HOURS
+        value: "0"          # it never sleeps
+      # The permanent link: a name (letters, numbers, dashes) and the key from `node scripts/dev/relay-key.js`.
+      - key: TRIBE_RELAY_NAME
+        sync: false
+      - key: TRIBE_RELAY_KEY
+        sync: false
+      - key: TRIBE_VAPID_PUBLIC
+        sync: false
+      - key: TRIBE_VAPID_PRIVATE
+        sync: false

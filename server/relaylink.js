@@ -66,7 +66,7 @@ function connect(url, headers = {}) {
 // port: this server's port, or (for server/farm.js) an async function that wakes the tribe and returns its port.
 // env: false when a farm drives this link (the tribe's name and key come from the farm, not this process's environment).
 // farm: true when that farm runs in a Cloudflare Container the relay can start (docs/CLOUD-TRIBES.md).
-module.exports = function relayLink({ store, port, log = () => {}, onChange = () => {}, relay = process.env.TRIBE_RELAY || 'tribecode.org', dev = process.env.TRIBE_RELAY_DEV || '', env = true, farm = false }) {
+module.exports = function relayLink({ store, port, log = () => {}, onChange = () => {}, relay = process.env.TRIBE_RELAY || 'tribecode.org', dev = process.env.TRIBE_RELAY_DEV || '', env = true, farm = false, awake = null }) {
   const portNow = () => Promise.resolve(typeof port === 'function' ? port() : port);
   let lastUse = Date.now();
   const FILE = '.tribe/relay.json';
@@ -140,7 +140,14 @@ module.exports = function relayLink({ store, port, log = () => {}, onChange = ()
   const forwarded = h => ({ ...h, 'x-forwarded-for': h['x-forwarded-for'] || '0.0.0.0', 'x-forwarded-proto': 'https', 'x-tribe-relay': '1' });   // never local
   const failed = (me, id, status, text) => { me.send(JSON.stringify({ t: 'head', id, s: status, h: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } })); me.send(JSON.stringify({ t: 'chunk', id, b: Buffer.from(text).toString('base64') })); me.send(JSON.stringify({ t: 'end', id })); };
   function request(me, m) {
-    lastUse = Date.now();
+    // A quiet call (the host's PC polling: docs/CLOUD-HOME-PC-LINK.md) doesn't count as use and never wakes a sleeping farm tribe.
+    const quiet = !!m.h && m.h['x-tribe-quiet'] === '1';
+    if (quiet && awake && !awake()) {
+      me.send(JSON.stringify({ t: 'head', id: m.id, s: 503, h: { 'content-type': 'application/json', 'cache-control': 'no-store' } }));
+      me.send(JSON.stringify({ t: 'chunk', id: m.id, b: Buffer.from('{"error":"asleep","asleep":true}').toString('base64') }));
+      return me.send(JSON.stringify({ t: 'end', id: m.id }));
+    }
+    if (!quiet) lastUse = Date.now();
     portNow().then(p => forward(me, m, p), e => failed(me, m.id, 503, (e && e.message) || 'This tribe is waking up. Try again in a moment.'));
   }
   function forward(me, m, port) {

@@ -116,9 +116,12 @@ export class TribeRelay {
       this.send(host, { t: 'open', id, u: url.pathname + url.search, h: this.headersOf(req) });
       return new Response(null, { status: 101, webSocket: pair[0] });
     }
+    // A quiet call (x-tribe-quiet: 1, the host's PC polling a cloud tribe: docs/CLOUD-HOME-PC-LINK.md) never wakes the farm and never counts as use.
+    const quiet = req.headers.get('x-tribe-quiet') === '1';
+    if (!host && cloud && quiet) return Response.json({ error: 'asleep', asleep: true }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
     if (!host && cloud) { host = await this.wakeFarm(); if (!host) return waking(req, name); }
     if (!host) return asleep(req, name);
-    if (cloud) this.touchFarm();
+    if (cloud && !quiet) this.touchFarm();
     const len = Number(req.headers.get('content-length') || 0);
     if (len > MAX_BODY) return new Response('too large', { status: 413 });
     const body = req.body ? new Uint8Array(await req.arrayBuffer()) : null;
@@ -218,14 +221,21 @@ export class TribeRelay {
 // wiped on every stop, so tribe folders are kept in R2 through FarmStore.
 
 // http://store.internal/<key> inside the container: tribe archives in the TRIBES bucket. Only these keys exist.
-const STORE_KEY = /^(farm\.tar\.gz|tribes\/[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?\.tar\.gz)$/;
+// import/<name>.tar.gz: a tribe moved in from someone's PC (docs/CLOUD-HOME-PC-LINK.md), put in the bucket by hand; GET import/
+// lists them, and the farm deletes each once it is moved in.
+const STORE_KEY = /^(farm\.tar\.gz|(?:tribes|import)\/[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?\.tar\.gz)$/;
 export class FarmStore extends WorkerEntrypoint {
   async fetch(req) {
     const key = decodeURIComponent(new URL(req.url).pathname.slice(1));
+    if (key === 'import/' && req.method === 'GET') {
+      const l = await this.env.TRIBES.list({ prefix: 'import/', limit: 100 });
+      return Response.json({ names: l.objects.map(o => o.key.slice(7)).filter(k => STORE_KEY.test('import/' + k)).map(k => k.replace(/\.tar\.gz$/, '')) });
+    }
     if (!STORE_KEY.test(key)) return new Response('no such key', { status: 404 });
     if (req.method === 'GET') { const o = await this.env.TRIBES.get(key); return o ? new Response(o.body, { headers: { 'Content-Type': 'application/gzip' } }) : new Response('not found', { status: 404 }); }
     if (req.method === 'PUT') { await this.env.TRIBES.put(key, await req.arrayBuffer(), { httpMetadata: { contentType: 'application/gzip' } }); return new Response(null, { status: 204 }); }
-    return new Response('GET or PUT', { status: 405 });
+    if (req.method === 'DELETE' && key.startsWith('import/')) { await this.env.TRIBES.delete(key); return new Response(null, { status: 204 }); }
+    return new Response('GET, PUT or DELETE', { status: 405 });
   }
 }
 

@@ -125,7 +125,7 @@ export class TribeRelay {
     if (body && body.length > MAX_BODY) return new Response('too large', { status: 413 });
     const id = 'r' + (++this.seq).toString(36) + Date.now().toString(36);
     const head = new Promise(resolve => {
-      const timer = setTimeout(() => { this.waiting.delete(id); resolve(null); }, WAIT_MS);
+      const timer = setTimeout(() => { this.waiting.delete(id); resolve(null); }, cloud ? 90_000 : WAIT_MS);   // a cloud tribe may still be starting its server
       this.waiting.set(id, { resolve, timer, writer: null });
     });
     if (!this.send(host, { t: 'req', id, m: req.method, u: url.pathname + url.search, h: this.headersOf(req), b: body && body.length ? b64(body) : '' })) { this.waiting.delete(id); return asleep(req, name); }

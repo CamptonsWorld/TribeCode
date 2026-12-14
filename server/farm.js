@@ -64,17 +64,19 @@ function wake(name) {
     const child = entry.child = spawn(process.execPath, [SERVER, '--port', String(port), '--dir', dir], {
       env: { ...process.env, TRIBE_HOST: '127.0.0.1', TRIBE_CLOUD: '1', TRIBE_RELAY: 'off', TRIBE_RELAY_NAME: '', TRIBE_RELAY_KEY: '', TRIBE_KEEP_AWAKE_HOURS: '0',
         TRIBE_PUBLIC_URL: `https://${name}.${ROOT_DOMAIN}`, TRIBE_SETUP_CODE: reg.tribes[name] && reg.tribes[name].code || crypto.randomBytes(9).toString('base64url'), TRIBE_FARM: '1' },
-      stdio: ['ignore', 'ignore', 'pipe'] });
-    let errTail = ''; child.stderr.on('data', d => { errTail = (errTail + d).slice(-2000); });
+      stdio: ['ignore', 'pipe', 'pipe'] });
+    let errTail = '', outTail = ''; child.stderr.on('data', d => { errTail = (errTail + d).slice(-2000); }); child.stdout.on('data', d => { outTail = (outTail + d).slice(-2000); });
+    const t0 = Date.now(); entry.took = () => ((Date.now() - t0) / 1000).toFixed(1) + ' s';
+    entry.tail = () => (errTail + '\n' + outTail).split('\n').filter(Boolean).slice(-6).join(' | ');
     child.on('exit', code => { if (running.get(name) === entry) running.delete(name); usedPorts.delete(port); if (code && code !== 143 && code !== null) log(`${name}: stopped (${code}) ${errTail.split('\n').slice(-3).join(' | ')}`); });
     for (let i = 0; i < 900; i++) {   // up to 90 s: a small cloud CPU starts a tribe far slower than a PC
       if (child.exitCode !== null) throw new Error('this tribe could not start');
       try { const res = await fetch(`http://127.0.0.1:${port}/api/health`); if (res.ok) return port; } catch {}
       await wait(100);
     }
-    throw new Error('this tribe is taking too long to wake up');
+    throw new Error('this tribe is taking too long to wake up (' + entry.tail() + ')');
   })();
-  entry.ready.then(() => log(`${name}: awake on ${port} (${running.size} awake)`), e => {
+  entry.ready.then(() => log(`${name}: awake on ${port} in ${entry.took()} (${running.size} awake)`), e => {
     try { entry.child && entry.child.kill(); } catch {}
     if (running.get(name) === entry) running.delete(name);
     if (!entry.child) usedPorts.delete(port);

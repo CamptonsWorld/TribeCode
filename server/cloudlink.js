@@ -45,8 +45,9 @@ function safe(repo, rel) {
 
 const MOVED_PAGE = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TribeCode</title>
 <body style="font:16px system-ui;background:#12151A;color:#E6E9EE;display:grid;place-items:center;min-height:90vh;margin:0"><p id="p">Opening your tribe…</p>
-<script>(function(){var k=new URLSearchParams(location.hash.slice(1)).get('k');history.replaceState(null,'',location.pathname);
-var go=function(){location.replace('/')};if(!k)return go();
+<script>(function(){var q=new URLSearchParams(location.hash.slice(1)),k=q.get('k'),n=q.get('next')||'/';history.replaceState(null,'',location.pathname);
+if(n.charAt(0)!=='/'||n.charAt(1)==='/'||n.charAt(1)==='\\\\'||n.indexOf('/moved')===0||n.indexOf('/join/')===0)n='/';   // only a page on this address; a signed-in member skips the join page
+var go=function(){location.replace(n)};if(!k)return go();
 fetch('/api/moved',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:k})}).then(go,go)})()</script>`;
 
 // The old address: every page sends the browser to the new one, carrying its sign-in when it has one.
@@ -55,7 +56,8 @@ function hopPage(to, key) {
 <body style="font:16px system-ui;background:#12151A;color:#E6E9EE;display:grid;place-items:center;min-height:90vh;margin:0"><p>This tribe moved to <a style="color:#F26B1D" href="${to}/">${to.replace(/^https:\/\//, '')}</a>. Taking you there…</p>
 <script>(function(){var to=${JSON.stringify(to)},k=${JSON.stringify(key || '')};
 if(!k){try{var s=JSON.parse(localStorage.getItem('tribecode.settings.v1')||'{}');k=(s.server&&s.server.token)||''}catch(e){}}
-location.replace(k?to+'/moved#k='+encodeURIComponent(k):to+'/')})()</script>`;
+var p=location.pathname+location.search;   // the same page there: /join/ucps, an installed app's /m/<key>/
+location.replace(k?to+'/moved#k='+encodeURIComponent(k)+'&next='+encodeURIComponent(p):to+p+location.hash)})()</script>`;
 }
 
 module.exports = function cloudLink({ P, getMembers, authed, cookieToken, sessionCookie, movedTo = process.env.TRIBE_MOVED_TO || '' }) {

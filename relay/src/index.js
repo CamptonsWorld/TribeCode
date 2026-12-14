@@ -237,6 +237,7 @@ export class TribeFarm {
     const p = new URL(req.url).pathname;
     if (p === '/wake' || p === '/touch') {
       await this.state.storage.put('last', Date.now());
+      await this.rollIfOld();
       if (p === '/wake' || !this.box.running) await this.ensure();
       return Response.json({ ok: true, running: this.box.running });
     }
@@ -259,9 +260,27 @@ export class TribeFarm {
       });
       this.box.monitor().catch(() => {}).finally(() => { this.state.storage.deleteAlarm().catch(() => {}); });
       try { this.box.setInactivityTimeout(FARM_IDLE_MS + 10 * 60_000); } catch {}
+      await this.state.storage.put('ver', this.version());
       await this.state.storage.setAlarm(Date.now() + 60_000);
     })().finally(() => { this.starting = null; });
     return this.starting;
+  }
+
+  // After a deploy, a farm started by an older version moves to the new one at its first quiet moment (no tribe awake),
+  // instead of waiting for every tribe to go quiet for FARM_IDLE_MS.
+  version() { return (this.env.CF_VERSION && this.env.CF_VERSION.id) || ''; }
+  async rollIfOld() {
+    if (!this.box.running || !this.version()) return;
+    const ver = await this.state.storage.get('ver');
+    if (ver === this.version()) return;   // none stored: started before versions were kept, so it's old too
+    try { const s = await (await this.farmCall('/_farm/state')).json(); if (s.awake) return; } catch { return; }
+    await this.stopFarm();
+  }
+  async stopFarm() {
+    try { await this.farmCall('/_farm/flush', { method: 'POST' }); } catch {}
+    try { this.box.signal(15); } catch {}
+    for (let t = 0; t < 10_000 && this.box.running; t += 250) await pause(250);
+    if (this.box.running) { try { this.box.destroy(); } catch {} }
   }
 
   async farmCall(path, init) { return this.box.getTcpPort(FARM_PORT).fetch('http://farm' + path, init); }
@@ -272,8 +291,6 @@ export class TribeFarm {
     if (Date.now() - last < FARM_IDLE_MS) return this.state.storage.setAlarm(Date.now() + 60_000);
     try { await this.farmCall('/_farm/flush', { method: 'POST' }); }   // every tribe saved to R2 before the disk goes
     catch { if (Date.now() - last < FARM_IDLE_MS + 5 * 60_000) return this.state.storage.setAlarm(Date.now() + 60_000); }   // try again; give up after 5 more minutes
-    try { this.box.signal(15); } catch {}
-    await pause(5000);
-    if (this.box.running) { try { this.box.destroy(); } catch {} }
+    await this.stopFarm();
   }
 }

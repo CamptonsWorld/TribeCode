@@ -45,7 +45,10 @@ const keyStore = name => { const f = path.join(DIR, 'keys', name + '.json'); ret
 const running = new Map();   // name -> { child, port, ready: Promise<port> }
 const links = new Map();     // name -> relay link
 const usedPorts = new Set();
-const freePort = () => { for (let p = PORT_BASE; p < PORT_BASE + 20000; p++) if (!usedPorts.has(p)) { usedPorts.add(p); return p; } throw new Error('no free port'); };
+// fetch() refuses the spec's "bad ports" (6000 is X11), so a tribe on one of them never answered its health check: the
+// first tribe of every farm got 6000 and "took too long to wake up". Skip them.
+const BAD_PORTS = new Set([6000, 6566, 6665, 6666, 6667, 6668, 6669, 6679, 6697, 10080]);
+const freePort = () => { for (let p = PORT_BASE; p < PORT_BASE + 20000; p++) if (!usedPorts.has(p) && !BAD_PORTS.has(p)) { usedPorts.add(p); return p; } throw new Error('no free port'); };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 function wake(name) {
@@ -71,10 +74,11 @@ function wake(name) {
     child.on('exit', code => { if (running.get(name) === entry) running.delete(name); usedPorts.delete(port); if (code && code !== 143 && code !== null) log(`${name}: stopped (${code}) ${errTail.split('\n').slice(-3).join(' | ')}`); });
     for (let i = 0; i < 900; i++) {   // up to 90 s: a small cloud CPU starts a tribe far slower than a PC
       if (child.exitCode !== null) throw new Error('this tribe could not start');
-      try { const res = await fetch(`http://127.0.0.1:${port}/api/health`); if (res.ok) return port; } catch {}
+      try { const res = await fetch(`http://127.0.0.1:${port}/api/health`); if (res.ok) return port; entry.lastErr = 'health ' + res.status; }
+      catch (e) { entry.lastErr = String((e && e.cause && (e.cause.code || e.cause.message)) || (e && e.message) || e); }
       await wait(100);
     }
-    throw new Error('this tribe is taking too long to wake up (' + entry.tail() + ')');
+    throw new Error('this tribe is taking too long to wake up (last check: ' + (entry.lastErr || 'none') + '; ' + entry.tail() + ')');
   })();
   entry.ready.then(() => log(`${name}: awake on ${port} in ${entry.took()} (${running.size} awake)`), e => {
     try { entry.child && entry.child.kill(); } catch {}

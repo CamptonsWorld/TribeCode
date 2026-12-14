@@ -135,3 +135,4 @@ module.exports = function cloudLink({ P, getMembers, authed, cookieToken, sessio
 module.exports.manifest = manifest;
 module.exports.walk = walk;
 module.exports.SKIP = SKIP;
+module.exports.hopPage = hopPage;

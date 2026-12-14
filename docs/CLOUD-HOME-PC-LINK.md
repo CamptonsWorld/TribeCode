@@ -51,8 +51,9 @@ CAMPTOP (when on): scripts/cloud-link.js ───quiet calls──┘   runs cl
 6. **Moving people's sign-ins** (index.js). The old server, started with `TRIBE_MOVED_TO=https://ucps.tribecode.org`,
    answers every page with a hop: a member who has the sign-in cookie goes to `…/moved#k=<their key>` (a fragment: never
    sent to a server or logged), where `POST /api/moved` checks the key against the copied members and devices and sets
-   the cookie on the new address. Everyone else goes to the new address and joins as usual. The PC runs only this small
-   server (no AI, no watcher) behind the Funnel for a few weeks, so old links and installed apps keep working.
+   the cookie on the new address. Everyone else goes to the new address and joins as usual. On the PC this is`n   `scripts/moved-server.js --to <new address>`: it reads no tribe data and runs none of the tribe's own work (Telegram,
+   reminders, the AI), so nothing happens twice. It stays behind the Funnel for a few weeks, so old links and installed
+   apps keep working.
 7. **Cut-over** (at a quiet time, ORION's OK on the time). Pack, upload, import, check ucps.tribecode.org shows the
    tribe with its messages; change the keep-alive task to run cloud-link.js plus the moved server instead of the full
    server; set `site/links.json` `ucps` to `s: https://ucps.tribecode.org`.

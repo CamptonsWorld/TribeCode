@@ -112,6 +112,13 @@ store.listen(0, '127.0.0.1', async () => {
     ok((await api(cport, '/moved', { method: 'POST', body: { key: 'nope' } })).status === 401, 'a made-up key is refused');
     ok((await api(cport, '/moved', { method: 'POST', body: { key: link.token } })).status === 401, 'the link key can\'t sign a browser in');
     ok((await (await fetch(`http://127.0.0.1:${cport}/moved`)).text()).includes('/api/moved'), 'the new address serves the moved page');
+    // the small stand-alone old address (scripts/moved-server.js): no tribe data, none of the tribe's own work
+    const mport = port0 + 2;
+    procs.push(spawn(process.execPath, [path.join(ROOT, 'scripts', 'moved-server.js'), '--to', 'https://theater.tribecode.org', '--port', String(mport)], { env: { ...base, TRIBE_HOST: '127.0.0.1' }, stdio: 'ignore' }));
+    ok(await up(mport), 'moved-server starts');
+    const mp = await (await fetch(`http://127.0.0.1:${mport}/join/x`, { headers: { cookie: 'tribe_s=' + encodeURIComponent(hostKey) } })).text();
+    ok(mp.includes(JSON.stringify(hostKey)) && mp.includes('theater.tribecode.org'), 'moved-server sends a signed-in browser on with its key');
+    ok((await fetch(`http://127.0.0.1:${mport}/api/tasks`)).status === 410, 'and its API says it moved');
 
     // 7. quiet calls (the PC's helper polling): never wake a sleeping farm tribe, never count as use
     const wsx = require(path.join(ROOT, 'server', 'ws.js')), relayLink = require(path.join(ROOT, 'server', 'relaylink.js'));

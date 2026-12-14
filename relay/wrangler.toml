@@ -22,6 +22,31 @@ class_name = "TribeRelay"
 tag = "v1"
 new_sqlite_classes = ["TribeRelay"]
 
+# TribeCode Cloud without a rented server (docs/CLOUD-TRIBES.md): the farm runs in a container that sleeps when every
+# tribe is quiet, and tribe folders are kept in R2. Needs Workers Paid and R2 on the account, and the bucket:
+#   npx wrangler r2 bucket create tribecode-tribes
+# Local tests run `wrangler dev --enable-containers=false --var FARM_OFF:1` (no cloud tribes there).
+# The size is set where TribeFarm starts it (FARM_INSTANCE, default "basic": 1/4 vCPU, 1 GiB, about 5 awake tribes).
+[[containers]]
+name = "tribecode-farm"
+class_name = "TribeFarm"
+scheduling_policy = "durable_object"   # one TribeFarm object ("farm"), so one container
+
+[containers.images.base]
+dockerfile = "../Dockerfile"
+
+[[durable_objects.bindings]]
+name = "FARM"
+class_name = "TribeFarm"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["TribeFarm"]
+
+[[r2_buckets]]
+binding = "TRIBES"
+bucket_name = "tribecode-tribes"
+
 # GitHub web sign-in (relay/src/ghauth.mjs, docs/GITHUB-WEB-SIGNIN.md) at https://auth.tribecode.org/gh/*.
 # Secrets, set by .github/workflows/relay.yml from the repo secrets of the same names:
 #   GH_CLIENT_ID, GH_CLIENT_SECRET, GH_STATE_KEY (any long random string). Optional var GH_SCOPE (OAuth Apps only).

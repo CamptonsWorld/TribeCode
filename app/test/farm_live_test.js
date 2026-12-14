@@ -23,7 +23,7 @@ const via = (name, p, { method = 'GET', body, headers = {} } = {}) => new Promis
 
 (async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'farm-'));
-  const wr = spawn(WR, ['dev', '--port', String(RP), '--ip', '127.0.0.1', '--var', 'DEV:1', '--persist-to', path.join(dir, 'wr')], { cwd: path.join(ROOT, 'relay'), env: { ...process.env, WRANGLER_SEND_METRICS: 'false' }, stdio: 'ignore' });
+  const wr = spawn(WR, ['dev', '--port', String(RP), '--ip', '127.0.0.1', '--var', 'DEV:1', '--enable-containers=false', '--var', 'FARM_OFF:1', '--persist-to', path.join(dir, 'wr')], { cwd: path.join(ROOT, 'relay'), env: { ...process.env, WRANGLER_SEND_METRICS: 'false' }, stdio: 'ignore' });
   const env = { ...process.env, HOME: dir, FARM_DIR: path.join(dir, 'farm'), TRIBE_RELAY_DEV: R, FARM_IDLE_MS: '4000', FARM_PORT_BASE: String(9100 + Math.floor(Math.random() * 500)), TRIBE_TEST: '1', TRIBE_NO_GH: '1', TRIBE_NO_DOWNLOAD: '1' };
   const startFarm = () => spawn(process.execPath, [path.join(ROOT, 'server/farm.js')], { env, stdio: process.env.FARM_LOG ? 'inherit' : 'ignore' });
   let farm = null;

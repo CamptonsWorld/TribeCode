@@ -217,9 +217,8 @@ const startPage = http.createServer(async (req, res) => {
   if (req.method === 'POST' && u.pathname === '/api/create') return create(req, res);
   if (req.method === 'GET' && u.pathname === '/api/check') { const n = slug(u.searchParams.get('name')); return json(res, 200, { name: n, free: NAME.test(n) && !RESERVED.has(n) && !taken(n) }); }
   if (req.method === 'GET' && u.pathname === '/api/health') return json(res, 200, { ok: true, farm: true, tribes: Object.keys(reg.tribes).length, awake: running.size });
-  // Only the relay's TribeFarm object reaches the container's port directly; through the relay these paths never arrive here
-  // (they'd come with x-forwarded-for set).
-  if (CONTAINER && u.pathname.startsWith('/_farm/') && !req.headers['x-forwarded-for']) {
+  // Only the relay's TribeFarm object knows FARM_TOKEN (it starts the container with it).
+  if (CONTAINER && u.pathname.startsWith('/_farm/') && process.env.FARM_TOKEN && req.headers['x-farm-token'] === process.env.FARM_TOKEN) {
     if (req.method === 'GET' && u.pathname === '/_farm/state') return json(res, 200, { awake: running.size, ready, idle: Math.min(...[...links.values()].map(l => l.idleFor()), Infinity) });
     if (req.method === 'POST' && u.pathname === '/_farm/flush') { await flush(); return json(res, 200, { ok: true }); }
   }

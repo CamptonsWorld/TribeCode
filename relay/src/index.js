@@ -250,13 +250,16 @@ export class TribeFarm {
     if (this.starting) return this.starting;
     this.starting = (async () => {
       try { await this.box.interceptOutboundHttp('store.internal', this.state.exports.FarmStore); } catch (e) { if (!/already/i.test(String(e && e.message))) throw e; }
+      const token = b64(crypto.getRandomValues(new Uint8Array(24)));
+      await this.state.storage.put('token', token);
+      console.log('farm: starting (' + (this.env.FARM_INSTANCE || 'basic') + ', version ' + this.version() + ')');
       this.box.start({
         image: this.box.images.base,
         instance: this.env.FARM_INSTANCE || 'basic',   // 1/4 vCPU, 1 GiB: about 5 awake tribes (FARM_MAX_AWAKE)
         enableInternet: true,   // the farm dials out to the relay like any host
         entrypoint: ['node', 'server/farm.js'],
         env: { FARM_CONTAINER: '1', FARM_DIR: '/data', FARM_HTTP_PORT: String(FARM_PORT), FARM_MAX_AWAKE: String(this.env.FARM_MAX_AWAKE || 5),
-          FARM_START_NAME: this.env.FARM_START || 'start', TRIBE_RELAY: this.env.ROOT_DOMAIN || 'tribecode.org' },
+          FARM_START_NAME: this.env.FARM_START || 'start', TRIBE_RELAY: this.env.ROOT_DOMAIN || 'tribecode.org', FARM_TOKEN: token },
       });
       this.box.monitor().catch(() => {}).finally(() => { this.state.storage.deleteAlarm().catch(() => {}); });
       try { this.box.setInactivityTimeout(FARM_IDLE_MS + 10 * 60_000); } catch {}
@@ -273,7 +276,11 @@ export class TribeFarm {
     if (!this.box.running || !this.version()) return;
     const ver = await this.state.storage.get('ver');
     if (ver === this.version()) return;   // none stored: started before versions were kept, so it's old too
-    try { const s = await (await this.farmCall('/_farm/state')).json(); if (s.awake) return; } catch { return; }
+    let awake = 0;
+    try { const r = await this.farmCall('/_farm/state'); if (!r.ok) throw new Error('state ' + r.status); awake = (await r.json()).awake; }
+    catch (e) { if (ver) { console.log('farm: no state from the old farm (' + e.message + '); waiting for it to go idle'); return; } }   // only the very first farm (no version kept) is stopped blind
+    if (awake) return;
+    console.log('farm: started by an older version (' + (ver || 'none') + '); restarting it on ' + this.version());
     await this.stopFarm();
   }
   async stopFarm() {
@@ -283,7 +290,12 @@ export class TribeFarm {
     if (this.box.running) { try { this.box.destroy(); } catch {} }
   }
 
-  async farmCall(path, init) { return this.box.getTcpPort(FARM_PORT).fetch('http://farm' + path, init); }
+  // The container's own port can be reached only from this object; the token proves a call came from here (the network may
+  // add x-forwarded-for, so the farm can't rely on that header's absence).
+  async farmCall(path, init = {}) {
+    const token = (await this.state.storage.get('token')) || '';
+    return this.box.getTcpPort(FARM_PORT).fetch('http://farm' + path, { ...init, headers: { ...(init.headers || {}), 'x-farm-token': token } });
+  }
 
   async alarm() {
     if (!this.box.running) return;

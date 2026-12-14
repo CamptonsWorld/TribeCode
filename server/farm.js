@@ -50,6 +50,8 @@ const usedPorts = new Set();
 const BAD_PORTS = new Set([6000, 6566, 6665, 6666, 6667, 6668, 6669, 6679, 6697, 10080]);
 const freePort = () => { for (let p = PORT_BASE; p < PORT_BASE + 20000; p++) if (!usedPorts.has(p) && !BAD_PORTS.has(p)) { usedPorts.add(p); return p; } throw new Error('no free port'); };
 const wait = ms => new Promise(r => setTimeout(r, ms));
+// A session tribe moved in from someone's PC (docs/CLOUD-HOME-PC-LINK.md) keeps the settings scripts/session-link.js gave it.
+const SESSION_ENV = { TRIBE_TEST_TRIBE: '1', TRIBE_SESSION_MD: '1', TRIBE_TEST_LIVE: '0' };
 
 function wake(name) {
   const r = running.get(name); if (r) return r.ready;
@@ -66,7 +68,8 @@ function wake(name) {
     if (entry.stopped) throw new Error('this tribe went back to sleep');
     const child = entry.child = spawn(process.execPath, [SERVER, '--port', String(port), '--dir', dir], {
       env: { ...process.env, TRIBE_HOST: '127.0.0.1', TRIBE_CLOUD: '1', TRIBE_RELAY: 'off', TRIBE_RELAY_NAME: '', TRIBE_RELAY_KEY: '', TRIBE_KEEP_AWAKE_HOURS: '0',
-        TRIBE_PUBLIC_URL: `https://${name}.${ROOT_DOMAIN}`, TRIBE_SETUP_CODE: reg.tribes[name] && reg.tribes[name].code || crypto.randomBytes(9).toString('base64url'), TRIBE_FARM: '1' },
+        TRIBE_PUBLIC_URL: `https://${name}.${ROOT_DOMAIN}`, TRIBE_SETUP_CODE: reg.tribes[name] && reg.tribes[name].code || crypto.randomBytes(9).toString('base64url'), TRIBE_FARM: '1',
+        ...(reg.tribes[name] && reg.tribes[name].session ? SESSION_ENV : {}) },
       stdio: ['ignore', 'pipe', 'pipe'] });
     let errTail = '', outTail = ''; child.stderr.on('data', d => { errTail = (errTail + d).slice(-2000); }); child.stdout.on('data', d => { outTail = (outTail + d).slice(-2000); });
     const t0 = Date.now(); entry.took = () => ((Date.now() - t0) / 1000).toFixed(1) + ' s';
@@ -134,6 +137,43 @@ function save(name) {
   return next;
 }
 const saveFarm = () => (STORE && fs.existsSync(REG) ? upload('farm.tar.gz', DIR, ['farm.json', 'keys']).catch(e => log(`farm: not saved (${e.message})`)) : Promise.resolve());
+// ---------- moving a tribe in (docs/CLOUD-HOME-PC-LINK.md) ----------
+// import/<name>.tar.gz in the store: one folder <name>/ holding the tribe's data folder, with its project in project/.
+// The farm unpacks it to tribes/<name>, points the tribe's projects at that copy, registers it, saves it as
+// tribes/<name>.tar.gz and deletes the import. A name the farm already has is left alone (and logged).
+let importing = null;   // one import pass at a time
+function importTribes() { return importing || (importing = importNow().finally(() => { importing = null; })); }
+async function importNow() {
+  if (!STORE) return [];
+  let names = [];
+  try { const r = await fetch(`${STORE}/import/`); if (r.ok) names = ((await r.json()).names || []).filter(n => NAME.test(n)); } catch (e) { log(`farm: imports not listed (${e.message})`); }
+  const done = [];
+  for (const name of names) {
+    if (reg.tribes[name]) { log(`${name}: not imported, the farm already has a tribe with this name`); continue; }
+    const tmp = path.join(DIR, 'tmp', 'import-' + crypto.randomBytes(4).toString('hex'));
+    try {
+      if (!(await restore(`import/${name}.tar.gz`, tmp))) continue;
+      const src = path.join(tmp, name), dir = path.join(DIR, 'tribes', name);
+      if (!fs.existsSync(path.join(src, '.tribe'))) throw new Error('no .tribe folder in the archive');
+      fs.rmSync(dir, { recursive: true, force: true }); fs.renameSync(src, dir);
+      const pf = path.join(dir, '.tribe', 'projects.json'), project = path.join(dir, 'project');
+      if (fs.existsSync(pf) && fs.existsSync(project)) {
+        const ps = JSON.parse(fs.readFileSync(pf, 'utf8'));
+        for (const p of Array.isArray(ps) ? ps : []) if (p && p.repo) p.repo = project;
+        fs.writeFileSync(pf, JSON.stringify(ps, null, 2));
+      }
+      let title = name; try { title = JSON.parse(fs.readFileSync(path.join(dir, '.tribe', 'tribe.json'), 'utf8')).name || name; } catch {}
+      reg.tribes[name] = { title: String(title).slice(0, 48), created: new Date().toISOString(), code: crypto.randomBytes(9).toString('base64url'), session: true, imported: true };
+      saveReg();
+      await save(name); await saveFarm();
+      await fetch(`${STORE}/import/${name}.tar.gz`, { method: 'DELETE' }).catch(() => {});
+      log(`${name}: moved in ("${title}")`);
+      done.push(name);
+    } catch (e) { log(`${name}: not imported (${e.message})`); }
+    finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+  }
+  return done;
+}
 // Everything to the store, then the farm may stop (the relay asks before it lets the container sleep).
 async function flush() { await Promise.all([...running.keys()].map(sleep)); await Promise.all([...saving.values()]); await saveFarm(); }
 if (STORE) setInterval(() => {   // awake tribes that were used since their last save: at most SAVE_MS of work to lose
@@ -142,7 +182,7 @@ if (STORE) setInterval(() => {   // awake tribes that were used since their last
 
 function linkFor(name) {
   if (links.has(name)) return links.get(name);
-  const l = relayLink({ store: keyStore(name), port: () => wake(name), env: false, farm: CONTAINER, log: m => log(`${name}: ${m}`) });
+  const l = relayLink({ store: keyStore(name), port: () => wake(name), awake: () => running.has(name), env: false, farm: CONTAINER, log: m => log(`${name}: ${m}`) });
   links.set(name, l);
   return l;
 }
@@ -221,6 +261,7 @@ const startPage = http.createServer(async (req, res) => {
   if (CONTAINER && u.pathname.startsWith('/_farm/') && process.env.FARM_TOKEN && req.headers['x-farm-token'] === process.env.FARM_TOKEN) {
     if (req.method === 'GET' && u.pathname === '/_farm/state') return json(res, 200, { awake: running.size, ready, idle: Math.min(...[...links.values()].map(l => l.idleFor()), Infinity) });
     if (req.method === 'POST' && u.pathname === '/_farm/flush') { await flush(); return json(res, 200, { ok: true }); }
+    if (req.method === 'POST' && u.pathname === '/_farm/import') { const names = await importTribes(); for (const n of names) linkFor(n).start(n); return json(res, 200, { ok: true, imported: names }); }
   }
   if (req.method === 'GET' && (u.pathname === '/' || u.pathname === '/index.html')) { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "frame-ancestors 'none'" }); return res.end(PAGE); }
   res.writeHead(404, { 'Content-Type': 'text/plain' }); res.end('not found');
@@ -244,7 +285,9 @@ if (require.main === module) {
     const front = relayLink({ store: keyStore('_' + START), port, env: false, farm: CONTAINER, log: m => log(`${START}: ${m}`) });
     front.start(START);
     log(`TribeCode Cloud: ${Object.keys(reg.tribes).length} tribes in ${DIR}; start page on ${port} -> https://${START}.${ROOT_DOMAIN}`);
+    await importTribes();
+    if (STORE) setInterval(() => { importTribes().then(ns => ns.forEach(n => linkFor(n).start(n))).catch(() => {}); }, 60_000).unref();   // one put in the store while the farm is awake moves in within a minute
     for (const name of Object.keys(reg.tribes)) { try { linkFor(name).start(name); } catch (e) { log(`${name}: ${e.message}`); } await wait(50); }   // a gentle start: 20 links a second
   }));
 }
-module.exports = { wake, sleep, save, restore, flush, running, links };
+module.exports = { wake, sleep, save, restore, flush, importTribes, running, links, reg: () => reg };

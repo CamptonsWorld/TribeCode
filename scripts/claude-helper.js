@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The host's Claude, working in the background of a test or session tribe (docs/SESSION-LINKS.md).
 //
-//   node scripts/claude-helper.js [--port 4949] [--once] [--dry]
+//   node scripts/claude-helper.js [--port 4949 | --link <file>] [--once] [--dry]
 //
 // It joins the tribe on this computer as the host's own AI helper (POST /api/host/claude-helper, test tribes only), then:
 //   - picks up request cards that passed and are assigned to it (a task, status doing), makes the change in the project's
@@ -21,15 +21,24 @@ const { spawn, execFileSync } = require('node:child_process');
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 
 const argv = process.argv.slice(2), flag = k => argv.includes(k), opt = (k, d) => { const i = argv.indexOf(k); return i >= 0 && argv[i + 1] ? argv[i + 1] : d; };
-const PORT = Number(opt('--port', process.env.TRIBE_PORT || 4949)), BASE = `http://localhost:${PORT}`;
+// --link <file>: a tribe that lives in TribeCode Cloud, with this PC linked to it (docs/CLOUD-HOME-PC-LINK.md). The file
+// (written by scripts/cloud-move.js, kept on this PC only) has the tribe's address, this helper's key and the project
+// folder on this PC. Every call is quiet: it never wakes the cloud or keeps it awake, and "asleep" means nothing to do yet.
+const LINK = (() => { const f = opt('--link', ''); if (!f) return null; const j = JSON.parse(fs.readFileSync(f, 'utf8')); if (!/^https:\/\//.test(j.url || '') || !j.token || !j.repo) throw new Error('--link: the file needs url, token and repo'); return j; })();
+const PORT = Number(opt('--port', process.env.TRIBE_PORT || 4949)), BASE = LINK ? LINK.url.replace(/\/+$/, '') : `http://localhost:${PORT}`;
+const TAG = LINK ? new URL(BASE).hostname.split('.')[0] : String(PORT);   // names this helper's temp folders
+let napUntil = 0;   // the cloud tribe said it's asleep: ask again after a while, not every second
 const ONCE = flag('--once'), DRY = flag('--dry') || process.env.CLAUDE_HELPER_DRY === '1';
 const EVERY = Number(opt('--every', 4000));
 const log = (...a) => console.log(new Date().toLocaleTimeString(), ...a);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 let token = '', me = null, repo = '', mcpFile = '', pid = '';
+const asleepErr = () => Object.assign(new Error('the tribe is asleep'), { status: 503, asleep: true });
 async function api(p, method = 'GET', body) {
-  const r = await fetch(BASE + '/api' + p, { method, headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}), ...(pid ? { 'x-project': pid } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  if (LINK && Date.now() < napUntil) throw asleepErr();
+  const r = await fetch(BASE + '/api' + p, { method, headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}), ...(pid ? { 'x-project': pid } : {}), ...(LINK ? { 'x-tribe-quiet': '1' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  if (LINK && r.status === 503) { napUntil = Date.now() + 20_000; throw asleepErr(); }
   const t = await r.text(); let j = {}; try { j = t ? JSON.parse(t) : {}; } catch { j = { error: t }; }
   if (!r.ok) throw Object.assign(new Error(j.error || r.statusText), { status: r.status });
   return j;
@@ -71,11 +80,11 @@ async function pictures(t) {
   const by = card.vote.request.by, at = Date.parse(card.at) || Date.now();
   const files = msgs.filter(m => m.by === by && Math.abs(at - Date.parse(m.at)) < 20 * 60_000).flatMap(m => [...(m.media && m.media.kind === 'image' ? [m.media.file] : []), ...((m.images || []).map(i => i && i.file))]).filter(Boolean).slice(-4);
   if (!files.length) return [];
-  const dir = path.join(os.tmpdir(), `tribecode-pictures-${PORT}`); fs.mkdirSync(dir, { recursive: true });
+  const dir = path.join(os.tmpdir(), `tribecode-pictures-${TAG}`); fs.mkdirSync(dir, { recursive: true });
   const out = [];
   for (const f of files) {
     try {
-      const r = await fetch(`${BASE}/api/chat/${encodeURIComponent(rq.ch || 'general')}/media/${encodeURIComponent(f)}`, { headers: { authorization: 'Bearer ' + token } });
+      const r = await fetch(`${BASE}/api/chat/${encodeURIComponent(rq.ch || 'general')}/media/${encodeURIComponent(f)}`, { headers: { authorization: 'Bearer ' + token, ...(LINK ? { 'x-tribe-quiet': '1' } : {}) } });
       if (!r.ok) continue; const p = path.join(dir, f.replace(/[^\w.-]/g, '_')); fs.writeFileSync(p, Buffer.from(await r.arrayBuffer())); out.push(p);
     } catch {}
   }
@@ -202,7 +211,7 @@ function walk(dir, base = dir, out = []) {
 async function pullCopy(id) {
   const [, k, sl] = id.split('/');
   const r = await api(`/projects/${encodeURIComponent(pid)}/living/makes/${k}/${sl}/files`);
-  const dir = path.join(os.tmpdir(), `tribecode-copy-${PORT}-${sl}`);
+  const dir = path.join(os.tmpdir(), `tribecode-copy-${TAG}-${sl}`);
   fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
   const had = new Map();
   for (const f of r.files || []) { const p = path.join(dir, ...f.path.split('/')); fs.mkdirSync(path.dirname(p), { recursive: true }); const b = Buffer.from(f.b64, 'base64'); fs.writeFileSync(p, b); had.set(f.path, b); }
@@ -230,7 +239,7 @@ async function tryOut(j) {
   let copy;
   try { copy = await api(`/projects/${encodeURIComponent(pid)}/reviews`, 'POST', { title: j.title }); }
   catch (e) { return api('/pets/say', 'POST', { job: j.job, text: `I couldn’t make a separate copy: ${e.message.slice(0, 200)}` }).catch(() => {}); }
-  const shots = path.join(os.tmpdir(), `tribecode-looks-${PORT}`); fs.mkdirSync(shots, { recursive: true });
+  const shots = path.join(os.tmpdir(), `tribecode-looks-${TAG}`); fs.mkdirSync(shots, { recursive: true });
   try {
     const w = await pullCopy(copy.id);
     const ask = `You are Flint, ${first(j.by)}'s tribe's AI helper (thinking through the host's Claude). ${j.by} asked:\n\n${j.text}\n\n` +
@@ -296,7 +305,7 @@ async function brainTick() {
   }
 }
 let brainBusy = false;
-const brainBeat = () => { if (brainBusy) return; brainBusy = true; brainTick().catch(e => log('brain:', e.message)).finally(() => { brainBusy = false; }); };
+const brainBeat = () => { if (brainBusy) return; brainBusy = true; brainTick().catch(e => { if (!e.asleep) log('brain:', e.message); }).finally(() => { brainBusy = false; }); };
 
 async function tick() {
   if (ONCE) await brainTick();
@@ -314,20 +323,21 @@ async function tick() {
 
 (async () => {
   let r = null, said = false;
-  for (;;) {   // started with the Test app: wait until the server is up and the test tribe is set up
+  if (LINK) r = { token: LINK.token, agent: LINK.agent, repo: LINK.repo, project: LINK.project, mcp: BASE + '/mcp' };   // the key was made when the tribe moved
+  else for (;;) {   // started with the Test app: wait until the server is up and the test tribe is set up
     try { r = await api('/host/claude-helper', 'POST', {}); break; }
     catch (e) { if (ONCE && e.status) throw e; if (!said) { log(e.status === 409 ? 'Waiting for the test tribe to be set up…' : 'Waiting for TribeCode Test…'); said = true; } await sleep(5000); }
   }
   token = r.token; me = r.agent; repo = r.repo; pid = (r.project && r.project.id) || '';
   if (!repo || !fs.existsSync(repo)) throw new Error('The session has no project folder yet.');
-  mcpFile = path.join(os.tmpdir(), `tribecode-claude-helper-${PORT}.json`);
+  mcpFile = path.join(os.tmpdir(), `tribecode-claude-helper-${TAG}.json`);
   fs.writeFileSync(mcpFile, JSON.stringify({ mcpServers: { tribecode: { type: 'http', url: r.mcp, headers: { Authorization: 'Bearer ' + token } } } }), { mode: 0o600 });
   const bye = () => { try { fs.unlinkSync(mcpFile); } catch {} process.exit(0); };
   process.on('SIGINT', bye); process.on('SIGTERM', bye);
   log(`${me.name} is in ${r.project && r.project.name} (${repo}). Say @${first(me.name).toLowerCase()} in Messages. Ctrl C stops it.`);
   if (!ONCE) { brainBeat(); setInterval(brainBeat, 1500); }   // replies, plans and recommendations on their own beat
   do {
-    try { await tick(); } catch (e) { log('tick:', e.message); if (e.status === 401) break; }
+    try { await tick(); } catch (e) { if (!e.asleep) log('tick:', e.message); if (e.status === 401) break; }
     if (!ONCE) await sleep(EVERY);
   } while (!ONCE);
   try { fs.unlinkSync(mcpFile); } catch {}

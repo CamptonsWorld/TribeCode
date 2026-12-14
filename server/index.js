@@ -293,6 +293,7 @@ const ENDPOINT_LIMITS = [
   ['GET', /^thumb(\/|$)/, 60, 'thumb'], ['*', /^(export|flint\/proof\/save|flint\/blender|projects\/[^/]+\/site-config\/publish)(\/|$)/, 12, 'export'],
   ['POST', /^(ai\/(refine|extract|tags)|llm\/(ask|chat|stream)|askai|flint\/(ask|chat)|canvasai\/(ask|plan))(\/|$)/, 40, 'ai'],
   ['POST', /^(uploads|visuals|captures|media)(\/|$)/, 40, 'upload'], ['POST', /^snap$/, 20, 'snap'], ['POST', /^invites?(\/|$)/, 20, 'invite'],
+  ['POST', /^moved$/, 20, 'moved'],   // docs/CLOUD-HOME-PC-LINK.md
   ['POST', /^premium\/(checkout|portal)$/, 10, 'pay'], ['POST', /^premium\/webhook$/, 240, 'pay-hook'], ['*', /^premium\/(admin|history)$/, 30, 'pay-admin'],   // feat/auth3-pay
 ];
 function endpointLimited(req, sub, me) {
@@ -569,6 +570,7 @@ const stampHtml = (file, data, bundle = true) => {
   return Buffer.from(t);
 };
 const devices = makeDevices({ store, id, hash, str, getMembers: () => members, publicMember, tribe, stamp: stampHtml, virtual: (req, res, rel) => shell.serve(req, res, rel) });
+const cloudLink = require('./cloudlink')({ P, getMembers: () => members, authed: r => authed(r), cookieToken, sessionCookie });   // docs/CLOUD-HOME-PC-LINK.md
 // feat/devicelink: Sign in on another device: a QR (one-time link) or a typed code the first device approves (server/signin.js),
 // and a small Wi-Fi question "who holds this code?" for a desktop app that knows no address yet (server/lanfind.js).
 const signin = require('./signin')({ devices, publicMember, tribe, addresses: () => tribeAddresses(), limited: (...x) => limited(...x), getMembers: () => members });
@@ -1126,6 +1128,7 @@ async function apiInProject(req, res, url) {
     return send(res, 200, { ok: true });
   }
   if (a === 'accounts') return accounts.route(req, res, { b, c, m, readBody, send, fail });
+  if (a === 'link' || (a === 'moved' && !b)) return cloudLink.route(req, res, { a, b, c, m, me, readBody, send, fail });   // the host's PC linked to a cloud tribe (docs/CLOUD-HOME-PC-LINK.md)
   if (a === 'premium' && b === 'webhook') return premium.webhook(req, res, { send, fail });   // feat/auth3-pay: Stripe's signed events (no sign-in: the signature is the proof)
   if (a === 'account' && !b) return accounts.account(req, res, { m, me, readBody, send, fail });   // delete my account (docs/APP-STORE.md), flag-gated   // feature-flagged scaffold (server/accounts.js)
   if (a === 'session' && m === 'GET') {
@@ -2143,6 +2146,8 @@ const server = http.createServer(async (req, res) => {
   // JSON to a loopback server (Private Network Access); without this header the app's sign-in POSTs were refused.
   if (req.method === 'OPTIONS') return send(res, 204, '', { 'Access-Control-Allow-Private-Network': 'true', 'Access-Control-Max-Age': '600' });
   try {
+    if (cloudLink.hop(req, res, url)) return;   // TRIBE_MOVED_TO: this tribe lives somewhere else now
+    if (cloudLink.movedPage(req, res, url)) return;
     if (url.pathname === '/mcp') return await mcp.route(req, res, { me: authed(req), readBody, send, challenge: () => claudeAuth.challenge(req) });
     if (claudeAuth.matches(url)) return await claudeAuth.serve(req, res, url, { send, page: (r, status, text) => { r.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...SAFE_HEADERS('x.html') });
       r.end(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TribeCode</title><body style="font:16px system-ui;background:#12151A;color:#E6E9EE;display:grid;place-items:center;min-height:90vh;margin:0;padding:16px"><div style="max-width:420px"><h1 style="font-size:22px">This sign-in can't continue</h1><p style="color:#9AA4B2;line-height:1.6">${String(text).replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`)}</p></div>`); } });

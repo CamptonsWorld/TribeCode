@@ -429,6 +429,7 @@ function sendTo(mid, msg) { const o = online.get(mid); if (o) for (const s of o.
 // ---------- chat ----------
 const channelOk = c => /^[a-z0-9][a-z0-9-]{0,31}$/.test(c);
 let chatHook = null;
+let telegramHub = null;   // docs/TELEGRAM.md: made after flintChat
 let msgIndex = null;
 let catalogMod = null;   // the chat's living catalog of pictures and links (server/catalog.js)   // p16: message search (server/msgsearch.js), kept fresh as messages come in
 let rituals = null;   // feat/work-company: /standup answers + ritual runs (server/rituals.js)
@@ -450,6 +451,7 @@ function postChat(channel, by, text, extra) {
   if (!dms.deliver(channel, msg)) broadcast({ type: 'chat', channel, message: msg });   // DMs reach only their two members
   if (by !== 'tribecode' && !channel.startsWith('dm-')) pocket.chat(channel, by, text, chansOk() && chansOk().isCustom(channel) ? (chansOk().byId(channel) || {}).name : P.byChannel(channel) ? 'general' : channel);   // @mentions + plain messages -> notification hub (p14: per project / channel settings)
   if (chatHook) try { chatHook(channel, by, text, msg); } catch (e) { console.error(e); }
+  if (telegramHub) try { telegramHub.onChat(channel, by, text, msg); } catch (e) { console.error(e); }   // Flint in a Telegram group (server/telegram.js)
   if (captureHook && by !== 'tribecode' && !(extra && (extra.media || extra.images || extra.vote))) try { captureHook(channel, memberById(by), text, msg); } catch (e) { console.error(e); }   // feat/captures: a pasted link becomes a capture card
   return msg;
 }
@@ -965,6 +967,10 @@ mcpFlow = makeMcpFlow({ flow, P });
 // and the AGENTS.md a project folder gets (when the project is made, and whenever a design is written into the folder)
 aiGuides = require('./aiguides')({ P, base: baseStore, perms, site: siteDesign, app: appCreator, motion: motionStudio, requests: () => changeReq, files: designFiles, readVision: () => readVision(), facts: () => flintFacts.load(), tasks: () => loadTasks(), brain: pid => (brainHub ? brainHub.agentsLines(pid) : []), nameOf, members: () => members, log: m => console.error('  ' + m) });
 flintChat = require('./flintchat')({ isOnline: mid => !!(online.get(mid) && online.get(mid).sockets.size), store, llm, kb: flintKB, facts: flintFacts, loadTasks: () => loadTasks(), createTask: o => createTask(o), votes: () => chatx.votes, leadDecides: (me, pid) => !!me && (me.role === 'host' || me.role === 'admin') && (groupStyle.styleOf(pid).style === 'lead' || (!!process.env.TRIBE_TEST_TRIBE && me.role === 'host')), plan, brainHub: { search: (...x) => (brainHub ? brainHub.search(...x) : []) }, postChat: (...x) => postChat(...x), sendTo, getMembers: () => members, dms, P, chans, nameOf, petSaved: pet => { saveMembers(); pushPresence(); brainFile(pet); }, projectBrain: () => brainText(), catalog: { note: ch => (catalogMod ? catalogMod.note(ch) : '') }, log: m => console.error('  ' + m) });   // feat/p15-agents-chat
+// docs/TELEGRAM.md: Flint in a Telegram group. People there join as "<name> (Telegram)", builders of the linked project only.
+telegramHub = require('./telegram')({ store: baseStore, P, chans, getMembers: () => members, nameOf, postChat: (...x) => postChat(...x), flint: (ch, mem, t, msg) => flintChat.onPost(ch, mem, t, msg),
+  addPerson: ({ name, project, extra }) => { const { member } = newMember({ name: str(name, 32), color: '#2AABEE', role: 'builder', projects: project ? [project] : undefined, extra }); if (project) try { P.addMember(project, member.id, 'builder'); } catch {} pushPresence(); try { rooms.pushProjects(); } catch {} return member; },
+  publicUrl: () => args['public-url'] || process.env.TRIBE_PUBLIC_URL || share.publicUrl() || '', tribeName: () => tribe.name || 'your tribe', log: m => console.error('  ' + m) });
 brainHub = require('./brainhub')({ P, store, captures, docs, dms, llm, nameOf, loadTasks: () => loadTasks(), facts: () => flintFacts.load(), repoStatus: pid => { const h = hubFor(pid); return h && h.status ? h.status() : null; }, broadcast: m => broadcast(m), log: m => console.error('  ' + m),
   changed: pid => brainChanged(pid) });   // p13 Files · What we know
 brainChanged = pid => { try { const h = hubFor(pid); if (h && h.context) h.context.touch(); } catch {} try { aiGuides.queueFolder(pid, 4000); } catch {} };
@@ -1993,6 +1999,7 @@ async function apiInProject(req, res, url) {
   if (a === 'coord') { const h = await coord.route(req, res, ctx()); if (h !== null) return; }
   if (a === 'people') { const h = await people.route(req, res, ctx()); if (h !== null) return; }   // person view (server/people.js)
   if (a === 'secretary') { const h = await secretary.route(req, res, ctx()); if (h !== null) return; }
+  if (a === 'telegram') return telegramHub.route(req, res, ctx());   // docs/TELEGRAM.md
   if (a === 'calls') { const h = await calls.route(req, res, ctx()); if (h !== null) return; }   // voice-video   // the Secretary (server/secretary.js)
   if (a === 'hub' && b === 'inbox' && m === 'GET') { if (!me) return fail(res, 401, 'not a member of this tribe'); return send(res, 200, { rows: hubInbox.rows(me) }); }   // feat/p10-home: Home's Messages
   if (a === 'hub' || a === 'dashboard') { const h = await dashboard.route(req, res, ctx()); if (h !== null) return; }   // the Global Hub (server/hub.js)

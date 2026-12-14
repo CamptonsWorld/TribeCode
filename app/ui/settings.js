@@ -230,6 +230,7 @@
       ${on() ? row('Server address', `<span class="set-url"><code id="set-server-url">${esc(C().base() || location.origin)}</code><button class="btn sm" id="set-server-copy">Copy</button></span>`, 'Where this tribe is served from. Invites carry it for you.', { id: 'set-server', keys: 'url hosting address' }) : ''}
       ${isHost() && on() ? row('Freesound sounds', '<form class="set-fs" id="set-fs" autocomplete="off"><input class="input" id="set-fs-key" type="password" placeholder="API key" aria-label="Freesound API key" maxlength="80"><button class="btn" type="submit" id="set-fs-save">Save</button></form>', 'With a free key from freesound.org/apiv2/apply, the inspiration board also searches Freesound. The key stays on this server and is never sent to anyone\'s browser. <span id="set-fs-st"></span>') : ''}`, { id: 'hosting' })
     + (isHost() && on() ? sec('Calls', row('Relay for calls', '<div id="set-relay" class="set-relay"><span class="faint">Looking…</span></div>', 'Calls connect people directly. Friends on different networks or on mobile data need a relay. The key stays on this computer; friends only get short-lived passwords.', { id: 'set-relay-row', wide: true, keys: 'calls relay turn cloudflare metered video voice network mobile data connect' }), { id: 'calls' }) : '')
+    + ((role() === 'host' || role() === 'admin') && on() ? sec('Telegram', row('Flint in Telegram', '<div id="set-telegram" class="set-relay set-telegram"><span class="faint">Looking…</span></div>', 'Flint joins a Telegram group. People there write @flint and get answers from what the tribe knows, and the questions show up here.', { id: 'set-telegram-row', wide: true, keys: 'telegram bot group chat flint botfather mirror bridge connect' }), { id: 'telegram' }) : '')
     + sec('Backups', isHost() ? row('Backup', '<button class="btn" id="set-backup">Download backup</button>', 'The whole tribe folder as one .tar.gz. GitHub keys stay on this computer.', { keys: 'export restore' }) : '')
     + sec('Danger zone', desk && on() && role() === 'host' ? row('Start fresh', '<button class="btn danger" id="set-fresh">Start fresh…</button>', 'Moves this whole tribe (every account and guest, chat, projects, docs) into a backup folder next to it and starts an empty one. You become the host again. Nothing is deleted.', { keys: 'reset wipe' }) : '');
   }
@@ -466,7 +467,8 @@
     click('#set-mod', () => window.TribeModeration.openSafety());
     click('#set-host', async e => { const b = e.currentTarget; b.disabled = true; await window.TribeApp.setHosting(b.getAttribute('aria-checked') !== 'true'); draw(); });
     click('#set-server-copy', () => { try { navigator.clipboard.writeText($('#set-server-url').textContent); toast('Copied'); } catch {} });
-    const rl = q('#set-relay'); if (rl && window.TribeRelaySettings) window.TribeRelaySettings.mount(rl);   // feat/calls-relay (relaysettings.js)
+    const rl = q('#set-relay'); if (rl && window.TribeRelaySettings) window.TribeRelaySettings.mount(rl);
+    const tg = q('#set-telegram'); if (tg && window.TribeTelegram) window.TribeTelegram.mount(tg);   // docs/TELEGRAM.md (telegram.js)   // feat/calls-relay (relaysettings.js)
     const fsf = q('#set-fs'); if (fsf) {   // polish: the Freesound key goes to the server only (server/inspo.js); we learn just whether one is set
       const stl = q('#set-fs-st'), say = v => { if (stl) stl.textContent = v ? 'On: a key is saved.' : 'Off.'; };
       C().api('/inspo/freesound').then(r => say(r.configured), () => {});

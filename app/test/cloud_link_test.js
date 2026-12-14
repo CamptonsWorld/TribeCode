@@ -12,6 +12,7 @@ const farmDir = path.join(tmp, 'farm'), src = path.join(tmp, 'theater'), data = 
 fs.mkdirSync(src, { recursive: true });
 fs.writeFileSync(path.join(src, 'index.html'), '<h1>Theater</h1>');
 fs.writeFileSync(path.join(src, 'SESSION.md'), 'notes');
+fs.writeFileSync(path.join(src, 'poster.bin'), require('node:crypto').randomBytes(12000));   // can't be squeezed: the archive is over one ~4 KB part on any tar
 const base = { ...process.env, TRIBE_RELAY_DEV: 'http://127.0.0.1:9', TRIBE_TEST: '1', TRIBE_NO_GH: '1', TRIBE_NO_DOWNLOAD: '1', HOME: tmp, USERPROFILE: tmp, TRIBECODE_HOME: path.join(tmp, 'tchome'), TRIBE_RELAY: 'off' };
 
 const objects = new Map();

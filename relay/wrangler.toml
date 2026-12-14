@@ -13,6 +13,8 @@ routes = [
 
 [vars]
 ROOT_DOMAIN = "tribecode.org"
+FARM_INSTANCE = "standard-1"   # the cloud farm's size (docs/CLOUD-TRIBES.md): "basic" (1/4 vCPU) took over 30 s to start one tribe
+FARM_MAX_AWAKE = "15"          # 4 GiB holds about 15 awake tribes at ~170 MB each
 
 [[durable_objects.bindings]]
 name = "TRIBE"

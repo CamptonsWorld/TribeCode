@@ -223,13 +223,13 @@ export class TribeRelay {
 // http://store.internal/<key> inside the container: tribe archives in the TRIBES bucket. Only these keys exist.
 // import/<name>.tar.gz: a tribe moved in from someone's PC (docs/CLOUD-HOME-PC-LINK.md), put in the bucket by hand; GET import/
 // lists them, and the farm deletes each once it is moved in.
-const STORE_KEY = /^(farm\.tar\.gz|(?:tribes|import)\/[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?\.tar\.gz)$/;
+const STORE_KEY = /^(farm\.tar\.gz|(?:tribes|import)\/[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?\.tar\.gz|import\/[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?\.tar\.gz\.part[1-9]of[1-9])$/;
 export class FarmStore extends WorkerEntrypoint {
   async fetch(req) {
     const key = decodeURIComponent(new URL(req.url).pathname.slice(1));
     if (key === 'import/' && req.method === 'GET') {
       const l = await this.env.TRIBES.list({ prefix: 'import/', limit: 100 });
-      return Response.json({ names: l.objects.map(o => o.key.slice(7)).filter(k => STORE_KEY.test('import/' + k)).map(k => k.replace(/\.tar\.gz$/, '')) });
+      return Response.json({ keys: l.objects.map(o => o.key).filter(k => STORE_KEY.test(k)) });
     }
     if (!STORE_KEY.test(key)) return new Response('no such key', { status: 404 });
     if (req.method === 'GET') { const o = await this.env.TRIBES.get(key); return o ? new Response(o.body, { headers: { 'Content-Type': 'application/gzip' } }) : new Response('not found', { status: 404 }); }

@@ -12,12 +12,12 @@ const farmDir = path.join(tmp, 'farm'), src = path.join(tmp, 'theater'), data = 
 fs.mkdirSync(src, { recursive: true });
 fs.writeFileSync(path.join(src, 'index.html'), '<h1>Theater</h1>');
 fs.writeFileSync(path.join(src, 'SESSION.md'), 'notes');
-const base = { ...process.env, TRIBE_RELAY_DEV: 'http://127.0.0.1:9', TRIBE_TEST: '1', TRIBE_NO_GH: '1', TRIBE_NO_DOWNLOAD: '1', HOME: tmp, USERPROFILE: tmp, APPDATA: path.join(tmp, 'appdata'), TRIBE_RELAY: 'off' };
+const base = { ...process.env, TRIBE_RELAY_DEV: 'http://127.0.0.1:9', TRIBE_TEST: '1', TRIBE_NO_GH: '1', TRIBE_NO_DOWNLOAD: '1', HOME: tmp, USERPROFILE: tmp, TRIBECODE_HOME: path.join(tmp, 'tchome'), TRIBE_RELAY: 'off' };
 
 const objects = new Map();
 const store = http.createServer((req, res) => {
   const key = decodeURIComponent(req.url.slice(1));
-  if (key === 'import/' && req.method === 'GET') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ names: [...objects.keys()].filter(k => k.startsWith('import/')).map(k => k.slice(7).replace(/\.tar\.gz$/, '')) })); }
+  if (key === 'import/' && req.method === 'GET') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ keys: [...objects.keys()].filter(k => k.startsWith('import/')) })); }
   if (req.method === 'PUT') { const parts = []; req.on('data', d => parts.push(d)); req.on('end', () => { objects.set(key, Buffer.concat(parts)); res.writeHead(204); res.end(); }); return; }
   if (req.method === 'DELETE') { objects.delete(key); res.writeHead(204); return res.end(); }
   const o = objects.get(key); if (!o) { res.writeHead(404); return res.end(); }
@@ -53,20 +53,24 @@ store.listen(0, '127.0.0.1', async () => {
 
     // 2. pack it
     const out = path.join(tmp, 'theater.tar.gz');
-    execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'cloud-move.js'), 'pack', src, '--name', 'theater', '--out', out], { env: base, stdio: 'ignore' });
-    const linkFile = path.join(base.APPDATA, 'TribeCode', 'cloud-link', 'theater.json');
-    ok(fs.existsSync(out) && fs.existsSync(linkFile), 'cloud-move packs the tribe and writes the link file on this PC');
+    execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'cloud-move.js'), 'pack', src, '--name', 'theater', '--out', out, '--part-mb', '0.004'], { env: base, stdio: 'ignore' });   // ~4 KB pieces: an uploader with a size limit
+    const linkFile = path.join(base.TRIBECODE_HOME, 'cloud-link', 'theater.json');
+    const parts = fs.readdirSync(tmp).filter(f => /^theater\.tar\.gz\.part\dof\d$/.test(f)).sort();
+    ok(parts.length >= 2 && !fs.existsSync(out) && fs.existsSync(linkFile), 'cloud-move packs the tribe in parts and writes the link file on this PC');
     const link = JSON.parse(fs.readFileSync(linkFile, 'utf8'));
-    ok(!fs.readFileSync(out).includes(Buffer.from(link.token)), 'the archive never holds the link key itself');
+    ok(!Buffer.concat(parts.map(p => fs.readFileSync(path.join(tmp, p)))).includes(Buffer.from(link.token)), 'the archive never holds the link key itself');
 
     // 3. the farm moves it in
-    objects.set('import/theater.tar.gz', fs.readFileSync(out));
+    const [last, ...rest] = [...parts].reverse();
+    for (const p of rest) objects.set('import/' + p, fs.readFileSync(path.join(tmp, p)));
     Object.assign(process.env, { FARM_DIR: farmDir, FARM_STORE: STORE, FARM_PORT_BASE: String(port0 + 100), ...base });
     farm = require(path.join(ROOT, 'server', 'farm.js'));
+    ok((await farm.importTribes()).length === 0 && !farm.reg().tribes.theater, 'a tribe with a part still missing waits');
+    objects.set('import/' + last, fs.readFileSync(path.join(tmp, last)));
     const moved = await farm.importTribes();
     const tdir = path.join(farmDir, 'tribes', 'theater');
     ok(moved.includes('theater') && farm.reg().tribes.theater && farm.reg().tribes.theater.session, 'the farm moves it in as a session tribe');
-    ok(!objects.has('import/theater.tar.gz') && objects.has('tribes/theater.tar.gz'), 'the import is deleted once the tribe is saved in the store');
+    ok(![...objects.keys()].some(k => k.startsWith('import/')) && objects.has('tribes/theater.tar.gz'), 'the parts are joined, and deleted once the tribe is saved in the store');
     ok(JSON.parse(fs.readFileSync(path.join(tdir, '.tribe', 'projects.json'), 'utf8'))[0].repo === path.join(tdir, 'project'), 'its project points at the cloud copy');
     ok(fs.existsSync(path.join(tdir, 'project', 'index.html')), 'with the project files');
     const cport = await farm.wake('theater');
@@ -95,7 +99,7 @@ store.listen(0, '127.0.0.1', async () => {
     fs.writeFileSync(path.join(src, 'SESSION.md'), 'pc wins'); fs.writeFileSync(path.join(tdir, 'project', 'SESSION.md'), 'cloud loses');
     r = await s.syncOnce();
     ok(r.clash && r.clash.includes('SESSION.md') && fs.readFileSync(path.join(tdir, 'project', 'SESSION.md'), 'utf8') === 'pc wins', 'changed on both sides: the PC\'s version wins');
-    const cdir = path.join(base.APPDATA, 'TribeCode', 'cloud-link', 'conflicts');
+    const cdir = path.join(base.TRIBECODE_HOME, 'cloud-link', 'conflicts');
     ok(fs.existsSync(cdir) && fs.readdirSync(cdir).some(d => fs.existsSync(path.join(cdir, d, 'SESSION.md'))), 'and the cloud\'s is kept aside');
 
     // 6. sign-ins move: the old server hands a signed-in browser's key over; the new one takes only real member keys

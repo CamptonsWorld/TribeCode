@@ -37,7 +37,7 @@ CAMPTOP (when on): scripts/cloud-link.js ───quiet calls──┘   runs cl
 3. **Packing** (`scripts/cloud-move.js pack <folder>`). Makes `import/<name>.tar.gz` from a session folder: the data
    folder, the project (git-tracked files plus SESSION.md, BRAIN.md, TRIBE_CONTEXT.md; no `.git`, no node_modules), and a
    PC link agent: a member `{role:'agent', owner: host, name:'Claude'}` with a fresh token whose hash goes in members.json
-   and whose token stays on the PC (`%APPDATA%/TribeCode/cloud-link/<name>.json`, never in the archive or a log).
+   and whose token stays on the PC (`~/.tribecode/cloud-link/<name>.json`, never in the archive or a log).
    The archive is uploaded to R2 by hand in the Cloudflare dashboard (it holds members' data: it never goes through
    GitHub).
 4. **Helper against a remote tribe** (claude-helper.js). `--url https://ucps.tribecode.org --link <file>` instead of
@@ -47,7 +47,7 @@ CAMPTOP (when on): scripts/cloud-link.js ───quiet calls──┘   runs cl
    `PUT /api/link/files` (link token only; a normal call, so an edit wakes the tribe and everyone sees it); every minute,
    quietly asks `GET /api/link/files?since=` for files changed in the cloud and writes them on the PC. Same file changed
    on both sides since the last sync: the PC's version wins and the cloud's is kept in
-   `%APPDATA%/TribeCode/cloud-link/conflicts/<time>/` (outside the project, so it never syncs back up).
+   `~/.tribecode/cloud-link/conflicts/<time>/` (outside the project, so it never syncs back up).
 6. **Moving people's sign-ins** (index.js). The old server, started with `TRIBE_MOVED_TO=https://ucps.tribecode.org`,
    answers every page with a hop: a member who has the sign-in cookie goes to `…/moved#k=<their key>` (a fragment: never
    sent to a server or logged), where `POST /api/moved` checks the key against the copied members and devices and sets

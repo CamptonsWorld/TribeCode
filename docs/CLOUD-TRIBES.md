@@ -112,3 +112,7 @@ container is killed without warning, up to 5 minutes of a tribe's changes can be
 - 2026-12-14: Cloudflare Containers + R2 instead of rewriting the server inside Durable Objects: no second server to
   keep in step. Needs Workers Paid ($5/month). **Open:** ORION's OK on the $5/month base.
 - 2026-12-14: Save to R2 ourselves, not container snapshots (snapshots are tied to the image version and expire in 30 days).
+- 2026-12-14: ORION bought Workers Paid and turned on R2; PR 62 deployed. First live check: the farm woke in 8 s, but
+  on `basic` (1/4 vCPU) one tribe's server took over 30 s to start, so the first tribe failed. Moved to `standard-1`
+  (1/2 vCPU, 4 GiB; `FARM_INSTANCE` in `wrangler.toml`), with a 90 s start budget. At ~3 awake hours a day that is about
+  $3/month over the $5 base. A failed create now keeps the relay key, so the name can be tried again.

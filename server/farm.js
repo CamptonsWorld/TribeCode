@@ -67,7 +67,7 @@ function wake(name) {
       stdio: ['ignore', 'ignore', 'pipe'] });
     let errTail = ''; child.stderr.on('data', d => { errTail = (errTail + d).slice(-2000); });
     child.on('exit', code => { if (running.get(name) === entry) running.delete(name); usedPorts.delete(port); if (code && code !== 143 && code !== null) log(`${name}: stopped (${code}) ${errTail.split('\n').slice(-3).join(' | ')}`); });
-    for (let i = 0; i < 300; i++) {
+    for (let i = 0; i < 900; i++) {   // up to 90 s: a small cloud CPU starts a tribe far slower than a PC
       if (child.exitCode !== null) throw new Error('this tribe could not start');
       try { const res = await fetch(`http://127.0.0.1:${port}/api/health`); if (res.ok) return port; } catch {}
       await wait(100);
@@ -176,7 +176,7 @@ async function create(req, res) {
     return json(res, 200, { name, url, share: `https://${ROOT_DOMAIN}/t/${name}`, signin: url + dev.path });
   } catch (e) {
     l.stop(); links.delete(name); sleep(name); delete reg.tribes[name]; saveReg();
-    try { fs.rmSync(path.join(DIR, 'tribes', name), { recursive: true, force: true }); fs.rmSync(path.join(DIR, 'keys', name + '.json'), { force: true }); } catch {}
+    try { fs.rmSync(path.join(DIR, 'tribes', name), { recursive: true, force: true }); } catch {}   // the relay key stays: the relay already gave this name to it, so a retry can still have it
     return json(res, /another tribe/.test(e.message) ? 409 : 502, { error: /another tribe/.test(e.message) ? `${name}.${ROOT_DOMAIN} is taken. Try another name.` : e.message });
   }
 }

@@ -8,7 +8,7 @@
 //   - An edit here (Claude on this PC, an editor) goes up within a few seconds; that wakes the tribe, like a visit.
 //   - Every minute it asks, quietly (never waking the cloud), what changed there, and brings those files down.
 //   - A file changed on both sides since they last agreed: this PC's version wins; the cloud's is kept in
-//     %APPDATA%/TribeCode/cloud-link/conflicts/.
+//     ~/.tribecode/cloud-link/conflicts/.
 // The link file comes from scripts/cloud-move.js and holds the helper's key: it stays on this PC.
 'use strict';
 const fs = require('node:fs'), path = require('node:path'), { spawn } = require('node:child_process');

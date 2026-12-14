@@ -116,12 +116,16 @@ async function upload(key, cwd, items) {
     if (!res.ok) throw new Error(`store: PUT ${key} ${res.status}`);
   } finally { fs.rmSync(tmp, { force: true }); }
 }
-async function restore(key, into) {
-  const res = await fetch(`${STORE}/${key}`);
-  if (res.status === 404) return false;
-  if (!res.ok) throw new Error(`store: GET ${key} ${res.status}`);
+async function restore(key, into) {   // key: one archive, or a list of keys whose bytes join into one
+  const bufs = [];
+  for (const k of Array.isArray(key) ? key : [key]) {
+    const res = await fetch(`${STORE}/${k}`);
+    if (res.status === 404) return false;
+    if (!res.ok) throw new Error(`store: GET ${k} ${res.status}`);
+    bufs.push(Buffer.from(await res.arrayBuffer()));
+  }
   const tmp = tmpFile();
-  try { fs.writeFileSync(tmp, Buffer.from(await res.arrayBuffer())); fs.mkdirSync(into, { recursive: true }); await tar(['-xzf', tmp, '-C', into]); }
+  try { fs.writeFileSync(tmp, Buffer.concat(bufs)); fs.mkdirSync(into, { recursive: true }); await tar(['-xzf', tmp, '-C', into]); }
   finally { fs.rmSync(tmp, { force: true }); }
   return true;
 }
@@ -145,14 +149,24 @@ let importing = null;   // one import pass at a time
 function importTribes() { return importing || (importing = importNow().finally(() => { importing = null; })); }
 async function importNow() {
   if (!STORE) return [];
-  let names = [];
-  try { const r = await fetch(`${STORE}/import/`); if (r.ok) names = ((await r.json()).names || []).filter(n => NAME.test(n)); } catch (e) { log(`farm: imports not listed (${e.message})`); }
+  // An archive too big for one upload comes in parts: import/<name>.tar.gz.part1of3 … part3of3 (byte pieces of one
+  // archive, scripts/cloud-move.js --part-mb); it moves in once every part is there.
+  let keys = [];
+  try { const r = await fetch(`${STORE}/import/`); if (r.ok) keys = (await r.json()).keys || []; } catch (e) { log(`farm: imports not listed (${e.message})`); }
+  const sets = new Map();
+  for (const k of keys) {
+    const m = /^import\/([a-z0-9-]+)\.tar\.gz(?:\.part([1-9])of([1-9]))?$/.exec(k); if (!m || !NAME.test(m[1])) continue;
+    const s = sets.get(m[1]) || { whole: null, parts: [], of: 0 }; sets.set(m[1], s);
+    if (!m[2]) s.whole = k; else { s.parts[Number(m[2]) - 1] = k; s.of = Number(m[3]); }
+  }
+  const names = [...sets.keys()].filter(n => { const s = sets.get(n); return s.whole || (s.of && s.parts.filter(Boolean).length === s.of); });
   const done = [];
   for (const name of names) {
     if (reg.tribes[name]) { log(`${name}: not imported, the farm already has a tribe with this name`); continue; }
     const tmp = path.join(DIR, 'tmp', 'import-' + crypto.randomBytes(4).toString('hex'));
     try {
-      if (!(await restore(`import/${name}.tar.gz`, tmp))) continue;
+      const set = sets.get(name), from = set.whole ? [set.whole] : set.parts;
+      if (!(await restore(from, tmp))) continue;
       const src = path.join(tmp, name), dir = path.join(DIR, 'tribes', name);
       if (!fs.existsSync(path.join(src, '.tribe'))) throw new Error('no .tribe folder in the archive');
       fs.rmSync(dir, { recursive: true, force: true }); fs.renameSync(src, dir);
@@ -166,7 +180,7 @@ async function importNow() {
       reg.tribes[name] = { title: String(title).slice(0, 48), created: new Date().toISOString(), code: crypto.randomBytes(9).toString('base64url'), session: true, imported: true };
       saveReg();
       await save(name); await saveFarm();
-      await fetch(`${STORE}/import/${name}.tar.gz`, { method: 'DELETE' }).catch(() => {});
+      for (const k of from) await fetch(`${STORE}/${k}`, { method: 'DELETE' }).catch(() => {});
       log(`${name}: moved in ("${title}")`);
       done.push(name);
     } catch (e) { log(`${name}: not imported (${e.message})`); }

@@ -27,7 +27,7 @@ const direct = async (p, m = 'GET', body, token) => { const r = await fetch(T + 
 
 (async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'relay-'));
-  const wr = spawn(WR, ['dev', '--port', String(RP), '--ip', '127.0.0.1', '--var', 'DEV:1', '--persist-to', path.join(dir, 'wr')], { cwd: path.join(ROOT, 'relay'), env: { ...process.env, WRANGLER_SEND_METRICS: 'false' }, stdio: 'ignore' });
+  const wr = spawn(WR, ['dev', '--port', String(RP), '--ip', '127.0.0.1', '--var', 'DEV:1', '--enable-containers=false', '--var', 'FARM_OFF:1', '--persist-to', path.join(dir, 'wr')], { cwd: path.join(ROOT, 'relay'), env: { ...process.env, WRANGLER_SEND_METRICS: 'false' }, stdio: 'ignore' });
   let srv = null;
   try {
     for (let i = 0; i < 200; i++) { try { if ((await fetch(R + '/health')).ok) break; } catch {} await wait(200); }

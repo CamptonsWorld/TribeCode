@@ -14,6 +14,7 @@
 //
 // Not a general proxy: only the tribe's own host is ever behind a name, and requests go nowhere else.
 
+import { WorkerEntrypoint } from 'cloudflare:workers';
 import { ghAuth } from './ghauth.mjs';   // GitHub web sign-in broker on auth.<ROOT_DOMAIN> (docs/GITHUB-WEB-SIGNIN.md)
 
 const MAX_BODY = 8 << 20;        // a request body the relay will carry
@@ -41,6 +42,20 @@ function asleep(req, name) {
     + `<body style="font:16px system-ui;background:#12151A;color:#E6E9EE;display:grid;place-items:center;min-height:90vh;margin:0;padding:24px;text-align:center"><div><p style="font-size:20px;margin:0 0 8px">${name}</p><p style="max-width:28em;color:#A9B1BC">${line}</p><p><a style="color:#E6E9EE" href="">Try again</a></p></div>`,
   { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': '15' } });
 }
+
+// A cloud tribe (docs/CLOUD-TRIBES.md) whose farm is still starting: not "off", just a few more seconds.
+function waking(req, name) {
+  const html = /text\/html/.test(req.headers.get('accept') || '');
+  if (!html) return Response.json({ error: 'tribe waking up', waking: true, tribe: name }, { status: 503, headers: { 'Cache-Control': 'no-store', 'Retry-After': '3' } });
+  return new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="3"><title>${name} · TribeCode</title>`
+    + `<body style="font:16px system-ui;background:#12151A;color:#E6E9EE;display:grid;place-items:center;min-height:90vh;margin:0;padding:24px;text-align:center"><div><p style="font-size:20px;margin:0 0 8px">${name}</p><p style="max-width:28em;color:#A9B1BC">Waking up your tribe… This takes a few seconds after it has been quiet for a while.</p></div>`,
+  { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': '3' } });
+}
+const pause = ms => new Promise(r => setTimeout(r, ms));
+const WAKE_WAIT_MS = 25_000;     // how long a request waits for a waking cloud tribe
+const TOUCH_MS = 60_000;         // a cloud tribe tells the farm it's in use at most this often
+const FARM_IDLE_MS = 20 * 60_000; // the farm sleeps after this long with no use in any tribe
+const FARM_PORT = 8080;
 
 export default {
   async fetch(req, env) {
@@ -89,16 +104,21 @@ export class TribeRelay {
       const key = await this.state.storage.get('key');
       return Response.json({ name, claimed: !!key, online: !!this.host() }, { headers: { 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' } });
     }
-    const host = this.host();
+    let host = this.host();
+    const cloud = await this.isCloud(name);
+    // A friend's live socket never wakes the farm by itself (an open tab would keep it awake forever); their next request does.
     if (upgrade) {
-      if (!host) return new Response('tribe offline', { status: 503 });
+      if (!host) return new Response(cloud ? 'tribe waking up' : 'tribe offline', { status: 503 });
+      if (cloud) this.touchFarm();
       const pair = new WebSocketPair(), id = 'w' + (++this.seq).toString(36) + Date.now().toString(36);
       this.state.acceptWebSocket(pair[1], ['f:' + id]);
       pair[1].serializeAttachment({ role: 'friend', id });
       this.send(host, { t: 'open', id, u: url.pathname + url.search, h: this.headersOf(req) });
       return new Response(null, { status: 101, webSocket: pair[0] });
     }
+    if (!host && cloud) { host = await this.wakeFarm(); if (!host) return waking(req, name); }
     if (!host) return asleep(req, name);
+    if (cloud) this.touchFarm();
     const len = Number(req.headers.get('content-length') || 0);
     if (len > MAX_BODY) return new Response('too large', { status: 413 });
     const body = req.body ? new Uint8Array(await req.arrayBuffer()) : null;
@@ -113,6 +133,25 @@ export class TribeRelay {
     return res || asleep(req, name);
   }
 
+  // ---------- cloud tribes (docs/CLOUD-TRIBES.md): the farm runs in a container that sleeps ----------
+  async isCloud(name) {
+    if (!this.env.FARM || this.env.FARM_OFF === '1') return false;   // no container here (local tests: --enable-containers=false --var FARM_OFF:1)
+    if (this.cloud === undefined) this.cloud = name === (this.env.FARM_START || 'start') || !!(await this.state.storage.get('cloud'));
+    return this.cloud;
+  }
+  farm() { return this.env.FARM.get(this.env.FARM.idFromName('farm')); }
+  touchFarm() {
+    const now = Date.now(); if (now - (this.touched || 0) < TOUCH_MS) return;
+    this.touched = now;
+    this.farm().fetch('https://farm/touch', { method: 'POST' }).catch(() => { this.touched = 0; });
+  }
+  async wakeFarm() {
+    this.touched = Date.now();
+    try { await this.farm().fetch('https://farm/wake', { method: 'POST' }); } catch { return null; }
+    for (let t = 0; t < WAKE_WAIT_MS; t += 250) { const h = this.host(); if (h) return h; await pause(250); }
+    return null;
+  }
+
   headersOf(req) {
     const h = {};
     for (const [k, v] of req.headers) if (!HOP.has(k) && !k.startsWith('x-relay-') && !k.startsWith('cf-') && k !== 'x-forwarded-for' && k !== 'x-real-ip') h[k] = v;
@@ -124,7 +163,7 @@ export class TribeRelay {
 
   async webSocketMessage(ws, raw) {
     const a = ws.deserializeAttachment() || {};
-    if (a.role === 'friend') { const host = this.host(); if (host) this.send(host, { t: 'msg', id: a.id, d: typeof raw === 'string' ? raw : b64(raw), bin: typeof raw !== 'string' }); else ws.close(1013, 'tribe offline'); return; }
+    if (a.role === 'friend') { const host = this.host(); if (host && this.cloud) this.touchFarm(); if (host) this.send(host, { t: 'msg', id: a.id, d: typeof raw === 'string' ? raw : b64(raw), bin: typeof raw !== 'string' }); else ws.close(1013, 'tribe offline'); return; }
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (!a.authed) return this.auth(ws, a, m);
     if (m.t === 'head') {
@@ -155,6 +194,7 @@ export class TribeRelay {
     const stored = await this.state.storage.get('key');
     if (stored && stored !== m.key) return ws.close(4009, 'this name belongs to another tribe');
     if (!stored) await this.state.storage.put({ key: m.key, claimed: new Date().toISOString() });
+    if (m.farm === true && this.env.FARM && !(await this.state.storage.get('cloud'))) { await this.state.storage.put('cloud', true); this.cloud = true; }   // the relay may wake it
     for (const old of this.state.getWebSockets('host')) if (old !== ws && (old.deserializeAttachment() || {}).authed) { try { old.close(4010, 'replaced by a newer connection'); } catch {} }
     ws.serializeAttachment({ ...a, authed: true });
     const root = this.env.ROOT_DOMAIN || 'tribecode.org';
@@ -170,4 +210,70 @@ export class TribeRelay {
     }
   }
   webSocketError(ws) { return this.webSocketClose(ws, 1011); }
+}
+
+// ---------- TribeCode Cloud without a rented server (docs/CLOUD-TRIBES.md) ----------
+// The farm (server/farm.js) runs in one Cloudflare Container owned by this object. A request for a cloud tribe that has no
+// host starts it; after FARM_IDLE_MS with no use in any tribe it is asked to save everything and stopped. Its disk is
+// wiped on every stop, so tribe folders are kept in R2 through FarmStore.
+
+// http://store.internal/<key> inside the container: tribe archives in the TRIBES bucket. Only these keys exist.
+const STORE_KEY = /^(farm\.tar\.gz|tribes\/[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?\.tar\.gz)$/;
+export class FarmStore extends WorkerEntrypoint {
+  async fetch(req) {
+    const key = decodeURIComponent(new URL(req.url).pathname.slice(1));
+    if (!STORE_KEY.test(key)) return new Response('no such key', { status: 404 });
+    if (req.method === 'GET') { const o = await this.env.TRIBES.get(key); return o ? new Response(o.body, { headers: { 'Content-Type': 'application/gzip' } }) : new Response('not found', { status: 404 }); }
+    if (req.method === 'PUT') { await this.env.TRIBES.put(key, await req.arrayBuffer(), { httpMetadata: { contentType: 'application/gzip' } }); return new Response(null, { status: 204 }); }
+    return new Response('GET or PUT', { status: 405 });
+  }
+}
+
+export class TribeFarm {
+  constructor(state, env) { this.state = state; this.env = env; this.starting = null; }
+  get box() { return this.state.container; }
+
+  async fetch(req) {
+    const p = new URL(req.url).pathname;
+    if (p === '/wake' || p === '/touch') {
+      await this.state.storage.put('last', Date.now());
+      if (p === '/wake' || !this.box.running) await this.ensure();
+      return Response.json({ ok: true, running: this.box.running });
+    }
+    if (p === '/state') return Response.json({ running: this.box.running, last: (await this.state.storage.get('last')) || 0 });
+    return new Response('not found', { status: 404 });
+  }
+
+  ensure() {
+    if (this.box.running) return Promise.resolve();
+    if (this.starting) return this.starting;
+    this.starting = (async () => {
+      try { await this.box.interceptOutboundHttp('store.internal', this.state.exports.FarmStore); } catch (e) { if (!/already/i.test(String(e && e.message))) throw e; }
+      this.box.start({
+        image: this.box.images.base,
+        instance: this.env.FARM_INSTANCE || 'basic',   // 1/4 vCPU, 1 GiB: about 5 awake tribes (FARM_MAX_AWAKE)
+        enableInternet: true,   // the farm dials out to the relay like any host
+        entrypoint: ['node', 'server/farm.js'],
+        env: { FARM_CONTAINER: '1', FARM_DIR: '/data', FARM_HTTP_PORT: String(FARM_PORT), FARM_MAX_AWAKE: String(this.env.FARM_MAX_AWAKE || 5),
+          FARM_START_NAME: this.env.FARM_START || 'start', TRIBE_RELAY: this.env.ROOT_DOMAIN || 'tribecode.org' },
+      });
+      this.box.monitor().catch(() => {}).finally(() => { this.state.storage.deleteAlarm().catch(() => {}); });
+      try { this.box.setInactivityTimeout(FARM_IDLE_MS + 10 * 60_000); } catch {}
+      await this.state.storage.setAlarm(Date.now() + 60_000);
+    })().finally(() => { this.starting = null; });
+    return this.starting;
+  }
+
+  async farmCall(path, init) { return this.box.getTcpPort(FARM_PORT).fetch('http://farm' + path, init); }
+
+  async alarm() {
+    if (!this.box.running) return;
+    const last = (await this.state.storage.get('last')) || 0;
+    if (Date.now() - last < FARM_IDLE_MS) return this.state.storage.setAlarm(Date.now() + 60_000);
+    try { await this.farmCall('/_farm/flush', { method: 'POST' }); }   // every tribe saved to R2 before the disk goes
+    catch { if (Date.now() - last < FARM_IDLE_MS + 5 * 60_000) return this.state.storage.setAlarm(Date.now() + 60_000); }   // try again; give up after 5 more minutes
+    try { this.box.signal(15); } catch {}
+    await pause(5000);
+    if (this.box.running) { try { this.box.destroy(); } catch {} }
+  }
 }

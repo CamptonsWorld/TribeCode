@@ -28,10 +28,16 @@ const NAME = /^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/;
 const RESERVED = new Set(['www', 'api', 'relay', 'app', 'admin', 'mail', 'status', 'docs', 'help', 'about', 'tribecode', 'flint', 'auth', 'start', 'new', 'j', 't', 's', 'm', START]);
 const SERVER = path.join(__dirname, 'index.js');
 const log = m => console.log(new Date().toISOString().slice(11, 19), m);
+// In a Cloudflare Container (docs/CLOUD-TRIBES.md): the relay starts this farm on demand and stops it when every tribe is
+// quiet, and the disk is wiped then, so tribe folders live in the store between runs.
+const CONTAINER = process.env.FARM_CONTAINER === '1';
+const STORE = String(process.env.FARM_STORE || (CONTAINER ? 'http://store.internal' : '')).replace(/\/+$/, '');
+const SAVE_MS = Number(process.env.FARM_SAVE_MS) || 5 * 60_000;
 
-fs.mkdirSync(path.join(DIR, 'tribes'), { recursive: true }); fs.mkdirSync(path.join(DIR, 'keys'), { recursive: true });
+fs.mkdirSync(path.join(DIR, 'tribes'), { recursive: true }); fs.mkdirSync(path.join(DIR, 'keys'), { recursive: true }); fs.mkdirSync(path.join(DIR, 'tmp'), { recursive: true });
 const REG = path.join(DIR, 'farm.json');
-let reg = (() => { try { return JSON.parse(fs.readFileSync(REG, 'utf8')); } catch { return { tribes: {} }; } })();
+const loadReg = () => { try { return JSON.parse(fs.readFileSync(REG, 'utf8')); } catch { return { tribes: {} }; } };
+let reg = loadReg();
 const saveReg = () => { fs.writeFileSync(REG + '.tmp', JSON.stringify(reg, null, 2)); fs.renameSync(REG + '.tmp', REG); };
 const keyStore = name => { const f = path.join(DIR, 'keys', name + '.json'); return { readJSON: () => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } }, writeJSON: (_, v) => fs.writeFileSync(f, JSON.stringify(v), { mode: 0o600 }) }; };
 
@@ -50,12 +56,17 @@ function wake(name) {
     sleep(quiet[0]);
   }
   const port = freePort(), dir = path.join(DIR, 'tribes', name);
-  const child = spawn(process.execPath, [SERVER, '--port', String(port), '--dir', dir], {
-    env: { ...process.env, TRIBE_HOST: '127.0.0.1', TRIBE_CLOUD: '1', TRIBE_RELAY: 'off', TRIBE_RELAY_NAME: '', TRIBE_RELAY_KEY: '', TRIBE_KEEP_AWAKE_HOURS: '0',
-      TRIBE_PUBLIC_URL: `https://${name}.${ROOT_DOMAIN}`, TRIBE_SETUP_CODE: reg.tribes[name] && reg.tribes[name].code || crypto.randomBytes(9).toString('base64url'), TRIBE_FARM: '1' },
-    stdio: ['ignore', 'ignore', 'pipe'] });
-  let errTail = ''; child.stderr.on('data', d => { errTail = (errTail + d).slice(-2000); });
-  const ready = (async () => {
+  const entry = { child: null, port, ready: null, stopped: false, savedAt: Date.now() };
+  running.set(name, entry);
+  entry.ready = (async () => {
+    if (STORE && !fs.existsSync(dir)) await restore(`tribes/${name}.tar.gz`, path.join(DIR, 'tribes'));   // asleep in the cloud: its folder is in the store
+    if (entry.stopped) throw new Error('this tribe went back to sleep');
+    const child = entry.child = spawn(process.execPath, [SERVER, '--port', String(port), '--dir', dir], {
+      env: { ...process.env, TRIBE_HOST: '127.0.0.1', TRIBE_CLOUD: '1', TRIBE_RELAY: 'off', TRIBE_RELAY_NAME: '', TRIBE_RELAY_KEY: '', TRIBE_KEEP_AWAKE_HOURS: '0',
+        TRIBE_PUBLIC_URL: `https://${name}.${ROOT_DOMAIN}`, TRIBE_SETUP_CODE: reg.tribes[name] && reg.tribes[name].code || crypto.randomBytes(9).toString('base64url'), TRIBE_FARM: '1' },
+      stdio: ['ignore', 'ignore', 'pipe'] });
+    let errTail = ''; child.stderr.on('data', d => { errTail = (errTail + d).slice(-2000); });
+    child.on('exit', code => { if (running.get(name) === entry) running.delete(name); usedPorts.delete(port); if (code && code !== 143 && code !== null) log(`${name}: stopped (${code}) ${errTail.split('\n').slice(-3).join(' | ')}`); });
     for (let i = 0; i < 300; i++) {
       if (child.exitCode !== null) throw new Error('this tribe could not start');
       try { const res = await fetch(`http://127.0.0.1:${port}/api/health`); if (res.ok) return port; } catch {}
@@ -63,24 +74,69 @@ function wake(name) {
     }
     throw new Error('this tribe is taking too long to wake up');
   })();
-  const entry = { child, port, ready };
-  running.set(name, entry);
-  child.on('exit', code => { if (running.get(name) === entry) running.delete(name); usedPorts.delete(port); if (code && code !== 143 && code !== null) log(`${name}: stopped (${code}) ${errTail.split('\n').slice(-3).join(' | ')}`); });
-  ready.then(() => log(`${name}: awake on ${port} (${running.size} awake)`), () => { try { child.kill(); } catch {} });
-  return ready;
+  entry.ready.then(() => log(`${name}: awake on ${port} (${running.size} awake)`), e => {
+    try { entry.child && entry.child.kill(); } catch {}
+    if (running.get(name) === entry) running.delete(name);
+    if (!entry.child) usedPorts.delete(port);
+    log(`${name}: ${e.message}`);
+  });
+  return entry.ready;
 }
+// Resolves once the tribe's server has stopped and (in the cloud) its folder is saved.
 function sleep(name) {
-  const r = running.get(name); if (!r) return;
-  running.delete(name);
-  try { r.child.kill('SIGTERM'); } catch {}
-  setTimeout(() => { try { r.child.kill('SIGKILL'); } catch {} }, 10_000).unref();
+  const r = running.get(name); if (!r) return Promise.resolve();
+  running.delete(name); r.stopped = true;
+  const child = r.child;
+  const gone = child && child.exitCode === null ? new Promise(res => child.once('exit', res)) : Promise.resolve();
+  try { child && child.kill('SIGTERM'); } catch {}
+  setTimeout(() => { try { child && child.kill('SIGKILL'); } catch {} }, 10_000).unref();
   log(`${name}: asleep (${running.size} awake)`);
+  return gone.then(() => (STORE && child ? save(name) : null));
 }
-setInterval(() => { for (const name of [...running.keys()]) { const l = links.get(name); if (!l || l.idleFor() > IDLE_MS) sleep(name); } }, Math.min(60_000, Math.max(1000, IDLE_MS / 4))).unref();
+
+// ---------- the store: tribe folders kept as archives while the farm sleeps (docs/CLOUD-TRIBES.md) ----------
+// FARM_STORE is an HTTP address that answers GET and PUT for keys like tribes/<name>.tar.gz. In a Cloudflare Container
+// it is http://store.internal, which the relay hands to R2. Empty (the default): folders stay on this disk, as on a VPS.
+function tar(args) { return new Promise((resolve, reject) => { const p = spawn('tar', args, { stdio: ['ignore', 'ignore', 'pipe'] }); let err = ''; p.stderr.on('data', d => { err += d; }); p.on('error', reject); p.on('exit', c => (c === 0 ? resolve() : reject(new Error('tar: ' + (err.trim() || 'exit ' + c))))); }); }
+const tmpFile = () => path.join(DIR, 'tmp', crypto.randomBytes(6).toString('hex') + '.tar.gz');
+async function upload(key, cwd, items) {
+  const tmp = tmpFile();
+  try {
+    await tar(['-czf', tmp, '-C', cwd, ...items]);
+    const res = await fetch(`${STORE}/${key}`, { method: 'PUT', body: fs.readFileSync(tmp), headers: { 'Content-Type': 'application/gzip' } });
+    if (!res.ok) throw new Error(`store: PUT ${key} ${res.status}`);
+  } finally { fs.rmSync(tmp, { force: true }); }
+}
+async function restore(key, into) {
+  const res = await fetch(`${STORE}/${key}`);
+  if (res.status === 404) return false;
+  if (!res.ok) throw new Error(`store: GET ${key} ${res.status}`);
+  const tmp = tmpFile();
+  try { fs.writeFileSync(tmp, Buffer.from(await res.arrayBuffer())); fs.mkdirSync(into, { recursive: true }); await tar(['-xzf', tmp, '-C', into]); }
+  finally { fs.rmSync(tmp, { force: true }); }
+  return true;
+}
+const saving = new Map();   // name -> the save in flight, so two saves of one tribe never overlap
+function save(name) {
+  const prev = saving.get(name) || Promise.resolve();
+  const next = prev.then(async () => {
+    if (!fs.existsSync(path.join(DIR, 'tribes', name))) return;
+    await upload(`tribes/${name}.tar.gz`, path.join(DIR, 'tribes'), [name]);
+    const r = running.get(name); if (r) r.savedAt = Date.now();
+  }).catch(e => log(`${name}: not saved (${e.message})`));
+  saving.set(name, next); next.then(() => { if (saving.get(name) === next) saving.delete(name); });
+  return next;
+}
+const saveFarm = () => (STORE && fs.existsSync(REG) ? upload('farm.tar.gz', DIR, ['farm.json', 'keys']).catch(e => log(`farm: not saved (${e.message})`)) : Promise.resolve());
+// Everything to the store, then the farm may stop (the relay asks before it lets the container sleep).
+async function flush() { await Promise.all([...running.keys()].map(sleep)); await Promise.all([...saving.values()]); await saveFarm(); }
+if (STORE) setInterval(() => {   // awake tribes that were used since their last save: at most SAVE_MS of work to lose
+  for (const [name, r] of running) { const l = links.get(name); if (r.child && l && Date.now() - l.idleFor() > r.savedAt) save(name); }
+}, SAVE_MS).unref();setInterval(() => { for (const name of [...running.keys()]) { const l = links.get(name); if (!l || l.idleFor() > IDLE_MS) sleep(name); } }, Math.min(60_000, Math.max(1000, IDLE_MS / 4))).unref();
 
 function linkFor(name) {
   if (links.has(name)) return links.get(name);
-  const l = relayLink({ store: keyStore(name), port: () => wake(name), env: false, log: m => log(`${name}: ${m}`) });
+  const l = relayLink({ store: keyStore(name), port: () => wake(name), env: false, farm: CONTAINER, log: m => log(`${name}: ${m}`) });
   links.set(name, l);
   return l;
 }
@@ -116,6 +172,7 @@ async function create(req, res) {
     const dev = await local(port, '/device-link', 'POST', { label: 'First device' }, boot.token);
     const url = `https://${name}.${ROOT_DOMAIN}`;
     log(`${name}: created by ${who}`);
+    if (STORE) await Promise.all([saveFarm(), save(name)]);   // a new tribe is in the store before anyone is told it exists
     return json(res, 200, { name, url, share: `https://${ROOT_DOMAIN}/t/${name}`, signin: url + dev.path });
   } catch (e) {
     l.stop(); links.delete(name); sleep(name); delete reg.tribes[name]; saveReg();
@@ -154,20 +211,35 @@ const startPage = http.createServer(async (req, res) => {
   if (req.method === 'POST' && u.pathname === '/api/create') return create(req, res);
   if (req.method === 'GET' && u.pathname === '/api/check') { const n = slug(u.searchParams.get('name')); return json(res, 200, { name: n, free: NAME.test(n) && !RESERVED.has(n) && !taken(n) }); }
   if (req.method === 'GET' && u.pathname === '/api/health') return json(res, 200, { ok: true, farm: true, tribes: Object.keys(reg.tribes).length, awake: running.size });
+  // Only the relay's TribeFarm object reaches the container's port directly; through the relay these paths never arrive here
+  // (they'd come with x-forwarded-for set).
+  if (CONTAINER && u.pathname.startsWith('/_farm/') && !req.headers['x-forwarded-for']) {
+    if (req.method === 'GET' && u.pathname === '/_farm/state') return json(res, 200, { awake: running.size, ready, idle: Math.min(...[...links.values()].map(l => l.idleFor()), Infinity) });
+    if (req.method === 'POST' && u.pathname === '/_farm/flush') { await flush(); return json(res, 200, { ok: true }); }
+  }
   if (req.method === 'GET' && (u.pathname === '/' || u.pathname === '/index.html')) { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "frame-ancestors 'none'" }); return res.end(PAGE); }
   res.writeHead(404, { 'Content-Type': 'text/plain' }); res.end('not found');
 });
 
-function shutdown() { for (const n of [...running.keys()]) sleep(n); setTimeout(() => process.exit(0), 1500).unref(); }
+function shutdown() { const done = flush(); setTimeout(() => process.exit(0), STORE ? 60_000 : 1500).unref(); done.then(() => STORE && process.exit(0)); }
 process.on('SIGTERM', shutdown); process.on('SIGINT', shutdown);
 
+let ready = false;   // the store has been read
+async function boot() {
+  if (STORE) {
+    try { if (await restore('farm.tar.gz', DIR)) reg = loadReg(); log(`farm: restored ${Object.keys(reg.tribes).length} tribes from the store`); }
+    catch (e) { log(`farm: can't read the store (${e.message}); not starting, so nothing is overwritten`); process.exit(1); }
+  }
+  ready = true;
+}
+
 if (require.main === module) {
-  startPage.listen(Number(process.env.FARM_HTTP_PORT) || 0, '127.0.0.1', async () => {
+  boot().then(() => startPage.listen(Number(process.env.FARM_HTTP_PORT) || 0, CONTAINER ? '0.0.0.0' : '127.0.0.1', async () => {
     const port = startPage.address().port;
-    const front = relayLink({ store: keyStore('_' + START), port, env: false, log: m => log(`${START}: ${m}`) });
+    const front = relayLink({ store: keyStore('_' + START), port, env: false, farm: CONTAINER, log: m => log(`${START}: ${m}`) });
     front.start(START);
     log(`TribeCode Cloud: ${Object.keys(reg.tribes).length} tribes in ${DIR}; start page on ${port} -> https://${START}.${ROOT_DOMAIN}`);
     for (const name of Object.keys(reg.tribes)) { try { linkFor(name).start(name); } catch (e) { log(`${name}: ${e.message}`); } await wait(50); }   // a gentle start: 20 links a second
-  });
+  }));
 }
-module.exports = { wake, sleep, running, links };
+module.exports = { wake, sleep, save, restore, flush, running, links };

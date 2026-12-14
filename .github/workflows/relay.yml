@@ -6,10 +6,10 @@ name: Relay
 on:
   push:
     branches: [main]
-    paths: ['relay/**', 'server/relaylink.js', 'server/github-auth.js', 'app/test/relay_live_test.js', 'app/test/gh_web_signin_test.js', '.github/workflows/relay.yml']
+    paths: ['relay/**', 'server/relaylink.js', 'server/farm.js', 'Dockerfile', 'app/test/farm_store_test.js', 'app/test/farm_live_test.js', 'server/github-auth.js', 'app/test/relay_live_test.js', 'app/test/gh_web_signin_test.js', '.github/workflows/relay.yml']
   pull_request:
     branches: [main]
-    paths: ['relay/**', 'server/relaylink.js', 'server/github-auth.js', 'app/test/relay_live_test.js', 'app/test/gh_web_signin_test.js', '.github/workflows/relay.yml']
+    paths: ['relay/**', 'server/relaylink.js', 'server/farm.js', 'Dockerfile', 'app/test/farm_store_test.js', 'app/test/farm_live_test.js', 'server/github-auth.js', 'app/test/relay_live_test.js', 'app/test/gh_web_signin_test.js', '.github/workflows/relay.yml']
   workflow_dispatch:
 
 concurrency:
@@ -28,7 +28,7 @@ jobs:
         working-directory: relay
       - name: Relay end to end
         env: { TRIBE_NO_DOWNLOAD: '1', TRIBE_TEST: '1', WRANGLER_SEND_METRICS: 'false' }
-        run: node app/test/relay_live_test.js && node app/test/farm_live_test.js && node app/test/gh_web_signin_test.js
+        run: node app/test/farm_store_test.js && node app/test/relay_live_test.js && node app/test/farm_live_test.js && node app/test/gh_web_signin_test.js
 
   deploy:
     needs: test
@@ -54,6 +54,7 @@ jobs:
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
             echo "::notice::No Cloudflare secrets yet: add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID to deploy the relay."; exit 0
           fi
+          npx wrangler r2 bucket create tribecode-tribes >/dev/null 2>&1 || true   # cloud tribes' folders (docs/CLOUD-TRIBES.md); already there is fine
           npx wrangler deploy
           # GitHub web sign-in (docs/GITHUB-WEB-SIGNIN.md): only when all three secrets are there
           if [ -n "$GH_CLIENT_ID" ] && [ -n "$GH_CLIENT_SECRET" ] && [ -n "$GH_STATE_KEY" ]; then

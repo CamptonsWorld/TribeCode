@@ -37,6 +37,10 @@ Jen relays messages between the UCPS Telegram group and the tribe by hand. With 
    group as "Name: text". The group is told when it is turned on or off.
 5. Bots are ignored (no loops). Removing the bot from the group unlinks it and says so in the tribe.
 
+## The bot's picture
+
+`assets/brand/flint-avatar.png` (640×640, Flint's still frame on the canvas color) is the picture for a Flint bot: in BotFather send `/setuserpic`, pick the bot, and send this file.
+
 ## Waves
 
 - Wave 0 (this): the above.

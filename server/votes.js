@@ -19,6 +19,7 @@
 // One person decides: it passes at once) it becomes a task assigned to the pet without a tap, and the same card shows
 // "Being worked on", then "Released" when the task is done. Everyone gets an update at each step; no extra chat lines.
 'use strict';
+const features = require('./sessionfeatures');   // the Test/UCPS behaviours, per tribe (docs/TEST-TO-REAL-APP.md)
 
 const APPROVE = [{ id: 'yes', label: 'Approve' }, { id: 'no', label: 'Not yet' }];
 const MAX_OPTS = 6, MAX_DAYS = 30;
@@ -165,7 +166,7 @@ module.exports = function votes({ store, id, str, slug, find, update, postChat, 
     if (rule && rule.ids.length) {
       vote.council = { electorate: rule.ids.slice(), need: rule.need, tie: rq ? 'more-yes' : rule.tie, ai: false, rule: 'council', ask: null }; vote.eligible = vote.council.electorate;
       // fix/meeting: a council vote always ends. A request in a test meeting gets REQUEST_MIN minutes, else the council's hours.
-      if (!vote.deadline) { const mins = rq && process.env.TRIBE_TEST_TRIBE ? REQUEST_MIN : Math.max(1, Number(rule.hours) || 48) * 60; vote.deadline = iso(now() + mins * 60_000); }
+      if (!vote.deadline) { const mins = rq && features.on('requestCards') ? REQUEST_MIN : Math.max(1, Number(rule.hours) || 48) * 60; vote.deadline = iso(now() + mins * 60_000); }
     }
     if (council && !agent && !opts.length) { vote.council = { electorate: [...new Set(council.electorate || [])], need: council.need, tie: council.tie, ai: council.ai === true, rule: council.rule, ask: council.ask || null }; vote.eligible = vote.council.electorate; }
     const msg = postChat(ch, me.id, q, { vote });

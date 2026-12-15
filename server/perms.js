@@ -17,6 +17,7 @@
 // POST /reset, POST /assign {member, role, project?}, POST /mute {member, minutes}, DELETE /mute/<id>,
 // POST /remove {member, project}, GET /audit.
 'use strict';
+const features = require('./sessionfeatures');   // the Test/UCPS behaviours, per tribe (docs/TEST-TO-REAL-APP.md)
 
 const RANK = { agent: 10, spectator: 20, builder: 40, mod: 60, admin: 80, host: 100 };
 const ROLES = ['host', 'admin', 'mod', 'builder', 'spectator'];
@@ -80,8 +81,8 @@ function perms({ P, store, getMembers, saveMembers, bus, broadcast, pushPresence
   // AI; everything else (changing the app, inviting, moderating, settings) stays with members. A refused change still
   // becomes a request for the people who decide (server/changereq.js).
   // A session tribe's host can raise a friend to mod or admin (the session panel's People): they then act at that role.
-  const sessionFriend = t => !!process.env.TRIBE_TEST_TRIBE && !!t && !!t.testLink;
-  const sessionHost = m => !!process.env.TRIBE_TEST_TRIBE && !!m && m.role === 'host';
+  const sessionFriend = t => features.on('friendRoles') && !!t && !!t.testLink;
+  const sessionHost = m => features.on('friendRoles') && !!m && m.role === 'host';
   const promoted = m => sessionFriend(m) && (m.role === 'mod' || m.role === 'admin');
   const testGuest = m => !!m && (!!m.testLink || (m.role === 'agent' && !!m.owner && !!(member(m.owner) || {}).testLink));
   // p16 members: the tribe's owner. By default the person whose computer runs it (role 'host'); after "Hand over
@@ -132,7 +133,7 @@ function perms({ P, store, getMembers, saveMembers, bus, broadcast, pushPresence
   function can(m, cap, pid = P.current()) {
     if (!m || !CAP[cap] || expired(m)) return false;
     if (CAP[cap].locked && m.role !== 'host') return false;
-    if (testGuest(m) && !promoted(m) && !(process.env.TRIBE_TEST_TRIBE ? SESSION_GUEST_CAPS : TEST_GUEST_CAPS).has(cap)) { lastNo.set(m.id, { cap, pid: pid || null, at: now() }); return false; }   // feat/test-link: look, chat, call, react, suggest
+    if (testGuest(m) && !promoted(m) && !(features.on('friendTools') ? SESSION_GUEST_CAPS : TEST_GUEST_CAPS).has(cap)) { lastNo.set(m.id, { cap, pid: pid || null, at: now() }); return false; }   // feat/test-link: look, chat, call, react, suggest
     const base = allowed(cap, actingRole(m, pid));
     const ok = style && !CAP[cap].locked ? !!style.hook(m, cap, pid, base) : base;
     if (!ok) lastNo.set(m.id, { cap, pid: pid || null, at: now() });

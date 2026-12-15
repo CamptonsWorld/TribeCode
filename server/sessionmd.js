@@ -3,8 +3,10 @@
 // (asked, approved or not yet, being worked on, released) with the words people used, and when it ended. The file is
 // plain Markdown so any AI working in that folder (the host's Claude, a guest's Claude after a pull) reads it first and
 // knows what the group asked for. It is only ever appended to; nothing in it is a key or a token.
-// On in a session tribe (TRIBE_TEST_TRIBE=1) or with TRIBE_SESSION_MD=1; TRIBE_SESSION_MD=0 turns it off.
+// On where the tribe has the sessionMd feature (server/sessionfeatures.js: every session tribe, TRIBE_TEST_TRIBE=1) or with
+// TRIBE_SESSION_MD=1; TRIBE_SESSION_MD=0 turns it off.
 'use strict';
+const features = require('./sessionfeatures');   // the Test/UCPS behaviours, per tribe (docs/TEST-TO-REAL-APP.md)
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -23,7 +25,7 @@ const hhmm = t => new Date(t).toISOString().slice(11, 16) + ' UTC';
 const safe = s => String(s || '').replace(/[A-Za-z0-9_-]{32,}/g, '<hidden>').replace(/</g, '&lt;').replace(/^#+\s*/gm, '');
 
 module.exports = function sessionMd({ P, nameOf = id => id, now = () => Date.now(), on = null, log = () => {} }) {
-  const enabled = () => (on !== null ? on : process.env.TRIBE_SESSION_MD === '0' ? false : !!(process.env.TRIBE_TEST_TRIBE || process.env.TRIBE_SESSION_MD === '1'));
+  const enabled = () => (on !== null ? on : process.env.TRIBE_SESSION_MD === '0' ? false : !!(features.on('sessionMd') || process.env.TRIBE_SESSION_MD === '1'));
   const fileFor = pid => { const p = pid && P.get(pid); return p && p.repo && fs.existsSync(p.repo) ? path.join(p.repo, 'SESSION.md') : null; };
   function write(pid, text) {
     if (!enabled()) return null;

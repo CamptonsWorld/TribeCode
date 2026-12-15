@@ -4,6 +4,15 @@ Updated 2026-11-27 by the session that released v0.48.0 and v0.49.0. For any age
 
 ## Where things stand
 
+**2026-12-15 (newest first; the older notes below are history).** v0.53.0 is released (TribeCode Cloud, permanent
+`<name>.tribecode.org` links, GitHub web sign-in, review copies, Work board Overview, app bundles). On main since: the
+Test/UCPS behaviours and the Test look on for every tribe (`server/sessionfeatures.js`, PRs 80 and 82 to 85) and nightly
+fixes (PR 86). v0.54.0 (PR 81, with the signed Windows installer) is merged; its installers publish once the Release run passes. Work goes in PRs
+from `claude/*` branches into `main` (no `dev`, no integration branches). Full picture: `docs/HANDOFF-2026-12-15.md`;
+the plan in progress: `docs/TEST-TO-REAL-APP.md`.
+
+Older notes:
+
 - **Released:** v0.51.0 is on `main` and `dev` (2026-11-30): desktop server fix, create/join flow + group type, stable links, sign in on another device, Requests, Board, chat suggestions, AI helpers everywhere, GitHub one-tap + mailbox, beta kit, simplicity pass. Earlier: v0.50.0 (2026-11-28).
 - **Service worker cache:** `tribecode-shell-v421` on `main`. Bump it above whatever you find when shell files change. Retired website templates must stay out of `SHELL` (`site_variety_test` checks), so do not union them back in when resolving `sw.js`.
 - **Flint's language score:** 2365/2391 (98.9%) on `flint_eval_test`; the bar is 98%.
@@ -47,12 +56,12 @@ Another Claude session also releases to this repo. On 2026-11-13 both released a
 
 ## How a release is done
 
-1. Work on a feature branch in its own worktree; merge into the integration branch (`integ6`, worktree `/home/claude/wt-int6`).
+1. Work on a `claude/*` branch and open a pull request into `main`; it merges itself on green CI (`automerge.yml`). (Before 2026-12-06 this was an integration branch such as `integ6`.)
 2. Merge conflicts in `app/ui/sw.js` (SHELL list) and `package.json` (`test` chain) are unions: `python3 /home/claude/resolve.py app/ui/sw.js package.json`, with CACHE set above both sides.
 3. Run the tests for what changed, then the smoke set: `bundle_test`, `ui_smoke`, `e2e_truth`, `e2e_no_stale`, the security tests (`security_test`, `security2`–`8`), `flint_eval_test`, `flint_nlu_test`.
 4. Refresh the thumbnails: `npm run dev:thumbs` (`scripts/dev/live-thumbs.py`) re-renders every thumbnail the Workshop and the website show from the real templates, starters and app screens, and puts back the ones that did not really change. Look at what `git status` lists, then commit it. `python3 scripts/dev/live-thumbs.py --check` (in `npm test`) fails when a thumbnail's source item is gone or the website points at a missing picture; `--sheet out.png --ref <last release>` makes a before/after contact sheet. Other makers' screenshots are only used where their terms allow it: `templates/studio-shots.json`, `docs/SCREENSHOT-PERMISSIONS.md`.
 5. Add a `## vX.Y.Z` entry to `CHANGELOG.md` with a `**Phones**` line. Update the "Latest" line in `docs/CONTEXT.md`.
-6. `node scripts/dev/release.js X.Y.Z --skip-tests` (it also stamps a fresh build id: `scripts/dev/buildid.js`, see `docs/UPDATES.md`), commit, then push the same commit to `dev` and `main`.
+6. `node scripts/dev/release.js X.Y.Z --skip-tests` (it also stamps a fresh build id: `scripts/dev/buildid.js`, see `docs/UPDATES.md`), commit, and open the release PR into `main`. Campton merges it; automerge skips any PR that changes the version.
 7. The Release workflow publishes when the version changes on `main`. Watch it. The Mac build sometimes gets no machine from GitHub; the release still publishes, and "rerun failed jobs" attaches the Mac installer later.
 
 Commit messages end with a `Co-Authored-By` line for the model and a `Claude-Session` line with the session link.

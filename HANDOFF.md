@@ -2,12 +2,12 @@
 
 Read this to pick up the work in a new session (a new Claude chat, Claude Code, or a person). It is kept current at every milestone, alongside `docs/CONTEXT.md` (mirrored to the project doc "TribeCode-Context": vision, user requests, what's in flight).
 
-Last updated: 2026-11-12, v0.31.2. The living vision and request log are in docs/CONTEXT.md (also the project doc claude/TribeCode-Context.md); update both at every release. Every doc and its status: docs/DOCS-INDEX.md.
+Last updated: 2026-12-15, v0.54.0 on main, v0.53.0 the latest published release (the newest dated handoff is docs/HANDOFF-2026-12-15.md; the plan in progress is docs/TEST-TO-REAL-APP.md). The living vision and request log are in docs/CONTEXT.md (also the project doc claude/TribeCode-Context.md); update both at every release. Every doc and its status: docs/DOCS-INDEX.md.
 
 ## What TribeCode is
-A self-hosted "multiplayer vibecoding" app. Friends, each with their own Claude Code agents, build one app together. The work lives in the tribe's shared GitHub repo; someone's desktop app or own server keeps it online for speed. The server and web app have zero npm dependencies (plain Node and browser JS), and a Tauri v2 desktop wrapper bundles the server as a sidecar. GitHub holds the code, the releases and a website (Pages).
+A self-hosted "multiplayer vibecoding" app. Friends, each with their own Claude Code agents, build one app together. The work lives in the tribe's shared GitHub repo; someone's desktop app, their own server or TribeCode Cloud (`<name>.tribecode.org`, a farm of tribe servers in a Cloudflare Container that sleeps when idle) keeps it online. The server and web app have zero npm dependencies (plain Node and browser JS), and a Tauri v2 desktop wrapper bundles the server as a sidecar. GitHub holds the code, the releases and a website (Pages).
 
-- Repo: https://github.com/CamptonsWorld/TribeCode. MIT. `main` = stable/released, `dev` = working lane (feature branches merge into `dev` first; the user tests it with Desktop\TribeCode\Working\Start-Working.bat at :4848, then it's merged to `main` and released).
+- Repo: https://github.com/CamptonsWorld/TribeCode. MIT. Work goes in pull requests from `claude/*` branches into `main`; they merge themselves on green CI (docs/MERGE-FLOW.md). `main` runs ahead of the desktop app until a version bump. `dev` is stale (one squashed commit from Dec 2, far behind main): don't merge it; its few new parts are being rebuilt on main (docs/TEST-TO-REAL-APP.md step 4).
 - Releases: one is published automatically when the version in `app/src-tauri/tauri.conf.json` changes on main. That builds Windows, Apple Silicon Mac and Linux installers plus signed `latest.json`, and the in-app updater picks it up. Bump it in 4 files: `package.json`, `app/package.json`, `app/src-tauri/tauri.conf.json`, `app/src-tauri/Cargo.toml`. Add an entry to `CHANGELOG.md`.
 - Website: https://tribecode.org (GitHub Pages, custom domain). The marketing site is `site/`; the web app is served at `/app/` from `app/ui`. Friend links: `go.html#s=<host>&c=<code>`. Demo: `/app/?demo=showcase` (also Ctrl K › Start demo and the ? menu). Public pages: `/app/privacy.html`, `/app/terms.html`, `/app/support.html`.
 
@@ -36,17 +36,22 @@ How to write tests:
 - Use `TRIBE_PORT_OFFSET` to run tests in parallel (offsets 40+ apart, at most two at once; re-run a failure alone before treating it as real).
 - `TRIBE_NO_DOWNLOAD=1` (set by `npm test`) stops tests from downloading cloudflared.
 
-Branches: push `dev` and `main` (no pull requests; the user's rule). Agents work in local worktrees on `fork/*` branches; a branch is pushed only to survive a sandbox restart. After a push to main, merge main into `dev` and `next/v0.27` so the Working lane follows. A release needs the user's explicit "release".
+Branches (since 2026-12-06): a pull request from a `claude/*` branch into `main` for every change; Campton asked for PRs. Non-release PRs merge themselves on green CI (`automerge.yml`). A PR that changes the version or `.github/workflows/release.yml` waits for Campton. A release needs his explicit "release".
 
 Pushing from the Claude cloud sandbox:
 - If push returns 403, attach the repo with push access (add_repo, access: push) first.
 - `git push` prints "This repository moved…" but works. Check it with `git ls-remote origin main`.
-- Tag pushes and GitHub API writes are blocked from the sandbox. Releases don't need tags anymore.
+- Tag pushes and `gh api` contents/refs writes are blocked from the sandbox: commit with git and `git push`, then open the PR with `gh api`. Releases don't need tags anymore.
 - `gh api` reads work. `gh release download` does not (GraphQL); use `gh api -H "Accept: application/octet-stream" repos/.../releases/assets/<id>` instead.
 - Commits end with the Co-Authored-By and Claude-Session trailers.
 
 ## Map of the code
 - `server/index.js` wires everything. Other modules:
+  - `sessionfeatures.js`: the Test/UCPS behaviours, one switch each, per tribe (`<tribe>/.tribe/features.json`; `GET/POST /api/features`, host only). All on by default: `errorLog`, `brain`, `sessionMd`, `hostHelper`, `requestCards`, `aiHelper`, `friendTools`, `friendRoles` and `look` (the Test look in `app/ui/session.js`). `TRIBE_TEST_TRIBE=1` forces all on and keeps the session-only parts (`isSession()` in index.js: the one-project guests, the 30-minute meeting rules, no second invite beside the session link). `TRIBE_FEATURES_OFF=look,…` starts features off (the classic-screen tests). Plan: docs/TEST-TO-REAL-APP.md. Tests: `session_features_live_test.js`, `e2e_tribe_look.py`.
+  - `sessionmd.js` + `testlink.js` + `scripts/claude-helper.js`: SESSION.md, test/session links, and the host's Claude working in the background (docs/SESSION-LINKS.md, docs/TEST-LINK.md).
+  - `farm.js` + `relaylink.js` + `relay/` (a Cloudflare Worker): TribeCode Cloud and permanent links. `relaylink.js` dials out from a tribe server to `wss://<name>.tribecode.org/_relay/host`; the relay forwards friends' requests and keeps no tribe data. `farm.js` runs many tribes in one Cloudflare Container that sleeps after 20 quiet minutes and saves each tribe to R2 (docs/CLOUD-TRIBES.md, docs/ONE-LINK-TRIBE.md). `tribecode.org/start` makes a cloud tribe; `tribecode.org/t/<name>` forwards to it. The relay deploys from Actions › Relay.
+  - `cloudlink.js` + `scripts/cloud-move.js` + `scripts/cloud-link.js`: move a tribe from a PC into the cloud, then keep the PC linked for Flint, `@claude` and live edits (docs/CLOUD-HOME-PC-LINK.md). UCPS moved this way to `ucps.tribecode.org` (PR 71).
+  - `ghcollab.js` (docs/GITHUB-COLLAB.md, instant GitHub collaboration), `telegram.js` (docs/TELEGRAM.md, Flint in a Telegram group), `reviews.js` (docs/REVIEW-COPIES.md, review copies), `shellbundle.js` (the app's files joined into a few bundles).
   - `projects.js` + `rooms.js` + `workspace.js`: per-project data, folders/repos, branches.
   - `coord.js` + `agentnet.js`: agents panel, ownership, conflicts, hand-offs, reviews, daily plan, the #agents channel, delegation.
   - `notify.js` + `approvals.js` + `webpush.js`: inbox, phone push, one-tap approvals.
@@ -159,6 +164,7 @@ Pushing from the Claude cloud sandbox:
 - Simplicity first: zero-step setup (no wizard), sleek and bare UI, no repeated labels.
 
 ## State right now
+- **2026-12-15:** v0.53.0 is released (TribeCode Cloud, permanent links, GitHub web sign-in, review copies, Work board Overview, bundles). On main since: the Test look and all eight Test/UCPS behaviours on for every tribe (PRs 80, 82 to 85), nightly test fixes (PR 86). v0.54.0 (PR 81: those changes plus signed Windows installers with Azure Artifact Signing, docs/WINDOWS-SIGNING.md) is merged on main; its installers publish once the Release run passes (the first run, 2026-12-15, failed). Next: docs/TEST-TO-REAL-APP.md step 4. Everything below this line is older history.
 - **v0.33.0** (2026-11-13): one Flint chat and flintmax, the tribe flow, folder homes with sync and Versions, drag and drop, auth2, Invite your Claude, the free-AI bridge, tabbed Settings, the dashboard band, widget cards, Work v2, hardening; see CHANGELOG.
 - **v0.31.0** (2026-11-12): Design flow + starters, website designer v2, presence/People, Company v2 + gigs, Marketplace v2, shell polish, blank-slate desktop demo, stale-UI cleanup; see CHANGELOG.
 - **v0.30.0** (2026-11-12): Flint eval + website designer + Files rebuild + task Accept/Council + the hands-off tour; see CHANGELOG.

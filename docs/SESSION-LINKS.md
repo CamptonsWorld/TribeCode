@@ -66,6 +66,11 @@ From the meeting's tribe folder (chat, votes, tasks, invites) and Campton:
 
 ## The UCPS link (2026-12-04, Campton: "a link that gives my friends the whole TribeCode for this one tribe")
 
+> **Since 2026-12-14 (PR 71) the UCPS tribe lives in TribeCode Cloud:** `tribecode.org/ucps` forwards to
+> **https://ucps.tribecode.org**, and the PC links in with `scripts/cloud-link.js` (docs/CLOUD-HOME-PC-LINK.md). What
+> follows is how the PC-hosted link worked before. Since PR 85 every tribe gets the guest look described here (opens on
+> Messages, the guide, your AI helper); only the session link, one-project guests and the meeting rules stay session-only.
+
 Start it on the PC, once, from the folder that is the app:
 
 ```

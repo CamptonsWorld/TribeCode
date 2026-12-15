@@ -1027,7 +1027,7 @@
 "Download backup": "バックアップをダウンロード",
 "The app and this site come in English, Español, Português, Français, Deutsch, 日本語, 简体中文 and 한국어. In the app, {0} changes menus and buttons; what people write stays as they wrote it. The first time, it follows your device's language.": "アプリとこのサイトは English、Español、Português、Français、Deutsch、日本語、简体中文、한국어 に対応。アプリでは {0} でメニューとボタンの言語が変わり、人が書いたものは書いたまま残ります。最初は端末の言語に合わせます。",
 "Settings › Language": "設定 › 言語",
-"{0} In the tribe's folder wherever you host it, and in your own GitHub repositories. There is no TribeCode server holding your tribe. Nothing is uploaded unless you push to GitHub or use one of the services below.": "{0} ホストしている場所のトライブのフォルダと、あなた自身の GitHub リポジトリ。トライブを預かる TribeCode のサーバーはありません。GitHub にプッシュするか、下のサービスを使わない限り、何もアップロードされません。",
+"{0} In the tribe's folder wherever you host it, and in your own GitHub repositories. A tribe on your own computer needs no TribeCode server; if you choose TribeCode Cloud, its folder is kept there instead. Nothing is uploaded unless you push to GitHub, choose TribeCode Cloud or use one of the services below.": "{0} ホストしている場所のトライブのフォルダと、あなた自身の GitHub リポジトリ。自分のコンピューターにあるトライブに TribeCode のサーバーは要りません。TribeCode Cloud を選んだ場合は、フォルダがそちらに置かれます。GitHub にプッシュするか、TribeCode Cloud を選ぶか、下のサービスを使わない限り、何もアップロードされません。",
 "Where your data lives.": "データの置き場所。",
 "{0} With sharing on, chat, files and docs travel over https between your friends and the host. Tailscale Funnel ends that connection on your computer; a Cloudflare quick tunnel ends it at Cloudflare, which relays the traffic. Anyone with the address can open the join page, so invite links are what keep the tribe private: share them only with people you trust, and renew the tribe link if it leaks.": "{0} 共有をオンにすると、チャット、ファイル、ドキュメントは https で友だちとホストのあいだを行き来します。Tailscale Funnel はその接続をあなたのPCで終端し、Cloudflare のクイックトンネルは Cloudflare で終端して通信を中継します。アドレスを知っていれば誰でも参加ページを開けるので、トライブを非公開に保つのは招待リンクです。信頼できる人とだけ共有し、漏れたらトライブのリンクを更新してください。",
 "What goes over the public link.": "公開リンクを通るもの。",
@@ -1480,5 +1480,14 @@
 "Ask a stronger AI to make it beautiful": "より強力なAIに美しくしてもらう",
 "Under More, press Make it beautiful. Your AI helper proposes changes and nothing changes until you approve.": "「その他」で「きれいに仕上げる」を押します。AIヘルパーが変更を提案し、あなたが承認するまで何も変わりません。",
 "Pick what kind of site": "サイトの種類を選ぶ",
-"Link in bio, or a page for an app or project, or something else. Then pick one of its templates; everything in it can be changed.": "プロフィールリンク、アプリやプロジェクトのページ、またはその他。次にテンプレートを選びます。中身はすべて変えられます。"
+"Link in bio, or a page for an app or project, or something else. Then pick one of its templates; everything in it can be changed.": "プロフィールリンク、アプリやプロジェクトのページ、またはその他。次にテンプレートを選びます。中身はすべて変えられます。",
+"TribeCode Cloud": "TribeCode Cloud",
+"Tribes that stay on when your computer is off": "自分のコンピューターが消えていても動き続けるトライブ",
+"Make one at tribecode.org/start. It sleeps when nobody is there and wakes in a few seconds when someone opens the link.": "tribecode.org/start で作れます。誰もいないときは眠り、誰かがリンクを開くと数秒で起きます。",
+"Desktop app + a permanent link": "デスクトップアプリ + 変わらないリンク",
+"A link that never changes": "ずっと変わらないリンク",
+"A yourname.tribecode.org address through TribeCode's relay, online while the computer is on.": "TribeCode のリレーを通る yourname.tribecode.org のアドレス。コンピューターがついている間オンラインです。",
+"Work board": "ワークボード",
+"Proof": "証明",
+"Chat, Files, Sheets, Slides, Work board, Agents Hub": "チャット、ファイル、シート、スライド、ワークボード、Agents Hub"
 }

@@ -6,6 +6,8 @@ real app": its features, its look, its bug fixes, the cloud work and the rest. T
 
 ## Where things stand (checked 2026-12-15)
 
+- *Update 2026-12-15, later:* v0.53.0 is released (step 1), and steps 2 and 3 are done (below). What follows in this
+  list is how things stood when the plan was written.
 - **Main is ahead of the shipped app.** The desktop app is v0.52.1 (Dec 7). Main has 44 merged PRs since: TribeCode
   Cloud (the farm, `tribecode.org/t/<name>`, `/start`), the UCPS tribe moved to `ucps.tribecode.org` (PR 71), the
   relay, GitHub web sign-in, instant GitHub collaboration, review copies, Flint's camera and Telegram, the Work board
@@ -41,6 +43,7 @@ real app": its features, its look, its bug fixes, the cloud work and the rest. T
 
 1. **Ship what is already on main.** Release v0.53.0 so the desktop app matches main and the cloud. A version bump
    needs Campton's OK. First `npm run prove` and the session tests, one at a time with `TRIBE_NO_DOWNLOAD=1`.
+   *Done 2026-12-15:* v0.53.0 released (PR 79).
 2. **Make the switch per tribe.** Replace the server-wide `TRIBE_TEST_TRIBE` checks with one helper,
    `session.on(name)`, that reads a per-tribe settings list (default: on). `TRIBE_TEST_TRIBE=1` still forces all on, so
    the cloud farm and UCPS keep working. No behaviour changes in this step. Test: every row above with the switch on
@@ -77,9 +80,10 @@ real app": its features, its look, its bug fixes, the cloud work and the rest. T
 ## Decisions for Campton
 
 - Is anything in the table *not* wanted for every tribe? Claude's suggestion: everything except 12 and 13.
+  *Answered 2026-12-15:* all of it, apart from the UCPS-only bits (see step 3).
 - Should friends get the wider tools (row 6) in every tribe, or only where the host turns it on? Claude's suggestion:
   on by default, with a switch in People.
-- OK to release v0.53.0 now with what is already on main?
+- OK to release v0.53.0 now with what is already on main? *Answered: yes, released 2026-12-15.*
 
 ## Proof
 

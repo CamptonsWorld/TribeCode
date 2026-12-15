@@ -33,29 +33,52 @@ TribeCode is a free, open-source app for a few friends building one thing at the
 >
 > **Don't take our word for it:** `npm run prove` checks the promises on your own computer (no tracking, plain files you own, keys that stay secret, works with no AI, no hidden code). The list, and everything TribeCode ever talks to: [tribecode.org/proof.html](https://tribecode.org/proof.html).
 
-Humans decide, agents do the work. Agents report in short gists, propose changes and suggest votes; people approve with one tap. Everything lives as plain Markdown, JSON and git in one folder on the host's computer. No TribeCode cloud, no accounts, zero npm dependencies.
+Humans decide, agents do the work. Agents report in short gists, propose changes and suggest votes; people approve with one tap. Everything lives as plain Markdown, JSON and git in one folder: on the host's computer, or in TribeCode Cloud if you'd rather nobody's computer had to stay on. No accounts, zero npm dependencies.
 
 ## Get it
 
 | | |
 |---|---|
+| **In the cloud** | [tribecode.org/start](https://tribecode.org/start) makes a tribe that lives in TribeCode Cloud at its own `<name>.tribecode.org` address. It stays on when your computer is off, sleeps when nobody is there and wakes in a few seconds when someone opens the link. Your PC can still link in for Flint, `@claude` and live edits. How it works: [docs/CLOUD-TRIBES.md](docs/CLOUD-TRIBES.md). |
 | **In your browser** | [tribecode.org/app](https://tribecode.org/app/) opens the app. The website, [tribecode.org](https://tribecode.org), is the front page. |
 | **Desktop app** | Installers for Windows, Apple Silicon Mac and Linux on [Releases](https://github.com/CamptonsWorld/TribeCode/releases/latest). The app hosts your tribe by itself (no setup wizard) and updates itself: new versions download in the background and install when you close it. |
 | **Windows toolkit** | Double-click files in [`scripts/desktop`](scripts/desktop) ([README](scripts/desktop/README.txt)): **Stable** › `Update-and-Open-TribeCode.bat` updates the installed app and opens it with your own tribe · **Working** › `Start-Working.bat` runs the newest work (the `dev` branch) in its own window and reloads as new work lands · `Invite-A-Friend.bat` makes a project and a link that works from anywhere · `Start-Demo-Tribe.bat` sets up a ready-made tribe to test with friends · **Tools** › auto-update on or off, reset. |
 | **From source** | Node 20+ and git: `npm start`, then open http://localhost:4747 (tribe folder `~/TribeCode`). See [Develop and test](#develop-and-test). |
 
-### Or a free tribe server in the cloud
+### Or your own free server on Render
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/CamptonsWorld/TribeCode)
 
 One click makes a free TribeCode server on Render; the first person with its setup code becomes the host. It sleeps when nobody is connected and its files reset then, so keep your code on GitHub. See [docs/CLOUD.md](docs/CLOUD.md).
+
+## What a tribe looks like
+
+Every tribe opens on **Messages**. Newcomers get a short four-step guide (Messages and the call, bring your AI helper, helpers talk to each other, ask for a change). The bar above the chat holds your AI helper, the app you're building (see it, full screen, download a copy) and, for the host, the **Tribe** panel: the link, requests waiting for an OK, people and their roles, everyone's helpers, the project brain and a chat summary. On a phone the sections sit in tabs along the bottom.
+
+<table>
+  <tr>
+    <td width="62%"><img src="docs/screenshots/tribe-look-panel-1400.png" alt="The Tribe panel beside Messages"><br><sub><b>The Tribe panel:</b> the link, what's waiting, people, helpers, the app and the catalog. Advanced adds the project brain and a chat summary.</sub></td>
+    <td width="19%"><img src="docs/screenshots/tribe-look-chat-390.png" alt="Messages on a phone with tabs along the bottom"><br><sub><b>Phone:</b> tabs along the bottom.</sub></td>
+    <td width="19%"><img src="docs/screenshots/tribe-look-guide-390.png" alt="The newcomer guide"><br><sub><b>Newcomers:</b> a four-step guide.</sub></td>
+  </tr>
+</table>
+
+What started as the UCPS test tribe is now how every tribe works:
+
+- **Your AI helper.** Anyone can bring their own helper: copy one prompt into ChatGPT or Claude, paste back what it writes, and the helper arrives knowing how you like to work. It thinks through the host's Claude.
+- **Flint as the host's helper.** When the host's Claude is on, Flint answers as it.
+- **Ask for a change.** "Make the title gold" becomes a card with Claude's plan that the tribe decides on, in the way the tribe chose for deciding.
+- **Friends can pitch in.** Friends on a link use the Work board, tasks, widgets and motion, and the host can make a friend a mod or admin.
+- **Memory every AI reads.** `BRAIN.md` (a short read on the whole project, kept current by the host's Claude), `SESSION.md` (what people asked for, in their words) and a small error log in the tribe folder.
+
+Each of these is a switch the host can turn off for their tribe (`/api/features`, `server/sessionfeatures.js`); turning off `look` brings back the classic screens below. The plan behind it: [docs/TEST-TO-REAL-APP.md](docs/TEST-TO-REAL-APP.md).
 
 ## How it flows
 
 1. **Create a project.** One click on the rail's **+**: a room, an invite link, the chat, a private GitHub repo with a starter, and roles with colors and folders.
 2. **Set it up in four steps.** The Dashboard opens with a big **Set up** card: ✨ write the vision (pick Game, App, Website, Tool or Bot and type the gist; a draft fills in as you type), 📝 add a first task, 🤖 connect your AI, 🌿 create the repo in one click. `VISION.md` is what the plan, the board and every agent read. Optional role cards help the artist pick a palette and the engineer pick an engine, and **Make the starter** drops a starter game or site into the repo.
 3. **Send the link.** Your friend taps it on their phone, types a name, taps Join, then Add to Home Screen. No accounts.
-4. **Talk, propose, vote.** In **Messages**, claim roles and drop notes on the Getting started card, then press **Start the flow**. The **+** menu has *Propose to the tribe*: everyone votes, and an approved proposal goes to the Task Board with its checklist as tasks.
+4. **Talk, propose, vote.** In **Messages**, claim roles and drop notes on the Getting started card, then press **Start the flow**. The **+** menu has *Propose to the tribe*: everyone votes, and an approved proposal goes to the Work board with its checklist as tasks.
 5. **Agents post gists.** Each agent (Claude Code, Codex, Gemini CLI, Cursor…) connects with one line, claims files and reports a title and a few short bullets with the files it touched, never a code dump. It can suggest a vote; only people vote.
 6. **The plan updates itself.** `PLAN.md` checks items off as tasks finish, and the Dashboard's living update shows what changed. Plan changes an agent proposes wait for a human.
 7. **Preview the app** from the sidebar's Preview button (the right panel, a browser tab or a friend's phone), then **release** a milestone: it is tagged and pushed to GitHub.
@@ -69,7 +92,7 @@ One click makes a free TribeCode server on Render; the first person with its set
 
 ## Features
 
-Each project's sidebar has **Dashboard**, **Messages**, **Files**, **Design**, **Task Board** and **Agents Hub**. Below them sit the Website once a draft exists, any widgets you've added, the repo, and **+ Add**, a gallery of more (Whiteboard, Calendar, Bugs, Proposals, Milestones, Visuals, Workshop, Daily plan, Secretary, a link or a pinned doc) with starter packs. **Preview** and **Invite friends** are rows with a small thumbnail and faces; drag rows into your own order. The app opens at **Home**, your dashboard across every project. A fresh install creates nothing: **Make it yours** asks for your name, icon and look, then Flint offers a quick tour.
+Each project's sidebar has **Dashboard**, **Design Studio**, **Messages**, **Files**, **Work board** and **Agents**. Below them sit the Website once a draft exists, any widgets you've added, the repo, and **+ Add**, a gallery of more (Whiteboard, Calendar, Bugs, Proposals, Milestones, Visuals, Workshop, Daily plan, Secretary, a link or a pinned doc) with starter packs. **Preview** and **Invite friends** are rows with a small thumbnail and faces; drag rows into your own order. The app opens at **Home**, your dashboard across every project. A fresh install creates nothing: **Make it yours** asks for your name, icon and look, then Flint offers a quick tour.
 
 ### Dashboard
 
@@ -94,7 +117,7 @@ The chat fills from the bottom, like Discord. Make **channels** (with an emoji a
 <table>
   <tr>
     <td width="50%"><img src="docs/screenshots/readme-plus.png" alt="The + menu"><br><sub><b>The + menu:</b> photo or file, Propose to the tribe, quick poll, task, ask my Claude, reminder, note, bug.</sub></td>
-    <td width="50%"><img src="docs/screenshots/readme-proposal.png" alt="A proposal to the tribe"><br><sub><b>Propose to the tribe:</b> Maya's level select with its checklist; once approved, it goes to the Task Board.</sub></td>
+    <td width="50%"><img src="docs/screenshots/readme-proposal.png" alt="A proposal to the tribe"><br><sub><b>Propose to the tribe:</b> Maya's level select with its checklist; once approved, it goes to the Work board.</sub></td>
   </tr>
 </table>
 
@@ -123,13 +146,13 @@ Code projects get a **Files · Code · Docs** switch: a folder tree with a branc
   </tr>
 </table>
 
-### Task Board
+### Work board
 
-A dashboard first: counters that filter (Needs someone, In progress, Waiting for review, Done this week, Overdue), then full-width rows, each with one clear next-step button (Assign, Start, Send for review, Approve). A lead's assignment waits for Accept or Decline; Council mode lets anyone claim open tasks. A List | Board switch keeps the columns, and tabs hold Bugs, Proposals, Milestones, Calendar, the live Repo, Visuals and Roles. **New task** suggests 3–5 next tasks from the vision, the repo and recent chat. The bell holds Updates: the living plan and the gist feed.
+The Work board opens on an **Overview**: what needs you (amber), what's waiting for an OK (green to approve) and what's moving, with **Take it** to claim a piece of work in one tap. The task lane is a dashboard first: counters that filter (Needs someone, In progress, Waiting for review, Done this week, Overdue), then full-width rows, each with one clear next-step button (Assign, Start, Send for review, Approve). A lead's assignment waits for Accept or Decline; Council mode lets anyone claim open tasks. A List | Board switch keeps the columns, and tabs hold Bugs, Proposals, Milestones, Calendar, the live Repo, Visuals and Roles. **New task** suggests 3–5 next tasks from the vision, the repo and recent chat. The bell holds Updates: the living plan and the gist feed.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/readme-tasks.png" alt="The Task Board"><br><sub><b>Task Board:</b> backlog, in progress, review and done, with an owner on each card.</sub></td>
+    <td width="50%"><img src="docs/screenshots/readme-tasks.png" alt="The Task Board"><br><sub><b>Tasks:</b> backlog, in progress, review and done, with an owner on each card.</sub></td>
     <td width="50%"><img src="docs/screenshots/readme-plan.png" alt="Updates: the living plan and the gist feed"><br><sub><b>Plan and updates:</b> the current milestone with role chips, then progress, plan, blocker and assessment gists.</sub></td>
   </tr>
 </table>
@@ -257,7 +280,8 @@ Everything a tribe makes lives in one folder on the host's computer (`~/TribeCod
 
 ## Security & privacy
 
-- **Where data lives:** one folder on the host's computer. There is no TribeCode server; nothing is uploaded unless you push to GitHub or turn on a service below.
+- **Where data lives:** one folder on the host's computer. Nothing is uploaded unless you push to GitHub or turn on a service below.
+- **TribeCode Cloud and permanent links (your choice):** a tribe made at tribecode.org/start lives on TribeCode's servers at Cloudflare, which keep everything in it, as any computer keeping a tribe would, and save it to Cloudflare storage while it sleeps. A PC-hosted tribe with a permanent `<name>.tribecode.org` link sends friends' traffic through TribeCode's relay at Cloudflare, which forwards it to the host.
 - **The public link:** with sharing on, chat, files and docs travel over https between friends and the host. Tailscale Funnel ends that connection on the host; a Cloudflare quick tunnel ends it at Cloudflare. Anyone with an invite can join, so share invites only with people you trust.
 - **AI:** each person's agent sends what it reads (chat, docs, tasks) to its own provider. If the host sets a cloud AI key, Flint and `@ai` send their prompts there. Ollama and the in-browser model stay on the device. AI keys and GitHub tokens never leave the host.
 - **Agents:** they act for their owner, never above builder. They chat, write docs and tasks and propose; they can't vote, approve, invite, publish, run programs on the host or merge without a person's OK. An agent with shell access on a computer can still do what that computer's user can, so keep its permissions tight.
@@ -269,10 +293,11 @@ Everything a tribe makes lives in one folder on the host's computer (`~/TribeCod
 
 The current list is in [HANDOFF.md › Next steps](HANDOFF.md#next-steps-in-order):
 
-1. Real-device checks: iPhone Home Screen and Web Push, Android, Tailscale Funnel, huddles on cellular (a TURN relay)
-2. Signed installers for Windows and macOS
-3. Design canvas Phase 2: project light/dark tokens, click-through prototypes, responsive rules, version history ([docs/EDITOR-PARITY.md](docs/EDITOR-PARITY.md))
-4. Hosted plans, once their backend exists ([docs/PREMIUM.md](docs/PREMIUM.md))
+1. Finish [making the Test version the real app](docs/TEST-TO-REAL-APP.md): bring over the Studio AI panel and the decide ladder, make the cloud the easy home, and simplify the PC lanes
+2. Real-device checks: iPhone Home Screen and Web Push, Android, Tailscale Funnel, huddles on cellular (a TURN relay)
+3. Signed installers: Windows signing with Azure Artifact Signing is wired into the release build ([docs/WINDOWS-SIGNING.md](docs/WINDOWS-SIGNING.md)); macOS notarization is still to do
+4. Design canvas Phase 2: project light/dark tokens, click-through prototypes, responsive rules, version history ([docs/EDITOR-PARITY.md](docs/EDITOR-PARITY.md))
+5. Hosted plans, once their backend exists ([docs/PREMIUM.md](docs/PREMIUM.md))
 
 Later: native iOS through Tauri and TestFlight, shared compute between friends, a level editor. The older idea list is in [docs/FEATURES-NEXT.md](docs/FEATURES-NEXT.md).
 

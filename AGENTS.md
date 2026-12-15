@@ -3,7 +3,8 @@
 Read these before you change code:
 
 - `CAMPTON_PHILOSOPHY.md`: how Campton makes products across Lens, Tribe Code and ThumbDesk (beliefs, look, AI tiers, architecture, workflow). The same file lives in the Lens repo. Every feature Campton suggests gets a study plan `.md` in `docs/` before it is built (its §12).
-- `docs/HANDOFF-2026-12-06.md`: the latest handoff (where the code is, the UCPS session, what shipped, open items).
+- `docs/HANDOFF-2026-12-15.md`: the latest handoff (where the code is, what shipped since v0.52, the cloud, the Test look for every tribe, open items). The one before it is `docs/HANDOFF-2026-12-06.md`.
+- `docs/TEST-TO-REAL-APP.md`: the plan being worked through now (the Test/UCPS version becomes the real app), with what each step did.
 - `HANDOFF.md`: what TribeCode is, how to run, test and ship, and a map of the code.
 - `docs/SESSION-HANDOFF.md`: the current state, work in flight, how releases are done, and how two sessions share this repo.
 - `docs/DESIGN-PHILOSOPHY.md`: TribeCode's look, feel, words and rules on one page. Read it and follow it on every change, and run its check (§14) before you finish.
@@ -18,6 +19,7 @@ Building UI:
 - Add new shell files to `SHELL` in `app/ui/sw.js` and bump `const CACHE`.
 - The server joins `index.html`'s neighbouring `<script src>` and stylesheet tags into a few bundles (`server/shellbundle.js`, docs/ONE-LINK-TRIBE.md). Keep new tags next to the others (comments between are fine). A script that reads its own address (`document.currentScript`, `script[src*=…]`) goes in `KEEP` there. `?bundle=0` or `TRIBE_NO_BUNDLE=1` shows the page unbundled.
 - Every feature gets a Playwright test in `app/test/` and a line in `package.json` `test`.
+- Every tribe has the Test look by default (opens on Messages, the bar and Tribe panel in `app/ui/session.js`, phone tabs, the newcomer guide), plus the other behaviours in `server/sessionfeatures.js`. Ask `feature(id)` on the server for one of those; keep `isSession()` for what only a session tribe (`TRIBE_TEST_TRIBE=1`, the UCPS link) does. A test of the classic screens starts its server with `TRIBE_FEATURES_OFF=look`.
 
 Changing the website designer, App Creator or Motion Studio (a section, layout, part, kit, look, step or MCP tool): run `node scripts/dev/ai-guides.js` so the guides for AI agents in `docs/ai/` follow, and keep `app/ui/aiguide-core.js` (the steps' examples and the design rules) true.
 
@@ -27,6 +29,6 @@ Launch week testing (docs/BATCH-TESTING.md):
 
 - Don't bump the version for each change. A release happens only when Campton says "release"; changes batch up on main.
 - Run only the tests for what you changed: `node scripts/dev/test-batch.js --only <words>` (all failures listed, no stop at the first).
-- Every push to main, dev and every pull request runs the essentials (`ci.yml`). Keep them green.
+- Work goes in a pull request into `main` from a `claude/*` branch (not into `dev`, which is stale; see the handoff). Every push to main and every pull request runs the essentials (`ci.yml`). Keep them green. Python Playwright tests in CI launch the system Chrome (`executable_path=/usr/bin/google-chrome`).
 - The whole suite and a Windows test installer run at 3 AM Arizona time when main changed (`nightly.yml`). Check last night's run (Actions > Nightly) before you start, and fix what it shows failing first.
-- Pull requests from `claude/*` branches merge themselves once CI passes (`automerge.yml`, docs/MERGE-FLOW.md), unless they're drafts, labelled `hold`, or change the version. A version bump always waits for Campton's OK.
+- Pull requests from `claude/*` branches merge themselves once CI passes (`automerge.yml`, docs/MERGE-FLOW.md), unless they're drafts, labelled `hold`, change the version, or touch `.github/workflows/release.yml` (merging that starts a release run). A version bump always waits for Campton's OK: 4 version files plus a CHANGELOG section with a **Phones** line (`node scripts/dev/release.js X.Y.Z --skip-tests`).

@@ -1,6 +1,6 @@
 # Home, tribe dashboards and Flint's pane: study plan
 
-Status: wave 1 shipped (PR 92), wave 2 in review   ·   Owner thread: TribeCode project, "Refresh TribeCode dashboards and Flint pane"
+Status: wave 1 shipped (PR 92), waves 2 and 3 in review   ·   Owner thread: TribeCode project, "Refresh TribeCode dashboards and Flint pane"
 
 ## The ask
 
@@ -111,7 +111,7 @@ Each wave is one pull request into main with 1400x900 and 390x844 screenshots, a
   Background helpers to Agents, Connect your AI in one place. Test `e2e_flint_pane.py`.
 - [x] **Wave 2, Home:** (`app/ui/homeplus.js` + `.css`, `server/hubtasks.js`) Your tasks (`/api/hub/tasks`) with a tick and Undo, Your helper's room, who is here now on each tribe. The today line is the greeting's chips that are already there.
   Tests `hub_tasks_test.js`, `e2e_home_v3.py`.
-- [ ] **Wave 3, Tribe dashboards:** here now, the work in three columns, What's happening, Flint's card moved out.
+- [x] **Wave 3, Tribe dashboards:** (`app/ui/dashfresh.js` + `.css`, Test look only) here now, the work in three columns ("Who's on what"), What's happening, Flint's card moved out (its Do this next is in the pane's For this screen; the next setup step stays on the page).
   Test `e2e_dash_fresh.py`.
 
 ## Decisions
@@ -124,6 +124,8 @@ Each wave is one pull request into main with 1400x900 and 390x844 screenshots, a
   right pane is Flint on every other screen. Agents keeps the office's own side panel (Flint is in its box).
 - 2026-12-15 (wave 2): "their own agent's room" stays a card on Home ("Your helper's room") with Talk to it and Give it a
   task; the Agents office keeps the whole team. Your own helper isn't listed again under Your AI helpers.
+- 2026-12-15 (wave 3): Needs attention and Add files stay as they are for now. Recent changes and Up next are hidden
+  under the Test look, since What's happening and Who's on what show the same. Done this week hides on phones while empty.
 - 2026-12-15 (wave 2): tasks show once. Your tasks holds them; Right now keeps only late ones; Today keeps meetings.
 
 ## Proof
@@ -133,6 +135,10 @@ Each wave is one pull request into main with 1400x900 and 390x844 screenshots, a
 - Wave 2: `app/test/hub_tasks_test.js` (mine, open, order, spectators), `app/test/e2e_home_v3.py` (tasks once, tick and
   Undo, helper's room with and without a helper, who is here, phones), `e2e_dashboard.py` updated. Screenshots
   `docs/screenshots/home-v3-*.png`.
+- Wave 3: `app/test/e2e_dash_fresh.py` (Flint's card off the page and its next step in the pane, the three columns with
+  who has each, Take it, here now, What's happening, a new task arrives live, phones one column). Screenshots
+  `docs/screenshots/tribe-dash-fresh-*.png`. The older classic dashboard tests (`e2e_dash_flint`, `e2e_dash_room`,
+  `e2e_dash_layout`, `e2e_dash_preview`, `e2e_home_parity`) were already failing on main before these waves.
 
 Screenshots of each wave at 1400x900 and 390x844, the tests above, DESIGN-PHILOSOPHY.md §14 check in each PR.
 Not checked yet on Campton's desktop app.

@@ -335,6 +335,7 @@ ${canEdit ? `        <section class="pj-context pj-files-slim${filesOpen ? ' ope
     el.querySelectorAll('[data-ck]').forEach(x => x.onclick = () => step(x.dataset.ck));
     { const fb = $('#pj-files-btn'); if (fb) fb.onclick = () => openFiles(!filesOpen); }
     if (window.TribeFlintDash) window.TribeFlintDash.bind(el, fdCtx);
+    if (window.TribeDashFresh) window.TribeDashFresh.mount(el, fdCtx);   // wave 3: here now, the work, What's happening; Flint's card moves to its pane (dashfresh.js, Test look only)
     // tell the room panel and Flint how far along this project is, so they can stay simple early on
     window.TribeStage && window.TribeStage.set(p.id, { vision: S1('vision').done, task: S1('task').done, agent: S1('claude').done, repo: S1('home').done });   // repo = where it lives
     const fold = $('#pj-check-fold');

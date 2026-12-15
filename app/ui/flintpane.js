@@ -44,6 +44,11 @@
       const list = ins.map(x => ({ icon: x.kind === 'health' ? 'i-net' : x.kind === 'issue' ? 'i-bug' : 'i-sparkle', label: x.title, sub: x.label || '', run: x.run }));
       return [...list, { icon: 'i-sun', label: 'Plan my day', sub: 'Your tasks and meetings, in order', run: ask('plan my day') }, NOTE].slice(0, 3);
     }
+    if (v === 'home' && window.TribeDashFresh && window.TribeDashFresh.on()) {   // a tribe's dashboard: Flint's Do this next lives here now (dashfresh.js)
+      const DF = window.TribeDashFresh, ico0 = { changes: 'i-git', review: 'i-check', unread: 'i-chat', mine: 'i-play', creator: 'i-sparkle' };
+      const sug = DF.suggestions().map(x => ({ icon: ico0[x.id] || 'i-sparkle', label: x.label, sub: x.sub, run: () => DF.run(x.act) }));
+      return [...sug.slice(0, 2), NEXT, NEWS].filter((x, i, a) => a.findIndex(y => y.label === x.label) === i).slice(0, 3);
+    }
     return (BY_VIEW[v] || [NEXT, NEWS]).slice(0, 3);
   }
 
@@ -114,6 +119,7 @@
   new MutationObserver(recs => { if (recs.some(r => [...r.addedNodes].some(n => n.nodeType === 1 && (n.id === 'flint' || n.id === 'room-helpers' || (n.querySelector && n.querySelector('#ao-work')))))) later(); })
     .observe(document.body, { childList: true, subtree: true });
   addEventListener('tribe:insights', later);
+  addEventListener('tribe:dash-fresh', later);
   check();
 
   window.TribeFlintPane = { on: () => built, items, refresh: check };

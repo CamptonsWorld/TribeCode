@@ -57,6 +57,8 @@ real app": its features, its look, its bug fixes, the cloud work and the rest. T
    *Batch 2 done:* `hostHelper`, `requestCards` on by default. The meeting rules that came with request cards (only the
    host decides at once, a request closes in 30 minutes, the host pushes one through alone) stay with session tribes,
    because every other tribe already has its own rule for who decides (its group style).
+   *Batch 3 done:* `aiHelper`, `friendTools`, `friendRoles` on by default. All eight server behaviours are now on for every
+   tribe. Next: the look and guide (rows 1, 2, 9), which today follow `html.session-tribe` in the app.
 4. **Bring the dev features over, fresh on main.** Studio AI (panel, server, `e2e_studio_ai.py`), then the decide
    ladder with permission styles (`decideladder*`, `perm_styles_test.js`, `ROLES-AND-PERMISSIONS.md`). Rebuild each
    from dev's files; don't merge dev. Then delete the `dev` branch (after Campton's OK).

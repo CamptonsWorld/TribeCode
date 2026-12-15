@@ -1,0 +1,49 @@
+// The Test/UCPS behaviours, one switch each, per tribe (docs/TEST-TO-REAL-APP.md step 2).
+// They used to hang on one server-wide switch, TRIBE_TEST_TRIBE ("this whole server is a session tribe"). Now each is a
+// feature a tribe can have on its own, kept in <tribe>/.tribe/features.json as { on: { <id>: true|false } }.
+//   - A session tribe (TRIBE_TEST_TRIBE=1: the UCPS link, the Test app, the cloud farm's session tribes) has every one on,
+//     whatever the file says, so those keep working exactly as before.
+//   - Any other tribe follows the file, and a feature it doesn't mention follows DEFAULTS. Today every default is off
+//     (no behaviour changes in step 2); step 3 turns them on one or two at a time, with a test each.
+// One process serves one tribe (server/index.js, and the farm starts one per tribe), so this module is set up once with
+// the tribe's folder and other modules ask it with on(id).
+// Public: init(dir), on(id), session(), list(), set(id, on), FEATURES.
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+
+const FEATURES = [
+  { id: 'errorLog', label: 'Keep a short error log in the tribe folder', row: 10 },
+  { id: 'brain', label: 'A living brain (BRAIN.md) that the host\'s Claude keeps current', row: 5 },
+  { id: 'sessionMd', label: 'SESSION.md: what people asked for, in their words, for every AI', row: 5 },
+  { id: 'hostHelper', label: 'Flint answers as the host\'s own Claude when it is on', row: 4 },
+  { id: 'requestCards', label: 'Change requests as cards with Claude\'s plan, decided by the host', row: 7 },
+  { id: 'aiHelper', label: 'Everyone can bring their own AI helper', row: 3 },
+  { id: 'friendTools', label: 'Friends on a link can use the Work board, tasks, widgets and motion', row: 6 },
+  { id: 'friendRoles', label: 'The host can make a friend a mod or admin', row: 8 },
+];
+const IDS = new Set(FEATURES.map(f => f.id));
+const DEFAULTS = Object.fromEntries(FEATURES.map(f => [f.id, false]));
+
+let file = null, db = { on: {} };
+function load() {
+  if (!file) return;
+  try { const j = JSON.parse(fs.readFileSync(file, 'utf8')); db = { on: j && j.on && typeof j.on === 'object' ? j.on : {} }; } catch { db = { on: {} }; }
+}
+function init(dir) { file = dir ? path.join(dir, '.tribe', 'features.json') : null; load(); return api; }
+const session = () => !!process.env.TRIBE_TEST_TRIBE;
+function on(id) {
+  if (!IDS.has(id)) throw new Error(`unknown feature ${id}`);
+  if (session()) return true;
+  return typeof db.on[id] === 'boolean' ? db.on[id] : DEFAULTS[id];
+}
+function set(id, value) {
+  if (!IDS.has(id)) throw Object.assign(new Error('unknown feature'), { status: 400 });
+  db.on[id] = !!value;
+  if (file) { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify(db, null, 2)); }
+  return on(id);
+}
+const list = () => FEATURES.map(f => ({ id: f.id, label: f.label, on: on(f.id), forced: session() }));
+
+const api = { init, on, session, list, set, FEATURES, DEFAULTS, _reset: () => { file = null; db = { on: {} }; } };
+module.exports = api;

@@ -45,6 +45,9 @@ real app": its features, its look, its bug fixes, the cloud work and the rest. T
    `session.on(name)`, that reads a per-tribe settings list (default: on). `TRIBE_TEST_TRIBE=1` still forces all on, so
    the cloud farm and UCPS keep working. No behaviour changes in this step. Test: every row above with the switch on
    and off.
+   *Done 2026-12-15:* `server/sessionfeatures.js` (features `errorLog`, `brain`, `sessionMd`, `hostHelper`, `requestCards`,
+   `aiHelper`, `friendTools`, `friendRoles`, all off by default), `GET/POST /api/features` (host only),
+   `app/test/session_features_live_test.js`. Rows 11 to 13 and the session-only setup stay on `isSession()`.
 3. **Turn rows 1 to 11 on for every tribe, a few at a time.** Order: 10 (log), 5 (brain), 4 and 7 (Flint and request
    cards), 1 and 2 (phone layout and guide), 6 and 8 (friends' tools and roles), 3 and 9 (helper screen, admin panel),
    11 (named links). Each step gets screenshots at 1400x900 and 390x844 and its `app/test/` test. Each removes the old

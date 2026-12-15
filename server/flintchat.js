@@ -5,6 +5,7 @@
 // He only ever speaks to answer an @flint: one reply per mention, a typing line while he thinks, and a rate limit.
 // He reads only the channel he was asked in (the last messages there), never other DMs or private (sealed) messages.
 'use strict';
+const features = require('./sessionfeatures');   // the Test/UCPS behaviours, per tribe (docs/TEST-TO-REAL-APP.md)
 
 const RE = /(^|[\s(])@flint\b/i;
 const PER_MIN = 5, CH_GAP = 1500;
@@ -115,7 +116,7 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
     const known = local(me, q);
     // Session links: Flint is the host's own AI helper here. With the host's Claude running (claude-helper), Flint thinks
     // through it, quietly, with a lean context: the living brain, what the tribe wrote down and the last few lines.
-    if (process.env.TRIBE_TEST_TRIBE && hostReady()) {
+    if (features.on('hostHelper') && hostReady()) {
       const host = getMembers().find(m => m && m.role === 'host') || {}, hn = host.name || 'the host';
       const lines = store.readJSONL(`chat/${ch}.jsonl`, 14).filter(x => x && !x.deleted && !x.enc && x.id !== msg.id && (x.text || (x.images && x.images.length)))
         .map(x => `${who(x.by)}: ${x.text ? clip(x.text, 200) : ''}${x.images && x.images.length ? ` [shared ${x.images.length} picture${x.images.length === 1 ? '' : 's'}]` : ''}`).join('\n');
@@ -197,7 +198,7 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
   // ---------- jobs for the host's Claude: a try in a separate copy, a screenshot (feat/flint-camera) ----------
   const jobs = new Map();
   function flintJob(ch, me, q, raw, msg) {
-    if (!process.env.TRIBE_TEST_TRIBE || !hostReady() || dms.isDm(ch)) return false;
+    if (!features.on('hostHelper') || !hostReady() || dms.isDm(ch)) return false;
     const kind = SNAP.test(q.trim()) ? 'snap' : TRY.test(q.trim()) ? 'try' : null; if (!kind) return false;
     for (const [k, v] of jobs) if (Date.now() - v.at > 45 * 60_000) jobs.delete(k);
     const id = 'job' + Math.random().toString(36).slice(2, 10), replyTo = { id: msg.id, by: me.id, text: clip(raw || q, 120) };

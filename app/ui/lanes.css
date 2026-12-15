@@ -223,3 +223,21 @@
   .ln-dm { max-width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .ln-qa-k, .ln-stat { transition: none; } }
+
+/* Overview colours (2026-12-14, ORION: "without orange-maxxing"): neutral by default; green only for Approve and
+   Yes, amber for what needs you, teal for AI. Orange stays the app's brand, not every button. */
+.ln-qa { border-color: var(--edge); }
+.ln-qa-i { color: var(--muted); }
+.ln-qa-k[aria-checked="true"] { border-color: var(--edge-pop); background: var(--surface-3); }
+.ln-stat.is-hot { border-color: var(--edge); }
+.ln-stat.is-hot b { color: var(--amber); }
+.ln-needs { border-color: var(--edge); }
+.ln-needs .ln-card-i { color: var(--amber); }
+.ln-card[data-card="task"] .ln-card-i { color: var(--muted); }
+.ln-drow[data-ln="task"] .ln-dot { background: var(--muted); }
+.ln-bar .is-need { background: var(--edge-pop); }
+.ln-card-all { color: var(--muted); }
+.ln-card-all:hover { color: var(--text); }
+.ln-drow .btn.primary { background: var(--surface-3); border-color: var(--edge-pop); color: var(--text); }
+.ln-drow .btn.primary[data-act="voteyes"], .ln-drow .btn.primary[data-act="approve"], .ln-drow .btn.primary[data-act="accept"] { background: var(--online); border-color: var(--online); color: var(--canvas); }
+.ln-qa .ln-qa-go { background: var(--surface-3); border-color: var(--edge-pop); color: var(--text); }

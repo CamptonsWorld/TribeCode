@@ -86,7 +86,8 @@ def main():
     time.sleep(0.3)
     log = open(os.path.join(tmp, "server.log"), "w+")
     srv = subprocess.Popen(["node", str(ROOT / "server" / "index.js"), "--port", str(PORT), "--dir", tmp, "--ollama", f"http://localhost:{OLLAMA}", "--name", "Lantern Crew"],
-                           stdout=log, stderr=subprocess.STDOUT, env={**os.environ, "TRIBE_TEST": "1", "TRIBE_NO_GH": "1", "TRIBE_DASH_THROTTLE_MS": "300"})
+                           # these cover the classic screens; the Test look, the default, has e2e_tribe_look.py
+                           stdout=log, stderr=subprocess.STDOUT, env={**os.environ, "TRIBE_FEATURES_OFF": "look", "TRIBE_TEST": "1", "TRIBE_NO_GH": "1", "TRIBE_DASH_THROTTLE_MS": "300"})
     try:
         for _ in range(100):
             try:

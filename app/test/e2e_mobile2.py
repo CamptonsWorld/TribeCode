@@ -72,7 +72,8 @@ def main():
     Path(repo, "README.md").write_text("# Pixel Quest\n\n[![build](https://img.shields.io/badge/build-passing-green)](x)\n\nA tiny platformer.\n")
     g("add", "-A"); g("commit", "-q", "-m", "Pixel Quest: first level")
     work = os.path.join(tmp, "tribe")
-    srv = subprocess.Popen(["node", str(ROOT / "server" / "index.js"), "--port", str(PORT), "--dir", work, "--name", "Campfire Crew", "--repo", repo, "--ollama", "http://localhost:9"], stdout=subprocess.DEVNULL)
+    # these cover the classic screens; the Test look, the default, has e2e_tribe_look.py
+    srv = subprocess.Popen(["node", str(ROOT / "server" / "index.js"), "--port", str(PORT), "--dir", work, "--name", "Campfire Crew", "--repo", repo, "--ollama", "http://localhost:9"], stdout=subprocess.DEVNULL, env={**os.environ, "TRIBE_FEATURES_OFF": "look"})
     try:
         for _ in range(60):
             try: urllib.request.urlopen(BASE + "/api/health"); break

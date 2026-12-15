@@ -23,10 +23,14 @@ const FEATURES = [
   { id: 'requestCards', label: 'Change requests as cards with Claude\'s plan', row: 7, on: true },
   { id: 'aiHelper', label: 'Everyone can bring their own AI helper', row: 3, on: true },
   { id: 'friendTools', label: 'Friends on a link can use the Work board, tasks, widgets and motion', row: 6, on: true },
+  { id: 'look', label: 'The Test look: opens on Messages, tabs at the bottom on phones, the newcomer guide, your helper and the host panel', row: 1, on: true },
   { id: 'friendRoles', label: 'The host can make a friend a mod or admin', row: 8, on: true },
 ];
 const IDS = new Set(FEATURES.map(f => f.id));
 const DEFAULTS = Object.fromEntries(FEATURES.map(f => [f.id, !!f.on]));
+// TRIBE_FEATURES_OFF=look,brain starts those off where the tribe's file doesn't say (a server that wants the classic look,
+// and the tests of the classic screens). The file, which the host's own switches write, still wins.
+for (const id of String(process.env.TRIBE_FEATURES_OFF || '').split(',').map(s => s.trim())) if (id in DEFAULTS) DEFAULTS[id] = false;
 
 let file = null, db = { on: {} };
 function load() {

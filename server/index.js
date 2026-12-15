@@ -1021,7 +1021,7 @@ chatx.votes.hooks.request = (m, stage, pid) => {
 const testLinks = require('./testlink')({ P, getInvites: () => invites, saveInvites, code, getMembers: () => members, saveMembers, memberById, nameOf, perms, postChat: (...x) => postChat(...x), pushPresence,
   kick: ids => { for (const x of ids) { const o = online.get(x); if (o) for (const s of [...o.sockets]) { try { s.send({ type: 'test-ended' }); s.close(4003); } catch {} } } if (claudeAuth) for (const x of ids) try { claudeAuth.revokeAgent(x); } catch {} },
   onEvent: (kind, inv, x) => { if (kind === 'started') sessionMd.started(inv, x); else if (kind === 'joined') sessionMd.joined(inv, x); else if (kind === 'ended') sessionMd.ended(inv, x); },
-  linkFor: c => linkFor(c), str, testTribe: isSession(), dir: DIR, log: m => console.error('  ' + m) });   // feat/test-link: a test link, temporary guests, End test (server/testlink.js, docs/TEST-LINK.md)
+  linkFor: c => linkFor(c), str, testTribe: isSession(), look: () => feature('look'), dir: DIR, log: m => console.error('  ' + m) });   // feat/test-link: a test link, temporary guests, End test (server/testlink.js, docs/TEST-LINK.md)
 tribeFolder = require('./tribefolder')({ P, baseStore, tribe, folderHome, tribeCopy, members: () => members, dataDir: DIR, cloud: CLOUD, log: m => console.log('  ' + m) });   // p13: Desktop/<Tribe>/ with a folder per project
 { const make = P.create; P.create = (...a) => { const p = make(...a); try { if (p && p.id) aiGuides.queueFolder(p.id, 2500); } catch {} try { if (p && p.id) tribeFolder.onProject(p.id); } catch {} return p; }; }
 if (members.length && tribeFolder.state().path) tribeFolder.wireAll().catch(() => {});   // a project made while the server was off

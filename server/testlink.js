@@ -19,7 +19,7 @@ const { execFileSync } = require('node:child_process');
 const OPENS = ['tribe', 'app', 'chat', 'call'];   // tribe: the whole TribeCode for this one tribe, on Messages (session links)
 const MAX_GUESTS = 30;
 
-module.exports = function testLink({ P, getInvites, saveInvites, code, getMembers, saveMembers, memberById, nameOf, perms, postChat, pushPresence, kick, linkFor, str, now = () => Date.now(), testTribe = false, dir = '', log = () => {}, onEvent = () => {} }) {   // onEvent(kind, inv, x): started | joined | ended (SESSION.md)
+module.exports = function testLink({ P, getInvites, saveInvites, code, getMembers, saveMembers, memberById, nameOf, perms, postChat, pushPresence, kick, linkFor, str, now = () => Date.now(), testTribe = false, look = () => false, dir = '', log = () => {}, onEvent = () => {} }) {   // onEvent(kind, inv, x): started | joined | ended (SESSION.md)
   const emit = (...a) => { try { onEvent(...a); } catch (e) { log('test link event: ' + e.message); } };
   const running = () => getInvites().find(i => i.test && !i.revoked && Date.parse(i.expires) > now()) || null;
   const guestsOf = c => getMembers().filter(m => m.testLink === c);
@@ -196,7 +196,7 @@ module.exports = function testLink({ P, getInvites, saveInvites, code, getMember
       return send(res, 200, { project: p ? { id: p.id, name: p.name, emoji: p.emoji } : null, opens: inv.opens || 'app', ends: inv.expires, by: nameOf(inv.by), guest: !!me.testLink });
     }
     if (!me) return fail(res, 401, 'sign in first');
-    if (m === 'GET') return send(res, 200, { test: mayRun(me) ? view(running()) : null, testTribe, canRun: mayRun(me) });
+    if (m === 'GET') return send(res, 200, { test: mayRun(me) ? view(running()) : null, testTribe, look: !!(testTribe || look()), canRun: mayRun(me) });   // look: the Test look for this tribe (app/ui/session.js)
     if (!mayRun(me)) return fail(res, 403, 'Only the host or an admin runs test links.');
     if (m === 'POST') {
       const body = await readBody(req).catch(() => ({}));

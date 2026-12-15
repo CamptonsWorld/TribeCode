@@ -23,6 +23,7 @@ const FEATURES = [
   { id: 'requestCards', label: 'Change requests as cards with Claude\'s plan', row: 7, on: true },
   { id: 'aiHelper', label: 'Everyone can bring their own AI helper', row: 3, on: true },
   { id: 'friendTools', label: 'Friends on a link can use the Work board, tasks, widgets and motion', row: 6, on: true },
+  { id: 'look', label: 'The Test look: opens on Messages, tabs at the bottom on phones, the newcomer guide, your helper and the host panel', row: 1, on: true },
   { id: 'friendRoles', label: 'The host can make a friend a mod or admin', row: 8, on: true },
 ];
 const IDS = new Set(FEATURES.map(f => f.id));

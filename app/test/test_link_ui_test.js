@@ -26,6 +26,9 @@ async function up(B) { for (let i = 0; i < 160; i++) { try { if ((await fetch(B 
     const boot = await (await fetch(B + '/api/bootstrap', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Camp' }) })).json();
     const H = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + boot.token };
     const pid = (await (await fetch(B + '/api/projects', { headers: H })).json()).projects[0].id;
+    // This test covers the strip, which a tribe has with the Test look off; with it on (the default, docs/TEST-TO-REAL-APP.md)
+    // the host's link lives in the Tribe panel instead (app/test/e2e_tribe_look.py).
+    assert.equal((await fetch(B + '/api/features', { method: 'POST', headers: H, body: JSON.stringify({ id: 'look', on: false }) })).status, 200);
     await fetch(B + '/api/projects/' + pid, { method: 'PATCH', headers: H, body: JSON.stringify({ name: "Dani and Jen's learning experience", emoji: '📚' }) }).catch(() => {});
     // the host
     const pg = await b.newPage({ viewport: { width: 1280, height: 800 } }); const errs = []; pg.on('pageerror', e => errs.push(String(e)));

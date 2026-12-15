@@ -843,7 +843,10 @@
     if (document.readyState === 'loading') await new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true }));
     // Every launch starts at your Home (the hub), apart from any tribe. Deep links (#/…) and automated tests keep their own start.
     let joinedNow = false; try { joinedNow = localStorage.getItem('tribecode.afterJoin') === '1'; } catch {}   // a friend who just joined lands in the project, not the hub
-    if ((params.has('home') || !navigator.webdriver) && !joinedNow && !location.hash && !window.__tribeRestoredView && window.TribeHub) setTimeout(() => window.TribeHub.open('home'), 0);
+    // fix/tribe-jump: a tribe with the Test look opens on Messages (session.js). When the last launch saw the look, open there
+    // now instead of showing Home for a second and then jumping.
+    const lookStart = lookStartSaved();
+    if ((params.has('home') || !navigator.webdriver) && !joinedNow && !location.hash && !window.__tribeRestoredView && window.TribeHub) setTimeout(() => (lookStart ? show('chat') : window.TribeHub.open('home')), 0);
     const st = S.get(), remote = st.server && st.server.url && !/\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(st.server.url);
     // The desktop app showing a page served by a TribeCode server (the Working version) talks to that server; it doesn't host its own.
     const served = /^https?:$/.test(location.protocol) && !/(^|\.)tauri\.localhost$/.test(location.hostname);
@@ -870,11 +873,12 @@
     }
   })();
   window.TribeUpdater.init();
+  function lookStartSaved() { try { return !navigator.webdriver && C.hasToken() && localStorage.getItem(`tribecode.lookStart:${C.base()}`) === '1'; } catch { return false; } }
   let autoHub = false;   // the hub was shown only because there was no tribe yet
   // Start screen: the view you were on in this tab, else the project home, else (no tribe yet) the Global Hub.
   { let v = null; try { v = sessionStorage.getItem('tribecode.view'); } catch {}
     if (/^#\/hub/.test(location.hash) && window.TribeHub) window.TribeHub.open((location.hash.split('/')[2]) || 'home');
-    else { autoHub = !(v && VIEWS[v]) && !C.hasToken(); show(v && VIEWS[v] ? v : C.hasToken() ? 'home' : 'hub'); } }
+    else { autoHub = !(v && VIEWS[v]) && !C.hasToken(); show(v && VIEWS[v] ? v : C.hasToken() ? (lookStartSaved() ? 'chat' : 'home') : 'hub'); } }
   // Nothing to connect to (no tribe yet): the project home has nothing to show, the hub does.
   C.on('status', s => { if (s.status === 'offline' && !C.hasToken() && ['home', 'chat'].includes(current)) { autoHub = true; show('hub'); } });
   // audit 2026-11-13: this device's key was ended (Sign out other devices, or removed from the tribe). One calm line

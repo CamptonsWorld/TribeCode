@@ -641,6 +641,10 @@ END`;
   C.on('ws', m => { if (m && m.type === 'chat' && m.message && m.message.by === me().id && document.documentElement.classList.contains('session-tribe')) setTimeout(installNudge, 1500); });
 
   // ---------- start ----------
+  // fix/tribe-jump: once the person clicks, taps or types, the screen is theirs. The Messages landing below only runs while
+  // nothing has been chosen yet, so a tribe clicked on Home a moment after launch isn't pulled over to Messages.
+  let moved = false;
+  ['pointerdown', 'keydown', 'touchstart'].forEach(t => addEventListener(t, e => { if (e.isTrusted) moved = true; }, { capture: true, passive: true }));
   async function check() {
     try { info = await C.api('/testlink'); } catch { info = null; }
     // The Test look (server/sessionfeatures.js 'look', on for every tribe unless the host turns it off): every tribe opens on
@@ -648,6 +652,8 @@ END`;
     const on = !!(info && (info.testTribe || info.look)), guest = !!me().guest, newcomer = guest || (!sess() && me().role && me().role !== 'host' && Date.now() - Date.parse(me().joined || 0) < 7 * 864e5);
     document.documentElement.classList.toggle('session-tribe', on);
     document.documentElement.classList.toggle('session-guest', on && guest);
+    // app.js reads this on the next launch and opens straight on Messages instead of showing Home first and jumping.
+    try { localStorage.setItem(`tribecode.lookStart:${C.base()}`, on ? '1' : '0'); } catch {}
     document.documentElement.classList.toggle('ssn-hostwin', on && hostWin());
     if (on && hostWin() && !root) { document.title = `${proj()} · Host`; setTimeout(() => { if (window.TribeShell) window.TribeShell.go('chat'); panel(); }, 300); }
     bar(); tabs();
@@ -656,8 +662,8 @@ END`;
     if (guest ? (fresh || !ls.get('guide')) : (newcomer && !ls.get('guide'))) {
       setTimeout(() => { if (window.TribeShell) window.TribeShell.go('chat'); }, 200);
       setTimeout(() => guide(0), 700);
-    } else if (!landed && !hostWin() && (!location.hash || /^#\/(hub|overview)?$/.test(location.hash))) {
-      setTimeout(() => { if (window.TribeShell) window.TribeShell.go('chat'); }, 200);   // everyone opens on Messages, phone or computer (the host too)
+    } else if (!landed && !moved && !hostWin() && (!location.hash || /^#\/(hub|overview)?$/.test(location.hash))) {
+      setTimeout(() => { if (window.TribeShell && !moved) window.TribeShell.go('chat'); }, 200);   // everyone opens on Messages, phone or computer (the host too)
     }
     landed = true;
   }

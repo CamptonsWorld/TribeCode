@@ -28,4 +28,4 @@ No TribeCode yet? From a copy of this repository: `node bin/tribecode.js ~/my-pr
 
 ## What it does not do
 
-It never uses your Claude sign-in or your subscription inside TribeCode. Your Claude Code talks to the TribeCode on your friend's or your own computer, with a key you can take back. There is no TribeCode server in between. See [tribecode.org/proof.html](https://tribecode.org/proof.html).
+It never uses your Claude sign-in or your subscription inside TribeCode. Your Claude Code talks to the TribeCode on your friend's or your own computer (or to a tribe in TribeCode Cloud, if that is where it lives), with a key you can take back. A tribe on a computer needs no TribeCode server in between; a permanent `<name>.tribecode.org` link passes through TribeCode's relay, which forwards and keeps no copy. See [tribecode.org/proof.html](https://tribecode.org/proof.html).

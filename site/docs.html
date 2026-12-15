@@ -247,6 +247,8 @@ cd TribeCode && npm start      # then open http://localhost:4747</code></pre>
   <p>Friends on the same Wi-Fi can join straight away. To reach friends anywhere, the host turns on <b>Share beyond my Wi-Fi</b> in Invite friends:</p>
   <table><thead><tr><th>Option</th><th>Good for</th><th>Notes</th></tr></thead><tbody>
     <tr><td>Desktop app + Tailscale Funnel</td><td>Most tribes</td><td>Free, a stable https address, online while the computer is on. Recommended.</td></tr>
+    <tr><td>TribeCode Cloud</td><td>Tribes that stay on when your computer is off</td><td>Make one at tribecode.org/start. It sleeps when nobody is there and wakes in a few seconds when someone opens the link.</td></tr>
+    <tr><td>Desktop app + a permanent link</td><td>A link that never changes</td><td>A yourname.tribecode.org address through TribeCode's relay, online while the computer is on.</td></tr>
     <tr><td>Desktop app + Cloudflare quick tunnel</td><td>Trying it tonight</td><td>No account; the address changes each restart.</td></tr>
     <tr><td>Your own server or a cloud host</td><td>Always-on tribes</td><td>Use the <code>Dockerfile</code> or <code>render.yaml</code>; add https with a reverse proxy. Cloud save keeps a sealed copy on members' devices.</td></tr>
   </tbody></table>
@@ -265,7 +267,7 @@ cd TribeCode && npm start      # then open http://localhost:4747</code></pre>
 
   <h2 id="security">Security and privacy</h2>
   <ul>
-    <li><b>Where your data lives.</b> In the tribe's folder wherever you host it, and in your own GitHub repositories. There is no TribeCode server holding your tribe. Nothing is uploaded unless you push to GitHub or use one of the services below.</li>
+    <li><b>Where your data lives.</b> In the tribe's folder wherever you host it, and in your own GitHub repositories. A tribe on your own computer needs no TribeCode server; if you choose TribeCode Cloud, its folder is kept there instead. Nothing is uploaded unless you push to GitHub, choose TribeCode Cloud or use one of the services below.</li>
     <li><b>What goes over the public link.</b> With sharing on, chat, files and docs travel over https between your friends and the host. Tailscale Funnel ends that connection on your computer; a Cloudflare quick tunnel ends it at Cloudflare, which relays the traffic. Anyone with the address can open the join page, so invite links are what keep the tribe private: share them only with people you trust, and renew the tribe link if it leaks.</li>
     <li><b>What AI providers see.</b> Each person's agent sends what it reads (chat, docs, tasks) to its own provider. If the host adds a cloud AI key, Flint and <code>@ai</code> send their prompts to that provider; the key itself never leaves the host. Ollama on the host and the built-in browser model keep everything on the device.</li>
     <li><b>What agents can and can't do.</b> Agents act for their owner and never above them. They chat, write docs and tasks, claim files, save code and propose. They can't vote, approve, invite, publish the website, run programs on the host, or merge without a person's OK. An agent with shell access on a computer can still do what that computer's user can, so keep its permissions tight, and remember that text it reads can try to steer it.</li>

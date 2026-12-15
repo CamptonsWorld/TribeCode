@@ -1027,7 +1027,7 @@
 "Download backup": "下载备份",
 "The app and this site come in English, Español, Português, Français, Deutsch, 日本語, 简体中文 and 한국어. In the app, {0} changes menus and buttons; what people write stays as they wrote it. The first time, it follows your device's language.": "应用和本站支持 English、Español、Português、Français、Deutsch、日本語、简体中文 和 한국어。在应用里，{0} 会切换菜单和按钮；大家写的内容保持原样。第一次会跟随设备语言。",
 "Settings › Language": "设置 › 语言",
-"{0} In the tribe's folder wherever you host it, and in your own GitHub repositories. There is no TribeCode server holding your tribe. Nothing is uploaded unless you push to GitHub or use one of the services below.": "{0} 在你托管部落的文件夹里，以及你自己的 GitHub 仓库里。没有 TribeCode 服务器保存你的部落。除非你推送到 GitHub 或使用下面的服务，否则什么都不会上传。",
+"{0} In the tribe's folder wherever you host it, and in your own GitHub repositories. A tribe on your own computer needs no TribeCode server; if you choose TribeCode Cloud, its folder is kept there instead. Nothing is uploaded unless you push to GitHub, choose TribeCode Cloud or use one of the services below.": "{0} 在你托管部落的文件夹里，以及你自己的 GitHub 仓库里。放在你自己电脑上的部落不需要 TribeCode 服务器；如果你选择 TribeCode Cloud，它的文件夹就保存在那里。除非你推送到 GitHub、选择 TribeCode Cloud 或使用下面的服务，否则什么都不会上传。",
 "Where your data lives.": "你的数据在哪里。",
 "{0} With sharing on, chat, files and docs travel over https between your friends and the host. Tailscale Funnel ends that connection on your computer; a Cloudflare quick tunnel ends it at Cloudflare, which relays the traffic. Anyone with the address can open the join page, so invite links are what keep the tribe private: share them only with people you trust, and renew the tribe link if it leaks.": "{0} 开启分享后，聊天、文件和文档通过 https 在朋友和主机之间传输。Tailscale Funnel 在你的电脑上终止这条连接；Cloudflare 快速隧道在 Cloudflare 终止并转发流量。任何有地址的人都能打开加入页面，所以保持部落私密靠的是邀请链接：只分享给信得过的人，泄露了就更新部落链接。",
 "What goes over the public link.": "经过公开链接的内容。",
@@ -1480,5 +1480,14 @@
 "Ask a stronger AI to make it beautiful": "请更强的 AI 把它变漂亮",
 "Under More, press Make it beautiful. Your AI helper proposes changes and nothing changes until you approve.": "在“更多”里按“让它更好看”。你的 AI 助手会提出更改，在你批准之前什么都不会变。",
 "Pick what kind of site": "选择网站类型",
-"Link in bio, or a page for an app or project, or something else. Then pick one of its templates; everything in it can be changed.": "主页链接、应用或项目页面,或其他类型。然后选一个模板;里面的一切都可以修改。"
+"Link in bio, or a page for an app or project, or something else. Then pick one of its templates; everything in it can be changed.": "主页链接、应用或项目页面,或其他类型。然后选一个模板;里面的一切都可以修改。",
+"TribeCode Cloud": "TribeCode Cloud",
+"Tribes that stay on when your computer is off": "电脑关机时也一直在线的部落",
+"Make one at tribecode.org/start. It sleeps when nobody is there and wakes in a few seconds when someone opens the link.": "在 tribecode.org/start 创建。没人时它会休眠，有人打开链接时几秒内醒来。",
+"Desktop app + a permanent link": "桌面应用 + 永久链接",
+"A link that never changes": "永远不变的链接",
+"A yourname.tribecode.org address through TribeCode's relay, online while the computer is on.": "通过 TribeCode 中继的 yourname.tribecode.org 地址，电脑开着时在线。",
+"Work board": "工作板",
+"Proof": "证明",
+"Chat, Files, Sheets, Slides, Work board, Agents Hub": "聊天、文件、表格、幻灯片、工作板、Agents Hub"
 }

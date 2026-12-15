@@ -1,6 +1,6 @@
 # Cloud tribes that sleep: TribeCode Cloud on Cloudflare, no rented server
 
-Status: building 2026-12-14 · Owner thread: [Host tribes without a rented server](https://claude.ai/code/project/chan_01XBU1ug4KM6F4c7JNYcz7m3?thread=cmsg_01XBU1ug4KM6F4c7JNYcz7m3Tj2ANzYbHS1u1aPpkaZVhJ)
+Status: live, released in v0.53.0 (2026-12-15); the UCPS tribe lives at ucps.tribecode.org (PR 71) · Owner thread: [Host tribes without a rented server](https://claude.ai/code/project/chan_01XBU1ug4KM6F4c7JNYcz7m3?thread=cmsg_01XBU1ug4KM6F4c7JNYcz7m3Tj2ANzYbHS1u1aPpkaZVhJ)
 
 ## The ask
 
@@ -98,7 +98,7 @@ lets the status line say "Waking up…" instead of "Offline".
   can't be read stops the farm). Relay tests run `wrangler dev --enable-containers=false --var FARM_OFF:1`.
 - [x] Deploy: Actions › Relay creates the `tribecode-tribes` bucket if it's missing, then `wrangler deploy` builds the
   image on GitHub's runner (no Docker needed on CAMPTOP).
-- [ ] Setup (ORION, in the Cloudflare dashboard of the account that holds tribecode.org): Workers Paid ($5/month), turn
+- [x] Setup (ORION, in the Cloudflare dashboard of the account that holds tribecode.org): Workers Paid ($5/month), turn
   on R2, and give the `CLOUDFLARE_API_TOKEN` repo secret "Containers: Edit" and "Workers R2 Storage: Edit".
 - [ ] Check: `tribecode.org/start` makes a tribe, the container sleeps after 20 minutes, the tribe wakes with its
   messages on the next visit.

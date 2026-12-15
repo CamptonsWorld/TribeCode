@@ -1,6 +1,6 @@
 # One link, and the tribe is live: study plan
 
-Status: waves 0–2 live; TribeCode Cloud (always on) building   ·   Owner thread: [Make TribeCode one-link easy for anyone](https://claude.ai/code/project/chan_01XBU1ug4KM6F4c7JNYcz7m3?thread=cmsg_01XBU1ug4KM6F4c7JNYcz7m3MsbjXE9o57HFnHwD1d6E4h)
+Status: waves 0–2 live; TribeCode Cloud live and released in v0.53.0 (docs/CLOUD-TRIBES.md); later waves planned   ·   Owner thread: [Make TribeCode one-link easy for anyone](https://claude.ai/code/project/chan_01XBU1ug4KM6F4c7JNYcz7m3?thread=cmsg_01XBU1ug4KM6F4c7JNYcz7m3MsbjXE9o57HFnHwD1d6E4h)
 
 ## The ask
 

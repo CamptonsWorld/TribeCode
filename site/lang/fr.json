@@ -1027,7 +1027,7 @@
 "Download backup": "Télécharger la sauvegarde",
 "The app and this site come in English, Español, Português, Français, Deutsch, 日本語, 简体中文 and 한국어. In the app, {0} changes menus and buttons; what people write stays as they wrote it. The first time, it follows your device's language.": "L’app et ce site existent en English, Español, Português, Français, Deutsch, 日本語, 简体中文 et 한국어. Dans l’app, {0} change les menus et les boutons ; ce que les gens écrivent reste tel quel. La première fois, la langue de votre appareil est utilisée.",
 "Settings › Language": "Réglages › Langue",
-"{0} In the tribe's folder wherever you host it, and in your own GitHub repositories. There is no TribeCode server holding your tribe. Nothing is uploaded unless you push to GitHub or use one of the services below.": "{0} Dans le dossier de la tribu, là où vous l’hébergez, et dans vos propres dépôts GitHub. Aucun serveur de TribeCode ne détient votre tribu. Rien n’est envoyé, sauf si vous poussez sur GitHub ou utilisez l’un des services ci-dessous.",
+"{0} In the tribe's folder wherever you host it, and in your own GitHub repositories. A tribe on your own computer needs no TribeCode server; if you choose TribeCode Cloud, its folder is kept there instead. Nothing is uploaded unless you push to GitHub, choose TribeCode Cloud or use one of the services below.": "{0} Dans le dossier de la tribu, là où vous l’hébergez, et dans vos propres dépôts GitHub. Une tribu sur votre propre ordinateur n’a besoin d’aucun serveur de TribeCode ; si vous choisissez TribeCode Cloud, son dossier y est conservé. Rien n’est envoyé, sauf si vous poussez sur GitHub, choisissez TribeCode Cloud ou utilisez l’un des services ci-dessous.",
 "Where your data lives.": "Où vivent vos données.",
 "{0} With sharing on, chat, files and docs travel over https between your friends and the host. Tailscale Funnel ends that connection on your computer; a Cloudflare quick tunnel ends it at Cloudflare, which relays the traffic. Anyone with the address can open the join page, so invite links are what keep the tribe private: share them only with people you trust, and renew the tribe link if it leaks.": "{0} Partage activé, le chat, les fichiers et les docs circulent en https entre vos amis et l’hôte. Tailscale Funnel termine cette connexion sur votre ordinateur ; un tunnel rapide Cloudflare la termine chez Cloudflare, qui relaie le trafic. Quiconque a l’adresse peut ouvrir la page d’entrée, donc ce sont les liens d’invitation qui gardent la tribu privée : partagez-les seulement avec des gens de confiance, et renouvelez le lien de la tribu s’il fuite.",
 "What goes over the public link.": "Ce qui passe par le lien public.",
@@ -1480,5 +1480,14 @@
 "Ask a stronger AI to make it beautiful": "Demandez à une IA plus puissante de l’embellir",
 "Under More, press Make it beautiful. Your AI helper proposes changes and nothing changes until you approve.": "Sous Plus, appuyez sur Rendez-le beau. Votre assistant IA propose des changements et rien ne change avant votre accord.",
 "Pick what kind of site": "Choisissez le type de site",
-"Link in bio, or a page for an app or project, or something else. Then pick one of its templates; everything in it can be changed.": "Un lien en bio, une page pour une appli ou un projet, ou autre chose. Puis choisissez un de ses modèles ; tout y est modifiable."
+"Link in bio, or a page for an app or project, or something else. Then pick one of its templates; everything in it can be changed.": "Un lien en bio, une page pour une appli ou un projet, ou autre chose. Puis choisissez un de ses modèles ; tout y est modifiable.",
+"TribeCode Cloud": "TribeCode Cloud",
+"Tribes that stay on when your computer is off": "Des tribus qui restent allumées quand votre ordinateur est éteint",
+"Make one at tribecode.org/start. It sleeps when nobody is there and wakes in a few seconds when someone opens the link.": "Créez-en une sur tribecode.org/start. Elle dort quand personne n’est là et se réveille en quelques secondes quand quelqu’un ouvre le lien.",
+"Desktop app + a permanent link": "App de bureau + un lien permanent",
+"A link that never changes": "Un lien qui ne change jamais",
+"A yourname.tribecode.org address through TribeCode's relay, online while the computer is on.": "Une adresse votrenom.tribecode.org via le relais de TribeCode, en ligne tant que l’ordinateur est allumé.",
+"Work board": "Tableau de travail",
+"Proof": "Preuves",
+"Chat, Files, Sheets, Slides, Work board, Agents Hub": "Chat, Fichiers, Feuilles, Diapos, Tableau de travail, Agents Hub"
 }

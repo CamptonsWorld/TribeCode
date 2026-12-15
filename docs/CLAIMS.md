@@ -2,7 +2,7 @@
 
 Every factual or capability claim the website, the README and the first-run text make, with the evidence for it.
 Checked 2026-11-14 on the v0.38 work (branch `integ7`); every test named here was run again on 2026-12-06 for v0.52
-(see "Recheck for v0.52" at the end). Tests named here were run that day, one at a time, and passed
+(see "Recheck for v0.52" at the end), and the new wording after v0.53 on 2026-12-15 ("Recheck for v0.53"). Tests named here were run that day, one at a time, and passed
 unless the row says otherwise.
 
 - **Proven**: a test or a count in this repository shows it.
@@ -195,3 +195,17 @@ Checked 2026-12-06 on main after v0.52.0. All 83 tests this page names were run 
 - Known and open: `e2e_canvas_code` step 3 can fail about one run in six on a busy machine (the preview frame does not
   attach); `e2e_dash_flint`, `e2e_rooms` and `e2e_polish_wave` are not named on this page and still have old checks.
 - The promise tests (`npm run prove`, `app/test/prove/`) passed 5 of 5 on the same day.
+
+## Recheck for v0.53 (docs catch-up, 2026-12-15)
+
+New or changed wording in README.md, SECURITY.md, site/docs.html and site/proof.html, after TribeCode Cloud (v0.53.0)
+and the Test look for every tribe (PRs 80, 82 to 85). Each test was run one at a time on main and passed.
+
+| Claim | Where | Evidence | Status |
+| --- | --- | --- | --- |
+| A tribe can live in TribeCode Cloud, sleep when nobody is there and wake on the next visit | README, docs, proof | `farm_store_test` (save, wipe, restore from the store), `cloud_link_test` (docs/CLOUD-TRIBES.md) | Proven |
+| A tribe on your own computer needs no TribeCode server (replaces "There is no TribeCode server") | README, SECURITY, docs, proof | `app/test/prove/no_outside_contact.js` | Proven |
+| The relay behind a permanent link forwards and keeps no tribe data | SECURITY, proof | `relay/src/index.js` keeps only the name, the host's public key and in-flight bytes; no test reads the deployed relay | Partly |
+| Every tribe opens on Messages with the Tribe panel, the newcomer guide and phone tabs, and the host can turn it off | README | `e2e_tribe_look` | Proven |
+| Each Test/UCPS behaviour is a per-tribe switch, on by default | README, HANDOFF | `session_features_live_test` | Proven |
+| Signed Windows installers | README roadmap, proof "Not yet" | Not claimed as done until the v0.54.0 release (PR 81) ships a signed build | Unproven |

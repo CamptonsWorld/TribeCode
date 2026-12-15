@@ -15,7 +15,12 @@ TribeCode is young and moves fast. Security fixes go into the latest release onl
 ## What TribeCode protects
 
 - **Where your data lives.** Everything a tribe makes (chat, docs, tasks, files, project repos) is plain files in one
-  folder on the host's computer (`~/TribeCode` by default). There is no TribeCode server or cloud database.
+  folder on the host's computer (`~/TribeCode` by default). Two things you can choose change that: a tribe made in
+  **TribeCode Cloud** (tribecode.org/start) keeps that folder on TribeCode's servers at Cloudflare and saves it to
+  Cloudflare storage (R2) while it sleeps, so whoever runs TribeCode Cloud could read it, as with any computer that keeps
+  a tribe. A **permanent `<name>.tribecode.org` link** for a tribe on your own computer sends friends' traffic through
+  TribeCode's relay at Cloudflare, which forwards it to your computer over https and keeps no copy (docs/CLOUD-TRIBES.md,
+  docs/ONE-LINK-TRIBE.md).
 - **Who gets in.** Joining needs an invite link. Invites expire and have a use limit; guest passes stop working after
   their time (and so do the guest's connected agents). Sign-in keys, device links and agent keys are random and stored
   only as SHA-256 hashes. Roles (host, admin, mod, builder, spectator) decide who can do what, and people invited to one
@@ -48,6 +53,8 @@ TribeCode is young and moves fast. Security fixes go into the latest release onl
   reach your tribe's sign-in and join pages. Your invite links are the keys: share them only with people you trust, and
   revoke ones you don't need. With Tailscale Funnel the https connection ends on your computer; with a Cloudflare quick
   tunnel it ends at Cloudflare, which relays (and can see) the traffic.
+  The same is true of a permanent `<name>.tribecode.org` link: the relay is a Cloudflare Worker, so the https
+  connection ends there before it is passed on to your computer.
 - **Friends are trusted with what you give them.** A builder can read and write everything in the projects they're in.
   Code friends and their agents write is real code: running it (tests, the integrator's checks, `npm install` with
   scripts, a dev server) runs it on that computer. Review before you run or merge.

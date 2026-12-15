@@ -16,8 +16,11 @@ const FEATURES = [
   { id: 'errorLog', label: 'Keep a short error log in the tribe folder', row: 10, on: true },
   { id: 'brain', label: 'A living brain (BRAIN.md) that the host\'s Claude keeps current', row: 5, on: true },
   { id: 'sessionMd', label: 'SESSION.md: what people asked for, in their words, for every AI', row: 5, on: true },
-  { id: 'hostHelper', label: 'Flint answers as the host\'s own Claude when it is on', row: 4 },
-  { id: 'requestCards', label: 'Change requests as cards with Claude\'s plan, decided by the host', row: 7 },
+  { id: 'hostHelper', label: 'Flint answers as the host\'s own Claude when it is on', row: 4, on: true },
+  // requestCards: a change request becomes a card with Claude's plan, and a friend can ask from the preview. The meeting rules
+  // that came with it (only the host decides at once; a request closes in 30 minutes) stay with session tribes, because
+  // every other tribe already has its own rule for who decides (server/groupstyle.js).
+  { id: 'requestCards', label: 'Change requests as cards with Claude\'s plan', row: 7, on: true },
   { id: 'aiHelper', label: 'Everyone can bring their own AI helper', row: 3 },
   { id: 'friendTools', label: 'Friends on a link can use the Work board, tasks, widgets and motion', row: 6 },
   { id: 'friendRoles', label: 'The host can make a friend a mod or admin', row: 8 },

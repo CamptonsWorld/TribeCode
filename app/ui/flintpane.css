@@ -1,0 +1,59 @@
+/* Flint's pane (app/ui/flintpane.js, docs/HOME-AND-FLINT-PANE.md wave 1): with the tribe look on, the right panel is
+   Flint, top to bottom. Flat matte, tokens only, 1px borders, no shadows. Text in the right panel is 13px and up. */
+@media (min-width: 821px) {
+  /* what used to stack above him steps out of the way (Background helpers move to Agents, see flintpane.js) */
+  html.session-tribe body.flp #room-pane { display: none; }
+  html.session-tribe body.flp #flint.flp-dock { flex: 1 1 auto; max-height: none; min-height: 0; padding: 0 14px 14px; border-top: 0; }
+  html.session-tribe body.flp .panel.previewing #flint.flp-dock { display: none; }
+  html.session-tribe body.flp #flint.flp-dock > .fl-head { display: none; }
+  html.session-tribe body.flp #flint.flp-dock.folded .fl-thread,
+  html.session-tribe body.flp #flint.flp-dock .fl-thread { display: flex; flex: 1 1 auto; }
+  html.session-tribe body.flp #flint.flp-dock .sc-tabs { display: flex; }
+  html.session-tribe body.flp #flint.flp-dock.sc-chat > .fl-thread { display: none; }
+  /* Home's own Flint card (if any) doesn't take his conversation away from the pane */
+  html.session-tribe body.flp[data-view="hub"]:has(#flint-home) #flint .fl-thread { display: flex; }
+  /* the hello: the empty thread already says it (flintgreet.js); the top-of-panel copy and its chips step aside, For this screen holds the actions */
+  html.session-tribe body.flp #fl-greet { display: none; }
+  html.session-tribe body.flp #flint.flp-dock .fl-thread .flg-chips { display: none; }
+}
+
+/* the header: the helper is the header (DESIGN-PHILOSOPHY.md §15) */
+.flp-head { flex: none; display: flex; align-items: center; gap: 10px; min-height: 56px; margin: 0 -14px 10px; padding: 0 10px 0 14px; border-bottom: 1px solid var(--edge); }
+.flp-face { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--surface-2); }
+.flp-face img { width: 24px; height: 24px; image-rendering: pixelated; }
+.flp-id { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.flp-name { font-size: 15px; font-weight: 700; color: var(--text); line-height: 1.2; }
+.flp-st { font-size: 13px; }
+.flp-head .fl-x { width: 36px; height: 36px; border-radius: var(--r-sm); }
+.flp-head .fl-x[hidden] { display: none; }
+
+/* no AI yet: one quiet line, the only place that asks */
+.flp-brain { flex: none; display: flex; align-items: center; gap: 8px; height: 36px; margin: 0 0 10px; padding: 0 12px; border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--surface-2); color: var(--accent-ink); font-size: 13px; font-weight: 600; text-align: left; transition: background var(--dur-quick) var(--ease-out), border-color var(--dur-quick) var(--ease-out); }
+.flp-brain:hover { background: var(--hover); border-color: var(--edge-pop); }
+.flp-brain[hidden] { display: none; }
+
+/* For this screen */
+.flp-for { flex: none; margin: 0 0 10px; }
+.flp-for-h { display: flex; align-items: center; gap: 6px; width: 100%; height: 28px; padding: 0 2px; color: var(--faint); font-family: var(--mono); font-size: 12px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; text-align: left; }
+.flp-for-h svg.i { margin-left: auto; transition: transform var(--dur-quick) var(--ease-out); }
+.flp-for.folded .flp-for-h svg.i { transform: rotate(180deg); }
+.flp-for.folded .flp-for-list { display: none; }
+.flp-for-list { display: flex; flex-direction: column; gap: 6px; }
+.flp-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 10px; border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--surface-2); color: var(--text); text-align: left; animation: flp-in var(--dur-base) var(--ease-out) both;
+  transition: background var(--dur-quick) var(--ease-out), border-color var(--dur-quick) var(--ease-out); }
+.flp-row:hover { background: var(--surface-3); border-color: var(--edge-pop); }
+.flp-row > svg.i { flex: none; color: var(--accent-ink); }
+.flp-row-t { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.flp-row-t b { font-size: 13px; font-weight: 600; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.flp-row-t small { font-size: 13px; color: var(--faint); line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.flp-row:nth-child(2) { animation-delay: calc(var(--dur-instant) / 2); }
+.flp-row:nth-child(3) { animation-delay: var(--dur-instant); }
+@keyframes flp-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* Background helpers, now on Agents (above Working on) */
+.ofl-pane .room-helpers { margin: 0 0 12px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .flp-row { animation: none; }
+  .flp-row, .flp-brain, .flp-for-h svg.i { transition: none; }
+}

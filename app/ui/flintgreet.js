@@ -178,7 +178,7 @@
     if (bub || (!force && (!on() || !enabled() || !due()))) return false;
     // p15: when the open Flint panel already greets you, the bubble would say the same thing twice: count it as said, skip it
     // (?flintgreet=bubble keeps the bubble for tests of its own rules)
-    if (!force && flag() !== 'bubble') { const g = document.querySelector('#fl-greet .flg'); if (g && g.offsetParent && g.getBoundingClientRect().width > 0) { const s = ls.get(); s.last = ymd(); s.at = Date.now(); ls.set(s); return false; } }
+    if (!force && flag() !== 'bubble') { const g = [...document.querySelectorAll('#fl-greet .flg, #flint .fl-thread .flg')].find(x => x.offsetParent); if (g && g.offsetParent && g.getBoundingClientRect().width > 0) { const s = ls.get(); s.last = ymd(); s.at = Date.now(); ls.set(s); return false; } }
     const f = facts(), b = document.createElement('div'); b.id = 'flg-bubble'; b.className = 'flg-bubble' + (phone() ? ' ph' : '');
     b.setAttribute('role', 'status'); b.setAttribute('aria-live', 'polite');
     b.innerHTML = `<span class="flg-av">${face(phone() ? 18 : 22)}</span><div class="flg-t"><b class="flg-hi">${esc(hello(f))}</b><p class="flg-ctx">${esc(context(f))}</p></div>

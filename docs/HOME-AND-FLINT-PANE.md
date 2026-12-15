@@ -1,6 +1,6 @@
 # Home, tribe dashboards and Flint's pane: study plan
 
-Status: building wave 1   ·   Owner thread: TribeCode project, "Refresh TribeCode dashboards and Flint pane"
+Status: building wave 1 (in review)   ·   Owner thread: TribeCode project, "Refresh TribeCode dashboards and Flint pane"
 
 ## The ask
 
@@ -58,8 +58,8 @@ Studio, Preview, website designer). It replaces the stack in `#tour-room` and th
   tribe dashboard "do this next", on a file "Summarize it", on the Work board "Take the oldest open task".
   Dismissible. This is where AI Insights and the dashboard's Do this next go.
 - **The conversation** fills the rest, with the one composer at the bottom ("Message Flint", `/` for commands).
-- **Tabs Flint | Tribe chat | My AI** stay (sidechat.js), Flint first and the default. The Tribe chat tab hides while
-  you are already on that chat.
+- **Tabs Flint | Tribe chat | My AI** stay (sidechat.js), Flint first and the default. (The Tribe chat tab stays on
+  Messages too: it holds the host's "Bring everyone to".)
 - Design Studio, Preview and the website designer keep Flint's tools by giving the same pane a context, not a second
   Flint.
 
@@ -107,7 +107,7 @@ Each wave is one pull request into main with 1400x900 and 390x844 screenshots, a
 `package.json` `test`. Old tests that check removed bits (`e2e_dash_flint`, `e2e_dash_room`, `e2e_home_hub`,
 `e2e_flint_dashboard`) get updated in the same wave.
 
-- [ ] **Wave 1, Flint's pane:** one right pane on every screen, header, For this screen, tabs Flint first,
+- [x] **Wave 1, Flint's pane:** (`app/ui/flintpane.js` + `.css`, desktop only; phones keep the full-screen Flint) one right pane on every screen, header, For this screen, tabs Flint first,
   Background helpers to Agents, Connect your AI in one place. Test `e2e_flint_pane.py`.
 - [ ] **Wave 2, Home:** Your tasks (`/api/hub/tasks`), Your helper's room, Your tribes with life, the today line.
   Tests `hub_tasks_test.js`, `e2e_home_v3.py`.
@@ -119,9 +119,14 @@ Each wave is one pull request into main with 1400x900 and 390x844 screenshots, a
 - 2026-12-15 (Claude, reading the ask): "their own agent's room" = a place on Home for your own AI helper. **Open:**
   Campton may have meant the Agents office room instead.
 - 2026-12-15 Campton OK'd the plan as written ("Build it as planned"). Flint is the default tab in the pane (Tribe chat one click away). The current default is the chat.
-- 2026-12-15 (with the plan): Background helpers move to Agents and notes to Home and `/note`.
+- 2026-12-15 (with the plan): Background helpers move to Agents (above Working on) and notes to For this screen.
+- 2026-12-15 (wave 1): Design Studio, Preview and the website designer keep their own Flint beside the work for now; the
+  right pane is Flint on every other screen. Agents keeps the office's own side panel (Flint is in its box).
 
 ## Proof
+
+- Wave 1: `app/test/e2e_flint_pane.py` (header, no-AI line, For this screen per screen, tabs, fold, hide, helpers on
+  Agents, phones and the old look unchanged). Screenshots `docs/screenshots/flint-pane-*-1400.png`.
 
 Screenshots of each wave at 1400x900 and 390x844, the tests above, DESIGN-PHILOSOPHY.md §14 check in each PR.
 Not checked yet on Campton's desktop app.

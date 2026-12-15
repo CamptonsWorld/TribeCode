@@ -53,21 +53,21 @@ body.global #nest-extra { display: none; }
 #tour-room .ra-row span:not(.ra-dot) { font-size: 13px; color: var(--muted); }
 
 /* Helpers: one collapsible row of pills (hub.js) */
-#tour-room .room-helpers { gap: 8px; }
-#tour-room .hp-head { display: flex; align-items: center; gap: 8px; width: 100%; height: 28px; padding: 0 4px; border-radius: 7px; color: var(--muted); text-align: left; }
-#tour-room .hp-head:hover { background: var(--hover); color: var(--text); }
-#tour-room .hp-t { font-family: var(--mono); font-size: 12px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; }
-#tour-room .hp-sum { font-size: 13px; color: var(--faint); }
-#tour-room .hp-head svg.i { margin-left: auto; transition: transform .15s var(--ease); }
-#tour-room .room-helpers.closed .hp-head svg.i { transform: rotate(180deg); }
-#tour-room .room-helpers.closed .hp-pills { display: none; }
-#tour-room .hp-pills { display: flex; flex-wrap: wrap; gap: 6px; }
-#tour-room .hp-pill { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px 0 10px; border: 1px solid var(--edge); border-radius: 999px; background: var(--surface); font-size: 13.5px; font-weight: 500; color: var(--text); }
-#tour-room .hp-pill:hover { background: var(--hover); border-color: var(--edge-pop); }
-#tour-room .hp-pill svg.i { color: var(--muted); }
-#tour-room .hp-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--edge-pop); flex: none; }
-#tour-room .hp-pill.on .hp-dot { background: var(--live); }
-#tour-room .hp-pill.on svg.i { color: var(--live-ink); }
+:is(#tour-room, .ofl-pane) .room-helpers { gap: 8px; }
+:is(#tour-room, .ofl-pane) .hp-head { display: flex; align-items: center; gap: 8px; width: 100%; height: 28px; padding: 0 4px; border-radius: 7px; color: var(--muted); text-align: left; }
+:is(#tour-room, .ofl-pane) .hp-head:hover { background: var(--hover); color: var(--text); }
+:is(#tour-room, .ofl-pane) .hp-t { font-family: var(--mono); font-size: 12px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; }
+:is(#tour-room, .ofl-pane) .hp-sum { font-size: 13px; color: var(--faint); }
+:is(#tour-room, .ofl-pane) .hp-head svg.i { margin-left: auto; transition: transform .15s var(--ease); }
+:is(#tour-room, .ofl-pane) .room-helpers.closed .hp-head svg.i { transform: rotate(180deg); }
+:is(#tour-room, .ofl-pane) .room-helpers.closed .hp-pills { display: none; }
+:is(#tour-room, .ofl-pane) .hp-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+:is(#tour-room, .ofl-pane) .hp-pill { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px 0 10px; border: 1px solid var(--edge); border-radius: 999px; background: var(--surface); font-size: 13.5px; font-weight: 500; color: var(--text); }
+:is(#tour-room, .ofl-pane) .hp-pill:hover { background: var(--hover); border-color: var(--edge-pop); }
+:is(#tour-room, .ofl-pane) .hp-pill svg.i { color: var(--muted); }
+:is(#tour-room, .ofl-pane) .hp-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--edge-pop); flex: none; }
+:is(#tour-room, .ofl-pane) .hp-pill.on .hp-dot { background: var(--live); }
+:is(#tour-room, .ofl-pane) .hp-pill.on svg.i { color: var(--live-ink); }
 
 /* Connect your Claude Code: one clear card, only while it isn't connected */
 #tour-room .cc-card { height: auto; min-height: 56px; padding: 10px 12px; gap: 12px; align-items: center; text-align: left; background: var(--raised, var(--surface)); }

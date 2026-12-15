@@ -41,5 +41,6 @@ jobs:
           python3 app/test/security3_test.py
           python3 app/test/ui_smoke.py
           python3 app/test/e2e_friend.py
+          python3 app/test/e2e_tribe_look.py
           python3 app/test/e2e_session.py
           python3 app/test/e2e_outbox.py

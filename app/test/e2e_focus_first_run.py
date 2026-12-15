@@ -22,7 +22,8 @@ def api(path, method="GET", body=None, token=None):
 
 def main():
     tmp = Path(tempfile.mkdtemp(prefix="tribe-focus-", dir="/tmp"))
-    env = {**os.environ, "TRIBE_NO_GH": "1", "TRIBE_TEST": "1", "TRIBE_NO_DOWNLOAD": "1", "NO_PROXY": "127.0.0.1,localhost"}
+    # these cover the classic screens; the Test look, the default, has e2e_tribe_look.py
+    env = {**os.environ, "TRIBE_FEATURES_OFF": "look", "TRIBE_NO_GH": "1", "TRIBE_TEST": "1", "TRIBE_NO_DOWNLOAD": "1", "NO_PROXY": "127.0.0.1,localhost"}
     srv = subprocess.Popen(["node", str(ROOT / "server" / "index.js"), "--port", str(PORT), "--dir", str(tmp / "tribe"), "--ollama", "http://localhost:9"], stdout=open(tmp / "log", "w"), stderr=subprocess.STDOUT, env=env)
     try:
         for _ in range(80):

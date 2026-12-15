@@ -43,7 +43,7 @@ def main():
         s, f = api("/features", token=boot["token"]); assert {x["id"]: x["on"] for x in f["features"]}["look"] is True, f
 
         with sync_playwright() as p:
-            b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-proxy-server"])
+            b = p.chromium.launch(args=["--no-proxy-server"])
 
             def page(name, token, **ctx_opts):
                 ctx = b.new_context(**ctx_opts)

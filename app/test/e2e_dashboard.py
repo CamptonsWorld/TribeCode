@@ -40,7 +40,8 @@ def ok(r, what=""):
 
 def main():
     tmp = Path(tempfile.mkdtemp(prefix="tribe-dash-", dir="/tmp"))
-    env = {**os.environ, "TRIBE_NO_GH": "1", "TRIBE_TEST": "1", "TRIBE_NO_DOWNLOAD": "1"}
+    # these cover the classic screens; the Test look, the default, has e2e_tribe_look.py
+    env = {**os.environ, "TRIBE_FEATURES_OFF": "look", "TRIBE_NO_GH": "1", "TRIBE_TEST": "1", "TRIBE_NO_DOWNLOAD": "1"}
     srv = subprocess.Popen(["node", str(ROOT / "server" / "index.js"), "--port", str(PORT), "--dir", str(tmp / "tribe"), "--ollama", "http://localhost:9"], stdout=open(tmp / "log", "a"), stderr=subprocess.STDOUT, env=env)
     for _ in range(80):
         try: urllib.request.urlopen(BASE + "/api/health", timeout=1); break

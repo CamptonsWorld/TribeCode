@@ -28,6 +28,9 @@ const FEATURES = [
 ];
 const IDS = new Set(FEATURES.map(f => f.id));
 const DEFAULTS = Object.fromEntries(FEATURES.map(f => [f.id, !!f.on]));
+// TRIBE_FEATURES_OFF=look,brain starts those off where the tribe's file doesn't say (a server that wants the classic look,
+// and the tests of the classic screens). The file, which the host's own switches write, still wins.
+for (const id of String(process.env.TRIBE_FEATURES_OFF || '').split(',').map(s => s.trim())) if (id in DEFAULTS) DEFAULTS[id] = false;
 
 let file = null, db = { on: {} };
 function load() {

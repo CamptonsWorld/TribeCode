@@ -16,7 +16,8 @@ FAKE = """window.__calls = []; window.__TAURI__ = { app: { getVersion: async () 
 
 def main():
     tmp = Path(tempfile.mkdtemp(prefix="tribe-cache-", dir="/tmp")); errors = []
-    env = {**os.environ, "TRIBE_NO_GH": "1", "TRIBE_TEST": "1", "TRIBE_NO_DOWNLOAD": "1"}
+    # the desktop app loads app/ui itself (tauri.conf.json frontendDist), never the server's bundles (server/shellbundle.js)
+    env = {**os.environ, "TRIBE_NO_BUNDLE": "1", "TRIBE_NO_GH": "1", "TRIBE_TEST": "1", "TRIBE_NO_DOWNLOAD": "1"}
     srv = subprocess.Popen(["node", str(ROOT / "server" / "index.js"), "--port", str(PORT), "--dir", str(tmp / "tribe"), "--ollama", "http://localhost:9"], stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT, env=env)
     try:
         for _ in range(60):

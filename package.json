@@ -1,8 +1,8 @@
 {
   "name": "tribecode",
   "private": true,
-  "version": "0.52.1",
-  "tribeBuild": "20261207T201114Z-9e487f2",
+  "version": "0.53.0",
+  "tribeBuild": "20261215T202954Z-e1aef57",
   "description": "Code with friends. One link to join, one shared brain, one vision.",
   "license": "MIT",
   "bin": { "tribecode": "bin/tribecode.js" },

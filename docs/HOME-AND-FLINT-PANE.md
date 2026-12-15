@@ -1,6 +1,6 @@
 # Home, tribe dashboards and Flint's pane: study plan
 
-Status: building wave 1 (in review)   ·   Owner thread: TribeCode project, "Refresh TribeCode dashboards and Flint pane"
+Status: wave 1 shipped (PR 92), wave 2 in review   ·   Owner thread: TribeCode project, "Refresh TribeCode dashboards and Flint pane"
 
 ## The ask
 
@@ -109,7 +109,7 @@ Each wave is one pull request into main with 1400x900 and 390x844 screenshots, a
 
 - [x] **Wave 1, Flint's pane:** (`app/ui/flintpane.js` + `.css`, desktop only; phones keep the full-screen Flint) one right pane on every screen, header, For this screen, tabs Flint first,
   Background helpers to Agents, Connect your AI in one place. Test `e2e_flint_pane.py`.
-- [ ] **Wave 2, Home:** Your tasks (`/api/hub/tasks`), Your helper's room, Your tribes with life, the today line.
+- [x] **Wave 2, Home:** (`app/ui/homeplus.js` + `.css`, `server/hubtasks.js`) Your tasks (`/api/hub/tasks`) with a tick and Undo, Your helper's room, who is here now on each tribe. The today line is the greeting's chips that are already there.
   Tests `hub_tasks_test.js`, `e2e_home_v3.py`.
 - [ ] **Wave 3, Tribe dashboards:** here now, the work in three columns, What's happening, Flint's card moved out.
   Test `e2e_dash_fresh.py`.
@@ -122,11 +122,17 @@ Each wave is one pull request into main with 1400x900 and 390x844 screenshots, a
 - 2026-12-15 (with the plan): Background helpers move to Agents (above Working on) and notes to For this screen.
 - 2026-12-15 (wave 1): Design Studio, Preview and the website designer keep their own Flint beside the work for now; the
   right pane is Flint on every other screen. Agents keeps the office's own side panel (Flint is in its box).
+- 2026-12-15 (wave 2): "their own agent's room" stays a card on Home ("Your helper's room") with Talk to it and Give it a
+  task; the Agents office keeps the whole team. Your own helper isn't listed again under Your AI helpers.
+- 2026-12-15 (wave 2): tasks show once. Your tasks holds them; Right now keeps only late ones; Today keeps meetings.
 
 ## Proof
 
 - Wave 1: `app/test/e2e_flint_pane.py` (header, no-AI line, For this screen per screen, tabs, fold, hide, helpers on
   Agents, phones and the old look unchanged). Screenshots `docs/screenshots/flint-pane-*-1400.png`.
+- Wave 2: `app/test/hub_tasks_test.js` (mine, open, order, spectators), `app/test/e2e_home_v3.py` (tasks once, tick and
+  Undo, helper's room with and without a helper, who is here, phones), `e2e_dashboard.py` updated. Screenshots
+  `docs/screenshots/home-v3-*.png`.
 
 Screenshots of each wave at 1400x900 and 390x844, the tests above, DESIGN-PHILOSOPHY.md §14 check in each PR.
 Not checked yet on Campton's desktop app.

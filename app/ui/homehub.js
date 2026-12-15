@@ -4,7 +4,9 @@
 //   · "Messages": the newest line of every conversation you can read across your projects (GET /api/hub/inbox): the
 //     project's face or the person, the channel, the last line, the time, an unread dot. Click opens it; Reply sends from
 //     the row. Offline: the last list this device saw, marked offline. Only your own DMs ever come back from the server.
-// Public: window.TribeHomeHub = { mount(slotPreviews, slotMessages), refresh() }
+//   · (wave 2, docs/HOME-AND-FLINT-PANE.md) each project shows who is here now: small faces with the online dot, a teal
+//     ring on an AI helper that is working. Presence changes redraw it.
+// Public: window.TribeHomeHub = { mount(slotPreviews, slotMessages), refresh(), go(row), rows() }
 (function () {
   'use strict';
   const C = window.TribeClient;
@@ -34,18 +36,26 @@
 
   // ---------- previews ----------
   function projectsNow() { const l = (PJ() && PJ().list()) || []; return l.length ? l : (PJ() && PJ().cachedList ? PJ().cachedList() : []); }
+  // who is here now: people (online dot) and AI helpers (a teal ring while working), at most four, then "+n"
+  function hereHtml(p) {
+    const mid = meId(), list = (PJ() && PJ().here ? PJ().here(p.id) : []).filter(m => m && m.id !== mid && m.role !== 'spectator');
+    if (!list.length) return '';
+    const P = window.TribeProfiles, face = m => P && P.avatar ? P.avatar(m, 'hh-here-av') : `<span class="hh-here-av" style="background:${esc(m.color || 'var(--peer)')}">${esc(([...String(m.name || '?')][0] || '?').toUpperCase())}</span>`;
+    const names = list.map(m => m.name).filter(Boolean);
+    return `<span class="hh-here" title="${esc(t('Here now') + ': ' + names.join(', '))}" aria-label="${esc(t('Here now') + ': ' + names.join(', '))}">${list.slice(0, 4).map(m => `<span class="hh-here-f${m.role === 'agent' ? ' ai' : ''}">${face(m)}</span>`).join('')}${list.length > 4 ? `<span class="hh-here-more">+${list.length - 4}</span>` : ''}</span>`;
+  }
   function cardHtml(p, c) {
-    const face = PJ() && PJ().face ? PJ().face(p, 'sm') : '';
+    const face = PJ() && PJ().face ? PJ().face(p, 'sm') : '', here = hereHtml(p);
     const by = c && c.updated && c.updated.at ? `${c.updated.byName ? esc(c.updated.byName) + ' · ' : ''}${esc(ago(c.updated.at))}` : '';
     const chg = window.TribeDigest ? window.TribeDigest.changes(p.id) : '';   // p15: what changed since you last looked
     const chgHtml = chg ? `<span class="hh-chg">${esc(chg)}</span>` : '';
     const pic = c ? (c.pick === 'none' || !c.pic ? `<div class="hh-pic-empty">${ico('i-sparkle', 18)}<span>${t('Nothing to preview yet')}</span></div>` : c.pic) : '<div class="hh-pic-load" aria-hidden="true"></div>';
     const sketch = !!c && c.pick === 'sketch';   // living preview: only a sentence so far; the dashboard has "Make it real"
     const canOpen = c && c.pick && c.pick !== 'none' && !sketch;
-    if (c && !canOpen && !sketch) return `<article class="hh-card hh-card-sm" data-hh-pid="${esc(p.id)}"><button type="button" class="hh-sm" data-hh-go="open">${face}<span class="hh-tx"><b>${esc(p.name)}</b><small>${chg ? esc(chg) : t('Nothing to preview yet')}</small></span>${ico('i-chev', 14)}</button></article>`;   // nothing to show: one compact row
+    if (c && !canOpen && !sketch) return `<article class="hh-card hh-card-sm" data-hh-pid="${esc(p.id)}"><button type="button" class="hh-sm" data-hh-go="open">${face}<span class="hh-tx"><b>${esc(p.name)}</b><small>${chg ? esc(chg) : t('Nothing to preview yet')}</small></span>${here}${ico('i-chev', 14)}</button></article>`;   // nothing to show: one compact row
     return `<article class="hh-card" data-hh-pid="${esc(p.id)}">
       <button type="button" class="hh-pic${sketch ? ' hh-sketch' : ''}" data-hh-go="${canOpen ? 'preview' : 'open'}" aria-label="${esc(canOpen ? t('Open the preview of') + ' ' + p.name : t('Open') + ' ' + p.name)}">${pic}</button>
-      <div class="hh-meta">${face}<div class="hh-tx"><b>${esc(p.name)}</b><small>${c && c.kind ? esc(t(c.kind)) + (by ? ' · ' : '') : ''}${by}</small>${chgHtml}</div></div>
+      <div class="hh-meta">${face}<div class="hh-tx"><b>${esc(p.name)}</b><small>${c && c.kind ? esc(t(c.kind)) + (by ? ' · ' : '') : ''}${by}</small>${chgHtml}</div>${here}</div>
       <div class="hh-acts">${sketch ? `<button type="button" class="btn sm primary" data-hh-go="open">${ico('i-sparkle', 13)}${t('See the sketch')}</button>` : canOpen ? `<button type="button" class="btn sm primary" data-hh-go="preview">${ico('i-play', 13)}${t('Open preview')}</button>` : ''}${sketch ? '' : `<button type="button" class="btn sm" data-hh-go="open">${t('Open')}</button>`}</div></article>`;
   }
   const rank = c => !c ? 1 : c.pick && c.pick !== 'none' ? 2 : 0;   // previews first, then loading, then the empty ones
@@ -167,6 +177,7 @@
   // live: a new message anywhere you can read redraws the list (cheaply, a moment later)
   let rt; const soon = () => { clearTimeout(rt); rt = setTimeout(() => { if (slots.m && slots.m.isConnected) refresh(true); }, 600); };
   C.on('chat', soon);
+  let ht; C.on('presence', () => { clearTimeout(ht); ht = setTimeout(() => { if (slots.p && slots.p.isConnected) drawPreviews(); }, 500); });   // who is here now
   C.on('status', () => { if (slots.m && slots.m.isConnected) refresh(true); });
   addEventListener('tribe-projects-loaded', () => { if (slots.p && slots.p.isConnected) { cards.clear(); drawPreviews(); } });
 
@@ -176,5 +187,5 @@
     const G = window.TribeDigest, sig = [...projectsNow()].sort((a, b) => recent(b) - recent(a)).slice(0, 12).map(p => p.id + ':' + G.changes(p.id)).join('|');
     if (sig === dsig) return; dsig = sig; clearTimeout(drawPreviews.t); drawPreviews.t = setTimeout(drawPreviews, 150);
   });   // p15: what changed, and the order
-  window.TribeHomeHub = { mount, refresh, go };
+  window.TribeHomeHub = { mount, refresh, go, rows: () => rows || [] };
 })();

@@ -30,8 +30,10 @@
   let root = null, more = null, open = false, cal = { at: 0, items: [], across: null };
 
   // ---------- Right now ----------
+  // wave 2 (homeplus.js): Your tasks lists your tasks, so Right now keeps only the late ones and Today only meetings and events
+  const nowFacts = () => { const f = G() ? G().facts() : []; return window.TribeHomePlus ? f.filter(x => x.kind !== 'task' || x.overdue) : f; };
   function nowHtml() {
-    const facts = G() ? G().facts() : [], top = facts.slice(0, 3), d = G() ? G().data() : {};
+    const facts = nowFacts(), top = facts.slice(0, 3), d = G() ? G().data() : {};
     const off = d.offline && d.at;
     const head = top.length ? (facts.length === 1 ? t('One thing needs you') : fill('{n} things need you', { n: facts.length })) : t('You’re all caught up');
     const item = (f, i) => `<li class="dn-item k-${esc(f.kind)}${f.urgent ? ' urgent' : ''}" data-dn="${i}">
@@ -113,7 +115,7 @@
       out.push({ at: s, html: `<li class="dl-row k-event"><span class="dl-when"><b>${esc(hm(s))}</b><small>${esc(dayWord(s))}</small></span>
         <button type="button" class="dl-tx" data-dl-cal="${esc(it.start)}"><b>${esc(it.title)}</b><small>${esc(t('Calendar'))}</small></button><span class="dl-acts"></span></li>` });
     }
-    const tasks = G() ? G().facts().filter(f => f.kind === 'task') : [];
+    const tasks = G() && !window.TribeHomePlus ? G().facts().filter(f => f.kind === 'task') : [];
     tasks.forEach((f, i) => out.push({ at: f.overdue ? 0 : cut - 1, html: `<li class="dl-row k-task${f.overdue ? ' overdue' : ''}"><span class="dl-when"><b>${esc(f.overdue ? t('Late') : t('Due'))}</b><small>${esc(t('Task'))}</small></span>
         <button type="button" class="dl-tx" data-dl-task="${i}"><b>${esc(f.title)}</b><small>${esc(f.detail)}</small></button><span class="dl-acts"><button type="button" class="btn sm" data-dl-task="${i}">${esc(t('Open'))}</button></span></li>` }));
     return { rows: out.sort((a, b) => a.at - b.at), tasks };
@@ -128,7 +130,8 @@
 
   // ---------- Your AI helpers ----------
   function aiHtml() {
-    const d = G() ? G().data() : {}, fleet = ((d.hub || {}).fleet || []); if (!fleet.length) return '';
+    const mine = window.TribeHomePlus && window.TribeHomePlus.helperId ? window.TribeHomePlus.helperId() : '';   // wave 2: your own helper has its room above
+    const d = G() ? G().data() : {}, fleet = ((d.hub || {}).fleet || []).filter(a => a.id !== mine); if (!fleet.length) return '';
     const waits = id => (d.approvals || []).filter(a => a.by === id);
     const row = a => {
       const w = waits(a.id);
@@ -163,7 +166,7 @@
     badge();
   }
   function wire(el) {
-    const facts = G() ? G().facts() : [];
+    const facts = nowFacts();
     const run = async (b, f) => { if (!f) return; b.disabled = true; try { await f.go(); } finally { if (b.isConnected) b.disabled = false; } G() && G().refresh(true); };
     el.querySelectorAll('[data-dn-go]').forEach(b => b.onclick = () => run(b, (facts[+b.dataset.dnGo] || {}).action));
     el.querySelectorAll('[data-dn-alt]').forEach(b => b.onclick = () => run(b, (facts[+b.dataset.dnAlt] || {}).alt));

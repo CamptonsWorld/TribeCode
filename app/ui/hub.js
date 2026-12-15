@@ -130,7 +130,8 @@
         ${hubOn && window.TribeOnboard ? '<div id="hub-welcome-slot"></div>' : ''}<!-- p16: a new member's welcome card (onboard.js) -->
         ${hubOn && window.TribeDashboard ? '<div class="dash-root" id="dash-root"></div>' : ''}<!-- p15: Right now · While you were away · Today (dashboard.js) -->
         ${hubOn ? '' : '<div id="hub-finv-slot"></div>'}<!-- p13: invites from friends, Join / Not now (friendinvite.js) -->
-        ${hubOn ? `<div class="hh-stack"><div id="hub-msgs-slot"></div><div id="hub-prev-slot"></div>${isPhone() && on && pj.length && window.TribeDashboard ? phoneProjects(pj) : ''}</div>` : '<div id="hub-band-slot"></div>'}<!-- p15: phones: your projects as rows right after Messages (the swipe strip steps aside) --><!-- feat/p10-home: in a tribe, your messages and every project's preview; else the band (dashband.js) -->
+        ${hubOn && window.TribeHomePlus ? '<div id="hub-tasks-slot"></div>' : ''}<!-- wave 2: Your tasks (homeplus.js) -->
+        ${hubOn ? `<div class="hh-stack"><div id="hub-msgs-slot"></div>${window.TribeHomePlus ? '<div id="hub-helper-slot"></div>' : ''}<div id="hub-prev-slot"></div>${isPhone() && on && pj.length && window.TribeDashboard ? phoneProjects(pj) : ''}</div>` : '<div id="hub-band-slot"></div>'}<!-- p15: phones: your projects as rows right after Messages (the swipe strip steps aside) --><!-- feat/p10-home: in a tribe, your messages and every project's preview; else the band (dashband.js) -->
         ${hubOn && window.TribeDashboard ? '<div class="dash-more" id="dash-more"></div>' : ''}${hubOn ? '<div id="hub-finv-slot"></div>' : ''}<!-- p15: Your AI helpers · Friends, then invites -->
         ${hubOn ? "" : gsHero(on)}
         ${hubOn ? '' : '<div id="hub-flint-slot"></div>'}<!-- p15: on the dashboard, Flint lives in the right panel -->
@@ -142,6 +143,7 @@
       bind(el);
       { const hs = el.querySelector('#hub-site'); if (hs) hs.onclick = () => window.TribeHelp && window.TribeHelp.website && window.TribeHelp.website(); }
       if (hubOn && window.TribeHomeHub) window.TribeHomeHub.mount(el.querySelector('#hub-prev-slot'), el.querySelector('#hub-msgs-slot'));
+      if (hubOn && window.TribeHomePlus) window.TribeHomePlus.mount(el.querySelector('#hub-tasks-slot'), el.querySelector('#hub-helper-slot'));   // wave 2: Your tasks, Your helper's room
       if (hubOn && window.TribeDashboard) { window.TribeDashboard.mount(el.querySelector('#dash-root')); window.TribeDashboard.mountMore(el.querySelector('#dash-more')); }   // p15: your dashboard
       if (hubOn && window.TribeOnboard) window.TribeOnboard.mountHome(el.querySelector('#hub-welcome-slot'));   // p16: the welcome card
       else if (window.TribeDashBand && !blankPj()) window.TribeDashBand.mountHome(el.querySelector('#hub-band-slot'));   // a blank first project: the sentence below is the one start

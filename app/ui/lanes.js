@@ -53,7 +53,7 @@
   function items(lane) {
     const L = (d && d.lanes) || {};
     const map = {
-      task: () => tasks().map(t => ({ id: t.id, lane: 'task', title: t.title, byName: t.assignee ? nameOf(t.assignee) : '', who: t.assignee ? `${first(nameOf(t.assignee))} has it` : 'Nobody yet', at: t.updated || t.created })),
+      task: () => tasks().map(t => ({ id: t.id, lane: 'task', title: t.title, byName: t.assignee ? nameOf(t.assignee) : '', who: whoTask(t), at: t.updated || t.created, task: t })),
       // Requests: the request cards from chat (with their stage), changes waiting to be added, and saved asks
       request: () => (L.requests || []).concat(reqs.map(r => ({ id: r.key, lane: 'request', title: `${first(r.byName)} asks to add ${r.files || r.n || ''} change${(r.files || r.n) === 1 ? '' : 's'}`, byName: r.byName, at: r.at || r.sent || '', req: r }))).concat((L.asks || []).map(x => ({ ...x, lane: 'ask' }))),
       idea: () => L.ideas || [], prompt: () => L.prompts || [], plan: () => L.plan || [],
@@ -65,6 +65,16 @@
     return map[lane] ? map[lane]() : [];
   }
   const nameOf = id => (((C.state() || {}).members || []).find(m => m.id === id) || {}).name || '';
+  // Take it (docs/TAKE-IT.md): who has a task and how, what an AI last said, and when it has gone quiet
+  const TK = () => window.TribeTakeIt || null;
+  function whoTask(t) {
+    const h = TK() && TK().how(t);
+    if (!h) return t.assignee ? `${first(nameOf(t.assignee))} has it` : 'Nobody yet';
+    if (t.status === 'review' && (h.kind === 'ai' || h.kind === 'tribe')) return `${h.ai} finished · check it`;
+    if (TK().stale(t)) return `No news from ${h.ai || 'the AI'}`;
+    const n = TK().lastNote(t);
+    return n && (h.kind === 'ai' || h.kind === 'tribe') ? `${h.text}: ${n.text}` : h.text;
+  }
   // the number on a chip is what is still open in that lane (Decisions and Prompts: everything kept)
   const OPEN = { request: x => !x.card || x.stage === 'vote' || x.stage === 'working', plan: x => x.status === 'proposed', bug: x => !x.fixed };
   const count = lane => lane === 'all' || lane === 'store' || lane === 'dash' ? null : items(lane).filter(OPEN[lane] || (() => true)).length;
@@ -93,7 +103,7 @@
     mountShell();
     const top = $('#lanes-top'), list = $('#lanes-list'); if (!top || !list) return;
     const v = $('#view-tasks'); if (v) v.dataset.lane = cur;
-    const s = JSON.stringify([d, reqs.map(r => [r.key, r.status]), cur, tasks().map(t => [t.id, t.title, t.assignee, t.status])]);
+    const s = JSON.stringify([d, reqs.map(r => [r.key, r.status]), cur, tasks().map(t => [t.id, t.title, t.assignee, t.status, t.took, (t.progress || []).length, TK() && TK().stale(t)])]);
     const editing = top.querySelector('#ln-pr-form');
     if (!editing) { const th = principlesHtml() + chipsHtml(); if (top.__h !== th) { top.__h = th; top.innerHTML = th; wireTop(top); } }
     if (s === sig && (list.firstChild || cur === 'dash' || cur === 'task')) return; sig = s;
@@ -179,12 +189,19 @@
     }
     if (x.open) return b('govote', 'Vote in chat', x.canVote && !x.myVote);
     switch (x.lane) {
-      case 'task': return b('open', 'Open');
+      case 'task': {
+        const t = x.task, T = TK();
+        if (!t || !T || !canDo) return b('open', 'Open');
+        if (t.status === 'backlog' && !t.assignee && !t.doer) return b('take', 'Take it', true);
+        if (t.took && T.mine(t) && t.status === 'doing') return (T.stale(t) ? b('handback', 'Take back') : '') + b('done', 'Done', true);
+        if (t.status === 'review' && t.took && T.mine(t)) return b('open', 'Check it', true);
+        return b('open', 'Open');
+      }
       case 'request': return x.req && x.req.canDecide && x.req.status === 'waiting' ? b('approve', 'Approve', true) : state(x.req && x.req.status === 'changes' ? 'Asked for changes' : 'Waiting');
       case 'ask': return canDo ? b('totask', 'Make a task') : '';
       case 'prompt': return b('use', 'Use', true);
       case 'plan': return x.status === 'proposed' ? (d.canLead ? b('decline', 'Decline') + b('accept', 'Accept', true) : state('Waiting for a lead')) : '';
-      case 'bug': return x.fixed ? state('Fixed') : !canDo ? '' : !x.assignee ? b('fix', 'I’ll fix it', true) + (d.canLead ? b('assign', 'Assign') : '') : x.assignee === meId() || d.canLead ? b('fixed', 'Fixed', true) : '';
+      case 'bug': return x.fixed ? state('Fixed') : !canDo ? '' : !x.assignee ? (TK() ? b('take', 'Take it', true) : b('fix', 'I’ll fix it', true)) + (d.canLead ? b('assign', 'Assign') : '') : x.assignee === meId() || d.canLead ? b('fixed', 'Fixed', true) : '';
       case 'idea': return x.src === 'proposal' ? b('propvote', 'Vote') : canDo ? b('totask', 'Make a task') : '';
       default: return '';
     }
@@ -211,7 +228,9 @@
     items('decision').forEach(x => { if (x.open && x.canVote && !x.myVote) out.push(x); });
     items('bug').forEach(x => { if (!x.fixed && canAct() && (!x.assignee || x.assignee === me)) out.push(x); });
     if (d.canLead) items('plan').forEach(x => { if (x.status === 'proposed') out.push(x); });
-    tasks().forEach(t => { if (t.assignee && t.assignee === me) out.push(items('task').find(x => x.id === t.id)); });
+    // your tasks, and what your AI finished (check it) or has gone quiet on (take it back?)
+    const T = TK(), finished = t => t.status === 'review' && t.took && t.took.by === me && (t.took.how === 'ai' || t.took.how === 'tribe');
+    tasks().forEach(t => { if ((t.assignee && t.assignee === me) || (T && t.took && t.took.by === me && (finished(t) || T.stale(t)))) out.push(items('task').find(x => x.id === t.id)); });
     const t = x => Date.parse(x.at || '') || 0;
     return out.filter(Boolean).sort((a, b) => t(a) - t(b));   // what has waited longest first
   }
@@ -387,6 +406,9 @@
         toast('Copied. Paste it into your AI.');
       }
       if (a === 'accept' || a === 'decline') { await C.api(`/lanes/items/${encodeURIComponent(x.id)}/${a}`, { method: 'POST', body: {} }); toast(a === 'accept' ? 'Accepted. The plan and the vision now include it.' : 'Declined.'); }
+      if (a === 'take') { if (btn) btn.disabled = false; const T = TK(), o = { onDone: () => { sig = ''; load(); } }; return x.lane === 'bug' ? T.openBug(x, o) : T.open(x.task, o); }
+      if (a === 'handback') { if (btn) btn.disabled = false; return TK().handBack(x.task, { onDone: () => { sig = ''; load(); } }); }
+      if (a === 'done') { await C.api(`/tasks/${encodeURIComponent(x.id)}`, { method: 'PATCH', body: { status: 'review' } }); toast('Done. It is waiting for review.'); if (window.TribeTasks && window.TribeTasks.load) window.TribeTasks.load(); }
       if (a === 'fix') { await C.api(`/bugs/${encodeURIComponent(x.id)}`, { method: 'PATCH', body: { assignee: 'me', status: 'progress' } }); toast('It is yours. Good luck.'); }
       if (a === 'assign') { if (btn) btn.disabled = false; return pickPerson(x); }
       if (a === 'totask') {

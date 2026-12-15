@@ -150,7 +150,7 @@ def main():
             assert "2/3" in pg.inner_text(f'#board .task[data-id="{orders["id"]}"]'), "checklist progress on the row"
             # every row shows its next step without hovering
             pg.mouse.move(5, 5)
-            for title, label in [("Flavor photos", "Assign"), ("Fix the totals rounding on the receipt", "Start"), ("Orders page with a daily total and a print button", "Send for review"), ("Delivery routes", "Approve")]:
+            for title, label in [("Flavor photos", "Take it"), ("Fix the totals rounding on the receipt", "Start"), ("Orders page with a daily total and a print button", "Send for review"), ("Delivery routes", "Approve")]:
                 btn = pg.locator(f'#board .task[data-id="{task(host, title)["id"]}"] .tk-acts .tk-btn:not(.tk-btn--back)')
                 assert btn.is_visible() and btn.inner_text().strip() == label, (title, btn.inner_text())
             pr = task(host, "Price sheet for cafés")
@@ -182,9 +182,12 @@ def main():
             wait(lambda: task(host, "Order more bottles").get("assignee") == camp_id, what="For me assigns on create")
             pg.wait_for_selector('#board [data-sec="ready"] .task:has-text("Order more bottles")', timeout=8000)
 
-            # 4. assign from the row: Assign → a short menu → Maya; the row moves to Up next with Start
+            # 4. assign from the row: Take it → Give it to someone → a short menu → Maya; the row moves to Up next with Start
             row = pg.locator(f'#board .task[data-id="{t1["id"]}"]')
-            row.locator('[data-qa="assign"]').click()
+            assert row.locator('[data-qa="take"]').inner_text().strip() == "Take it"
+            row.locator('[data-qa="take"]').click()
+            pg.wait_for_selector('#tki-sheet [data-assign]', timeout=3000)
+            pg.click('#tki-sheet [data-assign]')
             pg.wait_for_selector("#tk-pop .tkp-i", timeout=3000)
             pg.click('#tk-pop .tkp-i:has-text("Maya")')
             wait(lambda: task(host, "Label the ginger batch").get("assignee") == maya_id, what="assigned from the row")
@@ -295,7 +298,7 @@ def main():
             # 13. Spanish: the board's chrome is translated
             es = open_as(b, "Camp", host, {"width": 1280, "height": 900}, lang="es")
             es.wait_for_function("document.querySelector('#board [data-sec=needs] .tk-sec__l') && document.querySelector('#board [data-sec=needs] .tk-sec__l').textContent !== 'Needs someone'", timeout=8000)
-            assert "Asignar" in es.inner_text("#board"), "Assign button translated"
+            assert "Tomar" in es.inner_text("#board"), "Take it button translated"
             es.locator(f'#board .task[data-id="{pr["id"]}"] .t').click(); es.wait_for_selector("#tk-drawer:not([hidden])", timeout=5000)
             assert "¿Quién lo hace?" in es.inner_text("#tk-drawer")
             shot(es, "tasks-dashboard-drawer-es.png")

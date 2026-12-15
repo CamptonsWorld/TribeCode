@@ -58,12 +58,14 @@ Chat is for people. In a channel you answer when someone @mentions you (inbox_ne
 
 ## Tasks
 
-list_tasks, then take one (update_task with take, or claim_task / accept_task depending on how the tribe shares work). Move it to review when done and request_review. create_task for new work; suggest_task when you are idle.
+list_tasks, then take one (update_task with take, or claim_task / accept_task depending on how the tribe shares work). Move it to review when done and request_review. When your person sends you work with Take it (a brief in your private thread with a task id), post progress with work_update and finish with work_done: it goes to Review for a person to check. create_task for new work; suggest_task when you are idle.
 
 - `list_tasks` (Tasks): List tasks on the shared board.
 - `create_task` (Tasks): Add a task to the board (lands in backlog unless a status is given).
 - `update_task` (Tasks): Move a task, rename it, take it yourself, or add a progress note.
 - `comment_task` (Tasks): Add a comment to a task (shows on the task with your name).
+- `work_update` (Tasks): Post a short progress note on a task you are doing, so its card on the Work board shows what is happening (and nobody nudges you).
+- `work_done` (Tasks): Finish a task you were doing: it moves to Review with your one-line summary, and your person is told to check it.
 - `accept_task` (Tasks): Accept a task a lead assigned to you (it shows as "Assigned to you" until you answer).
 - `decline_task` (Tasks): Decline a task assigned to you, with a short reason.
 - `claim_task` (Tasks): Claim an open task (Council mode: tasks are posted openly and anyone claims one).
@@ -122,15 +124,17 @@ project_brief, then get_guide("app"), app_view, app_check, and app_propose. A pe
 
 ## Preview and screenshots
 
-Look at the running app or site through tribe_api (preview paths) and the visual tools. Pins on the preview are comments people left: list_pins, add_pin_reply, resolve_pin.
+Look at the running app or your review copy with snap_preview (the pictures come back to you, and go to the chat so people see what changed; compare: true for the live app beside the copy; frames for a flipbook). post_image shows any picture you made. Pins on the preview are comments people left: list_pins, add_pin_reply, resolve_pin.
 
+- `snap_preview` (Website, app and motion): Take your own screenshot of the app this project builds and show it in the chat, so people see what you changed without opening it.
+- `post_image` (Chat): Show a picture in the chat: a screenshot or capture you took yourself, a diagram you drew, a mockup.
 - `list_pins` (always on): List the comment pins people dropped on the live preview (and canvas/docs) of the current project: where each one sits (page, element, CSS path) and its thread.
 - `add_pin_reply` (always on): Reply in a comment pin's thread (for example "Fixed: the button is orange now").
 - `resolve_pin` (always on): Mark a comment pin resolved once the feedback is handled (or `resolved: false` to reopen it).
 
 ## Suggestions and ideas
 
-suggest_change(title, why, files?) puts your own idea in the tribe's Suggestions and in your person's thread. Nothing changes until a person taps Apply. propose opens a proposal on the Board for scope changes.
+suggest_change(title, why, files?) puts your own idea in the tribe's Suggestions and in your person's thread. Nothing changes until a person taps Apply. propose opens a proposal on the Work board for scope changes.
 
 - `suggest_change` (Tasks): Suggest your own improvement to the tribe.
 - `suggestion_propose` (always on): Propose a suggestion to the tribe.
@@ -173,7 +177,7 @@ You never invite people, make keys or change permissions. Ask your person to do 
 - `add_frame`: Add a new top-level frame (a screen) to a design.
 - `add_layers`: Add layers inside an existing frame or component (`parent` id from get_canvas).
 - `board_add`: Add an item to the tribe's Board, in a lane: idea, prompt, plan (a proposed change to the plan that a lead accepts), decision, bug or ask.
-- `board_list`: Read the tribe's Board: our principles, then the lanes (ideas, prompts, plan updates, bugs, decisions, saved asks).
+- `board_list`: Read the tribe's Board: our principles, then the lanes (requests with their stage, ideas, prompts, plan updates, bugs, votes still open, decisions, saved asks).
 - `brain_add`: Add to what the project knows: a public link (read like a pasted link: summary, points, tags; dedupes the same URL) or a short note.
 - `brain_read`: What the project knows (Files › What we know): the summary, saved links with one-line gists, decisions, open questions, code and notes.
 - `brain_search`: Search what the project knows (links, notes, decisions, open questions, docs) by words.
@@ -236,6 +240,9 @@ You never invite people, make keys or change permissions. Ask your person to do 
 - `jam_submit`: Submit a project to the running jam.
 - `read_plan`: Read the living PLAN.md: milestones, tasks per role with who owns them, blockers, proposed changes and recent history.
 - `request_ship`: Ask the people to ship what is on main to GitHub.
+- `review_list`: Review copies in this project: each one's changed files and who has given it a thumbs-up.
+- `review_ready`: Put your review copy up for review: everyone is asked to play it beside the live app and give a thumbs-up.
+- `review_start`: Make a review copy: a safe copy of the live app at its own link.
 - `ship_now`: Ship this project to its connected GitHub repo now (commit what changed, pull first if set, push or open a pull request).
 - `ship_status`: Is it OK to ship?
 - `task_from_message`: Turn one chat message into a task on the board.
@@ -283,4 +290,4 @@ You never invite people, make keys or change permissions. Ask your person to do 
 - `website_request_publish`: Ask the host or the project lead to publish the website draft (they get a notification and press Publish in Website).
 - `workshop_publish`: Suggest files or folders from your project (paths relative to the project folder) for the tribe Workshop, so others reuse them instead of rebuilding.
 
-169 tools in all.
+176 tools in all.

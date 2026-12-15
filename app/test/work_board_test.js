@@ -6,7 +6,7 @@
 //   2. Decisions: a closed vote shows its result and counts and goes back to chat; a vote still open is listed as Being
 //      decided; /decide shows the person; the time is the real one.
 //   3. Plan: the plan as it stands (the vision's lines, milestones) sits above the proposed changes.
-//   4. Bugs: I'll fix it, then Fixed; the fixed bug stays listed under Fixed lately.
+//   4. Bugs: Take it (by hand, docs/TAKE-IT.md), then Fixed; the fixed bug stays listed under Fixed lately.
 //   5. Ideas: Make a task takes the idea off the list. Prompts: Use counts. All: the request card is in it.
 //   6. Storehouse: the released request is Version 1 (who asked, who approved, who built it, the saved version), opens
 //      History on that version; a lead closes the iteration (the saved version gets its name) and undoes it; Maya can't.
@@ -153,13 +153,14 @@ const ok = m => console.log('ok ', m);
 
     // 4. Bugs
     await lane(cp, 'bug');
-    r = row(cp, 'The curtain is stuck'); await r.locator('[data-act="fix"]').click();
+    r = row(cp, 'The curtain is stuck'); await r.locator('[data-act="take"]').click();
+    await cp.waitForSelector('#tki-sheet .tki-opt[data-how="me"]', { timeout: 8000 }); await cp.click('#tki-sheet .tki-opt[data-how="me"]');
     await cp.waitForSelector('#lanes-list .ln-row [data-act="fixed"]', { timeout: 8000 }); assert.match(await row(cp, 'The curtain is stuck').innerText(), /Camp is on it/);
     await row(cp, 'The curtain is stuck').locator('[data-act="fixed"]').click();
     await cp.waitForFunction(() => /No open bugs\./.test(document.querySelector('#lanes-list').innerText) && /Fixed lately/i.test(document.querySelector('#lanes-list').innerText), null, { timeout: 8000 });
     assert.match(await row(cp, 'The curtain is stuck').innerText(), /fixed by Camp/); L = await lanes(); assert.equal(L.bugs.length, 0); assert.equal(L.fixed.length, 1);
     assert.equal(await cp.locator('#ln-chips [data-lane="bug"] .ln-n:not(.is-zero)').count(), 0, 'the Bugs chip counts open bugs only');
-    ok('Bugs: I’ll fix it, then Fixed; the fixed bug stays under Fixed lately');
+    ok('Bugs: Take it, then Fixed; the fixed bug stays under Fixed lately');
 
     // 5. Ideas, Prompts, All
     await lane(cp, 'idea');
@@ -171,7 +172,9 @@ const ok = m => console.log('ok ', m);
     assert.equal(await cp.evaluate(() => window.__lnCopied), 'You are a stage manager. Write a brief.');
     await lane(cp, 'all'); const all = await text(cp);
     for (const t of ['Make the title gold', 'Paint the stage', 'Scene brief', 'Go with the gold theme', 'Can we get a poster']) assert.ok(all.includes(t), 'All has: ' + t);
-    await row(cp, 'Paint the stage').locator('[data-act="open"]').click(); await cp.waitForSelector('#view-tasks[data-lane="task"]'); await sleep(300); await cp.evaluate(() => TribeTasks.close());
+    // an open task with nobody on it says Take it (docs/TAKE-IT.md); its sheet opens and closes
+    await row(cp, 'Paint the stage').locator('[data-act="take"]').click(); await cp.waitForSelector('#tki-sheet .tki-opt'); await cp.click('#tki-sheet .ui-x'); await cp.waitForSelector('#tki-sheet', { state: 'detached' });
+    await lane(cp, 'task');
     assert.ok(await cp.evaluate(() => { const b2 = document.querySelector('#board'); return b2 && b2.offsetParent !== null; }), 'Tasks shows the task board');
     await shot(cp, '05-all');
     ok('Ideas: Make a task takes the idea off; Prompts: Use copies and counts; All has the request card; Tasks is the board');
@@ -221,7 +224,7 @@ const ok = m => console.log('ok ', m);
     await cp.click('#ln-qa .ln-qa-go');
     await until(async () => (await lanes()).bugs.some(x => /lobby door is broken/i.test(x.title)), 'the bug is saved from the Overview');
     await cp.locator('#ln-needs .ln-drow', { hasText: 'The lobby door is broken' }).waitFor({ timeout: 10000 });
-    assert.equal(await cp.locator('#ln-needs .ln-drow', { hasText: 'The lobby door is broken' }).locator('[data-act="fix"]').count(), 1, 'Needs you has I\u2019ll fix it');
+    assert.equal(await cp.locator('#ln-needs .ln-drow', { hasText: 'The lobby door is broken' }).locator('[data-act="take"]').count(), 1, 'Needs you has Take it');
     await cp.fill('#ln-qa-in', 'Paint the backdrop');
     assert.equal(await cp.getAttribute('#ln-qa [data-k="task"]', 'aria-checked'), 'true', 'plain words are a task');
     await cp.click('#ln-qa [data-k="idea"]'); assert.equal(await cp.getAttribute('#ln-qa [data-k="idea"]', 'aria-checked'), 'true', 'one tap changes the kind');

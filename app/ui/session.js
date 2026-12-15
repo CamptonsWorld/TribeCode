@@ -467,21 +467,27 @@ END`;
   function appMenu(anchor) {
     if (amenu) { amenu.remove(); amenu = null; return; }
     amenu = document.createElement('div'); amenu.className = 'ssn-amenu'; amenu.setAttribute('role', 'menu');
-    amenu.innerHTML = [['preview', 'i-eye', 'See it here', 'Beside the chat'], ['full', 'i-play', 'Full screen', 'In a new tab. Updates by itself'], ['save', 'i-box', 'Download a copy', 'One file that opens offline']]
+    amenu.innerHTML = [['preview', 'i-eye', 'See it here', 'Beside the chat'], ['full', 'i-play', 'Full screen', 'In a new tab. Updates by itself'], ['save', 'i-box', 'Download a copy', 'One file that opens offline'], ['guide', 'i-map', 'How this works', 'The four-step guide again']]
       .map(([k, i, l, sub]) => `<button type="button" role="menuitem" data-am="${k}">${ICO(i)}<span><b>${esc(l)}</b><small>${esc(sub)}</small></span></button>`).join('');
-    const r = anchor.getBoundingClientRect(); amenu.style.top = Math.round(r.bottom + 6) + 'px'; amenu.style.right = Math.max(8, Math.round(innerWidth - r.right)) + 'px';
+    const r = anchor.getBoundingClientRect(); amenu.style.top = Math.round(r.bottom + 6) + 'px';
+    if (anchor.closest('.ssn-side')) amenu.style.left = Math.max(8, Math.round(r.left)) + 'px'; else amenu.style.right = Math.max(8, Math.round(innerWidth - r.right)) + 'px';   // the sidebar's name opens to the right
     amenu.addEventListener('click', e => { const k = e.target.closest('[data-am]'); if (!k) return; amenu.remove(); amenu = null;
-      if (k.dataset.am === 'full') return fullApp(); if (k.dataset.am === 'save') return saveCopy(); preview(); });
+      if (k.dataset.am === 'full') return fullApp(); if (k.dataset.am === 'save') return saveCopy(); if (k.dataset.am === 'guide') return guide(0); preview(); });
     document.body.appendChild(amenu); const f = amenu.querySelector('button'); if (f) f.focus();
   }
   document.addEventListener('pointerdown', e => { if (amenu && !e.target.closest('.ssn-amenu, [data-sb="app"]')) { amenu.remove(); amenu = null; } }, true);
   document.addEventListener('keydown', e => { if (amenu && e.key === 'Escape') { amenu.remove(); amenu = null; } });
+  // On a computer the bar is the top of the sidebar (the chat-header mock-up, option B): the app's name with its menu and
+  // the host's Session button sit above the sections, so the chat header keeps only the channel and its tools. Your
+  // helper's private chat keeps its own row above that chat, and phones keep theirs (tabs at the bottom, More).
+  const wide = matchMedia('(min-width: 821px)');
   function bar() {
-    const col = document.querySelector('#view-chat .chat-col'); if (!col) return;
-    let b = col.querySelector(':scope > .ssn-bar');
-    if (!document.documentElement.classList.contains('session-tribe')) { if (b) b.remove(); return; }
+    const col = document.querySelector('#view-chat .chat-col'), side = document.getElementById('tour-side'); if (!col) return;
+    let b = document.querySelector('.ssn-bar');
+    if (!document.documentElement.classList.contains('session-tribe')) { if (b) b.remove(); document.documentElement.classList.remove('ssn-side-on'); return; }
+    const pet0 = myPet(), inSide = wide.matches && !!side && !inPetDm(pet0);
     if (!b) {
-      b = document.createElement('div'); b.className = 'ssn-bar'; col.prepend(b);
+      b = document.createElement('div'); b.className = 'ssn-bar';
       b.addEventListener('click', async e => {
         const k = e.target.closest('[data-sb]'); if (!k) return;
         const w = k.dataset.sb;
@@ -494,14 +500,22 @@ END`;
         helper();
       });
     }
+    const host = inSide ? side : col;
+    if (b.parentNode !== host) host.prepend(b);
+    b.classList.toggle('ssn-side', inSide); document.documentElement.classList.toggle('ssn-side-on', inSide);
     pollWaiting();
-    const pet = myPet(), dm = inPetDm(pet);
-    const sig = [pet && pet.id, pet && pet.name, pet && pet.color, dm, lead(), waiting].join('|'); if (b.dataset.sig === sig) return; b.dataset.sig = sig;
+    const pet = pet0, dm = inPetDm(pet);
+    const sig = [pet && pet.id, pet && pet.name, pet && pet.color, dm, lead(), waiting, inSide].join('|'); if (b.dataset.sig === sig) return; b.dataset.sig = sig;
     b.classList.toggle('ssn-bar-dm', dm);
     b.innerHTML = dm
       ? `<button type="button" class="ssn-chip" data-sb="group" aria-label="Back to the group chat"><svg class="i ssn-back" aria-hidden="true"><use href="#i-chev"/></svg>Group chat</button>
          <span class="ssn-dmt"><b>${esc(pet.name)}</b> <small>just you two · it knows the group chat</small></span>
          <button type="button" class="ssn-chip" data-sb="card">Card</button><button type="button" class="ssn-chip" data-sb="helper">Edit</button>`
+      : inSide
+      ? `<div class="ssn-sh"><button type="button" class="ssn-sh-app" data-sb="app" aria-haspopup="menu" title="See the app, full screen or download a copy"><span class="ssn-sh-tile" aria-hidden="true">${ICO('i-play')}</span><span class="ssn-sh-name">${esc(proj())}</span><svg class="i ssn-dn" aria-hidden="true"><use href="#i-chev"/></svg></button>
+         ${lead() ? `<button type="button" class="ssn-sh-panel" data-sb="panel" aria-label="Session${waiting ? `, ${waiting} waiting` : ''}" title="Session: requests, people, helpers and the link">${ICO('i-grid')}${waiting ? `<span class="ssn-n hot">${waiting}</span>` : ''}</button>` : ''}</div>
+         ${pet ? `<button type="button" class="ssn-chip ssn-me" data-sb="talk"><span class="ssn-dot" style="background:${esc(pet.color)}"></span>Talk to ${esc(first(pet.name))}</button>`
+          : lead() ? '' : '<button type="button" class="ssn-chip ssn-me" data-sb="helper">' + ICO('i-sparkle') + 'Bring your AI helper</button>'}`
       : `${pet ? `<button type="button" class="ssn-chip ssn-me" data-sb="talk"><span class="ssn-dot" style="background:${esc(pet.color)}"></span>Talk to ${esc(first(pet.name))}</button>`
           : lead() ? '' : '<button type="button" class="ssn-chip ssn-me" data-sb="helper">' + ICO('i-sparkle') + 'Bring your AI helper</button>'}
       <span class="ssn-sp"></span>
@@ -509,6 +523,7 @@ END`;
       <button type="button" class="ssn-chip ssn-ic" data-sb="guide" aria-label="How this works" title="How this works">?</button>
       ${lead() ? `<button type="button" class="ssn-chip ssn-panelb" data-sb="panel">${ICO('i-grid')}Session${waiting ? `<span class="ssn-n hot">${waiting}</span>` : ''}</button>` : ''}`;
   }
+  wide.addEventListener('change', () => bar());
 
   // ---------- phones: one row of labelled tabs at the bottom (like Discord), everything else under More ----------
   // The chat header keeps the channel and the call; search, pins, invite, notifications and the summary move to More.

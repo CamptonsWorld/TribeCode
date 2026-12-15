@@ -30,17 +30,25 @@ const api = (B, tok) => async (p, method = 'GET', body) => { const r = await fet
     await g.goto(B + '/join/ucps'); await g.waitForSelector('#form:not(.hidden)'); await g.fill('#name', 'Dani'); await g.click('#go');
     await g.waitForSelector('.ssn-guide', { timeout: 30000 }); await g.keyboard.press('Escape');
     await g.waitForSelector('.ssn-bar [data-sb="helper"]', { timeout: 15000 });
-    const box = await g.evaluate(() => { const r = document.querySelector('.ssn-bar').getBoundingClientRect(); return { h: Math.round(r.height), wrap: getComputedStyle(document.querySelector('.ssn-bar')).flexWrap }; });
-    assert.equal(box.h, 44, 'the bar is 44px'); assert.equal(box.wrap, 'nowrap', 'the bar never wraps');
+    // option B of the chat-header mock-up: on a computer the bar is the top of the sidebar, and the chat header keeps only the channel
+    const box = await g.evaluate(() => { const b = document.querySelector('.ssn-bar'), h = document.querySelector('.ssn-sh'); return { side: !!b.closest('#tour-side'), cls: b.classList.contains('ssn-side'), h: Math.round(h.getBoundingClientRect().height), inChat: !!document.querySelector('#view-chat .ssn-bar') }; });
+    assert.equal(box.side, true, 'the bar is in the sidebar'); assert.equal(box.cls, true); assert.equal(box.inChat, false, 'nothing above the chat header');
+    assert.ok(box.h >= 44 && box.h <= 60, 'the name row is one slim row: ' + box.h);
     assert.equal(await g.$('.ssn-bar [data-sb="panel"]'), null, 'guests have no Session button');
     await g.click('.ssn-bar [data-sb="app"]'); await g.waitForSelector('.ssn-amenu');
-    assert.deepEqual(await g.$$eval('.ssn-amenu [data-am]', xs => xs.map(x => x.dataset.am)), ['preview', 'full', 'save']);
+    assert.deepEqual(await g.$$eval('.ssn-amenu [data-am]', xs => xs.map(x => x.dataset.am)), ['preview', 'full', 'save', 'guide']);
     await shot(g, 'ssn-bar-menu'); await g.keyboard.press('Escape'); assert.equal(await g.$('.ssn-amenu'), null, 'Escape closes the menu');
 
     // the host's panel
     const hc = await b.newContext({ viewport: { width: 1400, height: 900 } }); await signIn(hc); const h = await hc.newPage(); h.on('pageerror', e => errs.push('host ' + e));
     await h.goto(B + '/?skipIntro=1'); await h.waitForFunction('window.TribeClient && TribeClient.connected() && window.TribeSession && document.documentElement.classList.contains("session-tribe")', null, { timeout: 25000 });
     await h.evaluate(() => TribeShell.go('chat')); await h.waitForSelector('.ssn-bar [data-sb="panel"]', { timeout: 15000 });
+    // the bottom-left profile bar keeps your real picture (it used to fall back to your initial a few seconds after load)
+    assert.equal((await api(B, t.token)('/profile', 'PATCH', { avatar: { kind: 'maker', spec: { s: 2, h: 3, hc: 4, e: 1, m: 0, x: 1, sh: 2 }, tint: 'teal' } })).status, 200);
+    await h.waitForSelector('#userbar #pf-face svg', { timeout: 10000 }); await sleep(3600);   // past the 3 s repaint
+    assert.ok(await h.$('#userbar #pf-face svg'), 'the profile bar still shows the picture after a repaint');
+    assert.equal(await h.$eval('#userbar #pf-face', e => e.dataset.pfSig === e.querySelector('svg').outerHTML || !!e.dataset.pfSig), true);
+    assert.ok(await h.$('#userbar .pf-dot'), 'with a status dot');
     await h.click('.ssn-bar [data-sb="panel"]'); await h.waitForSelector('.ssn-panel .ssn-hero');
     assert.ok(await h.$('.ssn-hero [data-c="copy"]'), 'the link is the hero');
     const vis = sel => h.evaluate(s => { const e = document.querySelector(s); return !!e && e.getClientRects().length > 0; }, sel);

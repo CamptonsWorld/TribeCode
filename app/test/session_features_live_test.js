@@ -1,7 +1,7 @@
 // The Test/UCPS behaviours, per tribe (server/sessionfeatures.js, docs/TEST-TO-REAL-APP.md step 2).
-// A normal tribe starts with every feature off, exactly as before; the host turns one on and it stays on after a restart;
+// A normal tribe starts with every feature on (step 3); the host turns one off and it stays off after a restart;
 // a member can't; a session tribe (TRIBE_TEST_TRIBE=1) has them all on and can't turn them off. One behaviour is checked
-// end to end: a pet is an "AI helper" with aiHelper on and an "Office pet" without it.
+// end to end: a pet is an "AI helper" with aiHelper on and an "Office pet" without it; a request card needs requestCards.
 // Usage: node app/test/session_features_live_test.js
 'use strict';
 const assert = require('node:assert/strict');
@@ -30,25 +30,25 @@ const F = require(ROOT + '/server/sessionfeatures');
     let r = await call(H, '/features'); assert.equal(r.s, 200, r.t);
     assert.deepEqual(Object.keys(state(r.j.features)).sort(), F.FEATURES.map(f => f.id).sort());
     assert.ok(r.j.features.every(f => f.on === F.DEFAULTS[f.id] && f.forced === false), 'a normal tribe starts with the defaults: ' + r.t);
-    assert.deepEqual(F.FEATURES.filter(f => F.DEFAULTS[f.id]).map(f => f.id).sort(), ['brain', 'errorLog', 'hostHelper', 'requestCards', 'sessionMd'], 'step 3, batches 1 and 2: on for every tribe');
+    assert.ok(F.FEATURES.every(f => F.DEFAULTS[f.id]), 'step 3: every behaviour is on for every tribe (Campton, 2026-12-15)');
     r = await call(H, '/pets', 'POST', { name: 'Pip', personality: 'cheerful' }); assert.equal(r.s, 200, r.t);
-    assert.match(said(), /Camp brought an office pet, Pip/, 'aiHelper off: an office pet');
+    assert.match(said(), /Camp brought their AI helper, Pip/, 'aiHelper on by default: an AI helper');
 
     // requestCards (on for every tribe): a friend asks for a change from the preview and it becomes a card in the main chat
     r = await call(J, '/sessionlink/request', 'POST', { text: 'make the title bigger' }); assert.equal(r.s, 200, 'a request card in a normal tribe: ' + r.t); assert.ok(r.j.card);
     r = await call(H, '/features', 'POST', { id: 'requestCards', on: false }); assert.equal(state(r.j.features).requestCards, false);
     r = await call(J, '/sessionlink/request', 'POST', { text: 'make the title bigger' }); assert.equal(r.s, 404, 'off again: ' + r.t);
     r = await call(H, '/features', 'POST', { id: 'requestCards', on: true });
-    r = await call(J, '/features', 'POST', { id: 'aiHelper', on: true }); assert.equal(r.s, 403, 'a member can\'t: ' + r.t);
+    r = await call(J, '/features', 'POST', { id: 'aiHelper', on: false }); assert.equal(r.s, 403, 'a member can\'t: ' + r.t);
     r = await call(H, '/features', 'POST', { id: 'nope', on: true }); assert.equal(r.s, 400, r.t);
-    r = await call(H, '/features', 'POST', { id: 'aiHelper', on: true }); assert.equal(r.s, 200, r.t);
-    assert.equal(state(r.j.features).aiHelper, true); assert.equal(state(r.j.features).friendTools, false, 'only that one');
+    r = await call(H, '/features', 'POST', { id: 'aiHelper', on: false }); assert.equal(r.s, 200, r.t);
+    assert.equal(state(r.j.features).aiHelper, false); assert.equal(state(r.j.features).friendTools, true, 'only that one');
     r = await call(H, '/features', 'POST', { id: 'brain', on: false }); assert.equal(state(r.j.features).brain, false, 'a host can turn a default off');
     r = await call(J, '/pets', 'POST', { name: 'Nova', personality: 'cheerful' }); assert.equal(r.s, 200, r.t);
-    assert.match(said(), /Jen brought their AI helper, Nova/, 'aiHelper on: an AI helper');
+    assert.match(said(), /Jen brought an office pet, Nova/, 'aiHelper off: an office pet');
 
     await stop(); await start();
-    r = await call(H, '/features'); assert.equal(state(r.j.features).aiHelper, true, 'kept after a restart');
+    r = await call(H, '/features'); assert.equal(state(r.j.features).aiHelper, false, 'kept after a restart');
 
     await stop(); await start({ TRIBE_TEST_TRIBE: '1' });
     r = await call(H, '/features'); assert.ok(r.j.features.every(f => f.on && f.forced), 'a session tribe has all on: ' + r.t);

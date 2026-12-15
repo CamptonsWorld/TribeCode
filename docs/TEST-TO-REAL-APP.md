@@ -52,6 +52,8 @@ real app": its features, its look, its bug fixes, the cloud work and the rest. T
    cards), 1 and 2 (phone layout and guide), 6 and 8 (friends' tools and roles), 3 and 9 (helper screen, admin panel),
    11 (named links). Each step gets screenshots at 1400x900 and 390x844 and its `app/test/` test. Each removes the old
    copy it replaces, so there is one way to do each thing (DESIGN-PHILOSOPHY §14.8).
+   *Campton, 2026-12-15:* all 8 behaviours go to every tribe; only the UCPS-only bits stay private (its link page,
+   Nova and Lumina, the session link itself, one-project guests). *Batch 1 done:* `errorLog`, `brain`, `sessionMd` on by default.
 4. **Bring the dev features over, fresh on main.** Studio AI (panel, server, `e2e_studio_ai.py`), then the decide
    ladder with permission styles (`decideladder*`, `perm_styles_test.js`, `ROLES-AND-PERMISSIONS.md`). Rebuild each
    from dev's files; don't merge dev. Then delete the `dev` branch (after Campton's OK).

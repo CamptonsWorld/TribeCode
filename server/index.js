@@ -71,9 +71,10 @@ const DIR = args.dir || process.env.TRIBE_DIR || path.join(os.homedir(), 'TribeC
 const features = require('./sessionfeatures').init(DIR), feature = id => features.on(id), isSession = () => features.session();
 // A test or session tribe keeps a short error log in its own folder, so a meeting's problems can be read afterwards
 // (the UCPS meeting left none). Errors and warnings only, capped at ~1 MB, never request bodies.
+let errorLogOff = false;   // Start fresh turns it off, so a late error can't make a new .tribe in the emptied folder
 if (feature('errorLog')) {
   const logFile = path.join(DIR, '.tribe', 'server.log');
-  for (const k of ['error', 'warn']) { const orig = console[k].bind(console); console[k] = (...a) => { orig(...a); try { fs.mkdirSync(path.dirname(logFile), { recursive: true }); if ((fs.statSync(logFile, { throwIfNoEntry: false }) || { size: 0 }).size < 1_000_000) fs.appendFileSync(logFile, `${new Date().toISOString()} ${k} ${a.map(x => x instanceof Error ? (x.stack || x.message) : typeof x === 'string' ? x : JSON.stringify(x)).join(' ').slice(0, 2000).replace(/Bearer\s+\S+/g, 'Bearer …')}\n`); } catch {} }; }
+  for (const k of ['error', 'warn']) { const orig = console[k].bind(console); console[k] = (...a) => { orig(...a); if (errorLogOff) return; try { fs.mkdirSync(path.dirname(logFile), { recursive: true }); if ((fs.statSync(logFile, { throwIfNoEntry: false }) || { size: 0 }).size < 1_000_000) fs.appendFileSync(logFile, `${new Date().toISOString()} ${k} ${a.map(x => x instanceof Error ? (x.stack || x.message) : typeof x === 'string' ? x : JSON.stringify(x)).join(' ').slice(0, 2000).replace(/Bearer\s+\S+/g, 'Bearer …')}\n`); } catch {} }; }
   process.on('uncaughtException', e => console.error('uncaught', e));
 }
 const UI = path.resolve(args.ui || process.env.TRIBE_UI || path.join(__dirname, '..', 'app', 'ui'));
@@ -1533,6 +1534,7 @@ async function apiInProject(req, res, url) {
     const d = new Date(), pad = n => String(n).padStart(2, '0');
     const backup = `${DIR}-backup-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
     fs.mkdirSync(backup, { recursive: true });
+    errorLogOff = true;
     const failed = [];
     for (const e of fs.readdirSync(DIR)) { try { fs.renameSync(path.join(DIR, e), path.join(backup, e)); } catch (err) { failed.push(e); } }
     if (failed.length) return fail(res, 500, `Moved most of the tribe to ${backup}, but these were in use: ${failed.join(', ')}. Close other apps using the folder and try again.`);

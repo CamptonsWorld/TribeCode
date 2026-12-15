@@ -121,7 +121,7 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
       const lines = store.readJSONL(`chat/${ch}.jsonl`, 14).filter(x => x && !x.deleted && !x.enc && x.id !== msg.id && (x.text || (x.images && x.images.length)))
         .map(x => `${who(x.by)}: ${x.text ? clip(x.text, 200) : ''}${x.images && x.images.length ? ` [shared ${x.images.length} picture${x.images.length === 1 ? '' : 's'}]` : ''}`).join('\n');
       const brain = clip(projectBrain() || '', 1500);
-      const system = `You are Flint, ${hn}'s own AI helper and the guide of this TribeCode session, where friends and their AI helpers build one app together. ` +
+      const system = `You are Flint, ${hn}'s own AI helper and the guide of this tribe, where friends and their AI helpers build together. ` +
         `You think on ${hn}'s computer, through ${hn}'s Claude, and you can read the app's files and SESSION.md in this folder. ${VOICE}` + catalogNote(ch) +
         (brain ? `\n\nWhere the project stands (the living brain):\n${brain}` : '');
       const prompt = `Recent messages:\n${lines || '(none)'}\n\n${known ? `What the tribe has written down:\n${clip(known, 800)}\n\n` : ''}${who(me.id)} says to you: ${q}`;

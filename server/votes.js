@@ -166,7 +166,7 @@ module.exports = function votes({ store, id, str, slug, find, update, postChat, 
     if (rule && rule.ids.length) {
       vote.council = { electorate: rule.ids.slice(), need: rule.need, tie: rq ? 'more-yes' : rule.tie, ai: false, rule: 'council', ask: null }; vote.eligible = vote.council.electorate;
       // fix/meeting: a council vote always ends. A request in a test meeting gets REQUEST_MIN minutes, else the council's hours.
-      if (!vote.deadline) { const mins = rq && features.on('requestCards') ? REQUEST_MIN : Math.max(1, Number(rule.hours) || 48) * 60; vote.deadline = iso(now() + mins * 60_000); }
+      if (!vote.deadline) { const mins = rq && features.session() ? REQUEST_MIN : Math.max(1, Number(rule.hours) || 48) * 60; vote.deadline = iso(now() + mins * 60_000); }
     }
     if (council && !agent && !opts.length) { vote.council = { electorate: [...new Set(council.electorate || [])], need: council.need, tie: council.tie, ai: council.ai === true, rule: council.rule, ask: council.ask || null }; vote.eligible = vote.council.electorate; }
     const msg = postChat(ch, me.id, q, { vote });

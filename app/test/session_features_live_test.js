@@ -30,10 +30,15 @@ const F = require(ROOT + '/server/sessionfeatures');
     let r = await call(H, '/features'); assert.equal(r.s, 200, r.t);
     assert.deepEqual(Object.keys(state(r.j.features)).sort(), F.FEATURES.map(f => f.id).sort());
     assert.ok(r.j.features.every(f => f.on === F.DEFAULTS[f.id] && f.forced === false), 'a normal tribe starts with the defaults: ' + r.t);
-    assert.deepEqual(F.FEATURES.filter(f => F.DEFAULTS[f.id]).map(f => f.id).sort(), ['brain', 'errorLog', 'sessionMd'], 'step 3, batch 1: the error log, the brain and SESSION.md are on for every tribe');
+    assert.deepEqual(F.FEATURES.filter(f => F.DEFAULTS[f.id]).map(f => f.id).sort(), ['brain', 'errorLog', 'hostHelper', 'requestCards', 'sessionMd'], 'step 3, batches 1 and 2: on for every tribe');
     r = await call(H, '/pets', 'POST', { name: 'Pip', personality: 'cheerful' }); assert.equal(r.s, 200, r.t);
     assert.match(said(), /Camp brought an office pet, Pip/, 'aiHelper off: an office pet');
 
+    // requestCards (on for every tribe): a friend asks for a change from the preview and it becomes a card in the main chat
+    r = await call(J, '/sessionlink/request', 'POST', { text: 'make the title bigger' }); assert.equal(r.s, 200, 'a request card in a normal tribe: ' + r.t); assert.ok(r.j.card);
+    r = await call(H, '/features', 'POST', { id: 'requestCards', on: false }); assert.equal(state(r.j.features).requestCards, false);
+    r = await call(J, '/sessionlink/request', 'POST', { text: 'make the title bigger' }); assert.equal(r.s, 404, 'off again: ' + r.t);
+    r = await call(H, '/features', 'POST', { id: 'requestCards', on: true });
     r = await call(J, '/features', 'POST', { id: 'aiHelper', on: true }); assert.equal(r.s, 403, 'a member can\'t: ' + r.t);
     r = await call(H, '/features', 'POST', { id: 'nope', on: true }); assert.equal(r.s, 400, r.t);
     r = await call(H, '/features', 'POST', { id: 'aiHelper', on: true }); assert.equal(r.s, 200, r.t);

@@ -22,11 +22,11 @@
   const lsGet = k => { try { return localStorage.getItem(k); } catch { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
   // docs/WORK-BOARD-PLAN.md: the last chip is the storehouse (app/ui/storehouse.js): versions, iterations, everything kept
-  const LANES = [['all', 'All', 'list'], ['task', 'Tasks', 'tasks'], ['request', 'Requests', 'inbox'], ['idea', 'Ideas', 'spark'], ['prompt', 'Prompts', 'quill'], ['plan', 'Plan', 'map'], ['bug', 'Bugs', 'bug'], ['decision', 'Decisions', 'vote'], ['store', 'Storehouse', 'shelf']];
+  const LANES = [['dash', 'Overview', 'gauge'], ['all', 'All', 'list'], ['task', 'Tasks', 'tasks'], ['request', 'Requests', 'inbox'], ['idea', 'Ideas', 'spark'], ['prompt', 'Prompts', 'quill'], ['plan', 'Plan', 'map'], ['bug', 'Bugs', 'bug'], ['decision', 'Decisions', 'vote'], ['store', 'Storehouse', 'shelf']];
   const ICON = Object.fromEntries(LANES.map(([k, , i]) => [k, i])); ICON.ask = 'inbox';
   const ADD = { request: ['Ask for something', 'Can someone record the song?'], idea: ['Add an idea', 'What if…'], prompt: ['Add a prompt', 'Name it, like “Level brief”'], plan: ['Propose a change to the plan', 'Co-op first, single player later'], decision: ['Log a decision', 'Go with the blue theme'], bug: ['Report a bug', 'What went wrong?'] };
-  let cur = lsGet(LKEY) || 'task', d = null, reqs = [], loading = null, sig = '';
-  if (!LANES.some(([k]) => k === cur)) cur = 'task';
+  let cur = lsGet(LKEY) || 'dash', d = null, reqs = [], loading = null, sig = '';
+  if (!LANES.some(([k]) => k === cur)) cur = 'dash';
 
   function ago(iso) {
     const t = Date.parse(iso || ''); if (!t) return String(iso || '').slice(0, 10);
@@ -67,7 +67,7 @@
   const nameOf = id => (((C.state() || {}).members || []).find(m => m.id === id) || {}).name || '';
   // the number on a chip is what is still open in that lane (Decisions and Prompts: everything kept)
   const OPEN = { request: x => !x.card || x.stage === 'vote' || x.stage === 'working', plan: x => x.status === 'proposed', bug: x => !x.fixed };
-  const count = lane => lane === 'all' || lane === 'store' ? null : items(lane).filter(OPEN[lane] || (() => true)).length;
+  const count = lane => lane === 'all' || lane === 'store' || lane === 'dash' ? null : items(lane).filter(OPEN[lane] || (() => true)).length;
   const keyOf = x => `${x.card ? 'card' : x.open ? 'vote' : x.lane === 'ask' ? 'ask' : x.src === 'proposal' ? 'proposal' : x.lane}:${x.id}`;
 
   // ---------- the shell inside the Work board view ----------
@@ -75,6 +75,7 @@
     const v = $('#view-tasks'); if (!v) return;
     if (!$('#lanes-top')) { const t = document.createElement('div'); t.id = 'lanes-top'; const b = $('#board'); b ? b.before(t) : v.appendChild(t); }
     { const t = $('#lanes-top'), h = v.querySelector('.view-head'); if (h && h.nextElementSibling !== t) h.after(t); }   // first under the title (phones add their own line after it)
+    if (!$('#lanes-dash')) { const x = document.createElement('div'); x.id = 'lanes-dash'; x.className = 'ln-dash'; x.hidden = true; const t = $('#lanes-top'); t ? t.after(x) : v.appendChild(x); }   // the Overview sits above the task board
     if (!$('#lanes-list')) { const l = document.createElement('div'); l.id = 'lanes-list'; l.className = 'ln-list-wrap'; const b = $('#board'); b ? b.after(l) : v.appendChild(l); }
     v.dataset.lane = cur;
   }
@@ -83,7 +84,7 @@
     const p = d.principles || {}, lines = String(p.text || '').split('\n').map(l => l.replace(/^[-*]\s+/, '').trim()).filter(Boolean);
     return `<section class="ln-pr" id="ln-principles" aria-labelledby="ln-pr-h"><div class="ln-pr-head"><span class="eyebrow" id="ln-pr-h">Our principles</span>
       ${d.canLead ? `<button type="button" class="linkish ln-pr-edit" id="ln-pr-edit">${ic('quill', 14)}Edit</button>` : ''}</div>
-      <ul class="ln-pr-list" id="ln-pr-text">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul></section>`;
+      <ul class="ln-pr-list" id="ln-pr-text" title="${esc(lines.join(' · '))}">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul></section>`;
   }
   function chipsHtml() {
     return `<div class="ln-chips" role="tablist" aria-label="Lanes" id="ln-chips">${LANES.map(([k, l, i]) => { const n = count(k); return `<button type="button" role="tab" class="ln-chip" data-lane="${k}" aria-selected="${k === cur}">${ic(i, 14)}<span>${l}</span>${n != null ? `<b class="ln-n${n ? '' : ' is-zero'}">${n}</b>` : ''}</button>`; }).join('')}</div>`;
@@ -95,7 +96,10 @@
     const s = JSON.stringify([d, reqs.map(r => [r.key, r.status]), cur, tasks().map(t => [t.id, t.title, t.assignee, t.status])]);
     const editing = top.querySelector('#ln-pr-form');
     if (!editing) { const th = principlesHtml() + chipsHtml(); if (top.__h !== th) { top.__h = th; top.innerHTML = th; wireTop(top); } }
-    if (s === sig && list.firstChild) return; sig = s;
+    if (s === sig && (list.firstChild || cur === 'dash' || cur === 'task')) return; sig = s;
+    const dash = $('#lanes-dash');
+    if (dash) dash.hidden = cur !== 'dash';
+    if (cur === 'dash') { list.innerHTML = ''; list.hidden = true; if (dash) drawDash(dash); return; }
     if (cur === 'task') { list.innerHTML = ''; list.hidden = true; return; }
     list.hidden = false;
     if (!d) { list.innerHTML = `<p class="faint ln-none">The Work board shares what your tribe keeps track of. Start a tribe or join one to use it.</p>`; return; }
@@ -184,6 +188,135 @@
       case 'idea': return x.src === 'proposal' ? b('propvote', 'Vote') : canDo ? b('totask', 'Make a task') : '';
       default: return '';
     }
+  }
+
+  // ---------- Overview: the Work board as one dashboard (docs/WORK-BOARD-DASHBOARD.md) ----------
+  // One "add anything" line that guesses the kind, a row of counts, what needs *you*, a small card per lane, and what
+  // happened lately. The task board stays right under it, so Tasks is still one scroll away.
+  const QA = [['task', 'Task'], ['ask', 'Request'], ['bug', 'Bug'], ['idea', 'Idea'], ['decision', 'Decision'], ['prompt', 'Prompt'], ['plan', 'Plan']];
+  const IDEA_WORDS = /\bwhat if\b|^\s*idea\b|\bhow about\b|\bmaybe we\b|\bimagine\b|\bwouldn'?t it be\b|\bcould we\b/i;
+  let qaKind = 'task', qaPicked = false;
+  function qaGuess(t) {
+    if (!String(t || '').trim()) return 'task';
+    const g = K.guess(t).lane;
+    return g === 'idea' && !IDEA_WORDS.test(t) ? 'task' : g;
+  }
+  const allTasks = () => { try { return (window.TribeTasks && window.TribeTasks.all ? window.TribeTasks.all() : []).filter(t => t.status !== 'archived'); } catch { return []; } };
+  const week = iso => { const t = Date.parse(iso || ''); return t && Date.now() - t < 7 * 86400000; };
+  const canAct = () => meRole() !== 'spectator' && meRole() !== 'agent';
+  function needsYou() {
+    if (!d) return [];
+    const me = meId(), out = [];
+    items('request').forEach(x => { if (x.card && x.stage === 'vote' && x.canVote && !x.myVote) out.push(x); else if (x.req && x.req.canDecide && x.req.status === 'waiting') out.push(x); });
+    items('decision').forEach(x => { if (x.open && x.canVote && !x.myVote) out.push(x); });
+    items('bug').forEach(x => { if (!x.fixed && canAct() && (!x.assignee || x.assignee === me)) out.push(x); });
+    if (d.canLead) items('plan').forEach(x => { if (x.status === 'proposed') out.push(x); });
+    tasks().forEach(t => { if (t.assignee && t.assignee === me) out.push(items('task').find(x => x.id === t.id)); });
+    const t = x => Date.parse(x.at || '') || 0;
+    return out.filter(Boolean).sort((a, b) => t(a) - t(b));   // what has waited longest first
+  }
+  const KIND = { task: 'Task', request: 'Request', ask: 'Request', bug: 'Bug', idea: 'Idea', decision: 'Vote', prompt: 'Prompt', plan: 'Plan' };
+  function dRow(x, withAct) {
+    const who = x.who || (x.byName ? first(x.byName) : '');
+    const meta = [x.card && x.stage === 'vote' ? `${x.yes} of ${x.needed} approve` : x.open ? `${x.voted} of ${x.n} voted` : x.lane === 'decision' && x.result ? x.result : '', who, x.at ? ago(x.at) : ''].filter(Boolean).join(' · ');
+    return `<div class="ln-row ln-drow" data-key="${esc(keyOf(x))}" data-ln="${esc(x.lane)}"><span class="ln-dot" aria-hidden="true"></span>
+      ${withAct ? `<span class="ln-kind">${esc(x.open ? 'Vote' : KIND[x.lane] || '')}</span>` : ''}<span class="ln-dt">${esc(x.title)}</span><span class="ln-dm">${esc(meta)}</span>
+      ${withAct ? `<span class="ln-acts">${actHtml(x)}</span>` : ''}</div>`;
+  }
+  function dCard(k, label, rows, open, foot) {
+    const add = QA.some(([q]) => q === k || (k === 'request' && q === 'ask')) && d.canAdd && canAct();
+    return `<section class="ln-card" data-card="${k}" aria-labelledby="ln-card-${k}"><header class="ln-card-h"><span class="ln-card-i" aria-hidden="true">${ic(ICON[k], 14)}</span>
+      <h3 id="ln-card-${k}">${esc(label)}</h3>${open != null ? `<b class="ln-n${open ? '' : ' is-zero'}">${open}</b>` : ''}
+      ${add ? `<button type="button" class="btn sm ghost ln-card-add" data-qa="${k === 'request' ? 'ask' : k}" aria-label="Add to ${esc(label)}">${ic('plus', 14)}</button>` : ''}</header>
+      ${rows.length ? `<div class="ln-card-list">${rows.map(x => dRow(x)).join('')}</div>` : `<p class="faint ln-card-none">${esc(foot[1])}</p>`}
+      <button type="button" class="linkish ln-card-all" data-go="${k}">${esc(foot[0])}</button></section>`;
+  }
+  function dashBody() {
+    if (!d) return `<p class="faint ln-none">The Work board shares what your tribe keeps track of. Start a tribe or join one to use it.</p>`;
+    const at = allTasks(), open = at.filter(t => t.status !== 'done'), nobody = open.filter(t => t.status === 'backlog' && !t.assignee).length;
+    const doing = open.filter(t => t.status === 'doing').length, review = open.filter(t => t.status === 'review').length, doneWk = at.filter(t => t.status === 'done' && week(t.updated)).length;
+    const req = items('request'), bugs = items('bug'), dec = items('decision'), need = needsYou();
+    const voting = req.filter(x => x.card && x.stage === 'vote').length + dec.filter(x => x.open).length;
+    const shipped = doneWk + req.filter(x => x.card && x.stage === 'released' && week(x.released || x.at)).length + bugs.filter(x => x.fixed && week(x.at)).length;
+    const openBugs = bugs.filter(x => !x.fixed).length;
+    const stat = (n, label, go, cls = '') => `<button type="button" class="ln-stat${cls}" data-go="${go}"><b>${n}</b><span>${esc(label)}</span></button>`;
+    const pct = n => (open.length + doneWk ? Math.round(100 * n / (open.length + doneWk)) : 0);
+    const lately = items('all').filter(x => x.at).slice(0, 5);
+    const stages = x => (OPEN[x.lane] ? OPEN[x.lane](x) : true);
+    const top = (xs, n = 4) => xs.filter(stages).concat(xs.filter(x => !stages(x))).slice(0, n);
+    return `<div class="ln-stats" role="group" aria-label="At a glance">
+        ${stat(need.length, 'Need you', 'needs', need.length ? ' is-hot' : '')}${stat(open.length, 'Open tasks', 'task')}
+        ${stat(voting, 'Being voted on', 'decision')}${stat(openBugs, openBugs === 1 ? 'Open bug' : 'Open bugs', 'bug', openBugs ? ' is-bug' : '')}${stat(shipped, 'Finished this week', 'task', shipped ? ' is-done' : '')}</div>
+      <section class="ln-card ln-needs" id="ln-needs" aria-labelledby="ln-needs-h"><header class="ln-card-h"><span class="ln-card-i" aria-hidden="true">${ic('bell', 14)}</span><h3 id="ln-needs-h">Needs you</h3><b class="ln-n${need.length ? '' : ' is-zero'}">${need.length}</b><span class="faint ln-card-sub">Longest waiting first</span></header>
+        ${need.length ? `<div class="ln-card-list">${need.slice(0, 8).map(x => dRow(x, true)).join('')}</div>` : '<p class="faint ln-card-none">Nothing is waiting on you. Nice.</p>'}</section>
+      <div class="ln-grid">
+        <section class="ln-card" data-card="task" aria-labelledby="ln-card-task"><header class="ln-card-h"><span class="ln-card-i" aria-hidden="true">${ic('tasks', 14)}</span><h3 id="ln-card-task">Tasks</h3><b class="ln-n${open.length ? '' : ' is-zero'}">${open.length}</b></header>
+          <div class="ln-bar" role="img" aria-label="${open.length - doing - review} to do, ${doing} in progress, ${review} waiting for review, ${doneWk} done this week"><span class="is-need" style="width:${pct(open.length - doing - review)}%"></span><span class="is-doing" style="width:${pct(doing)}%"></span><span class="is-review" style="width:${pct(review)}%"></span><span class="is-done" style="width:${pct(doneWk)}%"></span></div>
+          <p class="ln-bar-key"><span>${open.length - doing - review} to do</span><span>${doing} in progress</span><span>${review} in review</span><span>${doneWk} done this week</span></p>
+          ${open.length ? `<div class="ln-card-list">${items('task').slice(0, 4).map(x => dRow(x)).join('')}</div>` : '<p class="faint ln-card-none">No open tasks.</p>'}
+          <button type="button" class="linkish ln-card-all" data-go="task">Open the task board</button></section>
+        ${dCard('request', 'Requests', top(req), count('request'), ['Open all requests', 'No requests yet.'])}
+        ${dCard('bug', 'Bugs', top(bugs), openBugs, ['Open all bugs', 'No open bugs.'])}
+        ${dCard('decision', 'Decisions', dec.slice(0, 4), dec.filter(x => x.open).length, ['Open all decisions', 'No decisions yet.'])}
+        ${dCard('plan', 'Plan', top(items('plan')), count('plan'), ['Open the plan', 'No plan written yet.'])}
+        ${dCard('idea', 'Ideas', items('idea').slice(0, 4), count('idea'), ['Open all ideas', 'No ideas yet.'])}
+        ${dCard('prompt', 'Prompts', items('prompt').slice(0, 4), count('prompt'), ['Open all prompts', 'No prompts saved yet.'])}
+        <section class="ln-card" data-card="lately" aria-labelledby="ln-card-lately"><header class="ln-card-h"><span class="ln-card-i" aria-hidden="true">${ic('clock', 14)}</span><h3 id="ln-card-lately">Lately</h3></header>
+          ${lately.length ? `<div class="ln-card-list">${lately.map(x => dRow(x)).join('')}</div>` : '<p class="faint ln-card-none">Nothing yet.</p>'}
+          <button type="button" class="linkish ln-card-all" data-go="all">See everything</button></section>
+        <section class="ln-card" data-card="store" aria-labelledby="ln-card-store"><header class="ln-card-h"><span class="ln-card-i" aria-hidden="true">${ic('shelf', 14)}</span><h3 id="ln-card-store">Storehouse</h3></header>
+          <p class="faint ln-card-none">Every released version: who asked, who approved, who built it.</p>
+          <button type="button" class="linkish ln-card-all" data-go="store">Open the storehouse</button></section>
+      </div>
+      <h2 class="eyebrow ln-tasks-h">The task board</h2>`;
+  }
+  function qaHtml() {
+    if (!d || !d.canAdd || !canAct()) return '';
+    return `<form class="ln-qa" id="ln-qa" autocomplete="off"><span class="ln-qa-i" aria-hidden="true">${ic('plus', 16)}</span>
+      <input class="ln-qa-in" id="ln-qa-in" maxlength="160" placeholder="Add anything: a task, a bug, an idea, a request…" aria-label="Add anything to the Work board">
+      <span class="ln-qa-kinds" role="radiogroup" aria-label="Save as">${QA.map(([k, l]) => `<button type="button" class="ln-qa-k" role="radio" data-k="${k}" aria-checked="${k === qaKind}">${esc(l)}</button>`).join('')}</span>
+      <button type="submit" class="btn primary ln-qa-go">Add</button></form>`;
+  }
+  function setQa(form, k, picked) {
+    qaKind = k; if (picked != null) qaPicked = picked;
+    form.querySelectorAll('[data-k]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.k === k)));
+  }
+  function drawDash(box) {
+    if (!box.querySelector('#ln-dash-add')) box.innerHTML = '<div id="ln-dash-add"></div><div id="ln-dash-body"></div>';
+    const addBox = box.querySelector('#ln-dash-add'), qh = qaHtml();
+    if (addBox.__h !== qh && !(addBox.contains(document.activeElement) && addBox.firstChild)) { addBox.__h = qh; addBox.innerHTML = qh; wireQa(addBox.querySelector('#ln-qa')); }
+    const body = box.querySelector('#ln-dash-body'), bh = dashBody();
+    if (body.__h !== bh) { body.__h = bh; body.innerHTML = bh; wireDash(body); }
+  }
+  function wireQa(f) {
+    if (!f) return;
+    const inp = f.querySelector('#ln-qa-in');
+    inp.oninput = () => { if (!qaPicked) setQa(f, qaGuess(inp.value)); if (!inp.value.trim()) setQa(f, 'task', false); };
+    f.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { setQa(f, b.dataset.k, true); inp.focus(); });
+    f.onsubmit = async e => {
+      e.preventDefault();
+      const title = inp.value.trim(); if (!title) return inp.focus();
+      const go = f.querySelector('.ln-qa-go'); go.disabled = true;
+      try {
+        if (qaKind === 'task') { await window.TribeTasks.create(title, 'backlog'); toast('Added to Tasks.'); }
+        else { const r = await C.api('/lanes/items', { method: 'POST', body: { lane: qaKind, title } }); toast(r.say || 'Added.'); }
+        inp.value = ''; setQa(f, 'task', false); sig = ''; await load();
+      } catch (err) { toast(err.message, 'err'); }
+      go.disabled = false; inp.focus();
+    };
+  }
+  function wireDash(body) {
+    body.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
+      const k = b.dataset.go;
+      if (k === 'needs') { const n = body.querySelector('#ln-needs'); if (n) n.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return; }
+      setLane(k);
+    });
+    body.querySelectorAll('[data-qa]').forEach(b => b.onclick = () => { const f = $('#ln-qa'); if (!f) return; setQa(f, b.dataset.qa, true); const i = f.querySelector('#ln-qa-in'); i.focus(); });
+    body.querySelectorAll('.ln-drow').forEach(row => {
+      const x = items('all').concat(items('bug'), items('request'), items('plan')).find(i => keyOf(i) === row.dataset.key); if (!x) return;
+      row.querySelectorAll('[data-act]').forEach(b => b.onclick = () => act(b.dataset.act, x, b));
+      const t = row.querySelector('.ln-dt'); if (t && !row.querySelector('[data-act]')) { row.classList.add('is-link'); row.tabIndex = 0; row.setAttribute('role', 'button'); row.setAttribute('aria-label', `${KIND[x.lane] || ''}: ${x.title}`); const open = () => (x.lane === 'task' ? act('open', x) : setLane(x.lane === 'ask' ? 'request' : x.lane)); row.onclick = open; row.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } }; }
+    });
   }
 
   // ---------- wiring ----------
@@ -373,5 +506,7 @@
     C.on('ws', m => { if (!m || !visible()) return; if (['lanes', 'bug', 'suggest', 'proposal', 'living', 'task', 'tasks', 'task-removed', 'milestones', 'vision'].includes(m.type) || ((m.type === 'chat-update' || m.type === 'chat') && m.message && m.message.vote)) { clearTimeout(load.t); load.t = setTimeout(load, 300); } });
     C.on('project', () => { d = null; reqs = []; sig = ''; if (visible()) setTimeout(load, 200); });
   }
-  window.TribeLanes = { load, lane: k => (k ? setLane(k) : cur), saveFrom, menuItems, menuAct, data: () => d, jump };
+  // a reload that lands straight on the Work board can show it before this file is ready: draw once we are connected
+  (function boot(n = 0) { if (visible() && on()) { if (!d) load(); return; } if (n < 100) setTimeout(() => boot(n + 1), 200); })();
+  window.TribeLanes = { load, lane: k => (k ? setLane(k) : cur), needsYou, saveFrom, menuItems, menuAct, data: () => d, jump };
 })();

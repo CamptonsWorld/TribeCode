@@ -10,7 +10,9 @@
 //   5. Ideas: Make a task takes the idea off the list. Prompts: Use counts. All: the request card is in it.
 //   6. Storehouse: the released request is Version 1 (who asked, who approved, who built it, the saved version), opens
 //      History on that version; a lead closes the iteration (the saved version gets its name) and undoes it; Maya can't.
-//   7. Phone 390: nine chips in one row that scrolls inside itself, no sideways page scroll, 36px targets.
+//   7. Phone 390: ten chips in one row that scrolls inside itself, no sideways page scroll, 36px targets.
+//   8. Overview (docs/WORK-BOARD-DASHBOARD.md): the first chip and the default. Counts, Needs you with its buttons, a card per
+//      lane, the task board under it; "add anything" guesses the kind (a bug, a task) and saves it there; phone fits.
 // Usage: node app/test/work_board_test.js      (WORKBOARD_SHOTS=<folder> saves screenshots)
 'use strict';
 const assert = require('node:assert/strict');
@@ -77,16 +79,16 @@ const ok = m => console.log('ok ', m);
     };
     const lane = async (pg, k) => {
       if (await pg.evaluate(() => document.body.dataset.view) !== 'tasks') { await pg.evaluate(() => TribeApp.show('tasks')); await pg.waitForSelector('#view-tasks:not(.hidden) #ln-chips', { timeout: 15000 }); }
-      await pg.evaluate(k2 => TribeLanes.lane(k2), k); await pg.waitForSelector(`#view-tasks[data-lane="${k}"]`); if (k !== 'task') await pg.waitForSelector('#lanes-list:not([hidden])');
+      await pg.evaluate(k2 => TribeLanes.lane(k2), k); await pg.waitForSelector(`#view-tasks[data-lane="${k}"]`); if (k === 'dash') await pg.waitForSelector('#lanes-dash:not([hidden]) .ln-stats'); else if (k !== 'task') await pg.waitForSelector('#lanes-list:not([hidden])');
       await sleep(350);
     };
     const row = (pg, text) => pg.locator('#lanes-list .ln-row', { hasText: text }).first();
     const text = pg => pg.evaluate(() => document.querySelector('#lanes-list').innerText);
     const cp = await page(camp, 'Camp');
 
-    // the chips: nine, with the storehouse last, and counts of what is open
+    // the chips: ten, Overview first and the storehouse last, and counts of what is open
     await lane(cp, 'request');
-    assert.deepEqual(await cp.$$eval('#ln-chips [data-lane]', bs => bs.map(x => x.dataset.lane)), ['all', 'task', 'request', 'idea', 'prompt', 'plan', 'bug', 'decision', 'store']);
+    assert.deepEqual(await cp.$$eval('#ln-chips [data-lane]', bs => bs.map(x => x.dataset.lane)), ['dash', 'all', 'task', 'request', 'idea', 'prompt', 'plan', 'bug', 'decision', 'store']);
     assert.equal((await cp.textContent('#ln-chips [data-lane="request"] .ln-n')).trim(), '2', 'Requests counts the open card and the saved ask');
 
     // 1. Requests
@@ -206,17 +208,44 @@ const ok = m => console.log('ok ', m);
     assert.deepEqual((await must(`/projects/${pid}/versions`, 'GET', null, camp)).list[0].tags, [], 'undo takes the name off again');
     ok('Storehouse: Version 1 with who asked, approved and built it; History opens on it; an iteration closes with a name and the close undoes');
 
+    // 8. Overview
+    await cp.evaluate(() => localStorage.removeItem('tribecode.lane'));
+    await cp.reload(); await cp.waitForFunction(() => window.TribeClient && TribeClient.connected() && window.TribeLanes, null, { timeout: 40000 });
+    if (await cp.evaluate(() => document.body.dataset.view) !== 'tasks') await cp.evaluate(() => TribeApp.show('tasks'));
+    try { await cp.waitForSelector('#view-tasks[data-lane="dash"] #lanes-dash:not([hidden]) .ln-stats', { timeout: 15000 }); } catch (e) { console.log(await cp.evaluate(() => JSON.stringify({ v: document.body.dataset.view, lane: document.querySelector('#view-tasks').dataset.lane, dash: (document.querySelector('#lanes-dash') || {}).outerHTML?.slice(0, 300), cur: TribeLanes.lane() }))); console.log(errs); throw e; }
+    assert.ok(await cp.isVisible('#board'), 'the task board stays under the Overview');
+    assert.ok(await cp.isVisible('#ln-needs'), 'Needs you is on the Overview');
+    for (const k of ['task', 'request', 'bug', 'decision', 'plan', 'idea', 'prompt', 'lately', 'store']) assert.equal(await cp.locator(`#lanes-dash .ln-card[data-card="${k}"]`).count(), 1, 'a card for ' + k);
+    await cp.fill('#ln-qa-in', 'The lobby door is broken');
+    assert.equal(await cp.getAttribute('#ln-qa [data-k="bug"]', 'aria-checked'), 'true', 'a broken thing is guessed as a bug');
+    await cp.click('#ln-qa .ln-qa-go');
+    await until(async () => (await lanes()).bugs.some(x => /lobby door is broken/i.test(x.title)), 'the bug is saved from the Overview');
+    await cp.locator('#ln-needs .ln-drow', { hasText: 'The lobby door is broken' }).waitFor({ timeout: 10000 });
+    assert.equal(await cp.locator('#ln-needs .ln-drow', { hasText: 'The lobby door is broken' }).locator('[data-act="fix"]').count(), 1, 'Needs you has I\u2019ll fix it');
+    await cp.fill('#ln-qa-in', 'Paint the backdrop');
+    assert.equal(await cp.getAttribute('#ln-qa [data-k="task"]', 'aria-checked'), 'true', 'plain words are a task');
+    await cp.click('#ln-qa [data-k="idea"]'); assert.equal(await cp.getAttribute('#ln-qa [data-k="idea"]', 'aria-checked'), 'true', 'one tap changes the kind');
+    await cp.click('#ln-qa [data-k="task"]'); await cp.click('#ln-qa .ln-qa-go');
+    await until(async () => (await must('/tasks', 'GET', null, camp)).tasks.some(t => t.title === 'Paint the backdrop'), 'the task is saved from the Overview');
+    await shot(cp, '12-overview');
+    await cp.click('#lanes-dash .ln-card[data-card="bug"] [data-go="bug"]'); await cp.waitForSelector('#view-tasks[data-lane="bug"]');
+    assert.equal(await cp.evaluate(() => localStorage.getItem('tribecode.lane')), 'bug');
+    ok('Overview: counts, Needs you, a card per lane, the task board under it; add anything guesses a bug and a task and saves them');
+
     // 7. the phone
     const ph = await page(maya, 'Maya', true);
     await lane(ph, 'request'); await ph.waitForSelector('#lanes-list .ln-row');
     const m = await ph.evaluate(() => ({ sw: document.documentElement.scrollWidth, w: innerWidth, chips: document.querySelectorAll('#ln-chips .ln-chip').length, minH: Math.min(...[...document.querySelectorAll('#ln-chips .ln-chip, #lanes-list .btn')].map(e => e.getBoundingClientRect().height)) }));
-    assert.ok(m.sw <= m.w + 1, 'no sideways scroll on a phone: ' + JSON.stringify(m)); assert.equal(m.chips, 9); assert.ok(m.minH >= 36, '36px targets: ' + m.minH);
+    assert.ok(m.sw <= m.w + 1, 'no sideways scroll on a phone: ' + JSON.stringify(m)); assert.equal(m.chips, 10); assert.ok(m.minH >= 36, '36px targets: ' + m.minH);
     await shot(ph, '10-phone-requests');
     await lane(ph, 'store'); await ph.waitForSelector('#sth .sth-row[data-sth-kind="version"]');
     assert.equal(await ph.locator('#sth-close').count(), 0, 'a builder sees no Close this iteration');
     const m2 = await ph.evaluate(() => ({ sw: document.documentElement.scrollWidth, w: innerWidth })); assert.ok(m2.sw <= m2.w + 1, 'storehouse fits a phone: ' + JSON.stringify(m2));
     await shot(ph, '11-phone-storehouse');
-    ok('phone: nine chips, one list, no sideways scroll, the storehouse reads the same');
+    await lane(ph, 'dash');
+    const m3 = await ph.evaluate(() => ({ sw: document.documentElement.scrollWidth, w: innerWidth })); assert.ok(m3.sw <= m3.w + 1, 'the Overview fits a phone: ' + JSON.stringify(m3));
+    await shot(ph, '13-phone-overview');
+    ok('phone: ten chips, one list, no sideways scroll, the storehouse reads the same');
 
     assert.deepEqual(errs, [], 'no page errors');
     console.log('\nwork_board_test: all passed');

@@ -11,7 +11,7 @@
    POST /api/insights/explorer is host-only.
 Usage: python app/test/e2e_selfheal.py
 """
-import json, os, subprocess, sys, tempfile, time, urllib.request, urllib.error
+import json, os, re, subprocess, sys, tempfile, time, urllib.request, urllib.error
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -21,6 +21,25 @@ PORT = 4873 + OFF
 BASE = f"http://localhost:{PORT}"
 errors = []
 
+
+
+def swap_shell(ctx, body):
+    """Serve `body` in place of shell.js, whether it comes alone or inside one of the server's bundles (server/shellbundle.js)."""
+    def handle(route):
+        url = route.request.url
+        if re.search(r"/shell\.js(\?|$)", url):
+            return route.fulfill(status=200, content_type="text/javascript", body=body)
+        res = route.fetch(); text = res.text()
+        m = re.search(r"/\*! shell: shell\.js[^*]*\*/\n", text)
+        if not m:
+            return route.fulfill(response=res)
+        nxt = text.find("/*! shell: ", m.end())
+        text = text[:m.end()] + body + "\n;\n" + (text[nxt:] if nxt >= 0 else "")
+        route.fulfill(response=res, body=text)
+    ctx.route(re.compile(r"/shell(\.js|-\d+\.[0-9a-f]{12}\.js)"), handle)
+
+def unswap_shell(ctx):
+    ctx.unroute(re.compile(r"/shell(\.js|-\d+\.[0-9a-f]{12}\.js)"))
 
 def api(path, method="GET", body=None, token=None, project=None):
     h = {"Content-Type": "application/json"}
@@ -122,7 +141,7 @@ def main():
             # ---------- 2. boot failure: clear caches, reload once, then the card ----------
             ctx = b.new_context(viewport={"width": 1280, "height": 800}); ctx.add_init_script(settings(tok))
             ctx.add_init_script("if (!sessionStorage.getItem('mkcache')) { sessionStorage.setItem('mkcache', '1'); caches.open('tribecode-stale-test').then(c => c.put('/stale', new Response('old'))); }")
-            ctx.route("**/shell.js*", lambda route: route.fulfill(status=200, content_type="text/javascript", body="throw new Error('selfheal test: shell broke');"))
+            swap_shell(ctx, "throw new Error('selfheal test: shell broke');")
             pg = ctx.new_page()
             loads = []; pg.on("load", lambda: loads.append(time.time()))
             pg.goto(BASE + "/?skipIntro=1")
@@ -139,7 +158,7 @@ def main():
             # the user's button: Send report is already done
             assert pg.inner_text("#sh-report") == "Report sent"
             # fixed (e.g. the update finished): Reload starts normally
-            ctx.unroute("**/shell.js*")
+            unswap_shell(ctx)
             pg.click("#sh-reload")
             pg.wait_for_function("window.TribeClient && TribeClient.connected()")
             pg.wait_for_function("TribeSelfHeal.state().settled", timeout=8000)
@@ -148,7 +167,7 @@ def main():
 
             # ---------- 3. a shell that never builds (no error) -> the watchdog ----------
             ctx = b.new_context(viewport={"width": 390, "height": 844}); ctx.add_init_script(settings(tok))
-            ctx.route("**/shell.js*", lambda route: route.fulfill(status=200, content_type="text/javascript", body="/* nothing */"))
+            swap_shell(ctx, "/* nothing */")
             pg = ctx.new_page()
             loads = []; pg.on("load", lambda: loads.append(1))
             pg.goto(BASE + "/?skipIntro=1&healWait=1500")

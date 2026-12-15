@@ -43,7 +43,8 @@ def until(pg, js, timeout=25, what=""):
 
 def main():
     tmp = Path(tempfile.mkdtemp(prefix="tribe-hostblocked-"))
-    env = {**os.environ, "TRIBE_NO_GH": "1", "TRIBE_TEST": "1", "TRIBE_NO_DOWNLOAD": "1", "NO_PROXY": "127.0.0.1,localhost"}
+    # the scripts are checked one by one (?v=), the way the desktop app loads app/ui; bundles are server/shellbundle.js's
+    env = {**os.environ, "TRIBE_NO_BUNDLE": "1", "TRIBE_NO_GH": "1", "TRIBE_TEST": "1", "TRIBE_NO_DOWNLOAD": "1", "NO_PROXY": "127.0.0.1,localhost"}
     srv = subprocess.Popen(["node", str(ROOT / "server" / "index.js"), "--port", str(PORT), "--dir", str(tmp / "tribe"), "--ui", str(UI), "--ollama", "http://localhost:9", "--exit-with-parent"],
                            stdin=subprocess.PIPE, stdout=open(tmp / "log", "w"), stderr=subprocess.STDOUT, env=env)
     try:

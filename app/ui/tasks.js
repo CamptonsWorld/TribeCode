@@ -123,18 +123,26 @@
     ['ready', 'backlog', 'Up next', 'Someone has these. Not started yet.', t => t.status === 'backlog' && hasOwner(t) && !mineToAnswer(t)],
     ['done', 'done', 'Done', '', t => t.status === 'done'],
   ];
+  const TK = () => (remote() && window.TribeTakeIt) || null;
+  const canHandBack = t => !!(TK() && t.took && t.status !== 'done' && t.status !== 'review' && TK().mine(t));
   function step(t) {   // the one button a row shows: [action, label, style]
     if (t.status === 'done') return ['reopen', 'Reopen', 'ghost'];
     if (mineToAnswer(t)) return ['accept', 'Accept', 'go'];
     if (pending(t)) return ['waiting', `Waiting for ${firstName(t.assignee)}`, 'ghost'];
+    // Take it (docs/TAKE-IT.md): one button claims the work and says how it gets done; a lead still assigns from its sheet
+    if (TK() && t.status === 'backlog' && !hasOwner(t)) return ['take', 'Take it', 'assign'];
+    if (TK() && t.took && t.took.how === 'tribe' && !t.assignee && t.status !== 'review') return ['tribewait', 'Waiting for a tribe AI', 'ghost'];
     if (council() && t.status === 'backlog' && !hasOwner(t)) return ['claim', 'Claim', 'assign'];
     if (t.status === 'backlog') return hasOwner(t) ? ['start', 'Start', 'go'] : ['assign', 'Assign', 'assign'];
-    if (t.status === 'doing') return ['review', 'Send for review', 'next'];
+    if (t.status === 'doing') return TK() && t.took && TK().mine(t) ? ['review', 'Done', 'next'] : ['review', 'Send for review', 'next'];
     return ['approve', 'Approve', 'ok'];
   }
   async function doStep(id, act, anchor) {
     const t = tasks.find(x => x.id === id); if (!t) return;
     if (act === 'assign') return menu(anchor, 'assign', t);
+    if (act === 'take') return TK() ? TK().open(t, { onAssign: () => menu(anchor, 'assign', t) }) : menu(anchor, 'assign', t);
+    if (act === 'handback') return TK() && TK().handBack(t);
+    if (act === 'tribewait') return window.TribeApp.toast('Asked the tribe’s AI. The next AI that connects picks it up and reports back on this card.');
     if (act === 'accept' || act === 'claim') {
       try { upsert((await C.api(`/tasks/${encodeURIComponent(id)}/${act}`, { method: 'POST', body: {} })).task); window.TribeApp.toast(act === 'claim' ? 'Claimed. It is yours and in progress.' : 'Accepted. It is yours and in progress.', 'ok'); }
       catch (e) { window.TribeApp.toast(e.message, 'err'); load(); }
@@ -236,7 +244,9 @@
       (t.labels || []).slice(0, 3).map(l => `<span class="tk-lab">${esc(l)}</span>`).join(''),
       t.source === 'chat' ? '<span class="tk-lab tk-lab--src">from chat</span>' : '',
       mine && t.assignedBy ? `<span class="tk-offer">Assigned to ${t.assignee === meId() ? 'you' : esc(firstName(t.assignee))} by ${esc(firstName(t.assignedBy))}</span>` : pending(t) ? `<span class="tk-offer tk-offer--wait">Waiting for ${esc(firstName(t.assignee))} to accept</span>` : '',
-      t.claimed ? `<span class="tk-offer tk-offer--claim">${ico('hand', 12)}<span>Claimed by ${esc(firstName(t.claimed.by))}</span></span>` : '',
+      TK() && t.took ? TK().chipHtml(t) : '',
+      t.handedBack && !t.assignee && t.status === 'backlog' ? `<span class="tki-chip" data-how="back"${t.handedBack.reason ? ` title="${esc(t.handedBack.reason)}"` : ''}><span>Handed back by ${esc(t.handedBack.byName || 'someone')}${t.handedBack.reason ? `: ${esc(t.handedBack.reason)}` : ''}</span></span>` : '',
+      t.claimed && !t.took ? `<span class="tk-offer tk-offer--claim">${ico('hand', 12)}<span>Claimed by ${esc(firstName(t.claimed.by))}</span></span>` : '',
       t.declined && !t.assignee ? `<span class="tk-offer tk-offer--no" title="${esc(t.declined.reason)}">${esc(t.declined.byName || 'Someone')} declined: ${esc(t.declined.reason)}</span>` : '',
     ].join('');
     // title first, then the facts in a fixed order: kind · who · due · the next step (columns on a wide board, one line under the title on a narrow one)
@@ -248,7 +258,7 @@
       </div>
       ${whoCell(t)}
       <div class="tk-acts">
-        ${t.status === 'review' ? '<button type="button" class="tk-btn tk-btn--back" data-qa="back">Send back</button>' : ''}${act === 'accept' ? '<button type="button" class="tk-btn tk-btn--back" data-qa="decline">Decline</button>' : ''}
+        ${t.status === 'review' ? '<button type="button" class="tk-btn tk-btn--back" data-qa="back">Send back</button>' : ''}${act === 'accept' ? '<button type="button" class="tk-btn tk-btn--back" data-qa="decline">Decline</button>' : ''}${canHandBack(t) ? '<button type="button" class="tk-btn tk-btn--back" data-qa="handback">Hand back</button>' : ''}
         <button type="button" class="tk-btn tk-btn--${kind}" data-qa="${act}">${esc(label)}</button>
         <button type="button" class="tk-more" data-qa="more" aria-label="More actions" title="More actions">${IC.more}</button>
       </div>

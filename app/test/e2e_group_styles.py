@@ -161,7 +161,7 @@ def main():
             coin = ok(api("/tasks", "POST", {"title": "Draw the coin"}, token=host, project=pid))["task"]
             tp.evaluate("TribeShell.go('tasks')")
             tp.wait_for_function("[...document.querySelectorAll('#board [data-sec=needs] h5')].some(h => h.textContent.includes('Open to claim'))", timeout=15000)
-            crow = tp.locator(f'#board .task[data-id="{coin["id"]}"]'); assert crow.locator('[data-qa="claim"]').inner_text().strip() == "Claim"
+            crow = tp.locator(f'#board .task[data-id="{coin["id"]}"]'); assert crow.locator('[data-qa="take"]').inner_text().strip() == "Take it"
             assert "council" in tp.inner_text("#tk-mode").lower()
             tp.evaluate("document.querySelector('#tk-mode').click()"); tp.wait_for_selector('#tk-pop [data-wmode="council"]')
             assert tp.locator('#tk-pop [data-wmode]:not([disabled])').count() == 0 and "decides as a council" in tp.inner_text("#tk-pop"), "the board's own switch should be locked under a council"
@@ -169,7 +169,8 @@ def main():
             pg.evaluate("TribeShell.go('tasks')"); pg.wait_for_selector('#tk-mode', state="attached", timeout=15000); pg.wait_for_timeout(800); pg.evaluate("document.querySelector('#tk-mode').click()"); pg.wait_for_selector('#tk-pop [data-wmode="council"]')
             assert pg.locator('#tk-pop [data-wmode]:not([disabled])').count() == 0, "even the owner can't flip the board back while the group is a council"
             pg.keyboard.press("Escape")
-            crow.locator('[data-qa="claim"]').click()
+            crow.locator('[data-qa="take"]').click()   # Take it (docs/TAKE-IT.md): by hand claims it under a council
+            tp.wait_for_selector('#tki-sheet .tki-opt[data-how="me"]', timeout=5000); tp.click('#tki-sheet .tki-opt[data-how="me"]')
             tp.wait_for_function(f"fetch('/api/tasks', {{ headers: {{ Authorization: 'Bearer {theo}', 'X-Project': '{pid}' }} }}).then(r => r.json()).then(d => d.tasks.find(t => t.id === '{coin['id']}').assignee === '{theo_id}')", timeout=10000)
             ok(api(f"/chat/{chan}/vote", "POST", {"question": "Should we do “Draw the coin”?"}, token=theo, project=pid))
             v = next(x for x in ok(api(f"/chat/{chan}/votes", token=host, project=pid))["votes"] if x["q"].startswith("Should we do") and x["status"] == "open")

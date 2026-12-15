@@ -434,5 +434,5 @@ module.exports = function coord({ designBrief = null, P, store, id, str, broadca
   }
   // chat policy (server/askai.js addressed): an agent that took someone's "Ask an agent" request may answer in the channel
   const tookAsk = (agentId, since) => db.handoffs.some(h => h.ask && h.takenBy === agentId && Date.parse(h.takenAt || 0) > since);
-  return { route, mcpTools, inboxFor, tell, control, agents, ownership, addLane, dropLane, conflicts, handoff, requestReview, reviews, plan, accept, summary, usage, openWork, ask, tookAsk };
+  return { route, mcpTools, inboxFor, tell, control, agents, ownership, addLane, dropLane, conflicts, handoff, finishHandoff, requestReview, reviews, plan, accept, summary, usage, openWork, ask, tookAsk };
 };

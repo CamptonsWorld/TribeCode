@@ -89,6 +89,8 @@ module.exports = function bugs({ store, id, str, broadcast, postChat, brain, cre
       if (task.status === 'done' && b.status !== 'resolved') { b.status = 'resolved'; b.resolved = new Date().toISOString(); save(b); postChat('general', 'tribecode', `✅ Bug resolved by finishing its task: **${b.title}**`); }
       else if (task.status !== 'done' && b.status === 'resolved') { b.status = task.status === 'doing' ? 'progress' : 'confirmed'; delete b.resolved; save(b); }
       else if (task.status === 'doing' && ['new', 'triaged', 'confirmed'].includes(b.status)) { b.status = 'progress'; save(b); }
+      // Take it on the bug's task: whoever has the task is on the bug too (Hand back clears it)
+      if (task.status !== 'done' && (task.assignee || task.handedBack) && (b.assignee || null) !== (task.assignee || null)) { const f = load(b.id); if (f) { if (task.assignee) f.assignee = task.assignee; else delete f.assignee; save(f); } }
     }
   }
 

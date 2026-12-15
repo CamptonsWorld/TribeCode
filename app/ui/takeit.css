@@ -1,0 +1,29 @@
+/* Take it (docs/TAKE-IT.md): the sheet with the ways to do the work, the "who and how" chip on cards, Hand back. */
+.tki { display: grid; gap: 8px; }
+.tki-opt { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border: 1px solid var(--edge); border-radius: var(--r-sm);
+  background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: border-color var(--dur-quick) var(--ease-out), background-color var(--dur-quick) var(--ease-out); }
+.tki-opt:hover:not([disabled]), .tki-opt:focus-visible { border-color: var(--edge-pop); background: var(--surface-2); }
+.tki-opt[disabled] { cursor: default; opacity: .55; }
+.tki-i { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-sm); background: var(--surface-2); color: var(--muted); }
+.tki-opt[data-how="ai"] .tki-i { color: var(--accent-2); }
+.tki-tx { display: grid; gap: 2px; min-width: 0; }
+.tki-tx b { font-size: 14px; font-weight: 600; }
+.tki-tx small { color: var(--muted); font-size: 13px; line-height: 1.35; }
+.tki-connect { justify-self: start; display: inline-flex; align-items: center; gap: 4px; margin: -2px 0 2px 62px; font-size: 13px; }
+.tki-more { display: flex; flex-wrap: wrap; gap: 16px; margin: 4px 2px 0; }
+.tki-more .linkish, .tki-connect { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+.tki-more .linkish:hover, .tki-connect:hover { color: var(--text); }
+.tki-brief, .tki-back { display: grid; gap: 12px; }
+.tki-text { width: 100%; min-height: 180px; font-family: var(--mono); font-size: 12px; line-height: 1.5; resize: vertical; }
+.tki-note { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.4; }
+.tki-l { display: grid; gap: 6px; }
+.tki-row { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* the chip a card shows: who has it and how */
+.tki-chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-height: 20px; padding: 0 8px; border: 1px solid var(--edge); border-radius: 999px;
+  color: var(--muted); font-size: 12px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+.tki-chip > span { overflow: hidden; text-overflow: ellipsis; }
+.tki-chip[data-how="ai"], .tki-chip[data-how="tribe"] { color: var(--accent-2); }
+.tki-chip[data-late] { border-color: var(--edge-pop); color: var(--amber); }
+
+@media (prefers-reduced-motion: reduce) { .tki-opt { transition: none; } }

@@ -29,14 +29,16 @@ const F = require(ROOT + '/server/sessionfeatures');
 
     let r = await call(H, '/features'); assert.equal(r.s, 200, r.t);
     assert.deepEqual(Object.keys(state(r.j.features)).sort(), F.FEATURES.map(f => f.id).sort());
-    assert.ok(r.j.features.every(f => f.on === false && f.forced === false), 'a normal tribe starts with all off: ' + r.t);
+    assert.ok(r.j.features.every(f => f.on === F.DEFAULTS[f.id] && f.forced === false), 'a normal tribe starts with the defaults: ' + r.t);
+    assert.deepEqual(F.FEATURES.filter(f => F.DEFAULTS[f.id]).map(f => f.id).sort(), ['brain', 'errorLog', 'sessionMd'], 'step 3, batch 1: the error log, the brain and SESSION.md are on for every tribe');
     r = await call(H, '/pets', 'POST', { name: 'Pip', personality: 'cheerful' }); assert.equal(r.s, 200, r.t);
     assert.match(said(), /Camp brought an office pet, Pip/, 'aiHelper off: an office pet');
 
     r = await call(J, '/features', 'POST', { id: 'aiHelper', on: true }); assert.equal(r.s, 403, 'a member can\'t: ' + r.t);
     r = await call(H, '/features', 'POST', { id: 'nope', on: true }); assert.equal(r.s, 400, r.t);
     r = await call(H, '/features', 'POST', { id: 'aiHelper', on: true }); assert.equal(r.s, 200, r.t);
-    assert.equal(state(r.j.features).aiHelper, true); assert.equal(state(r.j.features).brain, false, 'only that one');
+    assert.equal(state(r.j.features).aiHelper, true); assert.equal(state(r.j.features).friendTools, false, 'only that one');
+    r = await call(H, '/features', 'POST', { id: 'brain', on: false }); assert.equal(state(r.j.features).brain, false, 'a host can turn a default off');
     r = await call(J, '/pets', 'POST', { name: 'Nova', personality: 'cheerful' }); assert.equal(r.s, 200, r.t);
     assert.match(said(), /Jen brought their AI helper, Nova/, 'aiHelper on: an AI helper');
 

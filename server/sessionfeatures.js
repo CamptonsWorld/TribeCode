@@ -3,8 +3,8 @@
 // feature a tribe can have on its own, kept in <tribe>/.tribe/features.json as { on: { <id>: true|false } }.
 //   - A session tribe (TRIBE_TEST_TRIBE=1: the UCPS link, the Test app, the cloud farm's session tribes) has every one on,
 //     whatever the file says, so those keep working exactly as before.
-//   - Any other tribe follows the file, and a feature it doesn't mention follows DEFAULTS. Today every default is off
-//     (no behaviour changes in step 2); step 3 turns them on one or two at a time, with a test each.
+//   - Any other tribe follows the file, and a feature it doesn't mention follows its default (on: true below). Step 3
+//     turns the defaults on a few at a time, with a test each; a host can still turn any one off for their tribe.
 // One process serves one tribe (server/index.js, and the farm starts one per tribe), so this module is set up once with
 // the tribe's folder and other modules ask it with on(id).
 // Public: init(dir), on(id), session(), list(), set(id, on), FEATURES.
@@ -13,9 +13,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const FEATURES = [
-  { id: 'errorLog', label: 'Keep a short error log in the tribe folder', row: 10 },
-  { id: 'brain', label: 'A living brain (BRAIN.md) that the host\'s Claude keeps current', row: 5 },
-  { id: 'sessionMd', label: 'SESSION.md: what people asked for, in their words, for every AI', row: 5 },
+  { id: 'errorLog', label: 'Keep a short error log in the tribe folder', row: 10, on: true },
+  { id: 'brain', label: 'A living brain (BRAIN.md) that the host\'s Claude keeps current', row: 5, on: true },
+  { id: 'sessionMd', label: 'SESSION.md: what people asked for, in their words, for every AI', row: 5, on: true },
   { id: 'hostHelper', label: 'Flint answers as the host\'s own Claude when it is on', row: 4 },
   { id: 'requestCards', label: 'Change requests as cards with Claude\'s plan, decided by the host', row: 7 },
   { id: 'aiHelper', label: 'Everyone can bring their own AI helper', row: 3 },
@@ -23,7 +23,7 @@ const FEATURES = [
   { id: 'friendRoles', label: 'The host can make a friend a mod or admin', row: 8 },
 ];
 const IDS = new Set(FEATURES.map(f => f.id));
-const DEFAULTS = Object.fromEntries(FEATURES.map(f => [f.id, false]));
+const DEFAULTS = Object.fromEntries(FEATURES.map(f => [f.id, !!f.on]));
 
 let file = null, db = { on: {} };
 function load() {

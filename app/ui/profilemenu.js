@@ -34,10 +34,17 @@
   function paint() {
     const m = me(), name = (m && m.name) || settingsName() || '?', s = status();
     const face = $('#pf-face');
-    face.textContent = ([...name.trim()][0] || '').toUpperCase() || '?';
-    face.style.background = (m && m.color) || 'var(--surface-2, #262D38)';
-    const P = window.TribeProfiles, pm = m && P && (C.state().members || []).find(x => x.id === m.id); if (pm) { P.fill(face, pm); $('#pf-dot').dataset.state = pm.state || ''; }   // feat/profiles: your avatar + presence
-    else { const lm = local(); if (lm && P) { face.style.background = lm.color; delete face.dataset.pfSig; face.classList.remove('pf-filled', 'pf-k-emoji', 'pf-k-pixel', 'pf-k-photo'); P.fill(face, lm); } }
+    // feat/profiles: your own picture (the same one as in messages and the member list) + presence. The picture is drawn
+    // first and the initial only when there is none: writing the initial every paint wiped the picture, and fill() then
+    // saw its own mark and skipped redrawing, so the bottom-left bar showed "C" a few seconds after load.
+    const P = window.TribeProfiles, pm = m && P && (C.state().members || []).find(x => x.id === m.id), lm = !pm && P ? local() : null;
+    const drawn = pm ? P.fill(face, pm) : lm ? P.fill(face, lm) : false;
+    if (pm) $('#pf-dot').dataset.state = pm.state || '';
+    if (!drawn) {
+      delete face.dataset.pfSig; face.classList.remove('pf-filled', 'pf-k-emoji', 'pf-k-pixel', 'pf-k-photo', 'pf-k-char', 'pf-anim');
+      face.textContent = ([...name.trim()][0] || '').toUpperCase() || '?';
+      face.style.background = (m && m.color) || (lm && lm.color) || 'var(--surface-2, #262D38)';
+    }
     $('#pf-dot').className = 'pf-dot' + (s.on ? ' on' : '');
     const up = window.TribeUpdater && window.TribeUpdater.pending ? window.TribeUpdater.pending() : null;
     $('#pf-up').classList.toggle('hidden', !(up && up.ready));

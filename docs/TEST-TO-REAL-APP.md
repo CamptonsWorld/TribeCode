@@ -72,7 +72,7 @@ real app": its features, its look, its bug fixes, the cloud work and the rest. T
 6. **The PC lanes shrink to Release and Dev** (OVERHAUL §4). The Test copy follows main on every start. "Start UCPS
    Link.bat" runs the cloud link instead of a home-network server. "Gather all messages.bat" reads the cloud tribe. The
    old `UCPS Session` folder is kept as a backup until Campton says it can go.
-7. **Release v0.54.0** when rows 1 to 11 and the dev features are in (Campton's OK).
+7. **Release v0.55.0** (v0.54.0 shipped step 3 and Windows signing on 2026-12-15) when rows 1 to 11 and the dev features are in (Campton's OK).
 
 ## Decisions for Campton
 

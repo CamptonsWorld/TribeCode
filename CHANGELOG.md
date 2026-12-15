@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.54.0
+- **Every tribe gets the Test look**: what worked in the UCPS test tribe is now the default for every tribe. A tribe opens on Messages, newcomers get a short guide, the Tribe panel and your AI helper are one tap away, and phones get bottom tabs.
+- **Helpers for everyone**: Flint is the host's helper and posts request cards with Claude's plan; every member can have their own AI helper, and friends get the everyday tools and roles.
+- **Kept on by default**: the error log, the living brain and SESSION.md now run in every tribe.
+- **Signed Windows installer**: the Windows download is signed with Azure Artifact Signing, so it names Campton Wilkins as the publisher and Windows stops blocking it as unknown. Trust from Windows builds up over the first few releases.
+- **Fixes**: four nightly tests that broke when the server started bundling scripts work again.
+- **Phones**: tribes open on Messages with tabs along the bottom, like the test tribe.
+
 ## v0.53.0
 - **TribeCode Cloud**: a tribe can live in the cloud and stay on when your computer is off. tribecode.org/start makes one, tribecode.org/t/<name> opens it, and it sleeps when nobody is there. The UCPS tribe now lives at ucps.tribecode.org. Your PC can still link in for Flint, @claude and live edits.
 - **Permanent links**: a tribe gets a <name>.tribecode.org address that doesn't change when the host restarts.

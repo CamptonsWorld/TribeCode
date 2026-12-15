@@ -133,6 +133,28 @@ jobs:
             else { c.bundle.createUpdaterArtifacts = false; console.log('No signing key yet: building installers without auto-update files. Run node scripts/setup-release.js'); }
             require('fs').writeFileSync(f, JSON.stringify(c, null, 2));"
 
+      # Windows code signing with Azure Artifact Signing (docs/WINDOWS-SIGNING.md). Off until the six AZURE_* secrets
+      # exist, so forks and a fresh setup build unsigned as before. Tauri runs signCommand on each Windows file while it
+      # bundles, before the updater signs the installer, so both signatures stay valid.
+      - name: Windows code signing (skipped until the Azure secrets are set)
+        id: winsign
+        if: matrix.platform == 'windows-latest'
+        shell: bash
+        env:
+          HAS_AZURE: ${{ secrets.AZURE_CLIENT_SECRET != '' && secrets.AZURE_CLIENT_ID != '' && secrets.AZURE_TENANT_ID != '' && secrets.AZURE_SIGNING_ENDPOINT != '' && secrets.AZURE_SIGNING_ACCOUNT != '' && secrets.AZURE_SIGNING_PROFILE != '' }}
+          SIGN_ENDPOINT: ${{ secrets.AZURE_SIGNING_ENDPOINT }}
+          SIGN_ACCOUNT: ${{ secrets.AZURE_SIGNING_ACCOUNT }}
+          SIGN_PROFILE: ${{ secrets.AZURE_SIGNING_PROFILE }}
+        run: |
+          if [[ "$HAS_AZURE" != "true" ]]; then echo "No Azure signing secrets yet: building unsigned. See docs/WINDOWS-SIGNING.md"; echo "on=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          cargo install artifact-signing-cli --locked
+          node -e "
+            const f='app/src-tauri/tauri.conf.json', c=require('./'+f), e=process.env;
+            c.bundle.windows = c.bundle.windows || {};
+            c.bundle.windows.signCommand = 'artifact-signing-cli -e ' + e.SIGN_ENDPOINT.replace(/\/+\$/, '') + ' -a ' + e.SIGN_ACCOUNT + ' -c ' + e.SIGN_PROFILE + ' -d TribeCode %1';
+            require('fs').writeFileSync(f, JSON.stringify(c, null, 2)); console.log('Windows code signing on');"
+          echo "on=true" >> "$GITHUB_OUTPUT"
+
       # Tauri downloads its bundling tools from GitHub release links, which sometimes answer 504 for a while.
       # Keep them between runs, and fetch the Windows ones through the API (a different path) before building.
       - name: Cache Tauri's bundling tools (Windows)
@@ -186,6 +208,10 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          # Azure login for artifact-signing-cli (Windows only; empty elsewhere and until set up)
+          AZURE_TENANT_ID: ${{ matrix.platform == 'windows-latest' && secrets.AZURE_TENANT_ID || '' }}
+          AZURE_CLIENT_ID: ${{ matrix.platform == 'windows-latest' && secrets.AZURE_CLIENT_ID || '' }}
+          AZURE_CLIENT_SECRET: ${{ matrix.platform == 'windows-latest' && secrets.AZURE_CLIENT_SECRET || '' }}
         with:
           projectPath: app
           tagName: ${{ github.ref_type == 'tag' && github.ref_name || 'v__VERSION__' }}
@@ -198,6 +224,28 @@ jobs:
           args: ${{ matrix.args }}
           # GitHub's release downloads (WiX, AppRun) sometimes answer 504: try the build again before giving up
           retryAttempts: 3
+
+      # Proof: with signing on, the installer must carry a valid signature, or the release stops here. The programs it
+      # installs (the app and the server sidecar) are listed too; an unsigned one is a warning until a real build shows
+      # which files Tauri hands to signCommand.
+      - name: Check the Windows signatures
+        if: matrix.platform == 'windows-latest' && steps.winsign.outputs.on == 'true'
+        shell: pwsh
+        run: |
+          $setup = @(Get-ChildItem app/src-tauri/target/release/bundle/nsis -Filter *.exe)
+          if ($setup.Count -eq 0) { Write-Error 'No Windows installer found to check'; exit 1 }
+          $bad = 0
+          foreach ($f in $setup) {
+            $s = Get-AuthenticodeSignature $f.FullName
+            Write-Host "$($s.Status)  $($f.Name)  $($s.SignerCertificate.Subject)"
+            if ($s.Status -ne 'Valid') { $bad++ }
+          }
+          foreach ($f in @(Get-ChildItem app/src-tauri/target/release -Filter *.exe)) {
+            $s = Get-AuthenticodeSignature $f.FullName
+            Write-Host "$($s.Status)  $($f.Name)"
+            if ($s.Status -ne 'Valid') { Write-Host "::warning::$($f.Name) is not signed" }
+          }
+          if ($bad -gt 0) { Write-Error "The installer is not signed. If the Azure client secret expired, make a new one (docs/WINDOWS-SIGNING.md)."; exit 1 }
 
   # Publish once Windows and Linux built (macOS is best effort, see continue-on-error above).
   # A Mac job that never gets a runner ends "cancelled", which would skip this job even with continue-on-error, so it

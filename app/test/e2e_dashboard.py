@@ -83,15 +83,16 @@ def main():
             assert dom == ["approval", "meeting", "mention"], dom
             assert "more waiting" in host.inner_text("#dash-now"), host.inner_text("#dash-now")
             assert "Publish the bakery website" in host.inner_text("#dash-now") and "Design review" in host.inner_text("#dash-now")
-            host.wait_for_selector("#dash-today .dl-row.k-task", timeout=8000)
+            host.wait_for_selector("#hp-tasks .hp-task", timeout=8000)   # your tasks live in Your tasks (homeplus.js), not again in Today
+            assert "Write the about page" in host.inner_text("#hp-tasks") and host.locator("#dash-today .dl-row.k-task").count() == 0
             assert "Design review" in host.inner_text("#dash-today"), "today shows the meeting"
-            # sections in order: Right now, Today, Messages, Your projects
-            ys = host.evaluate("['#dash-now', '#dash-today', '#hh-msgs', '#hh-prev'].map(s => { const e = document.querySelector(s); return e ? Math.round(e.getBoundingClientRect().top + scrollY) : -1; })")
+            # sections in order: Right now, Today, Your tasks, Messages, Your projects
+            ys = host.evaluate("['#dash-now', '#dash-today', '#hp-tasks', '#hh-msgs', '#hh-prev'].map(s => { const e = document.querySelector(s); return e ? Math.round(e.getBoundingClientRect().top + scrollY) : -1; })")
             assert -1 not in ys and ys == sorted(ys), ys
             # messages: the mention first
             host.wait_for_selector("#hh-msgs .hh-row", timeout=8000)
             assert "check the menu page" in host.inner_text("#hh-msgs .hh-row >> nth=0"), host.inner_text("#hh-msgs")
-            print("ok  Right now ranks approval > meeting > mention, the overdue task is in Today; same order in TribeDigest.facts()")
+            print("ok  Right now ranks approval > meeting > mention, the overdue task is in Your tasks; same order in TribeDigest.facts()")
 
             # the flame: label, badge
             assert host.get_attribute("#rail-logo", "aria-label") == "Your dashboard"
@@ -136,11 +137,11 @@ def main():
             host.click("#rail-logo")
             host.wait_for_function("document.body.dataset.view === 'hub' && !!document.querySelector('#dash-now')", timeout=8000)
             print("ok  the flame opens the dashboard from a project view")
-            # the task's Open in Today
-            host.wait_for_selector("#dash-today [data-dl-task] >> nth=0", timeout=8000)
-            host.click("#dash-today .dl-acts [data-dl-task]")
+            # the task's Open in Your tasks
+            host.wait_for_selector("#hp-tasks .hp-open >> nth=0", timeout=8000)
+            host.click("#hp-tasks .hp-open >> nth=0")
             host.wait_for_function(f"TribeClient.project() === '{main_pid}' && document.body.dataset.view === 'tasks'", timeout=10000)
-            print("ok  Today: the overdue task opens the task board")
+            print("ok  Your tasks: the overdue task opens the task board")
 
             # caught up: the meeting declined, the task done
             ok(api(f"/meetings/{mt['id']}/rsvp", "POST", {"answer": "no"}, htok, main_pid))

@@ -683,6 +683,7 @@ perms.setStyle(groupStyle); chatx.votes.hooks.decided = m => groupStyle.decided(
 const chans = require('./channels')({ store: baseStore, P, str, broadcast, getMembers: () => members });
 msgIndex = require('./msgsearch')({ store: baseStore, P, chans, dms, getMembers: () => members });   // p16: message search
 const hubInbox = require('./hubinbox')({ store: baseStore, P, chans, dms, nameOf, memberById });   // feat/p10-home: Home's Messages
+const hubTasks = require('./hubtasks')({ P, loadTasks: () => loadTasks() });   // Home's Your tasks (docs/HOME-AND-FLINT-PANE.md)
 const embeds = require('./embeds')({ store: baseStore });
 catalogMod = require('./catalog')({ store, embeds, llm: process.env.TRIBE_TEST ? null : llm, describe: o => (flintChat ? flintChat.describe(o) : false), nameOf, log: m => console.error('  ' + m) });
 const gifs = require('./gifs')({ store: baseStore, pstore: store, P, channels: chans });
@@ -2024,6 +2025,7 @@ async function apiInProject(req, res, url) {
   if (a === 'secretary') { const h = await secretary.route(req, res, ctx()); if (h !== null) return; }
   if (a === 'telegram') return telegramHub.route(req, res, ctx());   // docs/TELEGRAM.md
   if (a === 'calls') { const h = await calls.route(req, res, ctx()); if (h !== null) return; }   // voice-video   // the Secretary (server/secretary.js)
+  if (a === 'hub' && b === 'tasks' && m === 'GET') { if (!me) return fail(res, 401, 'not a member of this tribe'); return send(res, 200, hubTasks.rows(me)); }   // Home's Your tasks
   if (a === 'hub' && b === 'inbox' && m === 'GET') { if (!me) return fail(res, 401, 'not a member of this tribe'); return send(res, 200, { rows: hubInbox.rows(me) }); }   // feat/p10-home: Home's Messages
   if (a === 'hub' || a === 'dashboard') { const h = await dashboard.route(req, res, ctx()); if (h !== null) return; }   // the Global Hub (server/hub.js)
   if (a === 'scratch') { const h = await scratch.route(req, res, ctx()); if (h !== null) return; }   // private scratchpad (server/scratch.js)

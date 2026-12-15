@@ -58,7 +58,11 @@ real app": its features, its look, its bug fixes, the cloud work and the rest. T
    host decides at once, a request closes in 30 minutes, the host pushes one through alone) stay with session tribes,
    because every other tribe already has its own rule for who decides (its group style).
    *Batch 3 done:* `aiHelper`, `friendTools`, `friendRoles` on by default. All eight server behaviours are now on for every
-   tribe. Next: the look and guide (rows 1, 2, 9), which today follow `html.session-tribe` in the app.
+   tribe.
+   *Batch 4 done (Campton chose "make it the default"):* `look`, the Test look (rows 1, 2, 9): opens on Messages, tabs
+   at the bottom on phones, the newcomer guide, your helper and the host's panel, which says "Tribe" outside a session.
+   A host can turn it off for the classic screens. The classic-screen tests start with `TRIBE_FEATURES_OFF=look`;
+   `e2e_tribe_look.py` covers the default and runs in the essentials. Step 3 is finished.
 4. **Bring the dev features over, fresh on main.** Studio AI (panel, server, `e2e_studio_ai.py`), then the decide
    ladder with permission styles (`decideladder*`, `perm_styles_test.js`, `ROLES-AND-PERMISSIONS.md`). Rebuild each
    from dev's files; don't merge dev. Then delete the `dev` branch (after Campton's OK).

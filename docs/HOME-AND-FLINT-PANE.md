@@ -1,6 +1,6 @@
 # Home, tribe dashboards and Flint's pane: study plan
 
-Status: planned (waiting for Campton's OK)   ·   Owner thread: TribeCode project, "Refresh TribeCode dashboards and Flint pane"
+Status: building wave 1   ·   Owner thread: TribeCode project, "Refresh TribeCode dashboards and Flint pane"
 
 ## The ask
 
@@ -118,8 +118,8 @@ Each wave is one pull request into main with 1400x900 and 390x844 screenshots, a
 
 - 2026-12-15 (Claude, reading the ask): "their own agent's room" = a place on Home for your own AI helper. **Open:**
   Campton may have meant the Agents office room instead.
-- **Open:** Flint is the default tab in the pane (Tribe chat one click away). The current default is the chat.
-- **Open:** Background helpers move to Agents and notes to Home and `/note`.
+- 2026-12-15 Campton OK'd the plan as written ("Build it as planned"). Flint is the default tab in the pane (Tribe chat one click away). The current default is the chat.
+- 2026-12-15 (with the plan): Background helpers move to Agents and notes to Home and `/note`.
 
 ## Proof
 

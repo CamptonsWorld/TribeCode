@@ -1,6 +1,6 @@
 // Side chat (meeting mode): the right panel's Flint dock gets three tabs, so the group chat is there wherever Flint is.
-//   Main   the project's group chat (everyone, Flint and the office pets), with request cards you can vote on in place
-//   Flint  Flint's own thread, as before (app/ui/flint.js)
+//   Flint  Flint's own thread, as before (app/ui/flint.js), first and the default
+//   Tribe chat  the project's group chat (everyone, Flint and the office pets), with request cards you can vote on in place
 //   My AI  your own helper (your office pet or your connected Claude): its messages, and yours to it
 // The host or an admin also gets "Bring everyone to Preview / Design Studio": everyone's app goes there, each with a
 // "Stay here" undo (server: POST /api/bring, a `bring` event to the project).
@@ -23,12 +23,12 @@
   const nameOf = id => id === 'flint' ? 'Flint' : id === 'tribecode' ? 'TribeCode' : (() => { const m = member(id); if (!m) return 'someone'; if (m.role === 'agent' && !m.pet && member(m.owner)) return `${first(member(m.owner).name)}'s Claude`; return m.name; })();
   const colorOf = id => id === 'flint' ? 'var(--ember, var(--accent))' : (member(id) || {}).color || 'var(--faint)';
 
-  // Where the tabs go: the right panel's dock (#flint, Main first) and Flint beside the preview, the Design Studio and the
+  // Where the tabs go: the right panel's dock (#flint) and Flint beside the preview, the Design Studio and the
   // website designer (.flint-mount, Flint first so its own tools stay in front). Each place remembers its own tab.
   const PLACES = '#flint, .flint-mount[data-flctx="preview"], .flint-mount[data-flctx="canvas"], .flint-mount[data-flctx="designer"]';
   const ctxOf = h => h.id === 'flint' ? 'dock' : h.dataset.flctx;
   const tabs = {};
-  const tabOf = h => { const c = ctxOf(h); if (tabs[c]) return tabs[c]; const s = ls.get(c); return (tabs[c] = s === 'flint' || s === 'main' || (s === 'ai' && myAi()) ? s : c === 'dock' ? 'main' : 'flint'); };
+  const tabOf = h => { const c = ctxOf(h); if (tabs[c]) return tabs[c]; const s = ls.get(c); return (tabs[c] = s === 'flint' || s === 'main' || (s === 'ai' && myAi()) ? s : 'flint'); };   // Flint first everywhere (docs/HOME-AND-FLINT-PANE.md)
   let msgs = [], loaded = false, loading = null;
 
   async function load() {
@@ -66,7 +66,7 @@
     const sig = tab + '|' + (a ? a.id + a.name : '');
     if (bar.dataset.sig !== sig) {
       bar.dataset.sig = sig;
-      bar.innerHTML = [['main', 'Main'], ['flint', 'Flint'], ...(a ? [['ai', first(a.name) || 'My AI']] : [])]
+      bar.innerHTML = [['flint', 'Flint'], ['main', 'Tribe chat'], ...(a ? [['ai', first(a.name) || 'My AI']] : [])]
         .map(([k, l]) => `<button type="button" role="tab" class="sc-tab${tab === k ? ' on' : ''}" data-sct="${k}" aria-selected="${tab === k}">${esc(l)}</button>`).join('');
     }
     h.classList.toggle('sc-chat', tab !== 'flint');

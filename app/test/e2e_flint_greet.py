@@ -47,7 +47,7 @@ def overlap(a, b):
 
 def main():
     tmp = tempfile.mkdtemp(prefix="tribe-flintgreet-")
-    env = {**os.environ, "TRIBE_NO_GH": "1", "TRIBE_TEST": "1", "TRIBE_NO_DOWNLOAD": "1", "NO_PROXY": "127.0.0.1,localhost"}
+    env = {**os.environ, "TRIBE_NO_GH": "1", "TRIBE_TEST": "1", "TRIBE_NO_DOWNLOAD": "1", "NO_PROXY": "127.0.0.1,localhost", "TRIBE_FEATURES_OFF": "look"}   # the greeting at the top of the classic panel; with the look on it is the empty Flint pane (e2e_flint_pane.py)
     srv = subprocess.Popen(["node", str(ROOT / "server" / "index.js"), "--port", str(PORT), "--dir", os.path.join(tmp, "tribe"), "--name", "Camp Crew", "--ollama", "http://localhost:9"], stdout=subprocess.DEVNULL, env=env)
     try:
         wait_up(BASE)

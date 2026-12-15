@@ -653,7 +653,7 @@
       if (a.dest && SH()) return SH().go(a.dest);
     };
   }
-  function insightCards() {
+  function insightList() {
     // Your own next steps (suggestions, approvals, Secretary) first, then the host's insights (explorer, health).
     // qa-qol-2: the Explorer test robot's findings about TribeCode itself (no project: the checkout's .explore/findings.json
     // or an upload) are for the people who make TribeCode, not a beginner's Home: they fold away under one closed line.
@@ -671,6 +671,12 @@
         && !shown.some(x => { const n = norm(it.title); return n && (x.includes(n) || n.includes(x.split(' | ')[0])); }));
       extra = list.slice(3); list = list.slice(0, 3);
     }
+    return { list, extra, dev };
+  }
+  // Flint's pane shows the first few as "For this screen" on Home (flintpane.js)
+  function insightItems() { return insightList().list.map(it => ({ ...it, run: insightRun(it), label: it.label || (it.action && it.action.label) || 'Open' })).filter(it => it.run); }
+  function insightCards() {
+    const { list, extra, dev } = insightList();
     insActs = {};
     const devHtml = dev.length ? `<details class="ai-dev"><summary>Test robot notes (${dev.length}) <span class="faint">· for TribeCode's makers</span></summary><div class="ai-cards">${dev.slice(0, 8).map((it, i) => card(it, 'd' + i)).join('')}</div></details>` : '';
     if (!list.length) return '<p class="ai-cards-empty">Nothing to flag right now.</p>' + devHtml;
@@ -687,6 +693,7 @@
   function drawInsights() {
     const html = insightCards();
     // v0.26: unchanged cards stay as they are, so an open "Test robot notes" (or anything you're reading) doesn't snap shut
+    try { dispatchEvent(new Event('tribe:insights')); } catch {}
     for (const id of ['#home-ai-cards', '#hub-ins-phone']) { const box = $(id); if (box) { if (box.__html === html && box.childElementCount) { bindInsights(box); continue; } box.__html = html; box.innerHTML = html; bindInsights(box); } }
   }
 
@@ -1366,6 +1373,6 @@
   setTimeout(() => { panel(); scratch.sync(); fromHash(); }, 0);
   if (document.body.dataset.view === 'hub') setTimeout(onShow, 0);   // app.js may have shown the hub before this file loaded
   window.TribeHub = { open, onShow, onHide, mode: () => mode, last, remember, resume, scratch, refresh: () => load(true), data: () => data, panel, reloadFiles: () => upList().then(() => { if (mode === 'docs') refreshFiles(); }),   // feat/dropzone
-    openNote: id => { open('docs'); setTimeout(() => noteEditor(id), 60); }, jump, startNote,   // p15: the dashboard's caught-up state offers Start a note
+    openNote: id => { open('docs'); setTimeout(() => noteEditor(id), 60); }, jump, startNote, insightItems,   // p15: the dashboard's caught-up state offers Start a note
     editText: src => noteEditor(null, false, src), openFile, newMenu: a => { if (mode !== 'docs' || !fv) open('docs'); setTimeout(() => fv && fv.studio(a && a.isConnected ? a : $('#dc-new')), mode === 'docs' ? 0 : 80); }, files: () => fv };   // feat/setup-local: localfiles.js opens local docs and files here   // feat/flint: Flint opens the note it captured
 })();

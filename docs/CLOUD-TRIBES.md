@@ -103,6 +103,10 @@ lets the status line say "Waking up…" instead of "Offline".
 - [ ] Check: `tribecode.org/start` makes a tribe, the container sleeps after 20 minutes, the tribe wakes with its
   messages on the next visit.
 
+Updates: after a deploy, the farm moves to the new version at its first quiet moment, or at most 3 minutes
+(`FARM_ROLL_MS`) after the relay first sees it busy: every tribe is saved to R2, the farm restarts, and the next request
+wakes each tribe (a short reconnect). ORION asked for updates to reach everyone right away (2026-12-14).
+
 Known limits: a friend's open tab keeps a live socket but never wakes the farm by itself; its next request does. If the
 container is killed without warning, up to 5 minutes of a tribe's changes can be lost.
 

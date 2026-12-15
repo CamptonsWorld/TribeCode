@@ -55,6 +55,7 @@ const pause = ms => new Promise(r => setTimeout(r, ms));
 const WAKE_WAIT_MS = 25_000;     // how long a request waits for a waking cloud tribe
 const TOUCH_MS = 60_000;         // a cloud tribe tells the farm it's in use at most this often
 const FARM_IDLE_MS = 20 * 60_000; // the farm sleeps after this long with no use in any tribe
+const FARM_ROLL_MS = 3 * 60_000;   // after a deploy, a busy farm moves to the new version at most this long after its first request
 const FARM_PORT = 8080;
 
 export default {
@@ -289,8 +290,17 @@ export class TribeFarm {
     let awake = 0;
     try { const r = await this.farmCall('/_farm/state'); if (!r.ok) throw new Error('state ' + r.status); awake = (await r.json()).awake; }
     catch (e) { if (ver) { console.log('farm: no state from the old farm (' + e.message + '); waiting for it to go idle'); return; } }   // only the very first farm (no version kept) is stopped blind
-    if (awake) return;
-    console.log('farm: started by an older version (' + (ver || 'none') + '); restarting it on ' + this.version());
+    // a deploy reaches everyone within FARM_ROLL_MS even while a tribe stays busy: every tribe is saved to R2 first (stopFarm
+    // flushes), then the farm restarts on the new version and the next request wakes each tribe again (a short reconnect)
+    if (awake) {
+      const since = (await this.state.storage.get('oldSince')) || 0;
+      if (!since || since.v !== this.version()) { await this.state.storage.put('oldSince', { v: this.version(), at: Date.now() }); return; }
+      if (Date.now() - since.at < FARM_ROLL_MS) return;
+      try { const r = await this.farmCall('/_farm/flush', { method: 'POST' }); if (!r.ok) throw new Error('flush ' + r.status); }
+      catch (e) { console.log('farm: could not save before the update (' + e.message + '); trying again later'); return; }
+    }
+    await this.state.storage.delete('oldSince');
+    console.log('farm: started by an older version (' + (ver || 'none') + '); restarting it on ' + this.version() + (awake ? ' (' + awake + ' awake, saved first)' : ''));
     await this.stopFarm();
   }
   async stopFarm() {
@@ -308,6 +318,8 @@ export class TribeFarm {
   }
 
   async alarm() {
+    if (!this.box.running) return;
+    await this.rollIfOld();   // a deploy lands within FARM_ROLL_MS even if nobody makes a request
     if (!this.box.running) return;
     const last = (await this.state.storage.get('last')) || 0;
     if (Date.now() - last < FARM_IDLE_MS) return this.state.storage.setAlarm(Date.now() + 60_000);

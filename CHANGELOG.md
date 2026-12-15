@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.53.0
+- **TribeCode Cloud**: a tribe can live in the cloud and stay on when your computer is off. tribecode.org/start makes one, tribecode.org/t/<name> opens it, and it sleeps when nobody is there. The UCPS tribe now lives at ucps.tribecode.org. Your PC can still link in for Flint, @claude and live edits.
+- **Permanent links**: a tribe gets a <name>.tribecode.org address that doesn't change when the host restarts.
+- **GitHub, simpler**: sign in with GitHub on the web (no code to type), link GitHub once and get on the tribe's code at once, and link GitHub to your Tribe ID with a signed gist.
+- **Keep your Tribe ID with no account**: it's kept in the browser, with a backup file you can restore.
+- **Review copies for every tribe**: try a change in its own copy before it reaches the main app. Flint can screenshot the app and its copies to check its work.
+- **Flint in Telegram**: Flint can join a Telegram group, with its own bot picture.
+- **Work board Overview**: the board opens on an Overview, with calmer colours (green to approve, amber for Needs you). "Take it" claims work in one button and says how it gets done.
+- **Who's here**: calm "here now" faces, and the sidebar shows who is where.
+- **Faster**: the app's files load in a few bundles in the browser (594 requests down to 33) and are sent compressed, translations load only when needed, and hidden tabs go quiet.
+- **Code editor**: the keys people know from VS Code, line numbers and a status line, and no lost edits.
+- **Ctrl K**: finds by initials or any word, puts recent things first, and > runs commands. The section menu matches the sidebar again.
+- **Fixes**: feeds try each address you gave, approvals settle at once, and session tribes keep your picture on the profile bar.
+- **Phones**: maker chips and small buttons are 36px tap targets, self-heal waits for a slow phone connection to finish loading, and the session tribe chat header is cleaner.
+
 ## v0.52.1
 - **Nothing leaves your computer at start-up**: the desktop app no longer asks tribecode.org "are you up?" when it starts and every ten minutes. It checks only once your tribe has a public address. This is what the new Proof page promises.
 - **Proof page**: tribecode.org/proof lists each promise with the test that proves it, and `npm run prove` runs those tests on your own computer. Linked from every footer, Settings > Legal and SECURITY.md.

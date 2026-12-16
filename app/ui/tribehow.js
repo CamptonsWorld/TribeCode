@@ -53,7 +53,7 @@
     return { kind: 'away' };
   }
 
-  // ---------- the creator's picture (docs/ONLINE-AND-SHARING.md): three stops and one line each, instead of a page of text ----------
+  // ---------- the creator's picture (docs/ONLINE-MODES.md): three stops and one line each, instead of a page of text ----------
   //   [this computer] —— [one link] —— [friends]     then the folder, with Open folder and Copy
   const row = (k, icon, title, sub, extra) => `<li class="tnh-row" data-tnh="${k}"><span class="tnh-ic" aria-hidden="true">${ico(icon)}</span><div class="tnh-tt"><b>${title}</b>${sub ? `<span>${sub}</span>` : ''}${extra || ''}</div></li>`;
   const stop = (k, icon, title, sub) => `<li class="tnh-stop" data-tnh-stop="${k}"><span class="tnh-ic" aria-hidden="true">${ico(icon, 20)}</span><b>${esc(T(title))}</b><span>${esc(T(sub))}</span></li>`;

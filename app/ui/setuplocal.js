@@ -10,7 +10,7 @@
 //                    this page takes it; the draft syncs in with POST /api/import/solo (idempotent by draftId, the local
 //                    copy is kept until the host confirms it has everything).
 //     Free cloud     cloudhome.js: one button opens Render; the address and setup code come back and the project moves in.
-//     Phone          keep it on this phone, or host from an Android phone with Termux (docs/PHONE-HOSTING.md).
+//     Phone          keep it on this phone, or host from an Android phone with Termux (docs/MOBILE.md).
 // Public: window.TribeLocalSetup = { start(), where(), choose(home), github: { connect(repo, token), live(force), mirror() },
 //   state(), pid() }
 (function () {

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// This PC, linked to a tribe that lives in TribeCode Cloud (docs/CLOUD-HOME-PC-LINK.md).
+// This PC, linked to a tribe that lives in TribeCode Cloud (docs/CLOUD-TRIBES.md).
 //
 //   node scripts/cloud-link.js <name> [--link <file>] [--no-helper] [--every 60] [--once]
 //

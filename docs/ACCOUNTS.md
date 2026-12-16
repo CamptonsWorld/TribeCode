@@ -196,3 +196,5 @@ One-shot and idempotent. It normalizes names and usernames (trim, collapse space
    username + password form (Log in, Create account), Log out ends the account session, and Delete my account uses
    `/api/account`. With the flag off nothing changes: TEST accounts and the local behaviour stay.
 7. ~~Session management UI~~ (done): Settings › Account › Signed in on, from `/api/accounts/sessions`, with End.
+
+*An earlier plan on this, `AUTH-PLAN.md`, is kept in [archive/AUTH-PLAN.md](archive/AUTH-PLAN.md).*

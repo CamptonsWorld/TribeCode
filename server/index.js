@@ -297,7 +297,7 @@ const ENDPOINT_LIMITS = [
   ['GET', /^thumb(\/|$)/, 60, 'thumb'], ['*', /^(export|flint\/proof\/save|flint\/blender|projects\/[^/]+\/site-config\/publish)(\/|$)/, 12, 'export'],
   ['POST', /^(ai\/(refine|extract|tags)|llm\/(ask|chat|stream)|askai|flint\/(ask|chat)|canvasai\/(ask|plan))(\/|$)/, 40, 'ai'],
   ['POST', /^(uploads|visuals|captures|media)(\/|$)/, 40, 'upload'], ['POST', /^snap$/, 20, 'snap'], ['POST', /^invites?(\/|$)/, 20, 'invite'],
-  ['POST', /^moved$/, 20, 'moved'],   // docs/CLOUD-HOME-PC-LINK.md
+  ['POST', /^moved$/, 20, 'moved'],   // docs/CLOUD-TRIBES.md
   ['POST', /^premium\/(checkout|portal)$/, 10, 'pay'], ['POST', /^premium\/webhook$/, 240, 'pay-hook'], ['*', /^premium\/(admin|history)$/, 30, 'pay-admin'],   // feat/auth3-pay
 ];
 function endpointLimited(req, sub, me) {
@@ -574,7 +574,7 @@ const stampHtml = (file, data, bundle = true) => {
   return Buffer.from(t);
 };
 const devices = makeDevices({ store, id, hash, str, getMembers: () => members, publicMember, tribe, stamp: stampHtml, virtual: (req, res, rel) => shell.serve(req, res, rel) });
-const cloudLink = require('./cloudlink')({ P, getMembers: () => members, authed: r => authed(r), cookieToken, sessionCookie });   // docs/CLOUD-HOME-PC-LINK.md
+const cloudLink = require('./cloudlink')({ P, getMembers: () => members, authed: r => authed(r), cookieToken, sessionCookie });   // docs/CLOUD-TRIBES.md
 // feat/devicelink: Sign in on another device: a QR (one-time link) or a typed code the first device approves (server/signin.js),
 // and a small Wi-Fi question "who holds this code?" for a desktop app that knows no address yet (server/lanfind.js).
 const signin = require('./signin')({ devices, publicMember, tribe, addresses: () => tribeAddresses(), limited: (...x) => limited(...x), getMembers: () => members });
@@ -613,7 +613,7 @@ const accounts = require('./accounts')({ store: baseStore, getMembers: () => mem
   });   // feat/nav-accounts: accounts scaffold, off unless TRIBE_ACCOUNTS=1 (docs/ACCOUNTS.md)
 const oauth = require('./oauth')({ store: baseStore, getMembers: () => members, saveMembers, publicMember, isLocal, str, limited, devices, tribe,
   publicBase: () => args['public-url'] || process.env.TRIBE_PUBLIC_URL || share.publicUrl(), findInvite, joinByInvite, addToProject, accounts, log: m => console.log('  ' + m) });
-let ghCollab = null;   // instant GitHub collaboration (server/ghcollab.js, docs/GITHUB-COLLAB.md)
+let ghCollab = null;   // instant GitHub collaboration (server/ghcollab.js, docs/GITHUB-CONNECT.md)
 const githubAuth = require('./github-auth')({ W, store: baseStore, getMembers: () => members, isLocal, str, log: m => console.log('  ' + m), collab: () => ghCollab });
 ghCollab = require('./ghcollab')({ W, store: baseStore, getMembers: () => members, broadcast: x => broadcast(x), log: m => console.log('  ' + m),
   projectRepos: () => { try { return syncHub ? P.all().map(p => syncHub.load(p.id).settings).filter(st => st && st.kind !== 'folder' && st.repo).map(st => st.repo) : []; } catch { return []; } } });
@@ -914,7 +914,7 @@ function connectRepo(pid, gh) {   // bind owner/name as the project's code repos
   })().finally(() => repoBinding.delete(pid));
   repoBinding.set(pid, job); return job;
 }
-const soloImport = require('./soloimport')({ P, docs, postChat, store, str, saveTask, createTask, rooms, base: baseStore, company: () => company, connectRepo });   // phone tribe -> host (docs/PHONE-HOSTING.md)
+const soloImport = require('./soloimport')({ P, docs, postChat, store, str, saveTask, createTask, rooms, base: baseStore, company: () => company, connectRepo });   // phone tribe -> host (docs/MOBILE.md)
 const siteTpl = require('./sitetemplates')({ P, base: baseStore, siteDir: pid => showcase.siteDir(pid), postChat, nameOf, isManager: (pid, me) => !!me && me.role !== 'agent' && (me.role === 'host' || ((P.get(pid) || {}).members || {})[me.id] === 'host') });   // v0.25: site templates
 talent = require('./talent')({ P, base: baseStore, id, getMembers: () => members, nameOf, postChat, broadcast, bus, dms, approvals, askai, workshop, perms, makeInvite, linkFor, tribeName: () => tribe.name, ledger, loadTasks: () => loadTasks(), saveTask: t => saveTask(t), createTask: o => createTask(o), taskFlow,   // v0.27 company: Work (gigs, hiring, time bank, compute)
   joinProject: (mid, pid) => { const mem = memberById(mid); if (!mem) return; if (Array.isArray(mem.projects) && !mem.projects.includes(pid)) mem.projects.push(pid); P.addMember(pid, mid, P.scoped(mem) ? 'builder' : mem.role); saveMembers(); pushPresence(); rooms.pushProjects(); } });
@@ -1134,7 +1134,7 @@ async function apiInProject(req, res, url) {
     return send(res, 200, { ok: true });
   }
   if (a === 'accounts') return accounts.route(req, res, { b, c, m, readBody, send, fail });
-  if (a === 'link' || (a === 'moved' && !b)) return cloudLink.route(req, res, { a, b, c, m, me, readBody, send, fail });   // the host's PC linked to a cloud tribe (docs/CLOUD-HOME-PC-LINK.md)
+  if (a === 'link' || (a === 'moved' && !b)) return cloudLink.route(req, res, { a, b, c, m, me, readBody, send, fail });   // the host's PC linked to a cloud tribe (docs/CLOUD-TRIBES.md)
   if (a === 'premium' && b === 'webhook') return premium.webhook(req, res, { send, fail });   // feat/auth3-pay: Stripe's signed events (no sign-in: the signature is the proof)
   if (a === 'account' && !b) return accounts.account(req, res, { m, me, readBody, send, fail });   // delete my account (docs/APP-STORE.md), flag-gated   // feature-flagged scaffold (server/accounts.js)
   if (a === 'session' && m === 'GET') {
@@ -1688,7 +1688,7 @@ async function apiInProject(req, res, url) {
   if (a === 'projects' && c === 'website') { if ((await siteFlint.route(req, res, ctx())) !== null) return; const h = await showcase.route(req, res, ctx()); if (h !== null) return; }   // Website (signed preview links need no key)
   if (a === 'oauth') { const h = await oauth.route(req, res, { m, b, c, me, url, readBody, send, fail }); if (h !== null) return; }   // Sign in with Discord/GitHub/Google (server/oauth.js)
   if (a === 'site-library' && parts[2] === 'thumb.png') return siteLib.route(req, res, ctx());   // template thumbnails are public (gallery <img> tags carry no key)
-  if (a === 'github' && b === 'web' && (c === 'done' || c === 'callback') && m === 'GET' && !me) { const h = await githubAuth.route(req, res, ctx()); if (h !== null) return; }   // back from GitHub's web sign-in (docs/GITHUB-WEB-SIGNIN.md)
+  if (a === 'github' && b === 'web' && (c === 'done' || c === 'callback') && m === 'GET' && !me) { const h = await githubAuth.route(req, res, ctx()); if (h !== null) return; }   // back from GitHub's web sign-in (docs/GITHUB-CONNECT.md)
   if (a === 'github' && b === 'detect' && m === 'GET' && !me) { const h = await githubAuth.route(req, res, ctx()); if (h !== null) return; }   // feat/tasks-company: setup on the host computer, before a tribe exists
   if (a === 'folders') return folderHome.route(req, res, ctx());
   if (a === 'tribe' && b === 'desktop' && ['save-copy', 'save-files', 'changes', 'sent'].includes(c)) return tribeFolder.route(req, res, { ...ctx(), isLocal });   // p13: a friend's copy as a folder on their own Desktop (this computer only)   // feat/folder-sync: the folder picker (host computer only, server/folderhome.js)

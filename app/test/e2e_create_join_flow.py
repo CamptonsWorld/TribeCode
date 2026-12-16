@@ -78,7 +78,7 @@ def main():
             assert pg.locator("#tn-hero .lh-link").count() == 1
             path = pg.inner_text("#tnh-path"); assert f"tribe{p1}" in path, path   # the real folder on this computer
             how = pg.inner_text("#tn-how")
-            for want in ("This computer", "One link", "Friends", "catches up", "Your folder", "Open folder", "Copy",   # docs/ONLINE-AND-SHARING.md: a short picture, not a page of text
+            for want in ("This computer", "One link", "Friends", "catches up", "Your folder", "Open folder", "Copy",   # docs/ONLINE-MODES.md: a short picture, not a page of text
                          "Sign-ins and keys never leave this device", "Got it"):
                 assert want in how, (want, how)
             assert pg.locator("#tn-invite").is_visible(), "the invite part stays on the same step"

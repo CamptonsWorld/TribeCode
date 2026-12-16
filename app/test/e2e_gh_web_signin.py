@@ -1,4 +1,4 @@
-"""Connect GitHub with the web sign-in (docs/GITHUB-WEB-SIGNIN.md: app/ui/github.js, server/github-auth.js,
+"""Connect GitHub with the web sign-in (docs/GITHUB-CONNECT.md: app/ui/github.js, server/github-auth.js,
 relay/src/ghauth.mjs). GitHub (fakegithub.js) and the relay's broker (ghbroker.js) are local stand-ins.
 In Settings > GitHub, Connect GitHub shows no code: a "Approve TribeCode on the GitHub tab" line, and a new tab goes
 tribe -> broker -> GitHub -> broker -> tribe, says "GitHub is linked", and the settings row turns into @web-user by

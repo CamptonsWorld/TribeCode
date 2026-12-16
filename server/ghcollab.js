@@ -1,4 +1,4 @@
-// Instant GitHub collaboration (docs/GITHUB-COLLAB.md): link GitHub once, and you are on the tribe's code at once.
+// Instant GitHub collaboration (docs/GITHUB-CONNECT.md): link GitHub once, and you are on the tribe's code at once.
 //
 //   When a member of the tribe links GitHub (server/github-auth.js save), the owner's GitHub sign-in adds them to every
 //   repo the tribe works in, and the member's own new sign-in accepts the invitation straight away, so nobody waits for

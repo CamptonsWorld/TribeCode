@@ -1,4 +1,4 @@
-// The GitHub mailbox core (docs/GITHUB-MAILBOX-RESEARCH.md): shared by the tribe's computer (server/ghmailbox.js) and a
+// The GitHub mailbox core (docs/GITHUB-MAILBOX.md): shared by the tribe's computer (server/ghmailbox.js) and a
 // friend's device (app/ui/ghmailbox.js). Plain JS, no dependencies, runs in node and the browser.
 //
 // The layout, on one orphan line of the project's Backup on GitHub repository (LINE = 'tribe-data'), never mixed with code:
@@ -107,7 +107,7 @@
     return [...tasks.values()];
   }
 
-  // ---------- a small GitHub client (Git data API; docs/GITHUB-MAILBOX-RESEARCH.md) ----------
+  // ---------- a small GitHub client (Git data API; docs/GITHUB-MAILBOX.md) ----------
   // o: { api, token, repo: 'owner/name', fetch, cache? (Map sha -> text) }. The token goes only in the Authorization header.
   function client(o) {
     const api = String(o.api || 'https://api.github.com').replace(/\/+$/, ''), f = o.fetch || fetch, repo = String(o.repo || '');

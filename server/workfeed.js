@@ -1,4 +1,4 @@
-// Work feeds, Phase 2 groundwork (feat/work-v2, docs/WORK-BACKEND.md › Phase 2). A tribe publishes the gigs its people
+// Work feeds, Phase 2 groundwork (feat/work-v2, docs/WORK-BOARD-PLAN.md › Phase 2). A tribe publishes the gigs its people
 // chose to make Public as one signed JSON document; another tribe that subscribes to it (pinning the publisher's key)
 // can verify and import it. No central server. Phase 2 (feat/build-feeds): subscribed feeds are fetched on a schedule
 // through server/workfetch.js (https only, every resolved address checked and pinned, no cross-host redirects, a size

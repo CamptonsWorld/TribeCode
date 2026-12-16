@@ -1,4 +1,4 @@
-// Find a tribe on this Wi-Fi from a typed sign-in code (docs/SIGN-IN-ANOTHER-DEVICE.md). The desktop app on a new
+// Find a tribe on this Wi-Fi from a typed sign-in code (docs/SIGN-IN.md). The desktop app on a new
 // computer may know no address of the tribe yet; its own server asks the home network once:
 //   ask    {t:'tribecode-find', v:1, h, n}   h = PBKDF2 of the code (slow, so a listener can't try every code), n = nonce
 //   answer {t:'tribecode-here', v:1, n, tribeId, name, addresses, proof}   proof = sha256(sha256('code:'+code)+':'+n+':'+tribeId)

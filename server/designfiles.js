@@ -1,4 +1,4 @@
-// A design as real files in the project's folder (pass 4, docs/WHERE-IT-LIVES.md).
+// A design as real files in the project's folder (pass 4, docs/ONLINE-MODES.md).
 //
 // The website designer and App Creator keep one JSON design each (server/sitedesign.js, server/appcreator.js). This
 // module writes that design out as files a person can open in a file manager and double-click, a moment after every

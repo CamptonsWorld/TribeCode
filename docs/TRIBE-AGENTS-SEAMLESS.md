@@ -215,3 +215,5 @@ Wave 3 part two added:
 - Known gaps: the band's new words aren't translated yet; a person's version doesn't live-reload on each save (it refreshes on the living/versions broadcast).
 
 Next: wave 4 (one first-time setup, Codex inside on desktop: read OpenAI's third-party usage page first). Keep cloud work small: Campton's weekly limits are close, so refresh `Desktop\TribeCode-agents-handoff` after each step.
+
+*An earlier plan on this, `SEAMLESS-PLAN.md`, is kept in [archive/SEAMLESS-PLAN.md](archive/SEAMLESS-PLAN.md).*

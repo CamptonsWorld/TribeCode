@@ -1,4 +1,4 @@
-// Sign in on another device (feat/devicelink, docs/SIGN-IN-ANOTHER-DEVICE.md; server/signin.js).
+// Sign in on another device (feat/devicelink, docs/SIGN-IN.md; server/signin.js).
 // One sheet: a QR code (a one-time link) and an 8-character code (K7FM-2QDA, 10 minutes, one use), "Moves all your tribes",
 // and this person's devices with Remove. Like linking WhatsApp: one screen, one scan or one code, done.
 //   - Scan: the new device opens <tribe>/#si=<one-time key>[.<secret>] and is signed in at once. The first device shows

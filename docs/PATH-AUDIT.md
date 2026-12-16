@@ -4,7 +4,7 @@
 website (the website designer) and a phone app (App Creator): a fresh tribe folder, no GitHub, no friends, no internet;
 then one friend; then GitHub. Walked through the HTTP API and in a real browser at 1440 and 390 px.
 GitHub was a stand-in throughout (`app/test/ghmock.py` and a local bare git repository): the sandbox cannot write to
-GitHub. The path is described in `docs/WHERE-IT-LIVES.md`; the test is `app/test/e2e_path_journey.py`.
+GitHub. The path is described in `docs/ONLINE-MODES.md`; the test is `app/test/e2e_path_journey.py`.
 
 Severity: **high** loses work or ends the path; **medium** confuses or hides something; **low** polish.
 

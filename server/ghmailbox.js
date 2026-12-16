@@ -1,4 +1,4 @@
-// Keep the tribe going on GitHub when everyone's offline (docs/GITHUB-MAILBOX.md, docs/GITHUB-MAILBOX-RESEARCH.md).
+// Keep the tribe going on GitHub when everyone's offline (docs/GITHUB-MAILBOX.md, docs/GITHUB-MAILBOX.md).
 //
 // Opt-in per project, off by default, and only with Backup on GitHub connected and the owner signed in to GitHub.
 //   Mirror    every TICK (~30 s) when something changed: the project's channel (the last 300 messages) and its task list

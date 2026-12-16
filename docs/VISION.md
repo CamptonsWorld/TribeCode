@@ -98,7 +98,7 @@ Who we're **not** for, yet: companies with compliance needs, solo founders shipp
 - **Public Workshop**: tribes publish projects, recipes and skills to the community shelf; remix with credit ("Suggest to original", like Websim's flow but via git).
 - **Jams on TribeCode**: hosted jam pages that link tribes, play links and voting. The jam is the growth loop.
 - **Other apps and engines**: Unity/Unreal via their MCP servers when they're solid, Figma import for UI, Blender export to GLB.
-- **Shared compute** across friends' machines (docs/SHARED-COMPUTE.md) and hosting that moves between friends (docs/MOBILE-TRIBES.md).
+- **Shared compute** across friends' machines (docs/SHARED-COMPUTE.md) and hosting that moves between friends (docs/MOBILE.md).
 - **Native phone apps** (Tauri iOS/Android) once the PWA hits limits; a TURN relay for huddles on cellular.
 
 ## 7. What we will NOT build

@@ -78,7 +78,7 @@ The Expo export carries a person's own pictures inside `design.json` and draws t
 ## Export
 
 Since pass 4 the phone web app is also written by itself: `app-web/` in the project folder follows every save
-(`server/designfiles.js`, `docs/WHERE-IT-LIVES.md`), with `app-design.json` beside it. Export never empties a folder:
+(`server/designfiles.js`, `docs/ONLINE-MODES.md`), with `app-design.json` beside it. Export never empties a folder:
 files a person added to `app-web/` or `app-expo/` stay. A change the tribe has not confirmed is kept on the device
 (`tribecode.appcreator.unsent.<project>`) and sent when the tribe can be reached again.
 

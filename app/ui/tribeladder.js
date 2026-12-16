@@ -6,7 +6,7 @@
 //   The words    the status line under your name (userbar.js) and, on phones, a short line in the header: the same
 //                words as the dot, from TribeStatus.describe() ("Just you · on this computer", "Online · friends can
 //                join", "2 friends here", "Offline · saved here").
-//   The sheet    "Sharing and backup" (docs/ONLINE-AND-SHARING.md): one place for going online, inviting, staying open and backup.
+//   The sheet    "Sharing and backup" (docs/ONLINE-MODES.md): one place for going online, inviting, staying open and backup.
 //                Clicking the dot, the words, the dashboard's Sharing card, Settings › Where your tribe runs or Ctrl K
 //                opens it. One sentence says what is true now (Try again when it can't be reached), then two questions:
 //                  Friends                    one link, from anywhere: Invite a friend (or Share this tribe when it is

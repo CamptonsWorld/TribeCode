@@ -111,7 +111,7 @@ function files() {
   const out = [];
   for (const f of fs.readdirSync(R('site'))) if (/\.(html|js)$/.test(f)) out.push('site/' + f);
   for (const f of fs.readdirSync(R('site/lang'))) if (f.endsWith('.json')) out.push('site/lang/' + f);
-  out.push('README.md');
+  out.push('README.md'); out.push('docs/FEATURES.md');
   for (const f of fs.readdirSync(R('docs/guide'))) if (f.endsWith('.md')) out.push('docs/guide/' + f);
   return out;
 }

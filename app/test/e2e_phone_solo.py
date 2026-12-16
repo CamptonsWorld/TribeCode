@@ -1,4 +1,4 @@
-"""Phone hosting (docs/PHONE-HOSTING.md): on a 390px phone with no tribe, "+" opens "Where should your tribe live?"
+"""Phone hosting (docs/MOBILE.md): on a 390px phone with no tribe, "+" opens "Where should your tribe live?"
 (app/ui/phonehost.js). The Android and Free cloud rows show their steps (Termux one-liner, Render link). "This phone"
 starts your own tribe in the browser (offline.js solo mode: no pretend people), Flint adds a task by itself with no model,
 a doc is written, and a reload keeps everything. Inviting asks to move first. Then "Move to a host" joins your own tribe

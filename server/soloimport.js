@@ -1,4 +1,4 @@
-// Phone tribe -> real host (docs/PHONE-HOSTING.md). A tribe started "on this phone" lives only in that browser
+// Phone tribe -> real host (docs/MOBILE.md). A tribe started "on this phone" lives only in that browser
 // (app/ui/offline.js, solo mode). When a real host exists, the phone sends everything here in one call and it
 // becomes ordinary projects on the host: tasks, docs, the vision and the chat history.
 //   POST /api/import/solo   { tribe: { name }, projects: [{ name, emoji, color, bio, vision, tasks: [], docs: [], chat: [] }] }

@@ -13,7 +13,7 @@ const path = require('node:path');
 // a launch checklist) can never surface in Flint's answers by being dropped into docs/. Add a file here when it
 // explains how to USE the app.
 const HELP_DOCS = new Set(['ACCOUNTS', 'ANY-LLM', 'APP-BUILDING', 'ASSETS', 'BROWSER-APP', 'CLOUD', 'COMPANY', 'CRAFTS', 'DATA', 'DEMO-TRIBE', 'EXPORT', 'FLINT-CREATORS', 'FLINT-TIERS',
-  'GITHUB-AND-FOLDERS', 'HOSTING', 'LIGHT-HOSTING', 'LINK-READER', 'MARKETPLACE', 'MOBILE', 'MOBILE-TRIBES', 'OPEN-SPACE', 'PHONE-APP-MODE', 'PHONE-APPS', 'PHONE-HOSTING',
+  'GITHUB-AND-FOLDERS', 'HOSTING', 'LIGHT-HOSTING', 'LINK-READER', 'MARKETPLACE', 'MOBILE', 'OPEN-SPACE', 'PHONE-APP-MODE', 'PHONE-APPS',
   'PREMIUM', 'PROJECTS', 'SHARED-COMPUTE', 'SIGN-IN', 'SITE-TEMPLATES', 'SOLO', 'STARTERS', 'UPDATES', 'VIEWERS', 'WEB-AND-DESKTOP', 'WEBSITE', 'WORKSHOP']);
 // feat/flint-appknow: the general app-building answers (docs/APP-BUILDING.md) weigh a little less than TribeCode's own
 // help, so "how do I invite a friend" still finds the Guide first.

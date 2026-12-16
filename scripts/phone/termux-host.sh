@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/bash
-# Host a TribeCode tribe on an Android phone with Termux (docs/PHONE-HOSTING.md).
+# Host a TribeCode tribe on an Android phone with Termux (docs/MOBILE.md).
 # One line in Termux (from F-Droid or GitHub, not the old Play Store build):
 #   curl -fsSL https://raw.githubusercontent.com/CamptonsWorld/TribeCode/main/scripts/phone/termux-host.sh | bash
 # It installs Node.js, Git and cloudflared, gets TribeCode (or updates it), keeps the phone awake while it runs,

@@ -1,4 +1,4 @@
-// A tribe that lives in the cloud with the host's PC linked to it (docs/CLOUD-HOME-PC-LINK.md).
+// A tribe that lives in the cloud with the host's PC linked to it (docs/CLOUD-TRIBES.md).
 //
 //   GET  /api/link/files                 -> { files: { "<path>": "<sha1>" } }   the project's files, as they are here
 //   POST /api/link/files/get {paths}     -> { files: [{ path, b64 }] }           their contents

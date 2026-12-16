@@ -2,11 +2,11 @@
 
 You don't need to know git. TribeCode keeps every version of each project's code and can save it to GitHub for you. In the app this place is the **Repo** tab: think of it as the project's code home.
 
-## Sign in to GitHub once
+## Connect GitHub once
 
-**Settings** › **GitHub** › **Sign in with GitHub**. GitHub shows a short code: tap **Copy code**, then **Open GitHub**, paste it and approve. If you already use the GitHub CLI, **Use my GitHub CLI login** is one tap.
+Press **Connect GitHub** (the Backup on GitHub card, **Settings** › **GitHub**, or Ctrl K). GitHub opens in a new tab and asks you to allow TribeCode. One click, and the tab closes by itself.
 
-After that, your code is saved to GitHub on its own. Your key stays on the tribe's computer and is never sent to friends.
+After that, your code is saved to GitHub on its own. Your sign-in stays on the computer that keeps the tribe. Friends don't need a GitHub account.
 
 ## Start from code you already have
 

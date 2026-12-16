@@ -591,7 +591,7 @@
     const qw = String(q).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w => w.length >= 4 && !GEN.has(w)).map(w => w.replace(/(ing|ed|es|s)$/, ''));
     const hay = `${a.title} ${a.heading} ${a.snippet}`.toLowerCase();
     const hit = qw.filter(w => hay.includes(w)).length;
-    if (!(a.cos >= 0.6) && (!qw.length || hit < Math.max(1, Math.ceil(qw.length / 3)))) return null;   // close in meaning is enough when the local helper says so
+    if (!(a.cos >= 0.6) && (!qw.length || hit < Math.max(1, Math.ceil(qw.length / 2)))) return null;   // docs/FLINT-HONEST.md: half of the question's real words, so "pull request" is not answered by "pull to refresh"   // close in meaning is enough when the local helper says so
     const src = a.source === 'Guide' ? `the Guide › ${a.title}` : `${a.file || a.title}`;
     return { text: T('kb', { src, h: a.heading || a.title, s: a.snippet }), acts: a.slug ? [['Open in Guide', 'guide', a.slug]] : [], kb: true };
   }
@@ -639,7 +639,12 @@
       if (/^(how|why|where|when|what|can|could|is|are|do|does|explain|help|tell me about)\b|\?$/i.test(text.trim()) && !H.modelOnline()) { if (H.guide && await H.guide(text)) { lastMiss = null; return true; } const kb = await kbAnswer(text, H); if (kb) { lastMiss = null; return sayR(kb); } }
       if (H.modelOnline() || (window.TribeFlintLLM && window.TribeFlintLLM.ready())) return null;   // a model (the tribe's, or the local one this person chose) reads it next
       lastMiss = text; missed();
+      // docs/FLINT-HONEST.md: an ask that needs an AI (code, long writing, pictures) gets the honest card, never a guess at a
+      // nearby command ("fix the bug in my code" used to offer a sample task).
+      if (NL.needsAI && NL.needsAI(text)) return null;
       const alts = (s.alts || P.alts || []).filter(a => a.example || a.intent).slice(0, 3);
+      // a question the docs could not answer, with no command close to it: flint.js says "I don't know" (docs/FLINT-HONEST.md)
+      if (s.intent === 'help.kb' && !(alts[0] && alts[0].score >= 0.45)) return null;
       if (s.intent && s.conf >= 0.45) { const ex = exampleOf(s.intent); if (ex) alts.unshift({ intent: s.intent, example: ex }); }
       const uniq = []; alts.forEach(a => { const ex = a.example || exampleOf(a.intent); if (ex && !uniq.includes(ex)) uniq.push(ex); });
       // feat/flint-meaning: one command well clear of the rest is offered by itself, as a question. Nothing runs until it is tapped.

@@ -52,6 +52,8 @@
     flintpage: q => window.TribeFlintPage && window.TribeFlintPage.open(q || ''),   // feat/flint-max: Flint's page (what I can do, levels)   // v0.25: the asset library
     inspoApply: to => window.TribeInspo && window.TribeInspo.apply(to || 'both'),
     connect: () => App() && App().connectClaude && App().connectClaude(),
+    // docs/FLINT-HONEST.md: hand a question to the person's own AI helper, in the tribe's chat where it listens for its name
+    askhelper: async raw => { let o = {}; try { o = JSON.parse(raw); } catch {} if (!o.to || !o.q) return; try { await C.api('/chat/general', { method: 'POST', body: { text: `@${o.to} ${o.q}` } }); say(`Asked ${o.to} in #general. It answers there when it is awake. If it stays quiet, open its app to wake it.`, [act('Open Messages', 'nav', 'chat')]); } catch (e) { say(`I couldn’t post that: ${e.message || e}`); } },
     brain: () => (B() ? B().open() : ACTS.guide('agents-and-office')),
     credits: () => window.TribePremium && window.TribePremium.gate('credits'),   // feat/flint-site: the one AI-boost pair (aiboost.js)
     guide: slug => window.TribeGuide && (slug ? window.TribeGuide.open(slug) : window.TribeGuide.home ? window.TribeGuide.home() : window.TribeGuide.open()),
@@ -129,7 +131,11 @@
         const text = plain(block); if (text.length < 30 || /^#/.test(block.trim()) && text.length < 60) continue;
         const low = (heading + ' ' + text).toLowerCase();
         const hits = ws.filter(w => low.includes(w)).length; if (!hits) continue;
-        const score = hits * 2 + tHits * 3 + (hits === ws.length ? 2 : 0);
+        // docs/FLINT-HONEST.md: most of the question's own words must be on the page ("quantum computing" is not answered by
+        // a section about the tribe's computer), and a section whose heading asks the same thing wins a tie.
+        if (ws.filter(w => low.includes(w) || title.includes(w)).length < Math.ceil(ws.length * 0.6)) continue;
+        const hl = heading.toLowerCase(), hHits = ws.filter(w => hl.includes(w)).length;
+        const score = hits * 2 + tHits * 3 + hHits * 2 + (hits === ws.length ? 2 : 0);
         if (!best || score > best.score) best = { score, page: p, heading, text };
       }
     }
@@ -432,14 +438,30 @@
     const LLM = window.TribeFlintLLM; if (LLM && LLM.ready() && !llmBusy) { llmBusy = true; try { if (await LLM.handle(text, { say, act, redraw: () => { save(); draw(); }, drawLast })) return null; } finally { llmBusy = false; } }
     if (!noModel) await refreshModel();
     if (model.online && !noModel) return modelReply(text);
+    // docs/FLINT-HONEST.md: an ask for code, long writing or pictures gets the honest card before any Guide page that merely shares a word
+    { const NLq = window.TribeNLU; if (NLq && NLq.needsAI && NLq.needsAI(text) && !isQuestion(text)) return say('', [], { html: boostHtml(text, sink ? sink.ctx : 'app') }); }
     const g = triedGuide ? null : await guideSearch(text);
     if (g) return say(`I'm in basic mode, but the Guide might help. ${g.title}: ${g.snippet}`, [act('Open in Guide', 'guide', g.slug)], { guide: g.slug });
     // feat/flint-unify: the AI card only when the ask really needs generation (long copy, pictures, code). Anything
     // else gets one short question with chips that do something real.
     const NL = window.TribeNLU, ctx = sink ? sink.ctx : 'app';
     if (!(NL && NL.needsAI && !NL.needsAI(text))) return say('', [], { html: boostHtml(text, ctx) });
+    // docs/FLINT-HONEST.md: a question he has no answer for gets "I don't know", and the ways to get an answer.
+    // Never "add it as a task": that reads as a guess.
+    if (isQuestion(text)) return dontKnow(text);
     const q = NL.clarify(text, { view: ctx });
     return say(q.q, q.chips.map(c => c.fill ? act(c.label, 'fill', c.say) : act(c.label, 'ask', c.say)));
+  }
+  const isQuestion = t => /^(?:how|why|where|when|what|whats|which|who|can|could|is|are|do|does|should|would|will|explain|tell me about)\b|\?\s*$/i.test(String(t || '').trim());
+  // The person's own AI helper, when one has joined (members: role 'agent', owner = me).
+  const myHelper = () => { try { const st = C.state(), id = (st.me || {}).id; return id ? (st.members || []).find(m => m.role === 'agent' && m.owner === id) || null : null; } catch { return null; } };
+  function dontKnow(text) {
+    const h = myHelper(), acts = [];
+    if (h) acts.push(act(`Ask ${h.name}`, 'askhelper', JSON.stringify({ to: h.name, q: String(text).slice(0, 600) })));
+    acts.push(act('Give Flint a brain', 'brain'));
+    if (!h) acts.push(act('Connect your AI', 'connect'));
+    acts.push(act('Search the Guide', 'guide'));
+    return say(h ? `I don’t know that one by heart, and I won’t guess. ${h.name} can answer it, or give me a brain and I will.` : 'I don’t know that one by heart, and I won’t guess. With a brain I can answer it: a free one runs on this device, or bring the AI you already use.', acts, { dontknow: true });
   }
   const BOOST = {
     app: ['Nothing changed. For free I add, finish and assign tasks, tell people things, schedule, switch themes, design websites and screens from templates, and answer how-to questions from the docs.', 'An AI reads what you mean and does this one too: longer writing, pictures and code.'],

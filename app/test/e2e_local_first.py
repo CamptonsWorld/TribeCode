@@ -207,7 +207,7 @@ def main():
             ix = op.evaluate(f"([x, y]) => {OS}.tileXY(x, y)", [sp_[0]["x"], sp_[0]["y"]])
             op.mouse.click(ix["x"], ix["y"] + 4)
             op.wait_for_function("(document.querySelector('#ad-office .os') || {}).dataset.deskOpened === 'invite'", timeout=15000)
-            op.wait_for_function("(window.TribeInvite && TribeInvite.isOpen()) || /Join a tribe/.test((document.querySelector('#invite-modal:not(.hidden)') || {}).innerText || '')", timeout=5000)   # no tribe yet: the invite offers to join one
+            op.wait_for_function("(window.TribeInvite && TribeInvite.isOpen()) || /join a tribe/i.test((document.querySelector('#invite-modal:not(.hidden)') || {}).innerText || '')", timeout=5000)   # no tribe yet: the invite offers to join one
             no_pops(op, "in the office with no tribe")
             oc.close()
             print("ok  3. no tribe: hover halo, the card as a bubble by the character, click to walk, arrow keys, the Invite desk opens the invite")

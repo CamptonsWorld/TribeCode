@@ -208,7 +208,7 @@
     addEventListener('keydown', keys, true);
     $('#wl-next').onclick = () => go(s.step + 1);
     $('#wl-back').onclick = () => go(s.step - 1);
-    $('#wl-skip').onclick = () => (s.step < steps.length - 1 ? go(steps.length - 1) : finish('real'));
+    $('#wl-skip').onclick = () => finish('real');   // Skip leaves from any card, as Esc does (docs/SMALL-JOURNEY-FIXES.md); the last card is reached with Next
     go(0);
   }
 

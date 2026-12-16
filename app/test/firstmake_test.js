@@ -148,5 +148,13 @@ ok(M.FEATS.every(f => !f.sec || S.BLOCKS[f.sec]), 'every site section exists');
   const made = M.tasks(M.brief('my bakery'), 'site'); ok(!made.some(x => bad.test(x)) && made.includes('Say what you serve'), 'a bakery made as a website, sentence without "website": ' + made.join(' / '));
   const app = M.tasks(M.brief('a bakery app for orders'), 'app'); ok(app.some(x => /order/i.test(x)), 'an app keeps its own nouns: ' + app.join(' / '));
   ok(M.tasks(M.brief('a bakery app for orders')).some(x => /order/i.test(x)), 'an app sentence is an app: ' + M.tasks(M.brief('a bakery app for orders')).join(' / ')); }
+// A game's next things are game things, never an app's list lines (docs/SMALL-JOURNEY-FIXES.md)
+{ const bad = /\bmembers?\b|\bsample\b|\blessons?\b/i;
+  for (const idea of ['a snake game', 'a snake game for my group', 'a quiz game for my class', 'an arcade shooter for our club']) {
+    for (const kind of ['', 'app', 'game']) { const t = M.tasks(M.brief(idea), kind); ok(t.includes('Play it once and note what feels off') && !t.some(x => bad.test(x)), `${idea} (${kind || 'no kind'}): game tasks (${t.join(' / ')})`); } }
+  ok(M.tasks(M.brief('a snake game with a leaderboard'))[0] === 'Decide what the leaderboard ranks', 'a game keeps the features it named');
+  ok(M.tasks(M.brief('a quiz game for my class')).includes('Show it to your class'), 'a game is still shown to its people');
+  ok(M.tasks(M.brief('a game tracker app for my club'), 'app')[0] === 'Let members add a member', 'the word app wins over the word game');
+  ok(M.tasks(M.brief('a website for my game studio')).includes('Write your own headline'), 'a website about games is a website'); }
 if (fails.length) { console.log(fails.map(f => "FAIL " + String(f).slice(0, 330)).join("\n")); process.exit(1); }
 console.log(`firstmake_test: OK (${n} checks, ${CASES.length} sentences)`);

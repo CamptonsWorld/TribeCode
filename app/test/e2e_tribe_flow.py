@@ -97,7 +97,7 @@ def main():
                 pg.click(".tn-scrim", position={"x": 8, "y": 8}); closed(pg, how)
             # the welcome's "Start my tribe"
             pg.evaluate("TribeWelcome.open()"); pg.wait_for_selector("#wl", timeout=5000)
-            pg.click("#wl-skip"); pg.wait_for_selector("#wl [data-go='real']", state="visible", timeout=5000); pg.click("#wl [data-go='real']")
+            [pg.click("#wl-next") for _ in range(5)]; pg.wait_for_selector("#wl [data-go='real']", state="visible", timeout=5000); pg.click("#wl [data-go='real']")
             pg.wait_for_selector("#wl", state="detached"); opened(pg, "welcome"); pg.click("#tn-x"); closed(pg, "welcome")
 
             # ---------- 2. Back works, and keeps what was typed ----------
@@ -153,7 +153,9 @@ def main():
             # ---------- 3c. Free cloud (a mocked cloud tribe) ----------
             pg = page(); seen = []; mock_cloud(pg.context, seen)
             pg.evaluate("TribeNew.open({ name: 'Cloud Crew', where: TribeNew.recommended() })"); pg.wait_for_selector("#tn[data-step='2'] [data-tn-where]")
-            pg.click("#tn [data-tn-where='cloud']"); pg.click("#tn-go"); assert "free cloud" in pg.inner_text("#tn-err")
+            pg.click("#tn [data-tn-where='cloud']")
+            pg.click("#tn-own > summary"); pg.wait_for_selector("#tn-addr", state="visible")   # TribeCode Cloud is the first choice now (docs/CLOUD-FRONT-DOOR.md); this step is a cloud of your own
+            pg.click("#tn-go"); assert "free cloud" in pg.inner_text("#tn-err")
             pg.fill("#tn-addr", CLOUD); pg.fill("#tn-code", "s3tup"); pg.click("#tn-go")   # cloudhome.js: the address and the setup code, no invite link to make
             pg.wait_for_selector("#tn[data-step='3'] #tn-invite", timeout=10000)   # feat/invite-one: the invite step opens the one invite sheet
             assert pg.locator("#tn-link").count() == 0, "no invite link of its own"

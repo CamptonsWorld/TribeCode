@@ -121,6 +121,9 @@
   // check, how people reach you, putting it online), never an app's nouns ("add an order"); an app keeps its own nouns.
   // kind: 'site' | 'app' | 'game' | '' (guessed from the sentence when not given).
   const SITE_RX = /\b(web ?sites?|sites?|web ?pages?|landing page|home ?page|portfolio|blog|link in bio)\b/i, APP_RX = /\b(apps?|application|tracker|planner)\b/i;
+  const GAME_RX = /\b(games?|platformers?|arcade|roguelikes?|rpg|shooter|puzzle game|snake|pong|tetris|breakout)\b/i;
+  const GAME_TASKS = ['Play it once and note what feels off', 'Decide what makes the score go up', 'Add a title screen with the controls'];
+  const FOLKS_RX = /band|mom|mum|dad|wife|husband|kids|brother|sister|partner|boss|coworkers|crew|parents|roommates?|flatmates?/;
   function siteTasks(b) {
     const D = b.domain ? DOMAIN[b.domain] : null, sec = D && D.site && D.site.feats && D.site.feats[0];
     const feat = b.features.map(f => FEAT[f]).find(f => f.sec && f.task && f.id !== 'contact' && f.id !== 'photos');   // contact and photos are in the list already
@@ -130,10 +133,17 @@
   function tasks(b, kind) {
     const k = kind || (SITE_RX.test(b.idea || '') && !APP_RX.test(b.idea || '') ? 'site' : '');
     if (k === 'site') return siteTasks(b);
+    // A game's next things are game things (docs/SMALL-JOURNEY-FIXES.md): the features it named, then three that fit any
+    // game. Never an app's list lines ("Let members add a member", "Replace the sample members with your own").
+    if (GAME_RX.test(b.idea || '') && !APP_RX.test(b.idea || '')) {
+      const g = b.features.map(f => FEAT[f].task).filter(Boolean).concat(GAME_TASKS);
+      if (b.audience && b.mine && (people(b) || FOLKS_RX.test(b.audience))) g.push(`Show it to your ${b.audience}`);
+      return [...new Set(g)].slice(0, 5);
+    }
     const out = [], D = b.domain ? DOMAIN[b.domain] : null, who = /club|team|group|society/.test(people(b)) ? 'members' : /class|students?/.test(people(b)) ? 'students' : /friends|family|guests?|customers?|clients?|readers|listeners|players|runners|neighbou?rs?/.test(people(b)) ? people(b).replace(/^(friend|guest|customer|client|neighbou?r|student)$/, '$1s') : '';
     for (const f of b.features) if (FEAT[f].task) out.push(FEAT[f].task);
     if (D) { out.push(who ? `Let ${who} ${D.add.charAt(0).toLowerCase() + D.add.slice(1)}` : `Try it yourself: ${D.add.charAt(0).toLowerCase() + D.add.slice(1)}`); out.push(`Replace the sample ${D.noun[1]} with your own`); }
-    if (b.audience && b.mine && (people(b) || /band|mom|mum|dad|wife|husband|kids|brother|sister|partner|boss|coworkers|crew|parents|roommates?|flatmates?/.test(b.audience))) out.push(`Show it to your ${b.audience}`);
+    if (b.audience && b.mine && (people(b) || FOLKS_RX.test(b.audience))) out.push(`Show it to your ${b.audience}`);
     return [...new Set(out)].slice(0, 5);
   }
 

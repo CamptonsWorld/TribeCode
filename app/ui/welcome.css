@@ -11,6 +11,7 @@ body.wl-on { overflow: hidden; }
 .wl-say p { margin: 0; min-height: 1.5em; font-size: 17px; line-height: 1.5; color: var(--white, #F8FAFC); }
 .wl-skip { flex: none; height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--body, #94A3B8); font: inherit; font-size: 14px; cursor: pointer; }
 .wl-skip:hover { color: var(--white, #F8FAFC); background: var(--surface-2, #222833); }
+@media (pointer: coarse) { .wl-skip { height: 44px; min-width: 44px; } }   /* a finger needs 44px (docs/SMALL-JOURNEY-FIXES.md) */
 .wl-body { min-height: 340px; }
 .wl-pane { animation: wl-fade .3s ease-out both; }
 @keyframes wl-fade { from { opacity: 0; transform: translateX(10px); } }

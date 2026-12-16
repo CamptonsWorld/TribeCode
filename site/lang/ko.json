@@ -1491,5 +1491,19 @@
 "Proof": "증명",
 "Chat, Files, Sheets, Slides, Work board, Agents Hub": "채팅, 파일, 시트, 슬라이드, 작업 보드, Agents Hub",
 "Start a free tribe in the cloud": "클라우드에서 무료 트라이브 시작하기",
-"nothing to install, and it stays on when your computer is off": "설치할 것이 없고, 컴퓨터가 꺼져 있어도 계속 켜져 있습니다"
+"nothing to install, and it stays on when your computer is off": "설치할 것이 없고, 컴퓨터가 꺼져 있어도 계속 켜져 있습니다",
+"GitHub in plain words": "쉬운 말로 보는 GitHub",
+"TribeCode uses plain words for what GitHub does. Here is each one next to the word GitHub uses, so github.com makes sense the first time you open it. About two minutes.": "TribeCode는 GitHub가 하는 일을 쉬운 말로 부릅니다. 여기서는 각 표현을 GitHub에서 쓰는 단어와 나란히 보여 주어, github.com을 처음 열어도 이해할 수 있습니다. 약 2분.",
+"Your project is a repository": "프로젝트는 저장소(repository)입니다",
+"A project's folder, with every version of it, is what GitHub calls a repository, or repo for short.": "프로젝트 폴더와 그 모든 버전을 GitHub에서는 저장소(repository, 줄여서 repo)라고 부릅니다.",
+"A saved version is a commit": "저장한 버전은 커밋(commit)입니다",
+"Every save here is a version with your name on it. GitHub calls each one a commit.": "여기서 저장할 때마다 내 이름이 붙은 버전이 생깁니다. GitHub에서는 이를 커밋(commit)이라고 부릅니다.",
+"Sending your changes is a push": "변경 사항 보내기는 푸시(push)입니다",
+"When your saved versions go up to GitHub, that is a push. Backup on GitHub does it a moment after each save.": "저장한 버전이 GitHub로 올라가는 것을 푸시(push)라고 합니다. GitHub 백업은 저장할 때마다 잠시 후 자동으로 합니다.",
+"Getting the latest is a pull": "최신 내용 받기는 풀(pull)입니다",
+"When other people's versions come down into your copy, that is a pull.": "다른 사람의 버전이 내 사본으로 내려오는 것을 풀(pull)이라고 합니다.",
+"The main version is the main branch": "기본 버전은 main 브랜치입니다",
+"Main is the version everyone trusts. A branch is a side copy where work happens without touching main.": "main은 모두가 믿는 버전입니다. 브랜치는 main을 건드리지 않고 작업하는 별도 사본입니다.",
+"A waiting change is a pull request": "대기 중인 변경은 풀 리퀘스트입니다",
+"When a change needs a yes before it joins the main version, GitHub calls it a pull request, or PR. Saying yes is a merge.": "변경 사항이 기본 버전에 들어가기 전에 승인이 필요할 때, GitHub에서는 이를 풀 리퀘스트(PR)라고 부릅니다. 승인하는 것이 머지(merge)입니다."
 }

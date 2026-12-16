@@ -1469,6 +1469,38 @@
      "text": "Under More, press Make it beautiful. Your AI helper proposes changes and nothing changes until you approve."
     }
    ]
+  },
+  {
+   "id": "github-words",
+   "title": "GitHub in plain words",
+   "intro": "TribeCode uses plain words for what GitHub does. Here is each one next to the word GitHub uses, so github.com makes sense the first time you open it. About two minutes.",
+   "mins": 2,
+   "steps": [
+    {
+     "title": "Your project is a repository",
+     "text": "A project's folder, with every version of it, is what GitHub calls a repository, or repo for short."
+    },
+    {
+     "title": "A saved version is a commit",
+     "text": "Every save here is a version with your name on it. GitHub calls each one a commit."
+    },
+    {
+     "title": "Sending your changes is a push",
+     "text": "When your saved versions go up to GitHub, that is a push. Backup on GitHub does it a moment after each save."
+    },
+    {
+     "title": "Getting the latest is a pull",
+     "text": "When other people's versions come down into your copy, that is a pull."
+    },
+    {
+     "title": "The main version is the main branch",
+     "text": "Main is the version everyone trusts. A branch is a side copy where work happens without touching main."
+    },
+    {
+     "title": "A waiting change is a pull request",
+     "text": "When a change needs a yes before it joins the main version, GitHub calls it a pull request, or PR. Saying yes is a merge."
+    }
+   ]
   }
  ]
 }

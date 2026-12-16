@@ -1491,5 +1491,19 @@
 "Proof": "证明",
 "Chat, Files, Sheets, Slides, Work board, Agents Hub": "聊天、文件、表格、幻灯片、工作板、Agents Hub",
 "Start a free tribe in the cloud": "在云端免费创建一个部落",
-"nothing to install, and it stays on when your computer is off": "无需安装，电脑关机时也保持在线"
+"nothing to install, and it stays on when your computer is off": "无需安装，电脑关机时也保持在线",
+"GitHub in plain words": "用大白话讲 GitHub",
+"TribeCode uses plain words for what GitHub does. Here is each one next to the word GitHub uses, so github.com makes sense the first time you open it. About two minutes.": "TribeCode 用大白话来说 GitHub 做的事。这里把每个说法和 GitHub 用的词放在一起，这样你第一次打开 github.com 就能看懂。大约两分钟。",
+"Your project is a repository": "你的项目就是一个仓库",
+"A project's folder, with every version of it, is what GitHub calls a repository, or repo for short.": "一个项目的文件夹，连同它的每个版本，GitHub 称之为仓库（repository，简称 repo）。",
+"A saved version is a commit": "保存的版本就是一次提交（commit）",
+"Every save here is a version with your name on it. GitHub calls each one a commit.": "在这里每次保存都是一个带有你名字的版本。GitHub 把每一个叫作一次提交（commit）。",
+"Sending your changes is a push": "发送你的更改就是推送（push）",
+"When your saved versions go up to GitHub, that is a push. Backup on GitHub does it a moment after each save.": "把保存的版本上传到 GitHub，就叫推送（push）。GitHub 备份会在每次保存后片刻自动完成。",
+"Getting the latest is a pull": "获取最新内容就是拉取（pull）",
+"When other people's versions come down into your copy, that is a pull.": "把别人的版本下载到你的副本里，就叫拉取（pull）。",
+"The main version is the main branch": "主版本就是 main 分支",
+"Main is the version everyone trusts. A branch is a side copy where work happens without touching main.": "main 是大家都信任的版本。分支是一份旁边的副本，可以在不动 main 的情况下工作。",
+"A waiting change is a pull request": "等待确认的更改就是拉取请求（pull request）",
+"When a change needs a yes before it joins the main version, GitHub calls it a pull request, or PR. Saying yes is a merge.": "当一项更改需要先得到同意才能并入主版本时，GitHub 称之为拉取请求（pull request，简称 PR）。点头同意就是合并（merge）。"
 }

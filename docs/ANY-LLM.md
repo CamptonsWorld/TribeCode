@@ -125,6 +125,8 @@ cards of the kinds a lead picks (Settings › Agents in chat; **finished**, **ne
 
 ## 4. Invite your agent
 
+Since 2026-12-16 the sheet also has ways with no terminal (docs/AI-HELPERS-AND-OVERSIGHT.md): **Tell your AI** (a one-time code), **Connect it for me** (Claude Code on the same computer), a file to double-click (Windows), and **Add to VS Code** (`vscode:mcp/install?…`, the address only; VS Code then signs in). Cursor's install link is not built: its docs page could not be read that day.
+
 The one way a person's own AI agent joins: Claude, Cursor, Codex CLI, ChatGPT, Gemini CLI, VS Code with Copilot,
 Windsurf, Cline, Zed, or anything else that speaks MCP. It is the **Your AI agent** choice of the one invite sheet
 (`app/ui/inviteone.js`: "Who?" → A friend · A guest for a day · Your AI agent), which every invite entry opens: the

@@ -18,6 +18,8 @@ with the person), `scripts/dev/site-quick.js` (the website's copy), `app/test/e2
 | Build it together | 5 | a friend in, a change suggested and answered |
 | Take it online | 5 | folder → shared → GitHub → a public address → a phone |
 | Power tools | 7 (+9 waiting) | versions, comments, requests, Check, suggestions, the library, the install check |
+| GitHub in plain words | 6 | GitHub's own word next to ours (docs/GITHUB-PLAIN-WORDS.md) |
+| Your AI in the tribe | 6 | an AI brought in with no terminal, its personality, what it can do and what it changed (docs/AI-HELPERS-AND-OVERSIGHT.md) |
 
 ## How a step works
 

@@ -40,7 +40,7 @@ def main():
         assert [s["id"] for s in t["steps"]] == list(PAIRS), [s["id"] for s in t["steps"]]
         for s in t["steps"]: assert PAIRS[s["id"]].split()[-1] in (s["title"] + " " + s["text"]).lower(), s["id"]
         site = json.loads((ROOT / "site" / "quick-guides.json").read_text(encoding="utf8"))
-        assert [x["title"] for x in site["tracks"]][-1] == "GitHub in plain words"
+        assert "GitHub in plain words" in [x["title"] for x in site["tracks"]]
         for lang in ("es", "pt", "fr", "de", "ja", "zh", "ko"):
             d = json.loads((ROOT / "site" / "lang" / f"{lang}.json").read_text(encoding="utf8"))
             assert t["title"] in d and t["intro"] in d and all(s["title"] in d and s["text"] in d for s in t["steps"]), lang

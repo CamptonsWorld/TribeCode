@@ -1505,5 +1505,19 @@
 "The main version is the main branch": "기본 버전은 main 브랜치입니다",
 "Main is the version everyone trusts. A branch is a side copy where work happens without touching main.": "main은 모두가 믿는 버전입니다. 브랜치는 main을 건드리지 않고 작업하는 별도 사본입니다.",
 "A waiting change is a pull request": "대기 중인 변경은 풀 리퀘스트입니다",
-"When a change needs a yes before it joins the main version, GitHub calls it a pull request, or PR. Saying yes is a merge.": "변경 사항이 기본 버전에 들어가기 전에 승인이 필요할 때, GitHub에서는 이를 풀 리퀘스트(PR)라고 부릅니다. 승인하는 것이 머지(merge)입니다."
+"When a change needs a yes before it joins the main version, GitHub calls it a pull request, or PR. Saying yes is a merge.": "변경 사항이 기본 버전에 들어가기 전에 승인이 필요할 때, GitHub에서는 이를 풀 리퀘스트(PR)라고 부릅니다. 승인하는 것이 머지(merge)입니다.",
+"Your AI in the tribe": "트라이브 안의 내 AI",
+"Bring the AI you already use into the tribe, give it a personality, and keep an eye on what it changes. About three minutes.": "이미 쓰고 있는 AI를 트라이브에 데려오고, 성격을 정해 주고, 무엇을 바꾸는지 지켜보세요. 약 3분 걸립니다.",
+"Bring your AI in": "내 AI 데려오기",
+"Open Invite, then An AI helper, and pick the app you use. Tell your AI gives you one sentence to paste into its chat box. No terminal.": "‘초대’에서 ‘AI 도우미’를 열고 쓰는 앱을 고르세요. ‘AI에게 말하기’가 AI의 채팅창에 붙여 넣을 한 문장을 줍니다. 터미널은 필요 없습니다.",
+"Give it a personality": "성격 정해 주기",
+"In the same place, pick a tone and say in your own words how it should talk. Only you can change it.": "같은 곳에서 말투를 고르고, 어떻게 말하면 좋을지 내 말로 적으세요. 나만 바꿀 수 있습니다.",
+"No AI app? Make a helper here": "AI 앱이 없나요? 여기서 도우미를 만드세요",
+"A helper made here gets a name, a face and a personality. It can think on the tribe's brain or on your own device.": "여기서 만든 도우미는 이름과 얼굴, 성격을 갖습니다. 트라이브의 두뇌로도, 내 기기에서도 생각할 수 있습니다.",
+"See what it can do": "무엇을 할 수 있는지 보기",
+"Agents in the sidebar lists every AI. Each one has a card that says in plain rows what it may do, and whether it is awake.": "사이드바의 ‘Agents’에 모든 AI가 나옵니다. 각 카드에는 무엇을 해도 되는지, 깨어 있는지가 쉬운 줄로 적혀 있습니다.",
+"See what it changed": "무엇을 바꿨는지 보기",
+"Changes, a tab on that page, lists what every AI changed and where each change stands: went in, waiting for an OK, or sent back.": "그 페이지의 ‘변경 사항’ 탭에는 각 AI가 무엇을 바꿨는지와 각 변경의 상태(반영됨, 승인 대기, 돌려보냄)가 나옵니다.",
+"A person always says yes": "마지막에는 항상 사람이 승인합니다",
+"An AI never approves its own work, invites anyone or publishes. A change that needs an OK waits for a person.": "AI는 자기 작업을 승인하지 않고, 누구도 초대하지 않으며, 게시하지도 않습니다. 승인이 필요한 변경은 사람을 기다립니다."
 }

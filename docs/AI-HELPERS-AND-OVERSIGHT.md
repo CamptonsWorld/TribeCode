@@ -1,6 +1,6 @@
 # AI helpers, connected with no terminal, and one board to watch them: study plan
 
-Status: building wave 4   ·   Owner thread: [Connect AI helpers seamlessly with oversight](https://claude.ai/code/project/chan_01J8GBq8kRvazsqEed42GjqY?thread=cmsg_01J8GBq8kRvazsqEed42GjqYPyhvmYcosMKY5nJjd7sqhf)
+Status: waves 1 to 9 built; the open items are 3b, 5c, 6b, 7b, 8b and "Later" below   ·   Owner thread: [Connect AI helpers seamlessly with oversight](https://claude.ai/code/project/chan_01J8GBq8kRvazsqEed42GjqY?thread=cmsg_01J8GBq8kRvazsqEed42GjqYPyhvmYcosMKY5nJjd7sqhf)
 
 ## The ask
 
@@ -180,7 +180,8 @@ Each wave is one small pull request with its own test.
 - [ ] 7b. Still open: only code changes show (not designs, tasks or messages); no "undone" state and no Undo on the row (Restore is inside the differences sheet); no three-way view for two AIs on one file; no link from a chat message or task to its change.
 - [x] 8. Two of the coverage table's empty rows: `calendar_read` (what is coming up) and `ai_changes` (the Changes list, a helper's own by default), both in `server/agentyoke.js`. Checked in `app/test/aichanges_test.js`.
 - [ ] 8b. Still without a named tool: sheets and slides, a member's copy on their own computer, calls. `tribe_api` reaches what the buttons reach.
-- [ ] 9. The docs check, then the merge.
+- [x] 9. The docs check and the merge. The table of every doc, guide page, quick guide and lesson is `docs/DOCS-AUDIT.md`. Done with it: `docs/DOCS-INDEX.md` is now made by `node scripts/dev/docs-index.js` from `docs/docs-map.json` (every doc under one of thirteen topics, a doc nobody sorted shows under "New, not sorted yet"); eighteen finished reports nothing points at moved to `docs/archive/`; the lesson **Your AI in the tribe** (six steps, the website and seven languages); the quick guides, the AI helper guide pages, the README's Connect your AI part, `HANDOFF.md` and `docs/LESSONS.md` now say what waves 1 to 8 built. Tests: `app/test/your_ai_lesson_test.js`, `app/test/docs_index_test.js`.
+- [ ] 9b. Still open, waiting for Campton's nod because they rewrite many docs: the twelve groups of docs that say the same thing in two or three places (listed in the audit), and a README cut to about a third.
 - [ ] Later: wake on @mention.
 
 A release happens only when Campton says so.

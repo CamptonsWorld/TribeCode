@@ -2,7 +2,7 @@
 
 2026-11-16, on `fix/p4-polish` (from `integ10` at 43c5f332). The website creator and App Creator were walked in a real
 browser at 1440 and 390 px, in English and Spanish, dark and light, alone with no tribe and with a second person, with
-every lesson's Show me pressed. The comparison with Figma and Lovable is in `docs/CREATORS-VS-RIVALS.md`.
+every lesson's Show me pressed. The comparison with Figma and Lovable is in `docs/archive/CREATORS-VS-RIVALS.md`.
 
 Severity: **high** loses work or blocks a task; **medium** confuses or hides something; **low** polish.
 

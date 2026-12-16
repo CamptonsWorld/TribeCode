@@ -697,12 +697,13 @@
     ['invite', 'invit(?:e|ing) (?:friends?|people|someone|teammates)|invites?|tribe link|friends'], ['people', 'people panel|presence|who is online|show where i am|people'], ['market', 'marketplace|market|add ons|addons|plugins'], ['design', 'design flow|posters?|logos?|flyers?'], ['tasks', 'task board|tasks?|kanban|board'], ['work', 'work|gigs?|jobs|time bank'], ['files', 'files?|uploads?|folders'], ['chat', 'chat|messages|channels|dms']].map(([k, w]) => [k, new RegExp(`\\b(?:${w})\\b`)]);
   const featureOf = s => { for (const [k, rx] of LESSON_W) if (rx.test(s)) return k; return null; };
   // pass 4: the lesson tracks (app/ui/lessons.js): "teach me to make a website", "the app lesson", "lessons", "my next lesson"
-  const TRACK_W = [[/^git ?hub$|git ?hub(?:'s)? (?:in plain )?words|plain words/, 'github-words'], [/together|with (?:my |a |our |some )?friends?|as a team|team ?work|collaborat/, 'together'], [/online|publish|public address|github|on the (?:internet|web)|\bhost|go live/, 'online'], [/\bapps?\b/, 'first-app'], [/web ?sites?|web ?pages?|\bsites?\b|landing page/, 'first-site'], [/power tools?|advanced|pro tools?/, 'power']];
+  const TRACK_W = [[/^git ?hub$|git ?hub(?:'s)? (?:in plain )?words|plain words/, 'github-words'], [/^(?:my |your |an? |the )?ai(?: helpers?)?(?: in the tribe)?$|ai helpers?|your ai in the tribe/, 'your-ai'], [/together|with (?:my |a |our |some )?friends?|as a team|team ?work|collaborat/, 'together'], [/online|publish|public address|github|on the (?:internet|web)|\bhost|go live/, 'online'], [/\bapps?\b/, 'first-app'], [/web ?sites?|web ?pages?|\bsites?\b|landing page/, 'first-site'], [/power tools?|advanced|pro tools?/, 'power']];
   function trackOf(c) {
     c = String(c || '').toLowerCase().replace(/[?.!]+$/, '').replace(/\s+/g, ' ').trim();
     if (/^(?:(?:open|show|see|list)(?: me)?(?: the| all| my)? )?lessons$|^what lessons (?:are there|do you have)$/.test(c)) return 'list';
     if (/^(?:what(?:'s| is) (?:my |the )?next lesson|(?:my )?next lesson)$/.test(c)) return 'next';
     if (/^(?:stop|close|end|quit|pause) (?:the |this |my )?lesson$/.test(c)) return 'stop';
+    if (/^teach me(?: about)? (?:ai helpers?|my ai)$|^your ai in the tribe$/.test(c)) return 'your-ai';   // docs/AI-HELPERS-AND-OVERSIGHT.md, wave 9
     if (/^(?:teach me|explain|learn|help me understand)(?: about)? git ?hub(?: to me)?(?: in plain words)?$|^git ?hub in plain words$|^what do (?:the |all the |these )?git ?hub words mean$/.test(c)) return 'github-words';   // docs/GITHUB-PLAIN-WORDS.md
     const m = /^(?:(?:start|take|do|begin|open|give me|i want|run)(?: the| a| my| your)? )?(.{3,40}?) lesson$/.exec(c)
       || /^(?:teach me|show me|help me learn|i want to learn|learn)(?: how)? to ((?:make|build|create|design|start|put|publish|get|take|work|host)\b.{2,60}?)(?: step by step| from scratch)?$/.exec(c)

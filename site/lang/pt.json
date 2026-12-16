@@ -1505,5 +1505,19 @@
 "The main version is the main branch": "A versão principal é o branch main",
 "Main is the version everyone trusts. A branch is a side copy where work happens without touching main.": "Main é a versão em que todos confiam. Um branch é uma cópia paralela onde o trabalho acontece sem tocar no main.",
 "A waiting change is a pull request": "Uma alteração em espera é um pull request",
-"When a change needs a yes before it joins the main version, GitHub calls it a pull request, or PR. Saying yes is a merge.": "Quando uma alteração precisa de um sim antes de entrar na versão principal, o GitHub a chama de pull request, ou PR. Dizer sim é um merge."
+"When a change needs a yes before it joins the main version, GitHub calls it a pull request, or PR. Saying yes is a merge.": "Quando uma alteração precisa de um sim antes de entrar na versão principal, o GitHub a chama de pull request, ou PR. Dizer sim é um merge.",
+"Your AI in the tribe": "Sua IA na tribo",
+"Bring the AI you already use into the tribe, give it a personality, and keep an eye on what it changes. About three minutes.": "Traga para a tribo a IA que você já usa, dê a ela uma personalidade e acompanhe o que ela muda. Cerca de três minutos.",
+"Bring your AI in": "Traga sua IA",
+"Open Invite, then An AI helper, and pick the app you use. Tell your AI gives you one sentence to paste into its chat box. No terminal.": "Abra Convidar, depois Um ajudante de IA, e escolha o app que você usa. Diga à sua IA dá uma frase para colar no chat dela. Sem terminal.",
+"Give it a personality": "Dê a ela uma personalidade",
+"In the same place, pick a tone and say in your own words how it should talk. Only you can change it.": "No mesmo lugar, escolha um tom e diga com suas palavras como ela deve falar. Só você pode mudar isso.",
+"No AI app? Make a helper here": "Sem app de IA? Crie um ajudante aqui",
+"A helper made here gets a name, a face and a personality. It can think on the tribe's brain or on your own device.": "Um ajudante criado aqui ganha um nome, um rosto e uma personalidade. Ele pode pensar com o cérebro da tribo ou no seu próprio dispositivo.",
+"See what it can do": "Veja o que ela pode fazer",
+"Agents in the sidebar lists every AI. Each one has a card that says in plain rows what it may do, and whether it is awake.": "Agents, na barra lateral, lista todas as IAs. Cada uma tem um cartão que diz em linhas simples o que ela pode fazer e se está acordada.",
+"See what it changed": "Veja o que ela mudou",
+"Changes, a tab on that page, lists what every AI changed and where each change stands: went in, waiting for an OK, or sent back.": "Alterações, uma aba dessa página, lista o que cada IA mudou e em que ponto está cada mudança: entrou, espera um OK ou foi devolvida.",
+"A person always says yes": "Uma pessoa sempre diz sim",
+"An AI never approves its own work, invites anyone or publishes. A change that needs an OK waits for a person.": "Uma IA nunca aprova o próprio trabalho, não convida ninguém e não publica. Uma mudança que precisa de um OK espera por uma pessoa."
 }

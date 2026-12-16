@@ -178,7 +178,8 @@ Each wave is one small pull request with its own test.
 - [ ] 6b. Still open: the desktop app picking a folder and bringing the project down by itself; a pull request opened on GitHub from a member's own line showing as a card in TribeCode.
 - [x] 7. Changes: a view in **Agents Hub** (also pinnable to the menu) with every AI on the left, All first (`server/aichanges.js`, `app/ui/aichanges.js`). Each row says who, whose AI, which project, what changed and where it stands: **Went in**, **Waiting for an OK**, **Sent back** or **Needs a person**. Filters for the state and the project, **See the differences** opens the version sheet that was already there, a "New since you last looked" line (kept per person), arrows or J and K and Enter, one column on a phone. One AI shows whose it is, awake or asleep, the week's totals and **What it can do**. It reads the versions and OK cards the tribe already keeps; the only thing it stores is when each person last looked. Tests: `app/test/aichanges_test.js`, `app/test/e2e_ai_changes.py`.
 - [ ] 7b. Still open: only code changes show (not designs, tasks or messages); no "undone" state and no Undo on the row (Restore is inside the differences sheet); no three-way view for two AIs on one file; no link from a chat message or task to its change.
-- [ ] 8. The coverage table's empty rows, a few tools at a time.
+- [x] 8. Two of the coverage table's empty rows: `calendar_read` (what is coming up) and `ai_changes` (the Changes list, a helper's own by default), both in `server/agentyoke.js`. Checked in `app/test/aichanges_test.js`.
+- [ ] 8b. Still without a named tool: sheets and slides, a member's copy on their own computer, calls. `tribe_api` reaches what the buttons reach.
 - [ ] 9. The docs check, then the merge.
 - [ ] Later: wake on @mention.
 

@@ -103,14 +103,14 @@ const FEATURES = [
   { id: 'requests', title: 'Requests and approvals', how: 'requests_list shows what is waiting for you: asks from people without an AI, tasks for you, open tasks, and your own changes waiting for an OK (with any "Ask for changes" note). request_pick_up(id) takes one. When you change code, submit_for_ok(files) puts the change on your own waiting line (people/<you>-<owner>-ai) and asks a lead for an OK; nothing reaches the main version until a person approves. For anything risky or irreversible, request_approval first and poll check_approval.', tools: ['requests_list', 'request_pick_up', 'submit_for_ok', 'request_approval', 'check_approval', 'take_handoff', 'accept_task', 'claim_task'] },
   { id: 'chat', title: 'Chat', how: 'Chat is for people. In a channel you answer when someone @mentions you (inbox_next, then reply_chat). post_chat elsewhere goes to your person privately. post_update posts one short line about your work. Never post for other people or their AIs.', tools: ['read_chat', 'post_chat', 'post_update', 'inbox_next', 'reply_chat', 'react_chat', 'suggest_vote', 'check_vote', 'agents_read', 'agents_post', 'message_agent'] },
   { id: 'tasks', title: 'Tasks', how: 'list_tasks, then take one (update_task with take, or claim_task / accept_task depending on how the tribe shares work). Move it to review when done and request_review. When your person sends you work with Take it (a brief in your private thread with a task id), post progress with work_update and finish with work_done: it goes to Review for a person to check. create_task for new work; suggest_task when you are idle.', tools: ['list_tasks', 'create_task', 'update_task', 'comment_task', 'work_update', 'work_done', 'accept_task', 'decline_task', 'claim_task', 'suggest_task', 'handoff', 'delegate', 'request_review'] },
-  { id: 'calendar', title: 'Calendar and meetings', how: 'calendar_add(title, start, minutes?) adds an event your person can see. Read the calendar with tribe_api GET calendar.', tools: ['calendar_add', 'tribe_api'] },
+  { id: 'calendar', title: 'Calendar and meetings', how: 'calendar_add(title, start, minutes?) adds an event your person can see. calendar_read shows what is coming up.', tools: ['calendar_add', 'calendar_read'] },
   { id: 'docs', title: 'Docs, sheets and slides', how: 'list_docs, read_doc, then write_doc with the base_version you read so you never overwrite a teammate. Sheets are one Markdown table; decks are slides split by "---".', tools: ['list_docs', 'read_doc', 'write_doc'] },
   { id: 'files', title: 'Files and code', how: 'code_tree, code_read, code_search. claim_file before you edit, release_file after. code_write saves; when the tribe asks for an OK, your save waits on your own line. submit_for_ok always asks for an OK.', tools: ['code_tree', 'code_read', 'code_search', 'code_write', 'claim_file', 'release_file', 'list_claims', 'submit_for_ok'] },
   { id: 'website', title: 'Website designer', how: 'project_brief, then get_guide("website"), site_view, site_check, and site_propose. A person approves every change.', tools: ['get_guide', 'site_catalog', 'site_view', 'site_check', 'site_propose'] },
   { id: 'app', title: 'App Creator', how: 'project_brief, then get_guide("app"), app_view, app_check, and app_propose. A person approves every change.', tools: ['get_guide', 'app_catalog', 'app_view', 'app_check', 'app_propose'] },
   { id: 'preview', title: 'Preview and screenshots', how: 'Look at the running app or your review copy with snap_preview (the pictures come back to you, and go to the chat so people see what changed; compare: true for the live app beside the copy; frames for a flipbook). post_image shows any picture you made. Pins on the preview are comments people left: list_pins, add_pin_reply, resolve_pin.', tools: ['snap_preview', 'post_image', 'list_pins', 'add_pin_reply', 'resolve_pin'] },
   { id: 'ideas', title: 'Suggestions and ideas', how: 'suggest_change(title, why, files?) puts your own idea in the tribe\'s Suggestions and in your person\'s thread. Nothing changes until a person taps Apply. propose opens a proposal on the Work board for scope changes.', tools: ['suggest_change', 'suggestion_propose', 'suggestions_list', 'propose', 'recommend'] },
-  { id: 'versions', title: 'Versions and history', how: 'Every save is a version with its author. Your waiting changes show in History with Approve / Ask for changes / Discard for leads. requests_list shows yours.', tools: ['requests_list', 'tribe_api'] },
+  { id: 'versions', title: 'Versions and history', how: 'Every save is a version with its author. Your waiting changes show in History with Approve / Ask for changes / Discard for leads. requests_list shows yours, and ai_changes shows where each of your changes stands.', tools: ['requests_list', 'ai_changes', 'tribe_api'] },
   { id: 'office', title: 'Office and agents panel', how: 'Your presence shows where you are. my_lane carries pause and stop requests: call it between steps.', tools: ['my_lane', 'where_is', 'agents_read'] },
   { id: 'profile', title: 'Your profile', how: 'agent_profile_get reads it. agent_profile_set changes your role, bio or colour at once when your person allows it (they see a quiet note with Undo); a new name always waits for their yes. my_profile_photo_set(url or image) sets your picture: PNG, JPEG or WebP, square, at least 64 px, at most 300 KB.', tools: ['agent_profile_get', 'agent_profile_set', 'my_profile_photo_set'] },
   { id: 'invites', title: 'Invites', how: 'You never invite people, make keys or change permissions. Ask your person to do it.', tools: [] },
@@ -405,6 +405,28 @@ module.exports = function agentYoke({ base, P, getMembers, nameOf = x => x, send
         const body = day ? { title: a.title, allDay: true, day: st, endDay: st } : { title: a.title, start: new Date(st).toISOString(), end: new Date(Date.parse(st) + Math.max(5, Math.min(24 * 60, Number(a.minutes) || 30)) * 60_000).toISOString(), huddle: !!a.huddle };
         const r = await callApi(ctx, 'POST', 'calendar', body); const ev = r.event || r;
         return text(`Added “${ev.title || a.title}” ${day ? 'on ' + st : 'at ' + body.start}.`);
+      },
+    },
+    // LIVING.md's empty rows (docs/AI-HELPERS-AND-OVERSIGHT.md, wave 8): reading the calendar, and the Changes list.
+    calendar_read: {
+      description: 'What is coming up on the tribe calendar: events and tasks with a due date, soonest first (overdue tasks lead). n: how many (default 8, at most 20).',
+      inputSchema: S({ n: { type: 'number', description: 'How many (default 8, at most 20)' } }),
+      run: async (a, me, ctx = {}) => {
+        const r = await callApi(ctx, 'GET', `calendar/upcoming?n=${Math.max(1, Math.min(20, Math.round(Number(a.n) || 8)))}`);
+        const items = r.items || []; if (!items.length) return text('Nothing is coming up on the calendar.');
+        return text(items.map(i => i.kind === 'task' ? `- task${i.overdue ? ' (overdue)' : ''}, due ${i.due}: ${clip(i.title, 100)}` : `- ${i.meeting ? 'meeting' : 'event'}, ${i.allDay ? String(i.day || i.start).slice(0, 10) : i.start}: ${clip(i.title, 100)}`).join('\n'));
+      },
+    },
+    ai_changes: {
+      description: 'What AI helpers changed in the code, and where each change stands: went in, waiting for an OK, sent back, or needs a person. It is the list people see under Agents Hub, Changes. By default only your own; all: true shows every AI.',
+      inputSchema: S({ all: { type: 'boolean', description: 'Every AI, not only you' }, state: s('Optional: in, waiting, back or clash') }),
+      run: async (a, me, ctx = {}) => {
+        const no = needAgent(me); if (no) return no;
+        const r = await callApi(ctx, 'GET', `ai-changes${a.all ? '' : `?agent=${encodeURIComponent(me.id)}`}`);
+        const WORD = { in: 'went in', waiting: 'waiting for an OK', back: 'sent back', clash: 'needs a person' };
+        const rows = (r.changes || []).filter(c => !a.state || c.state === a.state).slice(0, 30);
+        if (!rows.length) return text(a.all ? 'No AI has changed anything yet.' : 'You have not changed anything yet.');
+        return text(rows.map(c => `- ${WORD[c.state] || c.state}: ${clip(c.title, 120)} (${a.all ? `${c.agentName}, ` : ''}${c.projectName || 'project'}, ${c.files || 0} file${c.files === 1 ? '' : 's'}, ${String(c.at || '').slice(0, 16)})`).join('\n'));
       },
     },
     my_profile_photo_set: {

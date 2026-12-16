@@ -1425,12 +1425,14 @@
           <button id="od-move"><svg class="i"><use href="#i-users"/></svg><span>Share this tribe</span></button>
           ${window.TribeLocalSetup ? `<button id="od-gh"><svg class="i"><use href="#i-git"/></svg><span>${gh ? `GitHub · ${esc(gh.repo)}` : 'Connect GitHub'}</span></button>` : ''}
           ${window.TribeHome ? '<button id="od-sync"><svg class="i"><use href="#i-gear"/></svg><span>Backup settings</span></button><button id="od-share"><svg class="i"><use href="#i-users"/></svg><span>Share</span></button>' : ''}
+          ${window.TribeMyStuff ? '<button id="od-stuff"><svg class="i"><use href="#i-folder"/></svg><span>Where is my stuff?</span></button>' : ''}
           <button id="od-del"><svg class="i"><use href="#i-x"/></svg><span>${phoneLike() ? 'Delete this phone tribe' : 'Delete this tribe'}</span></button>
         </div>`;
       document.body.appendChild(pop);
       const odOn = (id, fn) => { const b = pop.querySelector(id); if (b) b.onclick = () => { closePop(); fn(); }; };
       odOn('#od-folder', () => { const h = window.TribeHome; const c = h.canPickFolder(); if (c.ok) h.folder(); else toast(c.why); });
       odOn('#od-gh', () => window.TribeLocalSetup.choose('github'));
+      odOn('#od-stuff', () => window.TribeMyStuff.open());   // docs/WHERE-IS-MY-STUFF.md: every copy on one sheet
       { const bfb = pop.querySelector('#od-bfolder'); if (bfb) bfb.onclick = () => { closePop(); window.TribeLocalSetup.choose('bfolder'); }; }   // the click itself opens the folder window
       odOn('#od-sync', () => window.TribeLocalSetup.choose('github'));   // this device: GitHub is a mirror; ship settings come with a host
       odOn('#od-share', () => window.TribeHome.share());

@@ -419,6 +419,12 @@
       if (id === 'launch.keywords') setTimeout(() => { const k = document.querySelector('#lch-t-keywords'); if (k) { k.focus(); k.scrollIntoView({ block: 'center' }); } }, 600);
       return { text: T('opened', { x: 'Launch kit' }), sum: 'opened the Launch kit' };
     }
+    if (id === 'stuff.where' || id === 'stuff.zip') {   // docs/WHERE-IS-MY-STUFF.md
+      const M = window.TribeMyStuff; if (!M) return null;
+      if (id === 'stuff.zip') return { text: 'One zip with this project’s notes, tasks and files. Sign-ins and private messages are never in it.', acts: [['Download as a zip', 'mystuff', 'zip'], ['Where is my stuff?', 'mystuff']], sum: 'offered the project as a zip' };
+      let v = null; try { v = M.verdict(await M.copies()); } catch {}
+      return { text: (v ? v.text + ' ' : '') + 'The sheet lists every copy, where it is and when it was last saved.', acts: [['Where is my stuff?', 'mystuff'], ['Download as a zip', 'mystuff', 'zip']], sum: 'said where the work is kept' };
+    }
     if (id === 'where.open') {   // Where it lives (wherelives.js): the folder, with friends, online
       if (!window.TribeWhere) return { text: T('noPlace', { x: 'Where it lives' }) };
       window.TribeWhere.open();

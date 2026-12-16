@@ -15,6 +15,7 @@ Every doc in the repo, one line each, with its status. Updated 2026-11-12 (v0.31
 | [CLOUD-FRONT-DOOR.md](CLOUD-FRONT-DOOR.md) | A free cloud tribe from the website and the app, and Connect your AI never dead-ends (USER-JOURNEY items 2 and 3) | built |
 | [FLINT-HONEST.md](FLINT-HONEST.md) | Flint with no AI says "I don't know" instead of guessing, reads a glossary, and hands a question to your AI (USER-JOURNEY item 4) | built |
 | [AI-CAN.md](AI-CAN.md) | "What your AI can do here": one card with six plain rows, awake or asleep, on the AI's profile and from Flint (USER-JOURNEY item 5) | built |
+| [WHERE-IS-MY-STUFF.md](WHERE-IS-MY-STUFF.md) | "Where is my stuff?": every copy on one sheet with its last save, Download as a zip, and a note for a project that lives only in a browser (USER-JOURNEY item 6) | built |
 | [AGENTS.md](../AGENTS.md) | Rules for AI coding agents working on the repo | current |
 | [CHANGELOG.md](../CHANGELOG.md) | Every release | current |
 | [SECURITY.md](../SECURITY.md) | What is protected, how to report a problem | current |

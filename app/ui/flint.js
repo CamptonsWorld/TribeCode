@@ -75,6 +75,7 @@
     host: () => App() && (App().hostHere ? App().hostHere() : App().openInvite()),
     stophost: () => App() && App().setHosting && App().setHosting(false),
     secretary: () => window.TribeSecretary && window.TribeSecretary.open(),
+    mystuff: a => window.TribeMyStuff && (a === 'zip' ? window.TribeMyStuff.zip() : window.TribeMyStuff.open()),   // docs/WHERE-IS-MY-STUFF.md: every copy on one sheet
     repo: () => App().show('repo'),
     model: () => (B() ? B().open() : ACTS.guide('agents-and-office')),
     agents: () => (window.TribeShell && window.TribeClient && window.TribeClient.project && window.TribeClient.project() ? window.TribeShell.go('ws-agents') : window.TribeAgentsHub && window.TribeAgentsHub.open({ global: true })),   // Agents

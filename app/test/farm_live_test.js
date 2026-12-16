@@ -33,10 +33,14 @@ const via = (name, p, { method = 'GET', body, headers = {} } = {}) => new Promis
     for (let i = 0; i < 100 && !((await via('start', '/_relay/status')).j || {}).online; i++) await wait(150);
     let r = await via('start', '/'); assert.equal(r.s, 200, r.t.slice(0, 200)); assert.match(r.t, /Start a tribe/);
     r = await via('start', '/api/check?name=Campfire Crew'); assert.deepEqual(r.j, { name: 'campfire-crew', free: true });
+    // the app asks from another address (cloudhome.js): the browser's preflight and the answer both carry CORS
+    assert.equal(r.h['access-control-allow-origin'], '*', 'check answers any origin');
+    r = await via('start', '/api/create', { method: 'OPTIONS', headers: { origin: 'https://tribecode.org', 'access-control-request-method': 'POST', 'access-control-request-headers': 'content-type' } });
+    assert.equal(r.s, 204, 'preflight'); assert.equal(r.h['access-control-allow-origin'], '*'); assert.match(r.h['access-control-allow-headers'] || '', /content-type/i);
 
     // Start my tribe: the maker lands in it, signed in
     r = await via('start', '/api/create', { method: 'POST', body: { tribe: 'Campfire Crew', name: 'Camp' } });
-    assert.equal(r.s, 200, r.t); assert.equal(r.j.url, 'https://campfire-crew.tribecode.org'); assert.equal(r.j.share, 'https://tribecode.org/t/campfire-crew');
+    assert.equal(r.s, 200, r.t); assert.equal(r.j.url, 'https://campfire-crew.tribecode.org'); assert.equal(r.h['access-control-allow-origin'], '*'); assert.equal(r.j.share, 'https://tribecode.org/t/campfire-crew');
     const key = /\/m\/([^/]+)\//.exec(r.j.signin)[1];
     r = await via('campfire-crew', `/m/${key}/`); assert.equal(r.s, 200, 'the sign-in link opens the app'); assert.match(r.t, /<html/i);
     r = await via('campfire-crew', '/api/device-link/redeem', { method: 'POST', body: { key } }); assert.equal(r.s, 200, r.t);

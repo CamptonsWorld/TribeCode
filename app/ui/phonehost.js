@@ -84,10 +84,10 @@
         await land(c.server, c.token, name);
       } catch (e) {
         err(e && e.message || String(e)); btn.disabled = false; btn.textContent = tr('Move it there');
-        const f = s.querySelector(e && e.field === 'code' ? '#ph-code' : '#ph-addr'); if (f) f.focus();
+        const f = s.querySelector(e && e.field === 'code' ? '#ph-code' : e && e.field === 'cname' ? '#ph-cname' : '#ph-addr'); if (f) f.focus();
       }
     };
-    s.querySelector('#ph-render').focus();
+    s.querySelector('#ph-cname').focus();
   }
   // Signed in to a host with a token: bring the tribe kept on this phone over (when there is one) and switch to the host.
   async function land(server, token, name) {

@@ -366,7 +366,8 @@
     };
     const tl = body.querySelector('#ic-tell'); if (tl) tl.onclick = async () => {
       const k = kind(); tl.disabled = true;
-      try { told[k] = await C.api(API + '/code', { method: 'POST', body: wantBody() }); } catch (e) { toast(e.message); }
+      const fresh = !agentsOf(k).length;
+      try { told[k] = await C.api(API + '/code', { method: 'POST', body: wantBody() }); told[k].fresh = fresh; } catch (e) { toast(e.message); }
       if (alive()) { draw(); watch(); const c = root.querySelector('#ic-tell-copy'); if (c && told[k]) c.click(); }
     };
     const tc = body.querySelector('#ic-tell-copy'); if (tc) tc.onclick = async () => { const ok = await copy((told[kind()] || {}).sentence || ''); toast(ok ? 'Copied. Paste it in your AI\'s chat box.' : 'Select the text and copy it.'); };
@@ -435,6 +436,9 @@
         const before = sig(st.agents), was = joinedIds(st.agents);
         st = { ...st, ...r };
         if (before !== sig(r.agents)) draw(); else paintStatus();   // a sign-in made (or ended) one
+        // Tell your AI makes the helper when the AI uses the code: the profile picked before goes on it then
+        for (const k of Object.keys(told)) { const t = told[k], ag = t && t.fresh && !t.applied && prof[k] && AIS() && (r.agents || []).find(x => x.agentKind === k);
+          if (ag && ag.id) { t.applied = true; await AIS().apply(ag.id, prof[k]); try { merge(await C.api(API)); } catch {} if (alive()) draw(); } }
         for (const c of r.agents || []) if (c.joined && c.via === 'invite' && !was.has(c.id) && !said.has(c.id)) { said.add(c.id); toast(`✓ ${c.name} joined`); }
       } catch {}
     };

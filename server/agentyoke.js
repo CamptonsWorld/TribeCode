@@ -286,9 +286,10 @@ module.exports = function agentYoke({ base, P, getMembers, nameOf = x => x, send
     if (was !== VERSION) { m.version = VERSION; saveMeta(me.id, m); }
     const u = read(me.id).filter(x => x.by === 'owner' && x.at > (m.aiRead || '')).length;
     if (u) out.yourPerson = `${nameOf(me.owner)} wrote to you ${u === 1 ? 'once' : u + ' times'} in your private thread: call my_inbox.`;
+    const how = agentProf && agentProf.personaFor ? agentProf.personaFor(me.id) : ''; if (how) out.yourPersonality = how;   // wave 5: the personality its person wrote
     return out;
   }
-  const instructions = me => (isAgent(me) && me.owner ? ` Your person, ${nameOf(me.owner)}, has a private thread with you: read it with my_inbox (or wait_for_owner while you loop) and answer with reply_owner. get_guide("agents") is the whole system in one page; next_step says what to do now; task_from_message turns a chat message into a task. learn_tribecode teaches more. You may keep your own role, bio, colour and picture current (agent_profile_set, my_profile_photo_set); your person can undo it. Suggest your own improvements with suggest_change; change code with submit_for_ok so a person says OK first.` : '');
+  const instructions = me => (isAgent(me) && me.owner ? ` Your person, ${nameOf(me.owner)}, has a private thread with you: read it with my_inbox (or wait_for_owner while you loop) and answer with reply_owner. get_guide("agents") is the whole system in one page; next_step says what to do now; task_from_message turns a chat message into a task. learn_tribecode teaches more. You may keep your own role, bio, colour and picture current (agent_profile_set, my_profile_photo_set); your person can undo it. Suggest your own improvements with suggest_change; change code with submit_for_ok so a person says OK first.${agentProf && agentProf.personaFor && agentProf.personaFor(me.id) ? ' ' + agentProf.personaFor(me.id) : ''}` : '');
 
   // ---------- activity lines from tool calls ----------
   const pname = () => { try { return (P.get(P.current() || P.defaultId()) || {}).name || 'the project'; } catch { return 'the project'; } };

@@ -17,6 +17,8 @@
   const toast = m => window.TribeApp && window.TribeApp.toast && window.TribeApp.toast(m);
   const svg = (k, s) => (window.TribeIcons ? window.TribeIcons.svg(k, s || 18) : '');
   const ICONS = ['spark', 'bolt', 'code', 'quill', 'palette', 'flame', 'globe', 'wrench'];
+  // wave 5 (docs/AI-HELPERS-AND-OVERSIGHT.md): the tones a person can pick (server/agentprof.js TONES holds what each tells the AI)
+  const TONES = [['calm', 'Calm', 'Calm and steady. Short sentences, no hype.'], ['playful', 'Playful', 'Playful and warm. A little humour.'], ['blunt', 'Blunt', 'Blunt and brief. Say the thing, then stop.'], ['teacher', 'Teacher', 'A patient teacher. Explains the why.']];
   const TOKENS = [['--accent-2', '#38C6B1'], ['--peer', '#6C7CFF'], ['--accent', '#F26B1D'], ['--online', '#3BD16F'], ['--ember', '#FF6F8E'], ['--amber', '#FFB86B']];
   // The six chat colours, read from the tokens (styles.css), so a theme change follows.
   function colors() {
@@ -37,7 +39,7 @@
   // From an agent profile (server/agentprof.js view) or a member record.
   function fromMember(m, kind) {
     m = m || {}; const p = m.agentProfile || {};
-    return { name: m.name || '', avatar: p.avatar || (typeof m.avatar === 'string' && /^(mono|icon|photo|office)$/.test(m.avatar) ? m.avatar : 'mono'), icon: p.icon || m.icon || '', color: m.color || '#38C6B1', role: p.role || (m.role && m.role !== 'agent' ? m.role : ''), photo: m.photo || ((m.profile || {}).avatar && m.profile.avatar.kind === 'photo' ? m.profile.avatar : null), kind: kind || m.agentKind || '' };
+    return { name: m.name || '', avatar: p.avatar || (typeof m.avatar === 'string' && /^(mono|icon|photo|office)$/.test(m.avatar) ? m.avatar : 'mono'), icon: p.icon || m.icon || '', color: m.color || '#38C6B1', role: p.role || (m.role && m.role !== 'agent' ? m.role : ''), photo: m.photo || ((m.profile || {}).avatar && m.profile.avatar.kind === 'photo' ? m.profile.avatar : null), kind: kind || m.agentKind || '', persona: m.persona || '', tone: m.tone || '' };
   }
 
   function html(d, o = {}) {
@@ -52,6 +54,9 @@
         ${pic('upload', 'Upload a picture', svg('upload', 18), d.avatar === 'photo')}</div></div>
       <div class="ais-row"><span class="ais-l">Chat color</span><div class="ais-sws" role="radiogroup" aria-label="Its chat color">${sw.map(h => `<button type="button" role="radio" class="ais-sw${h === cur ? ' on' : ''}" data-ais-color="${esc(h)}" aria-checked="${h === cur}" aria-label="Color ${esc(h)}" style="background:${esc(h)}"></button>`).join('')}</div></div>
       <label class="ais-row"><span class="ais-l">Role</span><input class="input ais-role" data-ais-role maxlength="32" value="${esc(d.role || '')}" placeholder="Level designer, reviewer, writer…" autocomplete="off"></label>
+      <div class="ais-row ais-persona"><span class="ais-l">Personality</span><div class="ais-tones" role="radiogroup" aria-label="Its tone">${TONES.map(([k, t, line]) => `<button type="button" role="radio" class="ais-tone${d.tone === k ? ' on' : ''}" data-ais-tone="${k}" aria-checked="${d.tone === k}" title="${esc(line)}">${t}</button>`).join('')}</div>
+        <textarea class="input ais-how" data-ais-persona maxlength="600" rows="3" placeholder="In your own words: how should it talk and act? For example: Talk like a patient coach. Keep answers short. Ask before big changes.">${esc(d.persona || '')}</textarea>
+        <small class="faint ais-hownote">It shapes how your AI talks. It never changes what it may do.</small></div>
       ${live ? '<small class="ais-saved faint" data-ais-saved role="status" aria-live="polite"></small>' : '<small class="ais-saved faint">Optional. You can change all of this later.</small>'}
     </section>`;
   }
@@ -78,7 +83,7 @@
     };
     const save = async (body, line) => {
       if (!live) return true;
-      try { const p = await patch(o.id, body); Object.assign(d, { name: p.name, color: p.color, role: p.role, avatar: p.avatar, icon: p.icon || d.icon, photo: p.photo || d.photo }); say(line || 'Saved'); return true; }
+      try { const p = await patch(o.id, body); Object.assign(d, { name: p.name, color: p.color, role: p.role, avatar: p.avatar, icon: p.icon || d.icon, photo: p.photo || d.photo, ...(typeof p.persona === 'string' ? { persona: p.persona, tone: p.tone || '' } : {}) }); say(line || 'Saved'); return true; }
       catch (e) { say(''); toast(e.message); return false; }
     };
     const upload = async () => {
@@ -100,6 +105,20 @@
     const nm = sec.querySelector('[data-ais-name]'), rl = sec.querySelector('[data-ais-role]');
     if (nm) { nm.oninput = () => { d.name = nm.value; d.nameTouched = true; repaint(); if (o.onChange) o.onChange(d); }; nm.onchange = async () => { const v = nm.value.trim(); if (live && v.length >= 2) { if (!(await save({ name: v }, 'Renamed'))) nm.focus(); } }; nm.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); nm.blur(); } }; }
     if (rl) { rl.oninput = () => { d.role = rl.value; d.roleTouched = true; if (o.onChange) o.onChange(d); }; rl.onchange = () => save({ role: rl.value.trim() }); rl.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); rl.blur(); } }; }
+    sec.querySelectorAll('[data-ais-tone]').forEach(b => b.onclick = async () => {
+      const was = d.tone || ''; d.tone = was === b.dataset.aisTone ? '' : b.dataset.aisTone; d.toneTouched = true;
+      sec.querySelectorAll('[data-ais-tone]').forEach(x => { const on = x.dataset.aisTone === d.tone; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); });
+      if (o.onChange) o.onChange(d);
+      if (!(await save({ tone: d.tone }))) { d.tone = was; }
+    });
+    const how = sec.querySelector('[data-ais-persona]');
+    // A live profile: the saved tone and words come from the server (only its person and the AI itself are sent them).
+    if (live && how && C() && !o.noLoad) api('/agentprofile/' + encodeURIComponent(o.id)).then(r => {
+      const p = (r && r.profile) || {}; if (typeof p.persona !== 'string') return;
+      if (!d.personaTouched) { d.persona = p.persona; if (document.activeElement !== how) how.value = p.persona; }
+      if (!d.toneTouched) { d.tone = p.tone || ''; sec.querySelectorAll('[data-ais-tone]').forEach(x => { const on = x.dataset.aisTone === d.tone; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); }); }
+    }).catch(() => {});
+    if (how) { how.oninput = () => { d.persona = how.value; d.personaTouched = true; if (o.onChange) o.onChange(d); }; how.onchange = () => save({ persona: how.value.trim() }); }
     return d;
   }
 
@@ -110,6 +129,8 @@
     if (d.nameTouched && String(d.name || '').trim().length >= 2) body.name = d.name.trim();
     if (d.roleTouched) body.role = String(d.role || '').trim();
     if (d.colorTouched && d.color) body.color = d.color;
+    if (d.toneTouched) body.tone = d.tone || '';
+    if (d.personaTouched) body.persona = String(d.persona || '').trim();
     if (d.avatar === 'icon' && d.icon) Object.assign(body, { avatar: 'icon', icon: d.icon });
     let out = null;
     try {

@@ -390,6 +390,11 @@
      "archived": true
     },
     {
+     "file": "docs/DOWNLOAD-NOTES.md",
+     "what": "Download notes on the site: Browser or desktop, what to know first (the Mac notes), what happens next (USER-JOURNEY item 10)",
+     "status": "done"
+    },
+    {
      "file": "docs/SIGN-IN-PLAIN.md",
      "what": "Sign-in made plain: \"Who am I here?\" (four rows, yes or no), Log in on the website (\"Which tribe?\"), and GitHub sign-in with no setup through the relay (USER-JOURNEY item 9)",
      "status": "done"

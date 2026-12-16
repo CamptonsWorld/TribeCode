@@ -108,6 +108,7 @@
         <a class="btn btn--light btn--lg" href="https://github.com/CamptonsWorld/TribeCode/releases/latest" data-dl-main><span data-dl-label>Download the desktop app</span><svg class="i" aria-hidden="true"><use href="#i-download"/></svg></a>
         <a class="btn btn--dark btn--lg hero__open" href="app/?welcome=1" data-open-app>Open in your browser<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
+      <p class="hero__more hero__mac" data-mac-note hidden><a href="#dl-notes">Read the Mac notes first</a><span aria-hidden="true">·</span><span class="hero__more-note">Apple Silicon only, and macOS asks you to allow it the first time</span></p>
       <p class="hero__more hero__cloud reveal"><a href="https://tribecode.org/start" data-cloud-start>Start a free tribe in the cloud</a><span aria-hidden="true">·</span><span class="hero__more-note">nothing to install, and it stays on when your computer is off</span></p>
       <p class="hero__more reveal"><a href="app/?demo=watch">See how TribeCode works</a><span aria-hidden="true">·</span><span class="hero__more-note">a two-minute tour with Flint, right in your browser</span></p>
       <p class="hero__meta mono reveal"><span data-gh="release-line">Free and open source · MIT · works with Claude Code, Codex, Gemini CLI, Cursor and more</span></p>
@@ -910,6 +911,34 @@
           </ul>
         </div>
         <img class="get__art" src="assets/art/tribe.svg" alt="Three friends and a small robot agent around a campfire under the stars." width="320" height="200" loading="lazy">
+        <!-- Download notes (docs/DOWNLOAD-NOTES.md): browser or desktop, what to know first, what happens next -->
+        <div class="dln" id="dl-notes">
+          <div class="dln__col">
+            <h3>Browser or desktop?</h3>
+            <ul>
+              <li><b>In your browser</b><span>Nothing to install. Join from a link, or start a free tribe in the cloud.</span></li>
+              <li><b>The desktop app adds</b><span>A tribe kept on your own computer, project folders on your disk, and updates by itself.</span></li>
+              <li><b>The same in both</b><span>Everything inside a tribe: chat, calls, tasks, docs and your agents.</span></li>
+            </ul>
+          </div>
+          <div class="dln__col">
+            <h3>Before you download</h3>
+            <ul>
+              <li data-note="windows"><b>Windows</b><span>Windows 10 or 11. Signed, so Windows shows who made it.</span></li>
+              <li data-note="mac"><b>macOS</b><span>Apple Silicon only (M1 or newer). On an Intel Mac, use the browser.</span><span>Apple has not checked this app yet, so macOS stops it the first time. Open System Settings, then Privacy &amp; Security, and choose Open Anyway.</span><a href="https://support.apple.com/guide/mac-help/mh40616/mac" target="_blank" rel="noopener">Apple's steps</a></li>
+              <li data-note="linux"><b>Linux</b><span>64-bit. The AppImage runs as it is. The .deb and .rpm files install the usual way.</span></li>
+            </ul>
+            <p class="dln__size">Each file is between 100 and 200 MB.</p>
+          </div>
+          <div class="dln__col">
+            <h3>What happens next</h3>
+            <ol>
+              <li>Open the file you downloaded.</li>
+              <li>Name your tribe.</li>
+              <li>Send the link to your friends.</li>
+            </ol>
+          </div>
+        </div>
       </div>
     </div>
   </section>

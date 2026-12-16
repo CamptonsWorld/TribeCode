@@ -1702,6 +1702,7 @@ async function apiInProject(req, res, url) {
   if (a === 'projects' && c === 'living') return livingHub.route(req, res, ctx());   // p15: the living repo (server/living.js)
   if (a === 'projects' && c === 'reviews') return reviewsHub.route(req, res, ctx());   // review copies (server/reviews.js)
   if (a === 'snap' && !b) return snapHub.route(req, res, ctx());   // Flint's camera (server/snap.js)
+  if (a === 'ai-changes') return require('./aichanges')({ P, versions: versionsHub, living: livingHub, store: baseStore, getMembers: () => members, presenceFor, nameOf }).route(req, res, ctx());   // wave 7: what every AI changed, in one list
   if (a === 'requests') return requestsHub.route(req, res, ctx());   // feat/requests
   if (a === 'notify') { const h = await pocket.route(req, res, { m, b, c, me, readBody, send, fail }); if (h !== null) return; }
 

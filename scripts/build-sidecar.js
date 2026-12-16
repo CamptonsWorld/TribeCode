@@ -23,6 +23,14 @@ fs.mkdirSync(binDir, { recursive: true });
 const out = path.join(binDir, `tribecode-server-${triple}${win ? '.exe' : ''}`);
 fs.copyFileSync(process.execPath, out);
 if (mac) run('codesign', ['--remove-signature', out]);
+// Windows: node.exe comes signed by the Node.js project. Injecting the blob into a signed file leaves a broken signature
+// table, and Azure signing then fails with 0x800700C1 (docs/WINDOWS-SIGNING.md). Node's SEA guide: remove it first.
+if (win) {
+  const kits = 'C:\\Program Files (x86)\\Windows Kits\\10\\bin';
+  const ver = fs.existsSync(kits) ? fs.readdirSync(kits).filter(v => fs.existsSync(path.join(kits, v, 'x64', 'signtool.exe'))).sort().pop() : null;
+  if (ver) execFileSync(path.join(kits, ver, 'x64', 'signtool.exe'), ['remove', '/s', out], { stdio: 'inherit' });
+  else console.warn('signtool not found: the server keeps node.exe\'s old signature, so it cannot be signed again.');
+}
 run('npx', ['--yes', 'postject@1.0.0-alpha.6', out, 'NODE_SEA_BLOB', 'dist/sea-prep.blob',
   '--sentinel-fuse', 'NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2', ...(mac ? ['--macho-segment-name', 'NODE_SEA'] : [])]);
 if (mac) run('codesign', ['--sign', '-', out]);

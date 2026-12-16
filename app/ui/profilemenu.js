@@ -70,6 +70,7 @@
       ${window.TribePersonalize ? item('personalize', 'i-palette', 'Personalize') : ''}
       ${item('claude', 'i-sparkle', 'Connect your AI')}
       ${item('invite', 'i-link', 'Invite friends')}
+      ${window.TribeWhoAmI ? item('whoami', 'i-users', 'Who am I here?') : ''}
       ${m && window.TribeDevLink ? item('signin-dev', 'i-phone', 'Sign in on another device') : ''}
       <div class="pf-sep"></div>
       ${window.TribeNotify ? item('notify', 'i-bell', 'Notifications') : ''}
@@ -109,6 +110,7 @@
     else if (a === 'claude') click('#cc-connect');
     else if (a === 'agents') window.TribeAgentsHub.open();
     else if (a === 'invite') click('#tour-invite');
+    else if (a === 'whoami') window.TribeWhoAmI.open(btn);   // docs/SIGN-IN-PLAIN.md: who you are here and what lets you in
     else if (a === 'signin-dev') window.TribeDevLink.open();   // feat/devicelink
     else if (a === 'notify') (window.TribeNotify.settingsTab || window.TribeNotify.openSettings || window.TribeNotify.openInbox)();
     else if (a === 'leave') window.TribeMembers.leaveTribe();   // feat/betakit: findable here, not only in Settings

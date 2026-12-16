@@ -404,6 +404,11 @@
     /^i\s+deleted\s+(?:a|my|the|the wrong)\s+project(?:\s+by\s+(?:mistake|accident))?$/], { p: 0.98, ex: ['tidy up my projects', 'restore a deleted project', 'show archived projects'] });
   I('projects.archive', 'local', [
     /^(?:archive|put away|hide|shelve)\s+(?:this|the|my|our)\s+project$/, /^put\s+(?:this|the|my)\s+project\s+away$/, /^how do i\s+(?:archive|hide|put away)\s+(?:a|this|my|the)\s+project$/], { p: 0.98, ex: ['archive this project', 'put this project away'] });
+  // docs/SIGN-IN-PLAIN.md: "Who am I here?" (whoami.js) says who you are in this tribe and what lets you in
+  I('me.who', 'local', [
+    /^who\s+am\s+i(?:\s+(?:here|in this tribe|signed in as|logged in as))?$/, /^am\s+i\s+(?:signed|logged)\s+in(?:\s+(?:here|to this tribe))?$/, /^how\s+am\s+i\s+(?:signed|logged)\s+in$/,
+    /^am\s+i\s+(?:a\s+guest|the\s+(?:host|owner))(?:\s+here)?$/, /^(?:what|which)\s+(?:account|name|sign in|login)\s+am\s+i\s+(?:using|on|signed in with|signed in as)$/,
+    /^what\s+(?:happens\s+)?if\s+i\s+lose\s+(?:this|my)\s+(?:device|phone|computer|laptop)$/], { p: 0.98, ex: ['who am i here', 'am i signed in', 'what if i lose this device'] });
   I('stuff.zip', 'local', [
     /^(?:download|export|get)\s+(?:my|our|the|this)\s+(?:whole\s+)?(?:project|work|stuff|tribe)(?:\s+(?:as|in|to)\s+a\s+zip(?:\s+file)?)?$/,
     /^(?:download|make|get)\s+(?:a|the)\s+zip\s+(?:of|for)\s+(?:my|our|the|this)\s+(?:project|work|stuff|files)$/, /^zip\s+(?:up\s+)?(?:my|our|the|this)\s+(?:project|work|files)$/], { p: 0.97, ex: ['download this project as a zip', 'download my project'] });
@@ -1615,7 +1620,7 @@
     'publish': 'publish ship release launch deploy live public go out world put website site game',
     'launch.open': 'launch kit app store play store google stores screenshots icon listing keywords paywall submit submission',
     'phone.path': 'phone iphone android home screen homescreen install installable add icon pwa mobile put my app on',
-    'where.open': 'where saved stored kept lives folder files on my computer open the folder real files', 'stuff.where': 'where stuff work saved backed up safe copies lose backup', 'projects.tidy': 'tidy projects archived deleted restore bring back undelete too many', 'projects.archive': 'archive project put away hide shelve',
+    'where.open': 'where saved stored kept lives folder files on my computer open the folder real files', 'stuff.where': 'where stuff work saved backed up safe copies lose backup', 'me.who': 'who am i signed in logged in guest account sign-in device', 'projects.tidy': 'tidy projects archived deleted restore bring back undelete too many', 'projects.archive': 'archive project put away hide shelve',
     'phone.ask': 'why cant install iphone safari free cost mac app store instagram tiktok offline android chrome',
     'share.clip': 'share clip video post reel tiktok instagram x twitter youtube shorts social feed promo show off', 'share.timelapse': 'timelapse time lapse progress history grew over time clip video',
     'preview.open': 'preview live look see open result running app', 'preview.device': 'phone mobile tablet device small screen preview check',

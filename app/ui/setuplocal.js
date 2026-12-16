@@ -228,7 +228,7 @@
         await importTo(c.server, c.token, { hosting: false, step: t => { btn.textContent = t; }, place: 'on your free cloud' });
       } catch (e) {
         err(e && e.message || String(e)); btn.disabled = false; btn.textContent = 'Move it there';
-        const f = s.querySelector(e && e.field === 'code' ? '#su-code' : '#su-addr'); if (f) f.focus();
+        const f = s.querySelector(e && e.field === 'code' ? '#su-code' : e && e.field === 'cname' ? '#su-cname' : '#su-addr'); if (f) f.focus();
       }
     };
   }

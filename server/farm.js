@@ -206,7 +206,11 @@ const hits = new Map();
 const limited = ip => { const now = Date.now(), h = (hits.get(ip) || []).filter(t => now - t < 3600_000); h.push(now); hits.set(ip, h); return h.length > PER_HOUR; };
 const slug = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
 const taken = name => !!reg.tribes[name];
-function json(res, status, o) { res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(o)); }
+// The app's own pages (tribecode.org/app, a tribe on someone's computer, the desktop app) call /api/create and /api/check
+// from another address when a person picks TribeCode Cloud inside the app (app/ui/cloudhome.js, docs/CLOUD-FRONT-DOOR.md
+// part B). Making a tribe needs no sign-in and carries no cookie, so any origin may ask; the limits per address stay.
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Max-Age': '600' };
+function json(res, status, o) { res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...CORS }); res.end(JSON.stringify(o)); }
 function body(req) { return new Promise((resolve, reject) => { let s = ''; req.on('data', d => { s += d; if (s.length > 8192) { reject(new Error('too large')); req.destroy(); } }); req.on('end', () => { try { resolve(s ? JSON.parse(s) : {}); } catch { reject(new Error('bad JSON')); } }); }); }
 async function local(port, p, method, o, token) {
   const r = await fetch(`http://127.0.0.1:${port}/api${p}`, { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: o ? JSON.stringify(o) : undefined });
@@ -268,6 +272,7 @@ fetch('api/create',{method:'POST',headers:{'Content-Type':'application/json'},bo
 
 const startPage = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
+  if (req.method === 'OPTIONS' && (u.pathname === '/api/create' || u.pathname === '/api/check')) { res.writeHead(204, CORS); return res.end(); }
   if (req.method === 'POST' && u.pathname === '/api/create') return create(req, res);
   if (req.method === 'GET' && u.pathname === '/api/check') { const n = slug(u.searchParams.get('name')); return json(res, 200, { name: n, free: NAME.test(n) && !RESERVED.has(n) && !taken(n) }); }
   if (req.method === 'GET' && u.pathname === '/api/health') return json(res, 200, { ok: true, farm: true, tribes: Object.keys(reg.tribes).length, awake: running.size });

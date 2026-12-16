@@ -68,7 +68,7 @@ def main():
             assert "termux-host.sh" in pg.text_content("#ph-line")
             pg.screenshot(path=str(SHOTS / "ph-2-android.png"))
             pg.click("#ph-android [data-ph-back]"); pg.wait_for_selector("#ph-start")
-            pg.click("#ph-start [data-ph='cloud']"); pg.wait_for_selector("#ph-cloud #ph-render")
+            pg.click("#ph-start [data-ph='cloud']"); pg.wait_for_selector("#ph-cloud #ph-cname"); pg.click("#ph-own > summary"); pg.wait_for_selector("#ph-cloud #ph-render")
             assert "render.com/deploy" in pg.get_attribute("#ph-render", "href")
             pg.click("#ph-cloud [data-ph-back]"); pg.wait_for_selector("#ph-start")
 

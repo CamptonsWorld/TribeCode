@@ -120,3 +120,15 @@
 .ic-prompt > div { flex: 1; min-width: 0; }
 .ic-prompt b { display: block; font-size: 13.5px; }
 .ic-prompt small { display: block; color: var(--muted); font-size: 12px; line-height: 1.45; }
+
+/* wave 2 (docs/AI-HELPERS-AND-OVERSIGHT.md): the two ways with no terminal, above the steps */
+.ic-easy { display: grid; gap: 10px; margin: 0 0 4px; }
+.ic-easy-card { padding: 12px; border: 1px solid var(--edge); border-radius: var(--r-ctl, 8px); background: var(--surface); font-size: 13.5px; line-height: 1.55; min-width: 0; }
+.ic-easy-card > b { display: block; color: var(--text); margin: 0 0 2px; }
+.ic-easy-card > p { margin: 0 0 10px; max-width: 65ch; color: var(--muted); }
+.ic-easy-card > p:last-child, .ic-easy-card .cai-block { margin-bottom: 0; }
+.ic-easy-card .cai-block { margin: 0 0 8px; }
+.ic-easy-card .cai-pre { white-space: pre-wrap; word-break: normal; overflow-wrap: break-word; }
+.ic-easy-card .btn { min-height: 36px; }
+.ic-easy-done { color: var(--text); display: flex; gap: 8px; align-items: baseline; }
+.ic-easy-why { color: var(--ember-ink); }

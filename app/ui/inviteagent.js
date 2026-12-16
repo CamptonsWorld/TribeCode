@@ -26,6 +26,8 @@
   const KEY = 'tribecode.inviteclaude.kind';   // the last choice (the key keeps its first name so nobody's choice is lost)
   const API = '/invite-agent';
   let root = null, st = null, made = {}, pick = null, poll = 0, copiedCode = false, showSetup = {}, target = {}, ask = null;
+  // wave 2 (docs/AI-HELPERS-AND-OVERSIGHT.md): no terminal. told: the sentence per kind; forme: 'busy' | { ok, why } per kind.
+  let told = {}, forme = {};
   // The journey ("Bring an AI helper"): 'ask' = "Which AI do you already use?" (a first-timer starts here, nothing is
   // chosen for them), 'alt' = one of the three answers that are not a tool (a model on this computer, a free one, none),
   // 'tool' = the chosen tool: what it may do, the one thing to copy, waiting for its hello, then its first job.
@@ -73,7 +75,7 @@
     return matchMedia('(max-width: 820px)').matches ? 'web' : 'code';
   }
   const alive = () => !!(root && root.isConnected);
-  function unmount() { clearInterval(poll); poll = 0; made = {}; root = null; ask = null; }
+  function unmount() { clearInterval(poll); poll = 0; made = {}; told = {}; forme = {}; root = null; ask = null; }
   function close() { if (window.TribeInvite && window.TribeInvite.isOpen()) window.TribeInvite.close(); unmount(); }
   function open(opts) {
     if (!C || !C.connected || !C.connected()) { if (window.TribeApp && window.TribeApp.openInvite) window.TribeApp.openInvite(); return; }
@@ -141,7 +143,10 @@
     const k = kind(), list = agentsOf(k), s = setupOf(pick);
     if (list.length) return list.length === 1 ? `<div id="ic-status">${statusHtml(list[0], k)}</div>` : '<div id="ic-status"></div>';
     if (made[k] || (s.signin && s.available)) return `<div id="ic-status">${statusHtml(null, k)}</div>`;
-    const cap = your(k); if (s.signin) return `<div id="ic-status"><div class="ic-status ic-idle" data-ic-status>Nothing is made yet. ${esc(cap[0].toUpperCase() + cap.slice(1))} joins when you approve its sign-in.</div></div>`;
+    const cap = your(k);
+    if (told[k]) return `<div id="ic-status"><div class="ic-status ic-wait" data-ic-status><span class="cc-dot"></span>Waiting for ${esc(cap)} to use the code…</div></div>`;
+    if (forme[k] && forme[k].ok) return `<div id="ic-status">${statusHtml(null, k)}</div>`;
+    if (s.signin) return `<div id="ic-status"><div class="ic-status ic-idle" data-ic-status>Nothing is made yet. ${esc(cap[0].toUpperCase() + cap.slice(1))} joins when you approve its sign-in.</div></div>`;
     return `<div id="ic-status"><div class="ic-status ic-idle" data-ic-status>Nothing is made yet. ${esc(cap[0].toUpperCase() + cap.slice(1))} gets its key when you press Copy${(s.blocks || []).some(b => b.file && !b.alt) ? ' or Download' : ''}.</div></div>`;
   }
   // The choices. big: the first question, where each one is a large card with a line under its name.
@@ -205,6 +210,23 @@
     return `${presetsHtml(cur)}<div class="ic-scopes ic-wscopes">${(st.all || []).map(s => `<label class="ic-scope"><input type="checkbox" data-ic-wscope="${esc(s.id)}"${on.has(s.id) ? ' checked' : ''}><span>${esc(s.label)}</span></label>`).join('')}</div>
       ${st.canAdmin ? `<label class="ic-scope ic-admin"><input type="checkbox" data-ic-wadmin${wadmin[k] ? ' checked' : ''}><span>Let it act as me for admin${ADMIN_WARN}</span></label>` : ''}`;
   }
+  // The two ways with no terminal, above the steps. Connect it for me: only where the tribe and Claude Code share this
+  // computer. Tell your AI: a sentence with a one-time code for the AI's own chat box (never the key).
+  const canTell = s => !s.signin && pick !== 'desktop' && pick !== 'other';
+  function easyHtml(k, s) {
+    if (!canTell(s)) return '';
+    const fm = pick === 'code' && st.forMe && st.forMe.claude, f = forme[k], t = told[k], name = esc((picks().find(x => x.id === pick) || {}).name || kindInfo(k).label);
+    return `<section class="ic-easy" id="ic-easy">
+      ${fm ? `<div class="ic-easy-card" id="ic-forme-card"><b>Claude Code is on this computer</b>
+        <p>TribeCode can connect it for you. Nothing to type.</p>
+        ${f && f.ok ? `<p class="ic-easy-done"><span class="ic-check" aria-hidden="true">✓</span>Added to Claude Code. Open Claude Code (or type /mcp in one that is open) and it joins.</p>` : `<button type="button" class="btn primary" id="ic-forme"${f === 'busy' ? ' disabled' : ''}>${f === 'busy' ? 'Connecting…' : 'Connect it for me'}</button>${f && f.why ? `<p class="ic-easy-why">${esc(f.why)} You can still use one of the ways below.</p>` : ''}`}</div>` : ''}
+      <div class="ic-easy-card" id="ic-tell-card"><b>Tell your AI</b>
+        <p>Paste one sentence into ${name}'s own chat box and it sets itself up. No terminal.</p>
+        ${t ? `<div class="cai-block ic-block"><div class="cai-bl"><span class="eyebrow">Paste this in ${name}</span><button type="button" class="btn cai-copy" id="ic-tell-copy">Copy</button></div><pre class="cai-pre" id="ic-tell-text">${esc(t.sentence)}</pre></div>
+          <p class="faint ic-small">It carries a code, not your key. The code works once, for ${esc(t.minutes)} minutes. <button type="button" class="linkish" id="ic-tell">Get a new one</button></p>`
+          : `<button type="button" class="btn${fm ? '' : ' primary'}" id="ic-tell">Get the sentence</button>`}</div>
+    </section><div class="ic-step ic-byhand"><span class="eyebrow">Or do it by hand</span></div>`;
+  }
   function setupHtml() {
     const k = kind(), s = setupOf(pick), has = agentsOf(k).length > 0;
     if (!setupShown(k)) {
@@ -217,7 +239,7 @@
     const main = s.blocks.filter(b => !b.alt), alt = s.blocks.filter(b => b.alt), file = main.find(b => b.file);
     // Claude Code's steps follow the Copy button: step 1 is struck through and step 2 says where to paste.
     const steps = pick === 'code' && copiedCode ? [['done', esc(s.steps[0])], ['now', '<b>Copied — paste it in your terminal</b> and press Enter.'], ...s.steps.slice(2).map(t => ['', esc(t)])] : s.steps.map(t => ['', esc(t)]);
-    return `<ol class="cai-steps ic-steps">${steps.map(([c, t]) => `<li${c ? ` class="${c}"` : ''}>${t}</li>`).join('')}</ol>
+    return `${easyHtml(k, s)}<ol class="cai-steps ic-steps">${steps.map(([c, t]) => `<li${c ? ` class="${c}"` : ''}>${t}</li>`).join('')}</ol>
       ${hint}${main.map(block).join('')}
       ${file ? `<div class="ic-row"><button type="button" class="btn" id="ic-dl" data-ic-dl="${esc(file.id)}">Download ${esc(file.file)}</button>${s.note ? `<span class="faint ic-small">${esc(s.note)}</span>` : ''}</div>` : s.note ? `<p class="faint ic-small ic-filenote">${esc(s.note)}</p>` : ''}
       ${alt.map(b => `<details class="cai-alt"><summary>${esc(b.label)}</summary>${block(b)}${b.file ? `<div class="ic-row"><button type="button" class="btn sm" data-ic-dl="${esc(b.id)}">Download ${esc(b.file)}</button></div>` : ''}${b.nokey && !s.signin && pick !== 'other' ? `<p class="faint ic-small ic-filenote">It opens a TribeCode page in your browser: approve it there, and it joins as ${esc(s.as)}.</p><div class="ic-approve" id="ic-approve">${approveHtml()}</div>` : ''}</details>`).join('')}
@@ -330,6 +352,24 @@
       pub.disabled = true; pub.textContent = 'Turning it on…';
       try { await C.api('/share/public', { method: 'POST', body: {} }); st = { ...st, ...(await C.api(API)) }; made = {}; draw(); } catch (e) { pub.disabled = false; pub.textContent = 'Work with friends anywhere'; toast((C.state().me || {}).role === 'host' ? e.message : 'Ask the host to turn on "Work with friends anywhere" in Settings.'); }
     };
+    // what the person chose before anything was made goes with both ways, as it does with Copy
+    const wantBody = () => { const k = kind(), fresh = !agentsOf(k).length; return { kind: k, pick, ...(target[k] ? { id: target[k] } : {}), ...(fresh ? (wscopes[k] ? { scopes: wscopes[k] } : { preset: want[k] || 'build' }) : {}) }; };
+    const fmB = body.querySelector('#ic-forme'); if (fmB) fmB.onclick = async () => {
+      const k = kind(), fresh = !agentsOf(k).length; forme[k] = 'busy'; draw();
+      try {
+        const r = await C.api(API + '/for-me', { method: 'POST', body: wantBody() }); if (!alive()) return;
+        const { forMeDone, forMeWhy, kind: _k, ...rest } = r; st = { ...st, ...rest }; forme[k] = { ok: !!forMeDone, why: forMeWhy || '' }; showSetup[k] = true;
+        const ag = fresh && (r.agents || []).find(a => a.agentKind === k);
+        if (ag && ag.id && prof[k] && AIS()) { await AIS().apply(ag.id, prof[k]); try { merge(await C.api(API)); } catch {} }
+      } catch (e) { forme[k] = { ok: false, why: e.message }; }
+      if (alive()) { draw(); watch(); }
+    };
+    const tl = body.querySelector('#ic-tell'); if (tl) tl.onclick = async () => {
+      const k = kind(); tl.disabled = true;
+      try { told[k] = await C.api(API + '/code', { method: 'POST', body: wantBody() }); } catch (e) { toast(e.message); }
+      if (alive()) { draw(); watch(); const c = root.querySelector('#ic-tell-copy'); if (c && told[k]) c.click(); }
+    };
+    const tc = body.querySelector('#ic-tell-copy'); if (tc) tc.onclick = async () => { const ok = await copy((told[kind()] || {}).sentence || ''); toast(ok ? 'Copied. Paste it in your AI\'s chat box.' : 'Select the text and copy it.'); };
     const nk = body.querySelector('#ic-new'); if (nk) nk.onclick = () => { const k = kind(); showSetup[k] = true; delete made[k]; target[k] = (agentsOf(k)[0] || {}).id || ''; draw(); };
     const ot = body.querySelector('#ic-other'); if (ot) ot.onclick = () => { const A = window.TribeApp; close(); if (A && A.connectClaude) A.connectClaude({ tool: 'codex', fresh: true }); };
     const bdl = body.querySelector('#ic-bridge-dl'); if (bdl) bdl.onclick = async () => {   // feat/agentyoke: the stdio bridge (plain code, no key in it)

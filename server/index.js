@@ -817,7 +817,7 @@ const agentsHub = makeAgentsHub({ P, store: baseStore, pstore: store, brain, get
 inviteClaude = require('./inviteagent')({ P, getMembers: () => members, saveMembers, pushPresence, perms, hash, id, slug, str, endpoints: (req, t) => agentEndpoints(req, t), agentsHub,
   publicBase: () => args['public-url'] || process.env.TRIBE_PUBLIC_URL || share.publicUrl(), postChat, sendTo, agentSeen, idleMs: AGENT_IDLE, publicMember, docs, store, chans, nameOf,
   pendingBy: aid => approvals.list().some(a => a.by === aid && a.status === 'pending'),
-  auth: () => claudeAuth, ...(process.env.TRIBE_TEST === '1' && Number(process.env.TRIBE_CLAUDE_STALE_MS) ? { staleMs: Number(process.env.TRIBE_CLAUDE_STALE_MS) } : {}) });
+  isLocal, auth: () => claudeAuth, ...(process.env.TRIBE_TEST === '1' && Number(process.env.TRIBE_CLAUDE_STALE_MS) ? { staleMs: Number(process.env.TRIBE_CLAUDE_STALE_MS) } : {}) });
 // Sign-in for the claude.ai connector (server/claudeauth.js): OAuth 2.1 + PKCE on this host, so the key leaves the link.
 // The address a client sees: the one it asked on when it is one of ours (public link, network, this computer), else the public one.
 function oauthBases(req) {
@@ -2173,6 +2173,13 @@ const server = http.createServer(async (req, res) => {
     // LIVING.md (docs/AI-HELPERS-AND-OVERSIGHT.md): all of TribeCode on one page, for an AI deciding whether to join. The same
     // text for everyone, nothing about this tribe, so it needs no key.
     if (url.pathname === '/living.md' && (req.method === 'GET' || req.method === 'HEAD')) { const g = aiGuides && aiGuides.guide('living'); if (g) { res.writeHead(200, { 'Content-Type': 'text/markdown; charset=utf-8', 'Cache-Control': 'public, max-age=300', 'X-Content-Type-Options': 'nosniff' }); return res.end(req.method === 'HEAD' ? '' : g.text); } }
+    // Tell your AI (server/aiconnect.js): an AI swaps a one-time code for its own key. Plain text, a few tries a minute.
+    if (req.method === 'POST' && url.pathname.startsWith('/join-ai/')) {
+      const plain = (status, t) => { res.writeHead(status, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(t + '\n'); };
+      if (limited(req, 8, 60_000, 'join-ai')) return plain(429, 'Too many tries. Wait a minute, then ask your person for a new code.');
+      const t = inviteClaude.redeem(decodeURIComponent(url.pathname.slice('/join-ai/'.length)).slice(0, 16));
+      return t ? plain(200, t) : plain(404, 'That code is not good any more. Codes work once, for ten minutes. Ask your person for a new one (Invite, An AI helper, Tell your AI).');
+    }
     if (url.pathname === '/mcp') return await mcp.route(req, res, { me: authed(req), readBody, send, challenge: () => claudeAuth.challenge(req) });
     if (claudeAuth.matches(url)) return await claudeAuth.serve(req, res, url, { send, page: (r, status, text) => { r.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...SAFE_HEADERS('x.html') });
       r.end(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TribeCode</title><body style="font:16px system-ui;background:#12151A;color:#E6E9EE;display:grid;place-items:center;min-height:90vh;margin:0;padding:16px"><div style="max-width:420px"><h1 style="font-size:22px">This sign-in can't continue</h1><p style="color:#9AA4B2;line-height:1.6">${String(text).replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`)}</p></div>`); } });

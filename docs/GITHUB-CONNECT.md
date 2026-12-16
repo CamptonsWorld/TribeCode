@@ -214,3 +214,6 @@ nothing changes until the steps below are done.
 Tests: app/test/gh_web_signin_test.js (broker + tribe servers + fake GitHub), app/test/e2e_gh_web_signin.py.
 
 *Brought in from `GITHUB-WEB-SIGNIN.md` on 2026-12-16. The page as it was is kept in [archive/GITHUB-WEB-SIGNIN.md](archive/GITHUB-WEB-SIGNIN.md).*
+
+The same broker also signs people in to a tribe with GitHub with no setup by the host (`/gh/id/start`, `/gh/id/redeem`):
+see [SIGN-IN-PLAIN.md](SIGN-IN-PLAIN.md) part B. Tests: app/test/gh_signin_broker_test.js, app/test/e2e_gh_signin_built_in.py.

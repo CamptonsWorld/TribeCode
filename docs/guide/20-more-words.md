@@ -33,3 +33,7 @@ Both are long passwords for a program rather than a person. An API key lets Trib
 ## What is open source?
 
 Open source means anyone can read the code, use it and suggest changes. TribeCode is open source under the MIT license.
+
+## Do I need an account?
+
+No. Your device holds a key that lets you in. Your profile menu › **Who am I here?** shows what you have. To reach a cloud tribe from another computer, use **Log in** on tribecode.org.

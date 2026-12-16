@@ -76,6 +76,7 @@
     stophost: () => App() && App().setHosting && App().setHosting(false),
     secretary: () => window.TribeSecretary && window.TribeSecretary.open(),
     tidy: a => window.TribeTidy && (a === 'archive' ? window.TribeTidy.archive(window.TribeProjects && window.TribeProjects.current()) : window.TribeTidy.open()),   // docs/TIDY-PROJECTS.md
+    whoami: () => window.TribeWhoAmI && window.TribeWhoAmI.open(),   // docs/SIGN-IN-PLAIN.md
     mystuff: a => window.TribeMyStuff && (a === 'zip' ? window.TribeMyStuff.zip() : window.TribeMyStuff.open()),   // docs/WHERE-IS-MY-STUFF.md: every copy on one sheet
     repo: () => App().show('repo'),
     model: () => (B() ? B().open() : ACTS.guide('agents-and-office')),

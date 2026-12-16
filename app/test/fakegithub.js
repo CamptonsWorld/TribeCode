@@ -13,8 +13,9 @@ const crypto = require('node:crypto');
 function make() {
   const blobs = new Map(), trees = new Map(), commits = new Map(), refs = new Map(), writes = [], pages = new Map();
   const invites = new Map(), collabs = []; let invN = 0;   // repo collaborators (server/ghcollab.js)
-  const web = { login: 'web-user', secret: 's3cret-for-tests', expires: 28800, codes: new Map(), refreshes: new Map(), grants: [] };   // web sign-in (GITHUB-CONNECT.md)
+  const web = { login: 'web-user', secret: 's3cret-for-tests', expires: 28800, codes: new Map(), refreshes: new Map(), grants: [], revoked: [] };   // web sign-in (GITHUB-CONNECT.md)
   const hash = (k, v) => crypto.createHash('sha1').update(k + JSON.stringify(v)).digest('hex');
+  const idOf = login => parseInt(crypto.createHash('sha1').update(String(login)).digest('hex').slice(0, 7), 16);   // a steady pretend account number per login
   const putBlob = buf => { const sha = hash('blob', buf.toString('base64')); blobs.set(sha, buf); return sha; };
   const filesOf = line => { const c = commits.get(refs.get(line)); if (!c) return {}; const t = trees.get(c.tree) || {}; const o = {}; for (const [p, s] of Object.entries(t)) o[p] = blobs.get(s).toString('utf8'); return o; };
   const loginOf = req => { const m = /^Bearer\s+gh[pu]_([A-Za-z0-9-]+)_/.exec(req.headers.authorization || ''); return m ? m[1] : null; };
@@ -31,7 +32,7 @@ function make() {
     const send = (st, body, extra = {}) => { res.writeHead(st, { 'Content-Type': 'application/json', ...cors, ...extra }); res.end(body == null ? '' : JSON.stringify(body)); };
     if (m === 'OPTIONS') { res.writeHead(204, cors); return res.end(); }
     let body = {}, rawBody = ''; if (m !== 'GET') { const ch = []; for await (const c of req) ch.push(c); rawBody = Buffer.concat(ch).toString(); try { body = JSON.parse(rawBody || '{}'); } catch {} }
-    if (p === '/_fake/state') { const files = {}; for (const l of refs.keys()) files[l] = filesOf(l); return send(200, { refs: Object.fromEntries(refs), files, writes, pages: Object.fromEntries(pages), collabs, invites: [...invites.values()], grants: web.grants }); }
+    if (p === '/_fake/state') { const files = {}; for (const l of refs.keys()) files[l] = filesOf(l); return send(200, { refs: Object.fromEntries(refs), files, writes, pages: Object.fromEntries(pages), collabs, invites: [...invites.values()], grants: web.grants, revoked: web.revoked }); }
     if (p === '/_fake/inject' && m === 'POST') { commitFiles(body.line || 'tribe-data', { [body.path]: body.text }, body.login || 'outsider'); return send(200, { ok: true }); }
     if (p === '/_fake/web' && m === 'POST') { Object.assign(web, body); return send(200, { ok: true }); }
     if (p === '/login/oauth/authorize' && m === 'GET') {   // GitHub's own page: approve at once, back to redirect_uri
@@ -52,7 +53,13 @@ function make() {
       return send(200, mint(c.login));
     }
     const login = loginOf(req);
-    if (p === '/user') return login ? send(200, { login }) : send(401, { message: 'Bad credentials' });
+    let iv0;
+    if ((iv0 = /^\/applications\/([\w-]+)\/token$/.exec(p)) && m === 'DELETE') {   // the app takes back one sign-in (the relay's sign-in broker does, docs/SIGN-IN-PLAIN.md)
+      const basic = Buffer.from(String(req.headers.authorization || '').replace(/^Basic\s+/, ''), 'base64').toString();
+      if (basic !== `${iv0[1]}:${web.secret}`) return send(401, { message: 'Bad credentials' });
+      web.revoked.push(String(body.access_token || '')); res.writeHead(204, cors); return res.end();
+    }
+    if (p === '/user') { const tok = String(req.headers.authorization || '').replace(/^Bearer\s+/, ''); return login && !web.revoked.includes(tok) ? send(200, { login, id: idOf(login), name: (web.names || {})[login] || login, avatar_url: `https://avatars.githubusercontent.com/u/${idOf(login)}?v=4` }) : send(401, { message: 'Bad credentials' }); }
     let iv;
     if ((iv = /^\/user\/repository_invitations\/(\d+)$/.exec(p)) && m === 'PATCH') {
       const inv = invites.get(Number(iv[1])); if (!inv || !login || inv.invitee.toLowerCase() !== login.toLowerCase()) return send(404, { message: 'Not Found' });

@@ -194,6 +194,25 @@ module.exports = function githubAuth({ W, store, getMembers, isLocal, str, broad
     }
     return probe.ok ? 'broker' : null;
   }
+  // docs/SIGN-IN-PLAIN.md part B: the broker can also say WHO someone is on GitHub, so "Continue with GitHub" works on a
+  // tribe with no setup (server/oauth.js). -> { url } once the broker has said so (signin: true), else null. The answer
+  // is remembered for 10 minutes (1 when it said no) and asked again in the background, so nobody waits on it; only the
+  // very first question waits, and for 1.5 seconds at most.
+  let idProbe = { at: 0, url: '', ok: false }, idAsking = null;
+  function askSignin(b) {
+    if (!idAsking) idAsking = call(b + '/gh/health', { timeout: 5000 }).then(r => { idProbe = { at: Date.now(), url: b, ok: !!(r.status === 200 && r.data && r.data.ok && r.data.signin === true) }; }, () => { idProbe = { at: Date.now(), url: b, ok: false }; }).then(() => { idAsking = null; });
+    return idAsking;
+  }
+  function signinBroker() {
+    const b = broker(); if (!b) return null;
+    if (idProbe.url !== b || Date.now() - idProbe.at > (idProbe.ok ? 10 * 60_000 : 60_000)) askSignin(b);
+    return idProbe.ok && idProbe.url === b ? { url: b } : null;
+  }
+  async function signinBrokerNow() {
+    const b = broker(); if (!b) return null;
+    if (idProbe.url !== b) await Promise.race([askSignin(b), new Promise(r => { const t = setTimeout(r, 1500); if (t.unref) t.unref(); })]);
+    return signinBroker();
+  }
   // where the browser comes back to: the address this person opened the tribe at (the Host they used), never another
   function returnBase(req, origin) {
     let u; try { u = new URL(String(origin || '')); } catch { throw err(400, 'origin needed'); }
@@ -363,5 +382,5 @@ module.exports = function githubAuth({ W, store, getMembers, isLocal, str, broad
     return null;
   }
 
-  return { route, pushAuth, clientId, start, signOut, webMode, renew };
+  return { route, pushAuth, clientId, start, signOut, webMode, renew, signinBroker, signinBrokerNow };
 };

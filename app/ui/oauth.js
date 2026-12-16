@@ -105,8 +105,11 @@
       html += `<div class="oa-sec"><span class="oa-eye">Providers</span>${cfg.canEdit ? '' : '<small class="oa-hint">Change these on the host computer.</small>'}
         ${cfg.public ? '' : '<small class="oa-hint">Friends outside your Wi-Fi need the public link on (Invite › Share beyond my Wi-Fi), and the redirect below changes with it. Tailscale Funnel keeps it stable.</small>'}
         ${cfg.providers.map(p => `<details class="oa-prov" data-p="${esc(p.id)}"${openNow.has(p.id) ? ' open' : ''}>
-          <summary class="oa-ph">${glyph(p.id)}<b>${esc(p.name)}</b><span class="oa-st ${p.on ? 'on' : ''}">${p.on ? 'On' : 'Off'}</span><svg class="oa-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary>
+          <summary class="oa-ph">${glyph(p.id)}<b>${esc(p.name)}</b><span class="oa-st ${p.on ? 'on' : ''}">${p.on ? (p.builtIn ? 'On · built in' : 'On') : 'Off'}</span><svg class="oa-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary>
           <div class="oa-body">
+            ${p.builtIn || p.builtInOff ? `<div class="oa-built" data-built><small class="oa-hint">${p.builtIn ? 'GitHub sign-in works here with no setup, through TribeCode. This tribe learns a person’s GitHub name and picture, and never gets a GitHub key.' : 'GitHub sign-in with no setup is turned off for this tribe.'}</small>
+              <div class="oa-acts"><button class="toggle oa-sw" role="switch" aria-label="GitHub sign-in with no setup" aria-checked="${p.builtIn ? 'true' : 'false'}" data-act="builtin"><span>Built in</span><span class="switch"></span></button></div>
+              <small class="oa-hint">Or use a GitHub app of your own:</small></div>` : ''}
             <label class="oa-l">Client ID<input class="input" data-f="clientId" value="${esc(p.clientId)}" autocomplete="off" spellcheck="false" maxlength="200" ${cfg.canEdit ? '' : 'disabled'}></label>
             <label class="oa-l">Client secret<input class="input" type="password" data-f="clientSecret" placeholder="${p.hasSecret ? 'Saved. Paste a new one to replace it' : 'Paste the client secret'}" autocomplete="new-password" spellcheck="false" maxlength="300" ${cfg.canEdit ? '' : 'disabled'}></label>
             <div class="oa-l">Redirect URI<div class="oa-copy"><code>${esc(p.redirectUri)}</code><button class="btn ghost" data-act="copy" data-v="${esc(p.redirectUri)}">Copy</button></div></div>
@@ -129,6 +132,13 @@
     const box = b.closest('[data-p]'), p = box && box.dataset.p, what = b.dataset.act;
     try {
       if (what === 'copy') { try { await navigator.clipboard.writeText(b.dataset.v); toast('Redirect URI copied'); } catch { toast(b.dataset.v); } return; }
+      if (what === 'builtin') {   // docs/SIGN-IN-PLAIN.md: GitHub with no setup, on unless the host says no
+        const r = await C().api('/oauth/config/github', { method: 'PUT', body: { builtin: b.getAttribute('aria-checked') !== 'true' } });
+        cfg = { ...cfg, providers: r.providers, canEdit: r.canEdit };
+        const now = r.providers.find(x => x.id === 'github'); toast(`GitHub sign-in is ${now.on ? 'on' : 'off'}`);
+        mine = await C().api('/oauth/me').catch(() => mine);
+        return drawSettings(el);
+      }
       if (what === 'save' || what === 'toggle') {
         const body = {};
         const id = box.querySelector('[data-f="clientId"]').value.trim(), sec = box.querySelector('[data-f="clientSecret"]').value.trim();

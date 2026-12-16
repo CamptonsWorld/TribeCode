@@ -424,6 +424,11 @@
       if (id === 'projects.archive') return { text: 'Archive takes this project off the list and keeps everything in it. You can bring it back from Tidy up any time.', acts: [['Archive this project', 'tidy', 'archive'], ['Tidy up', 'tidy']], sum: 'offered to archive the project' };
       return { text: 'Tidy up lists your projects, the archived ones and the deleted ones. Archive keeps everything, and a deleted project can be restored there.', acts: [['Tidy up', 'tidy']], sum: 'pointed at Tidy up' };
     }
+    if (id === 'me.who') {   // docs/SIGN-IN-PLAIN.md: the one-line answer, then the sheet with the four rows
+      const W = window.TribeWhoAmI; if (!W) return null;
+      let v = null; try { v = W.verdict(await W.rows()); } catch {}
+      return { text: (v ? v.text + ' ' : '') + 'The sheet shows your name here, what this device holds, and the other ways to prove it is you.', acts: [['Who am I here?', 'whoami']], sum: 'said how the person is signed in' };
+    }
     if (id === 'stuff.where' || id === 'stuff.zip') {   // docs/WHERE-IS-MY-STUFF.md
       const M = window.TribeMyStuff; if (!M) return null;
       if (id === 'stuff.zip') return { text: 'One zip with this project’s notes, tasks and files. Sign-ins and private messages are never in it.', acts: [['Download as a zip', 'mystuff', 'zip'], ['Where is my stuff?', 'mystuff']], sum: 'offered the project as a zip' };

@@ -1,6 +1,6 @@
 // The lesson "Your AI in the tribe" (docs/AI-HELPERS-AND-OVERSIGHT.md, wave 9): it is in the one source of lessons, on
 // the website's copy and in all seven languages; Flint finds it from its own phrases and from nothing nearby; every
-// step can open its place; and the two quick guides about AI helpers name the no-terminal way and Changes.
+// step can open its place; and the two quick guides about agents name the no-terminal way and Changes.
 'use strict';
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const ROOT = path.resolve(__dirname, '..', '..'), read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -21,5 +21,5 @@ const les = read('app/ui/lessons.js');
 for (const s of t.steps) ok(new RegExp(`\\n    ${s.show.open}: \\(\\) =>`).test(les) && s.show.sel, `the step "${s.id}" can open its place (${s.show.open})`);
 const g = id => src.guides.find(x => x.id === id);
 ok(g('bring-ai').steps.some(s => /Tell your AI/.test(s) && /No terminal/.test(s)), 'Bring your own AI names the no-terminal way');
-ok(g('ai-watch').steps.some(s => /Changes/.test(s)), 'See what the AI helpers are doing names Changes');
+ok(g('ai-watch').steps.some(s => /Changes/.test(s)), 'See what the agents are doing names Changes');
 console.log(`your_ai_lesson_test: ${n} checks passed`);

@@ -1,14 +1,14 @@
 """The office is on by default, with a character for everyone (feat/p13-office).
 
   1. A new tribe has the pixel floor on (no switch to find); an empty tribe shows your character, a desk that says
-     "Invite a friend" and one that says "Add an AI helper"; the sidebar always has Agents.
+     "Invite a friend" and one that says "Add an agent"; the sidebar always has Agents.
   2. Make your character: the first time, the sheet opens by itself; pick a part, Randomize, change the name tag, Done.
      The look is saved on the tribe and kept on this device.
   3. A friend joins: her sheet opens too, she saves a look, and the host's floor shows her with that look. Her desk
      stays hers (seats are kept by the server).
-  4. Real state moves people: an AI helper that claims a file walks to its desk and types; a friend in a call walks to
+  4. Real state moves people: an agent that claims a file walks to its desk and types; a friend in a call walks to
      the meeting corner; a channel message is a speech bubble; an offline friend leaves a "Back soon" sign.
-  5. Clicks: a raised hand (an AI helper waiting for an OK) opens its card on Approve, and Approve works; a person's card
+  5. Clicks: a raised hand (an agent waiting for an OK) opens its card on Approve, and Approve works; a person's card
      has Message, Call, Profile and Give a task, and Message opens the DM.
   6. Calm: drawing stops while the floor is out of view.
   7. The Off switch (Settings › Tribe & admin › The office) shows the desk list instead, for everyone.
@@ -128,7 +128,7 @@ def main():
             cp.click("#ad-office .os-spare[data-os-ph='invite']")
             cp.wait_for_function("!!document.querySelector('#invite-modal:not(.hidden), .ui-sheet, #ivo-sheet, [id*=invite]:not(.hidden)')", timeout=8000)
             cp.keyboard.press("Escape"); cp.wait_for_timeout(300)
-            print("ok  1. on by default: a new tribe shows the floor, your character at your desk, Invite a friend and Add an AI helper desks")
+            print("ok  1. on by default: a new tribe shows the floor, your character at your desk, Invite a friend and Add an agent desks")
 
             # ---------- 3. a friend joins and makes her character ----------
             inv = ok(api("/invites", "POST", {}, token=host))["invite"]

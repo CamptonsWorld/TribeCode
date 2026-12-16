@@ -4,10 +4,10 @@ No browser.
 M  migration: a tribe that never chose a style behaves as before (Lead): a builder can't change the plan, and the
    refusal names who can.
 C  council: nobody decides alone (not even the computer's owner); a request passes only when enough of the council
-   say yes. It can't be forged: voting twice counts once, a spectator / an AI helper / a builder outside the council
+   say yes. It can't be forged: voting twice counts once, a spectator / an agent / a builder outside the council
    can't vote, a vote made through the chat route can't smuggle its own list of deciders, closing early never passes,
-   and the pass covers one person, one thing, one project (and not that person's AI helper).
-R  custom roles: can never hold a host-only row or an unknown one; don't lift a spectator or an AI helper; only someone
+   and the pass covers one person, one thing, one project (and not that person's agent).
+R  custom roles: can never hold a host-only row or an unknown one; don't lift a spectator or an agent; only someone
    who may change how the group decides can edit them.
 A  AI votes: off by default; when on, only for low-risk things, only as the owner's single ballot.
 Usage: python app/test/security10_test.py   (TRIBE_PORT_OFFSET to run beside other suites)
@@ -77,7 +77,7 @@ def main():
         assert plan(sam)[0] == 403 and plan(dee)[0] == 403
         assert "settings.edit" not in caps(host) and "repo.merge" not in caps(host)
         assert api("/groupstyle", "PUT", {"style": "lead"}, token=host, project=pid)[0] == 403, "leaving the council style without a vote"
-        # asking: AI helpers and spectators can't; host-only rows can't be asked for
+        # asking: Agents and spectators can't; host-only rows can't be asked for
         assert api("/groupstyle/ask", "POST", {"cap": "settings.edit"}, token=sam_ai, project=pid)[0] == 403
         assert api("/groupstyle/ask", "POST", {"cap": "settings.edit"}, token=watch, project=pid)[0] == 403
         assert api("/groupstyle/ask", "POST", {"cap": "tribe.secrets"}, token=sam, project=pid)[0] == 403
@@ -92,7 +92,7 @@ def main():
         v = vote(ch, vid); assert v["status"] == "open" and v["tally"]["counts"]["yes"] <= 1 and len(v["ballots"]) <= 1, v
         if not v["ballots"]: cast(sam, ch, vid)
         # people who can't vote on it
-        for who, t in (("spectator", watch), ("AI helper", sam_ai), ("owner's AI helper", hana_ai), ("builder outside the council", dee)):
+        for who, t in (("spectator", watch), ("Agent", sam_ai), ("owner's agent", hana_ai), ("builder outside the council", dee)):
             st, d = cast(t, ch, vid); assert st == 403, (who, st, d)
         v = vote(ch, vid); assert v["status"] == "open" and v["tally"]["counts"]["yes"] == 1 and set(v["ballots"]) == {ids["Sam"]}, v
         assert plan(sam)[0] == 403, "one yes of three is not enough"
@@ -114,7 +114,7 @@ def main():
         assert plan(sam, "the council said yes")[0] == 200, "the pass didn't work"
         assert plan(bo)[0] == 403 and plan(host)[0] == 403 and plan(dee)[0] == 403, "the pass leaked to someone else"
         assert "repo.merge" not in caps(sam), "the pass covered more than one thing"
-        assert api("/vision", "PUT", {"text": "x"}, token=sam_ai, project=pid)[0] == 403, "the pass reached an AI helper"
+        assert api("/vision", "PUT", {"text": "x"}, token=sam_ai, project=pid)[0] == 403, "the pass reached an agent"
         other = api("/projects", "POST", {"name": "Second"}, token=dee)[1]
         opid = (other.get("project") or other).get("id")
         assert opid, other
@@ -160,7 +160,7 @@ def main():
         r = g["roles"][0]; assert r["caps"] == ["repo.merge"] and "<" not in r["name"], r
         assert "repo.merge" in caps(dee) and "repo.merge" in caps(sam)
         assert "repo.merge" not in caps(watch), "a role lifted a spectator"
-        assert "repo.merge" not in caps(sam_ai), "a role lifted an AI helper"
+        assert "repo.merge" not in caps(sam_ai), "a role lifted an agent"
         for t in (dee, sam, watch):
             c = caps(t); assert not any(k.startswith("tribe.") for k in c), c
         rows = {x["id"]: x for x in g["who"]["rows"]}
@@ -173,7 +173,7 @@ def main():
         st, g = api("/groupstyle", "PUT", {"rules": {"repo.merge": "lead", "tribe.owner": "one", "made.up": "one"}}, token=host, project=pid)
         assert st == 200 and g["rules"] == {"repo.merge": "lead"}, g["rules"]
         assert "repo.merge" not in caps(dee) and "repo.merge" in caps(host)
-        print("R ok: roles can't hold host-only rows, don't lift spectators or AI helpers, and only deciders edit them")
+        print("R ok: roles can't hold host-only rows, don't lift spectators or agents, and only deciders edit them")
 
         # ---------- A: AI votes ----------
         assert api("/groupstyle", token=host, project=pid)[1]["aiVotes"] is False
@@ -185,7 +185,7 @@ def main():
         assert cast(hana_ai, ch, a["vote"])[0] == 403, "AI voted on something that isn't low-risk"
         api(f"/chat/{ch}/vote/{a['vote']}/close", "POST", {}, token=dee, project=pid)
         a = api("/groupstyle/ask", "POST", {"cap": "board.manage"}, token=dee, project=pid)[1]; vid = a["vote"]
-        assert cast(sam_ai, ch, vid)[0] == 403, "an AI helper voted for an owner who isn't a decider"
+        assert cast(sam_ai, ch, vid)[0] == 403, "an agent voted for an owner who isn't a decider"
         st, d = cast(hana_ai, ch, vid); assert st == 200, (st, d)
         v = vote(ch, vid); assert v["status"] == "passed" and set(v["ballots"]) == {ids["Hana"]}, v   # the owner's ballot, once
         assert "board.manage" in caps(dee)

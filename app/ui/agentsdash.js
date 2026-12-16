@@ -1,7 +1,7 @@
 // Agents dashboard (feat/agents-dash), now Agents: the office fills the page (officefull.js lays it out, with
 // agentsoffice.js's shared parts). This file loads the agents' data and paints the side panel's Working on: what waits
 // for an OK (approve right there), the next step, Needs you (reviews, hand-offs, delegations, conflicts, budgets), one
-// row per AI helper (fleet.js), the people here and the tasks in progress. With no AI helper yet: Add an AI helper and
+// row per agent (fleet.js), the people here and the tasks in progress. With no agent yet: Add an agent and
 // the four loops (a friend, where it runs, what's private, GitHub). #agents shows in Updates; talking to agents is the
 // box at the bottom ("@name …"); ownership and the daily plan are under More views.
 // The deep views stay reachable without a row of tabs: the Agents Hub's top line holds only Dashboard and the tabs
@@ -269,7 +269,7 @@
     const anyAgent = d.fleet ? (d.fleet.agents || []).some(a => a.everSeen || a.online) : (d.agents || []).some(a => a.online || a.where);
     const state = os && os.agentsOff ? 'off' : anyAgent ? 'dash' : 'connect';
     const built = FU.ensure(el, pid());
-    // with no AI helper yet, or with them turned off, Working on holds the next step: show it when that state begins
+    // with no agent yet, or with them turned off, Working on holds the next step: show it when that state begins
     if (state !== 'dash' && (built || el.dataset.hub !== state)) FU.tab('work');
     const dash = el.querySelector('#ad-dash');
     dash.classList.toggle('ad-connectflow', state === 'connect');
@@ -278,12 +278,12 @@
     const inp = el.querySelector('#ao-work input:focus'), keepSel = inp && inp.closest('[data-fl-form]') ? `[data-fl-form="${inp.closest('[data-fl-form]').dataset.flForm}"][data-id="${inp.closest('[data-fl-form]').dataset.id}"] input` : '';
     let html;
     if (state === 'off') {
-      html = `${stale}<section class="hero-card ad-offcard" id="ad-hero" data-state="off"><span class="eyebrow">Agents</span><h2 class="fl-title">AI helpers are turned off</h2>
+      html = `${stale}<section class="hero-card ad-offcard" id="ad-hero" data-state="off"><span class="eyebrow">Agents</span><h2 class="fl-title">Agents are turned off</h2>
         <p class="fl-lead">No agent can work in this tribe until they are turned back on. Connections and keys are kept.</p>
         ${os.canSet ? '<div class="fl-acts"><button class="btn primary" id="ad-agents-on">Turn agents back on</button></div>' : '<p class="faint">The host or an admin can turn them back on.</p>'}</section>${upNext()}${here()}`;
     } else if (state === 'connect') {
-      // the empty state says what to do: add an AI helper, and the four loops (a friend, where it runs, privacy, backup)
-      html = `${stale}${AO.addAi('ad-hero')}<p class="ad-waiting faint" id="ad-waiting"><i class="ad-pulse-dot"></i>Waiting for an AI helper to connect… this page changes by itself when it does.</p>
+      // the empty state says what to do: add an agent, and the four loops (a friend, where it runs, privacy, backup)
+      html = `${stale}${AO.addAi('ad-hero')}<p class="ad-waiting faint" id="ad-waiting"><i class="ad-pulse-dot"></i>Waiting for an agent to connect… this page changes by itself when it does.</p>
         ${upNext()}${here()}${AO.setup()}`;
     } else {
       html = `${stale}${needsYou(d)}${workingNow(d)}${upNext()}${here()}${pulse}
@@ -335,7 +335,7 @@
   { let t = null; const again = () => { clearTimeout(t); t = setTimeout(() => { if (lastEl && lastEl.isConnected && onView()) render(lastEl); }, 500); };
     if (C && C.on) { C.on('presence', ms => { if (lastEl && lastEl.dataset.hub === 'connect' && (ms || []).some(m => m.role === 'agent' && m.online)) again(); });
       C.on('ws', m => { if (m && m.type === 'office' && lastEl) { if (window.TribeOffice) window.TribeOffice.load(true).then(again); else again(); } }); } }
-  // the office changed (someone sat down, an AI helper asked for an OK): Working on follows, from the data it has
+  // the office changed (someone sat down, an agent asked for an OK): Working on follows, from the data it has
   let rp = 0;
   function repaint() { clearTimeout(rp); rp = setTimeout(() => { if (lastEl && lastEl.isConnected && lastEl._d && onView() && painted === seq) paint(lastEl, lastEl._d); }, 250); }
   window.TribeAgentsDash = { render, repaint, tabs, tabExtra, plusHtml, sig, pins, pin, unpin, openMenu, closeMenu };

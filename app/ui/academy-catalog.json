@@ -98,7 +98,7 @@
           "body": [
             "Momentum matters more than perfection. A simple week plan keeps a new venture moving without overwhelming anyone.",
             "Day one: write the problem, the customer and one measurable goal for the month, for example \"five paying customers\" or \"a hundred waitlist sign-ups\". Day two: list who you will talk to and send the first messages. Day three: build or improve the smallest thing that shows the promise, often a landing page or a hand-run version of the service. Day four: talk to people and note what you hear. Day five: review honestly. What did you learn? What will you change next week?",
-            "Give each part a clear owner. In a tribe, that might be one person and their AI helper per area: building, growing, running the money. Agree on what anyone may do alone and what needs a quick yes from the group, especially anything that spends money, publishes in your name or contacts customers.",
+            "Give each part a clear owner. In a tribe, that might be one person and their agent per area: building, growing, running the money. Agree on what anyone may do alone and what needs a quick yes from the group, especially anything that spends money, publishes in your name or contacts customers.",
             "Keep the plan visible where everyone sees it daily, and celebrate small wins. Tiny progress, repeated, compounds."
           ],
           "try": {
@@ -229,7 +229,7 @@
           "body": [
             "In a small company the CEO's job is not to do everything; it is to make sure the right things get done. Most of the work falls into three parts.",
             "First, set direction: what are we building, for whom, and why now? This lives in a short vision and a few goals that anyone in the tribe could repeat.",
-            "Second, make sure the company has what it needs: the right people (and AI helpers) in the right seats, enough money to keep going, and the tools to work. That includes recruiting, fundraising if you choose to, and removing blockers.",
+            "Second, make sure the company has what it needs: the right people (and agents) in the right seats, enough money to keep going, and the tools to work. That includes recruiting, fundraising if you choose to, and removing blockers.",
             "Third, decide. Many questions have no perfect answer, and waiting is itself a choice. A good CEO gathers input, makes a call, writes it down with the reason, and is willing to revisit it when new facts arrive.",
             "In a one-person company you wear this hat alongside the others. Schedule time for it, perhaps one hour a week, to step back from the doing and ask: are we still working on the most important thing?"
           ],
@@ -274,12 +274,12 @@
           "id": "ceo-3"
         },
         {
-          "title": "Delegating to people and AI helpers",
+          "title": "Delegating to people and agents",
           "minutes": 5,
           "body": [
             "Delegating well means handing over an outcome, not a list of steps. A clear handover answers five questions: what result do we want, by when, what's in bounds, what needs a check-in first, and how will we know it's done.",
             "A charter for each seat captures this. For a growth seat it might say: goal for the month, what it owns (the website copy, the newsletter), what it may do alone (draft posts, research competitors) and what needs approval (publishing, spending money, emailing customers).",
-            "The same idea works for AI helpers. An agent with a clear charter and an approval step for anything outward or costly can do a lot of the groundwork safely. You review and approve; it drafts and checks.",
+            "The same idea works for agents. An agent with a clear charter and an approval step for anything outward or costly can do a lot of the groundwork safely. You review and approve; it drafts and checks.",
             "Then actually let go. Asking for constant updates or redoing the work teaches people, and agents, to wait for you. Check the result against the definition of done, give specific feedback, and adjust the charter if the boundaries were wrong."
           ],
           "try": {
@@ -385,13 +385,13 @@
       "title": "CTO · Build",
       "emoji": "🛠️",
       "color": "#38C6B1",
-      "blurb": "Choose sensible tools, ship small and often, keep it safe and backed up, and steer the AI helpers that write code with you.",
+      "blurb": "Choose sensible tools, ship small and often, keep it safe and backed up, and steer the agents that write code with you.",
       "lessons": [
         {
           "title": "Boring technology is a feature",
           "minutes": 4,
           "body": [
-            "The technical lead's first job is to pick tools that let the company move fast for years, not just this week. For most small products that means well-known, widely used technology: a mainstream language, a popular framework, a standard database. These have answers online, many people who know them, and AI helpers that write them well.",
+            "The technical lead's first job is to pick tools that let the company move fast for years, not just this week. For most small products that means well-known, widely used technology: a mainstream language, a popular framework, a standard database. These have answers online, many people who know them, and agents that write them well.",
             "Every unusual choice costs \"innovation tokens\": time spent learning, debugging and explaining. Spend them only where it makes your product special, not on plumbing.",
             "Write a short tech note that lists the main choices and why: language, hosting, database, how you deploy, where secrets live. New tribe members and agents read it first. Keep it in the code repository so it changes with the code.",
             "Avoid building what you can rent cheaply or borrow from open source, such as sign-in, payments or email delivery. Check licences before you copy code: permissive licences such as MIT, Apache 2.0 and BSD are usually easy to use in a product; others come with conditions you must follow."
@@ -425,7 +425,7 @@
           "body": [
             "Most security problems in small products are not clever hacks; they're common mistakes. The OWASP Top 10 is a well-known list of the most frequent web application risks and is worth reading once.",
             "A few habits prevent a lot of trouble. Never put passwords, API keys or tokens in the code or chat; keep them in environment variables or a secrets manager, and rotate them if they leak. Check every input that comes from outside, from forms, links or uploads, on the server, not just in the browser. Use well-tested libraries for sign-in, passwords and encryption instead of writing your own.",
-            "Give each person and tool only the access they need. An AI helper that drafts code doesn't need production database access. Turn on two-factor sign-in for your code host, email and payment accounts.",
+            "Give each person and tool only the access they need. An agent that drafts code doesn't need production database access. Turn on two-factor sign-in for your code host, email and payment accounts.",
             "Keep dependencies updated; many breaches use old, known bugs. Finally, plan for the day something goes wrong: who gets told, how you stop the damage, and how you tell affected users. Some laws require prompt notice after a data breach, so know your local rules."
           ],
           "try": {
@@ -455,7 +455,7 @@
           "title": "Working with AI coding helpers",
           "minutes": 5,
           "body": [
-            "AI helpers can write a lot of code quickly. The technical lead's job shifts toward giving them good context, clear boundaries and careful review.",
+            "Agents can write a lot of code quickly. The technical lead's job shifts toward giving them good context, clear boundaries and careful review.",
             "Context: a short project brief, the tech note, and the task's goal and acceptance criteria. The more specific the request, the better the result. \"Add a password reset flow using our existing email helper; tests for expired links\" beats \"add password reset\".",
             "Boundaries: decide which parts of the code each helper may touch, so two agents don't edit the same files at once. Keep secrets and production access out of their reach. Anything that deploys, spends money or touches customer data should wait for a human approval.",
             "Review: read the change like you would a new teammate's. Does it do what was asked? Are there tests? Did it add a dependency, and is its licence acceptable? Run it. AI output can look confident and still be wrong, so trust, but verify.",
@@ -584,7 +584,7 @@
           "body": [
             "People scan screens before they read them. Visual hierarchy guides their eyes: the most important thing is biggest or boldest, related things sit together, and less important things step back.",
             "Give each screen one main action and make it obvious. Secondary actions can be quieter, such as outlined buttons or text links. If everything shouts, nothing is heard.",
-            "Spacing groups things. Elements close together look related; space separates sections. Use a small set of spacing sizes, for example 4, 8, 16 and 32 pixels, and stick to them. The same goes for colours and type sizes. A short list of design tokens keeps the product consistent even when many people, or AI helpers, build it.",
+            "Spacing groups things. Elements close together look related; space separates sections. Use a small set of spacing sizes, for example 4, 8, 16 and 32 pixels, and stick to them. The same goes for colours and type sizes. A short list of design tokens keeps the product consistent even when many people, or agents, build it.",
             "Consistency lowers effort. If a pencil icon means edit on one screen, it should mean edit everywhere. Reuse components instead of drawing new variations.",
             "Write your choices in a small design system document: colours, type, spacing, buttons, cards and how to use them. It saves arguments and makes new screens faster."
           ],
@@ -650,7 +650,7 @@
           "minutes": 4,
           "body": [
             "A brand is the feeling people get from every touch with you: the name, colours, type, words and how you treat them. For a small company, consistency beats complexity. A simple logo, two or three colours, one or two typefaces and a clear voice go a long way.",
-            "Collect inspiration on purpose. Save screens, photos and sites you like and note what you like about each: the calm spacing, the warm colours, the playful type. Patterns emerge, and they help you explain your taste to teammates and AI helpers.",
+            "Collect inspiration on purpose. Save screens, photos and sites you like and note what you like about each: the calm spacing, the warm colours, the playful type. Patterns emerge, and they help you explain your taste to teammates and agents.",
             "Then turn inspiration into rules: exact colour values with enough contrast, font choices with sizes, and examples of do and don't. Respect other people's work: use inspiration to understand principles, not to copy a design, logo or illustration. Check licences on fonts, icons and images; many free ones require credit or have limits.",
             "Revisit the brand only when something is truly broken. Constant tweaking confuses customers more than it helps."
           ],
@@ -1108,7 +1108,7 @@
             "Write an article for each question you answer more than twice. Use the customer's words in the title (\"I didn't get the confirmation email\"), then give short numbered steps and a screenshot where it helps. Keep each article focused on one task.",
             "Saved replies, short templates for common answers, keep responses fast and consistent. Always personalise the first line and check the details fit the situation; a reply that obviously wasn't read feels worse than a slow one.",
             "Link articles from inside the product where people get stuck, such as next to a confusing setting.",
-            "Review the help docs whenever the product changes. Outdated instructions are worse than none. A quick monthly pass, or a task attached to each release, keeps them honest. AI helpers can draft articles from your support history; a person should check them before publishing."
+            "Review the help docs whenever the product changes. Outdated instructions are worse than none. A quick monthly pass, or a task attached to each release, keeps them honest. Agents can draft articles from your support history; a person should check them before publishing."
           ],
           "try": {
             "label": "Start a help article doc",
@@ -1239,7 +1239,7 @@
             "Start by spotting work that happens more than once: onboarding a customer, paying a supplier, publishing a release, sending the monthly invoice. For each, write down the steps as they happen today. That written process is the foundation: it can be improved, delegated or automated.",
             "Keep processes short and owned. One owner per process, a checklist with the steps, and a note on where things live. If a step needs judgement, say what to consider; if it needs approval, say whose.",
             "Automate only after a process is stable and understood. Automating a messy process just makes mess faster.",
-            "In a tribe with AI helpers, written processes are especially powerful: an agent can follow a clear checklist and ask for approval at the right step."
+            "In a tribe with agents, written processes are especially powerful: an agent can follow a clear checklist and ask for approval at the right step."
           ],
           "try": {
             "label": "Write your first checklist doc",

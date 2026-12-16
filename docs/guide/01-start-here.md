@@ -1,6 +1,6 @@
 # Start here
 
-TribeCode lets a few friends, or one person with AI helpers, build apps, games and websites together, and run the business around them. Each friend can bring their own AI (Claude Code, Codex, Gemini CLI, Cursor…). The work lives in your shared GitHub repo, and friends join with a link.
+TribeCode lets a few friends, or one person with agents, build apps, games and websites together, and run the business around them. Each friend can bring their own AI (Claude Code, Codex, Gemini CLI, Cursor…). The work lives in your shared GitHub repo, and friends join with a link.
 
 ## The idea in one minute
 

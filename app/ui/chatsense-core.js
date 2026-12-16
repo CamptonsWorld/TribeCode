@@ -48,7 +48,7 @@
   }
   function namedRequest(text, members) {
     const t = String(text || '').trim();
-    // "Riley's AI can you…": that person's AI helper (its owner says OK first)
+    // "Riley's AI can you…": that person's agent (its owner says OK first)
     const am = /(?:^|\s)@?([\p{L}][\p{L}-]{1,30})['’]s (ai|claude|agent|helper|codex|gemini|cursor)\b/iu.exec(t);
     if (am && (ASK_YOU.test(t) || /^@?[\p{L}-]+['’]s \w+[,:]?\s+\w/u.test(t))) {
       const owner = personAt(am[1], members), ag = owner && (members || []).find(x => x.role === 'agent' && x.owner === owner.id);

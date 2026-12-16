@@ -325,7 +325,7 @@
       await hold(700);
       await point('its dashboard', ['#pj-check', '#view-home']);
     } },
-    { id: 'vision', title: 'Write the vision', dur: 18000, say: 'First, the vision: what we’re making and who it’s for. Everyone reads it, AI helpers too.', async run() {
+    { id: 'vision', title: 'Write the vision', dur: 18000, say: 'First, the vision: what we’re making and who it’s for. Everyone reads it, agents too.', async run() {
       await inProject(); show('home'); await real(300);
       let box = await point('the vision line', ['#pj-vis-in', '#pj-bio:not(:disabled)', '#pj-check [data-ck="vision"]', '#pj-check']);
       if (box && box.id === 'pj-bio') { await press(box); await real(250); box = document.querySelector('#pj-vis-in'); }   // pass 9: written in place under the project's name
@@ -336,7 +336,7 @@
       await hold(500);
       await point('the checklist, one step done', ['#pj-check', '#view-home'], { scroll: false });
     } },
-    { id: 'friend', title: 'A friend joins', dur: 14000, say: 'Maya opens an invite link and she’s in. Chat is where the tribe talks: friends and their AI helpers.', async run() {
+    { id: 'friend', title: 'A friend joins', dur: 14000, say: 'Maya opens an invite link and she’s in. Chat is where the tribe talks: friends and their agents.', async run() {
       await inProject(); friendJoins(); show('chat');
       await point('the chat', ['#chat-list', '#view-chat']);
       const mine = say2('me', 'Welcome Maya! Ember Café needs a menu, a website and an order button ☕');

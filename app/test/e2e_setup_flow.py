@@ -175,7 +175,7 @@ def main():
             assert card.locator("select").count() == 0 and card.locator(".tk-acts .tk-btn:visible").count() == 1, "v0.28: a row shows one next-step button, no menus"
             card.locator(".t").click(); host.wait_for_selector("#tk-drawer:not([hidden]) [data-who]", timeout=5000)   # v0.27.2: the task drawer
             labels = host.locator("#tk-drawer [data-who] span:last-child").all_text_contents()
-            assert {"Me", "Flint", "Ask an AI helper", "Nobody yet"} <= set(l.strip() for l in labels), labels
+            assert {"Me", "Flint", "Ask an agent", "Nobody yet"} <= set(l.strip() for l in labels), labels
             host.keyboard.press("Escape"); host.wait_for_selector("#tk-drawer", state="hidden")
             build = next(t for t in api("/tasks", token=tok, project=pid)[1]["tasks"] if t["title"] == "Set up KAPLAY")
             bcard = host.locator(f"#board .task[data-id='{build['id']}']")

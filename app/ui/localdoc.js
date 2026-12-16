@@ -196,7 +196,7 @@
 
   // ---------- "explain like I'm new": a glossary of the terms the text uses ----------
   const BASICS = {
-    api: 'A way for one program to ask another for data or actions, like a menu of requests it accepts.', mcp: 'Model Context Protocol: a standard plug that lets an AI helper use a tool or app safely.',
+    api: 'A way for one program to ask another for data or actions, like a menu of requests it accepts.', mcp: 'Model Context Protocol: a standard plug that lets an agent use a tool or app safely.',
     llm: 'Large language model: an AI that reads and writes text by predicting the next words.', ai: 'Artificial intelligence: software that does tasks that usually need a person, like writing or recognizing pictures.',
     repo: 'Repository: the folder that holds a project\'s code and its full history of changes.', repository: 'The folder that holds a project\'s code and its full history of changes.',
     git: 'The tool that records every change to code, so you can see who changed what and go back.', commit: 'One saved change in the code\'s history, with a short note about what changed.',
@@ -229,7 +229,7 @@
     'landing page': 'A single web page made to explain one thing and ask for one action.', beta: 'An early version shared for testing before the full release.',
     changelog: 'A list of what changed in each version.', refactor: 'Reorganizing code without changing what it does, to make it easier to work on.',
     bug: 'A mistake in software that makes it do the wrong thing.', token: 'A small piece of text a language model reads, or a secret key that proves who you are.',
-    prompt: 'The instruction or question you give an AI model.', agent: 'An AI helper that can take steps on its own, like editing files or running tools.',
+    prompt: 'The instruction or question you give an AI model.', agent: 'An agent that can take steps on its own, like editing files or running tools.',
     webgpu: 'A modern browser feature that lets web pages use the graphics card, for games or running AI models.', ollama: 'A free app that runs open AI models on your own computer.',
     tunnel: 'A secure link that makes a computer at home reachable from the internet.', vision: 'The short statement of what the project is and why it matters.',
     textrank: 'A method that picks a text\'s most central sentences by seeing which ones share the most words with the others.', zip: 'One file that packs many files and folders together.',

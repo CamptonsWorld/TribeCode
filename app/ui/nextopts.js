@@ -18,7 +18,7 @@
 
   // feature -> [title, why]
   const WHY = {
-    agents: ['AI helpers need a computer', 'Claude Code, Codex and other AI helpers run on a computer and join once you share this tribe.'],
+    agents: ['Agents need a computer', 'Claude Code, Codex and other agents run on a computer and join once you share this tribe.'],
     friends: ['Friends join with a link', 'Share this tribe and friends can join with one link.'],
     repo: ['The code repository lives on a computer', 'Branches, commits and the drift radar need git, which runs on a host. On this phone you can still sync files with GitHub.'],
     secretary: ['The Secretary runs on a host', 'It reads the tribe overnight and writes a journal, so it needs a computer or a cloud host that stays on.'],
@@ -132,7 +132,7 @@
     const tries = nudge.tries = nudge.tries || {};
     if (inline(feature)) { tries[feature] = 0; return; }
     // p15 (local-first): your own tribe never gets a floating note. The place itself says it calmly, inline (the call bar,
-    // the invite sheet, the AI helper card), with the one action "Share this tribe".
+    // the invite sheet, the agent card), with the one action "Share this tribe".
     if (window.TribeOffline && window.TribeOffline.solo && window.TribeOffline.solo() && !OWN[feature]) { tries[feature] = 0; return; }
     if ((tries[feature] = (tries[feature] || 0) + 1) < 4) { setTimeout(() => nudge(feature), 250); return; }
     tries[feature] = 0;

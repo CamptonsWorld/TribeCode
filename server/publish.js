@@ -8,7 +8,7 @@
 //   GET    /api/publish?project=        -> { published: [entry], canPublish, base }
 //   POST   /api/publish/check           { project }                          -> { findings, files, bytes, blocked }
 //   POST   /api/publish                 { project, title?, desc?, slug?, allowRemix?, force? }
-//                                        -> { entry, url } | { pending: approval } (AI helpers) | 409 { findings }
+//                                        -> { entry, url } | { pending: approval } (agents) | 409 { findings }
 //   PATCH  /api/publish/<slug>          { title?, desc?, allowRemix? }        (who published it, or the host)
 //   DELETE /api/publish/<slug>          unpublish (who published it, or the host)
 //   POST   /api/publish/remix           { slug } -> { project }   (a new project from a published one that allows remix)
@@ -16,7 +16,7 @@
 // Safety: the snapshot is a copy of the web root (the same folder the preview serves) without dotfiles, node_modules or
 // key files. Before it is made, every file is scanned: secrets (API keys, tokens, private keys, .env, .tribe/, secrets/)
 // block publishing; risky patterns (HTML built from the address bar, eval, http:// links, very large files) are warnings
-// that the person can publish past. Spectators can't publish; AI helpers ask their owner through Approvals first.
+// that the person can publish past. Spectators can't publish; agents ask their owner through Approvals first.
 // Pages run under `Content-Security-Policy: sandbox …` with no allow-same-origin, so published code can never read the
 // tribe's storage or API.
 'use strict';
@@ -303,7 +303,7 @@ module.exports = function publish({ P, W, base, preview, setupFlow, getMembers, 
       },
     },
     publish_project: {
-      description: 'Ask to publish this project to a public play link (anyone with the link can open it). AI helpers never publish directly: this creates an approval for your owner; it is published when they approve. Fix any secrets the safety check finds first.',
+      description: 'Ask to publish this project to a public play link (anyone with the link can open it). Agents never publish directly: this creates an approval for your owner; it is published when they approve. Fix any secrets the safety check finds first.',
       inputSchema: { type: 'object', properties: { project: { type: 'string' }, title: { type: 'string' }, desc: { type: 'string' } }, additionalProperties: false },
       run: async ({ project, title, desc } = {}, me) => {
         const pid = project && P.get(project) ? project : P.current();

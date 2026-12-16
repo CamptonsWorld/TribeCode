@@ -1,7 +1,7 @@
 // Flint's camera (docs/FLINT-CAMERA.md), on a real tribe server with a real repo and, when the computer has one, a real
 // headless browser: the host's Claude works in a separate review copy (its files out to a folder and back as one version,
 // never the live app), photographs the copy beside the live app and posts it as Flint; "@flint try …" becomes a job for
-// the host's Claude, and scripts/claude-helper.js (--dry) carries it through to a copy up for review; AI helpers post
+// the host's Claude, and scripts/claude-helper.js (--dry) carries it through to a copy up for review; agents post
 // pictures over MCP (snap_preview gives the pictures back to the AI) and an invited AI's pictures follow the chat rule.
 // Usage: node app/test/flint_camera_live_test.js
 'use strict';
@@ -98,7 +98,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     assert.match(out, /copy ready for review/, out);
     r = await call(H, `/projects/${pid}/reviews`); const tried = r.j.copies.find(c => /gold curtain/i.test(c.title));
     assert.ok(tried, 'the try is a review copy: ' + JSON.stringify(r.j.copies.map(c => c.title))); assert.equal(tried.status, 'open', 'up for review');
-    assert.equal(tried.need, 2, 'Campton and Dani decide; AI helpers don\'t');
+    assert.equal(tried.need, 2, 'Campton and Dani decide; agents don\'t');
     assert.equal(g('rev-parse', 'main'), mainSha, 'still nothing on the live app');
     const chat = await msgs();
     assert.ok(chat.some(m => m.by === 'tribecode' && /put “Gold curtain” up for review/.test(m.text)), chat.map(m => m.text).join('\n'));

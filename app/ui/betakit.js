@@ -32,8 +32,8 @@
   function remove(m) {
     if (!m || !m.id) return;
     const name = m.name || T('them'), ai = m.kind === 'ai' || m.agent || m.role === 'agent';
-    const lines = ai ? [T('This AI helper stops working here right away.'), T('What it already did stays.')]
-      : [T('They are signed out on every phone and computer, right now.'), T('Their AI helpers lose access too.'), T('Their messages and work stay, unless you choose below.'), T('An invite link can bring them back.')];
+    const lines = ai ? [T('This agent stops working here right away.'), T('What it already did stays.')]
+      : [T('They are signed out on every phone and computer, right now.'), T('Their agents lose access too.'), T('Their messages and work stay, unless you choose below.'), T('An invite link can bring them back.')];
     const sh = sheet({ kind: 'decision', id: 'bk-remove', eyebrow: T('Remove from tribe'), title: `${T('Remove')} ${name} ${T('from')} ${tribeName()}?`,
       body: `<ul class="bk-lines">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>
         ${ai ? '' : `${sw('bk-msgs', false, T('Also remove their messages'), T('Blanks every message they wrote. This can’t be undone.'))}

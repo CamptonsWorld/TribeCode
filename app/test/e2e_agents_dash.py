@@ -98,8 +98,8 @@ def main():
 
             # ---- a fresh tribe: one calm empty state, one tab, a +
             host.click("#nest-ws-agents"); host.wait_for_selector("#view-coord:not(.hidden) #ad-hero[data-state='connect']")
-            wait_text(host, "#ad-hero", "Add an AI helper")   # feat/fleet: the hero is the next step
-            host.wait_for_selector("#ad-hero [data-ao-pick='claude']")   # feat/agents-office: Add an AI helper, the one setup per choice
+            wait_text(host, "#ad-hero", "Add an agent")   # feat/fleet: the hero is the next step
+            host.wait_for_selector("#ad-hero [data-ao-pick='claude']")   # feat/agents-office: Add an agent, the one setup per choice
             assert cards(host) == ["#ad-hero"], cards(host)
             assert tabs(host) == [], tabs(host)   # p10: one tab, no tab row
             assert host.locator("#view-tabs #wt-plus:visible").count() == 0, "no bare + row"
@@ -108,7 +108,7 @@ def main():
             fs = host.evaluate("parseFloat(getComputedStyle(document.querySelector('#ad-hero .fl-title')).fontSize)")
             assert fs >= 15, fs   # feat/office-full: in the side panel's Working on
             shot(host, "agents-dash-empty")
-            # Add an AI helper: seven choices and Another tool; each opens the invite sheet (e2e_agents_office.py covers it)
+            # Add an agent: seven choices and Another tool; each opens the invite sheet (e2e_agents_office.py covers it)
             assert host.locator("#ad-hero [data-ao-pick]").count() == 8
             # See all tools: the MCP page, as a temporary tab; × closes it back to the dashboard
             host.click("#ad-tools"); host.wait_for_function("window.TribeMcpDir && TribeMcpDir.isOpen()")

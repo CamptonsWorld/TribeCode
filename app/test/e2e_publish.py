@@ -2,7 +2,7 @@
 
 API/HTTP: the safety check (an Anthropic key blocks; .env/node_modules/key files never copied; a page built from the address
 bar is a warning that needs "publish anyway"), publish -> /play/<slug>/ with the sandbox CSP, the "Made with TribeCode ·
-Remix this" bar and Open Graph tags, republish bumps the version, spectators can't publish, an AI helper's publish_project
+Remix this" bar and Open Graph tags, republish bumps the version, spectators can't publish, an agent's publish_project
 becomes an approval and goes live when the owner approves, remix makes a new project from the snapshot (and is refused
 when the maker turned remix off), unpublish takes the link down.
 UI: the publish sheet (check result, play link, QR), the 🚀 button in the preview toolbar, the dashboard "Share it" card,
@@ -132,7 +132,7 @@ def main():
         lst = ok(api(f"/publish?project={kp}", token=camp))
         assert lst["canPublish"] and lst["published"][0]["slug"] == slug and not ok(api(f"/publish?project={kp}", token=spec))["canPublish"]
 
-        # ---------------- an AI helper asks; the owner approves ----------------
+        # ---------------- an agent asks; the owner approves ----------------
         ag = ok(api("/agents", "POST", token=camp, project=kp))
         txt = mcp(ag["token"], "publish_project", {"project": kp, "title": "Kombucha Empire v3"})
         assert "approve" in txt.lower(), txt

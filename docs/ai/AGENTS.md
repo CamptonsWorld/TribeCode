@@ -18,7 +18,7 @@ They can also turn off whole areas (chat, docs, tasks, files, website, approvals
 
 ## 2. Joining
 
-You connect over MCP. Your person gets the line or file from the invite sheet ("An AI helper"):
+You connect over MCP. Your person gets the line or file from the invite sheet ("An agent"):
 
 - **Claude Code:** `claude mcp add --transport http tribecode <address>/mcp --header "Authorization: Bearer <key>"`
 - **Claude Desktop:** a one-file install.

@@ -96,7 +96,7 @@ Tokens live in [`app/ui/tokens.css`](../app/ui/tokens.css) (app) and at the top 
 - **The right panel is contextual.** "In the room" lists people, agents and helpers (Secretary, local model, repo autopilot) and the private scratchpad; clicking an agent opens its detail there (task, hand-offs, conflicts, reviews, recent timeline). It hides with the X in its own corner and comes back from a slim tab on the main column's right edge.
 - **The Guide is tucked away** (`app/ui/guide.js`, pages in `docs/guide/`): no row, no floating button. It opens from the profile menu (phones: the profile sheet), Ctrl K and the "? Guide" link at the bottom of Settings, as a reading layer like the Workshop.
 - **Top right (desktop):** the update icon (only when an update is ready) · help · Flint · window lights. It stays quiet.
-- **Bottom left (desktop):** you (avatar, name, where the tribe runs) · Messages (friends, direct messages, calls, your AI helper: `app/ui/msgwin.js`) · the bell · Settings. Phones keep Messages and the bell in the top bar.
+- **Bottom left (desktop):** you (avatar, name, where the tribe runs) · Messages (friends, direct messages, calls, your agent: `app/ui/msgwin.js`) · the bell · Settings. Phones keep Messages and the bell in the top bar.
 - **Where you are steps up.** The rail tile of the tribe you are in is the `--raised` surface with a 1px `--edge-pop` border and a full-size face; it never sinks to the canvas ([DESIGN-PHILOSOPHY.md](DESIGN-PHILOSOPHY.md) §2).
 
 ## 9. Illustration and motion standard
@@ -157,8 +157,8 @@ Every feature works fully without AI. With AI it becomes effortless: one tap, in
 When a request needs an AI and none is connected, say it the same way everywhere (`app/ui/aiboost.js`,
 `TribeBoost.html({ did, would, ask })`): **This one needs an AI.**, then two rows, **Free · no AI** (what Flint did, or
 "Nothing changed" and what he can do for free) and **With an AI** (what an AI would add), then two buttons: **Use my AI**
-(free: connect your own, or hand it to your connected AI helper) and **Get credits / Premium** (`TribePremium.gate('credits')`).
-Never "Send to my AI helper" or "Give Flint a brain" as the only way out.
+(free: connect your own, or hand it to your connected agent) and **Get credits / Premium** (`TribePremium.gate('credits')`).
+Never "Send to my agent" or "Give Flint a brain" as the only way out.
 
 Checklist for a new feature:
 

@@ -84,7 +84,7 @@ model, in the browser and on the server, and `app/ui/flintlocal.js` does it. Fli
   is next friday", coins, dice, random numbers, "who should do the dishes".
 
 What it can't do: write or judge open-ended text (a poem, a review of a design), reason about code, chat freely, or
-answer questions the docs don't cover. Those get the honest card: hand it to your AI helper, or give Flint a brain.
+answer questions the docs don't cover. Those get the honest card: hand it to your agent, or give Flint a brain.
 
 Coverage: `app/test/flint_nlu_test.js` runs `app/test/flint_nlu_cases.json` (750 phrasings: 406 written by hand,
 plus typo and filler variants, plus a held-out set that was never tuned against and is reported on its own).
@@ -97,7 +97,7 @@ plus typo and filler variants, plus a held-out set that was never tuned against 
 - Flint copies the starter (`templates/starter-3d`, `starter-video`, `starter-game`, `templates/recipes/landing`,
   `recipes/todo`), fills in the words, commits it ("Flint: a … (free recipe)"), and shows it in the preview.
 - It never overwrites: if the repo already has a page at the top, the build goes into `builds/<name>/`.
-- When an AI helper is connected, the brief also goes to them so they can take it further. With none, the free build
+- When an agent is connected, the brief also goes to them so they can take it further. With none, the free build
   stands on its own and Flint says what a stronger AI could add.
 
 ## App features and app questions (no AI)
@@ -109,7 +109,7 @@ plus typo and filler variants, plus a held-out set that was never tuned against 
 - "How do I add login to my app?", "Expo or Capacitor?", "how do push notifications work on iPhone?": 107 answers in
   `docs/APP-BUILDING.md`, from the local knowledge base, each with a source.
 - The honest line: real accounts, data shared between phones, payments, push when the app is closed, phone hardware
-  and encryption are `agent` tier; `POST /api/flint/tier` returns `ask`, a ready request for the AI helper, and a
+  and encryption are `agent` tier; `POST /api/flint/tier` returns `ask`, a ready request for the agent, and a
   person approves what comes back.
 
 ## Point and edit (no prompt)
@@ -121,10 +121,10 @@ and **Undo** takes back the last change on that page (up to 40 steps, kept while
 
 ## The Flint panel's tools
 
-- **Plan first:** anything going to the AI helpers first shows the steps; edit them, then **Run plan**. The plan goes
+- **Plan first:** anything going to the agents first shows the steps; edit them, then **Run plan**. The plan goes
   with the request.
 - **+ Note / Apply all:** collect several notes (each remembers the element you had picked), then apply them together.
-  Free ones are done right away; the rest go to the AI helpers in one brief.
+  Free ones are done right away; the rest go to the agents in one brief.
 - **History:** every version is a git commit. **Save this version** commits unsaved preview edits; **Restore** brings
   back an earlier version as a new commit (your unsaved work is saved first, nothing is rewritten).
 
@@ -207,7 +207,7 @@ Same thread look, composer (flame menu, dictation, send), chips, AI card and his
 - `ctx: 'canvas'` (`app/ui/canvas/flintpane.js`): the thread is the design file's, shared live; each change has its own
   Undo and Show; + Note collects several asks.
 - `ctx: 'preview'` (`app/ui/previewflint.js`): the build feed (saved files with +/− counts, reloads, errors with Fix it,
-  AI helpers' work) is event lines in the same thread; Plan first, History, Properties and notes sit above the composer.
+  agents' work) is event lines in the same thread; Plan first, History, Properties and notes sit above the composer.
 
 `run(text, ui)` does the editor's own commands; anything else goes to Flint's full brain (`ui.flint(text)`), and the
 reply lands in that same thread. At 390px each is the editor's bottom sheet with the same chat.
@@ -225,7 +225,7 @@ address?") and takes your next message as the answer (a link, an email, a @handl
 Only when the ask really needs generation (`TribeNLU.needsAI`: writing long copy, poems and jokes, pictures and logos,
 code and engineering, "make it look like …", judging a design). Then one card everywhere (`app/ui/aiboost.js`): **This one
 needs an AI.** **Free · no AI**: what Flint did (or "Nothing changed") and what he does for free. **With an AI**: what an
-AI adds. Buttons: **Use my AI** (free: connect your own, or hand it to your connected AI helper) and **Get credits /
+AI adds. Buttons: **Use my AI** (free: connect your own, or hand it to your connected agent) and **Get credits /
 Premium** (`TribePremium.gate('credits')`).
 
 ## Command list (free, no AI)

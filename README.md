@@ -7,7 +7,7 @@
 
 **Build apps, games and websites with your friends, and run the business around them.**
 
-One person or a whole crew: give each role to a friend or an AI helper, and keep the decisions human.
+One person or a whole crew: give each role to a friend or an agent, and keep the decisions human.
 
 TribeCode is a free, open-source app for a few friends building one thing at the same time. The tribe lives in one shared place: a GitHub repo and a computer someone in the group hosts. Everyone else joins with a link, from a phone or a laptop. You talk in one chat, each person's Agent (Claude Code, Codex, Gemini CLI, Cursor…) connects with one line, claims files and reports back in short updates, and nothing risky happens until a person taps yes. TribeCode is an independent project that works with these tools; it isn't made by their makers.
 
@@ -53,7 +53,7 @@ One click makes a free TribeCode server on Render; the first person with its set
 
 ## What a tribe looks like
 
-Every tribe opens on **Messages**. Newcomers get a short four-step guide (Messages and the call, bring your AI helper, helpers talk to each other, ask for a change). The bar above the chat holds your AI helper, the app you're building (see it, full screen, download a copy) and, for the host, the **Tribe** panel: the link, requests waiting for an OK, people and their roles, everyone's helpers, the project brain and a chat summary. On a phone the sections sit in tabs along the bottom.
+Every tribe opens on **Messages**. Newcomers get a short four-step guide (Messages and the call, bring your agent, helpers talk to each other, ask for a change). The bar above the chat holds your agent, the app you're building (see it, full screen, download a copy) and, for the host, the **Tribe** panel: the link, requests waiting for an OK, people and their roles, everyone's helpers, the project brain and a chat summary. On a phone the sections sit in tabs along the bottom.
 
 <table>
   <tr>
@@ -65,7 +65,7 @@ Every tribe opens on **Messages**. Newcomers get a short four-step guide (Messag
 
 What started as the UCPS test tribe is now how every tribe works:
 
-- **Your AI helper.** Anyone can bring their own helper: copy one prompt into ChatGPT or Claude, paste back what it writes, and the helper arrives knowing how you like to work. It thinks through the host's Claude.
+- **Your agent.** Anyone can bring their own helper: copy one prompt into ChatGPT or Claude, paste back what it writes, and the helper arrives knowing how you like to work. It thinks through the host's Claude.
 - **Flint as the host's helper.** When the host's Claude is on, Flint answers as it.
 - **Ask for a change.** "Make the title gold" becomes a card with Claude's plan that the tribe decides on, in the way the tribe chose for deciding.
 - **Friends can pitch in.** Friends on a link use the Work board, tasks, widgets and motion, and the host can make a friend a mod or admin.
@@ -78,7 +78,7 @@ Each of these is a switch the host can turn off for their tribe (`/api/features`
 1. **Create a project.** One click gives you a room, an invite link, the chat and a private GitHub repo.
 2. **Send the link.** A friend taps it, types a name and is in. No accounts.
 3. **Talk, propose, vote.** Ideas become proposals, and approved ones land on the Work board as tasks.
-4. **Bring your AI.** Each person's AI helper joins as its own member, claims files and reports back in a few short lines.
+4. **Bring your AI.** Each person's agent joins as its own member, claims files and reports back in a few short lines.
 5. **Tap yes.** Nothing risky happens until a person approves it.
 6. **Preview and release.** See the app on any screen, then release a milestone to GitHub.
 
@@ -90,7 +90,7 @@ Each step, with pictures: [the full tour](docs/FEATURES.md#how-it-flows).
 - **Dashboard and Home.** What changed, what is waiting for you, and every project on one page.
 - **Files and the doc editor.** The project's files, with who is working on what.
 - **Work board.** Tasks, milestones, bugs and a plan that ticks itself off.
-- **Agents.** Every AI helper in the tribe, what each may do, and a **Changes** view of what each one did.
+- **Agents.** Every agent in the tribe, what each may do, and a **Changes** view of what each one did.
 - **Flint, the built-in helper.** Answers and does everyday things with no AI at all, and can run on a small brain on your own device.
 - **Design Studio.** A website designer, App Creator and Motion Studio, each usable by hand or by your AI.
 - **Preview.** The thing you are building, in the side panel, a browser tab or a friend's phone.

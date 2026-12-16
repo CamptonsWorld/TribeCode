@@ -4,7 +4,7 @@
 //            project, Home shows the one sentence ("What do you want to make?") instead of that empty dashboard, and the
 //            sentence fills this project (TribeProjects.startFromIdea) instead of making a second one.
 //   quiet()  The sidebar leaves out Set up company, Agents Hub and Agent fleet for a person with no project yet, or
-//            whose tribe is only them with no AI helper and no company. They come back as soon as a second person, an AI
+//            whose tribe is only them with no agent and no company. They come back as soon as a second person, an AI
 //            helper or a company is there. Ctrl K, the breadcrumb menu and Settings › Connect your AI still find them,
 //            and a hidden row shows while its page is open.
 // Automated browsers keep the old start unless ?newcomer=1 or ?freshopen=1 (like app.js's auto-claim), so tests that
@@ -28,7 +28,7 @@
     if (!C.connected()) return C.hasToken() ? document.body.classList.contains('nc-quiet') : true;   // no tribe yet; offline keeps what it was
     const st = C.state() || {}, me = st.me || {}, ms = st.members || [];
     if (me.role === 'agent' || me.role === 'spectator') return false;
-    if (ms.some(m => m.role === 'agent')) return false;   // an AI helper
+    if (ms.some(m => m.role === 'agent')) return false;   // an agent
     if (ms.some(m => m.id !== me.id)) return false;      // a second person
     if (window.TribeCompany && window.TribeCompany.get && window.TribeCompany.get()) return false;   // a company
     return true;

@@ -1,6 +1,6 @@
 // Publish (v0.27): one click turns what the preview shows into a public link (server/publish.js), worded by what it is:
 // a game's play link, a link to your site, a link to try your app (pubcore.js linkWords).
-// The sheet runs the safety check first: secrets block publishing (with "Fix it", which asks your AI helpers through a
+// The sheet runs the safety check first: secrets block publishing (with "Fix it", which asks your agents through a
 // task), warnings can be published past. Then: the play link with Copy, a QR code, a share card preview, Remix on/off,
 // Update and Unpublish. Entry points: a 🚀 button in the preview toolbar (added from outside preview.js), a "Share it"
 // card on the project dashboard, Ctrl K, and ?remixPlay=<slug> (from a play page's "Remix this") starts a remix.
@@ -99,7 +99,7 @@
     wireLive(s.body, cur);
     s.body.querySelectorAll('[data-fix]').forEach(b => b.onclick = async () => {
       const x = JSON.parse(b.dataset.fix);
-      try { await C.api('/tasks', { method: 'POST', body: { title: `Fix before publishing: ${x.k}${x.f ? ' in ' + x.f : ''}`, body: `${x.w}${x.f ? `\n\nFile: ${x.f}${x.l ? ' line ' + x.l : ''}` : ''}\n\n_From the publish safety check. AI helpers: fix it, then say so in the chat._` } }); b.textContent = 'Asked ✓'; b.disabled = true; toast('Added a task for your AI helpers'); }
+      try { await C.api('/tasks', { method: 'POST', body: { title: `Fix before publishing: ${x.k}${x.f ? ' in ' + x.f : ''}`, body: `${x.w}${x.f ? `\n\nFile: ${x.f}${x.l ? ' line ' + x.l : ''}` : ''}\n\n_From the publish safety check. Agents: fix it, then say so in the chat._` } }); b.textContent = 'Asked ✓'; b.disabled = true; toast('Added a task for your agents'); }
       catch (e) { toast(e.message); }
     });
     const go = $('#pb-go');

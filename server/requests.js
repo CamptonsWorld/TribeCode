@@ -8,7 +8,7 @@
 //                   minutes while someone looks at them) pulls the main version in and closes the TribeCode request.
 //                   If GitHub refuses, the request says so in one line and keeps working here.
 //   Ask to change   POST /api/requests/change { project, to, path?, request?, note? }: a task for that person with the
-//                   file or request linked, waiting for their Accept. When that person set their AI helper to "Work on
+//                   file or request linked, waiting for their Accept. When that person set their agent to "Work on
 //                   its own on tasks I give it", the task goes to that helper instead, and the person still accepts it
 //                   for the helper: nobody spends another person's AI without their OK.
 'use strict';
@@ -90,7 +90,7 @@ module.exports = function requests({ P, living, sync, getMembers, createTask, sa
       t.link = { kind: file ? 'file' : reqKey ? 'request' : 'person', ...(file ? { path: file } : {}), ...(reqKey ? { request: reqKey } : {}), project: pid, askedBy: me.id, for: to.id };
       t.assignee = helper ? helper.id : to.id;
       if (helper) t.doer = 'agent';
-      taskFlow.assigned(t, null, me);   // waits for their Accept (an AI helper's task waits for its owner's)
+      taskFlow.assigned(t, null, me);   // waits for their Accept (an agent's task waits for its owner's)
       saveTask(t);
       return { task: t, to: to.name, helper: helper ? helper.name : null };
     });

@@ -43,7 +43,7 @@ wrong answers came from four loose spots before them.
    is not turned into chips.
 5. **"I don't know that one by heart, and I won't guess"** (`flint.js` `dontKnow`): for a question with no answer.
    Buttons: Give Flint a brain, Connect your AI, Search the Guide. No "Add it as a task".
-6. **Ask your AI**: when the person's own AI helper is in the tribe, the first button is "Ask <its name>". It posts
+6. **Ask your AI**: when the person's own agent is in the tribe, the first button is "Ask <its name>". It posts
    the question to #general with its @name, which is where a linked AI listens, and says it answers when it is awake.
 
 ## What he still can't do with no AI
@@ -54,7 +54,7 @@ it matters. His held-out score for understanding commands (docs/FLINT-CAPABILITY
 ## Tests
 
 `app/test/e2e_flint_honest.py`: the five rows above, the glossary words, a typo of a known command still working, and
-the hand-off with an AI helper in the tribe. Unchanged and passing: `flint_eval_test` (2370/2396), `flint_nlu_test`,
+the hand-off with an agent in the tribe. Unchanged and passing: `flint_eval_test` (2370/2396), `flint_nlu_test`,
 `flintkb_test`, `flint_meaning_test`, `flint_local_test`, `e2e_flint_unify`, `e2e_flint_pane`, `e2e_help_next`,
 `e2e_guide` (every Guide page under 480 words, so the glossary is two pages).
 

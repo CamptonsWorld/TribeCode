@@ -1,4 +1,4 @@
-// Changes: what every AI helper changed, in one list (server/aichanges.js, wave 7 of
+// Changes: what every agent changed, in one list (server/aichanges.js, wave 7 of
 // docs/AI-HELPERS-AND-OVERSIGHT.md):
 //  1 nothing yet: an empty list, and the helper is still listed;
 //  2 an AI's save that goes straight in shows as "in", with the helper, its person, the project and the version;
@@ -73,7 +73,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const mine = await tool(key, 'ai_changes', {});
     ok(/Add notes/.test(mine) && /went in|waiting for an OK/.test(mine) && !/isError":true/.test(mine), 'ai_changes shows the helper its own changes: ' + mine.slice(0, 300));
     ok(/Add notes/.test(await tool(key, 'ai_changes', { all: true })), 'and every AI\'s with all');
-    ok(/Only an AI helper/.test(await tool(host, 'ai_changes', {})) || /error/.test(await tool(host, 'ai_changes', {})), 'a person uses the Changes view, not the tool');
+    ok(/Only an agent/.test(await tool(host, 'ai_changes', {})) || /error/.test(await tool(host, 'ai_changes', {})), 'a person uses the Changes view, not the tool');
     ok(/Nothing is coming up/.test(await tool(key, 'calendar_read', {})), 'calendar_read on an empty calendar');
     const day = new Date(Date.now() + 2 * 86400000).toISOString();
     ok(/Added/.test(await tool(key, 'calendar_add', { title: 'Demo day', start: day })), 'an event is added');

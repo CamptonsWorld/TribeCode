@@ -1,4 +1,4 @@
-// The office (feat/p10-office): a calm floor where every person and every AI helper in the tribe has a desk, and the
+// The office (feat/p10-office): a calm floor where every person and every agent in the tribe has a desk, and the
 // screen at each desk says what they are doing right now, in short lines with a blinking cursor (a dim screensaver
 // when nobody is there). People walk to the thinking spot, the task board or the lounge and back. Idea from the
 // owner's own MIT project Vanilla Agents; drawn fresh in TribeCode's flat style.
@@ -6,7 +6,7 @@
 // phones too (feat/p13-office); the host or an admin can turn it off (the desks show instead), and each person can hide
 // the office on their device. The first time someone is in a tribe, "Make your character" opens (officelooks.js).
 // One card for everyone: a click on someone at a desk, on the floor or in the list opens the same actions (Message,
-// Call, Give a task, Open what they're working on; for AI helpers Approve / Ask for changes, Pause, its page).
+// Call, Give a task, Open what they're working on; for agents Approve / Ask for changes, Pause, its page).
 // Server: server/office.js (GET/PUT /api/office).
 //   window.TribeOffice = { mount(el, { compact }), refresh(), hidden(), setHidden(bool), state(), load(), setOn(bool),
 //     openCard(id), cardBody(d), cardClick(e, card, d), cardSubmit(e, card, d), statusOf(d), linesOf(d), everyone() }
@@ -31,7 +31,7 @@
 
   // ---------- data ----------
   // feat/p13b-office: the office never waits for the network. With no tribe, with the tribe's computer off or offline,
-  // it draws from this device: you at your desk (your saved look), then the AI helpers and friends this device last saw
+  // it draws from this device: you at your desk (your saved look), then the agents and friends this device last saw
   // (helpers resting in the lounge, friends away with "Back soon" on their desk). The tribe's answer merges in when it
   // comes, and every good answer is kept (per tribe, people and looks only, no message text) for next time.
   //   data.local: 'none' (no tribe yet) | 'solo' (a tribe kept in this browser) | 'offline' (not reachable) | 'wait' (asking)
@@ -69,7 +69,7 @@
     return { on: snap ? snap.on !== false : true, agentsOff: false, canSet: false, desks: [self, ...others], board: null, at: snap ? new Date(snap.at).toISOString() : null,
       layout: (snap && snap.layout) || null, set: (snap && snap.set) || 'office', me: meId, myLook: self.look, local: why, seenAt: snap ? snap.at : null };
   }
-  // When each one was last seen here: now for whoever is around; otherwise what this device remembers (an AI helper's own
+  // When each one was last seen here: now for whoever is around; otherwise what this device remembers (an agent's own
   // last step when the tribe knows it). Shown as "seen 5 min ago" under "Back soon".
   function seenTimes(d) {
     const prev = new Map((((readSnap() || {}).desks) || []).map(x => [x.id, x.seen]));
@@ -133,7 +133,7 @@
     return `<article class="of-desk" data-desk="${esc(d.id)}" data-role="${roleOf(d)}" data-state="${esc(d.state)}" tabindex="0" role="button" aria-label="${esc(d.name)}: ${esc(status(d))}${lines.length ? '. ' + esc(lines.join('. ')) : ''}">
       <div class="of-screen${live ? ' on' : ' saver'}">${live ? `<ul>${lines.map((l, i) => `<li>${esc(l)}${i === lines.length - 1 ? '<i class="of-caret"></i>' : ''}</li>`).join('')}</ul>` : `<span class="of-saver">${esc(d.state === 'off' ? tr('Away from desk') : status(d))}</span>`}</div>
       <footer class="of-who"><span class="of-chair">${here ? avatar(d) : '<span class="of-av of-empty" aria-hidden="true"></span>'}</span>
-        <span class="of-name"><b>${esc(d.name)}</b><span>${esc(d.kind === 'flint' ? tr('Built-in helper') : d.kind === 'agent' ? tr('AI helper') : tr('Person'))}${!here && d.state !== 'off' ? ' · ' + esc(status(d)) : ''}</span></span></footer>
+        <span class="of-name"><b>${esc(d.name)}</b><span>${esc(d.kind === 'flint' ? tr('Built-in helper') : d.kind === 'agent' ? tr('Agent') : tr('Person'))}${!here && d.state !== 'off' ? ' · ' + esc(status(d)) : ''}</span></span></footer>
     </article>`;
   }
   function zone(id, title, list, extra = '') {
@@ -227,7 +227,7 @@
   // ---------- one card for everyone (the floor's card, the desks and the list in Agents) ----------
   const everyone = () => withFlint((data && data.desks) || []);
   const statusOf = d => (d.state === 'off' ? tr('Offline') : d.state === 'away' ? tr('Away') : d.spot === 'think' ? tr('Thinking') : d.spot === 'board' ? tr('At the task board') : d.spot === 'lounge' ? tr('In the lounge') : tr('At their desk'));
-  const kindText = d => (d.kind === 'agent' ? tr('AI helper') : d.kind === 'flint' ? tr('Built-in helper') : tr('Person'));
+  const kindText = d => (d.kind === 'agent' ? tr('Agent') : d.kind === 'flint' ? tr('Built-in helper') : tr('Person'));
   // The card's body. The attributes (data-os-*) are the floor's, so one click handler serves every place it shows.
   function cardBody(d) {
     if (d.kind === 'flint') return `<p class="faint">${esc(tr('TribeCode\'s own helper. He works with no AI and gets better with one.'))}</p>
@@ -288,7 +288,7 @@
   function cardSubmit(e, card, d) {
     const f = e.target.closest && e.target.closest('[data-os-give]'); if (!f || !d) return false; e.preventDefault();
     const inp = f.querySelector('input'), title = inp.value.trim(); if (!title) return true;
-    // an AI helper hears about its task at once (the fleet's route); a person finds it on the board, assigned to them
+    // an agent hears about its task at once (the fleet's route); a person finds it on the board, assigned to them
     const make = d.kind === 'agent' ? C.api(`/agents/fleet/${encodeURIComponent(d.id)}/task`, { method: 'POST', body: { title } })
       : window.TribeTasks && window.TribeTasks.create ? window.TribeTasks.create(title, 'todo', { assignee: d.id }) : C.api('/tasks', { method: 'POST', body: { title, status: 'todo', assignee: d.id } });
     Promise.resolve(make).then(() => { inp.value = ''; toast(tr('Task given')); refresh(); }, err => toast(err.message));
@@ -360,7 +360,7 @@
         const on = !!(d && d.on), off = !!(d && d.agentsOff);
         el.innerHTML = `<div class="set-row"><div class="set-l"><b>${esc(tr('Pixel floor'))}</b><span class="set-hint">${esc(tr('Everyone as a character at their desk, walking to meetings and the task board. Turn off to show a list of desks instead.'))}</span></div>
           <button class="toggle set-toggle" role="switch" id="set-office" aria-checked="${on}"${d && d.canSet ? '' : ' disabled'}><span class="switch"></span></button></div>
-          <div class="set-row"><div class="set-l"><b>${esc(tr('AI helpers can work'))}</b><span class="set-hint">${esc(tr('Turn off to pause every agent in this tribe at once.'))}</span></div>
+          <div class="set-row"><div class="set-l"><b>${esc(tr('Agents can work'))}</b><span class="set-hint">${esc(tr('Turn off to pause every agent in this tribe at once.'))}</span></div>
           <button class="toggle set-toggle" role="switch" id="set-agents-on" aria-checked="${!off}"${d && d.canSet ? '' : ' disabled'}><span class="switch"></span></button></div>`;
         el.querySelector('#set-office').onclick = async e => { const v = e.currentTarget.getAttribute('aria-checked') !== 'true'; e.currentTarget.setAttribute('aria-checked', String(v)); await setOn(v); };
         el.querySelector('#set-agents-on').onclick = async e => { const v = e.currentTarget.getAttribute('aria-checked') !== 'true'; e.currentTarget.setAttribute('aria-checked', String(v)); try { await C.api('/office', { method: 'PUT', body: { agentsOff: !v } }); } catch (err) { if (window.TribeApp) window.TribeApp.toast(err.message); } refresh(); };
@@ -379,12 +379,12 @@
   // Opening Agents for the first time on this device: 1. Make your character ("Not now" gives you a random
   // look), 2. the office's slides (TribeIntro, the shared screen intro: screenintro.js), 3. the floor with "This is you"
   // for two seconds. Remembered per device; the ⋯ menu has "Show the intro again". Never on app launch, never over
-  // another sheet, never for AI helpers; automated browsers only with ?character=1 (the slides follow TribeIntro's own ?intro=1).
+  // another sheet, never for agents; automated browsers only with ?character=1 (the slides follow TribeIntro's own ?intro=1).
   const LS_INTRO = 'tribecode.office.intro';
   const introDone = () => { try { return localStorage.getItem(LS_INTRO) === '1'; } catch { return false; } };
   const sheetOpen = () => !!document.querySelector('.ui-sheet, .ui-scrim, dialog[open], #olk-sheet');
   let introRunning = false;
-  // the slides' pictures: drawn from the bundled art (your character, an AI helper, a friend; a raised hand, the sofa)
+  // the slides' pictures: drawn from the bundled art (your character, an agent, a friend; a raised hand, the sofa)
   function pic(fn, w, h) { try { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; if (fn(c, x) === false) return ''; return c.toDataURL(); } catch { return ''; } }
   function introArt() {
     const L = window.TribeOfficeLooks, K = window.TribeOfficeLooksCore, A = window.TribeOfficeArt;
@@ -415,10 +415,10 @@
     const a = introArt(), img = (src, alt) => (src ? `<img class="of-intro-art" src="${src}" alt="${esc(tr(alt))}">` : null);
     return [
       { eyebrow: tr('Agents'), title: tr('Everyone has a desk'), art: img(a.team, 'Three characters at their desks') || 'office-floor',
-        body: tr('You, your friends and every AI helper sit here as characters, doing what they are really doing. It works offline too: you see what this device saw, and it catches up when the tribe is back.') },
+        body: tr('You, your friends and every agent sit here as characters, doing what they are really doing. It works offline too: you see what this device saw, and it catches up when the tribe is back.') },
       { eyebrow: tr('Agents'), title: tr('What you can do here'), art: img(a.acts, 'A raised hand, the meeting corner and the task board') || null,
-        bullets: [tr('Click anyone for their card: message, call, give a task, open their work.'), tr('The box at the bottom talks to the tribe. @claude gives your AI helper a task.'),
-          tr('A raised hand means an AI helper needs your OK. Click it to approve.'), tr('In a call, people walk to the meeting corner.')] },
+        bullets: [tr('Click anyone for their card: message, call, give a task, open their work.'), tr('The box at the bottom talks to the tribe. @claude gives your agent a task.'),
+          tr('A raised hand means an agent needs your OK. Click it to approve.'), tr('In a call, people walk to the meeting corner.')] },
     ];
   }
   // 3. the floor, with you in focus for a moment

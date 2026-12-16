@@ -4,7 +4,7 @@
   - tapping the line opens "Sharing and backup" (tribeladder.js) with what it means and Run your own server;
   - the host's computer goes off: the friend's line, the top pill and the offline line all say the same thing, with the
     waiting count ("Offline · 1 waiting"), and the invite sheet shows one friendly line with Try again (never
-    "Couldn't open this"), for a friend and for an AI helper;
+    "Couldn't open this"), for a friend and for an agent;
   - back online: the waiting message sends, the invite sheet draws the link by itself;
   - Run your own server: the Docker and Node commands carry the generated setup code, the Tailscale part is honest;
   - GitHub says the same thing in Where it lives as the server does (a fake GitHub answer: signed in as @camp, then not).

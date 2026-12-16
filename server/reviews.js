@@ -3,9 +3,9 @@
 //
 // A review copy is a creation (server/living.js "makes", mine/<key>/<slug>): it never touches main or the working files,
 // and its preview is its own files at its own signed link (server/preview.js). This module adds the review on top:
-//   ready     its maker (or the maker's AI helper) puts it up for review: it is shared with the tribe, a chat line and a
+//   ready     its maker (or the maker's agent) puts it up for review: it is shared with the tribe, a chat line and a
 //             notification go to everyone who decides.
-//   vote      each person who can see the project (not spectators, not AI helpers, not guests whose pass ran out) gives a
+//   vote      each person who can see the project (not spectators, not agents, not guests whose pass ran out) gives a
 //             thumbs-up or a "not yet" with a note. A vote is for the exact version they looked at: any change to the copy
 //             after that clears it, so nobody approves something they never saw.
 //   promote   the moment the last person says yes, the copy is merged into the live app as one version ("Everyone said yes:
@@ -124,7 +124,7 @@ module.exports = function reviews({ P, versions, living, getMembers, postChat = 
     return view(pid, L().makeOf(pid, id, me), tip, me, where(pid));
   }
   async function vote(pid, me, id, v, note) {
-    if (!me || me.role === 'agent') throw fail(403, 'People decide. AI helpers say what they think in the chat.');
+    if (!me || me.role === 'agent') throw fail(403, 'People decide. Agents say what they think in the chat.');
     if (!decides(me, pid)) throw fail(403, me.role === 'spectator' ? 'Spectators watch along, so they don’t vote.' : 'You can’t vote on this project.');
     if (v !== 'up' && v !== 'down') throw fail(400, 'vote: up or down');
     const { r, w, tip } = await one(pid, id, me);
@@ -220,7 +220,7 @@ module.exports = function reviews({ P, versions, living, getMembers, postChat = 
     } catch (e) { return f(res, e.status || 500, e.message); }
   }
 
-  // AI helpers (MCP): make a review copy, put it up for review, see where the votes stand. They never vote.
+  // agents (MCP): make a review copy, put it up for review, see where the votes stand. They never vote.
   const pidNow = () => P.current() || P.defaultId();
   const text = t => ({ content: [{ type: 'text', text: typeof t === 'string' ? t : JSON.stringify(t, null, 2) }] });
   const bad = t => ({ content: [{ type: 'text', text: t }], isError: true });

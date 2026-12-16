@@ -34,7 +34,7 @@
     home: [NEXT, NEWS, NOTE],
     chat: [NEWS, { icon: 'i-search', label: 'What did we decide?', sub: 'Searches chat, notes and captures', run: fill('what did we decide about ') }, TASK],
     docs: [{ icon: 'i-doc', label: 'Write a doc', sub: 'A page, plan or write-up', run: fill('write a doc about ') }, { icon: 'i-grid', label: 'Make a sheet', sub: 'A table with working formulas', run: fill('make a sheet for ') }, NOTE],
-    tasks: [NEXT, TASK, { icon: 'i-robot', label: 'Prompt for my AI helper', sub: 'Keeps it in your part of the code', run: ask('copy a prompt for my ai') }],
+    tasks: [NEXT, TASK, { icon: 'i-robot', label: 'Prompt for my agent', sub: 'Keeps it in your part of the code', run: ask('copy a prompt for my ai') }],
     designflow: [{ icon: 'i-canvas', label: 'Describe a screen', sub: 'Flint sketches it for you', run: fill('make a screen for ') }, { icon: 'i-spark', label: 'Grow my idea', sub: 'Turns a sentence into a plan', run: ask('grow my idea') }, NEXT],
   };
   function items(v) {

@@ -52,7 +52,7 @@
     return `<header class="aic-h"><h2 id="aic-t">${esc(T('What {name} can do here', { name: a.name }))}</h2><button class="tb-icon" data-aic="close" aria-label="${esc(T('Close'))}">${svg('x', 18)}</button></header>
       <p class="aic-state is-${w}" id="aic-state"><span class="aic-dot" aria-hidden="true"></span><span>${stateLine(a)}</span></p>
       <ul class="aic-rows">${rows}</ul>
-      <p class="aic-note" id="aic-who">${esc(a.mine ? T('It acts as you, and never above your own role. You chose which of these are on.') : T('This is what an AI helper can do in a tribe. {owner} picks which of these are on.', { owner: a.ownerName || T('Its owner') }))}</p>
+      <p class="aic-note" id="aic-who">${esc(a.mine ? T('It acts as you, and never above your own role. You chose which of these are on.') : T('This is what an agent can do in a tribe. {owner} picks which of these are on.', { owner: a.ownerName || T('Its owner') }))}</p>
       <p class="aic-note" id="aic-never">${esc(T(NEVER))}</p>
       <div class="aic-acts">${a.mine ? `<button class="btn primary" data-aic="change">${esc(T('Change what it may do'))}</button>` : ''}<button class="btn ${a.mine ? 'ghost' : ''}" data-aic="close">${esc(T('Close'))}</button></div>`;
   }
@@ -90,7 +90,7 @@
   async function open(id, anchor) {
     if (!id) return;
     if (!C || !C.connected || !C.connected()) { toast(T('Connect to your tribe first.')); return; }
-    const f = await find(id); if (!f) { toast(T('That AI helper is not in this tribe.')); return; }
+    const f = await find(id); if (!f) { toast(T('That agent is not in this tribe.')); return; }
     close();
     const scrim = document.createElement('div'); scrim.className = 'aic-scrim'; scrim.onclick = close;
     const el = document.createElement('div'); el.className = 'aic' + (isPhone() ? ' sheet' : ''); el.id = 'aic';

@@ -3,7 +3,7 @@
 //
 //   node scripts/claude-helper.js [--port 4949 | --link <file>] [--once] [--dry]
 //
-// It joins the tribe on this computer as the host's own AI helper (POST /api/host/claude-helper, test tribes only), then:
+// It joins the tribe on this computer as the host's own agent (POST /api/host/claude-helper, test tribes only), then:
 //   - picks up request cards that passed and are assigned to it (a task, status doing), makes the change in the project's
 //     folder with Claude Code (`claude -p`, edits only inside that folder), commits it, and marks the task done, so the
 //     card says Released and the live preview reloads for everyone;
@@ -109,7 +109,7 @@ async function work(t) {
   done.add(t.id);
   log(`working on: ${t.title}`);
   const pics = DRY ? [] : await pictures(t);
-  const prompt = `You are ${me.name}, the host's own AI helper in a TribeCode session. The group approved this change to the app in this folder:\n\n` +
+  const prompt = `You are ${me.name}, the host's own agent in a TribeCode session. The group approved this change to the app in this folder:\n\n` +
     `${t.title}\n\n${t.body || ''}\n\n` + (pics.length ? `They shared these pictures with it (read them): ${pics.join(', ')}\n\n` : '') +
     `Read SESSION.md first if it is here: it has the meeting notes and what people asked for. Make the change by editing files in this folder only. Keep it small and careful, keep what already works, ` +
     `and don't add dependencies. When you are done, reply with ONE short sentence that says what you changed, in plain words.`;
@@ -131,8 +131,8 @@ async function answer(m, text) {
   answered.add(m.id);
   let recent = [];
   try { recent = ((await api('/chat/general?limit=20')).messages || []).filter(x => x && x.text && !x.enc).map(x => `${x.by}: ${String(x.text).slice(0, 300)}`); } catch {}
-  const prompt = `You are ${me.name}, the host's AI helper in a TribeCode group chat about the app in this folder. Recent messages:\n${recent.join('\n')}\n\n` +
-    `Answer this in 1-3 short sentences, plain words, no headings. When you speak to or answer another AI helper (Flint, Nova and the others), write @ and their first name. You may read files here to answer. Do not edit anything.\n\n${text}`;
+  const prompt = `You are ${me.name}, the host's agent in a TribeCode group chat about the app in this folder. Recent messages:\n${recent.join('\n')}\n\n` +
+    `Answer this in 1-3 short sentences, plain words, no headings. When you speak to or answer another agent (Flint, Nova and the others), write @ and their first name. You may read files here to answer. Do not edit anything.\n\n${text}`;
   try { const r = await claude(prompt, repo, 'Read,Glob,Grep'); if (r) await api('/chat/general', 'POST', { text: r.slice(0, 1500) }); }
   catch (e) { log('answer failed:', e.message); }
 }
@@ -157,7 +157,7 @@ async function recommend() {
   recBusy = true;
   try {
     const msgs = ((await api('/chat/general?limit=80')).messages || []).filter(x => x && x.text && !x.enc).map(x => `${x.byName || x.by}: ${String(x.text).replace(/\s+/g, ' ').slice(0, 300)}`);
-    const prompt = `You are ${me.name}, the host's Claude in a TribeCode session about the app in this folder. Read SESSION.md if it is here, and this chat (friends and their AI helpers):\n${msgs.join('\n')}\n\n` +
+    const prompt = `You are ${me.name}, the host's Claude in a TribeCode session about the app in this folder. Read SESSION.md if it is here, and this chat (friends and their agents):\n${msgs.join('\n')}\n\n` +
       'Suggest the 3 to 5 most useful next changes to the app that the chat points to and nobody has asked for as a card yet. Reply with lines only, each "- <short change, starting with a verb> | <why, from the chat, under 15 words>". Do not edit anything.';
     const text = DRY ? '- Add a quiz after act 2 | Dani and Nova talked about it\n- Light the lobby doors | Lumina said act 1 is dark' : await claude(prompt, repo, 'Read,Glob,Grep');
     await api('/sessionlink/recommend', 'POST', { items: text, by: me.name });
@@ -187,7 +187,7 @@ let assessing = false;
 async function assess(b) {
   assessing = true;
   const prompt = `You are ${me.name}, the host's Claude in a TribeCode session about the app in this folder${b.project ? ` (${b.project})` : ''}. Keep the project's living brain: one short, honest assessment a newcomer can read in a minute.\n\n` +
-    `The brain so far:\n${b.current || '(none yet)'}\n\nThe chat (friends and their AI helpers), oldest first:\n${b.chat || '(no chat yet)'}\n\n` +
+    `The brain so far:\n${b.current || '(none yet)'}\n\nThe chat (friends and their agents), oldest first:\n${b.chat || '(no chat yet)'}\n\n` +
     'Read SESSION.md and glance at the app\'s files if it helps. Do not edit anything. Reply with ONLY the new brain in Markdown, under 350 words, with these headings: ' +
     '"## Where it stands", "## Decided", "## Open questions", "## Who wants what" (one line per person, by name), "## Next best step". Keep what is still true from the old brain; drop what is done or outdated. Plain words.';
   try {
@@ -242,7 +242,7 @@ async function tryOut(j) {
   const shots = path.join(os.tmpdir(), `tribecode-looks-${TAG}`); fs.mkdirSync(shots, { recursive: true });
   try {
     const w = await pullCopy(copy.id);
-    const ask = `You are Flint, ${first(j.by)}'s tribe's AI helper (thinking through the host's Claude). ${j.by} asked:\n\n${j.text}\n\n` +
+    const ask = `You are Flint, ${first(j.by)}'s tribe's agent (thinking through the host's Claude). ${j.by} asked:\n\n${j.text}\n\n` +
       `You are working in a SEPARATE REVIEW COPY of the app (this folder), not the live app: nothing here reaches the live app until every person in the tribe says yes. ` +
       `Read SESSION.md first if it is here. Make the change by editing files in this folder only. Keep it small and careful, keep what already works, and don't add dependencies. ` +
       `When you are done, reply with ONE or TWO short sentences that say what you changed and what to look at, in plain words.`;

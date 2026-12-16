@@ -238,7 +238,7 @@
     document.querySelectorAll('.c2-seen').forEach(e => e.remove());
     const l = listEl(); if (!l || seen.ch !== cur() || seen.off || !seen.small) return;
     const mine = [...l.querySelectorAll('.msg.mine[data-at]')].pop(); if (!mine) return;
-    // AI helpers too (Flint isn't a member: he gets his own entry), people first, then the AIs
+    // agents too (Flint isn't a member: he gets his own entry), people first, then the AIs
     const who = seen.seen.filter(x => x.at >= mine.dataset.at).map(x => memberOf(x.id) || (x.id === 'flint' ? { id: 'flint', name: 'Flint', color: 'var(--accent)', role: 'agent' } : null)).filter(Boolean)
       .sort((a, b) => (a.role === 'agent') - (b.role === 'agent'));
     if (!who.length) return;

@@ -7,7 +7,7 @@
 //   computer        a local model on this computer       the examples in ASKS. check() re-reads every command with the rules
 //                   or the tribe's host (Ollama…)        and refuses anything that is not one known creator command. The
 //                                                        model never writes HTML or JSON designs, and never runs anything.
-//   agent           a member's own AI helper, or the     "Make it beautiful": a design brief goes to the helpers, who read
+//   agent           a member's own agent, or the     "Make it beautiful": a design brief goes to the helpers, who read
 //                   host's AI key                        the design and PROPOSE steps over MCP (site_read / site_propose,
 //                                                        app_read / app_propose). A person approves; before and after show.
 //
@@ -166,7 +166,7 @@
   async function beautify(kind, o) {
     const ai = await hasAI(true), app = kind === 'app';
     if (!ai.any) return { sent: false, text: tr(ai.host
-      ? `Your tribe’s AI key answers in chat, but it cannot read and restyle the ${app ? 'app' : 'site'} yet. A member’s own AI helper can: connect one under AI helpers and it proposes changes for you to approve. Nothing was sent. With no AI, “Polish it” tidies spacing, sizes, colours and buttons right now.`
+      ? `Your tribe’s AI key answers in chat, but it cannot read and restyle the ${app ? 'app' : 'site'} yet. A member’s own agent can: connect one under agents and it proposes changes for you to approve. Nothing was sent. With no AI, “Polish it” tidies spacing, sizes, colours and buttons right now.`
       : `A stronger AI can restyle the whole ${app ? 'app' : 'site'} at once: new layouts, colour and type chosen for your brand, rewritten words. None is connected to this tribe, so nothing was sent. With no AI, “Polish it” tidies spacing, sizes, colours and buttons right now.`), chips: ['Polish it'] };
     let kit = {}; if (o.pid) { try { kit = (await C.api(`/projects/${encodeURIComponent(o.pid)}/brand`)).kit || {}; } catch {} }
     let me = ''; try { me = ((C.state && C.state().me) || {}).name || ''; } catch {}

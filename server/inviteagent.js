@@ -59,7 +59,7 @@ const presetOf = scopes => { const k = [...scopes].sort().join(); return (PRESET
 // Its face on the People card: a colour from the app's own palette and a line about what it is good at.
 const COLORS = ['#38C6B1', '#6C7CFF', '#F26B1D', '#3BD16F', '#FF6F8E'];
 const ABOUT = { claude: 'Good at writing, planning and careful code.', cursor: 'Good at editing code right inside your project.', codex: 'Good at working through coding tasks in a terminal.', chatgpt: 'Good at ideas, writing and quick answers.', gemini: 'Good at reading a lot at once and coding in a terminal.',
-  vscode: 'Good at code changes inside VS Code.', windsurf: 'Good at multi-step code changes in the editor.', cline: 'Good at step-by-step coding tasks.', zed: 'Good at fast edits in the Zed editor.', other: 'An AI helper.' };
+  vscode: 'Good at code changes inside VS Code.', windsurf: 'Good at multi-step code changes in the editor.', cline: 'Good at step-by-step coding tasks.', zed: 'Good at fast edits in the Zed editor.', other: 'An agent.' };
 
 // Which scope a tool belongs to. 'general' tools (overview, projects, presence, Marketplace reads) are always on.
 // feat/agentyoke: your private thread, the learning pack and your own profile are always on; the rest by what they touch.
@@ -457,7 +457,7 @@ module.exports = function inviteAgent({ pendingBy = () => false, P, getMembers, 
     }
     // wave 2: no terminal. for-me: this computer's Claude Code is set up by TribeCode. code: a one-time code for "Tell your AI".
     if (m === 'POST' && (b === 'for-me' || b === 'code' || b === 'file')) {
-      if (perms && perms.can && !perms.can(me, 'agents.add', P.current())) return fail(res, 403, 'your role can\u2019t add AI helpers');
+      if (perms && perms.can && !perms.can(me, 'agents.add', P.current())) return fail(res, 403, 'your role can\u2019t add agents');
       const pickId = str(body.pick, 24), want = { wanted, kind, rawKind, pickId, scopes: pickScopes(body.scopes) };
       if (b === 'for-me') {
         if (!isLocal(req)) return fail(res, 403, 'This only works on the computer that runs the tribe.');
@@ -478,7 +478,7 @@ module.exports = function inviteAgent({ pendingBy = () => false, P, getMembers, 
     }
     if (b) return fail(res, 404, 'not found');
     if (m === 'POST') {
-      if (perms && perms.can && !perms.can(me, 'agents.add', P.current())) return fail(res, 403, 'your role can\u2019t add AI helpers');   // p16: Add AI helpers (the role grid)
+      if (perms && perms.can && !perms.can(me, 'agents.add', P.current())) return fail(res, 403, 'your role can\u2019t add agents');   // p16: Add agents (the role grid)
       const r = mint(me, { wanted, kind, rawKind, pickId: str(body.pick, 24), scopes: pickScopes(body.scopes) });
       if (!r) return fail(res, 404, 'not one of your agents');
       const { ag, token, K } = r;

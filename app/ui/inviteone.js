@@ -3,7 +3,7 @@
 //   A friend           the tribe link with a QR. "A one-time link instead" swaps it for a link that runs out; inside a
 //                      project, "Just this project" makes the link show them only that project.
 //   A guest for a day  a guest pass: works once, and the account it makes stops after 24 hours.
-//   An AI helper       Invite your agent: Claude, Cursor, Codex, ChatGPT, Gemini… (inviteagent.js draws this part).
+//   An agent       Invite your agent: Claude, Cursor, Codex, ChatGPT, Gemini… (inviteagent.js draws this part).
 // It lives in the shared modal (#invite-modal). Nothing is made on the server until the person asks for it: the tribe
 // link already exists, a one-time or project link is made when its switch goes on, a guest pass when its button is
 // pressed, and the agent member on Copy or Download. The server APIs are unchanged (/api/tribe-link, /api/invites).
@@ -19,7 +19,7 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const toast = (m, k) => (window.TribeApp && window.TribeApp.toast ? window.TribeApp.toast(m, k) : null);
   const swap = fn => (window.TribeMotion && window.TribeMotion.swap ? window.TribeMotion.swap(fn) : fn());
-  const WHO = [['friend', 'A friend', 'They pick a name and they’re in'], ['guest', 'A guest for a day', 'Works once, stops after a day'], ['agent', 'An AI helper', 'Claude, Cursor, Codex and more']];
+  const WHO = [['friend', 'A friend', 'They pick a name and they’re in'], ['guest', 'A guest for a day', 'Works once, stops after a day'], ['agent', 'An agent', 'Claude, Cursor, Codex and more']];
   // three large choices, each with a stroke icon from icons.js (people, a clock for the day pass, the agent plug)
   const ICON = { friend: 'people', guest: 'clock', agent: 'agent' }, TONE = { friend: 'k-ember', guest: 'k-indigo', agent: 'k-teal' };
   const glyph = k => (window.TribeIcons ? window.TribeIcons.svg(ICON[k], 26) : '');
@@ -110,16 +110,16 @@
   const sw = (id, on, title, sub, dis) => `<button type="button" class="toggle io-sw" role="switch" id="${id}" aria-checked="${!!on}"${dis ? ' disabled' : ''}><span class="io-swt"><b>${esc(title)}</b><small>${esc(sub)}</small></span><span class="switch"></span></button>`;
 
   // One step (2026-12, Campton): Invite opens straight on the tribe link, with Copy and Share. Under it, one short
-  // note says the same link works for a friend and for an AI helper. The guest pass and the step-by-step AI helper
+  // note says the same link works for a friend and for an agent. The guest pass and the step-by-step agent
   // setup are still here, one quiet link away, with a way back to the link.
-  const TITLE = { friend: 'Invite people and AI helpers', guest: 'A guest pass for one day', agent: 'Set up an AI helper' };
+  const TITLE = { friend: 'Invite people and agents', guest: 'A guest pass for one day', agent: 'Set up an agent' };
   function draw() {
     const b = body(); if (!b || !st) return;
     b.innerHTML = `<span class="eyebrow">Invite</span><h2 id="io-title">${esc(T(TITLE[st.who]))}</h2>
       <div class="io-pane" id="io-pane" role="region" aria-labelledby="io-title" data-who="${st.who}"></div>
       <div class="modal-foot"><span class="io-flex"></span><button class="btn primary" data-close>Done</button></div>`;
     b.querySelectorAll('[data-close]').forEach(x => x.onclick = close);
-    if (!b.dataset.ioWire) { b.dataset.ioWire = '1'; b.addEventListener('click', e => { const x = st && b.classList.contains('io') && e.target.closest && e.target.closest('[data-io-who]'); if (x && b.contains(x) && x.dataset.ioWho !== st.who) { e.preventDefault(); pick(x.dataset.ioWho); } }); }   // once: the sheet's links to the guest pass, the AI helper setup and back
+    if (!b.dataset.ioWire) { b.dataset.ioWire = '1'; b.addEventListener('click', e => { const x = st && b.classList.contains('io') && e.target.closest && e.target.closest('[data-io-who]'); if (x && b.contains(x) && x.dataset.ioWho !== st.who) { e.preventDefault(); pick(x.dataset.ioWho); } }); }   // once: the sheet's links to the guest pass, the agent setup and back
     pane();
   }
   function pick(who) {
@@ -171,14 +171,14 @@
         <li>You can change what anyone can do, or remove them, any time in Settings › Roles & privileges.</li></ul></details>`;
   }
 
-  // One link, two kinds of people: what each one does with it. An AI helper reads the tribe's guide at the same address
+  // One link, two kinds of people: what each one does with it. An agent reads the tribe's guide at the same address
   // (the join page has a plain-text version for agents: /join/<code>.md, server/index.js) and joins as its person's
   // helper once that person says yes on TribeCode's own page.
   function works() {
     const g = k => (window.TribeIcons ? window.TribeIcons.svg(k, 20, 'i') : '');
     return `<section class="io-works" aria-label="${esc(T('Who the link is for'))}">
         <div class="io-work"><span class="io-glyph k-ember" aria-hidden="true">${g('people')}</span><span><b>${esc(T('Send it to a friend'))}</b><small>${esc(T('They open it, pick a name and they’re in.'))}</small></span></div>
-        <div class="io-work"><span class="io-glyph k-teal" aria-hidden="true">${g('agent')}</span><span><b>${esc(T('Paste it to an AI helper'))}</b><small>${esc(T('Claude, Cursor, Codex and others read the tribe’s guide from the link and join as your helper once you say yes.'))} <button type="button" class="linkish" id="io-who-agent" data-io-who="agent">${esc(T('Step by step'))}</button></small></span></div>
+        <div class="io-work"><span class="io-glyph k-teal" aria-hidden="true">${g('agent')}</span><span><b>${esc(T('Paste it to an agent'))}</b><small>${esc(T('Claude, Cursor, Codex and others read the tribe’s guide from the link and join as your helper once you say yes.'))} <button type="button" class="linkish" id="io-who-agent" data-io-who="agent">${esc(T('Step by step'))}</button></small></span></div>
       </section>`;
   }
 

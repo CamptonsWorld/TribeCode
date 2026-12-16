@@ -5,7 +5,7 @@
 // Desktop: a list of pages on the left and a reading column (line-height 1.6, ~65ch).
 // Phones (<= 820px): one list, tap a page, Back returns to the list. Search filters titles and text.
 // feat/help-next (docs/HELP-NEXT.md): the Guide is also the Help center. Its home (#/guide/home) starts with search,
-// then six paths by goal (Make a website · a game · an app · Run it as a company · Work with friends · Use AI helpers).
+// then six paths by goal (Make a website · a game · an app · Run it as a company · Work with friends · Use agents).
 // A path (#/guide/path/<id>/<level>) is a short journey (idea → design → build → check → publish → share), a 60-second
 // "Show me", and three depths of the same page: Basics · In practice · Production (docs/guide/p-<id>-<level>.md).
 // The tours, demos, set-up pages and links from the old ? menu are on the home too (TribeHelp.all/groups).
@@ -39,11 +39,11 @@
   const REAL = () => !!window.TribePublishReal;
   const paths_ = () => [
     ['website', 'Make a website', 'From a template to a link people can open.', 'site', [['Idea', 'Say what the site is for', 'vision'], ['Design', 'Pick a template and a look', 'design'], ['Build', 'Edit the words and pictures', 'design'], ['Check', 'Run Check my site', 'check'], ['Publish', REAL() ? 'A link that stays up, or download the files' : 'Publish, or download the files', 'publish'], ['Share', 'Send the link', 'invite']]],
-    ['game', 'Make a game', 'A playable game in the preview, then out to players.', 'design', [['Idea', 'One sentence: what you do and why it is fun', 'vision'], ['Design', 'Pick a game starter', 'design'], ['Build', 'Ask Flint or your AI helper for changes', 'build'], ['Check', 'Play it at phone size', 'check'], ['Publish', REAL() ? 'A play link, itch.io, or an app for phones' : 'Make a play link', 'publish'], ['Share', 'Invite testers', 'invite']]],
+    ['game', 'Make a game', 'A playable game in the preview, then out to players.', 'design', [['Idea', 'One sentence: what you do and why it is fun', 'vision'], ['Design', 'Pick a game starter', 'design'], ['Build', 'Ask Flint or your agent for changes', 'build'], ['Check', 'Play it at phone size', 'check'], ['Publish', REAL() ? 'A play link, itch.io, or an app for phones' : 'Make a play link', 'publish'], ['Share', 'Invite testers', 'invite']]],
     ['app', 'Make an app', 'Screens first, then a working app you can open on a phone.', 'preview', [['Idea', 'Who it is for and the one job it does', 'vision'], ['Design', 'Lay out the screens', 'design'], ['Build', 'Build a first version', 'build'], ['Check', 'Try it at phone size', 'check'], ['Publish', REAL() ? 'A lasting link, install on phones, or an Android app' : 'Publish it', 'publish'], ['Share', 'Get three people to try it', 'invite']]],
     ['company', 'Run it as a company', 'Roles, check-ins and money in and out around your project.', 'company', [['Idea', 'What the company makes', 'vision'], ['Set up', 'Answer four questions', 'company'], ['Roles', 'Give each role to a person or an AI', 'company'], ['Check-ins', 'A short regular check-in', 'company'], ['Money', 'Write down money in and out', 'company'], ['Grow', 'Bring in help', 'invite']]],
     ['friends', 'Work with friends', 'One link, shared tasks, calls and comments.', 'invite', [['Invite', 'Send one link', 'invite'], ['Talk', 'Chat and calls', 'tasks'], ['Plan', 'Tasks with one clear next button', 'tasks'], ['Build', 'Edit together, live', 'design'], ['Review', 'Comment on the page itself', 'check'], ['Decide', 'Approve with one tap', 'tasks']]],
-    ['ai', 'Use AI helpers', 'Flint with no AI, your own agent, or a free model.', 'agents', [['Start', 'Ask Flint: he works with no AI', 'build'], ['Invite', 'Invite your own agent', 'ai'], ['Ask', 'Send it a request privately', 'ai'], ['Review', 'Approve what it proposes', 'tasks'], ['Local', 'Give Flint a brain on this device', 'ai'], ['Scale', 'Give agents roles and tasks', 'company']]],
+    ['ai', 'Use agents', 'Flint with no AI, your own agent, or a free model.', 'agents', [['Start', 'Ask Flint: he works with no AI', 'build'], ['Invite', 'Invite your own agent', 'ai'], ['Ask', 'Send it a request privately', 'ai'], ['Review', 'Approve what it proposes', 'tasks'], ['Local', 'Give Flint a brain on this device', 'ai'], ['Scale', 'Give agents roles and tasks', 'company']]],
   ];
   let PATHS = paths_();
   const pathOf = id => PATHS.find(x => x[0] === id);

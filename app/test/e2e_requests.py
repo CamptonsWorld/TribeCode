@@ -7,7 +7,7 @@ A local bare repo plays GitHub's git (TRIBE_GITHUB_GIT) and a tiny stand-in play
      diff, approves: main has the change with Maya as author, and the pull request is closed with a note.
   4. Phone 390: the lead's Requests in the inbox; Ask for changes notifies Maya (and comments on GitHub).
   5. Merged on GitHub: Get the latest brings the change in and closes the TribeCode request.
-  6. A lead sees "Add to main" for files an AI helper wrote in the folder, and they go straight in.
+  6. A lead sees "Add to main" for files an agent wrote in the folder, and they go straight in.
   7. "Ask Maya to change this" from a file makes Maya's task, with the file linked, waiting for her Accept.
   8. A GitHub sign-in that can't open pull requests: one line on the request, everything else keeps working.
 Screenshots: TRIBE_SHOTS or docs/screenshots (requests-*.png).
@@ -211,7 +211,7 @@ def main():
             # ---------- 6. a lead: "Add to main" goes straight in ----------
             ok(api(f"/projects/{pid}/sync", "PUT", {"mode": "manual"}, token=host), "backup by hand for a moment")   # an automatic backup takes loose files with it
             time.sleep(1)
-            (folder / "game.js").write_text("export const speed = 3;\n")   # an AI helper wrote it in the folder
+            (folder / "game.js").write_text("export const speed = 3;\n")   # an agent wrote it in the folder
             m = ok(api(L, token=host))["mine"]; assert m["mode"] == "add" and m["unsent"] == 1, m
             code(hp); hp.wait_for_selector("#cf-rq [data-rq-go]", timeout=15000)
             assert hp.locator("#cf-rq [data-rq-go]").inner_text().replace("\n", " ").strip() == "Add to main 1"

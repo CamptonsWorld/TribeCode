@@ -3617,7 +3617,7 @@
       "kind": "playbook",
       "emoji": "🤖",
       "title": "Staff a seat with an agent",
-      "summary": "Give an AI helper a seat with a clear charter.",
+      "summary": "Give an agent a seat with a clear charter.",
       "tags": [
         "ceo",
         "checklist"

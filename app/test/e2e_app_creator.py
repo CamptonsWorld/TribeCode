@@ -190,7 +190,7 @@ def main():
             assert r.get("folder") == "app-expo" and (repo / "app-expo" / "App.js").exists() and (repo / "app-expo" / "design.json").exists(), r
             pa = api("/phoneapp", token=tok)[1]; assert pa.get("folder") == "app-expo" and pa.get("stack") == "expo", pa
             r = pg.evaluate("TribeAppCreator.export('brief')"); assert r.get("sent") or r.get("task"), r
-            if r.get("task"):   # no AI helper connected in this tribe: the brief waits as a task
+            if r.get("task"):   # no agent connected in this tribe: the brief waits as a task
                 ts = api("/tasks", token=tok)[1].get("tasks", []); t = next((t for t in ts if t["title"].startswith("Build “")), None)
                 assert t and "## Screens" in (t.get("body") or ""), [x["title"] for x in ts]
             else:

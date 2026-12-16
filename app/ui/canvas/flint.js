@@ -3,7 +3,7 @@
 //   -> a real frame from a template (templates/canvas/*.json), names, words and colors filled in from what you said;
 //   with something selected: "dark mode version", "make variants", "tidy up" (auto layout, even spacing), "rename layers".
 // Free: no model. The server plans the change (server/canvasai.js); it lands here as your own change, so Ctrl Z undoes it
-// and everyone sees it live. Freeform asks get an honest card: send it to your AI helper (it has canvas tools) or, when
+// and everyone sees it live. Freeform asks get an honest card: send it to your agent (it has canvas tools) or, when
 // the tribe has one, try the tribe's AI in Flint's chat. Flint's flier (app/ui/flintfly.js) flies to the frame he edits.
 //   window.TribeCanvasFlint = { mount(E), ask(text), open(), close(), run(text) -> { r, pairs }, sendToHelpers(text), use(hook) }
 // The Flint pane (flintpane.js) is the one place to talk to Flint on the canvas: it registers a hook with use(), and
@@ -268,7 +268,7 @@
     const agents = ((C.state && C.state().members) || []).some(m => m.role === 'agent');
     out(window.TribeBoost ? window.TribeBoost.html({ did: `Nothing changed on the canvas. ${r.why || ''}`.trim(), would: 'An AI draws what you described as real layers here, and Undo takes it back.', ask: last }) : `<p>${esc(r.why || '')}</p>`);
   }
-  // "Use my AI" on the boost card: a connected AI helper gets the brief; with none, Flint's brain opens to connect one (free)
+  // "Use my AI" on the boost card: a connected agent gets the brief; with none, Flint's brain opens to connect one (free)
   async function useMyAI(text) { if (text || last) { say(await sendToHelpers(text || last)); return; } if (window.TribeBrain && window.TribeBrain.open) window.TribeBrain.open(); }   // the brief waits in #agents; the reply says how to connect one when none is
   async function handOff(btn) {
     btn.disabled = true;

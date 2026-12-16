@@ -1,7 +1,7 @@
 /* Agents in chat (feat/p15-agents-chat, agentprof.js): AI avatars, the role pill + AI tag on the name line, and the
    Agent profile sheet (a modal on desktop, a bottom sheet on phones). Flat matte: 1px borders, tonal fills, no shadows. */
 
-/* ---------- avatars: AI helpers are rounded squares, people stay circles ---------- */
+/* ---------- avatars: Agents are rounded squares, people stay circles ---------- */
 .ap-av { display: grid; place-items: center; overflow: hidden; border-radius: 10px !important; background: var(--ac, var(--live)) !important; color: var(--ac-on, var(--text)) !important; }
 .ap-av .ap-mono { font: 700 14px/1 var(--font); letter-spacing: .02em; }
 .ap-av.ap-k-flint { background: var(--surface-2) !important; border: 1px solid var(--edge); }
@@ -68,7 +68,7 @@
 .ap-pend { border: 1px solid color-mix(in srgb, var(--live) 40%, var(--edge)); background: var(--live-tint); border-radius: var(--r); padding: 10px 12px; display: grid; gap: 8px; }
 .ap-pend p { margin: 0; font-size: 14px; line-height: 1.5; }
 
-/* Settings › AI helpers */
+/* Settings › Agents */
 .ap-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
 .ap-li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--edge); border-radius: var(--r); background: var(--surface); }
 .ap-li-av { width: 32px; height: 32px; flex: none; border-radius: 8px !important; }

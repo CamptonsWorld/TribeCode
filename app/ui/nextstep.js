@@ -71,9 +71,9 @@
   function steps0(st, what, name) {
     return [
       { id: 'start', stage: 'idea', done: !!(st.tribe && st.project), title: 'Start your first project', why: 'Everything you make lives in a project. It starts on this device in one tap.', act: 'Start a project', run: 'start' },
-      { id: 'vision', stage: 'idea', done: st.vision, title: 'Say what you are making', why: 'One or two sentences. Everyone, and every AI helper, reads them before they build.', act: 'Say it', run: 'vision' },
+      { id: 'vision', stage: 'idea', done: st.vision, title: 'Say what you are making', why: 'One or two sentences. Everyone, and every agent, reads them before they build.', act: 'Say it', run: 'vision' },
       { id: 'task', stage: 'idea', done: st.tasks > 0, title: 'Add a first small task', why: 'One small thing to build first turns the idea into something you can start today.', act: 'New task', run: 'task' },
-      { id: 'design', stage: 'design', done: st.design || st.site || st.built, title: `Sketch how the ${what} looks`, why: 'A quick design gives you and your AI helper the same picture. Starters make it a two-minute job.', act: 'Open Design', run: 'design' },
+      { id: 'design', stage: 'design', done: st.design || st.site || st.built, title: `Sketch how the ${what} looks`, why: 'A quick design gives you and your agent the same picture. Starters make it a two-minute job.', act: 'Open Design', run: 'design' },
       { id: 'build', stage: 'build', done: st.built, title: 'Build a first version', why: 'A rough version you can click beats a perfect plan. Flint builds one from a sentence, with no AI needed.', act: 'Ask Flint to build it', run: 'build', say: what === 'website' ? `make a website for ${name}` : what === 'game' ? `make a game called ${name}` : `build an app called ${name}` },
       { id: 'check', stage: 'check', done: st.checked, title: 'Check it before anyone sees it', why: 'Open it, try it on a phone size, and fix what looks off. Websites have Check my site.', act: st.site ? 'Check my site' : 'Open the preview', run: 'check' },
       st.pubNext === 'fix' && !st.published
@@ -86,7 +86,7 @@
   const SIDE = st => [
     st.pubNext === 'app' && { id: 'app', title: 'Make it an app people can install', why: 'Phones can install it from the link, and an Android app can be built for you.', act: 'Open Publish', run: 'publish' },
     st.myTask && { id: 'mytask', title: `Carry on with “${st.myTask.title}”`, why: 'It is assigned to you and still open.', act: 'Open Tasks', run: 'tasks' },
-    !st.ai && st.tribe && st.project && { id: 'ai', title: 'Add an AI helper', why: 'Claude, Cursor, Codex or Gemini can take tasks and build with you. Flint works without one.', act: 'Invite your agent', run: 'ai' },
+    !st.ai && st.tribe && st.project && { id: 'ai', title: 'Add an agent', why: 'Claude, Cursor, Codex or Gemini can take tasks and build with you. Flint works without one.', act: 'Invite your agent', run: 'ai' },
     st.tribe && st.project && !st.company && { id: 'company', title: 'Run it as a company', why: 'Roles, check-ins and money in and out, set up by four questions.', act: 'Open Company', run: 'company' },
     ...(st.extras || []),
     { id: 'learn', title: 'See the whole path', why: 'A short guide from idea to a published link, with more depth when you want it.', act: 'Open the path', run: 'learn' },
@@ -251,7 +251,7 @@
   // ---------- empty states: ONE pattern, TribeUI.empty (uikit.js). This engine is its action provider ----------
   // TribeUI.emptyAction(kind, el) -> { label, run }: the step that fills that kind of empty place, else the last best step.
   const EMPTY_RUN = { tasks: 'task', task: 'task', board: 'task', design: 'design', canvas: 'design', files: 'build', preview: 'build', site: 'design', website: 'design', publish: 'publish', people: 'invite', friends: 'invite', agents: 'ai', company: 'company', vision: 'vision' };
-  const EMPTY_LABEL = { task: 'New task', design: 'Open Design', build: 'Ask Flint to build it', publish: 'Publish', invite: 'Invite', ai: 'Add an AI helper', company: 'Open Company', vision: 'Write it' };
+  const EMPTY_LABEL = { task: 'New task', design: 'Open Design', build: 'Ask Flint to build it', publish: 'Publish', invite: 'Invite', ai: 'Add an agent', company: 'Open Company', vision: 'Write it' };
   let lastBest = null;
   function emptyAction(kind) {
     const r = EMPTY_RUN[String(kind || '').toLowerCase()];

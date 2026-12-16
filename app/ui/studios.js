@@ -3,7 +3,7 @@
 // TribeCode-drawn thumbnail (not the tool's logo), a real screenshot with its credit where the tool's terms allow one, what it does, its license and platforms, and a Download ↗ link to the
 // tool's own page (TribeCode never downloads anything). A detail pane (side panel on desktop, sheet on phones) explains
 // what it's good for, how it helps THIS project (from the project's kind, server/sense.js) and how to bring the work
-// back into Files › Assets. The tribe can pin the tools it uses ("We use"); AI helpers read that via tribe_api
+// back into Files › Assets. The tribe can pin the tools it uses ("We use"); agents read that via tribe_api
 // (GET /api/projects/:id/studios).
 // Opens as a Workshop tab (#/studios, Ctrl K "Studios", the chat's + menu, the asset library, the Marketplace's Studio
 // filter). Public: window.TribeStudios = { open(id?), mount(el), detail(id) }.
@@ -51,11 +51,11 @@
     </article>`;
   }
 
-  // the project's open-source build stack (server/buildkit.js): what Flint and the AI helpers build with
+  // the project's open-source build stack (server/buildkit.js): what Flint and the agents build with
   function kitSec(k) {
     if (!k || !k.libs || !k.libs.length) return '';
     return `<section class="sto-sec sto-kit" id="sto-kit" aria-label="Build kit"><div class="sto-kithead"><span class="sto-eyebrow">Build kit · ${esc(k.title)}</span>
-      <h3 class="sto-h">What your helpers build with</h3><p class="faint">Open-source libraries, pinned and loaded by the project from a CDN. Flint and every AI helper follow this stack and its quality bar.</p></div>
+      <h3 class="sto-h">What your helpers build with</h3><p class="faint">Open-source libraries, pinned and loaded by the project from a CDN. Flint and every agent follow this stack and its quality bar.</p></div>
       <div class="sto-chips">${k.libs.map(l => `<span class="sto-chip" title="${esc(l.role)}"><b>${esc(l.name)}</b><span class="faint">${esc(l.version === 'built-in' ? 'built-in' : l.version)} · ${esc(l.license)}</span><i>${esc(l.role)}</i></span>`).join('')}</div></section>`;
   }
   function draw() {
@@ -109,7 +109,7 @@
     closeDetail(); lastFocus = document.activeElement;
     const kind = data.kind || 'other', noun = NOUN[kind] || 'project', fits = (s.for || []).includes(kind) || (s.for || []).includes('any');
     const role = s.role || 'the art, sound or video';
-    const tail = CAT[s.id] === 'engine' ? 'Keep it in the code repository so friends and AI helpers can work on it with you.' : 'Bring the files back into Files › Assets and your AI helpers can wire them in.';
+    const tail = CAT[s.id] === 'engine' ? 'Keep it in the code repository so friends and agents can work on it with you.' : 'Bring the files back into Files › Assets and your agents can wire them in.';
     const helps = fits ? `In this ${noun}, use ${s.title} to make ${role}. ${tail}`
       : `It's not the usual pick for a ${noun}, but ${s.title} can still make ${CAT[s.id] === 'video' ? 'a trailer or demo video' : CAT[s.id] === 'sound' ? 'sound and music' : CAT[s.id] === 'engine' ? 'a quick prototype' : 'art for the website and posts'}. ${tail}`;
     const pinned = data.pinned.includes(s.id), ak = ASSET_KIND[s.id];

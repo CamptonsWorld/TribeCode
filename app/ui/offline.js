@@ -173,7 +173,7 @@
   function companyView(p) {
     const c = (db.company || {})[p.id]; const meV = { id: 'me', name: me().name, color: me().color, role: 'host' };
     if (!c || !c.on) return { company: null, canLead: true, canEdit: true, mySeats: [], templates: [], kinds: [], people: [meV], agents: [], myAgent: null };
-    const seats = SEATS.map(([k, title, color]) => { const h = c.seats[k]; return { id: k, kind: k, title, color, status: h === 'me' ? 'on-track' : 'idle', charter: { goal: h === 'ai' ? 'For an AI helper, once one is connected' : '', owns: [], mayDo: [], needsOk: [] }, holder: { person: h === 'me' ? 'me' : null, agent: null }, who: { person: h === 'me' ? meV : null, agent: null }, last: null }; });
+    const seats = SEATS.map(([k, title, color]) => { const h = c.seats[k]; return { id: k, kind: k, title, color, status: h === 'me' ? 'on-track' : 'idle', charter: { goal: h === 'ai' ? 'For an agent, once one is connected' : '', owns: [], mayDo: [], needsOk: [] }, holder: { person: h === 'me' ? 'me' : null, agent: null }, who: { person: h === 'me' ? meV : null, agent: null }, last: null }; });
     return { company: { on: true, name: c.name || p.name, mission: c.mission, template: 'blank', seats, goals: [], rhythms: {}, draft: true }, canLead: true, canEdit: true, mySeats: seats.filter(x => x.holder.person === 'me').map(x => x.id),
       templates: [], kinds: SEATS.map(([id, title, color]) => ({ id, title, color })), people: [meV], agents: [], myAgent: null, today: { standups: {}, missing: [] }, decisions: [], waiting: 0, spend: null };
   }

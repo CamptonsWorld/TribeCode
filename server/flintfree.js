@@ -93,7 +93,7 @@ function classify(ask, { picked = false } = {}) {
   if (r) return { tier: 'recipe', recipe: r.id, why: `Free: Flint builds a ${r.title} from the open-source build kit, no AI needed.` };
   if (picked && PICKY.test(a)) return { tier: 'rules', why: 'Free: a look change on the element you picked, no AI needed.' };
   if (/\b(change|make|set|rename)\b.*\b(to|say|read)\b/.test(a) && picked) return { tier: 'rules', why: 'Free: new words for the element you picked.' };
-  if (/\b(add|make|build|create)\b.*\b(feature|system|mode|screen|page|level|enemy|enemies|boss|menu|animation|logic)\b/.test(a)) return { tier: 'agent', why: 'A new feature means writing real code. A small model can try a one-page tweak, but your AI helper (Claude Code, Codex, Gemini) does this well. Flint adds 48 common app features with no AI: ask “what features can you add?”', ask: realAsk(String(ask).trim()) };
+  if (/\b(add|make|build|create)\b.*\b(feature|system|mode|screen|page|level|enemy|enemies|boss|menu|animation|logic)\b/.test(a)) return { tier: 'agent', why: 'A new feature means writing real code. A small model can try a one-page tweak, but your agent (Claude Code, Codex, Gemini) does this well. Flint adds 48 common app features with no AI: ask “what features can you add?”', ask: realAsk(String(ask).trim()) };
   return { tier: 'small', why: 'A small free model can handle this: Qwen on this device or on the host. With none on, Flint answers what it can without one.' };
 }
 

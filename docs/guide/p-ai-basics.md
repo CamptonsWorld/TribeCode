@@ -1,22 +1,22 @@
-# Use AI helpers: Basics
+# Use agents: Basics
 
 You can use TribeCode with no AI at all, and add help when you want it.
 
 ## Three kinds of help
 
 - **Flint.** The guide built into the app. He answers questions, runs steps and starts things from a sentence. He works with no AI and no account.
-- **Your own AI helper.** An AI you already use, such as Claude, Cursor, Codex, ChatGPT or Gemini. You bring it in and it works next to you.
+- **Your own agent.** An AI you already use, such as Claude, Cursor, Codex, ChatGPT or Gemini. You bring it in and it works next to you.
 - **A model on this device.** An optional free model that gives Flint more to say. It runs on your device.
 
 ## The short version
 
 1. **Ask Flint.** Type what you want in plain words: "make a website for my band", "what should I do next".
-2. **Bring an AI helper** when you want changes made for you. Open **Invite**, choose **An AI helper**, or ask Flint "connect my AI".
+2. **Bring an agent** when you want changes made for you. Open **Invite**, choose **An agent**, or ask Flint "connect my AI".
 3. **Ask for one thing.** "Add a contact section." Say what done looks like.
 4. **Review it.** The helper proposes a change. You look, then approve or say what to change.
 5. **Give Flint a brain on this device** if you want richer answers without sending anything away.
 
-## Bring an AI helper, step by step
+## Bring an agent, step by step
 
 1. **Which AI do you already use?** Pick it. No AI yet? Pick **I don't have one**: Flint works with no AI, and there are two free options.
 2. **What it may do.** Just answer me. Help build, and ask before big changes. Or work on its own on tasks you give it.

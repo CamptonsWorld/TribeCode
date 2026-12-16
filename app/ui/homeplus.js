@@ -2,7 +2,7 @@
 //   Your tasks     the open tasks given to you or taken by you, across every project you can see (GET /api/hub/tasks):
 //                  doing first, then due, five at most, each with its project's face, a tick to finish it (Undo in the
 //                  toast) and Open. Under them one line: how many open tasks nobody has taken, and Open the Work board.
-//   Your helper's  your own AI helper (your connected Claude first, else your office pet): its face, what it is doing
+//   Your helper's  your own agent (your connected Claude first, else your office pet): its face, what it is doing
 //   room           (working on X, waiting for your OK, resting), its last line to you, and Talk to it / Give it a task
 //                  (both open the My AI tab beside Flint, or a direct message). With none: one line and "Bring your AI".
 // Works with no AI (it is all the tribe's own data). Offline: the last list this device saw.

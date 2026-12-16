@@ -2,7 +2,7 @@
 // first step (tribenew.js), Friends picked from the start so the default path is unchanged:
 //   Friends · Game studio · Class · Company · Open project
 // Each one sets, in one go on the server (POST /api/groupstyle/type, server/groupstyle.js): how the group decides, who
-// can change the main version (server/living.js), what AI helpers do, the group's words and its starting roles. A one-line
+// can change the main version (server/living.js), what agents do, the group's words and its starting roles. A one-line
 // summary under the chips says what the choice means. Customize › Roles shows the roles that kind starts with, to rename
 // or add to. The same chips sit at the top of "How we decide" (groupstyle.js), the one place to change it later.
 // A tribe made in this browser keeps the choice here and sends it once the tribe is online (flush()).
@@ -20,9 +20,9 @@
   const PEND = 'tribecode.tribetype.pending';
   // The same five as server/groupstyle.js TYPES (the server is the truth once a tribe exists; these draw the chips first).
   const TYPES = [
-    { id: 'friends', name: 'Friends', icon: 'people', line: 'Everyone can add to the main version. AI helpers ask first.', roles: [] },
+    { id: 'friends', name: 'Friends', icon: 'people', line: 'Everyone can add to the main version. Agents ask first.', roles: [] },
     { id: 'studio', name: 'Game studio', icon: 'game', line: 'The director and programmers add to the main version. Other changes wait for an OK.', roles: ['Programmer', 'Artist', 'Designer', 'Tester'] },
-    { id: 'class', name: 'Class', icon: 'academy', line: 'The teacher OKs changes to the main version. AI helpers give hints only.', roles: ['Class helper'] },
+    { id: 'class', name: 'Class', icon: 'academy', line: 'The teacher OKs changes to the main version. Agents give hints only.', roles: ['Class helper'] },
     { id: 'company', name: 'Company', icon: 'company', line: 'Leads add to the main version. Each role looks after its own part.', roles: ['Product', 'Engineering', 'Design', 'Marketing'] },
     { id: 'open', name: 'Open project', icon: 'globe', line: 'Anyone can suggest a change. Every change needs an OK first.', roles: [] },
   ];

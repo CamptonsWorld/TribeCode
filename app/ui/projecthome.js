@@ -63,7 +63,7 @@
     const state = m.asked ? t('Asked to add to the main app') : m.shared ? t('Shared with the tribe') : t('Just you');
     return `<section class="ph-card ph-make"><h3>${esc(t('This creation'))}</h3><p><b>${esc(m.title)}</b> · ${esc(own ? state : t('by') + ' ' + (m.byName || ''))}</p>
       ${own ? `<span class="ph-acts ph-make-acts"><button type="button" class="linkish" data-ph-mk="share">${esc(m.shared ? t('Keep it to me') : t('Share with the tribe'))}</button><button type="button" class="linkish" data-ph-mk="ask">${esc(t('Ask to add to the main app'))}</button>${window.TribeReview ? `<button type="button" class="linkish" data-ph-mk="review">${esc(m.review && m.review.status === 'open' ? t('See the review') : t('Put it up for review'))}</button>` : ''}<button type="button" class="linkish" data-ph-mk="remove">${esc(t('Remove'))}</button></span>
-      <p class="ph-hint">${esc(t('Your AI helper can build it: ask it to use creation_write with'))} <code>${esc(m.id)}</code>.</p>` : ''}</section>`;
+      <p class="ph-hint">${esc(t('Your agent can build it: ask it to use creation_write with'))} <code>${esc(m.id)}</code>.</p>` : ''}</section>`;
   }
   function bandHtml() {
     const p = ((window.TribeProjects && window.TribeProjects.list && window.TribeProjects.list()) || []).find(x => x.id === pid()) || {};

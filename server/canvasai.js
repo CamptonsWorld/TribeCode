@@ -358,7 +358,7 @@ module.exports = function canvasAI({ P, canvas, nameOf = () => 'someone', member
     }
     const c = classify ? classify(a) : { tier: 'small' };
     if (c.tier === 'agent') return { kind: 'tier', tier: 'agent', why: c.why, say: 'Bigger than my free tier.' };
-    return { kind: 'freeform', tier: 'small', why: `I design for free from ${templates().length} screen templates (sign in, onboarding, home, feed, product, pricing, settings, profile, checkout, landing, dashboard, chat, empty state) and tidy, rename, theme or make variants of what's selected. A freeform design like this needs a model: your AI helper can draw it here with the canvas tools.`, say: 'That one is freeform.' };
+    return { kind: 'freeform', tier: 'small', why: `I design for free from ${templates().length} screen templates (sign in, onboarding, home, feed, product, pricing, settings, profile, checkout, landing, dashboard, chat, empty state) and tidy, rename, theme or make variants of what's selected. A freeform design like this needs a model: your agent can draw it here with the canvas tools.`, say: 'That one is freeform.' };
   }
 
   // ---------- HTTP ----------

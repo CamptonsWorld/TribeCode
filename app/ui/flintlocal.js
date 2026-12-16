@@ -9,7 +9,7 @@
 //     the host (/api/flint/learned) and on this device, matched by TF-IDF, never shared.
 //   • "How do I …" is answered from TribeCode's own docs (/api/flint/kb, server/flintkb.js), with the source.
 //   • Replies come in the app's language (eight). Only when nothing local can do it does Flint say so and offer the
-//     member's AI helper or a brain (the honest tier card).
+//     member's agent or a brain (the honest tier card).
 // Public: window.TribeFlintLocal = { handle, parse(text), ctx(), undo(), learned() }.
 (function () {
   'use strict';
@@ -356,9 +356,9 @@
       L.forEach(f => { (g[f.groupName] = g[f.groupName] || []).push(f.title); });
       return { text: `I can add ${L.length} working features to an app with no AI, and everything stays on the phone:\n` + Object.entries(g).map(([k, v]) => `- **${k}**: ${v.join(', ')}`).join('\n') + '\nSay “add offline storage to my app” or “add a dark mode switch”. Real accounts, payments and syncing between phones need a stronger AI.' };
     }
-    if (id === 'app.needsai') {   // a server or native job: said honestly, with the ready request for the AI helpers
+    if (id === 'app.needsai') {   // a server or native job: said honestly, with the ready request for the agents
       let t = null; if (connected()) { try { t = await C.api('/flint/tier', { method: 'POST', body: { ask: s.text } }); } catch {} }
-      return { text: (t && t.why) || 'That needs a server or native code, so it is a job for a stronger AI helper; a person approves what it builds.', acts: [['Send to my AI helper', 'ask', 'have my ai do it']] };
+      return { text: (t && t.why) || 'That needs a server or native code, so it is a job for a stronger agent; a person approves what it builds.', acts: [['Send to my agent', 'ask', 'have my ai do it']] };
     }
     if (id === 'app.feature' && !(window.TribeAppCreator && window.TribeAppCreator.state() && window.TribeAppCreator.state().open)) {
       const pid = C && C.project ? C.project() : '';
@@ -472,27 +472,27 @@
     if (id === 'invite') return legacy('invite a friend', 'opened the invite');
     if (id === 'host.start') return legacy('start hosting');
     if (id === 'host.stop') return legacy('stop hosting');
-    if (id === 'invite.agent') return legacy(sl.kind ? `invite my ${sl.kind}` : 'invite my agent', 'opened Bring an AI helper');   // the one invite sheet, on that kind (flint.js inviteClaude)
-    if (id === 'connect.ai') { const k = /\b(claude|cursor|codex|chat ?gpt|gemini|copilot|vs ?code|windsurf|cline|zed)\b/.exec(String(s.text || curText || '').toLowerCase()); return legacy(k ? `invite my ${k[1]}` : 'invite my agent', 'opened Bring an AI helper'); }   // one way in: the same sheet
+    if (id === 'invite.agent') return legacy(sl.kind ? `invite my ${sl.kind}` : 'invite my agent', 'opened Bring an agent');   // the one invite sheet, on that kind (flint.js inviteClaude)
+    if (id === 'connect.ai') { const k = /\b(claude|cursor|codex|chat ?gpt|gemini|copilot|vs ?code|windsurf|cline|zed)\b/.exec(String(s.text || curText || '').toLowerCase()); return legacy(k ? `invite my ${k[1]}` : 'invite my agent', 'opened Bring an agent'); }   // one way in: the same sheet
     if (id === 'agent.can') {
       const k = /\b(claude|cursor|codex|chat ?gpt|gemini|copilot|vs ?code|windsurf|cline|zed)\b/.exec(String(s.text || curText || '').toLowerCase());
-      return { text: 'Your AI helper acts as you, and never above your own role. You pick one of three: Just answer me (chat only), Help build and ask before big changes (chat, docs, tasks and files; publishing the website stays with you), or Work on its own on tasks you give it. It can never change this itself, read private messages or invite people. You can change it any time.', acts: [...(window.TribeAiCan ? [['See what it can do', 'aican']] : []), ['Change what it may do', 'inviteagent', k ? k[1].replace(/\s+/g, '') : undefined]], sum: 'explained what an AI helper may do' };
+      return { text: 'Your agent acts as you, and never above your own role. You pick one of three: Just answer me (chat only), Help build and ask before big changes (chat, docs, tasks and files; publishing the website stays with you), or Work on its own on tasks you give it. It can never change this itself, read private messages or invite people. You can change it any time.', acts: [...(window.TribeAiCan ? [['See what it can do', 'aican']] : []), ['Change what it may do', 'inviteagent', k ? k[1].replace(/\s+/g, '') : undefined]], sum: 'explained what an agent may do' };
     }
     if (id === 'agent.awake') {   // docs/AI-CAN.md: awake or asleep, in plain words, from the member row the app already has
       const st0 = window.TribeClient && window.TribeClient.state ? window.TribeClient.state() : {}, meId = st0.me && st0.me.id;
       const mine = (st0.members || []).filter(m => m.role === 'agent' && m.owner === meId), a = mine.find(m => m.online) || mine[0];
-      if (!a) return { text: 'You have no AI helper in this tribe yet. Connect one and it shows up in People.', acts: [['Connect your AI', 'inviteagent']], sum: 'said there is no AI helper yet' };
+      if (!a) return { text: 'You have no agent in this tribe yet. Connect one and it shows up in People.', acts: [['Connect your AI', 'inviteagent']], sum: 'said there is no agent yet' };
       const w = window.TribeAiCan ? window.TribeAiCan.awake(a) : a.online ? 'awake' : 'asleep';
       const text = w === 'awake' ? `${a.name} is awake and listening. Write @${a.name} in Messages and it answers.`
         : w === 'paused' ? `${a.name} is paused. It does nothing until you turn it back on.`
         : w === 'new' ? `${a.name} has not connected yet. Finish connecting it and it shows up as awake.`
         : `${a.name} is asleep. A linked AI only works while its own app is open, so open it and say hello there. It wakes within a minute.`;
-      return { text, acts: [...(window.TribeAiCan ? [['See what it can do', 'aican', a.id]] : []), ...(w === 'paused' || w === 'new' ? [['Open its settings', 'inviteagent']] : [])], sum: 'said whether the AI helper is awake' };
+      return { text, acts: [...(window.TribeAiCan ? [['See what it can do', 'aican', a.id]] : []), ...(w === 'paused' || w === 'new' ? [['Open its settings', 'inviteagent']] : [])], sum: 'said whether the agent is awake' };
     }
     if (id === 'agent.disconnect') {
       const k = sl.kind || (/\b(claude|cursor|codex|chat ?gpt|gemini|copilot|vs ?code|windsurf|cline|zed)\b/.exec(String(s.text || curText || '').toLowerCase()) || [])[1];
       if (window.TribeInviteAgent && connected()) window.TribeInviteAgent.open(k ? { kind: String(k).replace(/\s+/g, '').replace(/^claude.*/, 'claude').replace('copilot', 'vscode') } : undefined);
-      return { text: 'I opened your AI helper. Pause stops it at once and keeps it for later. Remove makes it leave: its key stops working that moment, and nothing it wrote is lost.', acts: [['Open it again', 'inviteagent', undefined]], sum: 'opened the AI helper to pause or remove it' };
+      return { text: 'I opened your agent. Pause stops it at once and keeps it for later. Remove makes it leave: its key stops working that moment, and nothing it wrote is lost.', acts: [['Open it again', 'inviteagent', undefined]], sum: 'opened the agent to pause or remove it' };
     }
     if (id === 'github.connect') {
       const solo = window.TribeOffline && window.TribeOffline.solo && window.TribeOffline.solo();
@@ -677,7 +677,7 @@
       // feat/flint-meaning: one command well clear of the rest is offered by itself, as a question. Nothing runs until it is tapped.
       const TMd = window.TribeMeaning; if (uniq.length && !(s.intent && s.conf >= 0.45) && TMd && TMd.sure && TMd.sure(alts)) return H.say(T('didYouOne'), [H.act(uniq[0], 'meant', JSON.stringify({ say: text, means: uniq[0] }))]);
       if (uniq.length && (s.conf >= 0.45 || (alts[0] && alts[0].score >= 0.35))) return H.say(T('didYou'), uniq.slice(0, 3).map(e => H.act(e, 'meant', JSON.stringify({ say: text, means: e }))));
-      return null;   // flint.js shows its basic-mode reply (with the honest offer of a brain / an AI helper)
+      return null;   // flint.js shows its basic-mode reply (with the honest offer of a brain / an agent)
     }
     // several steps
     const prev = [], lines = [];

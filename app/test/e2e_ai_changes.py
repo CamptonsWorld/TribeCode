@@ -1,7 +1,7 @@
-"""Changes: what every AI helper changed, on the Agents page (app/ui/aichanges.js, server/aichanges.js; wave 7 of
+"""Changes: what every agent changed, on the Agents page (app/ui/aichanges.js, server/aichanges.js; wave 7 of
 docs/AI-HELPERS-AND-OVERSIGHT.md).
 
-An AI helper saves a file that goes straight in, then one that waits for an OK. The Changes view lists both, newest
+An agent saves a file that goes straight in, then one that waits for an OK. The Changes view lists both, newest
 first, with the state in plain words, the helper, the project and the files. The helpers are listed on the left, All
 first, with how many changes wait. Picking the helper shows whose it is, awake or asleep, and this week's totals.
 The chips narrow the list. After a first look, a new save shows under "New since you last looked". J and K step
@@ -66,7 +66,7 @@ def main():
             assert ag["name"] in rows[0]["sub"] and "(Maya's)" in rows[0]["sub"] and "Game" in rows[0]["sub"] and "1 file" in rows[0]["sub"], rows[0]
             assert pg.locator(".aich-mark").count() == 0, "first look: nothing is marked new"
             who = pg.evaluate("[...document.querySelectorAll('.aich-ai')].map(b => b.innerText.replace(/\\s+/g, ' ').trim())")
-            assert who[0].startswith("All AI helpers") and who[0].endswith("1") and ag["name"] in who[1] and "Yours" in who[1], who
+            assert who[0].startswith("All agents") and who[0].endswith("1") and ag["name"] in who[1] and "Yours" in who[1], who
             words = pg.inner_text(".aich").lower()
             for w in ("repo", "merge", "sync", " host", "branch", "commit"): assert w not in words, w
             SHOTS.mkdir(parents=True, exist_ok=True); pg.screenshot(path=str(SHOTS / "ai-changes-1400.png"))
@@ -74,7 +74,7 @@ def main():
             # ---------- one helper, and the chips ----------
             pg.click(f".aich-ai[data-aich-ai='{ag['id']}']"); pg.wait_for_selector(".aich-head [data-aich-awake]", timeout=5000)
             head = pg.inner_text(".aich-head")
-            assert ag["name"] in head and "Your AI helper" in head and "This week: 1 went in, 1 waiting, 0 sent back" in head, head
+            assert ag["name"] in head and "Your agent" in head and "This week: 1 went in, 1 waiting, 0 sent back" in head, head
             assert pg.get_attribute(".aich-head [data-aich-awake]", "data-aich-awake") in ("awake", "asleep")
             pg.click(".aich-chip[data-aich-show='in']"); assert pg.locator(".aich-row").count() == 1 and pg.get_attribute(".aich-row", "data-aich-state") == "in"
             pg.click(".aich-chip[data-aich-show='back']"); assert pg.locator(".aich-row").count() == 0 and "Nothing matches" in pg.inner_text(".aich-body")

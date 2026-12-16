@@ -4,7 +4,7 @@
 //   node scripts/all-messages.js "<app folder or tribe folder>" [--out "<file>"] [--me <member id>]
 //
 // Reads the chat files directly (works with the server off, read-only). Keeps every channel, and the direct messages
-// the host is in (with friends, and with the host's own AI helpers). Leaves out everyone else's direct messages.
+// the host is in (with friends, and with the host's own agents). Leaves out everyone else's direct messages.
 // Never reads tokens or keys. Plain Node, no dependencies.
 'use strict';
 const fs = require('node:fs');
@@ -101,7 +101,7 @@ function assemble(dir, opts = {}) {
     `# All messages: ${name}`, '',
     `Gathered ${day(now)} at ${time(now)} for ${nameOf(me)}. ${total} message${total === 1 ? '' : 's'} in ${channels.length} channel${channels.length === 1 ? '' : 's'} and ${dms.length} private conversation${dms.length === 1 ? '' : 's'}.`, '',
     '**What\'s in here**', '',
-    '- Every channel, and the private messages you are in (with friends and with your own AI helpers).',
+    '- Every channel, and the private messages you are in (with friends and with your own agents).',
     `- Other people's private messages are left out${leftOut ? ` (${leftOut} conversation${leftOut === 1 ? '' : 's'})` : ''}.`,
     '- Not here: messages a friend wrote while their device was offline. They wait on that friend\'s device for the old link and never reached this computer. Call captions and meeting notes are not included either.',
     `- Pictures and files are listed by name. They are in ${opts.outDir ? path.relative(opts.outDir, path.join(T, 'chat', 'media')) || '.' : path.join(T, 'chat', 'media')}.`, '',

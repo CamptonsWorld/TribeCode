@@ -14,7 +14,7 @@ The pattern: ask one plain question early, pre-pick the most common answer, and 
 
 ## The five kinds
 
-| Kind | How the group decides | Main version (living.js) | AI helpers | Words (group · lead · check-in) | Starting roles |
+| Kind | How the group decides | Main version (living.js) | Agents | Words (group · lead · check-in) | Starting roles |
 | --- | --- | --- | --- | --- | --- |
 | **Friends** (default) | One lead: today's behaviour | Everyone | Ask before big things | Company · Lead · Check-in (unchanged) | none |
 | **Game studio** | One lead | Leads and admins | Ask before big things | Studio · Director · Standup | Programmer, Artist, Designer, Tester |
@@ -26,5 +26,5 @@ Choices made:
 
 - Friends stays "one lead". Discord friends servers keep the owner in charge, and our own default must change nothing for people who skip the question. A Friends tribe made without touching the chips sends nothing to the server.
 - Roles add abilities (for example, Programmer can add work to the main version), so "Leads and admins" also lets those roles in. That copies GitHub's write access plus branch protection.
-- A Class has no AI setting today. The kind stores `ai: 'hints'`. AI helpers get one extra line in their instructions, and chat suggestions read it too (`aiHintsOnly`).
+- A Class has no AI setting today. The kind stores `ai: 'hints'`. Agents get one extra line in their instructions, and chat suggestions read it too (`aiHintsOnly`).
 - One place to change it later: the same chips at the top of "How we decide" (groupstyle.js).

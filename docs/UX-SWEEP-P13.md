@@ -45,7 +45,7 @@ All new words are in `i18n-more.js` in the seven languages.
 3. **"Code repository" in primary UI.** Still the section name, the empty-state title and several buttons ("Set up the
    code repository"). Call it "Code" / "Shared code" with the GitHub word only where GitHub is meant.
 4. **Messages for a tribe of one.** A brand-new #general is empty space with "1 member"; give it one line and one button
-   that brings in a friend or an AI helper (with the network lane's invite).
+   that brings in a friend or an agent (with the network lane's invite).
 5. **Three ways to add a task.** "New task", the "Add a task… press Enter" line and the welcome's "Add a task" (which opens
    a second inline line). Make the welcome's button focus the main line.
 6. **Status words differ by screen size.** Desktop "Needs someone / In progress / Waiting for review / Overdue", phones

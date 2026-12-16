@@ -5,7 +5,7 @@ A phone-only tribe (iPhone, 390x844, touch; offline.js solo mode + phonelocal.js
   the Academy (tracks from the bundled catalog); the website designer (a template, Flint "link tree website", the config
   persists over a reload, Download gives one HTML file); the Design flow builds a game Flint can tune for free and it runs
   in a sandboxed frame; Files › Code keeps files; GitHub from the phone with a token (api.github.com mocked):
-  bring a repo in, edit a file, push a commit (blobs -> tree -> commit -> ref moved); host-only parts (AI helpers, the
+  bring a repo in, edit a file, push a commit (blobs -> tree -> commit -> ref moved); host-only parts (agents, the
   repository) show the "needs a computer or a host" card, and See options lists Move to a host · Free cloud · My laptop
   · and on an iPhone the plain "iPhones can't host" note. No raw "This needs the tribe online", no sideways scroll, no
   console errors.

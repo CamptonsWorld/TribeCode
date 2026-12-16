@@ -859,7 +859,7 @@
   function redrawHead() { const h = $('#chat-head'); if (!h) return; const s = h.querySelector('.cb-av'); if (!s) return decorateHead(); s.remove(); const kids = [...(h.querySelector('.cb-tt') || h).childNodes].filter(n => !(n.classList && n.classList.contains('cb-sub'))); h.innerHTML = ''; kids.forEach(k => h.appendChild(k)); }
   document.addEventListener('tribe-channels', () => setTimeout(redrawHead, 0));
   { let was = ''; C.on('status', st => { const now = st && st.status === 'online' ? 'on' : 'off'; if (now !== was) { was = now; setTimeout(redrawHead, 0); } }); }   // fix/p7: the status line follows the tribe going offline and back
-  // Who's here: a small panel from the header's ⓘ (a sheet on phones): the channel, its topic, people and AI helpers, online first.
+  // Who's here: a small panel from the header's ⓘ (a sheet on phones): the channel, its topic, people and agents, online first.
   function infoPanel(anchor, ch) {
     const old = $('#info-panel'); if (old) { old.remove(); return; }
     const st = C.state(), mem = (st.members || []).slice().sort((a, b) => (b.online ? 1 : 0) - (a.online ? 1 : 0) || String(a.name).localeCompare(String(b.name)));
@@ -868,7 +868,7 @@
     const p = document.createElement('div'); p.id = 'info-panel'; p.className = 'pins-panel info-panel'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Who is here');
     p.innerHTML = `<header><b># ${esc(ch === 'general' ? 'general' : ch)}</b><button type="button" class="pp-x" aria-label="Close">✕</button></header>
       <div class="ip-body"><span class="eyebrow">People · ${people.filter(m => m.online).length} online</span>${people.map(row).join('') || '<p class="faint">Just you so far.</p>'}
-      ${agents.length ? `<span class="eyebrow">AI helpers</span>${agents.map(row).join('')}` : ''}
+      ${agents.length ? `<span class="eyebrow">Agents</span>${agents.map(row).join('')}` : ''}
       <button type="button" class="btn sm ip-inv">👋 Invite someone</button><button type="button" class="btn sm ip-claude" data-ic-open>Invite your agent</button></div>`;
     document.body.appendChild(p);
     const r = anchor.getBoundingClientRect(), phone = matchMedia('(max-width: 820px)').matches;

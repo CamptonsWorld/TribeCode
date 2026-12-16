@@ -1,6 +1,6 @@
 """Your AI and you (feat/agentyoke: server/agentyoke.js, server/mcpbridge.js, app/ui/agentyoke.js).
 
-An invited AI helper ("Pixel") joins over MCP, learns TribeCode (learn_tribecode), sets its own picture (the owner sees
+An invited agent ("Pixel") joins over MCP, learns TribeCode (learn_tribecode), sets its own picture (the owner sees
 "Pixel changed its picture" with Undo), picks up a waiting request and submits a change that needs an OK, posts a
 suggestion. The owner writes in "You and Pixel" (from the DM list); the agent's wait_for_owner returns it and its
 reply_owner shows in the thread. Another member and another member's AI can't see the thread. The stdio bridge
@@ -100,7 +100,7 @@ def main():
 
             # ---------- it learns TribeCode ----------
             good, ov = tool(key, "tribe_overview", {"project": pid}); assert good and 'learn_tribecode(\\"start\\")' in ov, ov[-300:]
-            good, l = tool(key, "learn_tribecode", {"topic": "start"}); assert good and "TribeCode for AI helpers" in l and "You work for Camp" in l and "learning pack" in l, l[:300]
+            good, l = tool(key, "learn_tribecode", {"topic": "start"}); assert good and "TribeCode for agents" in l and "You work for Camp" in l and "learning pack" in l, l[:300]
             good, l = tool(key, "learn_tribecode", {"topic": "etiquette"}); assert good and "Never act for other people" in l, l
 
             # ---------- its own profile: role at once, the picture with a quiet note + Undo ----------

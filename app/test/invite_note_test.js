@@ -1,5 +1,5 @@
 // The invite sheet says what inviting shares (docs/TRIBE-AGENTS-SEAMLESS.md wave 2) in one line, it fits a phone, and the
-// invite link has a plain-text version for AI helpers (/join/<code>.md).
+// invite link has a plain-text version for agents (/join/<code>.md).
 // and it fits a phone. Usage: node app/test/invite_note_test.js (TRIBE_SHOTS_DIR=<dir> keeps the screenshots)
 'use strict';
 const { chromium } = require('playwright'); const { spawn } = require('child_process'); const fs = require('fs'), os = require('os'), path = require('path');
@@ -25,7 +25,7 @@ const ROOT = path.resolve(__dirname, '..', '..'), PORT = 7300 + Math.floor(Math.
     await ph.evaluate(() => TribeInvite.open({ who: 'friend' })); await ph.waitForSelector('#io-note'); await ph.waitForTimeout(600);
     const over = await ph.evaluate(() => document.documentElement.scrollWidth > innerWidth); await ph.screenshot({ path: OUT + '/invite-note-phone.png' });
     assert.equal(open1, false, 'one line, even the first time (Invite stays one step)'); assert.equal(open2, false, 'one line after that'); assert.equal(over, false, 'fits a phone'); assert.deepEqual(errs, []);
-    // the same link, for an AI helper: a plain-text guide that points at the MCP address and never asks for a key
+    // the same link, for an agent: a plain-text guide that points at the MCP address and never asks for a key
     const tl = await pg.evaluate(() => TribeClient.api('/tribe-link')), code = (tl.link || '').split('/join/')[1] || '';
     const mdr = await fetch(B + '/join/' + code + '.md'), md = await mdr.text();
     assert.equal(mdr.status, 200, 'the guide answers'); assert.match(mdr.headers.get('content-type'), /text\/markdown/); assert.match(md, /\/mcp`/); assert.match(md, /get_guide/);

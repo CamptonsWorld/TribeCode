@@ -1,6 +1,6 @@
 // Beta kit (feat/betakit): what a small first beta needs to run safely and learn from it (docs/BETA-KIT.md).
 //   Remove    POST /api/beta/remove { member, messages?, confirm? }: team.js removes them (every device signed out, their
-//             AI helpers' keys end, a quiet line in chat). messages: true also blanks their past messages in every
+//             agents' keys end, a quiet line in chat). messages: true also blanks their past messages in every
 //             channel of every project, only with their name typed as confirm. Off by default.
 //   Links     GET /api/beta/links: the tribe link (who made it, uses) and the open one-time links.
 //             POST /api/beta/links/off { code } | { tribe: true }: a one-time link ends at once; the tribe link gets a

@@ -1,6 +1,6 @@
 # Suggestions: the tribe's ever-evolving ideas
 
-One engine turns what a tribe adds and does into a few suggestions at a time: new photos and files, the same edit made again and again, features asked for in chat that no task covers, a colour changed in one place but not in another, what was said about the website, and ideas an AI helper proposes. Nothing changes until a person taps **Apply**, every Apply has one **Undo**, and every answer teaches it what this tribe wants.
+One engine turns what a tribe adds and does into a few suggestions at a time: new photos and files, the same edit made again and again, features asked for in chat that no task covers, a colour changed in one place but not in another, what was said about the website, and ideas an agent proposes. Nothing changes until a person taps **Apply**, every Apply has one **Undo**, and every answer teaches it what this tribe wants.
 
 It works with no AI. With an AI it can add ideas of its own, and those wait for Apply like everything else.
 
@@ -62,10 +62,10 @@ Stored in `.tribe/suggest/<project>.json` on the host (a project kept on this de
 
 ## The AI hook (the later Claude integration)
 
-- `POST /api/projects/:id/suggest/propose { title, why?, kind?, from?, action? }`: a person or an AI helper adds an idea to the same queue. `action` is what Apply does: `{ type: 'task', title, desc? }`, `{ type: 'site', ops }` (website steps, checked like any other) or `{ type: 'note' }`. Anything else is dropped, and text that looks like a key is refused.
+- `POST /api/projects/:id/suggest/propose { title, why?, kind?, from?, action? }`: a person or an agent adds an idea to the same queue. `action` is what Apply does: `{ type: 'task', title, desc? }`, `{ type: 'site', ops }` (website steps, checked like any other) or `{ type: 'note' }`. Anything else is dropped, and text that looks like a key is refused.
 - MCP tools for a member's own Claude Code, Codex or Gemini: `suggestions_list` (what is waiting, what the tribe said no to, what was applied lately) and `suggestion_propose`.
 - `POST /api/projects/:id/suggest/ideas`: when the tribe's AI is on (`server/llm.js`) and you may use it, it reads what was said lately and adds up to three proposals, each a task on Apply.
-- Proposals show with who proposed them; an AI helper cannot answer a suggestion (feedback is for people).
+- Proposals show with who proposed them; an agent cannot answer a suggestion (feedback is for people).
 
 ## HTTP
 
@@ -74,8 +74,8 @@ Stored in `.tribe/suggest/<project>.json` on the host (a project kept on this de
 | `GET /api/projects/:id/suggest` | people in the project | `{ learn, dismissed, muted, applied, proposed, canEdit, ai }` |
 | `POST …/suggest/feedback { id, provider, kind, verdict, title }` | yes / no / notlike: not spectators; later: anyone | counts the answer; no and notlike dismiss it for everyone |
 | `PUT …/suggest/mute { provider, on }` | people | your own muted providers |
-| `POST …/suggest/propose` | people and AI helpers (not spectators) | adds a proposal |
-| `GET …/suggest/signals?since=` | people and AI helpers | project-visible chat, docs, decisions, comments and tasks |
+| `POST …/suggest/propose` | people and agents (not spectators) | adds a proposal |
+| `GET …/suggest/signals?since=` | people and agents | project-visible chat, docs, decisions, comments and tasks |
 | `POST …/suggest/ideas` | people, not spectators | the AI's ideas (when it is on) |
 
 ## Tests

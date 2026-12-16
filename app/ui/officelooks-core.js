@@ -331,7 +331,7 @@
     return { data: out, width: W, height: H, missing };
   }
 
-  // ---------- random, seeded and AI helper looks ----------
+  // ---------- random, seeded and agent looks ----------
   function rng(seed) { let h = 2166136261; for (const ch of String(seed)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return () => { h += 0x6d2b79f5; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   // A believable random look. r: a function returning 0-1 (Math.random by default).
   function random(r) {
@@ -358,7 +358,7 @@
     return normalize(L);
   }
   const seed = id => random(rng('look:' + id));
-  // AI helpers: a teal shirt, navy jeans, and a badge cap and lanyard in their tool's colour.
+  // agents: a teal shirt, navy jeans, and a badge cap and lanyard in their tool's colour.
   const TOOL = { claude: 15, cursor: 0, codex: 12, gemini: 8, qwen: 22, chatgpt: 10, ollama: 2 };
   function agent(id, kind) {
     const L = seed('agent:' + id), c = TOOL[String(kind || '').toLowerCase()] ?? 10;

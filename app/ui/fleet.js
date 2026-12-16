@@ -1,5 +1,5 @@
 // The Agent fleet (feat/fleet): one calm page that says what your agents are doing and what to do next.
-//   Hero (the one next step): no tribe → Start a project / Try the demo; no agent of yours ever connected → Add an AI helper (Agents; p12: the old Connect your
+//   Hero (the one next step): no tribe → Start a project / Try the demo; no agent of yours ever connected → Add an agent (Agents; p12: the old Connect your
 //     AI (tabs per tool, the exact command with a fresh key, Copy, Test connection that turns green on the first MCP
 //     call); otherwise whatever matters most (an agent waiting for an approval, suggested tasks nobody took, a paused or
 //     idle agent, an offline one, or who is working).
@@ -44,14 +44,14 @@
   }
   const copied = (ok, what) => toast(ok ? `${what || 'Command'} copied.` : 'Press and hold the text to copy it.');
 
-  // ---------- p12: the old Connect your AI tabs are gone. Every way in opens Agents › Add an AI helper
+  // ---------- p12: the old Connect your AI tabs are gone. Every way in opens Agents › Add an agent
   // (agentsoffice.js, the one way to add an AI). An old tool name (a saved tab, a link) picks the same AI there. ----------
   const OLD = { 'claude-code': 'claude', claude: 'claude', codex: 'codex', gemini: 'gemini', cursor: 'cursor', qwen: 'other', mcp: 'other' };
   try { localStorage.removeItem('tribecode.fleet.tab'); } catch {}
   function addHelper(tool) {
     const AO = window.TribeAgentsOffice, k = OLD[tool] || (tool && /^(chatgpt|local|free|other)$/.test(tool) ? tool : null);
     if (AO && AO.pick && k) return AO.pick(k);
-    // no tool named: show the Add an AI helper card in Agents
+    // no tool named: show the Add an agent card in Agents
     if (window.TribeShell && window.TribeShell.go) { try { window.TribeShell.go('agents'); } catch {} }
     else if (window.TribeApp && window.TribeApp.show) window.TribeApp.show('agents');
     if (AO && AO.pick && !document.querySelector('.ao-add')) return AO.pick('other');
@@ -88,15 +88,15 @@
     if (s === 'loading') return `<section class="hero-card fl-hero" id="${id}" data-state="loading">${head('Next step', 'Looking at your agents…')}</section>`;
     if (s === 'notribe') return `<section class="hero-card fl-hero" id="${id}" data-state="notribe">${head('Next step', 'Start a project first', 'Agents join a tribe\'s project: they read its plan, take its tasks and work on its code, next to you and your friends.')}
       <div class="fl-acts"><button class="btn primary" id="fl-start">Start a project</button><button class="btn" id="fl-demo">Try the demo</button></div></section>`;
-    // feat/agents-office: no AI helper of yours yet → Add an AI helper: pick the AI, and the one setup that fits opens
+    // feat/agents-office: no agent of yours yet → Add an agent: pick the AI, and the one setup that fits opens
     // (the invite sheet, inviteagent.js). Nothing is made until you copy it there.
     if (s === 'connect') return window.TribeAgentsOffice ? window.TribeAgentsOffice.addAi(id)
-      : `<section class="hero-card fl-hero" id="${id}" data-state="connect">${head('Next step', 'Add an AI helper', 'Pick the AI you already use. You get the one setup that fits.')}<div class="fl-acts"><button class="btn primary" data-fl-go="connect">Add an AI helper</button></div></section>`;
+      : `<section class="hero-card fl-hero" id="${id}" data-state="connect">${head('Next step', 'Add an agent', 'Pick the AI you already use. You get the one setup that fits.')}<div class="fl-acts"><button class="btn primary" data-fl-go="connect">Add an agent</button></div></section>`;
     const top = (d.next || [])[0];
     if (!top) {
       const n = (d.agents || []).length;
       return `<section class="hero-card fl-hero" id="${id}" data-state="calm">${head('Next step', n ? 'All quiet' : 'No agents here yet', n ? 'Your agents are connected and nothing is waiting on you. Give one a task when you\'re ready.' : 'Nobody has connected an agent to this project yet.')}
-        ${n ? '' : '<div class="fl-acts"><button class="btn primary" data-fl-go="connect">Add an AI helper</button></div>'}</section>`;
+        ${n ? '' : '<div class="fl-acts"><button class="btn primary" data-fl-go="connect">Add an agent</button></div>'}</section>`;
     }
     const acts = {
       approval: `<button class="btn fl-ok" data-fl-ap="approve" data-id="${esc(top.approval)}" data-pj="${esc(top.project)}">Approve</button><button class="btn fl-no" data-fl-ap="deny" data-id="${esc(top.approval)}" data-pj="${esc(top.project)}">Deny</button>`,
@@ -148,7 +148,7 @@
       ${acts ? `<div class="fl-r-acts">${acts}</div>` : ''}
       ${open ? `<div class="fl-drawer">${drawer(a, open, d)}</div>` : ''}</article>`;
   }
-  // Agents's Working on: one calm line per AI helper ("Claude  Camp's", what it is doing in plain words, a live
+  // Agents's Working on: one calm line per agent ("Claude  Camp's", what it is doing in plain words, a live
   // dot and when). A click on the line or ⋯ opens it in place: its task, files, last steps and every action.
   const base = f => String(f || '').split('/').filter(Boolean).pop() || f;
   const plain = t => String(t || '').replace(/\btask\/t-[\w-]+/gi, '').replace(/\s*\((?:the|a)\b[^)]*\)?\s*$/i, '').replace(/^Claimed\s+/i, 'Working on ').replace(/\s{2,}/g, ' ').trim();
@@ -364,7 +364,7 @@
     if (!el.querySelector('.fl-page')) paint(undefined);
     try { const d = await load(scope); if (n === seq && el.isConnected && (!opts.alive || opts.alive())) paint(d); }
     catch (e) {
-      // p15 (local-first): a tribe kept in this browser has no AI helpers to list yet: the calm empty floor, never an error toast
+      // p15 (local-first): a tribe kept in this browser has no agents to list yet: the calm empty floor, never an error toast
       if (n === seq && window.TribeOffline && window.TribeOffline.solo && window.TribeOffline.solo()) { const h = el.querySelector('.fl-hero'); if (h && window.TribeNextOpts) h.innerHTML = window.TribeNextOpts.card('agents'); return; }
       if (n === seq) { const h = el.querySelector('.fl-hero .fl-title'); if (h) h.textContent = 'The fleet could not load'; toast(e.message); } }
   }

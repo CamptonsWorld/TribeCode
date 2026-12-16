@@ -18,7 +18,7 @@
   const member = id => members().find(m => m.id === id);
   const lead = () => me().role === 'host' || me().role === 'admin';
   const first = n => String(n || '').split(/\s+/)[0];
-  // your helper: the AI helper you connected (your Claude) first, else the pet you brought
+  // your helper: the agent you connected (your Claude) first, else the pet you brought
   const myAi = () => { const mine = members().filter(m => m.role === 'agent' && m.owner && m.owner === me().id && !m.removed && !m.office); return mine.find(m => !m.pet) || mine[0] || null; };   // the office's own pets are everyone's, not yours
   const nameOf = id => id === 'flint' ? 'Flint' : id === 'tribecode' ? 'TribeCode' : (() => { const m = member(id); if (!m) return 'someone'; if (m.role === 'agent' && !m.pet && member(m.owner)) return `${first(member(m.owner).name)}'s Claude`; return m.name; })();
   const colorOf = id => id === 'flint' ? 'var(--ember, var(--accent))' : (member(id) || {}).color || 'var(--faint)';

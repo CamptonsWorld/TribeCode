@@ -11,7 +11,7 @@
 <meta name="referrer" content="no-referrer">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <title>Join a tribe · TribeCode</title>
-<link rel="alternate" type="text/markdown" href="__JOIN_MD__" title="This invite, for AI helpers">
+<link rel="alternate" type="text/markdown" href="__JOIN_MD__" title="This invite, for agents">
 <link rel="icon" href="/assets/icon-512.png">
 <link rel="stylesheet" href="/tokens.css">
 <link rel="stylesheet" href="/fonts.css">
@@ -111,7 +111,7 @@
     <a class="alt hidden" id="open-app">Have the desktop app? Open it there</a>
     <a class="alt hidden" id="oa-signin" href="/signin.html">Already in this tribe? Sign in</a>
     <a class="alt" id="have-code" href="/?skipIntro=1#code">Have a sign-in code?</a><!-- feat/devicelink -->
-    <a class="alt" id="for-agents" href="__JOIN_MD__" rel="alternate" type="text/markdown">AI helper? Read this invite as text</a><!-- feat/invite-one-step: Claude, Cursor, Codex… (server/index.js joinGuideMd) -->
+    <a class="alt" id="for-agents" href="__JOIN_MD__" rel="alternate" type="text/markdown">Agent? Read this invite as text</a><!-- feat/invite-one-step: Claude, Cursor, Codex… (server/index.js joinGuideMd) -->
   </div>
   <div class="fine" id="fine"></div>
 </div></div>
@@ -211,7 +211,7 @@
         if (testInfo.opens === 'tribe') {   // session links: the whole TribeCode for this one tribe
           $('#eyebrow').innerHTML = '<span class="dot"></span>You\'re invited';
           $('#lead').innerHTML = `${esc(d.invitedBy)} invited you to build <b>${esc(pn)}</b> together. Pick a name and a picture and you're in. No account and no download.`;
-          $('#next').textContent = 'Next you bring your AI helper: give it a name, a face and a personality, and @ it in the chat.';
+          $('#next').textContent = 'Next you bring your agent: give it a name, a face and a personality, and @ it in the chat.';
           $('#go').textContent = 'Join';
         }
       }
@@ -262,7 +262,7 @@
       let pers = 'curious', pic = null, pc = COLORS[(COLORS.indexOf(color) + 2) % COLORS.length];
       const draw = () => {
         $('#jbody').innerHTML = `<div class="eyebrow"><span class="dot"></span>You're in, ${esc(owner.split(' ')[0])}</div><h1>Bring an office pet</h1>
-          <p class="lead">Your own AI helper. It lives in the office, answers when you write @its name in Messages, and turns your requests into a card the group votes on.</p>
+          <p class="lead">Your own agent. It lives in the office, answers when you write @its name in Messages, and turns your requests into a card the group votes on.</p>
           <form class="pet-f" id="pet-f" autocomplete="off">
             <div class="pet-row"><button type="button" class="pet-av" id="pet-av" style="background-color:${pc};${pic ? `background-image:url(${pic})` : ''}" aria-label="Add a picture">${pic ? '' : '✦'}</button>
               <input class="input" id="pet-n" maxlength="24" placeholder="Its name, e.g. Nova" aria-label="Pet name" style="flex:1"></div>
@@ -326,7 +326,7 @@
       try { localStorage.setItem('tribecode.tribehow.joined', JSON.stringify({ at: Date.now(), ...(info || {}) })); } catch {}   // feat/flowcreate: the first Dashboard says how this tribe works (tribehow.js)
       joined(name);
       if (testInfo && testInfo.opens !== 'tribe') { await petStep(d.token, name); location.replace('/try/' + encodeURIComponent(code)); return; }
-      if (testInfo) { try { localStorage.setItem('tribecode.session.new', '1'); } catch {} }   // session links: the app opens on Messages with the short guide and Your AI helper (session.js)   // feat/test-link: your pet, then straight onto what you're testing
+      if (testInfo) { try { localStorage.setItem('tribecode.session.new', '1'); } catch {} }   // session links: the app opens on Messages with the short guide and Your agent (session.js)   // feat/test-link: your pet, then straight onto what you're testing
       // Phones: open the app at a private device link (/m/<key>/), so "Add to Home Screen" installs an
       // app that signs itself in. iOS Home Screen apps don't share storage with Safari.
       if (mobile) {

@@ -2,10 +2,10 @@
 // "What each role can do" grid and the activity log. It sits on the one permission system in server/perms.js:
 // roles, capabilities and the audit log all live there; this file only adds the tribe-level actions around them.
 //
-//   Members   everyone (people and AI helpers): role, projects, last seen, joined. Leads (the owner and admins)
+//   Members   everyone (people and agents): role, projects, last seen, joined. Leads (the owner and admins)
 //             change roles, add to or remove from a project, remove from the tribe, and the owner hands ownership over.
 //   Remove    their messages stay; their access ends at once (keys, device links, open connections, their pending
-//             invites) and their AI helpers go with them. Never the owner, never the person whose computer runs it.
+//             invites) and their agents go with them. Never the owner, never the person whose computer runs it.
 //   Leave     a project (unless you're its last lead, or it's your only one) or the tribe (not the owner: hand over first).
 //   Owner     .tribe/tribe.json `owner` (a member id); none = the person whose computer runs the tribe. The old owner
 //             becomes an admin. Confirmed by typing the tribe's name.
@@ -27,7 +27,7 @@ const ROWS = [
   { id: 'delete', label: 'Delete things', caps: ['files.delete', 'project.delete'] },
   { id: 'approve', label: 'Approve changes to the main version', caps: ['repo.merge'] },
   { id: 'calls', label: 'Start calls', caps: ['calls.start'] },
-  { id: 'helpers', label: 'Add AI helpers', caps: ['agents.add'] },
+  { id: 'helpers', label: 'Add agents', caps: ['agents.add'] },
   { id: 'ai', label: 'Use the tribe\'s AI', caps: ['ai.use_host_brain'] },
   { id: 'settings', label: 'Change settings', caps: ['settings.edit'] },
 ];
@@ -38,7 +38,7 @@ const PRESETS = {
     admin: ALL, mod: ['invite', 'remove', 'approve', 'calls', 'helpers', 'ai'], builder: ['invite', 'approve', 'calls', 'helpers', 'ai'] },
   studio: { label: 'Studio', note: 'Builders make things; admins approve changes to the main version.',
     admin: ALL, mod: ['invite', 'remove', 'calls', 'helpers', 'ai'], builder: ['invite', 'calls', 'helpers', 'ai'] },
-  company: { label: 'Company', note: 'Admins invite people and add AI helpers; builders work on what they are given.',
+  company: { label: 'Company', note: 'Admins invite people and add agents; builders work on what they are given.',
     admin: ALL, mod: ['invite', 'remove', 'calls', 'ai'], builder: ['calls', 'ai'] },
 };
 const KIND = {
@@ -177,7 +177,7 @@ module.exports = function team({ P, base, perms, tribe, saveTribe, getMembers, s
     const t = member(targetId), p = P.get(pid);
     if (!t) throw err(404, 'unknown member');
     if (!p) throw err(404, 'project not found');
-    if (!human(t)) throw err(400, 'AI helpers follow their owner\'s projects');
+    if (!human(t)) throw err(400, 'Agents follow their owner\'s projects');
     if (!on) return perms.removeFromProject(me, t.id, pid);
     if (!lead(me) || !P.canSee(me, pid)) throw err(403, 'only the owner and admins add people to projects');
     if (!perms.outranks(me, t, null) && !perms.top(me)) throw err(403, 'you can only add someone below your own role');
@@ -301,7 +301,7 @@ module.exports = function team({ P, base, perms, tribe, saveTribe, getMembers, s
   // ---------- HTTP ----------
   async function route(req, res, { m, b, c, me, url, readBody, send, fail }) {
     if (!me) return fail(res, 401, 'not a member of this tribe');
-    if (me.role === 'agent') return fail(res, 403, 'AI helpers don\'t manage members');
+    if (me.role === 'agent') return fail(res, 403, 'Agents don\'t manage members');
     const body = m === 'POST' || m === 'PUT' ? await readBody(req).catch(() => ({})) : {};
     const run = fn => { try { return send(res, 200, fn()); } catch (e) { return fail(res, e.status || 400, e.message); } };
     if (m === 'GET' && !b) return run(() => list(me));

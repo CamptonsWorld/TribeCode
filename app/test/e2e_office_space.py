@@ -1,7 +1,7 @@
 """Office Space (pass 11, art in 11b): the office as a pixel floor in Pixel Agents' art.
 
 The art files load (catalog, character parts, furniture) and the character sprites render on the canvas; NOTICE credits
-Pixel Agents (MIT) and Metro City (CC0). A tribe with two people and two AI helpers: the canvas draws a character for each (plus Flint); an agent that claims a
+Pixel Agents (MIT) and Metro City (CC0). A tribe with two people and two agents: the canvas draws a character for each (plus Flint); an agent that claims a
 file walks to its desk, sits and types; an agent's approval ask shows a "Needs your OK" bubble and the card's Approve
 works; clicking a person opens a card with Message and Open; a change in Your look persists; a layout edit saves and comes
 back after a reload; the night set switches; reduced motion snaps everyone to their spot; a DM never shows; phones get

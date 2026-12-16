@@ -92,18 +92,18 @@
     tasks: () => `<div class="sci-m sci-board">${[['To do', ['Draw the logo']], ['Doing', ['Menu page']], ['Done', ['Pick colours']]].map(([c, cards]) => `<span class="sci-col"><em>${T(c)}</em>${cards.map(x => `<span class="sci-tk">${T(x)}</span>`).join('')}</span>`).join('')}</div>`,
     code: () => `<div class="sci-m sci-code">${row('code', 'index.html', '+27 −3')}${row('code', 'style.css', '+4')}${row('code', 'game.js', '+112 −9')}</div>`,
     work: () => `<div class="sci-m sci-tiles3">${tile('hand', 'Get help', true)}${tile('gift', 'Offer help')}${tile('people', 'Find people')}</div>`,
-    settings: () => `<div class="sci-m sci-set">${row('globe', 'Language', 'English')}${row('palette', 'Theme', 'Dark')}${row('sparkle', 'AI helper', '—')}</div>`,
+    settings: () => `<div class="sci-m sci-set">${row('globe', 'Language', 'English')}${row('palette', 'Theme', 'Dark')}${row('sparkle', 'Agent', '—')}</div>`,
     preview: () => `<div class="sci-m sci-pv"><span class="sci-pv-wide"><span class="sci-br"><i></i><i></i><i></i></span><span class="sci-pv-body"></span></span><span class="sci-pv-phone"><span class="sci-pv-body"></span></span><span class="sci-pin">${ico('chat', 13)}</span></div>`,
     motion: () => `<div class="sci-m sci-mo"><span class="sci-mo-stage"><span class="sci-mo-dot"></span></span><span class="sci-mo-line"><i>${ico('preview', 14)}</i><span class="sci-mo-track"><b></b><b></b><b></b><b></b></span></span></div>`,
-    dashboard: () => `<div class="sci-m sci-dash"><span class="sci-hero"><em>${T('Needs you')}</em><b>${T('1 approval')}</b></span>${row('people', 'Maya changed the menu')}${row('sparkle', 'An AI helper finished a task')}</div>`,
+    dashboard: () => `<div class="sci-m sci-dash"><span class="sci-hero"><em>${T('Needs you')}</em><b>${T('1 approval')}</b></span>${row('people', 'Maya changed the menu')}${row('sparkle', 'An agent finished a task')}</div>`,
   };
   const artHTML = a => { if (!a) return ''; if (typeof a === 'string' && a.trim().charAt(0) === '<') return a; const f = ART[a]; return f ? f() : ''; };
 
   // ---------- the slides for each main screen (only what exists) ----------
   const SLIDES = {
     home: [
-      { eyebrow: 'Welcome to TribeCode', title: 'Make things with your friends', body: 'Build apps, websites and games together, with AI helpers working beside you.', art: 'campfire',
-        bullets: ['Chat, files and tasks in one shared place', 'Everyone’s AI helper can pick up work', 'See each other’s changes as they happen'] },
+      { eyebrow: 'Welcome to TribeCode', title: 'Make things with your friends', body: 'Build apps, websites and games together, with agents working beside you.', art: 'campfire',
+        bullets: ['Chat, files and tasks in one shared place', 'Everyone’s agent can pick up work', 'See each other’s changes as they happen'] },
       { eyebrow: 'How it works', title: 'Start with one sentence', body: 'Say what you want to make. You get a first version to look at straight away, then shape it together.', art: 'make',
         bullets: ['App Creator, Website designer and Design Studio', 'Game starters you can play right away', 'Every change can be undone'] },
       { eyebrow: 'Free to start', title: 'Works offline, better with AI', body: 'Everything works without an AI and keeps working when the internet drops. Connect an AI when you want more help.', art: 'brain',
@@ -111,11 +111,11 @@
     ],
     dashboard: [
       { eyebrow: 'Project dashboard', title: 'This project at a glance', body: 'See what changed, what needs you and what to do next. The preview shows the latest version.', art: 'dashboard',
-        bullets: ['Approvals waiting for you', 'Recent work from people and AI helpers'] },
+        bullets: ['Approvals waiting for you', 'Recent work from people and agents'] },
     ],
     messages: [
       { eyebrow: 'Messages', title: 'Talk with your tribe', body: 'Channels for the whole project, private messages for two, and voice notes when typing is slow.', art: 'chat',
-        bullets: ['Mention @someone or their AI helper', 'Turn a message into a task', 'Start a call from the header'] },
+        bullets: ['Mention @someone or their agent', 'Turn a message into a task', 'Start a call from the header'] },
     ],
     files: [
       { eyebrow: 'Files', title: 'Every doc and file in one place', body: 'Write docs together, keep pictures and uploads, and find anything with search.', art: 'files',
@@ -134,7 +134,7 @@
         bullets: ['Drag sections to put them in order', 'Fonts and colours in one place', 'Publish it when you are ready'] },
     ],
     tasks: [
-      { eyebrow: 'Work board', title: 'Who does what, and what is next', body: 'Tasks, ideas, bugs and decisions in one place. Pick a lane at the top, then give work to people or AI helpers.', art: 'tasks',
+      { eyebrow: 'Work board', title: 'Who does what, and what is next', body: 'Tasks, ideas, bugs and decisions in one place. Pick a lane at the top, then give work to people or agents.', art: 'tasks',
         bullets: ['A calendar for dates', 'Bugs inbox, proposals and milestones under More'] },
     ],
     code: [

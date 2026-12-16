@@ -138,7 +138,7 @@
         ${hubOn ? '' : '<div id="hub-finv-slot"></div>'}<!-- p13: invites from friends, Join / Not now (friendinvite.js) -->
         ${hubOn && window.TribeHomePlus ? '<div id="hub-tasks-slot"></div>' : ''}<!-- wave 2: Your tasks (homeplus.js) -->
         ${hubOn ? `<div class="hh-stack"><div id="hub-msgs-slot"></div>${window.TribeHomePlus ? '<div id="hub-helper-slot"></div>' : ''}<div id="hub-prev-slot"></div>${isPhone() && on && pj.length && window.TribeDashboard ? phoneProjects(pj) : ''}</div>` : '<div id="hub-band-slot"></div>'}<!-- p15: phones: your projects as rows right after Messages (the swipe strip steps aside) --><!-- feat/p10-home: in a tribe, your messages and every project's preview; else the band (dashband.js) -->
-        ${hubOn && window.TribeDashboard ? '<div class="dash-more" id="dash-more"></div>' : ''}${hubOn ? '<div id="hub-finv-slot"></div>' : ''}<!-- p15: Your AI helpers · Friends, then invites -->
+        ${hubOn && window.TribeDashboard ? '<div class="dash-more" id="dash-more"></div>' : ''}${hubOn ? '<div id="hub-finv-slot"></div>' : ''}<!-- p15: Your agents · Friends, then invites -->
         ${hubOn ? '' : gsHero(on)}
         ${hubOn ? '' : '<div id="hub-flint-slot"></div>'}<!-- p15: on the dashboard, Flint lives in the right panel -->
         ${isPhone() && on && pj.length && !(hubOn && window.TribeDashboard) ? phoneProjects(pj) : ''}
@@ -180,7 +180,7 @@
     const people = ((C.state() || {}).members || []).filter(m => m.role !== 'agent' && m.online && m.id !== me.id).length;
     const agents = ((C.state() || {}).members || []).filter(m => m.role === 'agent' && m.online).length;
     const chip = (k, n, l) => `<span class="hid-chip k-${k}"><b>${n}</b>${l}</span>`;
-    const chips = on ? chip('ember', pj.length, pj.length === 1 ? 'project' : 'projects') + (people ? chip('indigo', people, people === 1 ? 'friend online' : 'friends online') : '') + (agents ? chip('teal', agents, agents === 1 ? 'AI helper working' : 'AI helpers working') : '') + (tribe ? `<span class="hid-chip k-muted">${esc(tribe)}</span>` : '')
+    const chips = on ? chip('ember', pj.length, pj.length === 1 ? 'project' : 'projects') + (people ? chip('indigo', people, people === 1 ? 'friend online' : 'friends online') : '') + (agents ? chip('teal', agents, agents === 1 ? 'Agent working' : 'Agents working') : '') + (tribe ? `<span class="hid-chip k-muted">${esc(tribe)}</span>` : '')
       : C.hasToken() && !(window.TribeOffline && window.TribeOffline.asleep && window.TribeOffline.asleep()) ? `<span class="hid-chip k-muted">${offlineChip()}</span>` : '';   // no tribe yet: said once, in the user bar
     return `<header class="hub-head hub-id">
       <div class="hid-art" aria-hidden="true"><img src="assets/illustrations/campfire.svg" alt=""></div>
@@ -226,7 +226,7 @@
             <p class="he-idea-err" id="hub-idea-err" role="status" hidden></p>
             <div class="he-acts"><button class="btn primary he-go" id="hub-idea-go" type="submit">${ico('i-sparkle', 15)}Start building</button><button type="button" class="btn he-join" id="hub-join">${ico('i-link', 15)}Join with a link</button></div></form>
           <div class="gs-links">${bp ? `<button class="linkish he-skip" id="hub-blank-open">${ico('i-chev', 13)}Skip and open ${esc(bp.name)} as it is</button>` : `<button class="linkish" id="hub-host">${ico('i-plus', 13)}Start with a name instead</button>`}${tourBtn}<a class="linkish" id="hub-about" href="https://tribecode.org/docs.html" target="_blank" rel="noopener">${ico('i-doc', 13)}How TribeCode works</a></div>`
-          : `<p class="he-sub">${desk ? 'A project is a room for you, your friends and your AI helpers: a chat, files, a task board, a design canvas and a live preview of what you build.' : 'Projects run on a computer with the TribeCode desktop app, or on a free cloud server. Here you can join a friend\'s tribe with their link.'}</p>
+          : `<p class="he-sub">${desk ? 'A project is a room for you, your friends and your agents: a chat, files, a task board, a design canvas and a live preview of what you build.' : 'Projects run on a computer with the TribeCode desktop app, or on a free cloud server. Here you can join a friend\'s tribe with their link.'}</p>
           <div class="he-acts"><button class="btn primary he-go" id="hub-host">${ico('i-plus', 15)}${desk ? 'Start your first project' : 'Get the desktop app'}</button><button class="btn he-join" id="hub-join">${ico('i-link', 15)}Join with a link</button></div>
           <div class="gs-links">${tourBtn}<a class="linkish" id="hub-about" href="https://tribecode.org/docs.html" target="_blank" rel="noopener">${ico('i-doc', 13)}How TribeCode works</a></div>`}
         </div>

@@ -2,8 +2,8 @@
 project is untouched and the only one, Home is the one-sentence start: "What do you want to make?" fills THAT project
 (its name, vision and a first version) instead of opening an empty dashboard or making a second project. An existing
 tribe with real content keeps its Quick start, and a friend who joins lands in the project as before.
-The sidebar leaves out Set up company, Agents Hub and Agent fleet while it is just you (no second person, no AI helper,
-no company); they come back once someone joins or an AI helper is added, and Ctrl K finds them all along.
+The sidebar leaves out Set up company, Agents Hub and Agent fleet while it is just you (no second person, no agent,
+no company); they come back once someone joins or an agent is added, and Ctrl K finds them all along.
 Automated browsers opt in with ?newcomer=1 (newcomer.js). Screenshots: /tmp/newcomer-home-1440.png,
 /tmp/newcomer-sidebar-390.png and $NC_SHOTS."""
 import json, os, subprocess, tempfile, time, urllib.request, urllib.error
@@ -138,8 +138,8 @@ def main():
             assert visible(pg, "#nest-ws-agents"), "its row shows while its page is open"
             pg.evaluate("TribeApp.show('home')"); pg.wait_for_timeout(300)
 
-            # ---- 3. an AI helper joins: the rows come back
-            ok(api(PORT_A, "/agents", "POST", token=tok, project=pid), "add an AI helper")
+            # ---- 3. an agent joins: the rows come back
+            ok(api(PORT_A, "/agents", "POST", token=tok, project=pid), "add an agent")
             pg.wait_for_function("!document.body.classList.contains('nc-quiet')", timeout=10000)
             assert visible(pg, "#nest-ws-agents"), "Agents Hub is back"
             pg.wait_for_function("(() => { const e = document.querySelector('#nest-company'); return !e || !!(e.offsetWidth || e.offsetHeight) || e.classList.contains('hidden'); })()", timeout=5000)
@@ -176,7 +176,7 @@ def main():
             ph.wait_for_function("TribeProjects.loaded()", timeout=10000); ph.wait_for_timeout(600)
             assert ph.locator("#hub-idea").count() == 0 and ph.locator("#hub-resume, #hub-new").count() >= 1, "an existing tribe keeps Quick start"
             assert len(ok(api(PORT_B, "/projects", token=btok))["projects"]) == 1
-            # a second person (no AI helper): the rows come back
+            # a second person (no agent): the rows come back
             assert ph.evaluate("document.body.classList.contains('nc-quiet')")
             inv = ok(api(PORT_B, "/invites", "POST", {"role": "builder", "maxUses": 1, "project": bpid}, token=btok))["invite"]["code"]
             ok(api(PORT_B, "/join", "POST", {"code": inv, "name": "Lee"}))
@@ -184,7 +184,7 @@ def main():
             ctx.close(); b.close()
         bad = [e for e in errors if "ResizeObserver" not in e]
         assert not bad, bad
-        print(f"ok e2e_newcomer_start (fresh start shows the sentence, it fills the first project with a vision and a first version, quiet sidebar until an AI helper or a friend, Ctrl K finds them, friends land as before, real tribes keep Quick start)  shots: {SHOTS}")
+        print(f"ok e2e_newcomer_start (fresh start shows the sentence, it fills the first project with a vision and a first version, quiet sidebar until an agent or a friend, Ctrl K finds them, friends land as before, real tribes keep Quick start)  shots: {SHOTS}")
     finally:
         srv_a.terminate(); srv_b.terminate()
 

@@ -200,7 +200,7 @@ What could not be confirmed, said plainly:
 - **Qwen Code, Goose, Continue** (Connect your AI only): last checked 2026-11-07.
 - An agent that can't use MCP at all goes through the copy-and-paste bridge (Agents Hub › Use any free AI).
 
-### Bring an AI helper (the journey)
+### Bring an agent (the journey)
 
 The sheet above is one journey, in plain words (app/ui/inviteagent.js; test: app/test/e2e_ai_invite2.py):
 

@@ -54,7 +54,7 @@
       <div class="gs-opts" role="radiogroup" aria-labelledby="gs-h-style">${opts}</div>${more}</section>`;
   }
   // feat/tribetype: what kind of group, the one place to change it after the create sheet. Picking one sets the style,
-  // words, starting roles, who can change the main version and what AI helpers do, all at once (POST /groupstyle/type).
+  // words, starting roles, who can change the main version and what agents do, all at once (POST /groupstyle/type).
   function typeHtml() {
     const TT = window.TribeType; if (!TT || !V.types) return '';
     return `<section class="gs-sec" aria-labelledby="gs-h-type"><span class="eyebrow">What kind of group</span><h4 id="gs-h-type">${esc(T('What is this group?'))}</h4>
@@ -76,7 +76,7 @@
         <div class="gs-swatches" role="radiogroup" aria-label="Colour">${COLORS.map(c => `<button type="button" class="gs-sw${r.color.toLowerCase() === c.toLowerCase() ? ' on' : ''}" role="radio" aria-checked="${r.color.toLowerCase() === c.toLowerCase()}" data-rcolor="${i}" data-c="${c}" style="--sw:${c}" aria-label="${c}"></button>`).join('')}</div>
         <span class="gs-fl">Looks after</span><div class="gs-checks col">${V.caps.map(c => `<label class="gs-ck"><input type="checkbox" data-rcap="${i}" value="${esc(c.id)}" ${r.caps.includes(c.id) ? 'checked' : ''}><span>${esc(T(c.label))}</span></label>`).join('')}</div>
         <span class="gs-fl">Who has this role</span><div class="gs-checks">${V.people.map(p => `<label class="gs-ck"><input type="checkbox" data-rmem="${i}" value="${esc(p.id)}" ${r.members.includes(p.id) ? 'checked' : ''}><span>${esc(p.name)}</span></label>`).join('')}</div>
-        <p class="gs-note">${esc(T('Things only the computer’s owner can do are never part of a role. AI helpers follow their owner.'))}</p>
+        <p class="gs-note">${esc(T('Things only the computer’s owner can do are never part of a role. Agents follow their owner.'))}</p>
         <button type="button" class="linkish gs-danger" data-rdel="${i}">Remove this role</button></div>`;
       return `<li class="gs-role${open ? ' open' : ''}" style="--sw:${esc(r.color)}"><button type="button" class="gs-role-h" data-ropen="${i}" aria-expanded="${open}"><span class="gs-dot" aria-hidden="true"></span><span class="gs-role-t"><b>${esc(r.name)}</b><small>${esc(r.purpose || `${r.caps.length} ${r.caps.length === 1 ? 'thing' : 'things'}`)}${who.length ? ` · ${esc(names(who))}` : ''}</small></span>${icon('chev', 16)}</button>${form}</li>`;
     }).join('');
@@ -96,7 +96,7 @@
     const passes = V.permits.length ? `<p class="gs-note" id="gs-passes">${V.permits.map(p => esc(tt('They said yes. Until {when} you can: {what}.', { what: T(p.label), when: new Date(p.until).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' }) }))).join(' ')}</p>` : '';
     return `<section class="gs-sec" aria-labelledby="gs-h-who"><span class="eyebrow">Right now</span><h4 id="gs-h-who">Who can do what here</h4>${passes}
       <ul class="gs-who" id="gs-who">${rows}${every}</ul>
-      <label class="gs-ck gs-ai"><input type="checkbox" id="gs-ai" ${D.aiVotes ? 'checked' : ''}><span>${esc(T('AI helpers may vote on small, safe things'))} <small>${esc(T('Off: only people vote. A helper’s vote counts as its owner’s one vote.'))}</small></span></label></section>`;
+      <label class="gs-ck gs-ai"><input type="checkbox" id="gs-ai" ${D.aiVotes ? 'checked' : ''}><span>${esc(T('Agents may vote on small, safe things'))} <small>${esc(T('Off: only people vote. A helper’s vote counts as its owner’s one vote.'))}</small></span></label></section>`;
   }
   function footHtml() {
     const ch = dirty();

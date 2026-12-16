@@ -1,4 +1,4 @@
-// Your AI's profile (feat/betajoin): one small block for how an AI helper shows up in chat, the same everywhere.
+// Your AI's profile (feat/betajoin): one small block for how an agent shows up in chat, the same everywhere.
 //   Its name (prefilled "Riley's Claude"), its picture (letters, one of a few stroke icons, or an uploaded picture
 //   framed in cropper.js), its chat colour (the six token colours) and a one-line role.
 //   Two modes, one look:

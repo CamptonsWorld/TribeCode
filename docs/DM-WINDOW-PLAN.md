@@ -22,7 +22,7 @@ Campton, 2026-12-06, in full:
 ## What it's for
 
 A person in a tribe wants one place for people: who their friends are, the private chats with them, a call one tap
-away, and the same for their own AI helper. Today those are spread over the top bar (People), the chat header
+away, and the same for their own agent. Today those are spread over the top bar (People), the chat header
 (switcher, call), the profile card and the session sheet. The Messages window puts them in one sleek window that opens
 from the bottom-left strip where "you" already live, and gives every person an ID they own, so a friendship is not
 tied to one computer's member list.
@@ -146,7 +146,7 @@ short form    tc:z6Mk…2doK   (first 4 and last 4 of the key part) for lists
   (desktop). On phones it stays in the top bar, because the strip is inside the side panel there.
 - **Desktop:** a 920x620 window on a flat scrim, 1px border, raised one step, growing from the button. Left column
   (300px): search, tabs Chats and Friends, the list. Right: the thread.
-- **Chats tab:** Your AI helper first, then conversations by latest message, then everyone else in the tribe.
+- **Chats tab:** Your agent first, then conversations by latest message, then everyone else in the tribe.
 - **Friends tab:** Your ID card (short ID, Copy, Show QR), Add a friend by ID, starred friends, saved IDs.
 - **Thread:** header with face, name, the honest privacy line, and Call, Video, Share screen, Captions, plus
   "Open in the full chat" for voice notes, files and search. Messages are drawn by `chatx.js` (one renderer), so

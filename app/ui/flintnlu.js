@@ -475,7 +475,7 @@
   // Invite your agent (inviteagent.js): the person's own AI joins as a member. kind: which one, when they say.
   I('invite.agent', 'team', [/^(?:invite|bring in|bring over|bring)\s+(?:my\s+|our\s+|an?\s+|the\s+)?(?:own\s+)?(?:ai\s+)?(?<kind>claude code|claude desktop|claude|cursor|codex|chatgpt|chat gpt|gemini cli|gemini|copilot|vs code|vscode|windsurf|cline|zed)(?:\s+(?:in|here|to .*|into .*))?$/,
     /^(?:invite|bring in|bring over|bring)\s+(?:my\s+|our\s+|an?\s+|the\s+)?(?:own\s+)?(?:ai\s+agent|agent|ai)(?:\s+(?:in|here|to .*|into .*))?$/, /^(?:add|connect)\s+(?:my|our)\s+(?:own\s+)?(?:ai\s+)?agent$/], { p: 0.97, ex: ['invite my agent', 'invite my cursor', 'invite my claude', 'bring in my codex'] });
-  // Bring an AI helper: the same sheet answers "how do I add Cursor", "what can my AI do here" and "disconnect it".
+  // Bring an agent: the same sheet answers "how do I add Cursor", "what can my AI do here" and "disconnect it".
   I('invite.agent', 'team', [/^how (?:do|can|would) (?:i|we) (?:add|connect|invite|bring in|bring|set up|setup|use|hook up)\s+(?:my\s+|our\s+|an?\s+)?(?:own\s+)?(?:ai\s+)?(?<kind>claude code|claude desktop|claude|cursor|codex|chatgpt|chat gpt|gemini cli|gemini|copilot|vs code|vscode|windsurf|cline|zed)(?:\s+(?:here|to this|in here))?$/,
     /^how (?:do|can|would) (?:i|we) (?:add|connect|invite|bring in|bring|set up|setup|hook up)\s+(?:my\s+|our\s+|an?\s+)?(?:own\s+)?(?:ai helper|ai agent|ai|agent|helper)(?:\s+(?:here|to this|in here))?$/,
     /^(?:connect|bring|bring in|add)\s+(?:my\s+|our\s+|an?\s+)?(?:own\s+)?(?:ai helper|ai|helper)$/, /^bring an ai helper$/], { p: 0.98, ex: ['how do i add cursor', 'connect my ai', 'how do i connect my ai', 'bring an ai helper'] });

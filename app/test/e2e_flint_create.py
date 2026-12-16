@@ -268,7 +268,7 @@ def main():
             full = ok(api(f"/projects/{pid}/changes/{rq['id']}", token=tok))["request"]
             assert full["draw"]["after"]["theme"]["accent"] == "#2A8C80" and full["draw"]["before"]["theme"]["accent"] != "#2A8C80", "before and after come with it"
             st, _ = api(f"/approvals/{rq['approval']}/approve", "POST", {}, token=key)
-            assert st != 200 or ok(api(f"/projects/{pid}/app-config", token=tok))["rev"] == saved0["rev"], "an AI helper cannot approve its own proposal"
+            assert st != 200 or ok(api(f"/projects/{pid}/app-config", token=tok))["rev"] == saved0["rev"], "an agent cannot approve its own proposal"
             assert ok(api(f"/projects/{pid}/app-config", token=tok))["config"]["theme"]["accent"] != "#2A8C80"
             pg.evaluate("TribeChanges.sheet()")
             pg.wait_for_selector(f"#cr-list [data-cr='{rq['id']}'] .cr-draw .apc-mini", timeout=10000)

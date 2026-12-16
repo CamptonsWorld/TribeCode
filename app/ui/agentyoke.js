@@ -1,4 +1,4 @@
-// You and your AI (feat/agentyoke, server/agentyoke.js): a private thread between a person and their own AI helper,
+// You and your AI (feat/agentyoke, server/agentyoke.js): a private thread between a person and their own agent,
 // "You and Pixel". Only the two of them see it. The AI reads it over MCP (my_inbox, wait_for_owner) and answers with
 // reply_owner; the thread also shows what the AI did in the tribe and quiet notes ("Pixel changed its picture" · Undo).
 // Reached from the DM list (dm.js), the AI's profile (agentprof.js) and the composer's "Ask Pixel" (plusmenu.js).

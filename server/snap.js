@@ -1,4 +1,4 @@
-// Flint's camera (feat/flint-camera, docs/FLINT-CAMERA.md): AI helpers take their own screenshots of the app they build,
+// Flint's camera (feat/flint-camera, docs/FLINT-CAMERA.md): Agents take their own screenshots of the app they build,
 // the live one or their own review copy, and show them in the chat, so the tribe sees what changed without opening it.
 //
 // Zero dependencies: a Chromium-family browser already on the host (Edge on Windows, Chrome, Chromium, Brave) is run
@@ -8,7 +8,7 @@
 //           flipbook: what an animation or a loading screen does, without a video encoder.
 //   compare: the live app and the review copy at the same size, side by side in one message ("Live" · "Copy").
 //
-// Chat is for people (server/index.js chat.post): an AI helper's pictures go in a channel when its owner lets it speak
+// Chat is for people (server/index.js chat.post): an agent's pictures go in a channel when its owner lets it speak
 // there and someone addressed it (or it is the host's own helper in a session); otherwise to its owner, privately.
 //
 // HTTP (members):
@@ -175,7 +175,7 @@ module.exports = function snap({ P, preview, living = () => null, chatx, chans =
     return { pid, target, device: o.device in DEVICES ? o.device : 'desktop', pictures, posted, private: priv };
   }
 
-  // A picture into the chat, with the same rule as an AI helper's words.
+  // A picture into the chat, with the same rule as an agent's words.
   function show(me, items, text, channel, flint = null) {
     const pid = pidNow();
     let ch = 'general';

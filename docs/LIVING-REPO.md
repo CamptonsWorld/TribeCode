@@ -8,14 +8,14 @@ Code: `server/living.js`, with `server/versions.js` (History), `server/sync.js` 
 
 These saves become versions:
 
-- the code editor in Files › Code, including an AI helper's saves through `PUT /api/code/file`;
+- the code editor in Files › Code, including an agent's saves through `PUT /api/code/file`;
 - the website designer and App Creator, when they write the design's files into the project folder (`site/`, `app-web/`).
 
 Each version is a git commit in the project's own history:
 
 - **Where.** The project's `.git` when its folder has one. A plain folder, or a project with no folder at all, gets a private history in `.tribe/history`, and the folder never becomes a git repo.
 - **Message.** Plain words: "Maya edited index.html · 3 changes". A message the person typed is kept as it is.
-- **Author.** The person's name and email, or `name@users.noreply.tribecode` when they have no email. An AI helper is written as "Claude (Maya's AI)".
+- **Author.** The person's name and email, or `name@users.noreply.tribecode` when they have no email. An agent is written as "Claude (Maya's AI)".
 - **Bursts.** Saves by the same person within 45 seconds (`TRIBE_LIVING_SQUASH_MS`) fold into one version. A version is folded only while it is still on this computer: once it has been backed up or given a name, it is never rewritten.
 - **Trailers.** Each version carries `Tribe-By`, `Tribe-Changes` and `Tribe-What` lines at the end of its message. History uses them; people never need to read them.
 - **TribeCode's own files.** Files such as `TRIBE_CONTEXT.md` are saved as "TribeCode edited …".
@@ -30,15 +30,15 @@ Each project has one rule, set in the Backup on GitHub card. Leads pick it; ever
 | Rule | What happens |
 | --- | --- |
 | Everyone (the default) | Every save goes straight into the main version. |
-| Leads and admins | Saves by the owner, admins and anyone the roles grid gives "Merge into main" go straight in. Everyone else's changes wait for an OK. AI helpers always wait. |
+| Leads and admins | Saves by the owner, admins and anyone the roles grid gives "Merge into main" go straight in. Everyone else's changes wait for an OK. Agents always wait. |
 | Nobody without an OK | Every change waits for a lead's OK, even a lead's own. |
 
 "Leads" are the tribe's host and admins, the project's own host or admin, and anyone the roles grid gives `repo.merge` (company and group styles change that grid, so they change who counts as a lead).
 
 When a change has to wait:
 
-- It is written to the person's own line, a git branch called `people/<name>`. An AI helper's line is called `people/<helper>-<owner>-ai`.
-- Nothing is asked yet: the person's saves wait as "not sent" until they press **Ask to add** (§5). An AI helper has no button, so its changes ask straight away.
+- It is written to the person's own line, a git branch called `people/<name>`. An agent's line is called `people/<helper>-<owner>-ai`.
+- Nothing is asked yet: the person's saves wait as "not sent" until they press **Ask to add** (§5). An agent has no button, so its changes ask straight away.
 - The working files stay as the main version, so nobody else sees the change yet.
 - The person who made the change sees their own version when they open the file, and their next save builds on it.
 - One card per person, titled "Maya asks to add 3 changes to Game", goes through `approvals.js`. It lists who made the changes, the files in plain words and a small `+12 −3` summary. It shows up in the inbox, on the dashboard's Right now card and as a phone push.
@@ -99,10 +99,10 @@ The living repo and the sync share one queue per project, so a backup never runs
 Code: `server/living.js` (send), `server/requests.js` (the GitHub mirror and Ask to change), `app/ui/requests.js`. Research: `docs/REQUESTS-RESEARCH.md`. Test: `app/test/e2e_requests.py`.
 
 - **One button.** Files › Code and the project dashboard show one bar when you have changes that are not in the main version yet. It has a count, a one-line note prefilled in plain words ("Changed style.css and about.html") and one primary button:
-  - **Add to main** when the rule lets you straight in. Your own waiting line goes in, and for leads so do files an AI helper or another editor changed in the folder (TribeCode's own `TRIBE_CONTEXT.md` aside). Note: with Backup on GitHub set to automatic, a backup takes loose files with it as before.
+  - **Add to main** when the rule lets you straight in. Your own waiting line goes in, and for leads so do files an agent or another editor changed in the folder (TribeCode's own `TRIBE_CONTEXT.md` aside). Note: with Backup on GitHub set to automatic, a backup takes loose files with it as before.
   - **Ask to add** otherwise. It sends the one card to the leads. Your bar then says "Your 3 changes are waiting for Camp".
 - **Requests.** One list: "Maya asks to add 3 changes to Game", with the avatar, the files, `+12 −3`, Open (the diff in History), and Approve / Ask for changes / Discard for leads. Everyone else sees the status. It sits at the top of the inbox and as a card on the project dashboard. The cards are the same `approvals.js` cards. `TribeRequests.mount(el, { project, bare })`, `list()` and `count()` let another view show the same list.
-- **Ask Maya to change this.** From a file, a request or a person's profile. It makes a task for Maya with the file or request linked, waiting for her Accept. If Maya set her AI helper to "Work on its own on tasks I give it", the task goes to that helper, and Maya still accepts it.
+- **Ask Maya to change this.** From a file, a request or a person's profile. It makes a task for Maya with the file or request linked, waiting for her Accept. If Maya set her agent to "Work on its own on tasks I give it", the task goes to that helper, and Maya still accepts it.
 - **GitHub.** With Backup on GitHub on (automatic), Ask to add also pushes `people/<name>` and opens a pull request with the same title, using the asker's own GitHub sign-in or else the owner's. Approve closes it with a note, Ask for changes comments, and Discard closes it. If it was merged or closed on GitHub, the next **Get the latest** catches up, as does opening Requests (checked every few minutes while they are on screen). If GitHub refuses, the request says so in one line and works on here.
 
 ## HTTP
@@ -119,7 +119,7 @@ Code: `server/living.js` (send), `server/requests.js` (the GitHub mirror and Ask
 | `POST /api/projects/:id/living/send` `{ message }` | members | Add to main, or Ask to add (by the rule) |
 | `POST /api/projects/:id/living/check` | members | catch up on requests merged or closed on GitHub |
 | `POST /api/requests/change` `{ project, to, path?, request?, note? }` | people | Ask someone to change this: a task for them |
-| `GET /api/requests/helpers` | members | who lets their AI helper take tasks on its own |
+| `GET /api/requests/helpers` | members | who lets their agent take tasks on its own |
 | `GET /api/projects/:id/versions?path=` | members | one file's history |
 
 Each version in the list also carries `email`, `by` (the `Tribe-By` key) and `merge`.

@@ -119,7 +119,7 @@ def main():
             ask("/friday", "Running")
             wait(lambda: next(s for s in api("/api/flint/skills", token=host)[1]["skills"] if s["name"] == "friday")["runs"] == 1, what="the run to count")
             m = ask("build me a habit tracker for our flat", "On it")
-            assert "Still needed" in m["text"] and "AI helper" in m["text"], m["text"]
+            assert "Still needed" in m["text"] and "agent" in m["text"], m["text"]
             # Settings › Flint shows and edits the notes
             page.evaluate("TribeSettings.open('ai')")
             page.wait_for_selector("#set-flintmem .fm-notes li[data-id]", timeout=8000)

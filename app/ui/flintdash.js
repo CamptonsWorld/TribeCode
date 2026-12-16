@@ -1,7 +1,7 @@
 // Flint's card on the project dashboard (p10): "Do this next" (one to three concrete things, each one click from done)
 // and "Living updates" (what is happening right now, in plain words). No AI needed: the suggestions come from the
 // project's own state (the next setup step, the vision brief, tasks, suggested changes, unread messages) and the
-// updates from presence, agents, the outbox and the project's recent changes. With an AI helper in the tribe, one
+// updates from presence, agents, the outbox and the project's recent changes. With an agent in the tribe, one
 // line opens Flint to ask about the project. It replaces the scattered next-step bits on the dashboard; the one next
 // setup step (#pj-check) lives inside this card.
 //

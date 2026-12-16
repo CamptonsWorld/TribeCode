@@ -1,7 +1,7 @@
 // Take it (docs/TAKE-IT.md): one button on every piece of work. It claims the work and says how it gets done, then
 // hands an AI everything it needs. The four ways:
 //   me     I'll do it myself: yours, by hand.
-//   ai     Send to my AI: your own AI helper gets the brief in your private thread ("You and <AI>", server/agentyoke.js),
+//   ai     Send to my AI: your own agent gets the brief in your private thread ("You and <AI>", server/agentyoke.js),
 //          posts progress with work_update and finishes with work_done, which moves the task to Review.
 //   copy   Copy for any AI: yours, with a brief the browser copies for Claude, ChatGPT or Cursor in another app.
 //   tribe  Ask the tribe's AI: an open "Ask an agent" hand-off (server/coord.js) that the next connected AI takes.
@@ -27,7 +27,7 @@ module.exports = function takeIt({ P, getMembers, loadTasks, saveTask, taskFlow,
 
   function take(t, me, how, agentId) {
     if (!me || me.role === 'spectator') throw err(403, 'Watchers can read the board but not take work.');
-    if (me.role === 'agent') throw err(403, 'AI helpers take work with claim_task or update_task.');
+    if (me.role === 'agent') throw err(403, 'Agents take work with claim_task or update_task.');
     if (!CORE.HOWS.includes(how)) throw err(400, 'how: me, ai, copy or tribe');
     if (t.status === 'done') throw err(409, 'This is already done.');
     const offered = t.accept === 'pending' && holds(t, me);

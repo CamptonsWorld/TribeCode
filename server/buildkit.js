@@ -40,7 +40,7 @@ module.exports = function buildkit({ P, root, sense }) {
     return L;
   }
   const contextLines = pid => { try { return lines(forProject(pid).stack); } catch { return []; } };
-  // a short line for build requests sent to the AI helpers (preview Flint, #agents)
+  // a short line for build requests sent to the agents (preview Flint, #agents)
   function hint(pid) {
     const { stack } = forProject(pid); if (!stack) return '';
     return `Build kit (${stack.title}): ${stack.libs.map(l => `${l.name}@${l.version}`).join(', ')}. Follow its quality bar in TRIBE_CONTEXT.md › Build kit.`;

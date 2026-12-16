@@ -7,7 +7,7 @@
 3. Picked-element edits with no model: "make it blue", "change it to …", "round the corners", "more padding".
 3b. The property sheet for the picked element (P1-G): padding, fill, alignment written to the file, bad values
    refused, Undo takes back the last change. 3c. Notes queued and applied together (P1-F): the free one is done
-   for free, the rest goes to the AI helpers in one brief.
+   for free, the rest goes to the agents in one brief.
 4. A request bigger than the free tier ("add multiplayer and a leaderboard") gets the honest card; "Send to my AI
    helper" with Plan first on shows editable steps, and the edited plan goes with the request. No "Try the tribe's
    AI" button when the tribe has no AI. 4b. Build history: save this version, restore an earlier one, restore back.
@@ -202,7 +202,7 @@ def main():
             for _ in range(30):
                 if reached("score counter"): break
                 time.sleep(0.2)
-            assert reached("score counter") and not reached("1) make it bold"), "the free note was applied for free; only the other went to the AI helpers"
+            assert reached("score counter") and not reached("1) make it bold"), "the free note was applied for free; only the other went to the agents"
 
             # ---- 4: bigger than free → an honest card; Plan first → editable steps → hand-off ----
             host.check("#pvf-plan")

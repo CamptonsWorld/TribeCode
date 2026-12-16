@@ -1,4 +1,4 @@
-/* The office (feat/p10-office): desks with live screens for people (Indigo), AI helpers (Teal) and Flint (Ember).
+/* The office (feat/p10-office): desks with live screens for people (Indigo), agents (Teal) and Flint (Ember).
    Flat matte: 1px borders, luminance steps only, no shadows, glows or gradients. */
 .of-mount { --of-person: var(--peer); --of-agent: var(--live); --of-flint: var(--ember); }
 .of-floor { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 14px; align-items: start; }

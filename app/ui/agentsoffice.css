@@ -1,5 +1,5 @@
-/* Agents (app/ui/agentsoffice.js): the head, the office at the top, Add an AI helper and the four loops.
-   Flat matte: 1px borders, depth only from luminance steps, theme variables only. Teal = AI helpers. */
+/* Agents (app/ui/agentsoffice.js): the head, the office at the top, Add an agent and the four loops.
+   Flat matte: 1px borders, depth only from luminance steps, theme variables only. Teal = agents. */
 /* the head: one line (title · who is here and what they're doing · avatars), the two actions small at the right */
 .ao-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 14px; }
 .ao-head-t { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
@@ -15,7 +15,7 @@
 .ao-office { margin: 0 0 16px; padding: 12px; border: 1px solid var(--edge); border-radius: var(--r-card); background: var(--surface); min-width: 0; }
 .ao-office .of-offer { margin: 0 0 10px; font-size: 13px; }
 
-/* Add an AI helper */
+/* Add an agent */
 .ao-add.hero-card { display: flex; flex-direction: column; gap: 12px; padding: 22px 24px 22px 27px; margin-bottom: 0; }
 .ao-add .eyebrow { margin: 0; }
 .ao-picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
@@ -80,5 +80,5 @@
 @media (prefers-reduced-motion: reduce) { .ao-pick { transition: none; } }
 /* p12: the Backup on GitHub card fills its card (ghconnect.css draws it) */
 .ao-card.ao-card-backup { display: block; }
-/* simplicity pass: while the Next step card offers "Add an AI helper", the head does not offer it a second time */
+/* simplicity pass: while the Next step card offers "Add an agent", the head does not offer it a second time */
 .ao-wrap:has(.ao-add[data-state="connect"]) .ao-head-acts [data-ao="add"], #view-agents-hub:has(.ao-add[data-state="connect"]) .ao-head-acts [data-ao="add"], #view-coord:has(.ao-add[data-state="connect"]) .ao-head-acts [data-ao="add"] { display: none; }

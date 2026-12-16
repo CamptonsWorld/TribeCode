@@ -2,14 +2,14 @@
 // project's own history, with the person who made it as the author, and a per-project rule for who can change the
 // main version.
 //
-//   Auto-save as versions  A save (the code editor, an AI helper's file save, the website designer and App Creator
+//   Auto-save as versions  A save (the code editor, an agent's file save, the website designer and App Creator
 //                          writing their files) is one version: "Maya edited index.html · 3 changes", author Maya
-//                          <maya@users.noreply.tribecode>; an AI helper is "Scout (Maya's AI)". Saves by the same person
+//                          <maya@users.noreply.tribecode>; an agent is "Scout (Maya's AI)". Saves by the same person
 //                          within SQUASH_MS fold into the one version (amended while it has not left this computer), so
 //                          the history stays readable. Works with no GitHub (the project's git, or a private history in
 //                          .tribe/history for a plain folder); when Backup on GitHub is on, sync.js takes it from there.
 //   Who can change main    rule 'everyone' (default) | 'leads' (host, admins and anyone the roles grid gives "Merge into
-//                          main") | 'nobody' (every change waits for a lead's OK). AI helpers always wait unless the rule is
+//                          main") | 'nobody' (every change waits for a lead's OK). Agents always wait unless the rule is
 //                          'everyone'. A change that waits is written to the person's own line, people/<name>, never the
 //                          working files, and shows as one approval card per person (approvals.js: inbox, the dashboard's
 //                          Right now card, phone push). The person keeps seeing and editing their own waiting version.
@@ -69,7 +69,7 @@ module.exports = function living({ P, W, base, perms, approvals, broadcast, post
     if (!me) return { name: 'TribeCode', email: 'bot@users.noreply.tribecode', id: '', short: 'TribeCode' };
     if (me.role === 'agent') {
       const o = me.owner ? member(me.owner) : null;
-      const nm = String(me.name || 'AI helper').split(' · ')[0];   // "Claude · Maya" -> "Claude (Maya's AI)"
+      const nm = String(me.name || 'Agent').split(' · ')[0];   // "Claude · Maya" -> "Claude (Maya's AI)"
       return { name: `${nm}${o ? ` (${o.name}’s AI)` : ' (AI)'}`, email: `${slug(nm)}-${slug(o ? o.name : 'ai')}-ai@users.noreply.tribecode`, id: me.id, short: o ? `${nm} (${o.name}’s AI)` : nm };
     }
     const m = member(me.id) || me;
@@ -171,7 +171,7 @@ module.exports = function living({ P, W, base, perms, approvals, broadcast, post
         await must(w, ['update-ref', `refs/heads/${br}`, c]);
       } finally { try { fs.unlinkSync(idx); } catch {} }
       // feat/requests: a person's saves stay "not sent" until they press Ask to add; a request already sent grows
-      // with each save (the same card). AI helpers have no button, so their changes ask straight away.
+      // with each save (the same card). Agents have no button, so their changes ask straight away.
       const r0 = load(pid).waiting[keyOf(me)], ap0 = r0 && r0.approval ? approvals.get(r0.approval) : null;
       if ((me && me.role === 'agent') || (r0 && r0.status === 'waiting' && ap0 && ap0.status === 'pending')) await ask(pid, me, w, br);
       else await draft(pid, me, w, br);
@@ -298,7 +298,7 @@ module.exports = function living({ P, W, base, perms, approvals, broadcast, post
     }
     if (act === 'changes') {
       mark(pid, k);
-      const told = !!(a && a.status === 'pending' && (member(rec.by) || {}).role !== 'agent');   // approvals.js tells a person; an AI helper's owner hears from here
+      const told = !!(a && a.status === 'pending' && (member(rec.by) || {}).role !== 'agent');   // approvals.js tells a person; an agent's owner hears from here
       if (a && a.status === 'pending') { try { approvals.decide(a.id, 'deny', me, note || 'Asked for changes'); } catch {} }
       const ss = load(pid); if (ss.waiting[k]) { ss.waiting[k].status = 'changes'; ss.waiting[k].note = String(note || '').slice(0, 500); ss.waiting[k].deciding = false; save(pid, ss); }
       hook('decided', pid, rec, 'changes', me, note);
@@ -356,7 +356,7 @@ module.exports = function living({ P, W, base, perms, approvals, broadcast, post
   // ---------- feat/requests: Add to main / Ask to add, the one "these are ready" moment ----------
   const OWN = /^TRIBE_CONTEXT\.md$/;   // TribeCode keeps this one up to date by itself
   const mayLoose = (me, pid) => human(me) && (isLead(me, pid) || me.role === 'host') && canMain(me, pid);
-  // files changed in the folder that are not a version yet (an AI helper or another editor wrote them)
+  // files changed in the folder that are not a version yet (an agent or another editor wrote them)
   async function looseFiles(w) {
     if (w.kind === 'history' && !fs.existsSync(path.join(w.gd, 'HEAD'))) return [];
     const st = await git(w, ['status', '--porcelain', '--untracked-files=all', ...exclude]); if (st.code) return [];
@@ -382,7 +382,7 @@ module.exports = function living({ P, W, base, perms, approvals, broadcast, post
       waitingOn: ap && ap.status === 'pending' ? ap.toNames || [] : [], pr: rec && rec.pr || null, gh: rec && rec.gh || '' };
   }
   async function sendNow(pid, me, message) {
-    if (!human(me)) throw fail(403, 'AI helpers ask by themselves.');
+    if (!human(me)) throw fail(403, 'Agents ask by themselves.');
     const w = where(pid); if (!w) throw fail(400, 'This project has no folder or code yet.');
     await versions.ensure(w);
     const msg = oneLine(message), k = keyOf(me);
@@ -483,7 +483,7 @@ module.exports = function living({ P, W, base, perms, approvals, broadcast, post
       return { saved: true };
     });
   }
-  // feat/flint-camera (docs/FLINT-CAMERA.md): a whole working folder for a creation, so an AI helper on the host can edit a
+  // feat/flint-camera (docs/FLINT-CAMERA.md): a whole working folder for a creation, so an agent on the host can edit a
   // copy with its own file tools and hand back every change as one version on the copy's line (never main).
   //   makeFiles -> { tip, files: [{ path, b64 }], skipped }   at most 600 files / 40 MB; key files never leave
   //   makeWriteMany(files: [{ path, text } | { path, b64 } | { path, remove: true }], message) -> { saved, files, tip }

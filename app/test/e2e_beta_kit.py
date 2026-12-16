@@ -1,7 +1,7 @@
 """Beta kit (feat/betakit, server/betakit.js, app/ui/betakit.js): what a small first beta needs.
 
   * the owner removes a member from their profile card: one confirm sheet naming them, "Also remove their messages"
-    with the name typed; their open page is signed out, their key and their AI helper's key fail, their messages are
+    with the name typed; their open page is signed out, their key and their agent's key fail, their messages are
     blanked, a quiet line lands in chat
   * Active links (invite sheet): the tribe link and one-time links with uses; "Turn off this link" on the tribe link
     stops joins through the old code and the old /t/<name> at once, and the new link works

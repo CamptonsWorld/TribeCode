@@ -2,7 +2,7 @@
 
 Opens Your look from the floor; every tab shows real pixel swatches; choosing a part and a colour changes the preview;
 Randomize, Undo and Reset work; the arrow keys move between tabs and choices; Save stores the look and the floor and a
-friend's browser draw it; an AI helper's owner changes the helper's look from its card (others can't); on a 390px phone
+friend's browser draw it; an agent's owner changes the helper's look from its card (others can't); on a 390px phone
 the sheet fits with 40px targets. Screenshots: /tmp/office-looks-creator.png, -floor.png, -390.png (TRIBE_SHOTS=0 skips).
 Usage: python app/test/e2e_office_looks.py
 """
@@ -169,7 +169,7 @@ def main():
             mp.wait_for_function(f"(() => {{ const d = ((TribeOffice.state() || {{}}).desks || []).find(x => x.id === '{camp_id}'); return d && TribeOfficeArt.lookKey(TribeOfficeLooks.lookOf(d)) === {json.dumps(key)}; }})()", timeout=20000)
             print("ok  Save: my look is stored, my floor and a friend's floor draw it")
 
-            # ---------- an AI helper's owner changes its look from its card; others can't ----------
+            # ---------- an agent's owner changes its look from its card; others can't ----------
             mp.wait_for_function(OS + " && " + OS + ".art() && " + OS + ".chars().some(c => c.id === '" + aid + "')", timeout=20000)
             mp.evaluate(f"TribeOffice.openCard('{aid}')")
             mp.wait_for_selector(".of-card [data-os-do='look']", timeout=10000)

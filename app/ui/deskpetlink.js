@@ -1,5 +1,5 @@
 // Reach the desk pet from the app (docs/DESK-PET-PLAN.md wave 2): a Ctrl K entry, "Open my desk pet", and "Take it to
-// the desktop" on your AI helper's sheet in a session, which fills the pet's name, words and pixel portrait from the
+// the desktop" on your agent's sheet in a session, which fills the pet's name, words and pixel portrait from the
 // helper before opening it. The pet keeps everything on this device (localStorage 'tribe.deskpet.v1', deskpet.js).
 // Public: window.TribeDeskPetLink = { open(), take({ name, about, picture }), seed(pet) }
 (function () {

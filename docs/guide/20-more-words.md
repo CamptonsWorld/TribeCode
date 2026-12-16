@@ -24,7 +24,7 @@ MCP is the plug that lets an AI use an app's tools. TribeCode has one, so Claude
 
 ## What is an AI model? What is an agent?
 
-A model is the AI's brain (Claude, GPT, Gemini, or a small one that runs on your computer). An agent is a model that can take steps by itself: read a file, change it, run the checks. In TribeCode an agent is an **AI helper**, and it never has more access than the person who brought it.
+A model is the AI's brain (Claude, GPT, Gemini, or a small one that runs on your computer). An agent is a model that can take steps by itself: read a file, change it, run the checks. In TribeCode an **agent** joins as its own member, and it never has more access than the person who brought it.
 
 ## What is an API key? What is a token?
 

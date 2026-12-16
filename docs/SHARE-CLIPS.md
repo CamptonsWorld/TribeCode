@@ -7,7 +7,7 @@ Built on branch `feat/site-demos` (wave 2), on top of Motion Studio (`docs/MOTIO
 One sheet turns a project into a short clip for a feed, with the words to post beside it.
 
 - **What to show:** the App Creator's screens (`TribeAppCreator.screens(pid)`), a screenshot from Visuals (the website, the
-  game, the preview's camera button, or one an AI helper posted with `add_visual`), a timelapse of one screen's versions or
+  game, the preview's camera button, or one an agent posted with `add_visual`), a timelapse of one screen's versions or
   of every screen from oldest to newest (up to ten pictures), or pictures you add. Every picture is shrunk to a small JPEG
   data URL so the clip saves with the project.
 - **Size:** 9:16 (TikTok, Reels, Shorts), 1:1 (feeds) or 16:9 (X and YouTube). The choice picks one of the nine
@@ -41,7 +41,7 @@ tour, notification, soundtrack, remix, step by step, link in bio, shop demo, onb
 scenes (going live, stream overlay, bug fixed, roadmap, jam recap, tutorial intro, collab, thread opener, trailer title,
 carousel, team update, greeting). Sizes follow each feed: 9:16, 4:5, 1:1 and 16:9. `e2e_share_clip` checks that every
 social layout looks different at three moments and that share clips loop. The server loads the same file
-(`server/motionstudio.js`), so an AI helper's `motion_write` can use every template.
+(`server/motionstudio.js`), so an agent's `motion_write` can use every template.
 
 `python3 scripts/dev/motion-sheet.py out.png social` draws a contact sheet of a category for checking by eye.
 
@@ -63,6 +63,6 @@ social layout looks different at three moments and that share clips loop. The se
 
 - MP4 export from the app depends on Mediabunny from a CDN, which this sandbox cannot load; WebM is what the tests export.
 - Captions are drafted in English; Better wording answers in the language of the input.
-- Timelapses use Visuals, so they need screenshots taken over time (the preview's camera button, or an AI helper's
+- Timelapses use Visuals, so they need screenshots taken over time (the preview's camera button, or an agent's
   `add_visual`). There is no automatic capture of the preview yet.
 - The demo reel is silent: the sandbox cannot download a song, and the site plays clips muted anyway.

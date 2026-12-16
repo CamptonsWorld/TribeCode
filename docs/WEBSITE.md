@@ -205,7 +205,7 @@ a group chat (Discord), a wiki (Notion). We only claim what is built today.
 
 | # | Differentiator | Why it's true (what's built) | Visual |
 | --- | --- | --- | --- |
-| 1 | **A team that includes AIs.** Friends and the AI helpers they already use (Claude Code, Codex, Gemini, Cursor) in one chat; any task can go to a person or to someone's agent, and people approve what lands. | chat + agents, lanes, hand-offs, one-tap approvals (`server/coord.js`, `approvals.js`) | the phone task list with "Give to Claude" |
+| 1 | **A team that includes AIs.** Friends and the agents they already use (Claude Code, Codex, Gemini, Cursor) in one chat; any task can go to a person or to someone's agent, and people approve what lands. | chat + agents, lanes, hand-offs, one-tap approvals (`server/coord.js`, `approvals.js`) | the phone task list with "Give to Claude" |
 | 2 | **Works with no AI, better with one.** Flint builds a website from 16 templates, a to-do app, a video editor, a platformer and company docs with no model; with an AI on, the same buttons get the ✦ version. | `server/flintfree.js` recipes, `doctpl.js`, DESIGN-SYSTEM §11 | Chore Wheel, built from one sentence |
 | 3 | **You own it, and it's free.** Runs on your computer or server; chat, docs and tasks are plain Markdown/JSONL; code in your GitHub repo; MIT. Paid plans (later) only cover hosting and AI credits (docs/PREMIUM.md). | the tribe folder layout | your own tribe folder tree |
 | 4 | **App, website, company and game in one project.** | Watch Flint build makes all of them in one project | four renders from one run |

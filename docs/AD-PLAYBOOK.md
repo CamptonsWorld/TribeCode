@@ -19,7 +19,7 @@ How TribeCode's short video ads are made, so every cut follows the same rules. T
    then a gentle drift. Moves ease in and out over 1.2 s or more. Nothing cuts faster than the viewer can read.
 5. **A story the viewer can follow.** The kombucha idea runs from start to finish:
    - the idea is said
-   - friends' AI helpers build it in chat
+   - friends' agents build it in chat
    - the kombucha app runs in the preview
    - it becomes a company with one approval
 6. **9:16 safe zones.** In the vertical cut, text stays out of the top 10–12%, the bottom 20–25% and the right
@@ -30,7 +30,7 @@ How TribeCode's short video ads are made, so every cut follows the same rules. T
 8. **Length.** A 30 to 33 s cut for Meta Feed and YouTube. For TikTok and Reels, trim to 15–21 s by keeping
    beats 0, 1, 3 and the end card; each beat stands on its own.
 9. **Sound.** Use original music only: no samples, and no trending audio without a license. The bed is warm and
-   quiet (campfire crackle, pad, a light melody). Drums come in when the AI helpers start building and build
+   quiet (campfire crackle, pad, a light melody). Drums come in when the agents start building and build
    slightly into the company beat. Small UI blips mark what you see happen. It resolves on the end card and fades
    out. Mix to about −16 LUFS integrated with true peak at −1.5 dBTP or below (ffmpeg two-pass `loudnorm`).
 10. **Honest.** The UI in the ad is TribeCode's real UI and real features, and the app shown is one TribeCode

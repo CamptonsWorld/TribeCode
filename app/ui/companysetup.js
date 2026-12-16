@@ -1,7 +1,7 @@
 // Company setup by questions (feat/company3). Four plain questions, one at a time, inside the Company view:
 //   1. What are you making?            -> which starting shape (templates/companies.json)
 //   2. What's it called, and what for?  -> name + one line
-//   3. Who does what?                   -> each role: me, a friend, my AI helper, or nobody yet
+//   3. Who does what?                   -> each role: me, a friend, my agent, or nobody yet
 //   4. How do you want to check in?     -> daily / weekly / monthly, and one optional goal for the month
 // Every step can be skipped ("Skip the questions" sets it up the usual way) and every answer can be changed later
 // from the Company page. It only calls routes that already exist (server/company.js): POST …/company/template,
@@ -70,19 +70,19 @@
           <div class="co-pw-list">${POWERS.map(([k, t, sub]) => `<label class="co-pw-row"><input type="checkbox" data-power="${id}:${k}" ${(a.powers[id] || []).includes(k) ? 'checked' : ''}><span><b>${esc(t)}</b><small>${esc(sub)}</small></span></label>`).join('')}</div></section>`).join('')}</div>`;
       if (K() === 'kind') return `<h1 id="cs-q">What are you making?</h1><p class="co-lead">This picks a sensible set of roles to start from. You can add or remove roles later.</p>
         <div class="co-set-opts" role="radiogroup" aria-labelledby="cs-q">${tpls.map(t => `<button type="button" class="co-set-opt${a.tpl === t.id ? ' on' : ''}" role="radio" aria-checked="${a.tpl === t.id}" data-tpl="${esc(t.id)}"><b>${esc(KIND[t.id] || t.name)}</b><small>${esc((t.roles || []).map(r => roleName(r.title)).join(' · ') || (t.seats || []).map(roleName).join(' · '))}</small></button>`).join('')}</div>`;
-      if (K() === 'name') return `<h1 id="cs-q">What’s it called, and what is it for?</h1><p class="co-lead">The one line helps every person and AI helper know the point.</p>
+      if (K() === 'name') return `<h1 id="cs-q">What’s it called, and what is it for?</h1><p class="co-lead">The one line helps every person and agent know the point.</p>
         <label class="co-f"><span class="co-fl">Name</span><input class="input" id="cs-name" maxlength="60" value="${esc(a.name)}" placeholder="Your company or project name"></label>
         <label class="co-f"><span class="co-fl">What it’s for <span class="faint">one line, optional</span></span><input class="input" id="cs-mission" maxlength="400" value="${esc(a.mission)}" placeholder="e.g. Cozy little games for short breaks"></label>`;
-      if (K() === 'who') return `<h1 id="cs-q">Who does what?</h1><p class="co-lead">Give each role to yourself, a friend or an AI helper. “Nobody yet” is fine; you can fill it later.</p>
+      if (K() === 'who') return `<h1 id="cs-q">Who does what?</h1><p class="co-lead">Give each role to yourself, a friend or an agent. “Nobody yet” is fine; you can fill it later.</p>
         <ul class="co-set-roles">${roles().map((r, i) => { const lead = r.kind === 'ceo', v = a.who[i] !== undefined ? a.who[i] : lead ? 'me' : '';
           return `<li><div><b>${esc(roleName(r.title))}</b><small>${esc(lead ? (a.style === 'council' ? 'You decide the big things together' : a.style === 'open' ? 'Keeps everyone pointed at the goal' : 'Sets the goal and makes the final decisions') : r.goal || '')}</small></div>
             ${lead ? '<span class="co-set-you">You</span>' : `<select class="input" data-role="${i}" aria-label="Who does ${esc(roleName(r.title))}">
               <option value=""${v === '' ? ' selected' : ''}>Nobody yet</option><option value="me"${v === 'me' ? ' selected' : ''}>Me</option>
               ${people.map(p => `<option value="p:${esc(p.id)}"${v === 'p:' + p.id ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}
-              ${view.myAgent ? `<option value="ai"${v === 'ai' ? ' selected' : ''}>${esc(view.myAgent.name)} (my AI helper)</option>` : ''}</select>`}</li>`; }).join('')}</ul>
-        <p class="faint co-note">${view.myAgent ? 'An AI helper works alone on small, safe things and asks a person before spending money, publishing or emailing anyone.' : 'No AI helper is connected yet. You can invite one later and hand it a role.'}</p>`;
+              ${view.myAgent ? `<option value="ai"${v === 'ai' ? ' selected' : ''}>${esc(view.myAgent.name)} (my agent)</option>` : ''}</select>`}</li>`; }).join('')}</ul>
+        <p class="faint co-note">${view.myAgent ? 'An agent works alone on small, safe things and asks a person before spending money, publishing or emailing anyone.' : 'No agent is connected yet. You can invite one later and hand it a role.'}</p>`;
       return `<h1 id="cs-q">How do you want to check in?</h1><p class="co-lead">Short, regular check-ins keep everyone pointed the same way. Turn any of them off.</p>
-        <div class="co-set-checks">${[['standup', 'A short update each weekday', 'What got done, what’s next. People get a nudge at 9:00; AI helpers post on their own.'], ['weekly', 'A weekly look-back on Mondays', 'Goals, what’s waiting on a decision, money spent.'], ['board', 'A one-page summary each month', 'Numbers, wins and risks, written for you on the 1st.']]
+        <div class="co-set-checks">${[['standup', 'A short update each weekday', 'What got done, what’s next. People get a nudge at 9:00; agents post on their own.'], ['weekly', 'A weekly look-back on Mondays', 'Goals, what’s waiting on a decision, money spent.'], ['board', 'A one-page summary each month', 'Numbers, wins and risks, written for you on the 1st.']]
           .map(([k, t, sub]) => `<label class="co-rh-l"><input type="checkbox" data-rh="${k}" ${a.rhythms[k] ? 'checked' : ''}><span><b>${t}</b><small>${sub}</small></span></label>`).join('')}</div>
         <div class="co-f"><span class="co-fl">One thing to aim for this month <span class="faint">optional</span></span>
           <div class="co-set-goal"><input class="input" id="cs-goal" maxlength="160" value="${esc(a.goal)}" placeholder="e.g. Sign-ups" aria-label="Goal"><input class="input co-g-n" id="cs-target" type="number" min="1" value="${esc(a.target)}" placeholder="How many" aria-label="How many"></div></div>`;

@@ -1,4 +1,4 @@
-// Your own creations for AI helpers and MCP clients (super wave 6b, docs/TRIBE-AGENTS-SEAMLESS.md): the same tabs people
+// Your own creations for agents and MCP clients (super wave 6b, docs/TRIBE-AGENTS-SEAMLESS.md): the same tabs people
 // get in the Design Studio. A creation lives on mine/<key>/<slug> (server/living.js), never main. Share it with the
 // tribe, then ask to add it to the main app; the project's rule decides, as for every change.
 'use strict';

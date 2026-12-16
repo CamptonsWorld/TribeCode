@@ -1,5 +1,5 @@
 // Company mode (v0.27): a project becomes a company with seats (CEO, Build, Grow, Run, …), each held by a person
-// and/or an AI helper, with a charter (this month's goal, what it owns, what it may do, what needs a human's yes, a
+// and/or an agent, with a charter (this month's goal, what it owns, what it may do, what needs a human's yes, a
 // weekly budget, a definition of done). Goals (OKR-light) link seats and tasks; a decision log; and rhythms: a daily
 // standup per seat, a weekly review (ONE notification) and a monthly board update (a doc). No AI needed.
 //
@@ -143,11 +143,11 @@ module.exports = function company({ P, base, store, broadcast, postChat = () => 
     const seats = seatsOf(pid, who.id);
     const outward = OUTWARD.test(action);
     if (!roleOk) return { allowed: 'ask', why: `Your role can't do that on its own, so it goes to someone who can (a seat never adds rights).`, seat: seats[0] ? seats[0].id : null };
-    if (!seats.length) return who.role === 'agent' && outward ? { allowed: 'ask', why: 'AI helpers ask a human before anything outward or costly.' } : { allowed: 'yes', why: 'No seat: your role decides.' };
+    if (!seats.length) return who.role === 'agent' && outward ? { allowed: 'ask', why: 'Agents ask a human before anything outward or costly.' } : { allowed: 'yes', why: 'No seat: your role decides.' };
     for (const st of seats) {
       const ch = st.charter;
       if (ch.needsApproval.some(x => matches(x, action, true))) return { allowed: 'ask', why: `${st.title}'s charter says this needs a human's yes.`, seat: st.id };
-      if (who.role === 'agent' && outward) return { allowed: 'ask', why: 'AI helpers ask a human before anything outward or costly.', seat: st.id };
+      if (who.role === 'agent' && outward) return { allowed: 'ask', why: 'Agents ask a human before anything outward or costly.', seat: st.id };
       if (!ch.mayDo.length || ch.mayDo.some(x => matches(x, action))) return { allowed: 'yes', why: ch.mayDo.length ? `In ${st.title}'s charter.` : 'Allowed by your role.', seat: st.id };
     }
     return { allowed: 'ask', why: `Outside ${seats.map(x => x.title).join(' / ')}'s charter, so it needs a yes first.`, seat: seats[0].id };
@@ -431,9 +431,9 @@ module.exports = function company({ P, base, store, broadcast, postChat = () => 
     }
     if ('agent' in body) {
       const am = body.agent ? member(body.agent) : null;
-      if (body.agent && (!am || am.role !== 'agent' || !seeOk(am, pid))) throw err(400, 'pick an AI helper that is a member of this project');
+      if (body.agent && (!am || am.role !== 'agent' || !seeOk(am, pid))) throw err(400, 'pick an agent that is a member of this project');
       const ownAgentOnOwnSeat = !lead && seat.holder.person === me.id && (!am || am.owner === me.id);
-      if (!lead && !ownAgentOnOwnSeat) throw err(403, 'only a lead (or the seat\'s holder, with their own AI) picks the AI helper');
+      if (!lead && !ownAgentOnOwnSeat) throw err(403, 'only a lead (or the seat\'s holder, with their own AI) picks the agent');
       seat.holder.agent = am ? am.id : null;
     }
     if ((seat.holder.person || seat.holder.agent) && seat.status === 'idle') seat.status = 'on-track';
@@ -520,7 +520,7 @@ module.exports = function company({ P, base, store, broadcast, postChat = () => 
       }
       if (sub === 'decisions') {
         if (m === 'GET') return send(res, 200, { decisions: decisions(pid, Math.min(Number(url.searchParams.get('limit')) || 30, 100)) });
-        if (m === 'POST') { if (!isPerson(me)) return fail(res, 403, 'AI helpers propose a CEO call with ceo_call; a person decides'); return send(res, 200, { decision: ceoCall(pid, me, body) }); }
+        if (m === 'POST') { if (!isPerson(me)) return fail(res, 403, 'Agents propose a CEO call with ceo_call; a person decides'); return send(res, 200, { decision: ceoCall(pid, me, body) }); }
       }
       if (sub === 'standups' && m === 'POST') return send(res, 200, { standup: standup(pid, me, body) });
       if (sub === 'check' && m === 'GET') {
@@ -568,7 +568,7 @@ module.exports = function company({ P, base, store, broadcast, postChat = () => 
       run: wrap((a, me) => { need(); const r = check(here(), me, a.action); return `${r.allowed.toUpperCase()}: ${r.why}`; }) },
     decisions_read: { description: 'Read the company\'s decision log: CEO calls, decided approvals, closed votes and approved proposals, newest first.', inputSchema: S({ limit: { type: 'number', description: 'How many (default 10, max 50)' } }),
       run: wrap(a => { need(); const l = decisions(here(), Math.min(Number(a.limit) || 10, 50)); return l.length ? l.map(d => `${String(d.at).slice(0, 10)} [${d.kind}] ${d.title}${d.why ? ` · ${d.why.slice(0, 160)}` : ''}`).join('\n') : 'No decisions logged yet.'; }) },
-    ceo_call: { description: 'Record a CEO call (a decision that stands). People in the CEO seat record it at once; an AI helper PROPOSES it: it becomes an approval request to the CEO (or the leads) and lands in the decision log only if approved.', inputSchema: S({ title: STR('The decision, in one line'), why: STR('Why, in a sentence or two') }, ['title']),
+    ceo_call: { description: 'Record a CEO call (a decision that stands). People in the CEO seat record it at once; an agent PROPOSES it: it becomes an approval request to the CEO (or the leads) and lands in the decision log only if approved.', inputSchema: S({ title: STR('The decision, in one line'), why: STR('Why, in a sentence or two') }, ['title']),
       run: wrap((a, me) => {
         const c = need(), pid = here();
         if (me.role !== 'agent') { const d = ceoCall(pid, me, a); return `Logged CEO call: ${d.title}`; }

@@ -1,7 +1,7 @@
 // p16: new-member onboarding (server/onboard.js). Leads write a welcome message and up to 5 checklist items in
 // Settings › Tribe & admin › Welcome (four ready-made ones: Read the Vision, Say hi in #general, Make your character,
 // Connect your AI). A new member sees a calm welcome card at the top of their dashboard with the checklist: each item
-// has its one action, some tick themselves (a message in chat, an AI helper, an office look, the Vision opened from
+// has its one action, some tick themselves (a message in chat, an agent, an office look, the Vision opened from
 // the card), the others are ticked by hand; "Hide" dismisses it. Leads see who finished, under the same settings.
 //   window.TribeOnboard = { mountHome(el), mountSettings(el), refresh() }
 (function () {

@@ -8,7 +8,7 @@ Checks:
  4 roles: with "Change the app" taken from builders, the strip says "Your changes go to Camp for OK"; the server refuses a
    direct save (with who can); the builder's edit stays a draft, "Suggest this change" sends it with before/after
    pictures; Camp approves from the requests list; it is applied, attributed, and Undo brings the earlier version back;
- 5 an AI helper's refused change becomes a request that names the person it works for;
+ 5 an agent's refused change becomes a request that names the person it works for;
  6 a council: under our own roles with "Change the website" decided by the council (Camp and Theo, everyone), one yes
    isn't enough; the second applies it;
  7 a phone shows who is here and the outline, no pointers; with live cursors off, no pointers are drawn.
@@ -214,7 +214,7 @@ def main():
             mp.evaluate("TribeAppCreator.close()")
             cp.keyboard.press("Escape")
 
-            # ---------- 5: an AI helper's refused change becomes a request for its person ----------
+            # ---------- 5: an agent's refused change becomes a request for its person ----------
             ok(api("/perms/overrides", "PUT", {"cap": "site.edit", "role": "builder", "on": False}, token=host), "take site.edit from builders")
             ag = ok(api("/agents", "POST", token=maya, project=pid))["token"]
             site = ok(api(f"/projects/{pid}/site-config", token=host))

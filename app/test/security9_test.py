@@ -2,7 +2,7 @@
 
 No browser. GitHub is the stand-in in app/test/ghmock.py, which records every sign-in it is shown.
 R  roles: no key gets 401 on every route; a spectator can read the status but can't change the kind, download, publish
-   or add an app build; an AI helper's key can't publish outside the tribe or add an app build.
+   or add an app build; an agent's key can't publish outside the tribe or add an app build.
 T  the sign-in: one member's GitHub sign-in is never used for another member's publish, never appears in any answer
    (status, publish, build, errors), in the publish record on disk, or in the log; a GitHub error that quotes a
    sign-in is scrubbed before it reaches the person.
@@ -80,7 +80,7 @@ def main():
         for m, p, b in routes[1:5]:
             assert api(p, m, b, token=spec)[0] == 403, ("spectator", m, p)
         for m, p, b in (routes[1], routes[3], routes[4]):
-            st, d = api(p, m, b, token=agent); assert st == 403, ("AI helper", m, p, st, d)
+            st, d = api(p, m, b, token=agent); assert st == 403, ("Agent", m, p, st, d)
         assert not api("/publish/real" + Q, token=agent)[1]["canSend"]
         assert not ghmock.STATE["repos"], "none of that reached GitHub"
         assert api("/publish/real?project=../../etc", token=camp)[0] in (200, 400, 404) and api("/publish/real/zip?project=nope", token=camp)[0] in (400, 403, 404, 409)

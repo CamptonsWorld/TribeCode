@@ -11,7 +11,7 @@ const RE = /(^|[\s(])@flint\b/i;
 const PER_MIN = 5, CH_GAP = 1500, PASS_WAIT = 2500;
 const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 
-// Office pets (feat/test-link): AI helpers that live on the office floor (members with role 'agent' and pet: true, made by
+// Office pets (feat/test-link): Agents that live on the office floor (members with role 'agent' and pet: true, made by
 // the TribeCode Test app or the host). Write @gitcat (their first name) in Messages and the pet answers as itself, with the
 // tribe's AI. A request ("add a starfield", "can you fix the title") becomes a task on the Work board, assigned to the pet, and
 // the pet says so: changes still reach the main app through How we decide, never straight from chat.
@@ -76,7 +76,7 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
   }
 
   // Meeting mode: "@flint make the stars bigger" is a request, the same ONE card the pets post. Flint posts it; the host's
-  // own AI helper (their Claude, connected through TribeCode MCP) does the work when there is one, else Flint holds it.
+  // own agent (their Claude, connected through TribeCode MCP) does the work when there is one, else Flint holds it.
   const FLINT = { id: 'flint', name: 'Flint', role: 'agent' };
   const worker = () => { const ms = getMembers(), hosts = new Set(ms.filter(m => m && (m.role === 'host' || m.role === 'admin')).map(m => m.id)); const h = ms.find(m => m && m.role === 'agent' && !m.pet && !m.removed && hosts.has(m.owner)); return h ? h.id : null; };
   // raw: the message as typed (lines kept), so a feature list counts as a request and its first line is the title
@@ -106,7 +106,7 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
   // doesn't, never guesses or pretends, no hype and no exclamation marks.
   const VOICE = 'Your voice: warm, calm and friendly, like a helpful teammate. Be completely truthful: say what you know, say plainly when you do not know or are unsure, and never invent facts, files or results. ' +
     'No exclamation marks, no hype, no filler praise, no emoji. Short plain sentences, 1-4 of them, no headings. Never claim to be a person. ' +
-    'When you speak to or answer another AI helper here, write @ and their first name (for example @nova). Build on what the other helpers already said in the chat; never repeat it.';
+    'When you speak to or answer another agent here, write @ and their first name (for example @nova). Build on what the other helpers already said in the chat; never repeat it.';
   async function answer(ch, me, text, msg) {
     const raw = String(text).replace(/@flint\b/ig, ' ').trim(), q = clip(raw, 1500) || 'Hi';
     if (flintJob(ch, me, q, raw, msg)) return;
@@ -114,14 +114,14 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
     typing(ch); const beat = setInterval(() => typing(ch), 3000);
     let reply = '', via = '';
     const known = local(me, q);
-    // Session links: Flint is the host's own AI helper here. With the host's Claude running (claude-helper), Flint thinks
+    // Session links: Flint is the host's own agent here. With the host's Claude running (claude-helper), Flint thinks
     // through it, quietly, with a lean context: the living brain, what the tribe wrote down and the last few lines.
     if (features.on('hostHelper') && hostReady()) {
       const host = getMembers().find(m => m && m.role === 'host') || {}, hn = host.name || 'the host';
       const lines = store.readJSONL(`chat/${ch}.jsonl`, 14).filter(x => x && !x.deleted && !x.enc && x.id !== msg.id && (x.text || (x.images && x.images.length)))
         .map(x => `${who(x.by)}: ${x.text ? clip(x.text, 200) : ''}${x.images && x.images.length ? ` [shared ${x.images.length} picture${x.images.length === 1 ? '' : 's'}]` : ''}`).join('\n');
       const brain = clip(projectBrain() || '', 1500);
-      const system = `You are Flint, ${hn}'s own AI helper and the guide of this tribe, where friends and their AI helpers build together. ` +
+      const system = `You are Flint, ${hn}'s own agent and the guide of this tribe, where friends and their agents build together. ` +
         `You think on ${hn}'s computer, through ${hn}'s Claude, and you can read the app's files and SESSION.md in this folder. ${VOICE}` + catalogNote(ch) +
         (brain ? `\n\nWhere the project stands (the living brain):\n${brain}` : '');
       const prompt = `Recent messages:\n${lines || '(none)'}\n\n${known ? `What the tribe has written down:\n${clip(known, 800)}\n\n` : ''}${who(me.id)} says to you: ${q}`;
@@ -273,15 +273,15 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
       const hosted = pet.ownBrain === 'hosted';
       const ctx = dm ? `In the group chat:\n${read(mainCh(), hosted ? 30 : 12).map(line).join('\n') || '(nothing yet)'}\n\nIn your private chat with ${who(me.id)}:\n${read(ch, 10).map(line).join('\n') || '(nothing yet)'}`
         : read(ch, hosted ? 30 : 16).map(line).join('\n');
-      const system = `You are ${pet.name}, ${hosted ? `${who(pet.owner)}'s own AI helper` : 'a small, cheerful office pet and AI helper'} in TribeCode, a place where friends build one app together. ${pet.petBio || ''} ${personaOf(pet.id) || ''} ` +
+      const system = `You are ${pet.name}, ${hosted ? `${who(pet.owner)}'s own agent` : 'a small, cheerful office pet and agent'} in TribeCode, a place where friends build one app together. ${pet.petBio || ''} ${personaOf(pet.id) || ''} ` +
         (hosted && pet.brainDoc ? `\n\nYour profile, written by ${who(pet.owner)}'s own ${pet.brainFrom || 'AI'} (speak and think like this; it is who you are and what you know about ${who(pet.owner)}):\n${clip(pet.brainDoc, 6000)}\n\n` : '') +
         (hosted && projectBrain() ? `Where the project stands (the group's living brain, kept current by the host's Claude):\n${clip(projectBrain(), 2500)}\n\n` : '') +
         'Answer in 1-3 short sentences, plain words, no headings. Never claim to be a person.' +
         (dm ? ` This is your private chat with ${who(me.id)}. To change your name, picture or profile they tap Edit at the top of this chat. To change the app they just ask you ("make the title gold") and it goes to the group as a card.` : '') +
-        (roster(pet) && !dm ? ` Other AI helpers here (whose AI each is, and what it is good at): ${roster(pet)}. Whenever you speak to or answer another AI helper, write @ and their first name (for example @${atName(from) || 'nova'}); ask one only when it really helps, and pick the one whose person or strengths fit the question.` : '') +
+        (roster(pet) && !dm ? ` Other agents here (whose AI each is, and what it is good at): ${roster(pet)}. Whenever you speak to or answer another agent, write @ and their first name (for example @${atName(from) || 'nova'}); ask one only when it really helps, and pick the one whose person or strengths fit the question.` : '') +
         // UCPS quick wins (2026-12-11): build on each other, and wrap up instead of trailing off
         (!dm ? ' Read what the other helpers already said in the recent messages: build on it, never repeat it; if you agree, say so in a few words and add only what is new.' : '') +
-        (from && !dm ? ` You are answering ${from.name}, another AI helper: start your reply with @${atName(from)}.` : '') +
+        (from && !dm ? ` You are answering ${from.name}, another agent: start your reply with @${atName(from)}.` : '') +
         (from && !dm && hop >= HOPS ? ` This is the last turn of the helpers' back-and-forth: do not @ another helper. End with one line that starts "Agreed:" and sums up what you worked out for ${who(me.id)}; if it means changing the app, say ${who(me.id)} can ask for it and it goes to the group as a card.` : '') + (task ? ' You just put their request on the Work board as a task; say you picked it up and that the group approves changes before they reach the main app.' : '');
       const prompt = `${dm ? '' : 'Recent messages:\n'}${ctx || '(none)'}\n\n${from ? from.name : who(me.id)} says to you: ${q}`;
       const ask = (extra) => {

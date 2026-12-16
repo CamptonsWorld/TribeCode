@@ -163,7 +163,7 @@ module.exports = function dashband({ P, base, preview, showcase, visuals, hubFor
       if (co && co.on !== false) {
         const openSeats = co.seats.filter(x => !x.holder.person && !x.holder.agent), blocked = co.seats.filter(x => x.status === 'blocked');
         if (blocked.length) add('company', { title: `${blocked[0].title} seat is blocked`, sub: (v.health && v.health.text) || '', act: 'Open Company', go: 'company' });
-        else if (openSeats.length) add('company', { bump: 1, title: openSeats.length === 1 ? `The ${openSeats[0].title} seat is open` : `${openSeats.length} seats are open`, sub: 'Give it to a person or an AI helper.', act: 'Fill the seat', go: 'company', seat: openSeats[0].id });
+        else if (openSeats.length) add('company', { bump: 1, title: openSeats.length === 1 ? `The ${openSeats[0].title} seat is open` : `${openSeats.length} seats are open`, sub: 'Give it to a person or an agent.', act: 'Fill the seat', go: 'company', seat: openSeats[0].id });
         const r = v.rituals || {}, missed = ['standup', 'weekly'].find(k => r[k] && r[k].on && r[k].last && Date.now() - Date.parse(r[k].last) > (k === 'standup' ? 3 : 9) * 864e5);
         if (missed) add('company', { bump: 2, title: missed === 'standup' ? 'The daily standup was missed' : 'The weekly review was missed', sub: `Last ran ${String(r[missed].last).slice(0, 10)}`, act: 'Run it now', go: 'company' });
       }

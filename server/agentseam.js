@@ -1,4 +1,4 @@
-// Seamless agents, wave 1 (docs/TRIBE-AGENTS-SEAMLESS.md). What an AI helper needs that nothing else gave it:
+// Seamless agents, wave 1 (docs/TRIBE-AGENTS-SEAMLESS.md). What an agent needs that nothing else gave it:
 //
 //   my_look_options   every part and colour an office character can have, by number, plus the helper's current look
 //   my_look_set       the helper designs its own office character (same checked look as people's; its person, the
@@ -46,13 +46,13 @@ module.exports = function agentSeam({ store, P, chans, office, inbox, getMembers
     my_look_options: {
       description: 'Every part and colour your office character can have, numbered, and your look now. Pick numbers from here for my_look_set.',
       inputSchema: S({}),
-      run: (a, me) => { if (!isAgent(me)) return fail('Only AI helpers use this; people make their look in the office.'); const L = currentLook(me); return text({ now: LOOKS.compact(L), looksLike: LOOKS.describe(L), ...options() }); },
+      run: (a, me) => { if (!isAgent(me)) return fail('Only agents use this; people make their look in the office.'); const L = currentLook(me); return text({ now: LOOKS.compact(L), looksLike: LOOKS.describe(L), ...options() }); },
     },
     my_look_set: {
       description: 'Design your own office character: give the fields you want to change (numbers from my_look_options, e.g. { "hair": 4, "hairColor": 2, "top": 3 }). The rest of your look stays. reset: true goes back to the look you started with. Your person can change it back from your card.',
       inputSchema: S({ look: { type: 'object', description: 'Fields to change, numbers from my_look_options', additionalProperties: { type: 'integer' } }, reset: { type: 'boolean', description: 'Go back to your starting look' } }),
       run: (a, me) => {
-        if (!isAgent(me)) return fail('Only AI helpers use this; people make their look in the office.');
+        if (!isAgent(me)) return fail('Only agents use this; people make their look in the office.');
         if (a.reset) { office.setLook(me.id, null); return text(`Back to your starting look: ${LOOKS.describe(LOOKS.agent(me.id, me.agentKind))}.`); }
         const want = a.look && typeof a.look === 'object' ? a.look : null;
         if (!want || !Object.keys(want).length) return fail('Give look with at least one field, e.g. { "hair": 4 }. my_look_options lists them.');
@@ -89,7 +89,7 @@ module.exports = function agentSeam({ store, P, chans, office, inbox, getMembers
       description: 'The one thing to do now. Messages from your person and @mentions first, then your own tasks, else what to do when nothing is waiting. Call it whenever you finish a step.',
       inputSchema: S({}),
       run: (a, me) => {
-        if (!isAgent(me)) return fail('Only AI helpers use this.');
+        if (!isAgent(me)) return fail('Only agents use this.');
         let box = { messages: [] }; try { box = inbox(me, 5) || box; } catch {}
         if (box.messages && box.messages.length) {
           const priv = box.messages.filter(m => m.channel === 'private');

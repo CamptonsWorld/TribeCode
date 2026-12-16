@@ -1,5 +1,5 @@
 // Ship it (feat/ship-flow): the "Ready to ship" card at the top of the Code repository view.
-//   What changed since the last push (saved changes, files, who: people and AI helpers, linked tasks), what blocks a
+//   What changed since the last push (saved changes, files, who: people and agents, linked tasks), what blocks a
 //   push, then one clear action: the host's 🚀 Ship it, or 🙋 Ask to ship (people vote, or the host decides).
 //   Votes with Approve / Deny and a comment; one-tap approvals on phones count too. The host picks how shipping is
 //   decided (Host decides / Majority / Everyone) and can turn on ⚡ Turbo (ships on its own at calm moments).
@@ -31,7 +31,7 @@
     return card;
   }
   const lines = st => { const a = +((String(st || '').match(/(\d+) insertion/) || [])[1] || 0), r = +((String(st || '').match(/(\d+) deletion/) || [])[1] || 0); return a || r ? ` · <span class="faint">+${a} / −${r} lines</span>` : ''; };
-  function chip(p) { return `<span class="sh-who ${p.kind === 'agent' ? 'agent' : ''}" title="${p.kind === 'agent' ? `${esc(p.owner || '')}’s AI helper` : 'person'}">${p.kind === 'agent' ? SI('agent') : SI('user')} ${esc(p.name)} <b>${p.count}</b></span>`; }
+  function chip(p) { return `<span class="sh-who ${p.kind === 'agent' ? 'agent' : ''}" title="${p.kind === 'agent' ? `${esc(p.owner || '')}’s agent` : 'person'}">${p.kind === 'agent' ? SI('agent') : SI('user')} ${esc(p.name)} <b>${p.count}</b></span>`; }
 
   function draw() {
     const card = mount(); if (!card) return;

@@ -43,7 +43,7 @@
 
   // ---------- agents ----------
   const ctlLabel = c => (c ? `${c.action === 'stop' ? 'Stop' : 'Pause'} requested${c.seen ? ' · seen' : ' · not seen yet'}` : '');
-  // ai-panel: each AI helper gets a color by what it's doing: working (teal), reviewing (amber), asking you (ember), idle (gray)
+  // ai-panel: each agent gets a color by what it's doing: working (teal), reviewing (amber), asking you (ember), idle (gray)
   const stateOf = a => !a.online ? 'idle' : /needs you|waiting for you|asks you/i.test(a.where || '') ? 'ask' : /review/i.test(a.where || '') ? 'review' : 'work';
   const STATE_L = { work: 'Working', review: 'Reviewing', ask: 'Needs you', idle: 'Idle' };
   function agentCard(a) {
@@ -149,9 +149,9 @@
     try {
       const { agents: list } = await C.api('/coord/agents');
       const working = list.filter(a => a.online).length;
-      box.innerHTML = list.length ? `<div class="ra-head"><span class="ra-t">${(window.TribeIcons ? window.TribeIcons.svg('agent', 14) : '')}AI helpers</span><span class="ra-n">${working ? `${working} working` : 'none working'}</span></div>
+      box.innerHTML = list.length ? `<div class="ra-head"><span class="ra-t">${(window.TribeIcons ? window.TribeIcons.svg('agent', 14) : '')}Agents</span><span class="ra-n">${working ? `${working} working` : 'none working'}</span></div>
         <div class="ra-key" aria-hidden="true"><i class="k-work"></i>Working<i class="k-review"></i>Reviewing<i class="k-ask"></i>Needs you</div>
-        ${list.slice(0, 6).map(a => agentCard(a, true)).join('')}${list.length > 6 ? `<button class="linkish" data-ra-all>All ${list.length} AI helpers</button>` : ''}` : '';
+        ${list.slice(0, 6).map(a => agentCard(a, true)).join('')}${list.length > 6 ? `<button class="linkish" data-ra-all>All ${list.length} agents</button>` : ''}` : '';
       box.querySelectorAll('[data-agent], [data-ra-all]').forEach(r => r.onclick = () => open('agents'));
     } catch {}
   }

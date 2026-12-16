@@ -5,7 +5,7 @@ server/sitesuggest.js). The tribe is the context for every part of the design.
     A chat line ("we open Saturday at 9 now"), a task ("Add a contact form to the website"), a doc with a new tagline and
     a quoted fix become suggestions with before/after, the source (who, where, when, a link) and steps that really apply.
     Small talk that happens to hold a time suggests nothing. A DM, a private scratchpad note and a line that looks like a
-    key are never read. A guest gets nothing; a spectator and an AI helper cannot dismiss or mark one applied.
+    key are never read. A guest gets nothing; a spectator and an agent cannot dismiss or mark one applied.
     A suggestion the site already carries out is gone; a dismissed one stays gone.
   Browser (the editor):
     The Suggestions tab lists them; Apply is one normal edit (Undo takes it back, and the suggestion returns); Not now
@@ -133,7 +133,7 @@ def main():
         assert api(f"/projects/{pid}/site-suggestions/applied", "POST", {"id": fix["id"]}, token=spec, project=pid)[0] == 403
         ag = api("/agents", "POST", {}, token=host)
         if ag[0] == 200 and ag[1].get("token"):
-            assert api(f"/projects/{pid}/site-suggestions/dismiss", "POST", {"id": fix["id"]}, token=ag[1]["token"], project=pid)[0] == 403, "an AI helper cannot answer a suggestion"
+            assert api(f"/projects/{pid}/site-suggestions/dismiss", "POST", {"id": fix["id"]}, token=ag[1]["token"], project=pid)[0] == 403, "an agent cannot answer a suggestion"
         ok(api(f"/projects/{pid}/site-suggestions/dismiss", "POST", {"id": fix["id"]}, token=sam, project=pid), "a builder dismisses")
         d2 = ok(api(f"/projects/{pid}/site-suggestions", token=host, project=pid))
         assert fix["id"] in d2["dismissed"] and not any(s["id"] == fix["id"] for s in d2["suggestions"]) and len(d2["suggestions"]) == 3

@@ -8,14 +8,14 @@
 //   rule     per capability: 'one' (one person who holds it) · 'second' (a holder plus one other person) ·
 //            'council' (N of the council) · 'all' (everyone) · 'lead' (host or admin only)
 //   roles    custom roles { id, name, color, purpose, caps, members }: a role ADDS capabilities for the people in it.
-//            Never a host-only (locked) row, never for a spectator or a guest pass, and never for an AI helper
+//            Never a host-only (locked) row, never for a spectator or a guest pass, and never for an agent
 //            (helpers act for their owner and stay at builder).
 //   words    the group's own words for Company / Lead / Role / Check-in (the app and Flint use them everywhere)
 //   type     feat/tribetype: what kind of group it is, picked once in the create flow (docs/TRIBE-TYPE-RESEARCH.md):
 //            'friends' (the default) · 'studio' · 'class' · 'company' · 'open'. Picking one sets, in one go, the style,
 //            the words, starting roles, `main` (who can change the main version: 'everyone' | 'leads' | 'nobody', the
-//            default for every project without its own rule in server/living.js) and `ai` ('asks': AI helpers ask a
-//            person before big things, today's behaviour · 'hints': AI helpers give hints, people write the work).
+//            default for every project without its own rule in server/living.js) and `ai` ('asks': Agents ask a
+//            person before big things, today's behaviour · 'hints': Agents give hints, people write the work).
 //            Other features (chat suggestions) read it from GET /api/groupstyle { type, typeInfo } or groupstyle.type().
 //   asks     "Ask them": a request for something you can't do alone. It is a vote in the project's chat
 //            (server/votes.js) with a fixed list of deciders, so one person never counts twice. When it passes the
@@ -43,12 +43,12 @@ const DEF_WORDS = { group: 'Company', lead: 'Lead', role: 'Role', checkin: 'Chec
 const PLAIN = {
   'chat.moderate': 'Delete someone else’s chat message', 'members.mute': 'Mute someone for a while', 'members.remove': 'Remove someone from a project',
   'members.invite': 'Invite people', 'roles.assign': 'Change someone’s role', 'roles.manage_admins': 'Make or unmake an admin',
-  'tasks.triage': 'Move, assign and close any task', 'board.manage': 'Close any proposal', 'approvals.approve_low': 'Say yes to small, safe requests from AI helpers',
+  'tasks.triage': 'Move, assign and close any task', 'board.manage': 'Close any proposal', 'approvals.approve_low': 'Say yes to small, safe requests from agents',
   'approvals.approve': 'Say yes to any request, including spending', 'files.delete': 'Delete someone else’s files', 'project.create': 'Start a project',
   'project.delete': 'Delete a project', 'settings.edit': 'Change project settings and the plan', 'widgets.edit': 'Change the sidebar',
   'repo.merge': 'Send work to the main copy', 'github.use_host': 'Put projects on the owner’s GitHub', 'ai.use_host_brain': 'Use the owner’s AI',
   'site.edit': 'Change the website', 'site.publish': 'Publish the website or app for everyone',
-  'app.edit': 'Change the phone app design', 'motion.edit': 'Change motion graphics and clips', 'launch.edit': 'Change the store page', 'group.decide': 'Change how this group decides, its roles and its words', 'calls.start': 'Start calls', 'agents.add': 'Add AI helpers',
+  'app.edit': 'Change the phone app design', 'motion.edit': 'Change motion graphics and clips', 'launch.edit': 'Change the store page', 'group.decide': 'Change how this group decides, its roles and its words', 'calls.start': 'Start calls', 'agents.add': 'Add agents',
   'tribe.hosting': 'Sharing links and where the tribe runs', 'tribe.secrets': 'AI keys and sign-in secrets', 'tribe.launch': 'Run programs on the computer', 'tribe.owner': 'Back up, move or delete the tribe',
 };
 // What a council decides together, and what needs a second person when the group is open.
@@ -71,14 +71,14 @@ const AIS = ['asks', 'hints'];
 const role = (name, purpose, caps, color) => ({ name, purpose, caps, color });
 const TYPES = {
   friends: { name: 'Friends', word: '', style: 'lead', main: 'everyone', ai: 'asks', words: { ...DEF_WORDS }, roles: [],
-    line: 'Everyone can add to the main version. AI helpers ask first.' },
+    line: 'Everyone can add to the main version. Agents ask first.' },
   studio: { name: 'Game studio', word: 'a game studio', style: 'lead', main: 'leads', ai: 'asks', words: { group: 'Studio', lead: 'Director', role: 'Role', checkin: 'Standup' },
     roles: [role('Programmer', 'Builds the game and adds work to the main version', ['repo.merge', 'tasks.triage'], '#38C6B1'), role('Artist', 'Makes the art, animation and the look', ['motion.edit', 'app.edit'], '#FF6F8E'),
       role('Designer', 'Shapes how the game plays and keeps the plan', ['tasks.triage', 'board.manage'], '#6C7CFF'), role('Tester', 'Plays every build and files bugs', ['tasks.triage'], '#FFB86B')],
     line: 'The director and programmers add to the main version. Other changes wait for an OK.' },
   class: { name: 'Class', word: 'a class', style: 'lead', main: 'leads', ai: 'hints', words: { group: 'Class', lead: 'Teacher', role: 'Role', checkin: 'Roll call' },
     roles: [role('Class helper', 'Helps classmates and keeps tasks tidy', ['tasks.triage', 'chat.moderate'], '#38C6B1')],
-    line: 'The teacher OKs changes to the main version. AI helpers give hints only.' },
+    line: 'The teacher OKs changes to the main version. Agents give hints only.' },
   company: { name: 'Company', word: 'a company', style: 'lead', main: 'leads', ai: 'asks', words: { group: 'Company', lead: 'CEO', role: 'Role', checkin: 'Standup' },
     roles: [role('Product', 'Decides what gets built next', ['tasks.triage', 'board.manage', 'settings.edit'], '#6C7CFF'), role('Engineering', 'Builds it and adds work to the main version', ['repo.merge', 'tasks.triage'], '#38C6B1'),
       role('Design', 'Owns the look of the website and app', ['site.edit', 'app.edit', 'motion.edit'], '#FF6F8E'), role('Marketing', 'Runs the website and the store page', ['site.edit', 'site.publish', 'launch.edit'], '#FFB86B')],
@@ -261,7 +261,7 @@ module.exports = function groupstyle({ P, store, perms, getMembers, votes, bus, 
     return apply(null, merged(null, next), me, 'type ' + type);
   }
   const type = () => get(null).type;
-  // One line for AI helpers (server/mcp.js instructions): a class asks them for hints, not finished work.
+  // One line for agents (server/mcp.js instructions): a class asks them for hints, not finished work.
   const aiNote = pid => (get(pid || null).ai === 'hints' ? ` This group is ${typeInfo(get(null).type).word || 'learning'}: give hints, explanations and small examples, and let the people write the work themselves unless their ${get(null).words.lead.toLowerCase()} asks you to.` : '');
 
   // ---------- Ask them ----------
@@ -275,7 +275,7 @@ module.exports = function groupstyle({ P, store, perms, getMembers, votes, bus, 
   }
   function ask(pid, me, body) {
     const b = body && typeof body === 'object' ? body : {};
-    if (!me || me.role === 'agent') throw err(403, 'AI helpers ask through approvals; a person asks here');
+    if (!me || me.role === 'agent') throw err(403, 'Agents ask through approvals; a person asks here');
     if (!isPerson(me) || (pid && !P.canSee(me, pid)) || perms.actingRole(me, pid) === 'spectator') throw err(403, 'people who only watch can’t ask for this');
     const cap = b.change ? 'group.decide' : String(b.cap || '');
     if (!CAP[cap]) throw err(400, 'unknown thing to ask for');

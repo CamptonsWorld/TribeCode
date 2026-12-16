@@ -1,8 +1,8 @@
 // The Messages window (docs/DM-WINDOW-PLAN.md, docs/DESIGN-PHILOSOPHY.md): friends, direct messages, calls and your
-// AI helper in one window. It opens from the People button, which lives in the bottom-left strip on desktop
+// agent in one window. It opens from the People button, which lives in the bottom-left strip on desktop
 // (userbar.js) and in the top bar on phones.
 //
-//   Chats     your AI helper first, then conversations by latest message, then everyone else you can message.
+//   Chats     your agent first, then conversations by latest message, then everyone else you can message.
 //   Friends   your Tribe ID (copy, QR, save a backup, restore, link GitHub by a signed gist), add a friend by ID, starred friends, IDs saved on this device.
 //   Thread    the same messages as the chat's DM (drawn by chatx.js, sealed by e2ee.js, signed by tribeid.js), a
 //             composer, and Call · Video · Share screen · Call notes · Open in the full chat in the header.
@@ -87,7 +87,7 @@
     if (now - d < 6 * 864e5) return d.toLocaleDateString([], { weekday: 'short' });
     return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
   }
-  const statusLine = m => (isAI(m) ? (m.pet ? 'Your AI helper' : 'Your AI') : m.online ? 'Online' : 'Offline');
+  const statusLine = m => (isAI(m) ? (m.pet ? 'Your agent' : 'Your AI') : m.online ? 'Online' : 'Offline');
   const canDm = m => !!m && m.id !== meId() && (!isAI(m) || m.owner === meId());
 
   // ---------- the list ----------
@@ -111,7 +111,7 @@
       const rest = people.filter(m => !convoOf(m.id)).sort((a, b) => (b.online ? 1 : 0) - (a.online ? 1 : 0) || a.name.localeCompare(b.name));
       const mayAdd = !['agent', 'spectator'].includes(me().role);
       const aiBody = ai.length ? ai.map(m => row(m, { sub: convoOf(m.id) ? undefined : statusLine(m) })).join('')
-        : mayAdd && !s ? `<button type="button" class="mw-row mw-add" data-mw="newhelper"><span class="mw-face"><span class="mw-plus">${ico('sparkle')}</span></span><span class="mw-t"><b>Bring an AI helper</b><small>Your own, with the brain you choose</small></span></button>` : '';
+        : mayAdd && !s ? `<button type="button" class="mw-row mw-add" data-mw="newhelper"><span class="mw-face"><span class="mw-plus">${ico('sparkle')}</span></span><span class="mw-t"><b>Bring an agent</b><small>Your own, with the brain you choose</small></span></button>` : '';
       list.innerHTML = (aiBody ? sec('Your AI', aiBody) : '')
         + (talked.length ? sec('Chats', talked.map(m => row(m)).join('')) : '')
         + (rest.length ? sec(talked.length ? 'Start a chat' : 'People', rest.map(m => row(m, { noTime: true })).join('')) : '')
@@ -233,7 +233,7 @@
     inp.focus();
   }
   function backToList() { cur = null; el.classList.remove('mw-in-thread'); $('#mw-main', el).innerHTML = hint(); drawList(); }
-  const hint = () => `<div class="mw-hint"><span class="mw-hint-i">${ico('chat', 28)}</span><b>Pick someone to message</b><p>Private chats, calls and your AI helper, in one place.</p></div>`;
+  const hint = () => `<div class="mw-hint"><span class="mw-hint-i">${ico('chat', 28)}</span><b>Pick someone to message</b><p>Private chats, calls and your agent, in one place.</p></div>`;
 
   // ---------- calls ----------
   async function call(kind) {
@@ -262,7 +262,7 @@
   function brainSheet(step = 'pick', o = {}) {
     const pet = myPet(), now = brainNow(pet), T = window.TribeSession;
     if (step === 'pick') {
-      openSheet(`<span class="eyebrow">${pet ? esc(pet.name) : 'Your AI helper'}</span><h3>Where does it think?</h3>
+      openSheet(`<span class="eyebrow">${pet ? esc(pet.name) : 'Your agent'}</span><h3>Where does it think?</h3>
         <div class="mw-brains" role="radiogroup" aria-label="Brain">${BRAINS.map(b => `<button type="button" class="mw-br${pet && b.k === now ? ' on' : ''}" role="radio" aria-checked="${!!pet && b.k === now}" data-brain="${b.k}"><span class="mw-br-i">${ico(b.icon, 20)}</span><span class="mw-t"><b>${esc(b.name)}</b><small>${esc(b.sub)}</small></span></button>`).join('')}</div>
         <p class="mw-fine">It also works with no AI at all: your helper then answers with plain rules. Your agent (Claude Code, Codex, Cursor) can join too: <button type="button" class="mw-lnk" data-mw="agent">Invite your agent</button></p>
         <div class="mw-sf"><button type="button" class="btn" data-mw="sheetclose">Close</button></div>`);

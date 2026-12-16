@@ -109,7 +109,7 @@ def main():
             sp.evaluate("TribeClient.api('/docs', { method: 'POST', body: { title: 'Ideas', body: '# Ideas' } })")
             r = sp.evaluate("p => TribeClient.api('/projects/' + p + '/site-config', { method: 'PUT', body: { config: { pages: [{ title: 'Home', blocks: [] }] } } }).then(() => 'ok', e => e.message)", pid)
             assert r == "ok", r
-            sp.evaluate("TribeAgentsHub.open({ global: true })"); sp.wait_for_timeout(800)   # the AI helper part says it calmly, inline
+            sp.evaluate("TribeAgentsHub.open({ global: true })"); sp.wait_for_timeout(800)   # the agent part says it calmly, inline
             # the invite sheet: the calm line, Share this tribe
             sp.evaluate("TribeInvite.open({})")
             sp.wait_for_selector("#io-where", state="visible", timeout=10000)

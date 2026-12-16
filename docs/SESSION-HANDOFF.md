@@ -13,7 +13,7 @@ the plan in progress: `docs/TEST-TO-REAL-APP.md`.
 
 Older notes:
 
-- **Released:** v0.51.0 is on `main` and `dev` (2026-11-30): desktop server fix, create/join flow + group type, stable links, sign in on another device, Requests, Board, chat suggestions, AI helpers everywhere, GitHub one-tap + mailbox, beta kit, simplicity pass. Earlier: v0.50.0 (2026-11-28).
+- **Released:** v0.51.0 is on `main` and `dev` (2026-11-30): desktop server fix, create/join flow + group type, stable links, sign in on another device, Requests, Board, chat suggestions, agents everywhere, GitHub one-tap + mailbox, beta kit, simplicity pass. Earlier: v0.50.0 (2026-11-28).
 - **Service worker cache:** `tribecode-shell-v421` on `main`. Bump it above whatever you find when shell files change. Retired website templates must stay out of `SHELL` (`site_variety_test` checks), so do not union them back in when resolving `sw.js`.
 - **Flint's language score:** 2365/2391 (98.9%) on `flint_eval_test`; the bar is 98%.
 - **The npm test chain** has about 296 steps; a full run is several hours on the sandbox, so releases use targeted tests plus the smoke set.

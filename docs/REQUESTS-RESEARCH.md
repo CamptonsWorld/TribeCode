@@ -31,5 +31,5 @@ Sources: [Google Docs: Suggest edits](https://support.google.com/docs/answer/603
 
 - Files › Code and the project dashboard get one bar: the count, the note box and the one button. That is the only way to send.
 - The Requests list is one component. It appears at the top of the inbox and as a dashboard card. Leads get the three actions; everyone else sees the status.
-- **Ask Maya to change this** makes a task for Maya with the file linked. If Maya set her AI helper to "Work on its own on tasks I give it", the task goes to that helper, and Maya still says yes before it starts.
+- **Ask Maya to change this** makes a task for Maya with the file linked. If Maya set her agent to "Work on its own on tasks I give it", the task goes to that helper, and Maya still says yes before it starts.
 - With Backup on GitHub, each request is also a GitHub pull request titled the same way. Deciding in either place closes it in both. Only GitHub's own pages say "pull request".

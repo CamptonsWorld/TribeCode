@@ -8,7 +8,7 @@
 //   Bugs       bugs/ (server/bugs.js)                                Decisions decisions/*.md (/decide, votes, proposals)
 //   Prompts    here: title, text, who, tags, used count             Plan      here: a proposed change to the vision that a
 //                                                                              lead accepts into VISION.md, with history
-// Principles: a short card (leads edit), in TRIBE_CONTEXT.md through contextLines(pid) so AI helpers read it. Anyone
+// Principles: a short card (leads edit), in TRIBE_CONTEXT.md through contextLines(pid) so agents read it. Anyone
 // may flag any item "Doesn't fit our principles?" with a reason; a lead resolves the flag.
 //
 //   GET    /api/lanes                         { principles, canLead, lanes: { requests, asks, ideas, prompts, plan, bugs, fixed, voting, decisions }, plan: { goal, milestones }, flags }
@@ -20,7 +20,7 @@
 //   DELETE /api/lanes/items/:id               your own, or a lead
 //   PUT    /api/lanes/principles              { text }  leads
 //   POST   /api/lanes/flag                    { key, reason }          POST /api/lanes/flag/resolve { key, note? } leads
-//   MCP    board_list · board_add             an AI helper, within its owner's switches (the Tasks switch)
+//   MCP    board_list · board_add             an agent, within its owner's switches (the Tasks switch)
 // Stored in .tribe/lanes/<pid>.json { items: [], principles: { text, by, at } | null, flags: { key: {...} } }.
 'use strict';
 const fs = require('node:fs');
@@ -52,7 +52,7 @@ module.exports = function lanes({ P, base, store, getMembers, perms, bugs, sugge
   function canAdd(me, pid) {
     if (!me || me.role === 'spectator') throw err(403, 'Watchers can read the Work board but not add to it.');
     if (me.role !== 'agent') return;
-    // an AI helper: never above its owner, and only with the Tasks switch on
+    // an agent: never above its owner, and only with the Tasks switch on
     if (me.paused) throw err(403, 'Paused by your owner.');
     if (Array.isArray(me.scopes) && !me.scopes.includes('tasks')) throw err(403, 'Your owner turned off Tasks for you, and the Work board sits with Tasks.');
     const o = ownerOf(me); if (me.owner && !o) throw err(403, 'Your owner left the tribe.');
@@ -117,7 +117,7 @@ module.exports = function lanes({ P, base, store, getMembers, perms, bugs, sugge
     return { lane, id: it.id, title, item: it, say: lane === 'prompt' ? 'Saved to Prompts.' : lane === 'plan' ? 'Saved to Plan. A lead can accept it into the plan.' : 'Saved to Requests.' };
   }
   async function saveFromChat(me, pid, body) {
-    if (me.role === 'agent') throw err(403, 'AI helpers add to the Work board with board_add.');
+    if (me.role === 'agent') throw err(403, 'Agents add to the Work board with board_add.');
     const from = messageFor(me, body.channel, body.msgId);
     const lane = CORE.LANES.includes(body.lane) && !['task', 'request'].includes(body.lane) ? body.lane : CORE.guess(from.m.text).lane;
     return add(me, pid, { lane, title: clip(body.title, 160) || CORE.titleOf(from.m.text, lane), text: lane === 'prompt' || lane === 'plan' ? from.m.text : '', why: '' }, from);
@@ -246,7 +246,7 @@ module.exports = function lanes({ P, base, store, getMembers, perms, bugs, sugge
     return { project: pid, principles: principlesOf(pid, s), canLead: isLead(me, pid), canAdd: me.role !== 'spectator', lanes: lanesOf(pid, me), plan: planNow(pid), flags: s.flags };
   }
 
-  // TRIBE_CONTEXT.md: the principles, accepted plan updates and open flags, so AI helpers read them
+  // TRIBE_CONTEXT.md: the principles, accepted plan updates and open flags, so agents read them
   function contextLines(pid) {
     try {
       const s = load(pid), pr = principlesOf(pid, s), L = ['## Our principles', '', ...pr.text.split('\n').map(l => l.trim()).filter(Boolean).map(l => (/^[-*]\s/.test(l) ? l : `- ${l}`)).slice(0, 12), ''];
@@ -279,7 +279,7 @@ module.exports = function lanes({ P, base, store, getMembers, perms, bugs, sugge
     } catch (e) { if (!e.status) log('lanes: ' + (e.stack || e.message)); return fail(res, e.status || 500, e.status ? e.message : 'The Work board could not do that just now.'); }
   }
 
-  // ---------- MCP: an AI helper reads and adds, within its owner's switches ----------
+  // ---------- MCP: an agent reads and adds, within its owner's switches ----------
   const txt = (t, isError) => ({ content: [{ type: 'text', text: t }], ...(isError ? { isError: true } : {}) });
   const mcpTools = {
     board_list: {

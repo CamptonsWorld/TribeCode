@@ -27,4 +27,4 @@ Most people stop at the home screen, which is free. A store app needs Apple's ye
 
 ## With and without AI
 
-Every step works with no AI. When your tribe has a stronger AI (your own Claude Code, Codex or Gemini), each step offers one ready-made ask, like “make my app work offline”. Your AI helpers work in their own corner, and you approve every change.
+Every step works with no AI. When your tribe has a stronger AI (your own Claude Code, Codex or Gemini), each step offers one ready-made ask, like “make my app work offline”. Your agents work in their own corner, and you approve every change.

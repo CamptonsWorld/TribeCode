@@ -23,7 +23,7 @@ errors, asked = [], []
 DOC = """# Lantern Run launch plan
 
 Lantern Run is a small co-op platformer about carrying light through a dark forest. The goal is to ship a playable demo by Friday so friends can try it.
-We decided to keep the art in pixel style because the team already has a tileset. The Model Context Protocol (MCP) lets each friend's AI helper use the tribe's tools.
+We decided to keep the art in pixel style because the team already has a tileset. The Model Context Protocol (MCP) lets each friend's agent use the tribe's tools.
 The website needs a clear CTA and a landing page with a trailer. Performance matters on phones, so the game must hold 60 fps on an old phone.
 
 ## Risks
@@ -43,7 +43,7 @@ class FakeLLM(BaseHTTPRequestHandler):
         n = int(self.headers.get("Content-Length") or 0); body = json.loads(self.rfile.read(n) or b"{}")
         text = json.dumps(body.get("messages", [])); asked.append(text)
         if "Summarize this document" in text: out = "- Lantern Run ships a playable demo on Friday.\n- The art stays pixel style.\n- Saves and the score API are the open risks."
-        elif "terms in this document" in text: out = "- MCP: a plug that lets AI helpers use the tribe's tools.\n- Tileset: one picture of small tiles a game uses to draw levels."
+        elif "terms in this document" in text: out = "- MCP: a plug that lets agents use the tribe's tools.\n- Tileset: one picture of small tiles a game uses to draw levels."
         else: out = "OK"
         self.send_response(200); self.send_header("Content-Type", "text/event-stream"); self.end_headers()
         for part in [out[:12], out[12:]]:
@@ -164,7 +164,7 @@ def main():
             pg.evaluate("TribeApp.show('docs'); setTimeout(() => TribeDocs.open(%s), 100)" % json.dumps(slug))
             pg.wait_for_selector("#view-docs .doc-toolbar [data-ab='doc']", timeout=10000)
             out = spark(pg, "doc", "doc.summary", "via tiny-model"); assert "ships a playable demo on Friday" in out, out
-            out = spark(pg, "doc", "doc.glossary", "via tiny-model"); assert "plug that lets AI helpers" in out, out
+            out = spark(pg, "doc", "doc.glossary", "via tiny-model"); assert "plug that lets agents" in out, out
             pg.keyboard.press("Escape")
             flint(pg, "summarize the doc called lantern", refined="via tiny-model")
             assert any("Summarize this document" in a for a in asked) and any("terms in this document" in a for a in asked)

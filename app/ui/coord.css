@@ -198,7 +198,7 @@
 /* the panel's × sits in the top corner, level with the AI header, instead of on a row of its own */
 @media (min-width: 821px) { #room-pane .room-head { position: absolute; top: 6px; right: 22px; margin: 0; padding: 0; z-index: 3; } #room-pane { position: relative; } #room-agents .ra-head { padding-right: 40px; } }
 
-/* Your focus (focus.js): what you're on, your part of the code, a prompt for your AI helper, quick actions */
+/* Your focus (focus.js): what you're on, your part of the code, a prompt for your agent, quick actions */
 .room-focus { margin: 0 0 14px; padding: 12px; border: 1px solid #4A3326; border-radius: 14px; background: color-mix(in srgb, #F26B1D 5%, var(--surface)); display: grid; gap: 10px; }
 .room-focus:empty { display: none; }
 .fc-head { display: flex; align-items: center; gap: 8px; padding-right: 30px; }

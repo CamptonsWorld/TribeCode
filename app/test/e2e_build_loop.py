@@ -1,7 +1,7 @@
 """End-to-end: every way an app gets built inside TribeCode updates the live preview by itself (v0.27).
 
 1. The preview's "What should it be?" → Build it, with no AI connected: a first version runs right away.
-2. An AI helper through MCP (code_write): the desktop pane and a phone-size page reload by themselves.
+2. An agent through MCP (code_write): the desktop pane and a phone-size page reload by themselves.
 3. Files › Code save (PUT /api/code/file): the preview reloads.
 4. Flint: an in-place text edit, "make the title bigger" with nothing picked (no AI needed), the Flint panel beside
    the preview ("Describe a change…" → a feed line + a reload), and "add a jump sound" (asset library) → reload.
@@ -184,7 +184,7 @@ def main():
             assert 240 <= pw[0] <= 520 and pw[1] > 300, pw
             host.click("#pvw [data-dev='desktop']")
 
-            # ---- 2: an AI helper writes with code_write → the desktop pane reloads by itself ----
+            # ---- 2: an agent writes with code_write → the desktop pane reloads by itself ----
             phone_ctx = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
             phone_ctx.add_init_script(settings_js("Camp", camp, kp))
             ph = phone_ctx.new_page(); watch(ph, "phone")
@@ -225,7 +225,7 @@ def main():
             v = fz()
             while "1.56" not in v and time.time() - t0 < LIMIT + 4: time.sleep(0.1); v = fz()
             assert "1.56" in v, f"the panel's change reached the preview: {v}"
-            # a build request goes to the AI helpers
+            # a build request goes to the agents
             host.click("#pvf .flm-chips .fl-chip:text-is('Make it dark')")
             host.wait_for_function("[...document.querySelectorAll('#pvf .fl-thread .fl-ev-ask')].some(li => /Sent to your/.test(li.innerText))", timeout=6000)
             assert any("Make it dark" in (m.get("text") or "") for m in ok(api("/ask/mine", token=camp, project=kp))["requests"]), "the ask reached Camp's agent, privately"

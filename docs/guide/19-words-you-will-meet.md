@@ -24,7 +24,7 @@ A pull request is a polite question: “here are my changes, may they go into th
 
 ## What is a branch?
 
-A branch is your own line of work, beside the main version, so nobody steps on anybody else. In TribeCode each person, and each AI helper, gets their own **copy** to work in. You don't have to name or manage it.
+A branch is your own line of work, beside the main version, so nobody steps on anybody else. In TribeCode each person, and each agent, gets their own **copy** to work in. You don't have to name or manage it.
 
 ## What is a merge? What is a conflict?
 
@@ -32,4 +32,4 @@ A merge puts two lines of work together. A conflict is when two people changed t
 
 ## See each word where it happens
 
-Say **teach me github** to Flint for a two-minute lesson. In Intermediate mode, History shows GitHub's word as a small tag. AI helpers follow the same rules, written in **LIVING.md**.
+Say **teach me github** to Flint for a two-minute lesson. In Intermediate mode, History shows GitHub's word as a small tag. Agents follow the same rules, written in **LIVING.md**.

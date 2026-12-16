@@ -86,7 +86,7 @@
 .os-set select { height: 30px; padding: 0 8px; font-size: 13px; }
 .os-bar .of-view { margin: 0; }
 @media (prefers-reduced-motion: reduce) { .os-tag, .os-card { transition: none; } .os-typing { animation: none; } }
-/* feat/p13-office: what an AI helper is doing (a line above its name), a speech bubble when someone writes in a channel,
+/* feat/p13-office: what an agent is doing (a line above its name), a speech bubble when someone writes in a channel,
    "Back soon" on an offline person's desk, and the two invitations on free desks in an empty tribe */
 .os-bubble, .os-say { order: -2; }
 .os-doing { order: -1; max-width: 200px; padding: 1px calc(var(--o) * 1.5); border: 1px solid var(--edge); background: var(--surface-2); color: var(--muted); font: 600 10.5px/14px var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

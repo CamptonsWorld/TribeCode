@@ -1,12 +1,12 @@
 // The tribe's suggestion engine, host side (docs/SUGGESTIONS.md). The browser (app/ui/suggest.js) runs the providers
 // when it is idle; this file keeps what the tribe answered (so it learns, and a "no" is never asked again), the queue
-// of ideas an AI helper proposed, and the heavier reading of chat, tasks and docs at low priority.
+// of ideas an agent proposed, and the heavier reading of chat, tasks and docs at low priority.
 //
 //   GET  /api/projects/:id/suggest                     { learn, dismissed, muted, applied, proposed, canEdit, ai }   people in the project
 //   POST /api/projects/:id/suggest/feedback            { id, provider, kind, verdict: yes|no|notlike|later, title }
 //                                                      yes/no/notlike: someone who can change things; later: anyone
 //   PUT  /api/projects/:id/suggest/mute                { provider, on }       your own "stop suggesting about photos"
-//   POST /api/projects/:id/suggest/propose             { title, why?, kind?, from?, action? }   a person or an AI helper:
+//   POST /api/projects/:id/suggest/propose             { title, why?, kind?, from?, action? }   a person or an agent:
 //                                                      it waits in the same queue and needs Apply like everything else
 //   GET  /api/projects/:id/suggest/signals?since=ISO   { at, sources, tasks }  what was said since (project-visible only)
 //   POST /api/projects/:id/suggest/ideas               the tribe's AI (when it is on and you may use it) adds up to 3
@@ -121,7 +121,7 @@ module.exports = function suggestEngine({ P, base, nameOf = x => x, loadTasks = 
       if (!d && m === 'GET') return send(res, 200, view(b, me, canEdit));
       if (d === 'signals' && m === 'GET') { const url = new URL(req.url, 'http://x'); return send(res, 200, await signals(b, url.searchParams.get('since') || '')); }
       if (d === 'propose' && m === 'POST') { if (me.role === 'spectator') return fail(res, 403, 'spectators are read-only'); const r = propose(b, me, (await readBody(req)) || {}); return r.error ? fail(res, 400, r.error) : send(res, 200, r); }
-      if (!people) return fail(res, 403, 'an AI helper reads suggestions with suggestions_list and proposes with suggestion_propose');
+      if (!people) return fail(res, 403, 'an agent reads suggestions with suggestions_list and proposes with suggestion_propose');
       if (d === 'feedback' && m === 'POST') { const r = feedback(b, me, (await readBody(req)) || {}, canEdit); return r.error ? fail(res, r.status || 400, r.error) : send(res, 200, r); }
       if (d === 'mute' && m === 'PUT') { const r = mute(b, me, (await readBody(req)) || {}); return r.error ? fail(res, 400, r.error) : send(res, 200, r); }
       if (d === 'ideas' && m === 'POST') { if (!canEdit) return fail(res, 403, 'spectators are read-only'); return send(res, 200, await ideas(b, me)); }

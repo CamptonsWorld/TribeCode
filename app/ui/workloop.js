@@ -89,7 +89,7 @@
     const s = g.stage || 'open', at = s === 'credited' ? 5 : STEPS.findIndex(x => x[0] === s);
     if (s === 'open' && !g.filledBy) return '';
     return `<ol class="wl-track" aria-label="Progress: ${esc(s)}">${STEPS.map(([k, l], i) => `<li class="${i < at ? 'done' : i === at ? 'now' : ''}" data-step="${k}">${l}</li>`).join('')}</ol>
-      ${g.filledName ? `<p class="wl-who">${g.filledAgent ? 'AI helper · ' : ''}${esc(g.filledName)}${g.pct != null && s !== 'open' ? ` · ${esc(g.pct)}%` : ''}${s === 'credited' ? ' · credited ✓' : ''}</p>` : ''}`;
+      ${g.filledName ? `<p class="wl-who">${g.filledAgent ? 'Agent · ' : ''}${esc(g.filledName)}${g.pct != null && s !== 'open' ? ` · ${esc(g.pct)}%` : ''}${s === 'credited' ? ' · credited ✓' : ''}</p>` : ''}`;
   }
 
   // ---------- the loop panel in a gig's sheet ----------
@@ -103,7 +103,7 @@
       <textarea class="input" id="wl-rev-n" rows="2" maxlength="600" placeholder="What was good, what to change"></textarea><div class="wl-up-row"><button class="btn sm ghost" type="button" id="wl-changes">Ask for changes</button><button class="btn sm primary" type="button" id="wl-approve">Approve</button></div></form>`);
     if (s === 'review' && !g.canManage) parts.push('<p class="tl-fine">Handed in. The poster reviews it next.</p>');
     if (s === 'done' && g.canManage) parts.push(`<form class="wl-credit" id="wl-credit"><span class="eyebrow">Credit</span>
-      ${g.filledAgent ? '<p class="tl-fine">An AI helper did this on its owner\'s AI. Record what it cost in Money, or just say thanks.</p>' : '<p class="tl-fine">Hours go to the time bank (they confirm, as always). An amount becomes a cost line in Money. TribeCode moves no money: settle it yourselves.</p>'}
+      ${g.filledAgent ? '<p class="tl-fine">An agent did this on its owner\'s AI. Record what it cost in Money, or just say thanks.</p>' : '<p class="tl-fine">Hours go to the time bank (they confirm, as always). An amount becomes a cost line in Money. TribeCode moves no money: settle it yourselves.</p>'}
       <div class="wl-up-row">${g.filledAgent ? '' : `<label class="tl-lbl wl-sm">Hours<input class="input" id="wl-cr-h" type="number" min="0" max="80" step="0.25" value="${esc(g.hours || 1)}"></label>`}
       ${g.project ? `<label class="tl-lbl wl-sm">Amount <small class="faint">optional</small><input class="input" id="wl-cr-a" type="number" min="0" step="0.01" placeholder="${g.pay && g.pay.type === 'paid' ? esc(g.pay.text || '0') : '0'}"></label>` : ''}</div>
       <div class="wl-up-row"><button class="btn sm ghost" type="button" id="wl-thanks">Just say thanks</button><button class="btn sm primary" type="submit" id="wl-cr-go">Credit</button></div></form>`);
@@ -117,7 +117,7 @@
     const ml = box.querySelector('#wl-matches');
     if (ml) gigApi(g.id, 'matches').then(r => {
       const list = r.matches || [];
-      ml.innerHTML = list.length ? list.map((m, i) => `<li class="wl-m" data-match="${esc(m.id)}"><span class="tl-av" style="background:${esc(m.color || '#6C7CFF')}">${esc((m.name || '?').slice(0, 1).toUpperCase())}</span><span class="tl-tx-t"><b>${esc(m.name)}${m.agent ? ' <i class="wl-ai">AI helper</i>' : ''}${i === 0 && m.score > 0 ? ' <i class="wl-best">Best match</i>' : ''}</b><small>${esc(m.why)}</small></span><button class="btn sm ${i === 0 ? 'primary' : 'tonal'}" data-assign="${esc(m.id)}">Assign</button></li>`).join('')
+      ml.innerHTML = list.length ? list.map((m, i) => `<li class="wl-m" data-match="${esc(m.id)}"><span class="tl-av" style="background:${esc(m.color || '#6C7CFF')}">${esc((m.name || '?').slice(0, 1).toUpperCase())}</span><span class="tl-tx-t"><b>${esc(m.name)}${m.agent ? ' <i class="wl-ai">Agent</i>' : ''}${i === 0 && m.score > 0 ? ' <i class="wl-best">Best match</i>' : ''}</b><small>${esc(m.why)}</small></span><button class="btn sm ${i === 0 ? 'primary' : 'tonal'}" data-assign="${esc(m.id)}">Assign</button></li>`).join('')
         : '<li class="tl-none">Nobody else in the tribe yet. Share the gig, or invite someone below.</li>';
     }).catch(() => { ml.innerHTML = '<li class="tl-none">Could not rank matches right now.</li>'; });
     box.addEventListener('click', e => {

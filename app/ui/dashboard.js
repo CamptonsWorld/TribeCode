@@ -5,7 +5,7 @@
 //   · "While you were away": one line, what changed since your last visit on this device.
 //   · Today: meetings and calendar events today and tomorrow (Join / Going · Maybe · Can't), tasks due.
 //   · (homehub.js) Messages, then Your projects, most recently active first, each with what changed.
-//   · Your AI helpers: working on X / waiting for your OK / resting. · Friends: online now, Message / Call.
+//   · Your agents: working on X / waiting for your OK / resting. · Friends: online now, Message / Call.
 // The flame at the top (#rail-logo on desktop, the rack's first button on phones) always opens it: "Your dashboard" on
 // hover, a badge when something is urgent, and a one-time coach mark per device. Works with no AI; offline it shows
 // what this device saw last.
@@ -49,7 +49,7 @@
       <h2 id="dash-now-t">${esc(head)}</h2>${body}</section>`;
   }
   function suggestion() {
-    // feat/betajoin: no AI helper of your own yet: the next step is to bring one (guests and spectators can't)
+    // feat/betajoin: no agent of your own yet: the next step is to bring one (guests and spectators can't)
     const me = (C.state() || {}).me || {};
     if (window.TribeInviteAgent && me.id && me.role !== 'spectator' && (me.testLink || (!me.guest && !me.guestUntil)) && !(C.state().members || []).some(m => m.role === 'agent' && m.owner === me.id))
       return { text: t('Bring your AI: Claude, ChatGPT, Cursor and more join next to you.'), label: t('Bring your AI'), go: () => window.TribeInviteAgent.open() };
@@ -128,7 +128,7 @@
       ${rows.length ? `<ul class="dash-list">${rows.map(r => r.html).join('')}</ul>` : ''}${next && /mtg-next-t/.test(next) ? next : ''}</section>`;
   }
 
-  // ---------- Your AI helpers ----------
+  // ---------- Your agents ----------
   function aiHtml() {
     const mine = window.TribeHomePlus && window.TribeHomePlus.helperId ? window.TribeHomePlus.helperId() : '';   // wave 2: your own helper has its room above
     const d = G() ? G().data() : {}, fleet = ((d.hub || {}).fleet || []).filter(a => a.id !== mine); if (!fleet.length) return '';
@@ -138,7 +138,7 @@
       const [k, line] = w.length ? ['wait', fill('Waiting for your OK: {what}', { what: w[0].title })] : a.online && a.doing ? ['work', fill('Working on {what}', { what: a.doing })] : a.online ? ['work', t('Working')] : ['rest', t('Resting')];
       return `<li class="da-row k-${k}"><button type="button" class="da-open" data-da="${esc(a.id)}"><span class="da-av" aria-hidden="true">${ic('sparkle', 15)}</span><span class="da-tx"><b>${esc(a.name)}</b><small>${esc(line)}${a.projectName ? ` · ${esc(a.projectName)}` : ''}</small></span><span class="da-st">${esc(k === 'wait' ? t('Needs you') : k === 'work' ? t('Working') : t('Resting'))}</span></button></li>`;
     };
-    return `<section class="sec hub-sec dash-ai" id="dash-ai" aria-labelledby="dash-ai-t"><div class="sec-head"><span class="eyebrow">${esc(t('Your AI helpers'))}</span><h2 id="dash-ai-t">${esc(t('What they are doing'))}</h2></div>
+    return `<section class="sec hub-sec dash-ai" id="dash-ai" aria-labelledby="dash-ai-t"><div class="sec-head"><span class="eyebrow">${esc(t('Your agents'))}</span><h2 id="dash-ai-t">${esc(t('What they are doing'))}</h2></div>
       <ul class="dash-list">${fleet.slice(0, 6).map(row).join('')}</ul></section>`;
   }
   // ---------- Friends ----------

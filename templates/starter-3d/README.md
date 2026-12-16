@@ -20,7 +20,7 @@ load modules from a double-clicked file).
 
 More from the kit when you need it: postprocessing (Zlib) for SMAA and depth of field, Rapier (Apache-2.0) for
 character controllers and vehicles, howler.js (MIT) for sound files, three-mesh-bvh (MIT) for fast raycasts.
-See `TRIBE_CONTEXT.md › Build kit` or ask your AI helper for `get_build_kit`.
+See `TRIBE_CONTEXT.md › Build kit` or ask your agent for `get_build_kit`.
 
 ## Where things are
 

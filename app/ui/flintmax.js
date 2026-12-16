@@ -486,7 +486,7 @@
     toc: () => ({ html: `<pre class="fm-pre">${esc(toc(SAMPLE_DOC).md)}</pre>` }),
     checklist: () => ({ html: `<pre class="fm-pre">${esc(checklist('- review the roadmap\n- plan the launch\n- pick a venue').md)}</pre>` }),
     caps: () => ({ html: `<pre class="fm-pre">${esc(caps('## travel plans\n\nbook trains by friday. i will send the list.').md)}</pre>` }),
-    summary: () => ({ text: (summaryBlock('We are building TribeCode so friends can code together. It runs on your own computer. Everyone brings their own AI helper. The tasks, docs and chat live in one place, so nothing gets lost. We launch the beta next month.') || {}).text || '' }),
+    summary: () => ({ text: (summaryBlock('We are building TribeCode so friends can code together. It runs on your own computer. Everyone brings their own agent. The tasks, docs and chat live in one place, so nothing gets lost. We launch the beta next month.') || {}).text || '' }),
     pitch: () => ({ html: `<pre class="fm-pre">${esc(pitch('# Lantern Run\n\nFriends lose track of game ideas in scattered chats. Lantern Run is a tiny co-op game we build together on weekends. It runs in the browser with one click. We plan a demo next month and need playtesters.', { n: 4, from: 'a sample vision' }).slice(0, 600))}</pre>` }),
     recipe: () => ({ text: 'Navbar · footer · hero · sign-up form · login · card grid · pricing (middle plan highlighted) · sidebar · tab bar · dialog: each is real layers you can move.' }),
   };

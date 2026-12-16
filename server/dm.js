@@ -88,7 +88,7 @@ module.exports = function dm({ store, getMembers, sendTo, broadcast, bus, canSee
   // New messages are sealed only to a person's latest devices.
   const activeOf = mid => devicesOf(mid).slice(-MAX_DEV);
   function removeKey(me, d) { const all = allKeys(); all[me.id] = (all[me.id] || []).filter(x => x && x.d !== d); store.writeJSON(KEYS, all); }
-  // Both people must be real people (an AI helper reads its DMs, so those stay plain and say so).
+  // Both people must be real people (an agent reads its DMs, so those stay plain and say so).
   const humans = ch => { const p = pair(ch); return p && p.every(id => { const x = member(id); return x && x.role !== 'agent'; }) ? p : null; };
   // Shape check for a private message. The server can't read it; it only makes sure the sealed copies are for the two
   // people's registered devices, so nobody can slip a copy to a stranger's key.
@@ -112,7 +112,7 @@ module.exports = function dm({ store, getMembers, sendTo, broadcast, bus, canSee
       for (const i of ids) if (member(i)) { const all = devicesOf(i), act = new Set(activeOf(i).map(x => x.d)); out[i] = all.map(({ d, pub, at }) => ({ d, pub, at, active: act.has(d) })); }
       return send(res, 200, { keys: out });
     }
-    if (me.role === 'agent') return fail(res, 403, 'AI helpers do not hold private-message keys');
+    if (me.role === 'agent') return fail(res, 403, 'Agents do not hold private-message keys');
     if (m === 'POST') { const body = await readBody(req), list = addKey(me, body.d, body.pub); return list ? send(res, 200, { ok: true, devices: list.length }) : fail(res, 400, 'bad key'); }
     if (m === 'DELETE' && b) { removeKey(me, String(b)); return send(res, 200, { ok: true }); }
     return fail(res, 405, 'method not allowed');

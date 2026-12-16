@@ -30,7 +30,7 @@
     'company': { e: '🏢', t: 'Company mode', why: 'seats with charters, goals and decisions for the project', tribe: true },
     'website': { e: '🌐', t: 'Website', why: 'a draft site from what the project already has', tribe: true },
     'sites': { e: '🧩', t: '16 website templates', why: 'bakery to band to SaaS, ready to fill in', tribe: true },
-    'buildkit': { e: '🧰', t: 'Build kit & Studios', why: 'the open-source stack Flint and the AI helpers build with, plus free creative tools' },
+    'buildkit': { e: '🧰', t: 'Build kit & Studios', why: 'the open-source stack Flint and the agents build with, plus free creative tools' },
     'market': { e: '🛒', t: 'Marketplace', why: 'widgets, templates, skills and connectors', tribe: true },
     'board': { e: '🎨', t: 'Inspiration board', why: 'openly licensed pictures and sounds; Flint matches your style to it' },
     'guide:start-here': { e: '📘', t: 'Guide · Start here', why: 'TribeCode in five minutes' },

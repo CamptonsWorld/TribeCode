@@ -207,7 +207,7 @@ def main():
             mp.click("#ap-save"); mp.wait_for_selector("#ap-sheet", state="detached")
             assert ok(api(f"/agentprofile/{mid}", token=maya))["profile"]["color"] == "#9AD65C"
             page.wait_for_function(f"[...document.querySelectorAll(\".msg[data-by='{mid}'] .ap-role\")].every(e => e.textContent === 'Level designer')", timeout=8000)
-            # Settings › AI helpers lists her agent with Edit
+            # Settings › Agents lists her agent with Edit
             mp.evaluate("TribeSettings.open('ai')"); mp.wait_for_selector("#set-ext-aihelpers [data-ap-edit]")
             assert "Pixel" in mp.locator("#set-ext-aihelpers").inner_text()
             mp.close(); page.close()

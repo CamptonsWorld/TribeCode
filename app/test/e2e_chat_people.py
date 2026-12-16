@@ -141,7 +141,7 @@ def main():
             pg.evaluate("() => window.TribeInvite.open()"); pg.wait_for_selector(".modal-card.io #tl-copy:not([disabled])")
             box = pg.locator(".modal-card.io").bounding_box()
             assert box["width"] >= 840 and box["height"] >= 600, box
-            assert pg.locator(".io-work .io-glyph svg").count() == 2, "who the link is for (a friend, an AI helper) has stroke icons"   # 2026-12: one step, no "Who?" choice
+            assert pg.locator(".io-work .io-glyph svg").count() == 2, "who the link is for (a friend, an agent) has stroke icons"   # 2026-12: one step, no "Who?" choice
             assert float(pg.locator("#tl-link").evaluate("e => parseFloat(getComputedStyle(e).fontSize)")) >= 15.5
             assert pg.locator("#tl-copy").bounding_box()["height"] >= 44 and pg.locator("#tl-copy").bounding_box()["width"] >= 100
             pg.wait_for_selector("#tl-qr svg", state="visible")

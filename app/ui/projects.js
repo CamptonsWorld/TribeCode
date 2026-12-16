@@ -286,7 +286,7 @@
       <div class="pj-duo-wrap"><div class="pj-duo" id="pj-duo"><div class="pj-duo-main"><div id="pj-band-slot"></div>${window.TribeFirstLook && window.TribeFirstLook.failed(p.id) ? `<div class="pj-flfail" id="pj-flfail" role="status"><span>The first preview from your idea did not finish.</span><button type="button" class="btn sm primary" id="pj-flfail-go">Try again</button></div>` : ''}</div>
         <div class="pj-duo-side">${FDh(hero ? checklist : '')}<!-- pass 6: the one next step sits right under the preview; feat/dash-layout: beside it on wide screens -->
 ${canEdit ? `        <section class="pj-context pj-files-slim${filesOpen ? ' open' : ''}" id="pj-context"><button type="button" class="pj-files-btn" id="pj-files-btn" aria-expanded="${filesOpen}" aria-controls="pj-ctx-body">${ico('i-upload', 15)}<b>Add files</b><span class="pj-files-dot" aria-hidden="true">·</span><span class="pj-files-sub">Drop docs, PDFs, pictures or notes</span>${newFiles.length ? `<span class="pj-files-n">${newFiles.length} new</span>` : ''}</button>
-          <div class="pj-files-body" id="pj-ctx-body"${filesOpen ? '' : ' hidden'}><p class="pj-files-why">Flint and the AI helpers read them to understand this project.</p>${newFiles.length ? `<div class="pj-newfiles">${newFiles.slice(0, 4).map(x => `<button class="pj-nf" data-doc="${esc(x.ref)}" title="${esc(x.text)}">${ico('i-doc', 13)}${esc(String(x.text).replace(/^(Edited|Added|Created)\s+/i, '').slice(0, 26))}</button>`).join('')}</div>` : ''}</div></section>` : ''}<!-- feat/dash-layout: Add files is one slim row that opens on click or when a file is dragged over the page -->
+          <div class="pj-files-body" id="pj-ctx-body"${filesOpen ? '' : ' hidden'}><p class="pj-files-why">Flint and the agents read them to understand this project.</p>${newFiles.length ? `<div class="pj-newfiles">${newFiles.slice(0, 4).map(x => `<button class="pj-nf" data-doc="${esc(x.ref)}" title="${esc(x.text)}">${ico('i-doc', 13)}${esc(String(x.text).replace(/^(Edited|Added|Created)\s+/i, '').slice(0, 26))}</button>`).join('')}</div>` : ''}</div></section>` : ''}<!-- feat/dash-layout: Add files is one slim row that opens on click or when a file is dragged over the page -->
         </div></div></div>
       <div id="pj-crit-slot"></div><!-- feat/dash-preview: the main project's preview, then Needs attention (dashband.js) -->
       <div id="pj-req-slot"></div><!-- feat/requests: Requests and your Add to main / Ask to add (requests.js) -->
@@ -305,7 +305,7 @@ ${canEdit ? `        <section class="pj-context pj-files-slim${filesOpen ? ' ope
       ${canEdit ? '<div id="pj-board-slot"></div>' : ''}<!-- v0.25: the inspiration board (inspo.js) -->
       <div id="pj-setup-slot"></div><!-- feat/setup-flow: role flows + Make the starter (setup.js) -->
       <div id="pj-insp-slot"></div>
-      <details class="pj-more" id="pj-more"${moreOpen ? ' open' : ''}><summary>More about ${esc(p.name)}: people, AI helpers, code and standup</summary>
+      <details class="pj-more" id="pj-more"${moreOpen ? ' open' : ''}><summary>More about ${esc(p.name)}: people, agents, code and standup</summary>
       ${sec('pj-sec-tribe', 'Tribe &amp; Agents', `<div class="pj-grid">
         <section class="card" id="pj-who"><h3>${ico('i-users', 16)}Who is here</h3>
           ${team.length ? team.sort((a, b) => b.here - a.here || b.online - a.online).map(who).join('') : '<div class="pj-none">Just you so far. Invite a friend to this project.</div>'}</section>
@@ -559,7 +559,7 @@ ${canEdit ? `        <section class="pj-context pj-files-slim${filesOpen ? ' ope
     const m = $('#invite-modal'), body = $('#invite-body'); if (!m || !body) return;
     m.classList.remove('hidden');
     body.innerHTML = `<span class="eyebrow">GitHub · ${esc(p.name)}</span><h2 class="pj-gh-h">${GH_MARK} Connect GitHub</h2>
-      <p class="lead">GitHub keeps your project’s code online, with every change saved, so your friends and AI helpers all work from the same place. Sign in once. Your token stays on the host computer and is never shown in a browser.</p>
+      <p class="lead">GitHub keeps your project’s code online, with every change saved, so your friends and agents all work from the same place. Sign in once. Your token stays on the host computer and is never shown in a browser.</p>
       <div id="pj-gh-box" class="pj-gh-box"></div>
       <div class="modal-foot"><a class="linkish" href="https://github.com/signup" target="_blank" rel="noopener">No account? Make one free</a><span style="flex:1"></span><button class="btn" data-close>Done</button></div>`;
     const onIn = () => { if (!m.classList.contains('hidden')) setTimeout(close, 1200); };
@@ -715,7 +715,7 @@ ${canEdit ? `        <section class="pj-context pj-files-slim${filesOpen ? ' ope
     { k: 'app', emoji: '📱', t: 'App', s: 'For phones or the desktop', word: 'App', bio: 'An app we build together', note: 'App idea: the problem, who has it, and the first screen.' },
     { k: 'tool', emoji: '🛠️', t: 'Tool or script', s: 'Automate something', word: 'Tool', bio: 'A small tool we build together', note: 'Tool: what it automates, the input, the output.' },
     { k: 'notes', emoji: '📚', t: 'Notes & research', s: 'Plan, write, learn together', word: 'Notebook', bio: 'Notes and research we keep together', note: '' },
-    { k: 'business', emoji: '🏢', t: 'A business', s: 'Seats, goals and AI helpers, like a company', word: 'Company', bio: 'A business we run together', note: '', business: true },   // v0.27 company: becomes a company (server/setup.js business)
+    { k: 'business', emoji: '🏢', t: 'A business', s: 'Seats, goals and agents, like a company', word: 'Company', bio: 'A business we run together', note: '', business: true },   // v0.27 company: becomes a company (server/setup.js business)
   ];
   const setup = { tpl: null, image: null };
   // feat/work-company: a calm Premium note when a 4th project starts (docs/PREMIUM.md). It never stops it: "Not now" opens the sheet as usual.
@@ -910,14 +910,14 @@ ${canEdit ? `        <section class="pj-context pj-files-slim${filesOpen ? ' ope
       window.TribeFlow.inviteSheet(f);   // step 3, like Discord: invite your friends
     } catch (e) { btn.disabled = false; btn.textContent = 'Create'; status(`<div class="np-err">${esc(e.message)}</div>`); }
   }
-  // v0.27 company: "A business" picks a company template, then offers to fill the other seats with the person's AI helper.
+  // v0.27 company: "A business" picks a company template, then offers to fill the other seats with the person's agent.
   async function businessStep(f) {
     let tpls = []; try { tpls = (await C.api(`/projects/${encodeURIComponent(f.project)}/company`, { project: f.project })).templates || []; } catch {}
     const hasAi = (C.state().members || []).some(m => m.role === 'agent' && m.owner === me().id);
     modal().classList.remove('hidden'); body().classList.add('np-setup');
     body().innerHTML = `<div class="ns-head"><h2>What kind of business?</h2><p class="lead">Each one comes with seats (who does what), a few goals and starter tasks. You can change all of it later.</p></div>
       <div class="ns-list">${tpls.map(t => `<button class="ns-row" data-biz="${esc(t.id)}"><span class="ns-ic"><span class="ns-emo">${esc(t.emoji)}</span></span><span class="ns-t"><b>${esc(t.name)}</b><small>${esc(t.seats.join(' · '))}</small></span>${ico('i-chev', 16)}</button>`).join('')}</div>
-      <label class="ns-biz-ai"><input type="checkbox" id="np-biz-ai" ${hasAi ? 'checked' : ''}> Fill the other seats with AI helpers${hasAi ? '' : ' <span class="faint">(connect your AI first; you can do it later)</span>'}</label>
+      <label class="ns-biz-ai"><input type="checkbox" id="np-biz-ai" ${hasAi ? 'checked' : ''}> Fill the other seats with agents${hasAi ? '' : ' <span class="faint">(connect your AI first; you can do it later)</span>'}</label>
       <div class="np-status" id="np-status"></div>
       <div class="ns-btns"><button class="linkish" id="np-biz-skip">Skip for now</button></div>`;
     const done = () => { body().classList.remove('np-setup'); window.TribeFlow.inviteSheet(f); };

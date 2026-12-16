@@ -10,7 +10,7 @@
 //                top of the inbox (notify.js calls inboxHtml) and as a card on the project dashboard (#pj-req-slot).
 //                Cards are approvals.js cards (kind living-merge); nothing is duplicated.
 //   Ask to change  "Ask Maya to change this" from a file, a request or a person's profile: a task for Maya with the
-//                file or request linked (server/requests.js). If Maya let her AI helper work on its own, it may take it
+//                file or request linked (server/requests.js). If Maya let her agent work on its own, it may take it
 //                once Maya says yes.
 //   GitHub       With Backup on GitHub, each request is also a pull request there. Opening the list checks GitHub,
 //                then again every few minutes while the list is on screen.
@@ -194,7 +194,7 @@
       const p = member(to) || {};
       go.textContent = `Ask ${first(p.name)} to change this`;
       sh.el.querySelectorAll('[data-to]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.to === to)));
-      aiLine.hidden = !helpers.includes(to); aiLine.textContent = `${first(p.name)}’s AI helper may take it once ${first(p.name)} says yes.`;
+      aiLine.hidden = !helpers.includes(to); aiLine.textContent = `${first(p.name)}’s agent may take it once ${first(p.name)} says yes.`;
     };
     paint();
     sh.el.querySelectorAll('[data-to]').forEach(b => b.onclick = () => { to = b.dataset.to; paint(); });

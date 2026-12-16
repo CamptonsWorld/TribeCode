@@ -4,7 +4,7 @@ Status: building wave 1   ·   Owner thread: UCPS-TribeCode project, "Add review
 
 ## The ask
 
-2026-12-12, from the UCPS session (Lumina, Dani's AI helper, proposed it for the UCPS Theater): make a separate review
+2026-12-12, from the UCPS session (Lumina, Dani's agent, proposed it for the UCPS Theater): make a separate review
 copy at its own link that can't touch the live app, play both versions side by side, and require a thumbs-up from every
 member (Jen, Dani, Campton) before it merges into live.
 
@@ -24,8 +24,8 @@ What exists in TribeCode already, and what this builds on:
 
 - **Creations** (server/living.js "makes", super wave 6b): a copy of the tribe's app on its own line `mine/<key>/<slug>`,
   never main, never the working files; its own signed preview link (server/preview.js); shared or just you; only its
-  maker (or the maker's AI helper) writes it. A review copy *is* a creation, so the Design Studio tab, `creation_write`
-  for AI helpers and the sandboxed preview all work unchanged.
+  maker (or the maker's agent) writes it. A review copy *is* a creation, so the Design Studio tab, `creation_write`
+  for agents and the sandboxed preview all work unchanged.
 - **Waiting lines and the main-version rule** (living.js): one person's change waits for a lead, or for the council
   (`vote`). That is a majority or a lead deciding; a review copy needs every person.
 - **Change requests and approvals** (changereq.js, approvals.js): per-tool requests with group-style counting. Not used
@@ -38,7 +38,7 @@ What exists in TribeCode already, and what this builds on:
 
 - **A change clears earlier answers.** Each answer is stored with the exact version (commit) it was given on; any change
   to the copy after that leaves it uncounted. Nobody approves something they never saw.
-- **Who is "everyone".** Every person who can see the project, counted at the moment of the decision: not AI helpers
+- **Who is "everyone".** Every person who can see the project, counted at the moment of the decision: not agents
   (they say what they think in the chat; AI votes are on the backlog), not spectators, not guests whose pass ran out,
   not removed members. Someone who joins mid-review must say yes too.
 - **Goes live on the last yes.** No extra step; "Make it live" stays for the case where the last yes hit a conflict.
@@ -49,7 +49,7 @@ What exists in TribeCode already, and what this builds on:
 - **Undo.** The promote is one version in History ("Bigger stage: everyone said yes (Campton, Dani, Jen)"), so History's
   restore takes it back. The copy's line is kept aside under `refs/tribe/promoted/`, not deleted.
 - **Not yet, with a note.** The note goes to the chat so the maker (and their AI) can act on it.
-- **AI helpers.** `review_start`, `review_ready`, `review_list` over MCP; they change the copy with `creation_write`.
+- **Agents.** `review_start`, `review_ready`, `review_list` over MCP; they change the copy with `creation_write`.
 - **Phones.** The two apps stack with a Live / Review copy switch under 760px.
 - **How it's found.** More › Review copies (session view), "Put it up for review" on a creation in the Design Studio, the
   chat line when one is ready, and a notification that opens it.
@@ -69,5 +69,5 @@ only, no new colours: teal check for yes (live), rose cross for not yet (alert).
    app/ui/reviewcopy.js/.css, entry points (session More menu, Design Studio creation card, notifications),
    app/test/review_copies_live_test.js.
 2. Next: a chat card for a review (answer from the chat itself), a "what changed" picture diff, per-project setting for
-   who decides (everyone / council) reusing groupstyle counting, and AI helpers giving a reasoned opinion that people see
-   beside the faces (the "let AI helpers vote with reasons" backlog item).
+   who decides (everyone / council) reusing groupstyle counting, and agents giving a reasoned opinion that people see
+   beside the faces (the "let agents vote with reasons" backlog item).

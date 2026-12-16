@@ -97,7 +97,7 @@ for (const kind of ['app', 'site']) {
   ok(P.site(all.design, S).filter(i => i.run && !/^check:(pic|footer)/.test(i.id)).length === 0, 'nothing left to fix');
 }
 
-// 4. what an AI helper may propose to the app
+// 4. what an agent may propose to the app
 { const d = A.template('habits'), first = d.screens[0], hd = first.blocks[0], other = d.screens[1];
   const r = A.propose(d, [
     { op: 'theme', set: { accent: '#2A8C80', mode: 'dark', evil: 'x' } }, { op: 'text', block: hd.id, path: 'title', value: 'Hello there' }, { op: 'screen.add', name: 'Tips' }, { op: 'start', screen: other.id },

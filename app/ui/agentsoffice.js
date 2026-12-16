@@ -1,10 +1,10 @@
-// Agents: one view for the people and AI helpers of a tribe (feat/agents-office). It is the agents workspace's
+// Agents: one view for the people and agents of a tribe (feat/agents-office). It is the agents workspace's
 // first page (coord.js 'agents' tab, painted by agentsdash.js; shell row "Agents", key ws-agents) and, on Home
 // with no project, the same page for every project (agentshub.js #/fleet). This file draws the parts both share:
-//   head()      the title, one line on who is here, and Add an AI helper / Invite a friend
+//   head()      the title, one line on who is here, and Add an agent / Invite a friend
 //   office()    the office at the top: the pixel floor (on for every tribe, phones too; feat/p13-office), the desks when
 //               the tribe turned it off or you chose Desks. Click anyone (floor, desk or list) for the same card (office.js openCard).
-//   addAi(id)   no AI helper yet: pick the AI you use (Claude, ChatGPT, Codex, Gemini, Cursor, a model on this computer,
+//   addAi(id)   no agent yet: pick the AI you use (Claude, ChatGPT, Codex, Gemini, Cursor, a model on this computer,
 //               a free AI in your browser). Each choice opens the one setup that fits (the invite sheet, inviteagent.js).
 //   setup()     four loops that finish, each one card with one button: Bring a friend (the one invite sheet), Where
 //               your tribe runs (this computer, a friend's computer connected directly, a shared folder, free cloud),
@@ -33,20 +33,20 @@
   // One line: the title, who is here and what they are doing, the avatars (officefull.js fills #ao-here), and the
   // two actions as small buttons at the right.
   function head(o = {}) {
-    const acts = hasTribe() ? `<div class="ao-head-acts"><button type="button" class="btn sm" data-ao="add">${ico('plug', 15)}<span>${esc(T('Add an AI helper'))}</span></button><button type="button" class="btn sm" data-ao="friend">${ico('people', 15)}<span>${esc(T('Invite a friend'))}</span></button></div>` : '';
+    const acts = hasTribe() ? `<div class="ao-head-acts"><button type="button" class="btn sm" data-ao="add">${ico('plug', 15)}<span>${esc(T('Add an agent'))}</span></button><button type="button" class="btn sm" data-ao="friend">${ico('people', 15)}<span>${esc(T('Invite a friend'))}</span></button></div>` : '';
     return `<header class="ao-head" id="ao-head"><div class="ao-head-t"><h1 class="ao-title">${esc(T(o.scope === 'all' ? 'Agents · every project' : NAME))}</h1><span class="ao-sep" aria-hidden="true">·</span>
       <p class="ao-lead" id="ao-lead">${esc(lead())}</p><div class="ao-here" id="ao-here" role="group" aria-label="${esc(T('Who’s here'))}"></div></div>${acts}</header>`;
   }
-  // "2 people online · 1 AI helper working" from the office's desks (the same data as the floor).
+  // "2 people online · 1 agent working" from the office's desks (the same data as the floor).
   function lead() {
     const O = window.TribeOffice, d = O && O.state && O.state();
-    if (!hasTribe()) return T('Just you, on this device. Friends and AI helpers join when you start a tribe.');
-    if (!d || !d.desks) return T('People and AI helpers at their desks, live.');
+    if (!hasTribe()) return T('Just you, on this device. Friends and agents join when you start a tribe.');
+    if (!d || !d.desks) return T('People and agents at their desks, live.');
     if (d.local === 'offline') return T('Offline · showing what this device saw');
     const ppl = d.desks.filter(x => x.kind === 'person'), ai = d.desks.filter(x => x.kind === 'agent');
     const on = ai.filter(x => x.state === 'active').length, pOn = ppl.filter(x => x.state !== 'off').length;
     const a = ppl.length <= 1 ? T('Just you') : pOn === 1 ? T('1 person online') : T('{n} people online', { n: pOn });
-    const b = !ai.length ? T('no AI helper yet') : on ? (on === 1 ? T('1 AI helper working') : T('{n} AI helpers working', { n: on })) : (ai.length === 1 ? T('1 AI helper, resting') : T('{n} AI helpers, resting', { n: ai.length }));
+    const b = !ai.length ? T('no agent yet') : on ? (on === 1 ? T('1 agent working') : T('{n} agents working', { n: on })) : (ai.length === 1 ? T('1 agent, resting') : T('{n} agents, resting', { n: ai.length }));
     return `${a} · ${b}`;
   }
   function refreshLead() { const l = document.getElementById('ao-lead'); if (l) l.textContent = lead(); }
@@ -59,7 +59,7 @@
     return window.TribeOffice.mount(f, opts || {});
   }
 
-  // ---------- add an AI helper ----------
+  // ---------- add an agent ----------
   const PICKS = [
     ['claude', 'Claude', 'Claude Code, the desktop app or claude.ai'],
     ['chatgpt', 'ChatGPT', 'The ChatGPT app'],
@@ -70,7 +70,7 @@
     ['free', 'A free AI in your browser', 'No account needed'],
   ];
   function addAi(id = 'ad-hero') {
-    return `<section class="hero-card ao-add" id="${esc(id)}" data-state="connect"><span class="eyebrow">${esc(T('Next step'))}</span><h2 class="fl-title">${esc(T('Add an AI helper'))}</h2>
+    return `<section class="hero-card ao-add" id="${esc(id)}" data-state="connect"><span class="eyebrow">${esc(T('Next step'))}</span><h2 class="fl-title">${esc(T('Add an agent'))}</h2>
       <p class="fl-lead">${esc(T('Pick the AI you already use. You get the one setup that fits, and it sits down at a desk here when it connects.'))}</p>
       <div class="ao-picks" role="group" aria-label="${esc(T('Which AI'))}">${PICKS.map(([k, n, sub]) => `<button type="button" class="ao-pick" data-ao-pick="${k}"><span class="ao-pick-i" aria-hidden="true">${k === 'local' ? ico('monitor', 20) : k === 'free' ? ico('sparkle', 20) : agentIco(k, 20)}</span><span class="ao-pick-t"><b>${esc(T(n))}</b><small>${esc(T(sub))}</small></span></button>`).join('')}</div>
       <p class="fl-more ao-more"><button type="button" class="linkish" data-ao-pick="other">${esc(T('Another tool'))}</button><span aria-hidden="true">·</span><button type="button" class="linkish" id="ad-tools">${esc(T('See every tool'))}</button></p></section>`;
@@ -223,10 +223,10 @@
     const out = [
       ['kept', 'lock', 'Where it is kept', T(kept, { name: hostName || T('a friend') })],
       ['wire', 'shield', 'On the way', T(line)],
-      ['dm', 'eye', 'Private messages', T('Only the two people in a private message can open it. AI helpers can’t read private messages, and they never show on the office screens.')],
+      ['dm', 'eye', 'Private messages', T('Only the two people in a private message can open it. Agents can’t read private messages, and they never show on the office screens.')],
       ['e2e', 'lock', 'Private messages are locked', T('Messages between two people are end-to-end encrypted: the computer that runs the tribe stores only locked text.')],
-      ['plain', 'x', 'Channels and files are not end-to-end encrypted', T('Channels, files, pictures and AI helper chats are kept as plain files on the computer that runs the tribe, so pick one you trust.')],
-      ['keys', 'key', 'Keys and sign-ins', T('Your GitHub sign-in stays on the computer that runs the tribe and never comes back to a browser. Each AI helper has its own key you can remove.')],
+      ['plain', 'x', 'Channels and files are not end-to-end encrypted', T('Channels, files, pictures and agent chats are kept as plain files on the computer that runs the tribe, so pick one you trust.')],
+      ['keys', 'key', 'Keys and sign-ins', T('Your GitHub sign-in stays on the computer that runs the tribe and never comes back to a browser. Each agent has its own key you can remove.')],
     ];
     if (S.key === 'cloud') out.push(['save', 'cloud', 'Cloud save', T('A free cloud tribe keeps a signed copy of what you can see in your browser, to bring it back after a nap. Signed means nobody can change it; it is not encrypted.')]);
     return { key: S.key, https, local, tailnet, items: out };

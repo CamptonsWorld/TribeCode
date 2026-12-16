@@ -1,4 +1,4 @@
-# AI helpers in TribeCode: what MCP can really do (research, 2026-11-30)
+# Agents in TribeCode: what MCP can really do (research, 2026-11-30)
 
 One page. Why the "Your AI" features are built the way they are (feat/agentyoke).
 

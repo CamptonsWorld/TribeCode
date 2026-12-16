@@ -1,5 +1,5 @@
 // Reaching the desk pet from the app (docs/DESK-PET-PLAN.md wave 2): the Ctrl K entry "Open my desk pet", and "Take it
-// to the desktop" on a friend's AI helper sheet, which fills the pet's name and pixel portrait and opens it.
+// to the desktop" on a friend's agent sheet, which fills the pet's name and pixel portrait and opens it.
 // Usage: node app/test/deskpet_link_test.js   (TRIBE_SHOTS_DIR=<dir> keeps screenshots)
 'use strict';
 const assert = require('node:assert/strict');

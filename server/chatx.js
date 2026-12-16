@@ -455,7 +455,7 @@ module.exports = function chatx({ onUpdate = null, store, id, str, getMembers, p
     const msg = postChat(ch, me.id, text, { ...extra, ...(body.cid ? { cid: body.cid } : {}) }); onPost(ch, me, text, msg);
     return msg;
   }
-  // feat/flint-camera (docs/FLINT-CAMERA.md): pictures posted by the server for someone (an AI helper's screenshots), the
+  // feat/flint-camera (docs/FLINT-CAMERA.md): pictures posted by the server for someone (an agent's screenshots), the
   // same checks and storage as pictures pasted in the app. items: [{ data (base64 or data: URL), mime }], up to 6.
   function postImages(ch, me, items, text = '', extra = {}) {
     const list = (Array.isArray(items) ? items : []).slice(0, MAX_IMAGES + 1);

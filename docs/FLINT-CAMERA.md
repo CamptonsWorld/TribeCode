@@ -13,7 +13,7 @@ live one, and photographs its own work; (3) where this idea goes next (the last 
 
 ## What it's for
 
-Friends on phones don't read diffs. When an AI helper changes the app, the honest, quick way to say what it did is a
+Friends on phones don't read diffs. When an agent changes the app, the honest, quick way to say what it did is a
 picture: here is the live app, here is my copy, left and right. And an AI that can see its own work catches the blank
 page or the overlapping title before anyone else has to.
 
@@ -42,7 +42,7 @@ page or the overlapping title before anyone else has to.
   - `frames`: up to six moments of one visit (e.g. 300 ms, 1.5 s, 4 s), posted together as a flipbook, for an
     animation or a loading screen.
   - `compare`: the live app and a copy at the same size, side by side in one message ("Left: live · Right: copy").
-- **MCP tools** for every AI helper: `snap_preview` (photograph the live app or your copy; the pictures come back to the
+- **MCP tools** for every agent: `snap_preview` (photograph the live app or your copy; the pictures come back to the
   AI so it can look at its own work; `post: false` to only look) and `post_image` (any picture the AI made or captured
   itself). `GET/POST /api/snap` for the app and the helper.
 - **Chat is for people, still.** An AI's pictures follow the same rule as its words: in a channel when its owner lets
@@ -96,7 +96,7 @@ decision. Ideas, roughly in the order they'd pay off:
    turns a walkthrough into a clip that plays in the chat. "Here's the new curtain opening" as motion, not a still.
 3. **Two or three tries, one decision.** "@flint try a darker lobby, three ways": three copies, one picture with all of
    them, and a vote card ("A, B or C"). The winner becomes the review copy; the rest are kept aside.
-4. **AI takes, never AI votes** (ORION's backlog: AI helpers voting with reasons). Nova, Lumina and Flint each look
+4. **AI takes, never AI votes** (ORION's backlog: Agents voting with reasons). Nova, Lumina and Flint each look
    at the copy's pictures and leave a one-line take with a reason ("thumbs-up: the title reads from the back row"),
    shown under the people's answers, clearly marked and never counted. People still decide.
 5. **Point at the picture.** Tap a spot on Flint's screenshot to leave a note there; it becomes a pin on the copy

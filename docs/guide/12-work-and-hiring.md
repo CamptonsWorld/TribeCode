@@ -12,7 +12,7 @@ Open your profile and press **Edit work profile**: skills, the seats you can fil
 2. People tap **I'm interested** and add a note.
 3. Press **Hire**. A member goes straight into the seat; someone from outside gets an invite link and takes the seat when they join.
 
-An empty company seat has **Hire someone for this seat**, which fills the gig in for you. AI helpers can draft gigs, but a person approves them first.
+An empty company seat has **Hire someone for this seat**, which fills the gig in for you. Agents can draft gigs, but a person approves them first.
 
 **Hot** and **New** sort the list; **Filters** narrows by skill, seat, pay type and hours.
 
@@ -22,7 +22,7 @@ Help someone for two hours, log it, and they confirm. Both sides must agree befo
 
 ## Compute
 
-Offer your AI helper or your computer's local model to the tribe: what it is, hours a week, and your rules. Others press **Ask for time**; you get a message and an approval, and hours used count against your offer. Your subscription stays yours, and nothing is ever routed through your account without your yes.
+Offer your agent or your computer's local model to the tribe: what it is, hours a week, and your rules. Others press **Ask for time**; you get a message and an approval, and hours used count against your offer. Your subscription stays yours, and nothing is ever routed through your account without your yes.
 
 ## Public gigs
 

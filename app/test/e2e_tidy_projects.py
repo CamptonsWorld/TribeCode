@@ -3,7 +3,7 @@
 In a tribe: Tidy up lists your projects with how busy each is, and Flint suggests the empty one; Archive takes a
 project off the list and keeps everything, Undo and Bring back return it; a deleted project shows in Recently
 deleted, its task does not leak into the first project, and Restore brings the task back; the last project stays;
-a friend and an AI helper are refused; the project menu, the delete box, Ctrl K and Flint all lead there. Only in
+a friend and an agent are refused; the project menu, the delete box, Ctrl K and Flint all lead there. Only in
 this browser: the same archive, delete and restore. No sideways scroll and 44px buttons at 390px.
 
 Usage: python app/test/e2e_tidy_projects.py
@@ -142,7 +142,7 @@ def main():
             assert titles(htok) == ["Plan the week"]
             pg.keyboard.press("Escape"); pg.wait_for_selector("#tidy", state="detached")
 
-            # 4. who may: a friend who did not make the project and an AI helper are refused, and see no deleted list
+            # 4. who may: a friend who did not make the project and an agent are refused, and see no deleted list
             code = api("/invites", "POST", {"maxUses": 1}, token=htok)["invite"]["code"]
             ftok = api("/join", "POST", {"code": code, "name": "Maya"})["token"]
             assert refused("/projects/" + game, "PATCH", {"archived": True}, ftok) in (403, 404)

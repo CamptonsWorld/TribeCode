@@ -1,4 +1,4 @@
-# Notes for AI helpers on {{name}}
+# Notes for agents on {{name}}
 
 - Plain ES modules, no build step. Add libraries only through the import map in `index.html`, pinned to an exact
   version, and only permissive licenses (MIT, ISC, BSD, Zlib, Apache-2.0, MPL-2.0). Never GPL.

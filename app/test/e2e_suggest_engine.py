@@ -6,8 +6,8 @@
   even after a reload. Off shows and runs nothing. A photo added to the project offers its colours and, when wide, the
   top picture; applying changes the saved website and Undo puts it back. The same edit made four times offers the rest.
   Something asked for twice in chat with no task becomes "Make a task". Every card says who it came from.
-  Proposals: an AI helper proposes over MCP (suggestion_propose, suggestions_list) and it waits for Apply; a spectator
-  cannot propose or say no; a key-looking title is refused; an AI helper cannot answer. Flint lists, mutes, explains.
+  Proposals: an agent proposes over MCP (suggestion_propose, suggestions_list) and it waits for Apply; a spectator
+  cannot propose or say no; a key-looking title is refused; an agent cannot answer. Flint lists, mutes, explains.
   The project page shows the card; at 390px the list fits with 40px buttons.
 Usage: python app/test/e2e_suggest_engine.py [--shots]
 """
@@ -106,8 +106,8 @@ def main():
         ok(api(f"/projects/{pid}/suggest/feedback", "POST", {"id": "x:1", "provider": "x", "verdict": "later"}, token=spec, project=pid), "a spectator may say not now")
         assert api(f"/projects/{pid}/suggest/propose", "POST", {"title": "Spectator idea"}, token=spec, project=pid)[0] == 403
         assert api(f"/projects/{pid}/suggest/propose", "POST", {"title": "use sk-abcdefghijklmnopqrstuvwx1234"}, token=sam, project=pid)[0] == 400, "a key-looking title is refused"
-        ag = ok(api("/agents", "POST", {}, token=sam), "an AI helper"); agent = ag["token"]
-        assert api(f"/projects/{pid}/suggest/feedback", "POST", {"id": "x:2", "provider": "x", "verdict": "yes"}, token=agent, project=pid)[0] == 403, "an AI helper cannot answer"
+        ag = ok(api("/agents", "POST", {}, token=sam), "an agent"); agent = ag["token"]
+        assert api(f"/projects/{pid}/suggest/feedback", "POST", {"id": "x:2", "provider": "x", "verdict": "yes"}, token=agent, project=pid)[0] == 403, "an agent cannot answer"
         rpc = lambda method, params=None: ok(api("/mcp", "POST", {"jsonrpc": "2.0", "id": 1, "method": method, "params": params or {}}, token=agent, project=pid), "mcp " + method)
         tools = [t["name"] for t in rpc("tools/list")["result"]["tools"]]
         assert "suggestions_list" in tools and "suggestion_propose" in tools, tools
@@ -119,7 +119,7 @@ def main():
         assert [w["title"] for w in lst["waiting"]] == ["Add a credits screen"] and lst["waiting"][0]["action"] == "task", lst
         v = ok(api(f"/projects/{pid}/suggest", token=host, project=pid))
         assert len(v["proposed"]) == 1 and v["proposed"][0]["byName"].startswith("Claude") and v["proposed"][0]["action"]["type"] == "task", v["proposed"]
-        print("  ok  answers and proposals: a spectator reads but cannot say no or propose, an AI helper proposes over MCP but cannot answer, keys are refused")
+        print("  ok  answers and proposals: a spectator reads but cannot say no or propose, an agent proposes over MCP but cannot answer, keys are refused")
 
         # ---- what was said: two people asked for dark mode, nobody made a task; a DM is never read
         ok(api("/chat/general", "POST", {"text": "we really need dark mode on this"}, token=sam, project=pid))
@@ -191,7 +191,7 @@ def main():
             pg.wait_for_function("true", timeout=1000); time.sleep(0.6)
             assert any(t["title"] == "Add a credits screen" for t in ok(api("/tasks", token=host, project=pid))["tasks"]), "Apply made the task"
             assert ok(api(f"/projects/{pid}/suggest", token=host, project=pid))["proposed"] == [], "an applied proposal leaves the queue"
-            print("  ok  an AI helper's proposal waits with its name on it; Apply makes the task and it leaves the queue")
+            print("  ok  an agent's proposal waits with its name on it; Apply makes the task and it leaves the queue")
 
             # ---- photos: colours and the top picture, applied to the saved site, then undone
             pg.evaluate("TribeSuggest.run({ asked: true, providers: ['photos'] })")

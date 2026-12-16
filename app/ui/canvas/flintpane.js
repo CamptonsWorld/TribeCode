@@ -40,7 +40,7 @@
   // 2. Design asks (screens, tidy, rename, dark/light version, variants) go to the free canvas engine (flint.js run()).
   //    "Send this to the app" / "export as png" press those buttons. Anything else local (a task, a message, the theme,
   //    a question about TribeCode) goes to Flint's local hands (app/ui/flintlocal.js), answered here in the pane.
-  // 3. What nothing local can do comes back from the canvas engine as the honest card (hand it to your AI helper).
+  // 3. What nothing local can do comes back from the canvas engine as the honest card (hand it to your agent).
   // Returns { r, pairs } like run(): r.kind 'build' | 'tidy' | ... | 'tier' | 'freeform' | 'note', r.say the reply.
   async function askFlint(text, ctx) {
     const NL = window.TribeNLU, L = window.TribeFlintLocal, CF = window.TribeCanvasFlint;

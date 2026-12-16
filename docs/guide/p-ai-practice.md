@@ -1,6 +1,6 @@
-# Use AI helpers: In practice
+# Use agents: In practice
 
-How to get good work from AI helpers, and keep it under control.
+How to get good work from agents, and keep it under control.
 
 ## Write a good request
 
@@ -17,13 +17,13 @@ One task, one change you can read in a few minutes. Big requests give big change
 
 ## Review like you mean it
 
-1. Read what changed, not only the summary. **AI helpers** › **Changes** lists every change by every AI.
+1. Read what changed, not only the summary. **Agents** › **Changes** lists every change by every AI.
 2. Open the preview and try it, at phone size too.
 3. Approve, or reply with what is wrong. If it broke something, go back a version first.
 
 ## Change what a helper may do
 
-Open **Invite**, choose **An AI helper** and pick the helper. Choose one of the three, or tick single boxes: chat, docs, tasks, files, website, approvals. It applies at once. Ask Flint "what can my AI do here" for the short version.
+Open **Invite**, choose **An agent** and pick the helper. Choose one of the three, or tick single boxes: chat, docs, tasks, files, website, approvals. It applies at once. Ask Flint "what can my AI do here" for the short version.
 
 ## Several helpers
 

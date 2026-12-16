@@ -1,7 +1,7 @@
 """The office, full page (app/ui/officefull.js, feat/office-full): a project's Agents.
   1. 1440x900: the pixel floor fills the main area (beside the side panel, open and folded), most of its height, at a
      whole-pixel zoom; its art covers the whole floor area (more building around the office, no dark bands) with
-     everyone in view, at 1440 (panel open and folded), 1920x1080 and 1100 wide; drag looks around, Fit puts it back; the head is one line; no people grid under the floor; no "Get set up" cards once an AI helper is in.
+     everyone in view, at 1440 (panel open and folded), 1920x1080 and 1100 wide; drag looks around, Fit puts it back; the head is one line; no people grid under the floor; no "Get set up" cards once an agent is in.
      ofx: the canvas fills >= 90% of the area beside the panel with no card frame, and the office (more rooms now) fills
      >= 90% of the floor area's width or height.
   2. The toolbar (ofx): one slim bar of 32px icon buttons (<= 34px, one baseline +-2px, each with a label and tooltip)
@@ -10,12 +10,12 @@
      chip row, no loose Hide link.
   3. The box: one slim pill over the floor (not a band), two chips only while focused and empty; a plain message shows in
      Messages #general for a second browser; replies show above it; Up recalls, Esc clears; "/" lists the commands and
-     "/task ..." makes a task; "@claude ..." gives the AI helper a task; Flint commands ("invite a friend", "what's
+     "/task ..." makes a task; "@claude ..." gives the agent a task; Flint commands ("invite a friend", "what's
      everyone doing") run in Flint and never post to the chat; "add claude" opens Claude's setup.
-  4. The side panel: Preview shows App and Website tabs (both exist) and switches; Working on shows the AI helper's
+  4. The side panel: Preview shows App and Website tabs (both exist) and switches; Working on shows the agent's
      work and an approval that works right there; Updates lists recent events, newest first.
   5. 390px: the floor fills the screen under the head line down to the tab bar, the bar is one ... (the view, the panel's
-     tabs, Your look, Sound, Add an AI helper, Invite a friend in its menu), the box over the floor, the panel as a
+     tabs, Your look, Sound, Add an agent, Invite a friend in its menu), the box over the floor, the panel as a
      bottom sheet; no sideways scroll, 40px targets.
   6. The rooms (ofx): each room's name on its floor; walking to the shelf offers Files, the coffee Messages, the meeting
      table a call, the front door the invite, and one tap on the offer opens it.
@@ -122,14 +122,14 @@ def main():
         pid = ok(api("/projects", "POST", {"name": "Trail Mates"}, token=camp))["project"]["id"]
         ok(api("/office", "PUT", {"on": True}, token=camp), "the pixel floor on")
         ok(api(f"/projects/{pid}/site-config", "PUT", {"config": {"pages": [{"blocks": [{"type": "hero", "props": {"title": "Trail Mates online", "subtitle": "Run together"}}]}]}, "force": True}, token=camp, project=pid), "a website")
-        # an AI helper of Camp's, connected
+        # an agent of Camp's, connected
         key = ok(api("/agents", "POST", {"kind": "claude"}, token=camp, project=pid))
         akey = key.get("key") or key.get("token"); aid = key["agent"]["id"]
         assert akey, key
         mcp(akey, "initialize", {"protocolVersion": "2025-06-18", "clientInfo": {"name": "claude-code"}})
         tool(akey, "my_lane", {})
         tool(akey, "claim_file", {"path": "src/leaderboard.js", "note": "the leaderboard"})
-        # a second AI helper, so four characters share the floor (their tags must not overlap)
+        # a second agent, so four characters share the floor (their tags must not overlap)
         k2 = ok(api("/agents", "POST", {"kind": "codex"}, token=camp, project=pid)); c2key = k2.get("key") or k2.get("token")
         mcp(c2key, "initialize", {"protocolVersion": "2025-06-18", "clientInfo": {"name": "codex"}}); tool(c2key, "claim_file", {"path": "src/map.js", "note": "the map"})
 
@@ -300,7 +300,7 @@ def main():
                 if ts: break
                 time.sleep(0.3)
             assert ts, "/task made the task"
-            # "@claude do X": a task for that AI helper, straight from the box (the @ picker offers it)
+            # "@claude do X": a task for that agent, straight from the box (the @ picker offers it)
             cp.click(inp); cp.keyboard.type("@my"); cp.wait_for_selector("#mention-pop .mn-opt", timeout=5000); cp.keyboard.press("Escape")
             cp.fill(inp, "@claude add a weekly leaderboard"); cp.press(inp, "Enter")
             end = time.time() + 15; ts = []
@@ -321,7 +321,7 @@ def main():
             cp.fill(inp, "What's everyone doing?"); cp.press(inp, "Enter")
             until(cp, "document.querySelector('#ao-replies').innerText.includes('Claude · Camp:')", 8, "who is doing what")
             assert len(ok(api("/chat/general", token=camp, project=pid)).get("messages", [])) == n_chat, "Flint's, not the chat's"
-            # "add claude": the Add an AI helper setup, on Claude
+            # "add claude": the Add an agent setup, on Claude
             cp.fill(inp, "add claude"); cp.press(inp, "Enter")
             cp.wait_for_selector("#invite-modal:not(.hidden) #ic-body [data-ic-kind='code'].on", timeout=10000)
             assert "claude" in cp.inner_text("#invite-modal:not(.hidden)").lower()
@@ -350,7 +350,7 @@ def main():
             until(cp, "document.querySelector('#ad-needs').innerText.includes('Drop the old scores table')", 10, "the ask shows under Needs you")
             cp.wait_for_selector(f"#ao-work #fl-agents [data-fl-agent='{aid}']", timeout=10000)
             veil = cp.evaluate("[...document.querySelectorAll('.ui-veil, .ui-scrim')].map(e => (e.nextElementSibling || {}).id || e.className)")
-            assert not veil, ("nothing covers the page when an AI helper asks", veil)
+            assert not veil, ("nothing covers the page when an agent asks", veil)
             # one order: Needs you, Working now, Up next, Here; plain words, no task slugs
             order = cp.evaluate("[...document.querySelectorAll('#ao-work > .ofl-sec')].map(e => e.id)")
             assert order[:2] == ["ad-needs", "fl-agents"] and order.index("fl-agents") < order.index("ao-people"), order

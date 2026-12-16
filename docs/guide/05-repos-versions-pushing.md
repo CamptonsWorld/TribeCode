@@ -1,6 +1,6 @@
 # Your code, versions and GitHub
 
-You don't need to know git. TribeCode keeps every version of each project's code and can save it to GitHub for you. In the app this place is the **Repo** tab: think of it as the project's code home.
+You don't need to know git. TribeCode keeps every version of each project's code and can save it to GitHub for you. In the app this is the **Repo** tab.
 
 ## Connect GitHub once
 
@@ -19,12 +19,12 @@ When you make a project (the **+** under the circles):
 
 **Task Board** › **Repo** › **Autopilot** (the tribe's computer only, off by default):
 
-- **Autopilot**: the main switch. Every action is logged.
+- **Autopilot**: the main switch.
 - **Auto-pull main when clean**: picks up new changes from GitHub when nothing of yours would be overwritten.
 - **Commit + push the tribe context**: saves the shared notes with the code.
 - **Report milestone tags**: released milestones get a version label.
 
-Autopilot never overwrites history and never brings in someone's work without an approval.
+Autopilot never overwrites history or brings in work without an approval, and every action is logged.
 
 ## Bringing everyone's work together safely
 
@@ -37,13 +37,14 @@ Each person's agent works on its own copy, so nobody steps on anybody else. The 
 
 ## Go back to an older version
 
-**History** (Ctrl K, type History) lists every saved version. Pick one and tap **Restore the project to this version**. It returns as a new version; nothing is lost. That also undoes a bad push.
+**History** (Ctrl K, type History) lists every saved version. Pick one and tap **Restore the project to this version**. It returns as a new version, so nothing is lost.
 
 ## Get the files out
 
 - **Ctrl K** › **Export project to a folder**: **Just the files** (ready to zip) or **With history** (every version, ready for GitHub).
 - **Keep a copy on my Desktop**: a folder that updates after every save.
 - **Settings** › **Download backup**: the whole tribe as one file.
+- On another computer: **Get a copy on your computer**, in the **Backup on GitHub** card.
 
 ## When a change needs a computer
 

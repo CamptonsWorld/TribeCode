@@ -1698,6 +1698,7 @@ async function apiInProject(req, res, url) {
   if (a === 'projects' && c === 'sync') return syncHub.route(req, res, ctx());   // feat/folder-sync: GitHub sync (server/sync.js)
   if (a === 'projects' && c === 'folder') return folderHome.route(req, res, ctx());
   if (a === 'projects' && c === 'versions') return versionsHub.route(req, res, ctx());
+  if (a === 'projects' && c === 'mycopy') return require('./mycopy')({ P, sync: syncHub, living: livingHub, W, getMembers: () => members }).route(req, res, ctx());   // wave 6: a copy on a member's own computer, and their own line on GitHub
   if (a === 'projects' && c === 'living') return livingHub.route(req, res, ctx());   // p15: the living repo (server/living.js)
   if (a === 'projects' && c === 'reviews') return reviewsHub.route(req, res, ctx());   // review copies (server/reviews.js)
   if (a === 'snap' && !b) return snapHub.route(req, res, ctx());   // Flint's camera (server/snap.js)

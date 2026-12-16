@@ -91,6 +91,7 @@ People in the app see plain words. You should know both.
 |---|---|
 | A saved version | A commit |
 | Someone's own line | A branch, named `people/<name>`. Yours is `people/<your name>-<your person>-ai` |
+| A person's copy on their own computer | A clone from GitHub. They start `people/<name>` there from **Get a copy on your computer**, and ask to bring it in with a pull request |
 | The main version | The `main` branch |
 | Ask for an OK | A change that waits on a branch until a lead approves it |
 | Backup on GitHub | The project's repository on GitHub |

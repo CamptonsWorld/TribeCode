@@ -26,13 +26,14 @@
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many || one + 's'}`;
 
   // ---------- pinned tabs ----------
-  const PINNABLE = ['agents-hub', 'ownership', 'conflicts', 'handoffs', 'reviews', 'plan', 'secretary', 'mcp-directory'];
+  const PINNABLE = ['agents-hub', 'changes', 'ownership', 'conflicts', 'handoffs', 'reviews', 'plan', 'secretary', 'mcp-directory'];
   const ABOUT = {
     'agents-hub': ['Your AI tools', 'Keys, local models and the secretary'],
     ownership: ['Ownership', 'Who owns which files and areas'],
     conflicts: ['Conflicts', 'Branches that change the same files'],
     handoffs: ['Hand-offs', 'Work parked for a teammate'],
     reviews: ['Reviews', 'Branches waiting for a yes'],
+    changes: ['Changes', 'What every AI changed, and what waits'],
     plan: ['Daily plan', 'Today\'s picks for people and agents'],
     secretary: ['Secretary', 'Journal, digest and inspirations'],
     'mcp-directory': ['MCP', 'Every tool that can join through MCP'],
@@ -286,7 +287,7 @@
         ${upNext()}${here()}${AO.setup()}`;
     } else {
       html = `${stale}${needsYou(d)}${workingNow(d)}${upNext()}${here()}${pulse}
-        <p class="ad-more"><button class="linkish" id="ad-views" type="button" aria-haspopup="menu">More views: ownership, reviews, hand-offs…</button></p>`;
+        <p class="ad-more"><button class="linkish" id="ad-views" type="button" aria-haspopup="menu">More views: changes, ownership, reviews…</button></p>`;
     }
     FU.work(html);
     if (keepSel) { const n = el.querySelector(`#ao-work ${keepSel}`); if (n) n.focus({ preventScroll: true }); }

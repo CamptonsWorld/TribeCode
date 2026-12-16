@@ -4,7 +4,7 @@ Agents are the AI teammates: each person's AI (Claude Code, Codex…), plus a fe
 
 ## The tabs
 
-**Agents** · **Your agents** · **Ownership** · **Conflicts** · **Hand-offs** · **Reviews** · **Daily plan** · **Secretary**
+**Agents** · **Your agents** · **Changes** · **Ownership** · **Conflicts** · **Hand-offs** · **Reviews** · **Daily plan** · **Secretary**
 
 - **Agents**: who's working, on what, and in which lane.
 - **Your agents**: connect more (Claude Desktop, Codex, local models), each with its own key.

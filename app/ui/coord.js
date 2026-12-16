@@ -11,7 +11,7 @@
   const ago = iso => { const s = (Date.now() - Date.parse(iso)) / 1000; if (!isFinite(s)) return ''; if (s < 60) return 'just now'; if (s < 3600) return `${Math.floor(s / 60)}m ago`; if (s < 86400) return `${Math.floor(s / 3600)}h ago`; return `${Math.floor(s / 86400)}d ago`; };
   const me = () => C.state().me || {};
   const members = () => C.state().members || [];
-  const TABS = [['agents', 'Dashboard', 'i-robot'], ['ownership', 'Ownership', 'i-map'], ['conflicts', 'Conflicts', 'i-merge'], ['handoffs', 'Hand-offs', 'i-hand'], ['reviews', 'Reviews', 'i-eye'], ['plan', 'Daily plan', 'i-sun']];
+  const TABS = [['agents', 'Dashboard', 'i-robot'], ['ownership', 'Ownership', 'i-map'], ['conflicts', 'Conflicts', 'i-merge'], ['handoffs', 'Hand-offs', 'i-hand'], ['reviews', 'Reviews', 'i-eye'], ['changes', 'Changes', 'i-list'], ['plan', 'Daily plan', 'i-sun']];
   let tab = 'agents';
   try { tab = sessionStorage.getItem('tribecode.coordTab') || localStorage.getItem('tribecode.coordTab') || 'agents'; } catch {}   // remembered across restarts
 
@@ -36,7 +36,7 @@
     const el = body(); if (!el) return;
     if (!C.connected()) { el.innerHTML = empty('Needs a tribe', 'Coordination is shared, so it lives on the tribe host.') + '<div class="coord-empty-acts"><button class="btn primary" data-coord-join>Start or join a tribe</button></div>'; el.querySelector('[data-coord-join]').onclick = () => window.TribeApp.openInvite(); return; }
     el.onclick = null; el.onkeydown = null;   // the dashboard delegates clicks on the body
-    try { await ({ agents, ownership, conflicts, handoffs, reviews, plan })[tab](el); }
+    try { await ({ agents, ownership, conflicts, handoffs, reviews, plan, changes: x => window.TribeAIChanges.render(x) })[tab](el); }   // changes: aichanges.js (wave 7 of docs/AI-HELPERS-AND-OVERSIGHT.md)
     catch (e) { el.innerHTML = empty('Could not load this', esc(e.message)); }
   }
   const act = (el, sel, fn) => el.querySelectorAll(sel).forEach(b => b.onclick = async e => { e.stopPropagation(); b.disabled = true; try { await fn(b); } catch (err) { toast(err.message); } b.disabled = false; });

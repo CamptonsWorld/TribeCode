@@ -483,8 +483,10 @@
 
   // ---------- the button's badge: unread direct messages ----------
   function badge() {
+    const total = DM() ? DM().total() : 0;
+    { const r = $('#nn-messages-all'); if (r) { r.textContent = total ? (total > 99 ? '99+' : String(total)) : ''; r.classList.toggle('hot', !!total); } }   // Home's Messages row (shell.js)
     const b = $('#ppl-btn'); if (!b) return;
-    let n = $('#mw-unread', b); const total = DM() ? DM().total() : 0;
+    let n = $('#mw-unread', b);
     if (!n) { n = document.createElement('span'); n.id = 'mw-unread'; n.className = 'mw-unread'; b.appendChild(n); }
     n.textContent = total > 99 ? '99+' : String(total); n.hidden = !total;
     b.classList.toggle('has-unread', !!total);

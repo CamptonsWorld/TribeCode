@@ -622,3 +622,10 @@ body.at-home .main > #view-hub:has(.hub-files), body.at-home .main > #view-hub:h
 .hub-foot { display: flex; justify-content: center; padding: 18px 0 6px; font-size: 13px; color: var(--faint); }
 .hub-foot .linkish { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
 .hub-foot .linkish .i { width: 13px; height: 13px; opacity: .8; }
+/* desktop-home-easy: the start card above your Messages and tasks: one column, the sentence and its buttons only */
+.hub-gs.hub-empty.hub-compact { display: block; margin-bottom: 20px; }
+.hub-compact .he-copy { padding: 22px 24px 18px; gap: 8px; }
+.hub-compact .he-copy h2 { font-size: 22px; }
+.hub-compact .he-sub { display: none; }
+.hub-compact .he-idea { max-width: none; }
+.hub-compact .he-idea textarea { height: 52px; min-height: 44px; }

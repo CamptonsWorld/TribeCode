@@ -46,7 +46,7 @@ def main():
             htok = host.evaluate("TribeStore.get().server.token"); inv = api("/invites", "POST", {"maxUses": 5}, htok)[1]["invite"]["code"]
 
             # the host: one place, one set of words
-            host.wait_for_function("(document.querySelector('#ub-st') || {}).textContent === 'Just you · on this computer'", timeout=10000)
+            host.wait_for_function("(document.querySelector('#ub-st') || {}).textContent === 'Online' && TribeStatus.now().label === 'Just you · on this computer'", timeout=10000)   # desktop-home-easy: the corner shows one short word
             assert host.get_attribute("#ub-st", "data-ring") == "local"
             assert host.evaluate("TribeStatus.now().key") == "here"
             host.click("#ub-st"); host.wait_for_selector("#tlv-sheet .tlv-q")

@@ -60,6 +60,10 @@ def stop(srv):
     except Exception: srv.kill()
 
 
+def TribeStatus_label(pg):
+    return pg.evaluate("TribeStatus.now().label")
+
+
 def main():
     tmp = Path(tempfile.mkdtemp(prefix="tribe-local-", dir="/tmp"))
     srv = start(tmp)
@@ -129,7 +133,7 @@ def main():
 
             # ---------- 2. status words + the dot, and the ladder ----------
             sp.evaluate("TribeApp.show('home')"); sp.wait_for_timeout(400)
-            sp.wait_for_function("(document.querySelector('#ub-st') || {}).textContent === 'Just you · on this computer'", timeout=10000)
+            sp.wait_for_function("(document.querySelector('#ub-st') || {}).textContent === 'Private'", timeout=10000)   # desktop-home-easy: one short word; the sentence is the tooltip
             assert sp.get_attribute("#tlv-dot", "data-ring") == "local" and sp.is_visible("#tlv-dot")
             assert sp.evaluate("document.body.dataset.tribeRing") == "local"
             sp.click("#ub-st"); sp.wait_for_selector("#tlv-sheet .tlv-q", state="visible", timeout=8000)
@@ -212,12 +216,12 @@ def main():
             hc = ctx(token=host, name="Camp")
             hp = open_page(hc)
             hp.wait_for_function("TribeClient.connected()", timeout=30000)
-            hp.wait_for_function("(document.querySelector('#ub-st') || {}).textContent === 'Just you · on this computer'", timeout=15000)
+            hp.wait_for_function("(document.querySelector('#ub-st') || {}).textContent === 'Online' && TribeStatus.now().key === 'here' && TribeStatus.now().ring === 'local'", timeout=15000)
             assert hp.get_attribute("#tlv-dot", "data-ring") == "local"
             inv = ok(api("/invites", "POST", {}, token=host))["invite"]
             j = ok(api("/join", "POST", {"code": inv["code"], "name": "Maya"}))
             hp.evaluate("TribeClient.connect && TribeClient.connect()")
-            hp.wait_for_function("(document.querySelector('#ub-st') || {}).textContent === 'Online · friends can join'", timeout=20000)
+            hp.wait_for_function("(document.querySelector('#ub-st') || {}).textContent === 'Online' && TribeStatus.now().label === 'Online · friends can join'", timeout=20000)
             assert hp.get_attribute("#tlv-dot", "data-ring") == "online"
             mc = ctx(token=j["token"], name="Maya")
             mp = open_page(mc); mp.wait_for_function("TribeClient.connected()", timeout=30000)
@@ -231,8 +235,8 @@ def main():
             hp.screenshot(path=f"{SHOTS}/local-status.png", clip={"x": 0, "y": 0, "width": min(1440, box["width"] + 200), "height": 900})
             mc.close()
             stop(srv); srv = None
-            hp.wait_for_function("/^Offline · /.test((document.querySelector('#ub-st') || {}).textContent)", timeout=40000)
-            assert hp.inner_text("#ub-st") == "Offline · saved here" and hp.get_attribute("#tlv-dot", "data-ring") == "off"
+            hp.wait_for_function("/^Offline/.test((document.querySelector('#ub-st') || {}).textContent)", timeout=40000)
+            assert hp.inner_text("#ub-st") == "Offline" and TribeStatus_label(hp) == "Offline · saved here" and hp.get_attribute("#tlv-dot", "data-ring") == "off"
             hc.close()
             print("ok  5. this computer's tribe: Just you -> Online · friends can join -> 1 friend here (teal count) -> Offline · saved here (hollow)")
 

@@ -102,7 +102,7 @@ module.exports = function changereq({ P, store, perms, groupStyle, approvals, bu
     if (b.payload == null || typeof b.payload !== 'object') throw err(400, 'send the change (payload)');
     const key = tool === 'motion' ? String(b.key || '') : null;
     if (tool === 'motion' && !/^[a-z0-9][a-z0-9-]{0,63}$/.test(key)) throw err(400, 'bad motion key');
-    // a person who holds the right just makes the change; a helper always asks its person first
+    // a person who holds the right just makes the change; an agent always asks its person first
     if (me.role !== 'agent' && perms.can(me, T.cap, pid)) {
       tools[tool].apply(pid, b.payload, me, key); broadcast({ type: 'change', project: pid, tool, applied: true, by: me.id });
       return { applied: true };
@@ -127,8 +127,8 @@ module.exports = function changereq({ P, store, perms, groupStyle, approvals, bu
     return { request: view(x, me) };
   }
 
-  // feat/ai-guides: a helper's own waiting request for a tool, with the design it holds, so its next steps build on it
-  // (still one request for the person). Only ever the caller's own: by this helper, for its person.
+  // feat/ai-guides: an agent's own waiting request for a tool, with the design it holds, so its next steps build on it
+  // (still one request for the person). Only ever the caller's own: by this agent, for its person.
   function pending(pid, me, tool, key = null) {
     const h = humanOf(me); if (!h || !me || me.role !== 'agent') return null;
     const x = list.find(y => y.status === 'open' && y.project === pid && y.tool === tool && (y.key || null) === key && y.by === h.id && y.agent === me.id); if (!x) return null;
@@ -167,7 +167,7 @@ module.exports = function changereq({ P, store, perms, groupStyle, approvals, bu
     if (x.status !== 'applied' || x.undoneAt) throw err(409, 'nothing to undo');
     if (!mayUndo(x, me)) throw err(403, 'the person who asked, the person who approved, or someone who can change this undoes it');
     const bd = body(x.id) || {};
-    if (bd.earlier == null && (x.tool === 'site' || x.tool === 'app')) throw err(409, 'this change started the design, so there is no earlier version to go back to');   // feat/ai-guides: a helper may start a design
+    if (bd.earlier == null && (x.tool === 'site' || x.tool === 'app')) throw err(409, 'this change started the design, so there is no earlier version to go back to');   // feat/ai-guides: an agent may start a design
     tools[x.tool].apply(x.project, bd.earlier, humanOf(me), x.key, { undo: true });
     x.undoneAt = new Date(now()).toISOString(); x.undoneBy = humanOf(me).id; save();
     broadcast({ type: 'change', project: pid, id: cid, tool: x.tool, status: 'undone', applied: true, by: x.undoneBy });
@@ -185,7 +185,7 @@ module.exports = function changereq({ P, store, perms, groupStyle, approvals, bu
   }
   const forProject = (pid, me) => list.filter(x => x.project === pid && visible(x, me)).slice(-60).reverse().map(x => view(x, me));
 
-  // ---------- an editor's refused save becomes a request (a helper's always; a person's when they asked for it) ----------
+  // ---------- an editor's refused save becomes a request (an agent's always; a person's when they asked for it) ----------
   function fromRefusal(pid, me, tool, payload, extra) {
     return create(pid, me, { ...(extra || {}), tool, payload });
   }

@@ -125,7 +125,7 @@ def main():
             assert ph.evaluate("[...document.querySelectorAll('#aic .aic-try, #aic .aic-acts .btn')].every(x => x.getBoundingClientRect().height >= 44)"), "44px touch targets"
             b.close()
         assert not errs, errs
-        print("e2e_ai_can: OK (six rows follow the switches, never line, awake or asleep, Try this, profile button, Flint, someone else's helper, 390px)")
+        print("e2e_ai_can: OK (six rows follow the switches, never line, awake or asleep, Try this, profile button, Flint, someone else's agent, 390px)")
     finally:
         srv.terminate()
         try: srv.wait(timeout=5)

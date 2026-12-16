@@ -475,7 +475,7 @@ module.exports = function agentYoke({ base, P, getMembers, nameOf = x => x, send
         return send(res, 200, { helpers: helpersOf(me).map(ag => { const last = read(ag.id, 1)[0] || null; return { id: ag.id, name: ag.name, short: short(ag), color: ag.color || null, running: !!isRunning(ag.id), unread: unreadForOwner(ag.id), last }; }) });
       }
       const ag = member(decodeURIComponent(b));
-      // only its person, or the AI itself; everyone else gets the same "not found" as a helper that doesn't exist
+      // only its person, or the AI itself; everyone else gets the same "not found" as an agent that doesn't exist
       if (!isAgent(ag) || !(ag.owner === me.id || me.id === ag.id)) throw err(404, 'No such thread.');
       const owner = ag.owner === me.id;
       if (!c && m === 'GET') return send(res, 200, { agent: { id: ag.id, name: ag.name, short: short(ag), color: ag.color || null }, running: !!isRunning(ag.id), selfEdit: selfEdit(ag), unread: owner ? unreadForOwner(ag.id) : 0, messages: view(ag.id) });

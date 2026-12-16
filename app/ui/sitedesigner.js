@@ -41,7 +41,7 @@ html[data-dev=phone] .ehide-phone,html[data-dev=tablet] .ehide-tablet,html[data-
 .wdz-bar [data-a=grip]{touch-action:none;cursor:grab}[data-locked]:hover{outline-style:solid;outline-color:var(--line)}[data-locked] [data-e]{cursor:default}.wdz-bar .wdz-lk{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;color:#F2F3F5;cursor:pointer;font:600 12px/1 system-ui,sans-serif}
 .wdz-dropto{outline:3px solid var(--accent)!important;outline-offset:2px!important}
 </style>`;
-  // the frame's helper is a real file loaded from the app's origin, never an inline script: the srcdoc frame inherits the
+  // the frame's agent is a real file loaded from the app's origin, never an inline script: the srcdoc frame inherits the
   // page's CSP, and the desktop app's has no 'unsafe-inline' (app/src-tauri/tauri.conf.json)
   const EDIT_JS = () => `<script src="${new URL('sitedesigner-frame.js', document.baseURI).href.replace(/"/g, '%22')}"><\/script>`;
 

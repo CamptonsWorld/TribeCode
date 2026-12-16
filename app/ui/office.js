@@ -151,7 +151,7 @@
     return `<div class="of-floor">
       <div class="of-desks">${list.map(desk).join('')}</div>
       <div class="of-zones">${zone('think', tr('Thinking spot'), at('think'))}${zone('board', tr('Task board'), at('board'), boardHtml(d.board))}${zone('lounge', tr('Lounge'), list.filter(x => x.state === 'away' || (x.state === 'active' && x.spot === 'lounge')))}</div>
-      ${full ? '' : `<p class="of-foot faint">${esc(`${people} ${people === 1 ? tr('person') : tr('people')} · ${agents} ${agents === 1 ? tr('helper') : tr('helpers')}`)} · <button class="linkish" data-of-hide>${esc(tr('Hide the office for me'))}</button></p>`}
+      ${full ? '' : `<p class="of-foot faint">${esc(`${people} ${people === 1 ? tr('person') : tr('people')} · ${agents} ${agents === 1 ? tr('agent') : tr('agents')}`)} · <button class="linkish" data-of-hide>${esc(tr('Hide the office for me'))}</button></p>`}
     </div>`;
   }
   // Who's here, beside the pixel floor: the same people as the floor, as a list a keyboard and a screen reader can use.
@@ -260,7 +260,7 @@
       if (kind === 'agent') { if (W.TribeShell && W.TribeShell.previewAgent) W.TribeShell.previewAgent(d.id); return; }
       if (kind === 'pause' || kind === 'resume') { await C.api(`/coord/agents/${encodeURIComponent(d.id)}/control`, { method: 'POST', body: { action: kind } }); toast(kind === 'pause' ? tr('Paused') : tr('Resumed')); refresh(); return; }
       if (kind === 'look') { if (W.TribeOfficeLooks) W.TribeOfficeLooks.openHelper(d); return; }
-      if (kind === 'aprof') { if (W.TribeAgentProf) W.TribeAgentProf.open(d.id, btn); return; }   // feat/p15-agents-chat: name, picture, role, colour, channels   // feat/office-looks: the helper's owner changes its look
+      if (kind === 'aprof') { if (W.TribeAgentProf) W.TribeAgentProf.open(d.id, btn); return; }   // feat/p15-agents-chat: name, picture, role, colour, channels   // feat/office-looks: the agent's owner changes its look
       if (kind === 'flint') { if (W.TribeFlint && W.TribeFlint.open) W.TribeFlint.open(); return; }
       if (kind === 'next') { if (W.TribeShell && W.TribeShell.go) W.TribeShell.go('home'); return; }
       if (kind === 'design') { if (W.TribeDesignFlow && W.TribeDesignFlow.open) W.TribeDesignFlow.open(); else if (W.TribeShell && W.TribeShell.go) W.TribeShell.go('canvas'); return; }

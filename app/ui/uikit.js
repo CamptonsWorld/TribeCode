@@ -1,4 +1,4 @@
-// Shared UI helpers (feat/ui-consistent). The rules live in uikit.css; this file holds the two that need code.
+// Shared UI agents (feat/ui-consistent). The rules live in uikit.css; this file holds the two that need code.
 //
 //   TribeUI.empty(el, { title, line, action: { label, run }, how: { label, run }, center, bare, kind })
 //     One empty state everywhere: a title, one line, one action, and an optional "How it works" link.

@@ -118,7 +118,7 @@ def main():
             assert pg.locator("#room-next").count() == 0, "no Next steps copy next to Camp setup"
             assert "Set up sharing and backup" in pg.text_content("#pj-check")   # the home step (its wording changed with feat/folder-sync; text_content: one step shows at a time)
             pg.evaluate("TribeApp.show('tasks')"); pg.wait_for_timeout(600)
-            assert pg.locator("#room-next").count() == 0, "pass 6: the right panel is for people and helpers, not steps"
+            assert pg.locator("#room-next").count() == 0, "pass 6: the right panel is for people and agents, not steps"
 
             # ---- empty states say what to do
             pg.wait_for_selector("#board .tk-empty", timeout=8000)

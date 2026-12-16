@@ -2,9 +2,9 @@
 //   Its name (prefilled "Riley's Claude"), its picture (letters, one of a few stroke icons, or an uploaded picture
 //   framed in cropper.js), its chat colour (the six token colours) and a one-line role.
 //   Two modes, one look:
-//     draft  before the helper exists (the invite sheet, before Copy): changes stay in the draft object, and the sheet
-//            calls apply(id, draft) the moment the helper is made.
-//     live   a helper you own (the invite sheet after it joins, Settings): each change saves at once.
+//     draft  before the agent exists (the invite sheet, before Copy): changes stay in the draft object, and the sheet
+//            calls apply(id, draft) the moment the agent is made.
+//     live   an agent you own (the invite sheet after it joins, Settings): each change saves at once.
 //   Saving goes through the agent profile API (server/agentprof.js): PATCH /api/agentprofile/<id> and POST …/photo.
 //   What it may do is not here: that is the invite sheet's own block (inviteagent.js), which sits right under this one.
 // Public: window.TribeAISetup = { html(d, o), wire(el, o), apply(id, draft), fromMember(m, kind), ICONS, colors() }
@@ -122,7 +122,7 @@
     return d;
   }
 
-  // The helper was just made: what was picked before goes on it now. Only what was touched is sent.
+  // The agent was just made: what was picked before goes on it now. Only what was touched is sent.
   async function apply(id, d) {
     if (!id || !d) return null;
     const body = {};

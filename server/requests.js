@@ -9,7 +9,7 @@
 //                   If GitHub refuses, the request says so in one line and keeps working here.
 //   Ask to change   POST /api/requests/change { project, to, path?, request?, note? }: a task for that person with the
 //                   file or request linked, waiting for their Accept. When that person set their agent to "Work on
-//                   its own on tasks I give it", the task goes to that helper instead, and the person still accepts it
+//                   its own on tasks I give it", the task goes to that agent instead, and the person still accepts it
 //                   for the helper: nobody spends another person's AI without their OK.
 'use strict';
 

@@ -2,7 +2,7 @@
 //   Your tasks     the open tasks given to you or taken by you, across every project you can see (GET /api/hub/tasks):
 //                  doing first, then due, five at most, each with its project's face, a tick to finish it (Undo in the
 //                  toast) and Open. Under them one line: how many open tasks nobody has taken, and Open the Work board.
-//   Your helper's  your own agent (your connected Claude first, else your office pet): its face, what it is doing
+//   Your agent's  your own agent (your connected Claude first, else your office pet): its face, what it is doing
 //   room           (working on X, waiting for your OK, resting), its last line to you, and Talk to it / Give it a task
 //                  (both open the My AI tab beside Flint, or a direct message). With none: one line and "Bring your AI".
 // Works with no AI (it is all the tribe's own data). Offline: the last list this device saw.
@@ -84,7 +84,7 @@
     const wb = el.querySelector('#hp-board'); if (wb) wb.onclick = async () => { const pid = data.openIn || C.project(); try { if (pid && pid !== C.project() && PJ()) await PJ().switchTo(pid, 'tasks'); else App().show('tasks'); } catch {} };
   }
 
-  // ---------- Your helper's room ----------
+  // ---------- Your agent's room ----------
   const members = () => (C.state() || {}).members || [];
   // your connected AI first, else the pet you brought (the office's own pets are everyone's)
   function helper() { const id = me().id; if (!id) return null; const mine = members().filter(m => m.role === 'agent' && m.owner === id && !m.removed && !m.office); return mine.find(m => !m.pet) || mine[0] || null; }
@@ -108,13 +108,13 @@
     const a = helper(), m = me();
     if (!a) {
       if (m.role === 'spectator' || !window.TribeInviteAgent) return '';
-      return `<section class="sec hub-sec hp-room hp-none" id="hp-room" aria-labelledby="hp-room-t"><div class="sec-head"><span class="eyebrow">${esc(t('Your helper'))}</span><h2 id="hp-room-t">${esc(t("Your helper's room"))}</h2></div>
-        <div class="hp-room-card"><span class="hp-room-face none" aria-hidden="true">${ico('i-robot', 22)}</span><div class="hp-room-tx"><b>${esc(t('No helper yet'))}</b><small>${esc(t('Bring the AI you already use. It gets a desk here and works next to you.'))}</small></div>
+      return `<section class="sec hub-sec hp-room hp-none" id="hp-room" aria-labelledby="hp-room-t"><div class="sec-head"><span class="eyebrow">${esc(t('Your agent'))}</span><h2 id="hp-room-t">${esc(t("Your agent's room"))}</h2></div>
+        <div class="hp-room-card"><span class="hp-room-face none" aria-hidden="true">${ico('i-robot', 22)}</span><div class="hp-room-tx"><b>${esc(t('No agent yet'))}</b><small>${esc(t('Bring the AI you already use. It gets a desk here and works next to you.'))}</small></div>
         <div class="hp-room-acts"><button type="button" class="btn sm primary" id="hp-bring">${esc(t('Bring your AI'))}</button></div></div></section>`;
     }
     const [k, line] = helperState(a), last = lastLine(a);
     const P = window.TribeProfiles, face = P && P.avatar ? P.avatar(a, 'hp-room-av') : `<span class="hp-room-av">${ico('i-sparkle', 18)}</span>`;
-    return `<section class="sec hub-sec hp-room" id="hp-room" aria-labelledby="hp-room-t"><div class="sec-head"><span class="eyebrow">${esc(t('Your helper'))}</span><h2 id="hp-room-t">${esc(t("Your helper's room"))}</h2></div>
+    return `<section class="sec hub-sec hp-room" id="hp-room" aria-labelledby="hp-room-t"><div class="sec-head"><span class="eyebrow">${esc(t('Your agent'))}</span><h2 id="hp-room-t">${esc(t("Your agent's room"))}</h2></div>
       <div class="hp-room-card k-${k}"><span class="hp-room-face${k === 'work' ? ' on' : ''}">${face}</span>
         <div class="hp-room-tx"><b>${esc(a.name)}</b><small class="hp-room-st"><i class="hp-room-dot" aria-hidden="true"></i>${esc(line)}</small>${last ? `<p class="hp-room-last">${esc(last)}</p>` : ''}</div>
         <div class="hp-room-acts"><button type="button" class="btn sm primary" id="hp-talk">${ico('i-chat', 13)}${esc(t('Talk to it'))}</button><button type="button" class="btn sm" id="hp-give">${ico('i-check', 13)}${esc(t('Give it a task'))}</button></div></div></section>`;

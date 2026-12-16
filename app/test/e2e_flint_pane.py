@@ -57,7 +57,7 @@ def main():
             ctx, pg = page(boot["token"], "&flintgreet=1", viewport={"width": 1400, "height": 900})
             pg.wait_for_function("document.documentElement.classList.contains('session-tribe')", timeout=15000)
             pg.wait_for_selector("#flint .flp-head", timeout=10000)
-            # the header is the helper, and the old stack above him is gone
+            # the header is the agent, and the old stack above him is gone
             assert pg.inner_text("#flint .flp-name").strip() == "Flint"
             assert pg.locator("#room-pane").is_hidden(), "the room stack steps aside"
             assert pg.locator("#cc-connect").is_hidden(), "Connect your AI isn't stacked above Flint"

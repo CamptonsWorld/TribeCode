@@ -258,7 +258,7 @@
    ],
    "steps": [
     "Open agents in the sidebar.",
-    "Each helper shows what it is working on right now.",
+    "Each agent shows what it is working on right now.",
     "Open Changes to see what every AI changed and what waits for your yes.",
     "Costly or public actions always wait for a person."
    ]
@@ -502,7 +502,7 @@
    "id": "add-files",
    "group": "make",
    "title": "Add files and docs",
-   "intro": "Files holds everything the project knows: notes, sheets, pictures and code. Put things here so friends and helpers can use them.",
+   "intro": "Files holds everything the project knows: notes, sheets, pictures and code. Put things here so friends and agents can use them.",
    "asks": [
     "upload a file",
     "add a document",
@@ -1519,8 +1519,8 @@
      "text": "In the same place, pick a tone and say in your own words how it should talk. Only you can change it."
     },
     {
-     "title": "No AI app? Make a helper here",
-     "text": "A helper made here gets a name, a face and a personality. It can think on the tribe's brain or on your own device."
+     "title": "No AI app? Make an agent here",
+     "text": "An agent made here gets a name, a face and a personality. It can think on the tribe's brain or on your own device."
     },
     {
      "title": "See what it can do",

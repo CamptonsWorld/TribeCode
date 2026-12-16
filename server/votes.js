@@ -14,7 +14,7 @@
 // "Decided" item lands in everyone's Updates. A passed vote offers one tap to make it a task or send it
 // to the Work board (board.propose, carrying the ballots over).
 //
-// Requests (feat/test-link): an office pet or helper picks up "add a starfield" in Messages and posts it as ONE card, a
+// Requests (feat/test-link): an office pet or agent picks up "add a starfield" in Messages and posts it as ONE card, a
 // vote with `request: { by, pet, stage }`. The asker's own vote counts as yes. When it passes (or a lead asked, under
 // One person decides: it passes at once) it becomes a task assigned to the pet without a tap, and the same card shows
 // "Being worked on", then "Released" when the task is done. Everyone gets an update at each step; no extra chat lines.
@@ -147,7 +147,7 @@ module.exports = function votes({ store, id, str, slug, find, update, postChat, 
     else if (Number(minutes) > 0) dl = now() + Math.round(Number(minutes)) * 60_000;
     if (dl && dl > now() + MAX_DAYS * 86400_000) throw err(400, `deadlines up to ${MAX_DAYS} days`);
     const agent = me.role === 'agent';
-    const rq = request && agent && member(request.by) && isHuman(member(request.by)) ? { by: request.by, pet: request.worker && member(request.worker) ? request.worker : me.id, stage: 'vote', ...(request.text ? { text: str(request.text, 7000) } : {}), ...(request.worker && member(request.worker) ? { via: me.id } : {}) } : null;   // meeting mode: Flint posts the card, a helper (the host's Claude) does the work
+    const rq = request && agent && member(request.by) && isHuman(member(request.by)) ? { by: request.by, pet: request.worker && member(request.worker) ? request.worker : me.id, stage: 'vote', ...(request.text ? { text: str(request.text, 7000) } : {}), ...(request.worker && member(request.worker) ? { via: me.id } : {}) } : null;   // meeting mode: Flint posts the card, an agent (the host's Claude) does the work
     if (rq) { options = []; }
     if (agent && !rq) {
       const t = (recent.get(me.id) || []).filter(x => now() - x < RATE.ms);
@@ -277,10 +277,10 @@ module.exports = function votes({ store, id, str, slug, find, update, postChat, 
     const everyone = voters().map(x => x.id);
     if (v.status !== 'passed') { update(ch, m.id, x => { x.vote.request.stage = 'declined'; return x; }); fire(m, 'declined'); bus.notify({ type: 'decision', priority: 'low', to: everyone, from: rq.pet, title: `Not yet: ${clip(v.q, 120)}`, body: 'The group said not yet.', view: 'chat', ref: m.id }); return; }
     let t = null;
-    try { t = createTask({ title: clip(cap(v.q.replace(/[?]+$/, '')), 200), by: rq.by, assignee: rq.pet, status: 'doing', source: 'vote', body: `${nameOf(rq.by)} asked ${pet ? pet.name : 'a helper'} in Messages. Approved: ${resultLine(v).counts}.${rq.text && rq.text.length > v.q.length + 4 ? `\n\nWhat they said:\n${rq.text}` : ''}`, extra: { request: { ch, vote: m.id } } }); } catch (e) { console.error('request task', e); }
+    try { t = createTask({ title: clip(cap(v.q.replace(/[?]+$/, '')), 200), by: rq.by, assignee: rq.pet, status: 'doing', source: 'vote', body: `${nameOf(rq.by)} asked ${pet ? pet.name : 'an agent'} in Messages. Approved: ${resultLine(v).counts}.${rq.text && rq.text.length > v.q.length + 4 ? `\n\nWhat they said:\n${rq.text}` : ''}`, extra: { request: { ch, vote: m.id } } }); } catch (e) { console.error('request task', e); }
     update(ch, m.id, x => { x.vote.request.stage = 'working'; if (t) x.vote.task = { id: t.id, title: t.title }; return x; });
     fire(find(ch, m.id) || m, 'approved');
-    bus.notify({ type: 'decision', priority: 'normal', to: everyone, from: rq.pet, title: `Being worked on: ${clip(v.q, 120)}`, body: `${pet ? pet.name : 'A helper'} picked it up.`, view: 'chat', ref: m.id });
+    bus.notify({ type: 'decision', priority: 'normal', to: everyone, from: rq.pet, title: `Being worked on: ${clip(v.q, 120)}`, body: `${pet ? pet.name : 'An agent'} picked it up.`, view: 'chat', ref: m.id });
   }
   // A lead asked, and the group lets one person decide: it goes through at once.
   function approveNow(ch, vid, me) {

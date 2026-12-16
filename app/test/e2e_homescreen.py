@@ -175,7 +175,7 @@ def main():
             pg.click("#hs-ai-send"); pg.wait_for_timeout(1500)
             tasks = ok(api("/tasks" + Q, token=camp))
             tl = tasks.get("tasks", tasks) if isinstance(tasks, dict) else tasks
-            assert any("offline" in (t.get("title", "") + t.get("body", "")) for t in tl), "no helper connected: the ask became a task"
+            assert any("offline" in (t.get("title", "") + t.get("body", "")) for t in tl), "no agent connected: the ask became a task"
             pg.unroute("**/api/flint/tiers"); pg.evaluate("TribeHomescreen.close()")
 
             # ---------- F: Flint, no AI ----------

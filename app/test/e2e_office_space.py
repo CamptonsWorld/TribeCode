@@ -96,7 +96,7 @@ def main():
                 with urllib.request.urlopen(BASE + "/" + path, timeout=10) as r: assert r.status == 200 and len(r.read()) > 50, path
             lay = cp.evaluate(OS + ".layout()")
             assert lay["v"] == 2 and any(i["t"] == "DESK" for i in lay["items"]) and any(i["t"] == "WHITEBOARD" for i in lay["items"]), "the default office is Pixel Agents' layout"
-            # a character's pixels: sample the canvas around Flint's and a helper's spot and find more than the floor's colours
+            # a character's pixels: sample the canvas around Flint's and an agent's spot and find more than the floor's colours
             sprite_px = """(id => { const os = %s, c = document.querySelector('#ad-office .os-canvas'), ch = os.chars().find(x => x.id === id); if (!ch) return 0;
                 const p = os.tileXY(ch.x, ch.y), r = c.getBoundingClientRect(), k = c.width / r.width, x0 = Math.round((p.x - r.left) * k), y0 = Math.round((p.y - r.top) * k);
                 const s = Math.max(4, Math.round(os.scale() * 16)), d = c.getContext('2d').getImageData(x0 - s / 2, y0 - s * 1.6, s, s * 1.6).data, seen = new Set();

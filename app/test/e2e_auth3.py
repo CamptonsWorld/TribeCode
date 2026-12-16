@@ -26,7 +26,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import e2e_auth2 as a2   # the fake OAuth provider, the fake SMTP server and the flow helpers
+import e2e_auth2 as a2   # the fake OAuth provider, the fake SMTP server and the flow agents
 
 ROOT = Path(__file__).resolve().parents[2]
 OFF = int(os.environ.get('TRIBE_PORT_OFFSET', '0'))

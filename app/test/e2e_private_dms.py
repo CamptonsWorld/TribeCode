@@ -199,7 +199,7 @@ def main():
             maya.fill("#chat-input", "helper-plain question"); maya.press("#chat-input", "Enter"); maya.wait_for_timeout(1200)
             agch = maya.evaluate("TribeDM.channelWith(%r)" % agId)
             st, d = api(f"/chat/{agch}", token=mtok); assert any(m.get("text") == "helper-plain question" and not m.get("enc") for m in d["messages"]), d
-            ok("an agent DM stays readable by the helper and says so")
+            ok("an agent DM stays readable by the agent and says so")
 
             assert not errors, errors
             print("PASS e2e_private_dms")

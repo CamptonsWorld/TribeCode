@@ -27,7 +27,7 @@
   ];
   const NEVER = 'It never reads private messages, invites people, changes its own limits, publishes without a person, or does more than its owner may.';
 
-  // scopes: an array for your own helper; null when the app can't know (someone else's helper).
+  // scopes: an array for your own helper; null when the app can't know (someone else's agent).
   const groups = scopes => ROWS.map(r => ({ ...r, on: scopes ? scopes.includes(r.id) : null }));
 
   function awake(a) {

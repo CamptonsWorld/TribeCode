@@ -105,7 +105,7 @@ const ok = m => console.log('ok ', m);
     await r.locator('[data-act="cardtask"]').click(); await cp.waitForSelector('#view-tasks[data-lane="task"]');
     await cp.waitForFunction(id => window.TribeTasks.current && TribeTasks.current() === id, task.id, { timeout: 8000 }); await cp.evaluate(() => TribeTasks.close()); await sleep(300);
     ok('Requests: the chat card shows as Voting, Approve is the real vote, then Being worked on with its task');
-    // the helper changes a file, then the task is done: Released
+    // the agent changes a file, then the task is done: Released
     await must('/code/file', 'PUT', { path: 'index.html', text: '<h1 style="color:gold">Game</h1>\n' }, camp); await sleep(900);
     await must('/tasks/' + task.id, 'PATCH', { status: 'done' }, camp);
     await lane(cp, 'request');

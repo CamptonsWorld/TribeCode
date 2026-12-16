@@ -1,5 +1,5 @@
 // A tribe's dashboard, freshened (wave 3 of docs/HOME-AND-FLINT-PANE.md). With the Test look on (html.session-tribe):
-//   - here now: the faces of who is in this tribe right now, and helpers working (teal ring), beside the name
+//   - here now: the faces of who is in this tribe right now, and agents working (teal ring), beside the name
 //   - the work, clear: Doing now · Up next · Done this week, each row with who has it, Take it on untaken work
 //   - What's happening: the last few changes, newest on top, five at most; new ones fade in once
 //   - Flint's card leaves the page: its Do this next is in Flint's pane (For this screen, flintpane.js reads

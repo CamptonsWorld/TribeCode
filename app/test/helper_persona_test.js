@@ -1,4 +1,4 @@
-// A helper's personality (server/agentprof.js, docs/AI-HELPERS-AND-OVERSIGHT.md wave 5):
+// An agent's personality (server/agentprof.js, docs/AI-HELPERS-AND-OVERSIGHT.md wave 5):
 //  1 its person picks a tone and writes a few sentences; both are saved and come back;
 //  2 a tone that is not on the list is refused, and long words are cut at 600 characters;
 //  3 the AI is told (first instructions, tribe_overview, agent_profile_get) and the text says it never changes what it may do;

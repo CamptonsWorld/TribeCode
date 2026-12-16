@@ -136,7 +136,7 @@
     if (C && C.on && !onProp) { onProp = d => {
       if (!d || (d.project && d.project !== api.pid())) return;
       if (d.type === 'site-proposal') return loadProposals(api);
-      // pass 4 polish: a helper's proposal now arrives as a change request; Flint says so once, with the way to it
+      // pass 4 polish: an agent's proposal now arrives as a change request; Flint says so once, with the way to it
       if (d.type === 'change' && d.tool === 'site' && d.status === 'open' && d.id && !seen.has(d.id) && window.TribeChanges) { seen.add(d.id);
         window.TribeChanges.mine(api.pid()).then(l => { const x = (l || []).find(q => q.id === d.id); if (!x || !x.agent) return;
           api.say(`${x.agentName || 'An agent'} proposes changes to the website${x.why ? `: ${x.why}` : '.'} Nothing has changed.`, '', x.canDecide ? [{ label: 'Look at them', fn: () => window.TribeChanges.sheet(api.pid()) }] : []); }).catch(() => {}); }

@@ -13,7 +13,7 @@
 // ever "in messages", and nothing here carries message text, keys or tokens.
 //
 // Routes: GET /api/office -> { on, agentsOff, canSet, desks, board, at, layout, set, looks }, PUT /api/office { on?, agentsOff?,
-// layout?, set? } (host/admin), PUT /api/office/look { look, for? } (each person their own look; an agent's owner, the host or an admin the helper's).
+// layout?, set? } (host/admin), PUT /api/office/look { look, for? } (each person their own look; an agent's owner, the host or an admin the agent's).
 // Broadcasts { type: 'office' } when the switches, the layout, the set or a look change.
 'use strict';
 const LOOKS = require('../app/ui/officelooks-core.js');   // feat/office-looks: the look fields and their ranges
@@ -160,7 +160,7 @@ module.exports = function office({ store, getMembers, presenceFor, placesFor = (
 
   async function route(req, res, { m, b: sub, me, send, fail, readBody }) {
     if (!me) return fail(res, 401, 'not a member of this tribe');
-    if (sub === 'look') {   // each person sets their own look; an agent's owner (or the host or an admin) sets the helper's
+    if (sub === 'look') {   // each person sets their own look; an agent's owner (or the host or an admin) sets the agent's
       if (m !== 'PUT' && m !== 'POST') return fail(res, 405, 'method not allowed');
       const body = (await readBody(req)) || {};
       let who = me.id;

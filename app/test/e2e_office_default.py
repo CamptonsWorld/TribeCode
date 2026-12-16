@@ -152,14 +152,14 @@ def main():
             mcp(ag["token"], "tribe_overview", {})
             cp.evaluate("TribeOffice.refresh()")
             cp.wait_for_function((CH % aid) + " && " + (CH % aid) + ".visible && !" + (CH % aid) + ".moving", timeout=20000)
-            assert not cp.evaluate((CH % aid) + ".desk"), "a helper with nothing to do rests in the lounge"
+            assert not cp.evaluate((CH % aid) + ".desk"), "an agent with nothing to do rests in the lounge"
             x0 = cp.evaluate((CH % aid) + ".x"); y0 = cp.evaluate((CH % aid) + ".y")
             mcp(ag["token"], "claim_file", {"path": "src/score.js", "note": "scores"})
             cp.evaluate("TribeOffice.refresh()")
             cp.wait_for_function(f"(() => {{ const c = {CH % aid}; return c && c.desk && !c.moving && c.pose === 'type'; }})()", timeout=20000)
             assert (cp.evaluate((CH % aid) + ".x"), cp.evaluate((CH % aid) + ".y")) != (x0, y0), "it walked"
             cp.wait_for_selector(f"#ad-office .os-tag[data-os-who='{aid}'] .os-doing", timeout=8000)
-            assert cp.locator("#ad-office .os-spare[data-os-ph='ai']").count() == 0 and cp.locator("#ad-office .os-spare").count() == 0, "the invitations leave once people and helpers are here"
+            assert cp.locator("#ad-office .os-spare[data-os-ph='ai']").count() == 0 and cp.locator("#ad-office .os-spare").count() == 0, "the invitations leave once people and agents are here"
             # a call: Maya joins the huddle, so she walks to the meeting corner
             mp.evaluate("TribeClient.send({ type: 'huddle-join', muted: true })")
             cp.wait_for_function(f"(() => {{ const c = {CH % maya_id}; return c && c.meet && c.spot === 'meet'; }})()", timeout=15000)
@@ -170,7 +170,7 @@ def main():
             cp.wait_for_selector(f"#ad-office .os-tag[data-os-who='{maya_id}'] .os-say", timeout=8000)
             assert "level select" in cp.inner_text(f"#ad-office .os-tag[data-os-who='{maya_id}'] .os-say")
             cp.wait_for_timeout(800); cp.screenshot(path=f"{SHOTS}/office-default-1440.png")
-            print("ok  4. state: a helper claiming a file walks to its desk and types; a call walks to the meeting corner; a message is a bubble")
+            print("ok  4. state: an agent claiming a file walks to its desk and types; a call walks to the meeting corner; a message is a bubble")
 
             # ---------- 5. clicks: the raised hand, and a person's card ----------
             ap = json.loads(mcp(ag["token"], "request_approval", {"title": "Rename the score table", "risk": "low"})["content"][0]["text"])

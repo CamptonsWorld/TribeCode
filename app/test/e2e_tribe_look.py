@@ -68,7 +68,7 @@ def main():
             ctx, pg = page("Jen", jen["token"], viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
             pg.wait_for_selector(".ssn-guide", timeout=15000)
             assert "Welcome to" in pg.inner_text(".ssn-guide")
-            assert "@nova" not in pg.content() and "@lumina" not in pg.content(), "UCPS's helpers stay UCPS's"
+            assert "@nova" not in pg.content() and "@lumina" not in pg.content(), "UCPS's agents stay UCPS's"
             pg.wait_for_timeout(300); pg.screenshot(path=str(SHOTS / "tribe-look-guide-390.png"))
             pg.click(".ssn-guide [data-g='skip']")
             pg.wait_for_selector("#ssn-tabs", state="visible", timeout=5000)

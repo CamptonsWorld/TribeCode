@@ -1,5 +1,5 @@
 // The UCPS session link in Chromium, on a computer and a phone (docs/SESSION-LINKS.md): the join page reads as an
-// invitation to build; Join opens the whole TribeCode on Messages with the four-panel guide; Bring my helper (name,
+// invitation to build; Join opens the whole TribeCode on Messages with the four-panel guide; Bring my agent (name,
 // a transferred brain from ChatGPT, or start fresh with a personality); the bar above Messages; a released request
 // card's "Open the new version" opens the preview; the host's Session panel. TRIBE_SHOTS_DIR=<dir> keeps screenshots.
 // Usage: node app/test/session_ui_test.js

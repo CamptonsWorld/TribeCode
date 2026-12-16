@@ -1,5 +1,5 @@
 // Design canvas scene graph (P1-A/B/D, docs/EDITOR-PARITY.md). The model behind app/ui/canvas/canvas.js: a flat map of
-// nodes (see server/canvas.js for the shape), tree helpers, the CSS each node renders with, and export to HTML + CSS.
+// nodes (see server/canvas.js for the shape), tree agents, the CSS each node renders with, and export to HTML + CSS.
 // One function, styleOf(), decides how a node looks: the editor renders layers as real DOM with exactly these styles,
 // and toHTML() writes the same declarations into a stylesheet. Auto layout is display:flex, so what you design is what
 // ships (P1-C uses toHTML to send a frame to the app).

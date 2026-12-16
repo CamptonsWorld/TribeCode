@@ -780,7 +780,7 @@ ${blocks.join('\n')}
       }
       let page = sub === 'draft' ? await draftHtml(b) : previewHtml(b);
       if (page === null) return fail(res, 404, sub === 'draft' ? 'there is no draft yet' : 'the website is not built yet');
-      // ?edit=1 (the preview pane): the same draft plus the preview helper (pick, double-click text, comment pins, screenshots).
+      // ?edit=1 (the preview pane): the same draft plus the preview agent (pick, double-click text, comment pins, screenshots).
       // Still its own opaque origin (sandbox without allow-same-origin): the only script is TribeCode's own helper.
       const edit = sub === 'draft' && url.searchParams.get('edit') === '1' && preview.HELPER_SRC;
       if (edit) page = page.replace(/<head\b[^>]*>/i, h => h + preview.HELPER_SRC.replace('__TCV__', '0'));

@@ -452,12 +452,12 @@
           "id": "cto-4"
         },
         {
-          "title": "Working with AI coding helpers",
+          "title": "Working with AI coding agents",
           "minutes": 5,
           "body": [
             "Agents can write a lot of code quickly. The technical lead's job shifts toward giving them good context, clear boundaries and careful review.",
             "Context: a short project brief, the tech note, and the task's goal and acceptance criteria. The more specific the request, the better the result. \"Add a password reset flow using our existing email helper; tests for expired links\" beats \"add password reset\".",
-            "Boundaries: decide which parts of the code each helper may touch, so two agents don't edit the same files at once. Keep secrets and production access out of their reach. Anything that deploys, spends money or touches customer data should wait for a human approval.",
+            "Boundaries: decide which parts of the code each agent may touch, so two agents don't edit the same files at once. Keep secrets and production access out of their reach. Anything that deploys, spends money or touches customer data should wait for a human approval.",
             "Review: read the change like you would a new teammate's. Does it do what was asked? Are there tests? Did it add a dependency, and is its licence acceptable? Run it. AI output can look confident and still be wrong, so trust, but verify.",
             "Finally, keep the human understanding of the system alive. If nobody can explain how a part works, that part is a risk."
           ],
@@ -1087,7 +1087,7 @@
           "title": "One inbox, tagged and tracked",
           "minutes": 4,
           "body": [
-            "Support breaks down when questions arrive in five places and nobody knows who's answering what. Start with one shared place where every question lands, whether it's an email address, a form or a chat widget, and one person or helper on duty at a time.",
+            "Support breaks down when questions arrive in five places and nobody knows who's answering what. Start with one shared place where every question lands, whether it's an email address, a form or a chat widget, and one person or agent on duty at a time.",
             "Tag each request with a few simple labels: question, bug, billing, feature request, urgent. Tags show patterns: if half your requests are \"how do I reset my password?\", the reset flow needs work.",
             "Write down who owns each request and its status. When someone hands over, the next person should be able to pick it up without asking the customer to repeat themselves.",
             "Agree what counts as urgent, such as payments failing, data loss or a security issue, and how to escalate it, including outside working hours if you promise that.",

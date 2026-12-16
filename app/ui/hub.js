@@ -7,7 +7,7 @@
 //   condensed) · Agents & models. Reference: design/inspiration/home-ref.png, translated to the flat palette.
 //   Sub-pages from the sidebar's Global group: All repos (#/hub/repos), Global docs (#/hub/docs).
 // Also owns the right panel's Home mode (you, Connect your AI, Share my hub link, Invite friends, AI Insights
-// from GET /api/insights with a fallback to suggestions + the Secretary's inspirations), the helpers (Secretary, local
+// from GET /api/insights with a fallback to suggestions + the Secretary's inspirations), the agents (Secretary, local
 // model, autopilot listed as present entities) and the private global scratchpad (server/scratch.js; localStorage
 // until you are in a tribe).
 // Public: window.TribeHub = { open(mode), mode(), last(), remember(), scratch, refresh, data, openNote(id), jump(item) }.
@@ -80,7 +80,7 @@
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#hub-host-retry') && App().hostHere) { e.target.disabled = true; e.target.textContent = 'Starting…'; App().hostHere(); } });
   C.on('ws', m => { if (m && (m.type === 'hub' || m.type === 'dashboard') && (!data || m.rev !== data.rev)) load(true); });
   C.on('hello', () => { load(true); scratch.sync(); setTimeout(fromHash, 30); });
-  setTimeout(() => { if (connected() && !data) load(true); }, 0);   // the hello can come before this script runs (a fast reload): the helpers still need the data
+  setTimeout(() => { if (connected() && !data) load(true); }, 0);   // the hello can come before this script runs (a fast reload): the agents still need the data
   C.on('status', () => { if (document.body.dataset.view === 'hub') render(); panel(); });
   C.on('projects', () => { if (document.body.dataset.view === 'hub') setTimeout(render, 300); });
   addEventListener('tribe-projects-loaded', () => { if (document.body.dataset.view === 'hub' && mode === 'home') render(); });   // feat/p10-home: the list arrived after Home drew
@@ -121,7 +121,7 @@
     const pj = blankPj() ? [] : projects(), live = (data && data.status) || {};   // a blank first project is no project yet
     const sub = on ? [greeting(), `${pj.length} project${pj.length === 1 ? '' : 's'}`, live.activeToday ? `${live.activeToday} active today` : ''].filter(Boolean).join(' · ')
       : C.hasToken() && !(window.TribeOffline && window.TribeOffline.asleep && window.TribeOffline.asleep()) ? `${greeting()}. ${offlineWord()}` : `${greeting()}. Not in a tribe yet: everything here works on this device.`;
-    // desktop-home-easy (docs/DESKTOP-HOME-EASY-START.md): your personal parts (Messages and DMs, tasks, your helper, your
+    // desktop-home-easy (docs/DESKTOP-HOME-EASY-START.md): your personal parts (Messages and DMs, tasks, your agent, your
     // tribes) show as soon as you are in a tribe, project or not. While the first project is still blank its start card
     // sits on top as the one hero, and Right now steps aside.
     const bpNow = on ? blankPj() : null;
@@ -149,7 +149,7 @@
       bind(el);
       { const hs = el.querySelector('#hub-site'); if (hs) hs.onclick = () => window.TribeHelp && window.TribeHelp.website && window.TribeHelp.website(); }
       if (hubOn && window.TribeHomeHub) window.TribeHomeHub.mount(el.querySelector('#hub-prev-slot'), el.querySelector('#hub-msgs-slot'));
-      if (hubOn && window.TribeHomePlus) window.TribeHomePlus.mount(el.querySelector('#hub-tasks-slot'), el.querySelector('#hub-helper-slot'));   // wave 2: Your tasks, Your helper's room
+      if (hubOn && window.TribeHomePlus) window.TribeHomePlus.mount(el.querySelector('#hub-tasks-slot'), el.querySelector('#hub-helper-slot'));   // wave 2: Your tasks, Your agent's room
       if (hubOn && window.TribeDashboard) { if (el.querySelector('#dash-root')) window.TribeDashboard.mount(el.querySelector('#dash-root')); window.TribeDashboard.mountMore(el.querySelector('#dash-more')); }   // p15: your dashboard
       if (hubOn && window.TribeOnboard) window.TribeOnboard.mountHome(el.querySelector('#hub-welcome-slot'));   // p16: the welcome card
       else if (window.TribeDashBand && !blankPj()) window.TribeDashBand.mountHome(el.querySelector('#hub-band-slot'));   // a blank first project: the sentence below is the one start
@@ -1213,7 +1213,7 @@
     pad.classList.toggle('hidden', document.body.dataset.view === 'hub');
     homePanel();
   }
-  // ---------- Shared compute: a quiet helper, only once a project has a code repository and more than one person ----------
+  // ---------- Shared compute: a quiet agent, only once a project has a code repository and more than one person ----------
   let cmp = { mine: { on: false }, helpers: [], at: 0 };
   async function loadCompute(force) { if (!connected() || (!force && Date.now() - cmp.at < 30000)) return; cmp.at = Date.now(); try { cmp = { ...(await C.api('/compute')), at: Date.now() }; panel(); } catch {} }
   C.on('ws', m => { if (m.type === 'compute') loadCompute(true); });

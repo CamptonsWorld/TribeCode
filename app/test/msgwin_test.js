@@ -7,7 +7,7 @@
 //   5. Add a friend by ID: a bad ID says so, an unknown one is saved on this device, Maya's stars her and opens her chat.
 //   6. A message sent from the window is private (sealed), signed and checks out on both sides; the reply arrives live.
 //   7. Call, Video, Share screen and Call notes are in the thread header.
-//   8. The helper: four brains; "My ChatGPT" takes a pasted transfer block (no key) and the helper's chat opens.
+//   8. The helper: four brains; "My ChatGPT" takes a pasted transfer block (no key) and the agent's chat opens.
 //   9. The phone window is full screen, list then thread, with 36px targets; unread shows on the button.
 // Usage: node app/test/msgwin_test.js      (MSGWIN_SHOTS=<folder> saves screenshots)
 'use strict';
@@ -79,7 +79,7 @@ const ok = m => console.log('ok ', m);
     assert.equal(await host.evaluate("getComputedStyle(document.querySelector('.mw-win')).boxShadow"), 'none', 'flat: no shadow');
     assert.equal(await host.evaluate("getComputedStyle(document.querySelector('.mw-win')).backdropFilter || 'none'"), 'none');
     await host.waitForSelector('#mw .mw-row[data-open]'); assert.match(await host.textContent('#mw-list'), /Maya/);
-    assert.ok(await host.$('#mw [data-mw="newhelper"]'), 'Your AI: bring a helper');
+    assert.ok(await host.$('#mw [data-mw="newhelper"]'), 'Your AI: bring an agent');
     await host.fill('#mw-q', 'zzz'); assert.equal(await host.$('#mw .mw-row[data-open]'), null, 'search filters'); await host.fill('#mw-q', '');
     await shot(host, 'desktop-window-chats');
     await host.waitForFunction('TribeID.id()', null, { timeout: 20000 }); await ph.waitForFunction('TribeID.id()', null, { timeout: 20000 });
@@ -140,7 +140,7 @@ const ok = m => console.log('ok ', m);
     await host.waitForFunction("document.querySelector('#ppl-btn .mw-unread') && document.querySelector('#ppl-btn .mw-unread').textContent === '1' && !document.querySelector('#ppl-btn .mw-unread').hidden", null, { timeout: 20000 });
     ok('unread direct messages show on the button');
 
-    // 8. the helper and its brain
+    // 8. the agent and its brain
     await host.click('#ppl-btn'); await host.waitForSelector('#mw:not([hidden])'); await host.click('#mw [data-tab="chats"]');
     await host.click('#mw [data-mw="newhelper"]'); await host.waitForSelector('.mw-brains');
     assert.deepEqual(await host.$$eval('.mw-br', l => l.map(x => x.dataset.brain)), ['host', 'chatgpt', 'claude', 'key']);
@@ -154,7 +154,7 @@ const ok = m => console.log('ok ', m);
     await host.click('[data-mw="savebrain"]');
     await host.waitForFunction("TribeClient.state().members.some(m => m.pet && m.name === 'Juniper' && m.hosted)", null, { timeout: 20000 });
     await host.waitForFunction("document.querySelector('#mw .mw-th .mw-tt b') && /Juniper/.test(document.querySelector('#mw .mw-th .mw-tt b').textContent)", null, { timeout: 20000 });
-    assert.ok(await host.$('#mw .mw-th [data-mw="brain"]'), 'the helper thread has Brain'); assert.equal(await host.$('#mw .mw-th [data-mw="call"]'), null, 'no call buttons for an AI');
+    assert.ok(await host.$('#mw .mw-th [data-mw="brain"]'), 'the agent thread has Brain'); assert.equal(await host.$('#mw .mw-th [data-mw="call"]'), null, 'no call buttons for an AI');
     assert.match(await host.textContent('#mw-pv'), /Not private/);
     const logs = fs.readdirSync(path.join(dir, 'tribe', '.tribe')).filter(f => /brain|member/i.test(f)).map(f => { try { return fs.readFileSync(path.join(dir, 'tribe', '.tribe', f), 'utf8'); } catch { return ''; } }).join('\n');
     assert.ok(!logs.includes('sk-abcdefghijklmnopqrstuvwx'), 'a key pasted inside the profile is removed');

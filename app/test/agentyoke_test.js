@@ -26,7 +26,7 @@ t('scopes', () => {
     assert.equal(ia.scopeOfTool(name), 'general', name); assert.equal(ia.gateTool(ag, name, {}), null, `${name} stays on for "Just answer me"`); assert.ok(ia.listable(ag, name), name);
   }
   assert.equal(ia.scopeOfTool('submit_for_ok'), 'files'); assert.equal(ia.scopeOfTool('suggest_change'), 'tasks'); assert.equal(ia.scopeOfTool('calendar_add'), 'tasks'); assert.equal(ia.scopeOfTool('request_pick_up'), 'tasks');
-  assert.match(ia.gateTool(ag, 'submit_for_ok', {}), /turned off Files/, 'a chat-only helper cannot submit code');
+  assert.match(ia.gateTool(ag, 'submit_for_ok', {}), /turned off Files/, 'a chat-only agent cannot submit code');
   assert.match(ia.gateTool(ag, 'calendar_add', {}), /turned off Tasks/);
   assert.equal(ia.listable(ag, 'submit_for_ok'), false, 'hidden from tools/list too');
   ag.scopes = ['chat', 'files', 'tasks']; assert.equal(ia.gateTool(ag, 'submit_for_ok', {}), null); assert.equal(ia.gateTool(ag, 'calendar_add', {}), null);

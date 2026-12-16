@@ -981,7 +981,7 @@ ${t.btn === 'pill' ? '.btn{border-radius:999px}' : t.btn === 'outline' ? '.btn{b
   const blockAt = (c, id) => { for (const pg of c.pages) { const b = pg.blocks.find(x => x.id === id); if (b) return { pg, b }; } return null; };
   const OKPATH = /^[a-zA-Z]+(\.(\d{1,3}|[a-zA-Z]+)){0,5}$/, BADKEY = /(^|\.)(__proto__|constructor|prototype)(\.|$)/;
   const cleanStr = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').slice(0, n || 2000);
-  // props an outside helper may hand over: words and lists of words only (no pictures, no markup, no deep trees)
+  // props an outside agent may hand over: words and lists of words only (no pictures, no markup, no deep trees)
   function cleanProps(v, depth) {
     if (depth > 4) return undefined;
     if (typeof v === 'string') return /^data:|^javascript:/i.test(v.trim()) ? '' : cleanStr(v, 2000);
@@ -1036,7 +1036,7 @@ ${t.btn === 'pill' ? '.btn{border-radius:999px}' : t.btn === 'outline' ? '.btn{b
     });
     return { cfg: normalize(c), done, skipped };
   }
-  // the site as an outline for a helper to read: ids, kinds, layouts and the words (pictures left out)
+  // the site as an outline for an agent to read: ids, kinds, layouts and the words (pictures left out)
   function outline(cfg) {
     const c = normalize(clone(cfg)), words = (v, d) => typeof v === 'string' ? (/^data:/.test(v) ? '[picture]' : short2(v, 240)) : Array.isArray(v) ? v.slice(0, 12).map(x => words(x, d + 1)) : v && typeof v === 'object' && d < 4 ? Object.fromEntries(Object.entries(v).filter(([k]) => k !== 'img').map(([k, x]) => [k, words(x, d + 1)])) : v;
     return { name: c.name, theme: { preset: c.theme.preset, mode: c.theme.mode, accent: colors(c).accent, fonts: c.theme.fonts, radius: c.theme.radius, space: c.theme.space || 'normal' }, seo: { title: c.seo.title || '', description: c.seo.description || '' },

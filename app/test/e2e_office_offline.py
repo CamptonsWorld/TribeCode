@@ -192,7 +192,7 @@ def main():
             srv = start(tmp)   # back
             cp.wait_for_function("TribeClient.connected() && TribeOffice.state() && !TribeOffice.state().local", timeout=60000)
             cp.wait_for_selector("#ad-office .os-plate", state="detached", timeout=10000)
-            print("ok  3. tribe off: you, the helper resting, the friend 'Back soon', the offline plate; back on: live again")
+            print("ok  3. tribe off: you, the agent resting, the friend 'Back soon', the offline plate; back on: live again")
             mc.close()
 
             # ---------- 4. phone ----------

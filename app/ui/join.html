@@ -293,7 +293,7 @@
     return new Promise(done => {
       const first = esc(String(m.name || '').split(' ')[0]);
       $('#jbody').innerHTML = `<div class="eyebrow"><span class="dot"></span>Welcome back</div><h1>Are you ${first} from before?</h1>
-        <p class="lead">Carry on as ${first}: your helper, your messages and your votes are all still here.</p>
+        <p class="lead">Carry on as ${first}: your agent, your messages and your votes are all still here.</p>
         <div class="pet-acts" style="margin-top:16px"><button type="button" class="btn" id="wb-new">I'm someone else</button><button type="button" class="btn primary" id="wb-yes">Continue as ${first}</button></div>`;
       $('#wb-yes').onclick = () => done(true); $('#wb-new').onclick = () => done(false); $('#wb-yes').focus();
     });

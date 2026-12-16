@@ -143,8 +143,8 @@ def main():
             o.wait_for_selector("#pvw #pvw-iframe", timeout=10000)
             o.wait_for_function("document.querySelector('#pvw').classList.contains('ready')", timeout=10000)
             wait_mark(o, "v1", "first page")
-            tool(atok, pid, "code_write", {"path": "index.html", "text": page_html("v2 from the helper"), "message": "Today's bread"})
-            wait_mark(o, "v2 from the helper", "Agent code_write")
+            tool(atok, pid, "code_write", {"path": "index.html", "text": page_html("v2 from the agent"), "message": "Today's bread"})
+            wait_mark(o, "v2 from the agent", "Agent code_write")
             assert "review" in tool(atok, pid, "update_task", {"id": tid, "status": "review", "note": "Saved index.html"})
 
             # ---- 3: a pin, answered by the agent ----
@@ -211,7 +211,7 @@ def main():
             except Exception: raise AssertionError(("unread never rose", s.evaluate("TribeNotify.state()"), s.evaluate("({p: TribeClient.project(), c: TribeClient.connected()})"), [(i.get("type"), i.get("read"), i.get("project")) for i in inbox.get("items", [])]))
             b.close()
         assert not errors, "\n".join(errors[:10])
-        print("e2e_loops: OK (push keys from env, MCP helper takes a task + code_write → preview, pin answered over MCP, live reload by polling without SSE, phone friend task + DM → inbox, link-in-bio template edited in Easy → published play link)")
+        print("e2e_loops: OK (push keys from env, MCP agent takes a task + code_write → preview, pin answered over MCP, live reload by polling without SSE, phone friend task + DM → inbox, link-in-bio template edited in Easy → published play link)")
     finally:
         srv.terminate()
 

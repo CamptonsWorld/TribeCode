@@ -1,5 +1,5 @@
-// A helper's picture from the Brains folder (session links, 2026-12-06): "<owner> - <helper>.png" next to its brain
-// .md becomes that helper's picture for everyone; a newer file replaces it.
+// An agent's picture from the Brains folder (session links, 2026-12-06): "<owner> - <helper>.png" next to its brain
+// .md becomes that agent's picture for everyone; a newer file replaces it.
 // Usage: node app/test/brain_picture_test.js
 'use strict';
 const assert = require('node:assert/strict');

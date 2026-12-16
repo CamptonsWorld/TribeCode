@@ -88,7 +88,7 @@ export function pause() { document.body.classList.toggle('paused'); }
 <!doctype html><html><body><p id="mark">paused build</p><script src="src/game.js"></script></body></html>
 ```
 
-And a helper that saves scores online:
+And an agent that saves scores online:
 
 ```js path=src/net.js
 fetch('https://scores.example.com/save', { method: 'POST' }); eval('1+1');

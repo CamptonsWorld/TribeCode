@@ -8,7 +8,7 @@ You can build in TribeCode with no AI app at all, and you can bring tools that a
 
 ## You can still build
 
-**Flint**, the built-in helper, is always there. **Make a helper here** (in the invite sheet) makes your own, on the tribe's brain or this device. **Ask an agent** (the chat's **+** menu, or the robot on a task) asks the next connected agent. **@ai** in the chat asks a teammate's agent (if they allow it) or the tribe's AI.
+**Flint**, the built-in helper, is always there. **Make an agent here** (in the invite sheet) makes your own, on the tribe's brain or this device. **Ask an agent** (the chat's **+** menu, or the robot on a task) asks the next connected agent. **@ai** in the chat asks a teammate's agent (if they allow it) or the tribe's AI.
 
 ## Flint's brain
 

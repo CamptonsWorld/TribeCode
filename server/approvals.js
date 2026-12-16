@@ -59,7 +59,7 @@ module.exports = function approvals({ store, id, str, bus, getMembers, postChat,
     if (who.role === 'agent') fail(403, 'agents never decide approvals, not even each other\'s');
     if (!['approve', 'deny'].includes(decision)) fail(400, 'decision must be approve or deny');
     // feat/group-styles: under a council a high-risk request is decided by the council together (the group's one
-    // counting rule), one answer per member. Ship it counts its own votes; a helper's small requests stay with its owner.
+    // counting rule), one answer per member. Ship it counts its own votes; an agent's small requests stay with its owner.
     let rule = a.change && a.change.council ? a.change.council : a.risk === 'high' && a.kind !== 'ship' ? counting(a) : null;
     if (rule && a.kind === 'living-merge' && canSettle(who, a)) rule = null;   // wave 7 C-suite: "Executive decision" settles a vote on a change
     if (rule) {

@@ -1,6 +1,6 @@
 // The project's home is its preview (docs/TRIBE-AGENTS-SEAMLESS.md wave 3, part two; sketch:
 // docs/screenshots/tribe-home-sketch.png). When the project has something to run, the top of Home is:
-//   the band     the project's name · whose version (Everyone, Mine, each person or helper with a change waiting) ·
+//   the band     the project's name · whose version (Everyone, Mine, each person or agent with a change waiting) ·
 //                Ask · Invite · Keep a copy (desktop app, someone else's tribe) · Today
 //   the stage    the live app at full size, sandboxed exactly like the preview pane (server/preview.js tokens)
 //   the column   What's new in this version · Waiting for an OK (Look, and Approve for leads) · Today
@@ -83,7 +83,7 @@
     const sg = opts.studio && !tab && window.TribeSuggest && window.TribeSuggest.count && window.TribeSuggest.count() ? '<section class="ph-card ph-sugg" id="ph-sugg-slot"></section>' : '';   // super wave 6d: the tribe's suggestions beside the app
     return `<aside class="ph-side">${makeCard()}${sg}<section class="ph-card"><h3>${esc(t('What’s new in this version'))}</h3><ul>${nw}</ul></section>
       <section class="ph-card"><h3>${esc(t('Waiting for an OK'))}</h3><ul>${wt}</ul></section>
-      ${opts.studio ? '' : `<section class="ph-card"><h3>${esc(t('Today'))}</h3><p>${esc(t('What needs you, messages, your projects, helpers and friends.'))}</p><button type="button" class="linkish" data-ph="today">${esc(t('Open Today'))}</button></section>`}</aside>`;
+      ${opts.studio ? '' : `<section class="ph-card"><h3>${esc(t('Today'))}</h3><p>${esc(t('What needs you, messages, your projects, agents and friends.'))}</p><button type="button" class="linkish" data-ph="today">${esc(t('Open Today'))}</button></section>`}</aside>`;
   }
 
   async function paint() {

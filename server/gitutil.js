@@ -1,4 +1,4 @@
-// Small git/shell helpers shared by the repo autopilot, change requests and the integrator.
+// Small git/shell agents shared by the repo autopilot, change requests and the integrator.
 // Everything that touches the working tree in a risky way happens in a temporary worktree under
 // the OS temp folder, which is always removed afterwards.
 'use strict';

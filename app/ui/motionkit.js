@@ -112,7 +112,7 @@
     g.stroke(p); g.restore();
   }
 
-  // ---------- drawing helpers ----------
+  // ---------- drawing agents ----------
   function rr(g, x, y, w, h, r) {
     r = Math.max(0, Math.min(r, w / 2, h / 2));
     g.beginPath(); g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.arcTo(x + w, y, x + w, y + r, r); g.lineTo(x + w, y + h - r); g.arcTo(x + w, y + h, x + w - r, y + h, r);

@@ -2,7 +2,7 @@
 """The lesson "Your AI in the tribe" in the real app (docs/AI-HELPERS-AND-OVERSIGHT.md, wave 9).
 
 1. The lesson is in the app with its six steps, and it starts from the Learn list and from Flint with no AI.
-2. Every step's Show me opens a real place: the invite sheet, the helper sheet, agents, Changes, Suggested changes.
+2. Every step's Show me opens a real place: the invite sheet, the agent sheet, agents, Changes, Suggested changes.
 3. The card fits a phone.
 
 Screenshots: docs/screenshots/your-ai-lesson-1400.png, your-ai-lesson-390.png.
@@ -53,7 +53,7 @@ def main():
             for sid in STEPS:
                 assert pg.evaluate("id => TribeLessons.show('your-ai', id)", sid) is True, f"Show me rang nothing for {sid}"
                 if sid == "bring": assert pg.locator("#ic-body").count() == 1, "the invite sheet is open"
-                if sid == "make": assert pg.locator(".ssn-helper").count() >= 1, "the helper sheet is open"
+                if sid == "make": assert pg.locator(".ssn-helper").count() >= 1, "the agent sheet is open"
                 if sid == "changes":
                     try: pg.wait_for_selector(".aich-who", timeout=6000)
                     except Exception: print("DEBUG view", pg.evaluate("[document.body.dataset.view, TribeCoord.tab(), (document.querySelector('#coord-root')||{}).innerText && document.querySelector('#coord-root').innerText.slice(0,300)]")); raise

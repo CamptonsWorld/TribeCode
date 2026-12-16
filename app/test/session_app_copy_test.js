@@ -39,7 +39,7 @@ const api = (B, tok) => async (p, method = 'GET', body) => { const r = await fet
     assert.match(html, /h1\{color:gold\}/, 'the stylesheet is inlined');
     assert.match(html, /UCPS ready/, 'the script is inlined');
     assert.doesNotMatch(html, /<link[^>]+styles\.css|src="app\.js"/, 'no links back to the host');
-    assert.doesNotMatch(html, /__tribe\/live|__tcReload/, 'no preview helper');
+    assert.doesNotMatch(html, /__tribe\/live|__tcReload/, 'no preview agent');
 
     // Full screen: the live app in its own tab, which reloads when the folder changes
     await appMenu();

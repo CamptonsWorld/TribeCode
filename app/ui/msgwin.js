@@ -245,7 +245,7 @@
     if (kind === 'screen' && H.inCall()) { if (H.canShare && !H.canShare()) return toast("This device can't share its screen."); try { await H.share(); } catch {} }
   }
 
-  // ---------- the helper's brain ----------
+  // ---------- the agent's brain ----------
   const BRAINS = [
     { k: 'host', name: "The tribe's AI", sub: 'Free. Thinks on the tribe’s computer with whatever AI it has.', icon: 'flame' },
     { k: 'chatgpt', name: 'My ChatGPT', sub: 'Copy one prompt into ChatGPT and paste back what it writes. No key, no sign-in.', icon: 'agent-chatgpt', app: 'ChatGPT', url: 'https://chatgpt.com/' },
@@ -264,7 +264,7 @@
     if (step === 'pick') {
       openSheet(`<span class="eyebrow">${pet ? esc(pet.name) : 'Your agent'}</span><h3>Where does it think?</h3>
         <div class="mw-brains" role="radiogroup" aria-label="Brain">${BRAINS.map(b => `<button type="button" class="mw-br${pet && b.k === now ? ' on' : ''}" role="radio" aria-checked="${!!pet && b.k === now}" data-brain="${b.k}"><span class="mw-br-i">${ico(b.icon, 20)}</span><span class="mw-t"><b>${esc(b.name)}</b><small>${esc(b.sub)}</small></span></button>`).join('')}</div>
-        <p class="mw-fine">It also works with no AI at all: your helper then answers with plain rules. Your agent (Claude Code, Codex, Cursor) can join too: <button type="button" class="mw-lnk" data-mw="agent">Invite your agent</button></p>
+        <p class="mw-fine">It also works with no AI at all: your agent then answers with plain rules. Your agent (Claude Code, Codex, Cursor) can join too: <button type="button" class="mw-lnk" data-mw="agent">Invite your agent</button></p>
         <div class="mw-sf"><button type="button" class="btn" data-mw="sheetclose">Close</button></div>`);
       return;
     }
@@ -274,18 +274,18 @@
         <ol class="mw-steps"><li><b>Copy the prompt</b><div class="mw-sr"><button type="button" class="btn primary sm" data-mw="copyprompt">${ico('copy', 14)}Copy the prompt</button><a class="btn sm" href="${esc(b.url)}" target="_blank" rel="noopener">${ico('external', 14)}Open ${esc(b.app)}</a></div></li>
         <li><b>Send it in a new ${esc(b.app)} chat</b><small>It writes a block that starts with TRIBECODE HELPER.</small></li>
         <li><b>Paste what it wrote</b><textarea class="input mw-ta" id="mw-brainta" rows="5" placeholder="TRIBECODE HELPER&#10;Name: …" aria-label="What ${esc(b.app)} wrote"></textarea></li></ol>
-        <p class="mw-fine">Nothing is sent to ${esc(b.app)} from here, and no sign-in is used. The profile lives with your helper on the tribe's computer. Keys and passwords in it are removed.</p>
+        <p class="mw-fine">Nothing is sent to ${esc(b.app)} from here, and no sign-in is used. The profile lives with your agent on the tribe's computer. Keys and passwords in it are removed.</p>
         <p class="mw-err" id="mw-err" role="alert"></p>
-        <div class="mw-sf"><button type="button" class="btn" data-mw="brainback">Back</button><button type="button" class="btn primary" data-mw="savebrain" data-from="${esc(o.from)}">${pet ? 'Use this brain' : 'Bring my helper'}</button></div>`);
+        <div class="mw-sf"><button type="button" class="btn" data-mw="brainback">Back</button><button type="button" class="btn primary" data-mw="savebrain" data-from="${esc(o.from)}">${pet ? 'Use this brain' : 'Bring my agent'}</button></div>`);
       return;
     }
     if (step === 'key') {
       openSheet(`<span class="eyebrow">My own key</span><h3>Think with your key</h3>
         <div class="mw-seg" role="radiogroup" aria-label="Which AI"><button type="button" class="on" role="radio" aria-checked="true" data-prov="openai">OpenAI</button><button type="button" role="radio" aria-checked="false" data-prov="anthropic">Anthropic</button></div>
         <input class="input" id="mw-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key" aria-label="Your key">
-        <p class="mw-fine">The key stays in this browser. When your helper is asked something, this device asks the AI and posts the answer. It only works while this device is open.</p>
+        <p class="mw-fine">The key stays in this browser. When your agent is asked something, this device asks the AI and posts the answer. It only works while this device is open.</p>
         <p class="mw-err" id="mw-err" role="alert"></p>
-        <div class="mw-sf"><button type="button" class="btn" data-mw="brainback">Back</button><button type="button" class="btn primary" data-mw="savekey">${pet ? 'Use my key' : 'Bring my helper'}</button></div>`);
+        <div class="mw-sf"><button type="button" class="btn" data-mw="brainback">Back</button><button type="button" class="btn primary" data-mw="savekey">${pet ? 'Use my key' : 'Bring my agent'}</button></div>`);
       if (!T) $('#mw-err', sheet).textContent = 'This is not available here.';
     }
   }

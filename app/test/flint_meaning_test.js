@@ -47,7 +47,7 @@ ok(top('cost of the food') === 'd1' && top('how many kids') === 'd2' && top('now
 ok(M.stack(m, null) === m && M.stack(null, m) === m, 'stack with one side is that side');
 { const fx = path.join(ROOT, 'app', 'test', 'fixtures', 'flint-model'), E = require(path.join(UI, 'flintembed.js')), b = fs.readFileSync(path.join(fx, 'model.safetensors'));
   const st = M.stack(m, E.fromFiles({ model: b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), tokenizer: fs.readFileSync(path.join(fx, 'tokenizer.json'), 'utf8') }));
-  ok(st.helper && typeof st.score('a', 'b') === 'number' && st.coverMany('cost of the food', docs.map(d => d.text)).length === docs.length, 'the helper stacks on the table behind the same interface'); }
+  ok(st.helper && typeof st.score('a', 'b') === 'number' && st.coverMany('cost of the food', docs.map(d => d.text)).length === docs.length, 'the agent stacks on the table behind the same interface'); }
 
 const KB = require(path.join(ROOT, 'server', 'flintkb.js'));
 ok(KB({ ui: UI, nlu: N }).ask('how do i add a person to my tribe', 2).length > 0 && KB({ nlu: N, model: null }).ask('how do i add a person to my tribe', 2).length > 0, 'the knowledge base answers with and without the table');

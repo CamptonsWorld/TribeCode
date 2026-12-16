@@ -2,7 +2,7 @@
 // TribeCode: the drop speed and piece colors read config.js, the FPS stats and the texture are gone, touch buttons.
 
     //-------------------------------------------------------------------------
-    // base helper methods
+    // base agent methods
     //-------------------------------------------------------------------------
 
     function get(id)        { return document.getElementById(id);  }

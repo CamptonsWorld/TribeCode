@@ -3,12 +3,12 @@
 UI   a person who never connected an AI gets the question first ("Which AI do you already use?") with nothing chosen
      for them: twelve tools, plus a model on this computer, a free one and "I don't have one" (none of which dead-ends).
      Every tool shows its own short steps and the one thing to copy, with the key masked. Three plain choices say what
-     it may do; the choice made before Copy is what the helper starts with. A fake MCP agent connects: "Waiting for
+     it may do; the choice made before Copy is what the agent starts with. A fake MCP agent connects: "Waiting for
      your Cursor to say hello…" becomes a welcome with a first job; the job lands in the private panel, the agent reads
      it and answers there. Coming back: "Show me the setup again" is the main action and it stays the same helper.
      390px: the question fits, nothing is cut off. Screenshots: docs/screenshots/ai-helper-*.png.
 API  the three choices are only sets of the existing permissions. The key is shown once (never in GET, never to another
-     member, only its hash on disk). A helper can never change what it may do: not over HTTP, not through MCP.
+     member, only its hash on disk). An agent can never change what it may do: not over HTTP, not through MCP.
 Usage: python3 app/test/e2e_ai_invite2.py   (TRIBE_PORT_OFFSET to run beside other suites)
 """
 import json, os, re, subprocess, tempfile, time, urllib.error, urllib.request
@@ -112,7 +112,7 @@ def main():
             assert ok(api("/invite-agent", token=htok))["agents"] == [], "looking at every tool makes nothing"
             print("Each of the 12 tools shows 2-4 steps and its copy block; still nothing made")
 
-            # ---- 4. what it may do: chosen before Copy, it is what the helper starts with
+            # ---- 4. what it may do: chosen before Copy, it is what the agent starts with
             pg.evaluate("document.querySelector(\"#ic-body .ic-kinds [data-ic-kind='cursor']\").click()"); pg.wait_for_selector(f"{body} [data-ic-kind='cursor'].on")
             assert pg.get_attribute(f"{body} #ic-want .ic-preset.on", "data-ic-preset") == "build", "a new helper starts with Help build"
             # the chosen tool is one row; the cards are tucked away, and Change goes back to the question
@@ -128,7 +128,7 @@ def main():
             v = ok(api("/invite-agent", token=htok)); cur = v["agents"][0]; cid = cur["id"]
             assert cur["agentKind"] == "cursor" and cur["scopes"] == ["chat"] and cur["preset"] == "answer", cur
             assert [(x["id"], sorted(x["scopes"])) for x in v["presets"]] == [("answer", ["chat"]), ("build", sorted(["chat", "docs", "tasks", "files", "approvals"])), ("own", sorted(ALL))]
-            print("Just answer me = chat only, set at the moment the helper is made")
+            print("Just answer me = chat only, set at the moment the agent is made")
 
             # ---- 5. a fake agent connects: hello, the welcome, a first job in the private panel
             st, j = mcp(key, "initialize", {"protocolVersion": "2025-06-18", "clientInfo": {"name": "cursor-vscode", "version": "1"}}); assert st == 200, j
@@ -147,9 +147,9 @@ def main():
             pg.evaluate("document.querySelector('#invite-modal').classList.add('hidden')")
             print("Hello → welcome → first job → the private panel shows the ask and the answer")
 
-            # ---- 6. coming back: the same helper, setup again is the main action; the presets change what it may do
+            # ---- 6. coming back: the same agent, setup again is the main action; the presets change what it may do
             pg.evaluate("TribeInviteAgent.open()"); pg.wait_for_selector(f"{body} #ic-new")
-            assert pg.get_attribute(f"{body} [data-ic-kind].on", "data-ic-kind") == "cursor", "a returning person lands on the helper they have"
+            assert pg.get_attribute(f"{body} [data-ic-kind].on", "data-ic-kind") == "cursor", "a returning person lands on the agent they have"
             assert pg.text_content(f"{body} #ic-new") == "Show me the setup again" and "primary" in pg.get_attribute(f"{body} #ic-new", "class")
             assert pg.locator(f"{body} .ic-day li.done").count() == 2, "the first job is ticked"
             pg.click(f"{body} #ic-access [data-ic-preset='build']"); pg.wait_for_selector(f"{body} #ic-access [data-ic-preset='build'].on")
@@ -157,12 +157,12 @@ def main():
             assert pg.eval_on_selector_all(f"{body} #ic-access [data-ic-scope]:checked", "els => els.map(e => e.dataset.icScope)") == ["chat", "docs", "tasks", "files", "approvals"]
             pg.click(f"{body} #ic-new"); pg.click(f"{body} [data-ic-copy]"); time.sleep(0.6)
             key2 = re.search(r"Bearer ([A-Za-z0-9_-]{20,})", pg.text_content(f"{body} .ic-setup [data-ic-text]")).group(1)
-            v = ok(api("/invite-agent", token=htok)); assert [a["id"] for a in v["agents"]] == [cid] and key2 != key, "reconnecting reuses the one helper"
+            v = ok(api("/invite-agent", token=htok)); assert [a["id"] for a in v["agents"]] == [cid] and key2 != key, "reconnecting reuses the one agent"
             assert mcp(key, "initialize", {})[0] == 401 and mcp(key2, "initialize", {"protocolVersion": "2025-06-18"})[0] == 200
             assert sorted(v["agents"][0]["scopes"]) == sorted(["chat", "docs", "tasks", "files", "approvals"]), "a new key keeps what it may do"
-            print("Returning: Show me the setup again, same helper, new key, same permissions")
+            print("Returning: Show me the setup again, same agent, new key, same permissions")
 
-            # ---- 6b. the default: a helper made from the sheet with nothing touched is "Help build"; a pending approval shows as "waiting for your OK"
+            # ---- 6b. the default: an agent made from the sheet with nothing touched is "Help build"; a pending approval shows as "waiting for your OK"
             pg.click(f"{body} #ic-change"); pg.click(f"{body} .ic-kinds.ic-big [data-ic-kind='gemini']"); pg.wait_for_selector(f"{body} #ic-want [data-ic-preset='build'].on")
             pg.click(f"{body} [data-ic-copy]"); pg.wait_for_selector(f"{body} .ic-wait")
             gkey = re.search(r"Bearer ([A-Za-z0-9_-]{20,})", pg.text_content(f"{body} .ic-setup [data-ic-text]")).group(1)
@@ -203,14 +203,14 @@ def main():
         bob = ok(api("/join", "POST", {"code": inv, "name": "Bob"}))["token"]
         for path in ("/invite-agent", "/members", "/agents"):
             st, j = api(path, token=bob); d = json.dumps(j); assert key2 not in d and key not in d and "tokenHash" not in d, f"{path} leaks a key to another member"
-        assert ok(api("/invite-agent", token=bob))["agents"] == [], "Bob sees none of Campw's helpers here"
+        assert ok(api("/invite-agent", token=bob))["agents"] == [], "Bob sees none of Campw's agents here"
         assert api("/invite-agent", "PUT", {"id": cid, "preset": "own"}, token=bob)[0] == 404 and api("/invite-agent?id=" + cid, "DELETE", token=bob)[0] == 404, "Bob can't change or remove it"
         assert api("/invite-agent", "POST", {"id": cid}, token=bob)[0] == 404, "Bob can't re-key it"
         store = "".join(f.read_text(errors="ignore") for f in (tmp / "tribe").rglob("*.json")); assert key2 not in store, "only the hash is stored"
         assert key2 not in log.read_text(errors="ignore"), "no key in the server log"
         print("Security: the key is shown once; not in GET, not to Bob, not on disk, not in the log")
 
-        # ---- security 2: a helper can never raise its own permissions
+        # ---- security 2: an agent can never raise its own permissions
         before = ok(api("/invite-agent", token=htok))["agents"][0]
         for body_ in ({"preset": "own"}, {"scopes": ALL}, {"adminAsMe": True}, {"paused": False}, {"id": cid, "preset": "own"}):
             assert api("/invite-agent", "PUT", body_, token=key2)[0] == 403, body_
@@ -223,7 +223,7 @@ def main():
         good, txt = tool(key2, "site_get");
         st, _ = api("/projects/tribe/site", "PUT", {}, token=key2); assert st in (403, 404), f"website is off for 'Help build': {st}"
         assert api("/invite-agent", "PUT", {"id": cid, "preset": "nope"}, token=htok)[0] == 400
-        print("Security: a helper can't widen its own access over HTTP or MCP; nothing changed")
+        print("Security: an agent can't widen its own access over HTTP or MCP; nothing changed")
         assert not errors, errors
         print("OK")
     finally:

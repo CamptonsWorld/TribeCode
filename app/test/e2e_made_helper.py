@@ -1,11 +1,11 @@
-"""A helper made here, thinking on this device (app/ui/session.js, server/flintchat.js; wave 5 of
+"""An agent made here, thinking on this device (app/ui/session.js, server/flintchat.js; wave 5 of
 docs/AI-HELPERS-AND-OVERSIGHT.md).
 
-The invite sheet offers "Make a helper here". Start fresh, name it, and "Where it thinks" has The tribe's brain and
+The invite sheet offers "Make an agent here". Start fresh, name it, and "Where it thinks" has The tribe's brain and
 This device. Picking This device says a one-time download starts on save, and saving starts it (a stand-in here).
-Asked in chat, the helper's question goes to its person's browser, the built-in model answers there, and the reply is
-posted as the helper with "Built in, on this device". The personality its person picked is in what the model is told.
-When the device does not have the model, the browser passes and the helper says so in plain words. With two devices
+Asked in chat, the agent's question goes to its person's browser, the built-in model answers there, and the reply is
+posted as the agent with "Built in, on this device". The personality its person picked is in what the model is told.
+When the device does not have the model, the browser passes and the agent says so in plain words. With two devices
 open, the one that has the model answers and the other stands back.
 390px wide: the choice fits and the buttons are 36px tall.
 Screenshots: docs/screenshots/made-helper-1400.png, made-helper-390.png.
@@ -95,7 +95,7 @@ def main():
 
             # ---------- no model on this device: it passes, and says so ----------
             pg.evaluate("window.__have = false; window.__asked = null")
-            time.sleep(2)   # the helper answers one question at a time in a channel (server/flintchat.js CH_GAP)
+            time.sleep(2)   # the agent answers one question at a time in a channel (server/flintchat.js CH_GAP)
             call("/api/chat/general", tok, {"text": "@sky and 3+3?"})
             m2 = wait_reply(tok, pet["id"], lambda m: "not on this device yet" in m.get("text", ""))
             assert "Give me a brain" in m2["text"] and pg.evaluate("window.__asked") is None, m2

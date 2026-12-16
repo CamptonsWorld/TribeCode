@@ -24,7 +24,7 @@ For every screen, design four states, not one:
 ## Working with agents
 
 - Give one clear task at a time, with what "done" looks like.
-- Ask for small changes you can read. Review what the helper proposes before you approve it.
+- Ask for small changes you can read. Review what the agent proposes before you approve it.
 - If something breaks, go back a version, then ask again with what went wrong.
 
 ## Testing

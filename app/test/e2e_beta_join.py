@@ -128,11 +128,11 @@ def main():
             ph.wait_for_function("!document.querySelector(\"#ic-body [data-ic-text='code']\").textContent.includes('••••')", timeout=10000)
             key = re.search(r"Bearer ([A-Za-z0-9_-]{20,})", ph.text_content(f"{body} [data-ic-text='code']")).group(1)
             time.sleep(0.8)
-            v = ok(api("/invite-agent", token=ftok), "friend's helpers"); ag = v["agents"][0]; aid = ag["id"]
+            v = ok(api("/invite-agent", token=ftok), "friend's agents"); ag = v["agents"][0]; aid = ag["id"]
             assert ag["agentKind"] == "claude" and "files" not in ag["scopes"] and "chat" in ag["scopes"] and ag["name"] == "Pixel", ag
             prof = ok(api(f"/agentprofile/{aid}", token=ftok))["profile"]
             assert prof["avatar"] == "icon" and prof["icon"] == "bolt" and prof["role"] == "Level designer" and prof["color"] == "#FF6F8E", prof
-            print("ok  Bring your AI: name, icon, colour, role and Files off, all before Copy, on the helper the moment it is made")
+            print("ok  Bring your AI: name, icon, colour, role and Files off, all before Copy, on the agent the moment it is made")
 
             # ---------- 3. it joins: hello in chat, the host sees its face; no files ----------
             st, j = mcp(key, "initialize", {"protocolVersion": "2025-06-18", "clientInfo": {"name": "claude-code"}}); assert st == 200, j

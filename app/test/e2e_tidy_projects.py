@@ -199,7 +199,7 @@ def main():
             sp.click("#tidy-deleted [data-tidy='restore']"); sp.wait_for_function("TribeProjects.list().length === 2")
             sc.close(); b.close()
         assert not errs, "page errors: %s" % errs[:3]
-        print("e2e_tidy_projects: OK (the sheet, Flint's suggestion, archive and bring back, delete then restore whole, no leak into the first project, the last project stays, a friend and a helper refused, Flint and the delete box, a phone, only-in-this-browser)")
+        print("e2e_tidy_projects: OK (the sheet, Flint's suggestion, archive and bring back, delete then restore whole, no leak into the first project, the last project stays, a friend and an agent refused, Flint and the delete box, a phone, only-in-this-browser)")
     finally:
         srv.terminate(); st.shutdown(); shutil.rmtree(tmp, ignore_errors=True)
 

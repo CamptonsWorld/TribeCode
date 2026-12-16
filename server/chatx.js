@@ -1,6 +1,6 @@
 // Chat extras: voice notes and pasted images (stored under chat/media/), replies, forwards (to a channel,
 // a DM or your daily notes), reactions, pins, edit/delete own messages, read receipts for your own agent's
-// channel, the @brain helper, and the agent's MCP tools check_messages / reply.
+// channel, the @brain agent, and the agent's MCP tools check_messages / reply.
 // Team votes (server/votes.js) ride on chat messages: /vote, the vote routes, MCP suggest_vote / check_vote,
 // and the brain's "Turn this into a vote?" hint for messages that read like a decision.
 // Reactions can act: ✅ on your agent's request approves it, 📌 pins the message.
@@ -275,7 +275,7 @@ module.exports = function chatx({ onUpdate = null, store, id, str, getMembers, p
         if (me.role !== 'host' && me.role !== 'admin') return fail(res, 403, 'only the host or an admin can say not yet straight away');
         return send(res, 200, { message: votes.declineNow(ch, arg, me) });
       }
-      if (op === 'approve') {   // the host or an admin passes a request card at once (it then becomes the helper's task)
+      if (op === 'approve') {   // the host or an admin passes a request card at once (it then becomes the agent's task)
         if (me.role !== 'host' && me.role !== 'admin') return fail(res, 403, 'only the host or an admin can approve it straight away');
         return send(res, 200, { message: votes.approveNow(ch, arg, me) });
       }

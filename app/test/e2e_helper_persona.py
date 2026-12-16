@@ -1,10 +1,10 @@
-"""A helper's personality, in the invite sheet (app/ui/aisetup.js, server/agentprof.js; wave 5 of
+"""An agent's personality, in the invite sheet (app/ui/aisetup.js, server/agentprof.js; wave 5 of
 docs/AI-HELPERS-AND-OVERSIGHT.md).
 
 Before the AI is made: its profile has a Personality row with four tones and a box for your own words. Pick Teacher,
 write a line, connect it, and both are saved with the new helper. Open the sheet again: the saved tone is lit and the
 words are in the box. Pick another tone there and it saves at once; press the lit tone and it is cleared.
-The helper's first instructions carry it. 390px wide: nothing runs off the side and the tone buttons are 36px tall.
+The agent's first instructions carry it. 390px wide: nothing runs off the side and the tone buttons are 36px tall.
 Screenshots: docs/screenshots/helper-persona-1400.png, helper-persona-390.png.
 Usage: python3 app/test/e2e_helper_persona.py   (TRIBE_PORT_OFFSET to run beside other suites)
 """

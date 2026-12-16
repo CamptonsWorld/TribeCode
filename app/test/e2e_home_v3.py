@@ -1,7 +1,7 @@
 """Home, wave 2 (docs/HOME-AND-FLINT-PANE.md, app/ui/homeplus.js, homehub.js, server/hubtasks.js).
 
 Your Home shows: Right now, Your tasks (yours across projects, a tick finishes one with Undo, the count nobody has taken),
-Messages, Your helper's room (Bring your AI with none; with one: its state, Talk to it opens its tab beside Flint), Your
+Messages, Your agent's room (Bring your AI with none; with one: its state, Talk to it opens its tab beside Flint), Your
 projects with who is here now. Tasks are listed once: Right now keeps only late ones, Today only meetings and events.
 
 Usage: python app/test/e2e_home_v3.py [--shots]
@@ -76,7 +76,7 @@ def main():
             assert "1 open task nobody has taken" in pg.inner_text("#hp-tasks"), pg.inner_text("#hp-tasks")
             # listed once: not again in Right now (they're not late) or Today
             assert "Add a pause menu" not in pg.inner_text("#dash-root"), "tasks live in Your tasks only"
-            # the helper's room with none: one line and Bring your AI
+            # the agent's room with none: one line and Bring your AI
             pg.wait_for_selector("#hp-room #hp-bring", timeout=8000)
             # who is here now on the project
             pg.wait_for_selector("#hh-prev .hh-here .hh-here-f", timeout=10000)
@@ -90,7 +90,7 @@ def main():
             s, all_ = api("/tasks", token=boot["token"]); assert next(t for t in all_["tasks"] if t["id"] == ids["Add a pause menu"])["status"] == "done"
             pg.locator(".toast button", has_text="Undo").first.click()
             pg.wait_for_function("/Add a pause menu/.test(document.querySelector('#hp-tasks').innerText)", timeout=8000)
-            # a helper of your own gets its room
+            # an agent of your own gets its room
             s, pet = api("/pets", "POST", {"name": "Pip", "personality": "playful"}, boot["token"]); assert s == 200, pet
             pg.wait_for_selector("#hp-room #hp-talk", timeout=10000)
             assert "Pip" in pg.inner_text("#hp-room")
@@ -111,7 +111,7 @@ def main():
             ctx.close(); jctx.close()
             b.close()
         assert not errors, errors
-        print("e2e_home_v3: OK (Your tasks once with a tick and Undo, the helper's room, who is here now, phones)")
+        print("e2e_home_v3: OK (Your tasks once with a tick and Undo, the agent's room, who is here now, phones)")
     finally:
         srv.terminate()
 

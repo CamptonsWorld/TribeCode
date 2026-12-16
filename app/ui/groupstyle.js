@@ -96,7 +96,7 @@
     const passes = V.permits.length ? `<p class="gs-note" id="gs-passes">${V.permits.map(p => esc(tt('They said yes. Until {when} you can: {what}.', { what: T(p.label), when: new Date(p.until).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' }) }))).join(' ')}</p>` : '';
     return `<section class="gs-sec" aria-labelledby="gs-h-who"><span class="eyebrow">Right now</span><h4 id="gs-h-who">Who can do what here</h4>${passes}
       <ul class="gs-who" id="gs-who">${rows}${every}</ul>
-      <label class="gs-ck gs-ai"><input type="checkbox" id="gs-ai" ${D.aiVotes ? 'checked' : ''}><span>${esc(T('Agents may vote on small, safe things'))} <small>${esc(T('Off: only people vote. A helper’s vote counts as its owner’s one vote.'))}</small></span></label></section>`;
+      <label class="gs-ck gs-ai"><input type="checkbox" id="gs-ai" ${D.aiVotes ? 'checked' : ''}><span>${esc(T('Agents may vote on small, safe things'))} <small>${esc(T('Off: only people vote. An agent’s vote counts as its owner’s one vote.'))}</small></span></label></section>`;
   }
   function footHtml() {
     const ch = dirty();

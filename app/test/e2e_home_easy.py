@@ -1,7 +1,7 @@
 """Desktop Home and an easy start (docs/DESKTOP-HOME-EASY-START.md).
 
 1. A tribe whose only project is still the blank first one (every new desktop tribe) shows your personal parts on Home:
-   the start card (compact, on top), Your tasks, Messages with a friend's DM, Your helper's room. Right now steps aside.
+   the start card (compact, on top), Your tasks, Messages with a friend's DM, Your agent's room. Right now steps aside.
 2. Home's sidebar has a Messages row with the unread DM count; it opens the Messages window.
 3. The bottom-left block is one tidy row: your name and one short word ("Online") on one line, no underline.
 4. The desktop app (simulated: http://tauri.localhost under the app's CSP, Tauri stubs) starts its tribe by itself on
@@ -127,7 +127,7 @@ def main():
             dd.until(pg, "!!document.querySelector('#hub-msgs-slot')", 20, "Home opens with Messages")
             ctx.close(); b.close()
         assert not errors, errors
-        print("e2e_home_easy: OK (Home shows Messages, DMs, tasks and helper from day one; Messages row; tidy status; the desktop starts its tribe by itself)")
+        print("e2e_home_easy: OK (Home shows Messages, DMs, tasks and agent from day one; Messages row; tidy status; the desktop starts its tribe by itself)")
     finally:
         for pr in procs: pr.kill()
 

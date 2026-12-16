@@ -36,8 +36,8 @@ L('chat/dm-campton-4TgX-jen-C5Cn.jsonl', [
 ]);
 L('chat/' + 'dm-' + ['agent-campton-sYRu', 'campton-4TgX'].sort().join('-') + '.jsonl', [{ id: '7', at: '2026-12-06T19:20:00Z', by: 'agent-campton-sYRu', ai: true, text: 'Saved your notes' }]);
 L('chat/' + 'dm-' + ['jen-C5Cn', 'zippy-Kw6x'].sort().join('-') + '.jsonl', [{ id: '8', at: '2026-12-06T19:30:00Z', by: 'zippy-Kw6x', text: 'SECRET between friends' }]);
-L('chat/' + 'dm-' + ['jen-C5Cn', 'nova-ED06'].sort().join('-') + '.jsonl', [{ id: '9', at: '2026-12-06T19:40:00Z', by: 'jen-C5Cn', text: 'SECRET to my helper' }]);
-L('chat/' + 'dm-' + ['agent-campton-sYRu', 'zippy-Kw6x'].sort().join('-') + '.jsonl', [{ id: '10', at: '2026-12-06T19:50:00Z', by: 'zippy-Kw6x', text: 'SECRET to your helper' }]);
+L('chat/' + 'dm-' + ['jen-C5Cn', 'nova-ED06'].sort().join('-') + '.jsonl', [{ id: '9', at: '2026-12-06T19:40:00Z', by: 'jen-C5Cn', text: 'SECRET to my agent' }]);
+L('chat/' + 'dm-' + ['agent-campton-sYRu', 'zippy-Kw6x'].sort().join('-') + '.jsonl', [{ id: '10', at: '2026-12-06T19:50:00Z', by: 'zippy-Kw6x', text: 'SECRET to your agent' }]);
 
 const r = assemble(app);
 const t = r.text;

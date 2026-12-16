@@ -232,7 +232,7 @@ module.exports = function lanes({ P, base, store, getMembers, perms, bugs, sugge
           how = 'vote'; result = String(M.result || '').trim();
           if (result && head.startsWith(result + ':')) title = head.slice(result.length + 1).trim();
           counts = ((r.body.match(/Decided by a chat vote \(([^)]*)\)/) || [])[1] || '').trim();
-          const card = cards.requests.find(x => x.id === M.vote); if (card) by = card.by;   // a request: the person who asked, not the helper that posted the card
+          const card = cards.requests.find(x => x.id === M.vote); if (card) by = card.by;   // a request: the person who asked, not the agent that posted the card
         } else if (M.proposal) { how = 'proposal'; result = 'Approved'; }
         const msg = M.msg || M.vote || '';
         return { id: path.basename(f, '.md'), lane: 'decision', title, text: M.why || '', by, byName: who(by), at, how, ...(result ? { result } : {}), ...(counts ? { counts } : {}), ...(M.milestone ? { milestone: String(M.milestone) } : {}),

@@ -315,7 +315,7 @@ def main():
             pp.click("#pol-apply"); pp.wait_for_function("TribeAppCreator.doc().theme.accent !== '#FFF9C4'", timeout=5000)
             ph.close(); b.close()
         assert not errors, errors[:6]
-        print("e2e_flint_create: OK (one Flint panel in both creators with the level badge and Undo; the selected thing and screens by rule; Polish it lists, applies, one Undo; a local model picks checked commands, forbidden ones refused; app_read / app_propose -> a change request drawn before and after, the helper cannot approve; Make it beautiful only with an AI; 390px)")
+        print("e2e_flint_create: OK (one Flint panel in both creators with the level badge and Undo; the selected thing and screens by rule; Polish it lists, applies, one Undo; a local model picks checked commands, forbidden ones refused; app_read / app_propose -> a change request drawn before and after, the agent cannot approve; Make it beautiful only with an AI; 390px)")
     finally:
         srv.terminate()
         try: srv.wait(timeout=5)

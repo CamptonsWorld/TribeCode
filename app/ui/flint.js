@@ -23,7 +23,7 @@
   const ago = iso => { const s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000); return !isFinite(s) ? '' : s < 60 ? 'just now' : s < 3600 ? `${Math.round(s / 60)} min ago` : s < 86400 ? `${Math.round(s / 3600)} h ago` : `${Math.round(s / 86400)} d ago`; };
 
   // Flint's face: the mascot, the logo's flame with blinking pixel eyes (assets/flint.svg, scripts/icon.js), drawn once
-  // into the page's icon sprite so every #i-flint shows him (the Helpers row, the ? menu, the phone Talk to… row).
+  // into the page's icon sprite so every #i-flint shows him (the Agents row, the ? menu, the phone Talk to… row).
   const GLYPH = '<image href="assets/flint.svg" x="1" y="0" width="22" height="24" preserveAspectRatio="xMidYMid meet" style="image-rendering:pixelated"/>';
   (function sprite() {
     const host = document.querySelector('svg symbol') && document.querySelector('svg symbol').parentNode; if (!host || document.getElementById('i-flint')) return;

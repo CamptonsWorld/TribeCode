@@ -101,7 +101,7 @@
     return `<div class="mb-tools"><label class="mb-search">${ico('search', 15)}<input class="input" id="mb-q" type="search" placeholder="Search people" aria-label="Search people" value="${esc(q.text)}" autocomplete="off" data-nosave></label>
         <select class="input" id="mb-f-role" aria-label="Filter by role"><option value="">Every role</option>${Object.entries(ROLE).map(([k, l]) => `<option value="${k}"${q.role === k ? ' selected' : ''}>${l}</option>`).join('')}</select>
         <select class="input" id="mb-f-proj" aria-label="Filter by project"><option value="">Every project</option>${P.map(p => `<option value="${esc(p.id)}"${q.project === p.id ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>
-      <p class="mb-count"><span>${nP} ${nP === 1 ? 'person' : 'people'}</span> · <span>${nA} AI ${nA === 1 ? 'helper' : 'helpers'}</span></p>
+      <p class="mb-count"><span>${nP} ${nP === 1 ? 'person' : 'people'}</span> · <span>${nA} ${nA === 1 ? 'agent' : 'agents'}</span></p>
       <ul class="mb-list">${rows || '<li class="mb-fine">Nobody matches.</li>'}</ul>`;
   }
   function detail(m, P) {

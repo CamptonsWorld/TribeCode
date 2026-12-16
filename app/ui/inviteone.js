@@ -178,7 +178,7 @@
     const g = k => (window.TribeIcons ? window.TribeIcons.svg(k, 20, 'i') : '');
     return `<section class="io-works" aria-label="${esc(T('Who the link is for'))}">
         <div class="io-work"><span class="io-glyph k-ember" aria-hidden="true">${g('people')}</span><span><b>${esc(T('Send it to a friend'))}</b><small>${esc(T('They open it, pick a name and they’re in.'))}</small></span></div>
-        <div class="io-work"><span class="io-glyph k-teal" aria-hidden="true">${g('agent')}</span><span><b>${esc(T('Paste it to an agent'))}</b><small>${esc(T('Claude, Cursor, Codex and others read the tribe’s guide from the link and join as your helper once you say yes.'))} <button type="button" class="linkish" id="io-who-agent" data-io-who="agent">${esc(T('Step by step'))}</button></small></span></div>
+        <div class="io-work"><span class="io-glyph k-teal" aria-hidden="true">${g('agent')}</span><span><b>${esc(T('Paste it to an agent'))}</b><small>${esc(T('Claude, Cursor, Codex and others read the tribe’s guide from the link and join as your agent once you say yes.'))} <button type="button" class="linkish" id="io-who-agent" data-io-who="agent">${esc(T('Step by step'))}</button></small></span></div>
       </section>`;
   }
 
@@ -223,7 +223,7 @@
     tidy();
     if (window.TribeFriendInvite && !st.preset && !demoNow()) window.TribeFriendInvite.mount($('#io-known'), {});   // p13: invite from your friends list
   }
-  // Two older helpers add themselves to this sheet (web.js: "Share beyond my Wi-Fi", for the host; livingrepo.js: "Ways
+  // Two older agents add themselves to this sheet (web.js: "Share beyond my Wi-Fi", for the host; livingrepo.js: "Ways
   // to share"). They belong to A friend only, below the link: the switch joins the other switches, the ways go in a fold.
   let tidying = null;
   function tidy() {

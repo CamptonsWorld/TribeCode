@@ -282,7 +282,7 @@
     if (!alive() || !st) return;
     if (stage !== 'tool') {
       root.innerHTML = `<div class="ic-q">${stage === 'ask' ? '<h3 class="ic-qt">Which AI do you already use?</h3><p class="lead">Pick one. You get the shortest way to bring it in, and you choose what it may do.</p>' : ''}</div>
-        ${stage === 'ask' ? `${pickerHtml(true)}<div class="ic-step"><span class="eyebrow">Not one of these?</span></div>${altsHtml()}<div id="ic-status" hidden></div><p class="faint ic-small ic-other">Qwen Code, Goose, Continue or another tool with a plain key of its own? <button type="button" class="linkish" id="ic-other">Connect another AI</button></p>` : `<div class="ic-altpane" id="ic-alt" data-ic-altpane="${esc(alt)}">${altHtml()}</div><button type="button" class="linkish ic-back" id="ic-back">Back to the question</button>`}`;
+        ${stage === 'ask' ? `${pickerHtml(true)}<div class="ic-step"><span class="eyebrow">Not one of these?</span></div>${altsHtml()}<div id="ic-status" hidden></div><p class="faint ic-small ic-other">Qwen Code, Goose, Continue or another tool with a plain key of its own? <button type="button" class="linkish" id="ic-other">Connect another AI</button></p>${window.TribeSession && window.TribeSession.helper ? '<p class="faint ic-small ic-make">No AI app of your own? <button type="button" class="linkish" data-ic-make>Make a helper here</button> It gets a name, a face and a personality, and thinks with the tribe\'s brain or on this device.</p>' : ''}` : `<div class="ic-altpane" id="ic-alt" data-ic-altpane="${esc(alt)}">${altHtml()}</div><button type="button" class="linkish ic-back" id="ic-back">Back to the question</button>`}`;
       return wire();
     }
     const k = kind(), list = agentsOf(k), has = list.length > 0, K = kindInfo(k), plural = k === 'other' ? 'agents here' : `${K.short}s`;
@@ -306,7 +306,7 @@
       <div class="ic-setup" id="ic-setup">${setupHtml()}</div>
       ${list.map((c, i) => accessHtml(c, i === 0, list.length > 1, list.length > 1)).join('')}
       ${others.length ? `<p class="faint ic-small ic-also">Also yours, one of each kind: ${others.map(a => `<button type="button" class="linkish" data-ic-goto="${esc(a.agentKind)}">${esc(a.name)}</button>`).join(' · ')}</p>` : ''}
-      <p class="faint ic-small ic-other">Qwen Code, Goose, Continue or another tool with a plain key of its own? <button type="button" class="linkish" id="ic-other">Connect another AI</button></p>`;
+      <p class="faint ic-small ic-other">Qwen Code, Goose, Continue or another tool with a plain key of its own? <button type="button" class="linkish" id="ic-other">Connect another AI</button></p>${window.TribeSession && window.TribeSession.helper ? '<p class="faint ic-small ic-make">No AI app of your own? <button type="button" class="linkish" data-ic-make>Make a helper here</button> It gets a name, a face and a personality, and thinks with the tribe\'s brain or on this device.</p>' : ''}`;
     wire();
   }
   function download(b) {
@@ -366,11 +366,13 @@
     };
     const tl = body.querySelector('#ic-tell'); if (tl) tl.onclick = async () => {
       const k = kind(); tl.disabled = true;
-      try { told[k] = await C.api(API + '/code', { method: 'POST', body: wantBody() }); } catch (e) { toast(e.message); }
+      const fresh = !agentsOf(k).length;
+      try { told[k] = await C.api(API + '/code', { method: 'POST', body: wantBody() }); told[k].fresh = fresh; } catch (e) { toast(e.message); }
       if (alive()) { draw(); watch(); const c = root.querySelector('#ic-tell-copy'); if (c && told[k]) c.click(); }
     };
     const tc = body.querySelector('#ic-tell-copy'); if (tc) tc.onclick = async () => { const ok = await copy((told[kind()] || {}).sentence || ''); toast(ok ? 'Copied. Paste it in your AI\'s chat box.' : 'Select the text and copy it.'); };
     const nk = body.querySelector('#ic-new'); if (nk) nk.onclick = () => { const k = kind(); showSetup[k] = true; delete made[k]; target[k] = (agentsOf(k)[0] || {}).id || ''; draw(); };
+    body.querySelectorAll('[data-ic-make]').forEach(x => x.onclick = () => { close(); window.TribeSession.helper(); });   // wave 5: a helper that lives in the tribe (app/ui/session.js)
     const ot = body.querySelector('#ic-other'); if (ot) ot.onclick = () => { const A = window.TribeApp; close(); if (A && A.connectClaude) A.connectClaude({ tool: 'codex', fresh: true }); };
     const bdl = body.querySelector('#ic-bridge-dl'); if (bdl) bdl.onclick = async () => {   // feat/agentyoke: the stdio bridge (plain code, no key in it)
       try { const r = await fetch((C.base ? C.base() : '') + '/api/agents/tribecode-mcp.js'); if (!r.ok) throw new Error('Could not get the file.'); download({ file: 'tribecode-mcp.js', text: await r.text() }); } catch (e) { toast(e.message); }
@@ -435,6 +437,9 @@
         const before = sig(st.agents), was = joinedIds(st.agents);
         st = { ...st, ...r };
         if (before !== sig(r.agents)) draw(); else paintStatus();   // a sign-in made (or ended) one
+        // Tell your AI makes the helper when the AI uses the code: the profile picked before goes on it then
+        for (const k of Object.keys(told)) { const t = told[k], ag = t && t.fresh && !t.applied && prof[k] && AIS() && (r.agents || []).find(x => x.agentKind === k);
+          if (ag && ag.id) { t.applied = true; await AIS().apply(ag.id, prof[k]); try { merge(await C.api(API)); } catch {} if (alive()) draw(); } }
         for (const c of r.agents || []) if (c.joined && c.via === 'invite' && !was.has(c.id) && !said.has(c.id)) { said.add(c.id); toast(`✓ ${c.name} joined`); }
       } catch {}
     };

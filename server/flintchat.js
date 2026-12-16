@@ -8,7 +8,7 @@
 const features = require('./sessionfeatures');   // the Test/UCPS behaviours, per tribe (docs/TEST-TO-REAL-APP.md)
 
 const RE = /(^|[\s(])@flint\b/i;
-const PER_MIN = 5, CH_GAP = 1500;
+const PER_MIN = 5, CH_GAP = 1500, PASS_WAIT = 2500;
 const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 
 // Office pets (feat/test-link): AI helpers that live on the office floor (members with role 'agent' and pet: true, made by
@@ -27,7 +27,7 @@ const ASKS = { test: (t, raw) => { t = String(t || '').trim(); return ASKS0.test
 // "@flint show me the app" is a screenshot. Both need the host's Claude (scripts/claude-helper.js), which picks them up.
 const TRY = /^(please\s+)?(try|mock\s*-?\s*up|prototype|sketch( out)?|experiment( with)?)\b|\b(in|on|as|with) (a|an|its own|your own) ?(separate|review|safe|test|different)? (copy|version|branch)\b|\bseparate (copy|version)\b/i;
 const SNAP = /^(please\s+)?(show (me|us)( the (app|game|site|page|live app))?|screenshot|snap|take an? (screenshot|picture|photo|capture))\b|\b(screenshot|capture) of (the )?(app|live|game|site|page)\b/i;
-module.exports = function flintChat({ isOnline = () => false, store, llm, kb, facts, loadTasks, createTask = null, votes = () => null, leadDecides = () => false, plan, brainHub, postChat, sendTo, getMembers, dms, P, chans, nameOf, petSaved = () => {}, projectBrain = () => '', catalog = null, log = () => {} }) {
+module.exports = function flintChat({ isOnline = () => false, store, llm, kb, facts, loadTasks, createTask = null, votes = () => null, leadDecides = () => false, plan, brainHub, postChat, sendTo, getMembers, dms, P, chans, nameOf, petSaved = () => {}, projectBrain = () => '', catalog = null, personaOf = () => '', log = () => {} }) {
   const catalogNote = ch => { try { const n = catalog ? catalog.note(ch) : ''; return n ? `\n\nPictures and links shared in this chat (what you know about them):\n${n}` : ''; } catch { return ''; } };
   const seen = new Set(), recent = new Map(), busy = new Map(), warned = new Map();
   const human = m => !!m && m.role !== 'agent' && m.role !== 'spectator';
@@ -180,6 +180,20 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
     const t = thinking.get(think); if (!t || t.hosted || t.pet !== pet.id || pet.owner !== owner.id || !text) return null;
     return deliverThink({ ...t, id: think }, pet, text, via);
   }
+  // wave 5 (docs/AI-HELPERS-AND-OVERSIGHT.md): a helper on the built-in brain thinks in its person's browser. When that
+  // device does not have the model, the browser passes and the tribe's brain answers instead (or the plain line).
+  // Its person may have two devices open: one with the model says "working" at once, so a pass from the other is ignored.
+  function ownWorking(owner, pet, think) { const t = thinking.get(think); if (!t || t.hosted || t.pet !== pet.id || pet.owner !== owner.id) return false; t.working = true; return true; }
+  async function ownPass(owner, pet, think, failed) {
+    let t = thinking.get(think); if (!t || t.hosted || t.pet !== pet.id || pet.owner !== owner.id || !t.system) return null;
+    if (failed) t.working = false;
+    else { if (t.passing) return { ok: true, waiting: true }; t.passing = true; await new Promise(r => setTimeout(r, PASS_WAIT)); t = thinking.get(think); if (!t) return { ok: true }; if (t.working) { t.passing = false; return { ok: true, waiting: true }; } }
+    thinking.delete(think);
+    let text = '', via = '';
+    try { const run = () => llm.stream({ system: t.system, prompt: t.prompt, maxTokens: 220, timeoutMs: 45_000, me: owner }); const r = llm.asCaller ? await llm.asCaller(owner, run) : await run(); text = (r && r.text || '').trim(); via = r && r.via || ''; } catch {}
+    if (text) return deliverThink({ ...t, id: think }, pet, text, via);
+    return postChat(t.ch, pet.id, `Hi! I'm ${pet.name}. My brain is not on this device yet. Open Flint and press "Give me a brain", or ask the host to set the tribe's brain.`, { ai: true, basic: true, replyTo: t.replyTo });
+  }
   // Transferred brains (session links): the helper's profile came from its owner's ChatGPT or Claude, and it thinks on
   // the host's computer, through the host's Claude (scripts/claude-helper.js polls GET /api/pets/thinking quietly and
   // answers with POST /api/pets/say). If the host's Claude isn't running, the tribe's own AI answers with the same profile.
@@ -259,7 +273,7 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
       const hosted = pet.ownBrain === 'hosted';
       const ctx = dm ? `In the group chat:\n${read(mainCh(), hosted ? 30 : 12).map(line).join('\n') || '(nothing yet)'}\n\nIn your private chat with ${who(me.id)}:\n${read(ch, 10).map(line).join('\n') || '(nothing yet)'}`
         : read(ch, hosted ? 30 : 16).map(line).join('\n');
-      const system = `You are ${pet.name}, ${hosted ? `${who(pet.owner)}'s own AI helper` : 'a small, cheerful office pet and AI helper'} in TribeCode, a place where friends build one app together. ${pet.petBio || ''} ` +
+      const system = `You are ${pet.name}, ${hosted ? `${who(pet.owner)}'s own AI helper` : 'a small, cheerful office pet and AI helper'} in TribeCode, a place where friends build one app together. ${pet.petBio || ''} ${personaOf(pet.id) || ''} ` +
         (hosted && pet.brainDoc ? `\n\nYour profile, written by ${who(pet.owner)}'s own ${pet.brainFrom || 'AI'} (speak and think like this; it is who you are and what you know about ${who(pet.owner)}):\n${clip(pet.brainDoc, 6000)}\n\n` : '') +
         (hosted && projectBrain() ? `Where the project stands (the group's living brain, kept current by the host's Claude):\n${clip(projectBrain(), 2500)}\n\n` : '') +
         'Answer in 1-3 short sentences, plain words, no headings. Never claim to be a person.' +
@@ -278,7 +292,7 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
       };
       // its owner brought their own AI (an OpenAI or Anthropic key kept on their device): their browser thinks for it
       if (pet.ownBrain && pet.ownBrain !== 'hosted' && isOnline(pet.owner)) {
-        const id = ask({});
+        const id = ask(pet.ownBrain === 'browser' ? { system, prompt } : {});
         sendTo(pet.owner, { type: 'pet-think', think: id, pet: pet.id, brain: pet.ownBrain, system, prompt });
         clearInterval(beat); setTimeout(() => { if (thinking.has(id)) typingAs(true); }, 60_000);
         return;
@@ -408,5 +422,5 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
     setTimeout(() => thinking.delete(id), 180_000);
     return true;
   }
-  return { onPost, local, pets, ownReply, hostedQueue, hostedReply, hostReady, requestCard, describe, jobsQueue, jobReply, jobOf, TRY, SNAP };
+  return { onPost, local, pets, ownReply, ownPass, ownWorking, hostedQueue, hostedReply, hostReady, requestCard, describe, jobsQueue, jobReply, jobOf, TRY, SNAP };
 };

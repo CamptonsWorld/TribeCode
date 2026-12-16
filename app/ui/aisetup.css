@@ -21,3 +21,11 @@
 .ais-saved { min-height: 1em; font-size: 12px; }
 .ic-warn { display: block; margin-top: 4px; color: var(--ember-ink); font-size: 12px; line-height: 1.45; }
 @media (prefers-reduced-motion: reduce) { .ais-pic { transition: none; } }
+/* wave 5: its personality (a tone to pick, then your own words) */
+.ais-tones { display: flex; flex-wrap: wrap; gap: 6px; }
+.ais-tone { min-height: 36px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 10px; background: var(--surface-2); color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; transition: border-color var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out); }
+.ais-tone:hover { color: var(--text); border-color: var(--edge-pop, var(--edge)); }
+.ais-tone.on { color: var(--live); border-color: var(--live); background: var(--live-tint); }
+.ais textarea.ais-how { width: 100%; height: 84px; min-height: 76px; padding: 10px 12px; font-size: 14px; line-height: 1.45; resize: vertical; }
+.ais-hownote { font-size: 12px; line-height: 1.45; }
+@media (prefers-reduced-motion: reduce) { .ais-tone { transition: none; } }

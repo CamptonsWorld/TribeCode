@@ -12,7 +12,7 @@
 // is used by everything on the server: Ask AI, drafts, suggested tasks, TL;DRs, huddle notes, standups.
 // With nothing picked, Flint chooses: the tribe's brain if it is on, else the built-in one once this device has it. He
 // offers the built-in download one time (offer(), give(), later()).
-//   window.TribeBrain = { choice(), picked(), offer(), give(), later(), open(), mountRow(el), gpu(), browserReady(), askBrowser(messages, onText), info() }
+//   window.TribeBrain = { choice(), picked(), offer(), give(), later(), open(), mountRow(el), gpu(), browserReady(), have(), askBrowser(messages, onText), info() }
 (function () {
   'use strict';
   const C = window.TribeClient, $ = s => document.querySelector(s);
@@ -234,5 +234,5 @@
   function drawRow(el) { if (!el.isConnected) { rows.delete(el); return; } el.innerHTML = `<span class="set-brain bp-row-l">${face(16)}<span>${esc(label())}</span></span><button class="btn" data-bp-open>Choose</button>`; el.querySelector('[data-bp-open]').onclick = open; }
   function mountRow(el) { rows.add(el); drawRow(el); refresh().then(() => drawRow(el)); }
 
-  window.TribeBrain = { choice, picked, offer, give, later, setChoice, open, close, mountRow, gpu, browserReady: () => !!engine, loadBrowser, askBrowser, info: () => info, refresh, label, WEBLLM: 'https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.83/lib/index.js' };   // fix/security-2: loaded in brainworker.js
+  window.TribeBrain = { choice, picked, offer, give, later, setChoice, open, close, mountRow, gpu, browserReady: () => !!engine, have: () => !!engine || ls.get(HAVE, '') === '1', loadBrowser, askBrowser, info: () => info, refresh, label, WEBLLM: 'https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.83/lib/index.js' };   // fix/security-2: loaded in brainworker.js
 })();

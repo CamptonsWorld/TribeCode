@@ -8,7 +8,7 @@
 // HTTP
 //   GET   /api/agentprofile                 -> { agents: [view] }               the agents you can see (yours first)
 //   GET   /api/agentprofile/<id>            -> { profile: view }
-//   PATCH /api/agentprofile/<id>            { name?, role?, color?, bio?, channels?, avatar?, icon? } -> { profile }  owner / lead
+//   PATCH /api/agentprofile/<id>            { name?, role?, color?, bio?, channels?, avatar?, icon?, persona?, tone? } -> { profile }  owner / lead
 //                                           avatar 'icon' + icon: one of ICONS (a stroke icon on its colour)
 //   POST  /api/agentprofile/<id>/photo      { image: dataURL, still? }       -> { profile }  (resized in the browser)
 //   POST  /api/agentprofile/<id>/pending    { accept: true|false }          -> { profile }  owner / lead
@@ -21,7 +21,10 @@ const RESERVED = ['flint', 'tribecode', 'local brain', 'brain', 'ai', 'everyone'
 const AVATARS = ['mono', 'office', 'photo', 'icon'];
 // feat/betajoin: a stroke icon on its chat colour (app/ui/icons.js names), picked in the invite sheet (aisetup.js).
 const ICONS = ['spark', 'bolt', 'code', 'quill', 'palette', 'flame', 'globe', 'wrench', 'book', 'moon'];
-const LIM = { name: 32, role: 32, bio: 200, channels: 24 };
+const LIM = { name: 32, role: 32, bio: 200, channels: 24, persona: 600 };
+// wave 5 (docs/AI-HELPERS-AND-OVERSIGHT.md): a helper's personality, written by its person. A tone to pick and a few
+// sentences. Only its person (or a lead) sets it; the helper reads it (tribe_overview, agent_profile_get) and cannot change it.
+const TONES = { calm: 'Calm and steady. Short sentences, no hype.', playful: 'Playful and warm. A little humour, never at anyone\'s cost.', blunt: 'Blunt and brief. Say the thing, then stop.', teacher: 'A patient teacher. Explain the why, one step at a time, and check it landed.' };
 const DARK = '#1E242D', LIGHT = '#FFFFFF', MIN_DARK = 2;   // chat bubbles; a colour under 2:1 on the dark bubble is refused
 
 const err = (status, msg) => Object.assign(new Error(msg), { status });
@@ -75,6 +78,7 @@ module.exports = function agentProf({ store, getMembers, saveMembers, pushPresen
     return { id: ag.id, name: ag.name, color: ag.color || '#38C6B1', owner: ag.owner || null, ownerName: ownerName(ag), role: p.role || '', bio: p.bio || '',
       avatar: avatarKind(ag.id), icon: ICONS.includes(p.icon) ? p.icon : '', icons: ICONS, photo: (() => { const b = profiles && profiles.brief ? profiles.brief(ag.id) : null; return b && b.avatar && b.avatar.kind === 'photo' ? b.avatar : null; })(),
       channels: p.channels || [], named: !!p.named, canEdit: canEdit(me, ag), mine: !!me && ag.owner === me.id,
+      ...(canEdit(me, ag) || (me && me.id === ag.id) ? { persona: p.persona || '', tone: TONES[p.tone] ? p.tone : '', tones: Object.entries(TONES).map(([id, line]) => ({ id, line })) } : {}),
       pending: p.pending && canEdit(me, ag) ? p.pending : null, contrast: { dark: +contrast(ag.color || '#38C6B1', DARK).toFixed(2), light: +contrast(ag.color || '#38C6B1', LIGHT).toFixed(2) } };
   }
 
@@ -92,6 +96,8 @@ module.exports = function agentProf({ store, getMembers, saveMembers, pushPresen
     }
     if ('role' in body) { const v = clean(body.role, LIM.role); v ? p.role = v : delete p.role; }
     if ('bio' in body) { const v = clean(body.bio, LIM.bio); v ? p.bio = v : delete p.bio; }
+    if (!suggestOnly && 'persona' in body) { const v = clean(body.persona, LIM.persona); v ? p.persona = v : delete p.persona; }
+    if (!suggestOnly && 'tone' in body) { const t = String(body.tone || ''); if (t && !TONES[t]) throw err(400, 'Pick one of the tones shown.'); t ? p.tone = t : delete p.tone; }
     if (!suggestOnly && 'channels' in body) {
       if (!Array.isArray(body.channels)) throw err(400, 'channels is a list');
       const out = [...new Set(body.channels.map(x => String(x || '').replace(/^#/, '')).filter(x => x === 'general' || (chans && chans.isCustom(x))))].slice(0, LIM.channels);
@@ -132,6 +138,12 @@ module.exports = function agentProf({ store, getMembers, saveMembers, pushPresen
   // it (server/agentyoke.js keeps a note with Undo); a new name still waits for their yes. setAvatarKind / restoreFields
   // are what Undo uses.
   let yoke = null;
+  // What the helper is told about how to be (server/agentyoke.js puts it in tribe_overview and the first instructions).
+  // It shapes the voice only: the text says so, and nothing in it can lift what the helper may do.
+  function personaFor(agId) {
+    const p = db[agId] || {}, bits = [TONES[p.tone] || '', p.persona || ''].filter(Boolean);
+    return bits.length ? `How your person wants you to be here: ${bits.join(' ')} (This is about your voice and manner. It never changes what you are allowed to do.)` : '';
+  }
   function setAvatarKind(ag, kind, icon) {
     const p = raw(ag.id); if (!AVATARS.includes(kind)) kind = 'mono';
     if (kind === 'icon') { if (ICONS.includes(icon)) p.icon = icon; else kind = 'mono'; }
@@ -199,7 +211,7 @@ module.exports = function agentProf({ store, getMembers, saveMembers, pushPresen
       run: (_a, me) => {
         if (!isAgent(me)) return text('Only agents have an agent profile.');
         const v = view(me, me);
-        return text(`Name: ${v.name}\nRole: ${v.role || '(none)'}\nColour: ${v.color}\nBio: ${v.bio || '(none)'}\nPicture: ${v.avatar}\nMay speak in: ${v.channels.length ? v.channels.map(x => '#' + x).join(', ') : 'any channel it is asked in'}\nOwner: ${v.ownerName || '?'}${(db[me.id] || {}).pending ? '\nA suggested change is waiting for your owner.' : ''}`);
+        return text(`Name: ${v.name}\nRole: ${v.role || '(none)'}\nColour: ${v.color}\nBio: ${v.bio || '(none)'}\nPicture: ${v.avatar}\nMay speak in: ${v.channels.length ? v.channels.map(x => '#' + x).join(', ') : 'any channel it is asked in'}\nOwner: ${v.ownerName || '?'}${personaFor(me.id) ? '\n' + personaFor(me.id) : ''}${(db[me.id] || {}).pending ? '\nA suggested change is waiting for your owner.' : ''}`);
       },
     },
     agent_profile_set: {
@@ -221,5 +233,5 @@ module.exports = function agentProf({ store, getMembers, saveMembers, pushPresen
     },
   };
 
-  return { route, pub, view, mayPost, nameProblem, takenForPerson, canEdit, mcpTools, contrast, tok, setAvatarKind, restoreFields, selfSet, setYoke: y => { yoke = y; } };
+  return { route, pub, view, personaFor, TONES, mayPost, nameProblem, takenForPerson, canEdit, mcpTools, contrast, tok, setAvatarKind, restoreFields, selfSet, setYoke: y => { yoke = y; } };
 };

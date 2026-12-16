@@ -1,7 +1,9 @@
 // HTTP for project rooms (server/projects.js) and the shared repo workspace (server/workspace.js):
 //   GET    /api/projects                     visible projects with badge counts and who is in each
 //   POST   /api/projects                     create: { name } | { path } (host machine) | { url } (clone) | { files } (upload)
-//   PATCH  /api/projects/:id                 rename, emoji, color (host); huddleSummary (host or project lead)
+//   PATCH  /api/projects/:id                 rename, emoji, color (host); huddleSummary (host or project lead); archived (who may delete)
+//   GET    /api/projects/_shelf              tidy up: your projects with how busy each is, the archived ones, the deleted ones
+//   POST   /api/projects/_shelf/restore      { key } bring a deleted project back (docs/TIDY-PROJECTS.md)
 //   POST   /api/projects/:id/git-init        make the project folder a git repo (host)
 //   POST   /api/projects/:id/members         { member, role } add or remove (role: null) someone (host)
 //   GET    /api/projects/:id/pulse           overview: people here, agents, recent changes, upcoming
@@ -57,6 +59,25 @@ module.exports = function rooms({ checkFolder = null, watchFolder = null, P, W, 
     const people = presenceFor(me);
     return P.visibleTo(me).map(p => P.view(p, { counts: counts(p.id), here: people.filter(m => m.online && m.project === p.id).map(m => m.id), role: p.members[me.id] || (P.scoped(me) ? 'builder' : me.role), ...(me.role === 'host' && untouched(p) ? { untouched: true } : {}) }));
   }
+  // ---------- tidy up (docs/TIDY-PROJECTS.md): how busy each project is, what is archived, what was deleted ----------
+  const mayRemove = (me, p) => me.role !== 'agent' && (can(me, 'project.delete', p.id) || p.members[me.id] === 'host');
+  function busy(pid) {
+    return P.inProject(pid, () => {
+      const tasks = loadTasks(), ds = docs.list();
+      let chat = []; try { chat = store.readJSONL('chat/general.jsonl', 200).filter(x => x && !x.deleted && x.by !== 'tribecode'); } catch {}
+      const last = [...tasks.map(t => t.updated || t.created), ...ds.map(d => d.updated), ...chat.slice(-1).map(x => x.at)].filter(Boolean).sort().pop() || null;
+      return { tasks: tasks.length, open: tasks.filter(t => t.status !== 'done').length, docs: ds.length, messages: chat.length, lastAt: last };
+    });
+  }
+  function shelf(me) {
+    const mine = P.all().filter(p => P.canSee(me, p.id)), shown = mine.filter(p => !p.hidden);
+    const row = p => ({ ...P.view(p), busy: busy(p.id), canTidy: mayRemove(me, p), role: p.members[me.id] || me.role });
+    const all = can(me, 'project.delete');
+    return { projects: (shown.length ? shown : mine).map(row),
+      archived: (shown.length ? mine.filter(p => p.hidden) : []).map(p => ({ ...row(p), at: (p.archived && p.archived.at) || null, by: p.archived && p.archived.by ? nameOf(p.archived.by) || null : null })),
+      deleted: me.role === 'agent' ? [] : P.trashed().filter(t => all || t.by === me.id).map(t => ({ key: t.key, name: t.name, emoji: t.emoji, color: t.color, at: t.at, by: t.by ? nameOf(t.by) || null : null })) };
+  }
+
   const pushProjects = () => broadcast({ type: 'projects' });
 
   async function create(req, body, me) {
@@ -195,11 +216,30 @@ module.exports = function rooms({ checkFolder = null, watchFolder = null, P, W, 
       pushProjects();
       return send(res, 200, { ...out, project: P.view(P.get(out.project.id)) });
     }
+    if (b === '_shelf' && !c && m === 'GET') return send(res, 200, shelf(me));
+    if (b === '_shelf' && c === 'restore' && m === 'POST') {   // a deleted project comes back whole: its line in the list, its chat, tasks and docs
+      const body = await readBody(req), key = str(body.key, 80), t = P.trashed().find(x => x.key === key);
+      if (!t) return fail(res, 404, 'That project is not in Recently deleted any more.');
+      if (me.role === 'agent' || !(can(me, 'project.delete') || t.by === me.id)) return fail(res, 403, 'Only the person who deleted it, the tribe’s host or an admin can bring it back.');
+      const back = P.restore(key);
+      if (!back) return fail(res, 500, 'That project could not be brought back. Its files are still in the tribe’s folder.');
+      resetHub(back.id);
+      try { P.inProject(back.id, () => postChat('general', 'tribecode', `${me.name} brought **${back.name}** back`)); } catch {}
+      pushProjects();
+      return send(res, 200, { ok: true, project: P.view(P.get(back.id)) });
+    }
     const p = P.get(b);
     if (!p || !P.canSee(me, b)) return fail(res, 404, 'project not found');
     if (!c && m === 'PATCH') {   // the host renames and recolors; any builder in the project can set its picture
       if (me.role === 'spectator' || me.role === 'agent') return fail(res, 403, 'read-only');
       const body = await readBody(req, 512 * 1024);
+      if (typeof body.archived === 'boolean') {   // archive or bring back: off every list, everything kept (docs/TIDY-PROJECTS.md)
+        if (!mayRemove(me, p)) return fail(res, 403, 'Only the person who made this project, the tribe’s host or an admin can archive it.');
+        if (body.archived && !P.all().some(x => x.id !== p.id && !x.hidden)) return fail(res, 409, 'This is your only project. Make another one first, then archive this one.');
+        P.update(b, { archived: body.archived ? { by: me.id } : false });
+        pushProjects(); if (body.archived) broadcast({ type: 'project-removed', id: p.id });
+        return send(res, 200, { ok: true, archived: body.archived, project: P.view(P.get(b)) });
+      }
       if (body.image !== undefined && body.image !== null && body.image !== '' && !/^data:image\/(png|jpeg|webp|gif);base64,/.test(String(body.image))) return fail(res, 400, 'use a PNG, JPEG, WebP or GIF image');
       const shared = { image: body.image, bio: typeof body.bio === 'string' ? body.bio : undefined };   // any builder: picture and bio
       // "Post a summary after each huddle" (server/huddlesum.js): the tribe host or the project's lead.
@@ -214,7 +254,7 @@ module.exports = function rooms({ checkFolder = null, watchFolder = null, P, W, 
       // The first project keeps the tribe's own folders, so it is folded away instead: off every list, its data kept.
       if (!P.all().some(x => x.id !== p.id && !x.hidden)) return fail(res, 409, 'This is your only project. Make another one first, then delete this one.');
       if (p.id === P.defaultId()) P.update(p.id, { hidden: true });
-      else P.trash(p.id);
+      else P.trash(p.id, me.id);
       pushProjects(); broadcast({ type: 'project-removed', id: p.id });
       return send(res, 200, { ok: true, removed: p.id });
     }

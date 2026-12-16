@@ -893,12 +893,37 @@
           post(id, 'tribecode', `${me().name} started **${name}**`);
           push({ type: 'projects' }); pushHub(); return ok({ project: view(p) });
         }
+        // Tidy up (docs/TIDY-PROJECTS.md): archived and deleted projects wait on db.shelf with everything they hold
+        const shelf = db.shelf = db.shelf || { archived: [], deleted: [] };
+        if (b === '_shelf' && !c && GET) {
+          const busy = id => { const ts = db.tasks[id] || [], ds = db.docs[id] || [], ch = (db.chat[id] || []).filter(x => x && !x.deleted && x.by === 'me');
+            return { tasks: ts.length, open: ts.filter(t => t.status !== 'done').length, docs: ds.length, messages: ch.length, lastAt: [...ts.map(t => t.updated || t.created), ...ds.map(d => d.updated || d.created), ...ch.slice(-1).map(x => x.at)].filter(Boolean).sort().pop() || null }; };
+          const row = p => ({ ...view(p), busy: busy(p.id), canTidy: !p.default });
+          return ok({ projects: db.projects.map(row), archived: shelf.archived.map(x => ({ ...row(x.project), at: x.at, by: null })), deleted: shelf.deleted.map(x => ({ key: x.key, name: x.project.name, emoji: x.project.emoji || '', color: x.project.color, at: x.at, by: null })) });
+        }
+        if (b === '_shelf' && c === 'restore' && POST) {
+          const i = shelf.deleted.findIndex(x => x.key === body.key); if (i < 0) return no(404, 'That project is not in Recently deleted any more.');
+          const [x] = shelf.deleted.splice(i, 1); if (proj(x.project.id)) return no(409, 'A project with that name is already here.');
+          db.projects.push(x.project); save(); push({ type: 'projects' }); pushHub(); return ok({ ok: true, project: view(x.project) });
+        }
+        if (!c && PATCH && body && body.archived === false) {
+          const i = shelf.archived.findIndex(x => x.project.id === b); if (i < 0) return no(404, 'project not found');
+          const [x] = shelf.archived.splice(i, 1); db.projects.push(x.project); save(); push({ type: 'projects' }); pushHub(); return ok({ ok: true, archived: false, project: view(x.project) });
+        }
         const p = proj(b); if (!p) return no(404, 'project not found');
+        if (!c && PATCH && body && body.archived === true) {
+          if (p.default) return no(400, 'The first project stays. You can rename it.');
+          if (db.projects.length < 2) return no(409, 'This is your only project. Make another one first, then archive this one.');
+          db.projects = db.projects.filter(x => x !== p); if (db.current === p.id) db.current = db.projects[0].id;
+          shelf.archived.unshift({ project: p, at: iso() }); save();
+          push({ type: 'projects' }); push({ type: 'project-removed', id: p.id }); pushHub(); return ok({ ok: true, archived: true, project: view(p) });
+        }
         if (!c && PATCH) { for (const k of ['name', 'emoji', 'color', 'bio']) if (typeof body[k] === 'string' && body[k] !== '') p[k] = body[k].slice(0, k === 'bio' ? 400 : 48); if (body.image !== undefined) p.image = body.image || null; save(); push({ type: 'projects' }); pushHub(); return ok({ project: view(p) }); }
         if (!c && DEL) {
           if (p.default) return no(400, 'the first project stays: rename it instead');
           if (String(body.confirm || '') !== p.name) return no(400, 'type the project name to confirm');
-          db.projects = db.projects.filter(x => x !== p); if (db.current === p.id) db.current = db.projects[0].id; save();
+          db.projects = db.projects.filter(x => x !== p); if (db.current === p.id) db.current = db.projects[0].id;
+          shelf.deleted.unshift({ key: `${p.id}-${Date.now().toString(36)}`, project: p, at: iso() }); save();   // Recently deleted can restore it
           push({ type: 'projects' }); push({ type: 'project-removed', id: p.id }); pushHub(); return ok({ ok: true, removed: p.id });
         }
         if (c === 'pulse' && GET) return ok(pulse(p.id));

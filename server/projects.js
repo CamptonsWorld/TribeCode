@@ -75,16 +75,54 @@ module.exports = function projects({ store, tribe, slug, defaultRepo }) {
     if (patch.workspace !== undefined) p.workspace = !!patch.workspace;
     if (patch.folder !== undefined) { if (patch.folder) p.folder = patch.folder; else delete p.folder; }   // feat/folder-sync: a folder on the host is the project's home (server/folderhome.js)
     if (typeof patch.hidden === 'boolean') { if (patch.hidden) p.hidden = true; else delete p.hidden; }
+    // docs/TIDY-PROJECTS.md: archive = off every list, everything kept (the same fold as hidden), and who did it when
+    if (patch.archived !== undefined) { if (patch.archived) { p.hidden = true; p.archived = { at: new Date().toISOString(), by: patch.archived.by || null }; } else { delete p.hidden; delete p.archived; } }
     if (typeof patch.huddleSummary === 'boolean') { if (patch.huddleSummary) p.huddleSummary = true; else delete p.huddleSummary; }   // server/huddlesum.js
     save(); return p;
   }
   function remove(pid) { if (pid === defaultId()) return; list = list.filter(p => p.id !== pid); save(); }
-  // Delete from the app: off the list, and its tribe data (chat, docs, tasks…) moved to .tribe/trash/<id>-<time> so it can be restored by hand.
-  function trash(pid) {
-    if (pid === defaultId() || !get(pid)) return false;
-    const src = store.p(pdir(pid)), dest = store.p('.tribe', 'trash', `${pid}-${Date.now().toString(36)}`);
-    try { if (fs.existsSync(src)) { fs.mkdirSync(require('node:path').dirname(dest), { recursive: true }); fs.renameSync(src, dest); } } catch (e) { console.error('trash project:', e.message); }
-    remove(pid); return true;
+  // Delete from the app: off the list, and its tribe data (chat, docs, tasks…) moved to .tribe/trash/<id>-<time>. Its
+  // line in the list is written beside the data (.project.json) so Recently deleted can restore it (docs/TIDY-PROJECTS.md).
+  const trashDir = () => store.p('.tribe', 'trash');
+  const TKEY = /^([a-z0-9][a-z0-9-]{0,39})-([a-z0-9]+)$/;
+  function trash(pid, by) {
+    const p = get(pid); if (pid === defaultId() || !p) return false;
+    const key = `${pid}-${Date.now().toString(36)}`, src = store.p(pdir(pid)), dest = path.join(trashDir(), key);
+    try {
+      fs.mkdirSync(trashDir(), { recursive: true });
+      if (fs.existsSync(src)) fs.renameSync(src, dest); else fs.mkdirSync(dest, { recursive: true });
+      fs.writeFileSync(path.join(dest, '.project.json'), JSON.stringify({ project: p, deleted: new Date().toISOString(), by: by || null }, null, 1));
+    } catch (e) { console.error('trash project:', e.message); }
+    remove(pid); made.delete(pid); gone.add(pid); return key;
+  }
+  // What is in the trash, newest first. A project deleted before .project.json existed is listed by its id.
+  function trashed() {
+    let names = []; try { names = fs.readdirSync(trashDir(), { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name); } catch {}
+    return names.map(key => {
+      const k = TKEY.exec(key); if (!k) return null;
+      let m = null; try { m = JSON.parse(fs.readFileSync(path.join(trashDir(), key, '.project.json'), 'utf8')); } catch {}
+      const t = parseInt(k[2], 36), old = (m && m.project) || {};
+      return { key, id: k[1], name: old.name || k[1], emoji: old.emoji || '', color: old.color || COLORS[0], at: (m && m.deleted) || (Number.isFinite(t) && t > 1e12 && t < 1e14 ? new Date(t).toISOString() : null), by: (m && m.by) || null };
+    }).filter(Boolean).sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
+  }
+  // Bring one back: its folder returns to projects/<id> and its line returns to the list. It keeps its id, so its
+  // tasks and docs (they carry the id) are its own again; if a newer project took the id, it comes back under a new one.
+  function restore(key) {
+    const k = TKEY.exec(String(key || '')); if (!k) return null;
+    const src = path.join(trashDir(), k[0]); if (!fs.existsSync(src)) return null;
+    let m = null; try { m = JSON.parse(fs.readFileSync(path.join(src, '.project.json'), 'utf8')); } catch {}
+    const old = (m && m.project) || {}, same = !get(k[1]) && k[1] !== 'general', pid = same ? k[1] : uniqueId(old.name || k[1]);
+    const dest = store.p(pdir(pid));
+    try {
+      if (fs.existsSync(dest)) { if (fs.readdirSync(dest).length) return null; fs.rmdirSync(dest); }
+      fs.mkdirSync(path.dirname(dest), { recursive: true }); fs.renameSync(src, dest);
+      try { fs.unlinkSync(path.join(dest, '.project.json')); } catch {}
+    } catch (e) { console.error('restore project:', e.message); return null; }
+    const p = { id: pid, name: String(old.name || k[1]).slice(0, 48), emoji: String(old.emoji || '').slice(0, 4), color: /^#[0-9a-fA-F]{6}$/.test(old.color || '') ? old.color : COLORS[list.length % COLORS.length],
+      channel: same && old.channel ? old.channel : `p-${pid}`.slice(0, 32), repo: old.repo || null, workspace: !!old.workspace, members: old.members && typeof old.members === 'object' ? old.members : {}, created: old.created || new Date().toISOString(), by: old.by || null };
+    for (const f of ['image', 'bio', 'folder', 'huddleSummary']) if (old[f] !== undefined) p[f] = old[f];
+    list.push(p); save(); made.delete(pid); regone();
+    return p;
   }
   function addMember(pid, mid, role = 'builder') {
     const p = get(pid); if (!p || !mid) return;
@@ -108,7 +146,12 @@ module.exports = function projects({ store, tribe, slug, defaultRepo }) {
   // ---------- project-aware store ----------
   const baseReadMd = store.readMd.bind(store);
   const dirOf = rel => String(rel).replace(/\\/g, '/').split('/')[0];
-  const projectOfMeta = meta => (meta && okId(meta.project) && get(meta.project) ? meta.project : defaultId());
+  // A deleted project's tasks and docs still carry its id. They stay its own (and out of every list) while it is in
+  // the trash, instead of showing up in the first project (docs/TIDY-PROJECTS.md).
+  const gone = new Set();
+  function regone() { gone.clear(); try { for (const t of trashed()) if (!get(t.id)) gone.add(t.id); } catch {} }
+  regone();
+  const projectOfMeta = meta => (meta && okId(meta.project) && (get(meta.project) || gone.has(meta.project)) ? meta.project : defaultId());
   function mapRel(rel, pid) {
     rel = String(rel).replace(/\\/g, '/');
     if (!pid || pid === defaultId()) return rel;
@@ -157,7 +200,7 @@ module.exports = function projects({ store, tribe, slug, defaultRepo }) {
   const view = (p, extra = {}) => p && ({ id: p.id, name: p.name, emoji: p.emoji || '', image: p.image || null, bio: p.bio || '', color: p.color, channel: p.channel, hasRepo: !!p.repo, workspace: !!p.workspace, hasFolder: !!p.folder, huddleSummary: !!p.huddleSummary,
     members: Object.entries(p.members || {}).map(([id, role]) => ({ id, role })), created: p.created, default: p.id === defaultId(), ...extra });
 
-  const reload = () => { list = store.readJSON(FILE, []); ensureFirst(); };   // cloud save put the files back
-  return { reload, als, all, get, defaultId, current, inProject, channelOf, byChannel, okId, create, update, remove, trash, addMember, canSee, visibleTo, pick, scoped,
+  const reload = () => { list = store.readJSON(FILE, []); ensureFirst(); regone(); };   // cloud save put the files back
+  return { reload, als, all, get, defaultId, current, inProject, channelOf, byChannel, okId, create, update, remove, trash, trashed, restore, addMember, canSee, visibleTo, pick, scoped,
     scopedStore, migrate, view, pdir, TAGGED };
 };

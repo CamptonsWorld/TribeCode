@@ -127,7 +127,12 @@ function setupFor(kind, url, token, name = 'tribecode', opts = {}) {
     case 'vscode': return {
       steps: ['In your project, create .vscode/mcp.json (or run "MCP: Add Server" from the Command Palette and pick HTTP).', 'Paste this and save. Already have servers there? Add the tribecode entry inside servers.', 'Open Copilot Chat in Agent mode: the tribecode tools are listed under the tools button.'],
       blocks: [{ label: '.vscode/mcp.json', lang: 'json', file: 'mcp.json', text: json({ servers: { [name]: { type: 'http', url, headers: { Authorization: auth } } } }) },
-        { label: 'Or .mcp.json at the workspace root (newer Copilot sessions)', lang: 'json', alt: true, text: json({ mcpServers: { [name]: { type: 'http', url, headers: { Authorization: auth } } } }) }],
+        { label: 'Or .mcp.json at the workspace root (newer Copilot sessions)', lang: 'json', alt: true, text: json({ mcpServers: { [name]: { type: 'http', url, headers: { Authorization: auth } } } }) },
+        { label: 'Or sign in instead of pasting a key', lang: 'json', alt: true, signin: true, nokey: true, text: json({ servers: { [name]: { type: 'http', url } } }) }],
+      // One click (docs/AI-HELPERS-AND-OVERSIGHT.md, wave 3). VS Code's own form, read 2026-12-16 in its docs (api/extension-guides/ai/mcp.md,
+      // "Install an MCP server from configuration"): vscode:mcp/install?<the server as JSON, URL-encoded>. Only the address rides in it, never
+      // a key: VS Code shows the server for review, then signs in on TribeCode's own page.
+      link: `vscode:mcp/install?${encodeURIComponent(JSON.stringify({ name, type: 'http', url }))}`,
       docs: 'https://code.visualstudio.com/docs/agents/reference/mcp-configuration' };
     case 'windsurf': return {
       steps: ['In Cascade, open the MCP servers list and choose Open MCP config file (mcp_config.json).', 'Paste this and save. Already have servers there? Add the tribecode entry inside mcpServers.', 'Press the refresh button in the MCP servers list: tribecode turns on.'],

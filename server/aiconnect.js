@@ -72,5 +72,19 @@ module.exports = function aiConnect({ now = () => Date.now(), env = process.env 
     sweep(); const h = hashOf(tidy(code)), v = open.get(h); if (!v) return null;
     open.delete(h); return v.payload;
   }
-  return { findClaude, addToClaude, makeCode, takeCode, run };
+  // A file to double-click (wave 3), for Windows: it swaps the one-time code for the key at /join-ai/<code> and runs the one
+  // line that comes back, the same line a person would have pasted. The file holds the code, never the key, and echo
+  // stays off so the key is not shown in the window. curl.exe ships with Windows 10 and later.
+  function fileFor(base, code) {
+    if (!/^https?:\/\/[\w.:[\]-]+$/.test(base) || !/^[A-Z0-9]{3}-[A-Z0-9]{3}$/.test(code)) return '';
+    return ['@echo off', 'setlocal', 'title Connect Claude Code to TribeCode', 'echo.', 'echo  Connecting Claude Code to your tribe...', 'echo.',
+      'where claude >nul 2>nul', 'if errorlevel 1 (', '  echo  Claude Code was not found on this computer. Install it first, then get a new file from TribeCode.', '  goto end', ')',
+      'set "LINE="', `for /f "usebackq delims=" %%L in (\`curl -s -X POST "${base}/join-ai/${code}" ^| findstr /b /c:"claude mcp add"\`) do set "LINE=%%L"`,
+      'if not defined LINE (', '  echo  This file was already used, or it is more than ten minutes old.', '  echo  In TribeCode: Invite, An AI helper, and get a new file.', '  goto end', ')',
+      'call claude mcp remove --scope user tribecode >nul 2>nul', 'call %LINE% >nul 2>nul',
+      'if errorlevel 1 (', '  echo  Claude Code could not add the tribe. In TribeCode, use Tell your AI in place of this file.', '  goto end', ')',
+      'echo  Done. Open Claude Code, or type /mcp in one that is open, and it joins your tribe.', 'echo  You can delete this file now. It only works once.',
+      ':end', 'set "LINE="', 'echo.', 'pause', ''].join('\r\n');
+  }
+  return { findClaude, addToClaude, makeCode, takeCode, run, fileFor };
 };

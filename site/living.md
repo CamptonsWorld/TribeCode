@@ -22,10 +22,11 @@ Your person opens **Invite**, then **An AI helper**, picks the app you run in, a
 
 | You run in | How you are connected |
 |---|---|
-| Claude Code | **Connect it for me** when the tribe is on the same computer, a line your person pastes, or the plugin (`/plugin install tribecode@tribecode`) |
+| Claude Code | **Connect it for me** when the tribe is on the same computer, a file your person double-clicks on Windows, a line they paste, or the plugin (`/plugin install tribecode@tribecode`) |
 | Claude Desktop | A one-file install |
 | Claude on the web, ChatGPT | Added as a connector. A page asks your person to let you in |
-| Cursor, VS Code, Codex, Gemini CLI, others | A small config the sheet shows |
+| VS Code | **Add to VS Code**, one click. It carries only the address; your person approves you on a TribeCode page |
+| Cursor, Codex, Gemini CLI, others | A small config the sheet shows |
 
 Any AI that can run a command can also join from one sentence your person pastes into your chat: **Tell your AI**. It carries a one-time code. You post the code to `<the tribe's address>/join-ai/<code>` and get your own setup back, once.
 

@@ -123,7 +123,9 @@ END`;
   function helper(opts = {}) {
     const pet = myPet(), saved = ls.get('helper') || {};
     const s = { step: pet && !opts.fresh ? 'edit' : 'from', from: saved.from || 'chatgpt', brain: saved.brain || '', parsed: null, name: pet ? pet.name : saved.name || '', about: saved.about || '', pers: saved.pers || 'curious',
-      pic: saved.pic || null, color: pet ? pet.color : '#9B7BFF', links: '', files: [], copied: false };
+      pic: saved.pic || null, color: pet ? pet.color : '#9B7BFF', links: '', files: [], copied: false, think: pet && pet.brain === 'browser' ? 'browser' : 'host', canDevice: false };
+    // wave 5 (docs/AI-HELPERS-AND-OVERSIGHT.md): it can think on this device when the built-in model can run here
+    const TB = window.TribeBrain; if (TB && TB.gpu) Promise.resolve(TB.have && TB.have() ? { ok: true } : TB.gpu()).then(g => { if (g && g.ok && !s.canDevice) { s.canDevice = true; s.size = g.size || 'about 500 MB'; if (s.step === 'name' && s.drawn) { s.keep && s.keep(); draw(); } } }).catch(() => {});
     if (s.brain) s.parsed = parseBrain(s.brain);
     const draw = () => {
       let html = '';
@@ -160,20 +162,26 @@ END`;
             <textarea class="input ssn-ta ssn-ta-s" name="links" rows="2" placeholder="Paste links, one per line" aria-label="Links">${esc(s.links)}</textarea>
             <div class="ssn-files">${s.files.map((f, i) => `<span class="ssn-file-chip">${esc(f.name)}<button type="button" data-rm="${i}" aria-label="Remove ${esc(f.name)}">×</button></span>`).join('')}<label class="btn ssn-file">Add files<input type="file" multiple accept="image/*,.txt,.md,.csv,.json,text/*" hidden></label></div>
             <small class="ssn-meta">Pictures go into the chat for everyone. Links and text files go into its memory.</small></div>
-          <p class="ssn-meta">It thinks on the host's computer while ${sess() ? 'the session runs' : 'the host is on'}, through the host's Claude. Nothing is stored with ChatGPT or Claude.</p>
+          ${(pet ? !pet.hosted : fresh) ? `<div><span class="ssn-l">Where it thinks</span><div class="ssn-brains ssn-think" role="radiogroup" aria-label="Where it thinks">
+            <button type="button" data-t="host" aria-pressed="${s.think !== 'browser'}"><b>The tribe's brain</b><small>Awake whenever the tribe is on.</small></button>
+            ${s.canDevice || s.think === 'browser' ? `<button type="button" data-t="browser" aria-pressed="${s.think === 'browser'}"><b>This device</b><small>Built in and private. Awake while you have TribeCode open here.</small></button>` : ''}</div>
+            ${s.think === 'browser' && !(TB && TB.have && TB.have()) ? `<small class="ssn-meta">A one-time download of ${esc(s.size || 'about 500 MB')} starts when you save. It stays on this device.</small>` : ''}</div>`
+          : `<p class="ssn-meta">It thinks on the host's computer while ${sess() ? 'the session runs' : 'the host is on'}, through the host's Claude. Nothing is stored with ChatGPT or Claude.</p>`}
           ${pet && window.TribeDeskPetLink ? `<p class="ssn-meta"><button type="button" class="ssn-lnk" data-h="desk">Take it to the desktop</button> A small window with its picture and its own chat, kept on this device.</p>` : ''}
           <div class="ssn-err" role="alert"></div>
           <div class="ssn-acts"><button type="button" class="btn" data-h="${pet ? 'later' : 'back'}">${pet ? 'Close' : 'Back'}</button><button type="submit" class="btn primary">${pet ? 'Save' : 'Bring it'}</button></div>
           </form>`;
       }
-      const el = sheet(html, 'ssn-helper');
+      const el = sheet(html, 'ssn-helper'); s.drawn = true;
       const f = el.querySelector('form'), ta = el.querySelector('textarea[name="brain"]');
       const keep = () => { if (f) { s.name = f.n.value; if (f.a) s.about = f.a.value; s.links = f.links.value; } if (ta) { s.brain = ta.value; s.parsed = parseBrain(s.brain); } };
+      s.keep = keep;
       if (ta) ta.addEventListener('input', () => { keep(); const ok = el.querySelector('.ssn-ok'); if (s.parsed.ok && !ok) draw(); });
       el.addEventListener('click', async e => {
         const t = e.target;
         const fb = t.closest('[data-f]'); if (fb) { s.from = fb.dataset.f; return draw(); }
         const p = t.closest('[data-p]'); if (p) { keep(); s.pers = p.dataset.p; return draw(); }
+        const tk = t.closest('[data-t]'); if (tk) { keep(); s.think = tk.dataset.t; return draw(); }
         const rm = t.closest('[data-rm]'); if (rm) { keep(); s.files.splice(+rm.dataset.rm, 1); return draw(); }
         const h = t.closest('[data-h]'); if (!h) return;
         const k = h.dataset.h;
@@ -213,11 +221,12 @@ END`;
           let shared = s.links.split(/\s+/).filter(x => /^https?:\/\/\S+$/i.test(x)).join('\n');
           const pics = [];
           for (const x of s.files) { try { const d = await readFile(x); if (/^image\//.test(x.type)) pics.push({ data: d, mime: x.type }); else shared += `\n\n${x.name}:\n${String(d).slice(0, 3000)}`; } catch {} }
-          await C.api('/pets', { method: 'PATCH', body: { brain: hosted ? 'hosted' : 'host', ...(hosted ? { profile: s.parsed.body, from: s.from, about: s.parsed.personality || '' } : s.about.trim() ? { about: s.about.trim() } : {}), ...(shared.trim() ? { shared: shared.trim() } : {}) } });
+          await C.api('/pets', { method: 'PATCH', body: { brain: hosted ? 'hosted' : s.think === 'browser' ? 'browser' : 'host', ...(hosted ? { profile: s.parsed.body, from: s.from, about: s.parsed.personality || '' } : s.about.trim() ? { about: s.about.trim() } : {}), ...(shared.trim() ? { shared: shared.trim() } : {}) } });
           if (pics.length) { try { await C.api('/chat/general/images', { method: 'POST', body: { items: pics.slice(0, 6), text: `For @${first(s.name).toLowerCase()} and everyone` } }); } catch {} }
           if (s.links.trim() && /https?:\/\//.test(s.links)) { try { await C.api('/chat/general', { method: 'POST', body: { text: `Shared with ${first(s.name)}:\n${shared.split('\n\n')[0]}` } }); } catch {} }
           ls.set('helper', { name: s.name.trim(), about: s.about.trim(), pers: s.pers, pic: s.pic, from: s.from, brain: hosted ? s.brain : '' });
           ls.set('key', null); setTimeout(bar, 300);
+          if (!hosted && s.think === 'browser' && TB && TB.loadBrowser && !(TB.have && TB.have())) { toast(`Getting ${first(s.name)}'s brain. One time, ${s.size || 'about 500 MB'}.`); TB.loadBrowser().then(() => toast(`${first(s.name)}'s brain is on this device now.`)).catch(() => toast(`${first(s.name)}'s brain could not be downloaded. The tribe's brain answers for it until it can.`)); }
           close(); toast(`${first(s.name)} is here. Say @${first(s.name).toLowerCase()} in Messages, or talk to it alone from the bar.`);
           if (window.TribeShell) window.TribeShell.go('chat');
         } catch (x) { err.textContent = x.message || 'Could not bring it.'; go.disabled = false; go.textContent = pet ? 'Save' : 'Bring it'; }
@@ -258,9 +267,20 @@ END`;
     } finally { clearTimeout(t); }
   }
   async function onThink(m) {
-    const cfg = ls.get('key'); if (!cfg || !cfg.key || cfg.brain !== m.brain) return;
     const claim = `tribecode.think.${m.think}`;   // two tabs: only one asks
-    try { if (localStorage.getItem(claim)) return; localStorage.setItem(claim, String(Date.now())); setTimeout(() => { try { localStorage.removeItem(claim); } catch {} }, 120_000); } catch {}
+    const mine = () => { try { if (localStorage.getItem(claim)) return false; localStorage.setItem(claim, String(Date.now())); setTimeout(() => { try { localStorage.removeItem(claim); } catch {} }, 120_000); } catch {} return true; };
+    // wave 5: a helper on the built-in brain thinks here, on this device; without the model the tribe's brain takes it
+    if (m.brain === 'browser') {
+      if (!mine()) return;
+      const TB = window.TribeBrain, pass = failed => C.api('/pets/say', { method: 'POST', body: { think: m.think, pass: true, ...(failed ? { failed: true } : {}) } }).catch(() => {});
+      if (!TB || !TB.askBrowser || !(TB.have && TB.have())) return pass();
+      C.api('/pets/say', { method: 'POST', body: { think: m.think, working: true } }).catch(() => {});   // another device of yours without the model stands back
+      try { const r = await TB.askBrowser([{ role: 'system', content: m.system }, { role: 'user', content: m.prompt }], () => {}); if (!r || !r.text) return pass(true); await C.api('/pets/say', { method: 'POST', body: { think: m.think, text: r.text, via: 'Built in, on this device' } }); }
+      catch { pass(true); }
+      return;
+    }
+    const cfg = ls.get('key'); if (!cfg || !cfg.key || cfg.brain !== m.brain) return;
+    if (!mine()) return;
     let text = '';
     try { text = await think(cfg, m.system, m.prompt); }
     catch (e) { toast(`Your helper couldn't think with your ${cfg.brain === 'openai' ? 'ChatGPT' : 'Claude'} key: ${String(e.message || e).slice(0, 140)}`, 'error'); return; }

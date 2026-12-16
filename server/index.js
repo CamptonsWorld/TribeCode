@@ -361,7 +361,7 @@ const agentSeen = new Map(); // agent id -> { at, where, project }
 const AGENT_IDLE = 3 * 60_000;
 function presence() {
   return members.filter(m => !(m.invited && m.removed)).map(m => {
-    if (m.role === 'agent') { const a = agentSeen.get(m.id); const on = !!a && Date.now() - a.at < AGENT_IDLE; return { ...publicMember(m), owner: m.owner, ...(m.pet ? { pet: true } : {}), ...(m.pet && m.ownBrain === 'hosted' ? { hosted: true } : {}), ...(m.office ? { office: true } : {}), ...(m.invited ? { invited: true, ownerName: nameOf(m.owner), paused: !!m.paused } : {}), ...(inviteClaude ? { agentKind: inviteClaude.kindOf(m), about: inviteClaude.aboutOf(m), doing: inviteClaude.doing(m) } : {}), ...(agentProf ? agentProf.pub(m.id) : {}), online: on, where: on ? a.where : null, since: a ? new Date(a.at).toISOString() : null, project: on ? a.project || null : null }; }
+    if (m.role === 'agent') { const a = agentSeen.get(m.id); const on = !!a && Date.now() - a.at < AGENT_IDLE; return { ...publicMember(m), owner: m.owner, ...(m.pet ? { pet: true } : {}), ...(m.pet && m.ownBrain === 'hosted' ? { hosted: true } : {}), ...(m.pet && m.ownBrain === 'browser' ? { brain: 'browser' } : {}), ...(m.office ? { office: true } : {}), ...(m.invited ? { invited: true, ownerName: nameOf(m.owner), paused: !!m.paused } : {}), ...(inviteClaude ? { agentKind: inviteClaude.kindOf(m), about: inviteClaude.aboutOf(m), doing: inviteClaude.doing(m) } : {}), ...(agentProf ? agentProf.pub(m.id) : {}), online: on, where: on ? a.where : null, since: a ? new Date(a.at).toISOString() : null, project: on ? a.project || null : null }; }
     const o = online.get(m.id); return { ...publicMember(m), online: !!o, where: o ? o.where : null, since: o ? o.since : null, project: o ? o.project || null : null };
   }).map(e => (profiles ? profiles.decorate(e, memberById(e.id) || e, idleAll(e.id)) : e));   // feat/profiles
 }
@@ -973,7 +973,7 @@ mcpFlow = makeMcpFlow({ flow, P });
 // feat/ai-guides: the master guides, the project brief and the read tools an AI helper designs with (server/aiguides.js),
 // and the AGENTS.md a project folder gets (when the project is made, and whenever a design is written into the folder)
 aiGuides = require('./aiguides')({ P, base: baseStore, perms, site: siteDesign, app: appCreator, motion: motionStudio, requests: () => changeReq, files: designFiles, readVision: () => readVision(), facts: () => flintFacts.load(), tasks: () => loadTasks(), brain: pid => (brainHub ? brainHub.agentsLines(pid) : []), nameOf, members: () => members, log: m => console.error('  ' + m) });
-flintChat = require('./flintchat')({ isOnline: mid => !!(online.get(mid) && online.get(mid).sockets.size), store, llm, kb: flintKB, facts: flintFacts, loadTasks: () => loadTasks(), createTask: o => createTask(o), votes: () => chatx.votes, leadDecides: (me, pid) => !!me && (me.role === 'host' || me.role === 'admin') && (groupStyle.styleOf(pid).style === 'lead' || (isSession() && me.role === 'host')), plan, brainHub: { search: (...x) => (brainHub ? brainHub.search(...x) : []) }, postChat: (...x) => postChat(...x), sendTo, getMembers: () => members, dms, P, chans, nameOf, petSaved: pet => { saveMembers(); pushPresence(); brainFile(pet); }, projectBrain: () => brainText(), catalog: { note: ch => (catalogMod ? catalogMod.note(ch) : '') }, log: m => console.error('  ' + m) });   // feat/p15-agents-chat
+flintChat = require('./flintchat')({ personaOf: pid => (agentProf && agentProf.personaFor ? agentProf.personaFor(pid) : ''), isOnline: mid => !!(online.get(mid) && online.get(mid).sockets.size), store, llm, kb: flintKB, facts: flintFacts, loadTasks: () => loadTasks(), createTask: o => createTask(o), votes: () => chatx.votes, leadDecides: (me, pid) => !!me && (me.role === 'host' || me.role === 'admin') && (groupStyle.styleOf(pid).style === 'lead' || (isSession() && me.role === 'host')), plan, brainHub: { search: (...x) => (brainHub ? brainHub.search(...x) : []) }, postChat: (...x) => postChat(...x), sendTo, getMembers: () => members, dms, P, chans, nameOf, petSaved: pet => { saveMembers(); pushPresence(); brainFile(pet); }, projectBrain: () => brainText(), catalog: { note: ch => (catalogMod ? catalogMod.note(ch) : '') }, log: m => console.error('  ' + m) });   // feat/p15-agents-chat
 // docs/TELEGRAM.md: Flint in a Telegram group. People there join as "<name> (Telegram)", builders of the linked project only.
 telegramHub = require('./telegram')({ store: baseStore, P, chans, getMembers: () => members, nameOf, postChat: (...x) => postChat(...x), flint: (ch, mem, t, msg) => flintChat.onPost(ch, mem, t, msg),
   addPerson: ({ name, project, extra }) => { const { member } = newMember({ name: str(name, 32), color: '#2AABEE', role: 'builder', projects: project ? [project] : undefined, extra }); if (project) try { P.addMember(project, member.id, 'builder'); } catch {} pushPresence(); try { rooms.pushProjects(); } catch {} return member; },
@@ -1269,7 +1269,7 @@ async function apiInProject(req, res, url) {
   }
 
   const hostSide = x => !!x && (x.role === 'host' || (x.role === 'agent' && !x.pet && !!x.owner && (members.find(y => y.id === x.owner) || {}).role === 'host'));
-  const brainLabel = x => x.ownBrain === 'openai' ? 'ChatGPT key' : x.ownBrain === 'anthropic' ? 'Claude key' : x.ownBrain === 'hosted' ? `${x.brainFrom ? x.brainFrom + ' brain' : 'Transferred brain'}, on the host's computer` : 'Free (this tribe\'s AI)';
+  const brainLabel = x => x.ownBrain === 'browser' ? 'Built in, on their device' : x.ownBrain === 'openai' ? 'ChatGPT key' : x.ownBrain === 'anthropic' ? 'Claude key' : x.ownBrain === 'hosted' ? `${x.brainFrom ? x.brainFrom + ' brain' : 'Transferred brain'}, on the host's computer` : 'Free (this tribe\'s AI)';
   // A recommended action becomes a request card: anyone puts it to a vote (their yes in); the host can push it through.
   //   POST /api/recommended/<id> { push? } -> { card }
   if (a === 'recommended' && b && m === 'POST') {
@@ -1393,7 +1393,7 @@ async function apiInProject(req, res, url) {
     if (!need()) return;
     const pet = members.find(x => x.pet && x.owner === me.id && !x.removed && !x.office); if (!pet) return fail(res, 404, 'You have no helper here yet.');
     const body = await readBody(req);
-    if ('brain' in body) pet.ownBrain = ['openai', 'anthropic', 'hosted'].includes(body.brain) ? body.brain : null;
+    if ('brain' in body) pet.ownBrain = ['openai', 'anthropic', 'hosted', 'browser'].includes(body.brain) ? body.brain : null;   // 'browser': the built-in model on its person's device (wave 5)
     if (typeof body.about === 'string') { const own = str(body.about, 160).trim(); pet.petBio = own || pet.petBio; }   // its persona, in its owner's words
     // a transferred brain: the profile its owner's ChatGPT or Claude wrote, plus the links and notes they shared with it
     // a pasted profile never keeps a key or password (people paste whatever their ChatGPT wrote)
@@ -1424,6 +1424,8 @@ async function apiInProject(req, res, url) {
     if (!need()) return;
     const pet = members.find(x => x.pet && x.owner === me.id && !x.removed && !x.office); if (!pet) return fail(res, 404, 'You have no helper here yet.');
     const body = await readBody(req);
+    if (body.working === true) return send(res, 200, { working: flintChat.ownWorking(me, pet, String(body.think || '')) });
+    if (body.pass === true) { const r = await flintChat.ownPass(me, pet, String(body.think || ''), body.failed === true); return r ? send(res, 200, { message: r, passed: true }) : fail(res, 410, 'That question already had its answer.'); }
     const r = flintChat.ownReply(me, pet, body.think, str(body.text, 2000), str(body.via, 40));
     return r ? send(res, 200, { message: r }) : fail(res, 410, 'That question already had its answer.');
   }

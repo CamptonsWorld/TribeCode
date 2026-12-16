@@ -1,4 +1,4 @@
-"""Sign in on another device (feat/devicelink, docs/SIGN-IN-ANOTHER-DEVICE.md).
+"""Sign in on another device (feat/devicelink, docs/SIGN-IN.md).
 
 A  the profile menu opens the sheet: QR, a K7FM-2QDA code with a countdown, "Moves all your tribes" on (this device is in
    two tribes), the devices list.

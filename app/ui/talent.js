@@ -1,4 +1,4 @@
-// Work (server/talent.js), redesigned in feat/work-v2 (docs/WORK-BACKEND.md for what comes next). One page, top to bottom:
+// Work (server/talent.js), redesigned in feat/work-v2 (docs/WORK-BOARD-PLAN.md for what comes next). One page, top to bottom:
 //   the header "Work" + one line · three action tiles (Get help = post a gig, Offer help = your own gig, Find people) ·
 //   the "you" strip (Your abilities from abilities.js + Your tasks across your tribes, one line when there are none) ·
 //   the three-step guide with Show me (Flint's lesson director, flintlessons.js) · four tabs with icons:

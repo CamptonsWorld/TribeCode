@@ -1,5 +1,7 @@
 # Connect GitHub
 
+*Also on this page, further down: [Instant GitHub collaboration](#instant-github-collaboration); [GitHub web sign-in and least privilege](#github-web-sign-in-and-least-privilege).*
+
 One flow, the same from every door: **Connect GitHub → sign in → pick or create where the project goes → done**, ending on
 "Connected as @name", the link, and when it was last backed up.
 
@@ -65,7 +67,7 @@ place or move to a GitHub App, which takes several.
 
 ## Still off on purpose
 
-Accounts, two-step sign-in and payments stay built but switched off (`docs/ACCOUNTS.md`, `docs/AUTH-PLAN.md`). This flow
+Accounts, two-step sign-in and payments stay built but switched off (`docs/ACCOUNTS.md`, `docs/archive/AUTH-PLAN.md`). This flow
 does not depend on them and does not turn them on. Signing in to GitHub here is only a saved GitHub sign-in per member; it
 is not a TribeCode account.
 
@@ -110,3 +112,108 @@ Publish creates its own place rather than asking. Both use the same sign-in.
 `TRIBE_GITHUB_API` and `TRIBE_GITHUB_WEB`. `python app/test/e2e_github_connect.py` covers: one-click off and the token
 path, a refused token, create, a taken name, an account that may not create, pick, one-click on with an approved and a
 denied sign-in, the secrecy checks, and a 390px phone.
+
+---
+
+## Instant GitHub collaboration
+
+Link GitHub once and you are on the tribe's code at once. No invite emails, no waiting.
+
+### How it works
+
+- The **owner** links GitHub in the tribe (Settings › GitHub) and lists the **team code** repos (Settings › GitHub ›
+  Team code, saved as `collabRepos` in `.tribe/github.json`). Every project's GitHub backup repo counts too.
+- When a **member** links GitHub (the short code approved on github.com, the device flow with TribeCode's OAuth App
+  `config/github-client-id`), `server/ghcollab.js` uses the owner's sign-in to add them to each repo
+  (`PUT /repos/{repo}/collaborators/{login}`, `push` by default), then accepts the invitation with the member's own new
+  sign-in (`PATCH /user/repository_invitations/{id}`). So they are in before the sheet closes.
+- The owner's sign-in is, in order: the host's GitHub link in the tribe, `TRIBE_GITHUB_ADMIN_TOKEN`, the GitHub CLI login
+  on the host computer. With none, nothing happens and the member's status says "The tribe owner has not linked GitHub yet".
+- A sweep at start (and when the owner saves the list) adds everyone who linked GitHub earlier. Agents and spectators are
+  never added. `collabAuto: false` in `.tribe/github.json` turns it off.
+
+### The one reminder
+
+A person who hasn't linked GitHub sees one calm card after opening the tribe (`app/ui/ghnudge.js`): what linking does,
+the sign-in right there, "No GitHub account? Make one free" (github.com/signup) and Skip. Showing it tells the host
+(`POST /api/github/nudge`), so it never comes back, on any device. It needs a GitHub client id. Automated browsers see it
+only with `?ghnudge=1`.
+
+### API
+
+- `GET /api/github` has `nudge: true` while the reminder is due.
+- `GET /api/github/collab` → `{ repos, teamRepos, auto, permission, owner: { ready, via }, me, members? }` (members: owner only).
+- `PUT /api/github/collab` `{ repos?, auto? }` owner only, then a sweep. `POST /api/github/collab`: sweep now.
+- `POST /api/github/nudge`: the reminder was shown.
+
+Tests: `app/test/ghcollab_live_test.js`, `app/test/e2e_gh_nudge.py` (both against `app/test/fakegithub.js`).
+
+*Brought in from `GITHUB-COLLAB.md` on 2026-12-16. The page as it was is kept in [archive/GITHUB-COLLAB.md](archive/GITHUB-COLLAB.md).*
+
+---
+
+## GitHub web sign-in and least privilege
+
+Study plan and how-to for "Connect GitHub" without a code. (Asked 2026-12-12: GitHub's device-flow page said
+"requested from Scottsdale <IP>" and asked for every public and private repo plus Workflow.)
+
+### What changes
+
+1. **No code, no IP page.** Connect GitHub opens GitHub's normal "Authorize TribeCode" page in a new tab. One click,
+   then the tab says "GitHub is linked" and closes; TribeCode updates by itself. The "requested from <place, IP>" line
+   only exists in GitHub's device flow, which this replaces. The device flow (the short code) stays as the fallback.
+2. **Least privilege.**
+   - With a **GitHub App** (client id `Iv…`), a member's sign-in reaches only the repos the app is installed on, with
+     only the app's permissions (Contents and Pull requests read/write, Metadata read). No "all your private repos",
+     no Workflow. Sign-ins last 8 hours and renew themselves (refresh token).
+   - With the old **OAuth App** (client id `Ov…`), TribeCode now asks for `repo` only, not `workflow`
+     (`TRIBE_GITHUB_SCOPE` changes it). OAuth Apps can't be narrowed to single repos: that is why the GitHub App is the goal.
+
+### How it works
+
+GitHub's web sign-in needs a client secret and a fixed callback address, but every tribe has its own address. So the
+relay (relay/src/ghauth.mjs, the same Cloudflare worker as docs/ONE-LINK-TRIBE.md) holds the secret and the callback
+`https://auth.tribecode.org/gh/callback` for every tribe:
+
+1. The tribe server makes a flow id and a one-time P-256 key pair (`POST /api/github/web`), and sends the browser to
+   `auth.tribecode.org/gh/start` with its done address and public key.
+2. The broker sends the browser to GitHub (PKCE S256, signed state). GitHub sends it back to the broker.
+3. The broker swaps the code for a token, seals it to the tribe's key (ECDH + AES-GCM) and sends the browser to the
+   tribe's `/api/github/web/done`. Only that tribe server can open it; the broker keeps nothing.
+4. The tribe server saves the sign-in as before (server/github-auth.js), so pushes, the collab invites
+   (docs/GITHUB-CONNECT.md) and everything else work unchanged.
+
+A tribe whose address isn't on tribecode.org or this computer gets one "Connect GitHub to your tribe at <address>?"
+page first, so a link someone else made can't quietly send your sign-in to their server.
+
+A self-hoster with a fixed address can skip the broker: set `TRIBE_GITHUB_CLIENT_SECRET` and register
+`<their address>/api/github/web/callback` on their own app. `TRIBE_GITHUB_BROKER=off` turns the broker off.
+
+A tribe uses the broker only once `/gh/health` answers with the same client id as `config/github-client-id`, so
+nothing changes until the steps below are done.
+
+### Steps that need the owner (CamptonsWorld)
+
+1. **Create the GitHub App** (github.com › Settings › Developer settings › GitHub Apps › New, under CamptonsWorld):
+   - Name: TribeCode. Homepage: https://tribecode.org.
+   - Callback URL: `https://auth.tribecode.org/gh/callback`. Tick "Expire user authorization tokens".
+     Leave "Request user authorization (OAuth) during installation" off. Tick "Enable Device Flow" (the fallback).
+   - Webhook: off.
+   - Repository permissions: Contents read & write, Pull requests read & write, Metadata read.
+     Administration read & write only if members' sign-ins should invite others (not needed: invites use the owner's
+     GitHub CLI login).
+   - Where can it be installed: Any account.
+   - Generate a client secret.
+2. **Install the app** on CamptonsWorld, on the repos the tribe works in (UCPS-Theater, TribeCode).
+3. **Repo secrets** on CamptonsWorld/TribeCode: `GH_APP_CLIENT_ID`, `GH_APP_CLIENT_SECRET`, and `GH_STATE_KEY`
+   (any long random string). Plus the relay's own `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+4. **Cloudflare**: tribecode.org's DNS on Cloudflare with a proxied `*.tribecode.org` record (covers `auth.`), and
+   the route line in relay/wrangler.toml uncommented. Then run Actions › Relay.
+5. **Switch the client id**: put the app's client id (`Iv…`) in `config/github-client-id`. Members sign in again once.
+
+Tests: app/test/gh_web_signin_test.js (broker + tribe servers + fake GitHub), app/test/e2e_gh_web_signin.py.
+
+*Brought in from `GITHUB-WEB-SIGNIN.md` on 2026-12-16. The page as it was is kept in [archive/GITHUB-WEB-SIGNIN.md](archive/GITHUB-WEB-SIGNIN.md).*
+
+The same broker also signs people in to a tribe with GitHub with no setup by the host (`/gh/id/start`, `/gh/id/redeem`):
+see [SIGN-IN-PLAIN.md](SIGN-IN-PLAIN.md) part B. Tests: app/test/gh_signin_broker_test.js, app/test/e2e_gh_signin_built_in.py.

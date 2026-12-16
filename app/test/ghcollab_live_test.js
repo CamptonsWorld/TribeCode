@@ -1,4 +1,4 @@
-// Instant GitHub collaboration (server/ghcollab.js, docs/GITHUB-COLLAB.md) against a fake GitHub (fakegithub.js):
+// Instant GitHub collaboration (server/ghcollab.js, docs/GITHUB-CONNECT.md) against a fake GitHub (fakegithub.js):
 // the owner links GitHub and lists a team repo; a member sees the one "Link GitHub" reminder, and after it was shown
 // never again; when she links GitHub she is invited and the invite is accepted with her own sign-in (no email); a repo
 // the owner can't manage says so; only the owner changes the list; agents never see the reminder.

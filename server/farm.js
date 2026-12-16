@@ -50,7 +50,7 @@ const usedPorts = new Set();
 const BAD_PORTS = new Set([6000, 6566, 6665, 6666, 6667, 6668, 6669, 6679, 6697, 10080]);
 const freePort = () => { for (let p = PORT_BASE; p < PORT_BASE + 20000; p++) if (!usedPorts.has(p) && !BAD_PORTS.has(p)) { usedPorts.add(p); return p; } throw new Error('no free port'); };
 const wait = ms => new Promise(r => setTimeout(r, ms));
-// A session tribe moved in from someone's PC (docs/CLOUD-HOME-PC-LINK.md) keeps the settings scripts/session-link.js gave it.
+// A session tribe moved in from someone's PC (docs/CLOUD-TRIBES.md) keeps the settings scripts/session-link.js gave it.
 const SESSION_ENV = { TRIBE_TEST_TRIBE: '1', TRIBE_SESSION_MD: '1', TRIBE_TEST_LIVE: '0' };
 
 function wake(name) {
@@ -141,7 +141,7 @@ function save(name) {
   return next;
 }
 const saveFarm = () => (STORE && fs.existsSync(REG) ? upload('farm.tar.gz', DIR, ['farm.json', 'keys']).catch(e => log(`farm: not saved (${e.message})`)) : Promise.resolve());
-// ---------- moving a tribe in (docs/CLOUD-HOME-PC-LINK.md) ----------
+// ---------- moving a tribe in (docs/CLOUD-TRIBES.md) ----------
 // import/<name>.tar.gz in the store: one folder <name>/ holding the tribe's data folder, with its project in project/.
 // The farm unpacks it to tribes/<name>, points the tribe's projects at that copy, registers it, saves it as
 // tribes/<name>.tar.gz and deletes the import. A name the farm already has is left alone (and logged).

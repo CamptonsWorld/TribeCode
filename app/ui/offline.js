@@ -13,7 +13,7 @@
 // into the real app; it survives reloads in the tab; Leave/Exit, a real sign-in or hosting end it cleanly.
 // Showcase mode (app/ui/showcase.js): the same backend seeded with a lively "Campfire Crew" tribe and a script that
 // plays out by itself (db.mode === 'showcase'). start() with no mode asks which one you want.
-// Solo mode (db.mode === 'solo', docs/PHONE-HOSTING.md): your own tribe, kept in this browser. Same backend, but
+// Solo mode (db.mode === 'solo', docs/MOBILE.md): your own tribe, kept in this browser. Same backend, but
 // no pretend people and no demo data: you, Flint and an empty first project. exportSolo() packs it for the move to a
 // real host (POST /api/import/solo, server/soloimport.js); app/ui/phonehost.js draws the chooser and the move sheet.
 //   window.TribeOffline = { options(anchor), active(), start(mode), choose(), leave(), exit(), end(), reset(), hostForReal(), socket(url), mediaUrl(u), ephemeral(), state(), _k }

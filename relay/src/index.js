@@ -15,7 +15,7 @@
 // Not a general proxy: only the tribe's own host is ever behind a name, and requests go nowhere else.
 
 import { WorkerEntrypoint } from 'cloudflare:workers';
-import { ghAuth } from './ghauth.mjs';   // GitHub web sign-in broker on auth.<ROOT_DOMAIN> (docs/GITHUB-WEB-SIGNIN.md)
+import { ghAuth } from './ghauth.mjs';   // GitHub web sign-in broker on auth.<ROOT_DOMAIN> (docs/GITHUB-CONNECT.md)
 
 const MAX_BODY = 8 << 20;        // a request body the relay will carry
 const WAIT_MS = 30_000;          // time for the host to start answering

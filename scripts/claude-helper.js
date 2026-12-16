@@ -21,7 +21,7 @@ const { spawn, execFileSync } = require('node:child_process');
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 
 const argv = process.argv.slice(2), flag = k => argv.includes(k), opt = (k, d) => { const i = argv.indexOf(k); return i >= 0 && argv[i + 1] ? argv[i + 1] : d; };
-// --link <file>: a tribe that lives in TribeCode Cloud, with this PC linked to it (docs/CLOUD-HOME-PC-LINK.md). The file
+// --link <file>: a tribe that lives in TribeCode Cloud, with this PC linked to it (docs/CLOUD-TRIBES.md). The file
 // (written by scripts/cloud-move.js, kept on this PC only) has the tribe's address, this helper's key and the project
 // folder on this PC. Every call is quiet: it never wakes the cloud or keeps it awake, and "asleep" means nothing to do yet.
 const LINK = (() => { const f = opt('--link', ''); if (!f) return null; const j = JSON.parse(fs.readFileSync(f, 'utf8')); if (!/^https:\/\//.test(j.url || '') || !j.token || !j.repo) throw new Error('--link: the file needs url, token and repo'); return j; })();

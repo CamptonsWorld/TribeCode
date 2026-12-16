@@ -9,8 +9,8 @@ feature works for real people on their phones.** Not legal advice.
 | Piece | Where | State |
 | --- | --- | --- |
 | Member keys (invite link, device link, host reclaim) | `server/index.js` `/api/join`, `server/devices.js` | Working. This is what "signed in" means inside a tribe. |
-| Sign in with GitHub / Discord / Google (Apple gated) | `server/oauth.js`, `app/ui/oauth.js`, [SIGN-IN.md](SIGN-IN.md) | Working **per host**: each host registers its own OAuth app and pastes the id + secret in Settings › Sign-in. Off until then. |
-| Accounts (username + password, recovery codes) | `server/accounts.js`, `app/ui/accounts.js`, `app/ui/signup.js`, [ACCOUNTS.md](ACCOUNTS.md) | **Scaffold, off by default** (`TRIBE_ACCOUNTS=1`), answers only from the host computer. No email yet (`TODO(email)` in `server/accounts.js`). |
+| Sign in with GitHub / Discord / Google (Apple gated) | `server/oauth.js`, `app/ui/oauth.js`, [SIGN-IN.md](../SIGN-IN.md) | Working **per host**: each host registers its own OAuth app and pastes the id + secret in Settings › Sign-in. Off until then. |
+| Accounts (username + password, recovery codes) | `server/accounts.js`, `app/ui/accounts.js`, `app/ui/signup.js`, [ACCOUNTS.md](../ACCOUNTS.md) | **Scaffold, off by default** (`TRIBE_ACCOUNTS=1`), answers only from the host computer. No email yet (`TODO(email)` in `server/accounts.js`). |
 | GitHub from a phone with no host | `app/ui/ghphone.js` (`TribeGhPhone.authProvider`) | Working with a **fine-grained personal access token** kept only on the device. |
 | GitHub "light home" for local projects | `app/ui/setuplocal.js` (same token key `tribecode.light.ghToken`) | Working with the same token. |
 
@@ -34,7 +34,7 @@ can't finish an OAuth sign-in without a server in the middle, and an OAuth clien
    (log in, sign up, switcher, guest upgrade) is built.
 3. **Cloud hosts (Render)**: OAuth ids and secrets as environment variables (`TRIBE_OAUTH_<P>_ID`,
    `TRIBE_OAUTH_<P>_SECRET`), because saved settings are wiped when the free service sleeps. Push keys the same way
-   (`TRIBE_VAPID_PUBLIC` / `TRIBE_VAPID_PRIVATE`, [CLOUD.md](CLOUD.md)).
+   (`TRIBE_VAPID_PUBLIC` / `TRIBE_VAPID_PRIVATE`, [CLOUD.md](../CLOUD.md)).
 4. **Passkeys (later, optional)**: WebAuthn on the accounts backend (`server/accounts.js` login), so phones sign in with
    Face ID / fingerprint. Needs the backend on a stable HTTPS domain (tribecode.org or the host's Funnel address).
 

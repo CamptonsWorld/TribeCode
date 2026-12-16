@@ -94,7 +94,7 @@ def main():
             # v0.52.0 "The app is the home page": this project has an index.html, so Home opens on the live app and Today brings back the dashboard
             pg.wait_for_selector(".has-home [data-ph='today'][aria-expanded='false']", timeout=15000); assert not pg.is_visible("#share-card")
             pg.click(".has-home .btn[data-ph='today']"); pg.wait_for_selector("#share-card", state="visible", timeout=15000)
-            pg.click("#sc-more"); pg.click("#tlv-more > summary"); pg.click("#tlv-sheet [data-tlv='folder']")   # docs/ONLINE-AND-SHARING.md: More options is the one Sharing sheet; the folder's menu (with History) is one step in
+            pg.click("#sc-more"); pg.click("#tlv-more > summary"); pg.click("#tlv-sheet [data-tlv='folder']")   # docs/ONLINE-MODES.md: More options is the one Sharing sheet; the folder's menu (with History) is one step in
             pg.click("#home-pop #hp-versions"); pg.wait_for_selector("#vr [data-sha]")
             assert "plain folder" in pg.inner_text("#vr-sub")
             assert pg.locator("#vr [data-sha]").count() >= 5 and "v1 demo" in pg.inner_text("#vr-list")

@@ -1,4 +1,4 @@
-// GitHub web sign-in (docs/GITHUB-WEB-SIGNIN.md): no code to type, no "requested from <IP>" page, least privilege.
+// GitHub web sign-in (docs/GITHUB-CONNECT.md): no code to type, no "requested from <IP>" page, least privilege.
 // Runs the relay's real broker (relay/src/ghauth.mjs) under Node against a fake GitHub (fakegithub.js), and real tribe
 // servers. Checks: a tribe sees the broker only when it is there with the same client id; Connect GitHub goes tribe ->
 // broker -> GitHub -> broker -> tribe and the token arrives sealed (the browser only ever carries ciphertext); a GitHub

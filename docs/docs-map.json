@@ -8,7 +8,12 @@
    "docs": [
     {
      "file": "README.md",
-     "what": "What TribeCode is, features, how to get it",
+     "what": "What TribeCode is, how to get it, a short feature list, connecting your AI, security",
+     "status": "current"
+    },
+    {
+     "file": "docs/FEATURES.md",
+     "what": "The full tour: how it flows, every feature with pictures, the roadmap (the long middle of the README until 2026-12-16)",
      "status": "current"
     },
     {
@@ -258,9 +263,10 @@
      "status": "plan"
     },
     {
-     "file": "docs/SEAMLESS-PLAN.md",
-     "what": "Seamless plan: build with friends and your own AI, with nothing to set up",
-     "status": "report"
+     "file": "docs/archive/SEAMLESS-PLAN.md",
+     "what": "An old plan, kept for the record. Seamless plan: build with friends and your own AI, with nothing to set up",
+     "status": "done",
+     "archived": true
     },
     {
      "file": "docs/OPEN-SPACE.md",
@@ -378,9 +384,10 @@
      "status": "current"
     },
     {
-     "file": "docs/CLOUD-HOME-PC-LINK.md",
-     "what": "A tribe that lives in the cloud, with the host's PC linked to it",
-     "status": "current"
+     "file": "docs/archive/CLOUD-HOME-PC-LINK.md",
+     "what": "Now part of CLOUD-TRIBES.md. A tribe that lives in the cloud, with the host's PC linked to it",
+     "status": "done",
+     "archived": true
     },
     {
      "file": "docs/SIGN-IN-PLAIN.md",
@@ -408,14 +415,16 @@
      "status": "current"
     },
     {
-     "file": "docs/ONLINE-AND-SHARING.md",
-     "what": "Online and sharing, one simple model",
-     "status": "current"
+     "file": "docs/archive/ONLINE-AND-SHARING.md",
+     "what": "Now part of ONLINE-MODES.md. Online and sharing, one simple model",
+     "status": "done",
+     "archived": true
     },
     {
-     "file": "docs/WHERE-IT-LIVES.md",
-     "what": "Where it lives: a folder, your friends, online",
-     "status": "current"
+     "file": "docs/archive/WHERE-IT-LIVES.md",
+     "what": "Now part of ONLINE-MODES.md. Where it lives: a folder, your friends, online",
+     "status": "done",
+     "archived": true
     },
     {
      "file": "docs/WHERE-IS-MY-STUFF.md",
@@ -495,14 +504,16 @@
      "status": "current"
     },
     {
-     "file": "docs/GITHUB-COLLAB.md",
-     "what": "Instant GitHub collaboration: friends added to the repository as they join",
-     "status": "done"
+     "file": "docs/archive/GITHUB-COLLAB.md",
+     "what": "Now part of GITHUB-CONNECT.md. Instant GitHub collaboration: friends added to the repository as they join",
+     "status": "done",
+     "archived": true
     },
     {
-     "file": "docs/GITHUB-WEB-SIGNIN.md",
-     "what": "GitHub web sign-in and least privilege",
-     "status": "done"
+     "file": "docs/archive/GITHUB-WEB-SIGNIN.md",
+     "what": "Now part of GITHUB-CONNECT.md. GitHub web sign-in and least privilege",
+     "status": "done",
+     "archived": true
     },
     {
      "file": "docs/GITHUB-MAILBOX.md",
@@ -510,9 +521,10 @@
      "status": "current"
     },
     {
-     "file": "docs/GITHUB-MAILBOX-RESEARCH.md",
-     "what": "GitHub as the tribe's mailbox: research and design",
-     "status": "report"
+     "file": "docs/archive/GITHUB-MAILBOX-RESEARCH.md",
+     "what": "Now part of GITHUB-MAILBOX.md. GitHub as the tribe's mailbox: research and design",
+     "status": "done",
+     "archived": true
     },
     {
      "file": "docs/GITHUB-PLAIN-WORDS.md",
@@ -562,14 +574,16 @@
      "status": "current"
     },
     {
-     "file": "docs/SIGN-IN-ANOTHER-DEVICE.md",
-     "what": "Sign in on another device",
-     "status": "current"
+     "file": "docs/archive/SIGN-IN-ANOTHER-DEVICE.md",
+     "what": "Now part of SIGN-IN.md. Sign in on another device",
+     "status": "done",
+     "archived": true
     },
     {
-     "file": "docs/AUTH-PLAN.md",
-     "what": "Auth plan: where real sign-in plugs in",
-     "status": "report"
+     "file": "docs/archive/AUTH-PLAN.md",
+     "what": "An old plan, kept for the record. Auth plan: where real sign-in plugs in",
+     "status": "done",
+     "archived": true
     },
     {
      "file": "docs/SIGNUP-FLOWS.md",
@@ -669,14 +683,16 @@
      "status": "current"
     },
     {
-     "file": "docs/WORK-BOARD-DASHBOARD.md",
-     "what": "Work board as a dashboard (Overview)",
-     "status": "done"
+     "file": "docs/archive/WORK-BOARD-DASHBOARD.md",
+     "what": "Now part of WORK-BOARD-PLAN.md. Work board as a dashboard (Overview)",
+     "status": "done",
+     "archived": true
     },
     {
-     "file": "docs/WORK-BACKEND.md",
-     "what": "Work: the backend plan",
-     "status": "current"
+     "file": "docs/archive/WORK-BACKEND.md",
+     "what": "Now part of WORK-BOARD-PLAN.md. Work: the backend plan",
+     "status": "done",
+     "archived": true
     },
     {
      "file": "docs/BOARD-RESEARCH.md",
@@ -804,9 +820,10 @@
      "status": "current"
     },
     {
-     "file": "docs/ASSET-LIBRARY.md",
-     "what": "The design library",
-     "status": "current"
+     "file": "docs/archive/ASSET-LIBRARY.md",
+     "what": "Now part of ASSETS.md. The design library",
+     "status": "done",
+     "archived": true
     },
     {
      "file": "docs/VIEWERS.md",
@@ -884,14 +901,16 @@
      "status": "current"
     },
     {
-     "file": "docs/MOBILE-TRIBES.md",
-     "what": "Starting a tribe from a phone, and sharing hosting",
-     "status": "current"
+     "file": "docs/archive/MOBILE-TRIBES.md",
+     "what": "Now part of MOBILE.md. Starting a tribe from a phone, and sharing hosting",
+     "status": "done",
+     "archived": true
     },
     {
-     "file": "docs/PHONE-HOSTING.md",
-     "what": "Hosting a tribe from a phone",
-     "status": "current"
+     "file": "docs/archive/PHONE-HOSTING.md",
+     "what": "Now part of MOBILE.md. Hosting a tribe from a phone",
+     "status": "done",
+     "archived": true
     },
     {
      "file": "docs/PHONE-APP-MODE.md",
@@ -1116,6 +1135,12 @@
      "file": "docs/archive/PHONE-APPS.md",
      "what": "Phone apps (plan), replaced by APP-STORE.md and PHONE-HOSTING.md",
      "status": "report",
+     "archived": true
+    },
+    {
+     "file": "docs/archive/README-2026-12-16.md",
+     "what": "The README as it was before it was shortened",
+     "status": "done",
      "archived": true
     }
    ]

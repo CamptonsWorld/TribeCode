@@ -1,4 +1,4 @@
-// The careful fetch for other tribes' gig feeds (feat/build-feeds, docs/WORK-BACKEND.md › Phase 2). This is the one
+// The careful fetch for other tribes' gig feeds (feat/build-feeds, docs/WORK-BOARD-PLAN.md › Phase 2). This is the one
 // place the server fetches a URL a person typed for another server, so it is strict:
 //
 //   · https only. (http is allowed for localhost only when the caller passes allowLocal: tests, and TRIBE_FEED_ALLOW_LOCAL=1.)

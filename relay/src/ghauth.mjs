@@ -1,4 +1,4 @@
-// GitHub sign-in broker (docs/GITHUB-WEB-SIGNIN.md): "Connect GitHub" becomes one click on github.com, with no code to
+// GitHub sign-in broker (docs/GITHUB-CONNECT.md): "Connect GitHub" becomes one click on github.com, with no code to
 // type and no "requested from <your city, your IP>" page (GitHub shows that only for the device flow).
 //
 // GitHub's web sign-in needs a client secret and one fixed callback address. Every tribe lives at its own address

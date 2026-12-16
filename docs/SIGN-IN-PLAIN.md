@@ -36,7 +36,7 @@ Study plan for item 9 of `docs/USER-JOURNEY.md` ("Signing in"). Written before t
 ### Part B: GitHub sign-in with no setup (the relay and the server)
 
 The relay already holds TribeCode's GitHub app for Connect GitHub (`relay/src/ghauth.mjs`,
-docs/GITHUB-WEB-SIGNIN.md). Sign-in reuses it, and the tribe never sees a GitHub token for it:
+docs/GITHUB-CONNECT.md). Sign-in reuses it, and the tribe never sees a GitHub token for it:
 
 ```
 tribe server   POST /api/oauth/github/start        as today: a flow, a one-time cookie

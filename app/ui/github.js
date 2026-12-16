@@ -5,7 +5,7 @@
 //     already copied, Open GitHub, a waiting line, and @name once approved,
 //   "Paste a token instead": GitHub's token page opens filled in, then paste. With no client id and no CLI login this is
 //     the main path, drawn as a button. The owner's own GitHub app sits under "Advanced", never up front.
-// feat/gh-web: with the relay's web sign-in there (docs/GITHUB-WEB-SIGNIN.md), Connect GitHub is GitHub's own page in a
+// feat/gh-web: with the relay's web sign-in there (docs/GITHUB-CONNECT.md), Connect GitHub is GitHub's own page in a
 //   new tab: no code, no "requested from" page. The code stays as the fallback.
 // The token never reaches the browser.
 // Public: window.TribeGitHub = { mount(el), signIn(), status() }.
@@ -33,7 +33,7 @@
     let body;
     if (gh.signedIn) {
       body = `<div class="gh-row"><span class="gh-av">${GH}</span><span class="gh-who"><b id="gh-login">@${esc(gh.login || 'signed in')}</b><small>Your saves go to GitHub from this account${gh.via === 'gh' ? ' · the login on this computer' : gh.via === 'token' ? ' · with a token' : ''}</small></span><button class="btn ghost" data-gh="signout">Sign out</button></div>`;
-    } else if (f.state === 'pending' && f.web) {   // web sign-in (docs/GITHUB-WEB-SIGNIN.md): no code, GitHub's own page in a new tab
+    } else if (f.state === 'pending' && f.web) {   // web sign-in (docs/GITHUB-CONNECT.md): no code, GitHub's own page in a new tab
       body = `<div class="gh-code gh-webwait"><span class="eyebrow">GitHub</span>
         <small>Approve TribeCode on the GitHub tab. This finishes by itself.</small>
         <div class="gh-acts"><button class="btn primary" data-gh="open">Open GitHub</button><button class="btn ghost" data-gh="cancel">Cancel</button></div>

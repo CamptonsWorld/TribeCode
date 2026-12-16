@@ -33,30 +33,35 @@ Each doc was sorted by what it is (its title and first lines), what points at it
 - **A new lesson, "Your AI in the tribe"**: six steps, about three minutes, in the app, on the website and in seven languages. Ask Flint "teach me about AI helpers".
 - **Brought up to date:** the quick guides "Bring your own AI" and "See what the AI helpers are doing"; the Guide pages "Use AI helpers: Basics" and "In practice"; the README's Connect your AI part; the map of the code in `HANDOFF.md`; the table of lessons in `LESSONS.md`; `ANY-LLM.md`.
 
-## What waits for Campton's nod
+## What was brought together, in a second pull request (2026-12-16)
 
-These rewrite many docs at once, and several have code comments pointing at their names, so they were listed and not done.
+Nothing was deleted. Each page that moved is kept whole in `docs/archive/`, and the doc it joined says so under its heading. Every pointer in the code, the tests and the other docs now names the new home.
 
-**Twelve groups to bring together** (each would become one doc; the others would turn into a line that points at it):
-
-| Bring together | Into |
+| Was | Now part of |
 | --- | --- |
-| GITHUB-CONNECT, GITHUB-AND-FOLDERS, GITHUB-COLLAB, GITHUB-WEB-SIGNIN | one GitHub doc |
-| GITHUB-MAILBOX-RESEARCH | GITHUB-MAILBOX, as its background |
-| CLOUD, CLOUD-TRIBES, CLOUD-HOME-PC-LINK | one cloud doc |
-| ONLINE-MODES, ONLINE-AND-SHARING, WHERE-IT-LIVES | one "where it lives" doc |
-| MOBILE, MOBILE-COMPLETE, MOBILE-TRIBES, PHONE-HOSTING | one phones doc |
-| SIGN-IN, SIGN-IN-ANOTHER-DEVICE, AUTH-PLAN | one sign-in doc |
-| WORK-BOARD-PLAN, WORK-BOARD-DASHBOARD, WORK-BACKEND | one work doc |
-| HANDOFF.md, SESSION-HANDOFF | HANDOFF.md |
-| OPEN-SPACE, OFFICE-SPACE | one office doc |
-| ASSETS, ASSET-LIBRARY | one library doc |
-| SEAMLESS-PLAN | TRIBE-AGENTS-SEAMLESS, which replaced it |
-| I18N-REPORT-NOTES | I18N-REPORT's notes |
+| GITHUB-COLLAB, GITHUB-WEB-SIGNIN | [GITHUB-CONNECT.md](GITHUB-CONNECT.md) |
+| GITHUB-MAILBOX-RESEARCH | [GITHUB-MAILBOX.md](GITHUB-MAILBOX.md), as its background |
+| CLOUD-HOME-PC-LINK | [CLOUD-TRIBES.md](CLOUD-TRIBES.md) |
+| ONLINE-AND-SHARING, WHERE-IT-LIVES | [ONLINE-MODES.md](ONLINE-MODES.md) |
+| MOBILE-TRIBES, PHONE-HOSTING | [MOBILE.md](MOBILE.md) |
+| SIGN-IN-ANOTHER-DEVICE | [SIGN-IN.md](SIGN-IN.md) |
+| WORK-BOARD-DASHBOARD, WORK-BACKEND | [WORK-BOARD-PLAN.md](WORK-BOARD-PLAN.md) |
+| ASSET-LIBRARY | [ASSETS.md](ASSETS.md) |
+| AUTH-PLAN (an old plan, replaced) | the archive, with a line in [ACCOUNTS.md](ACCOUNTS.md) |
+| SEAMLESS-PLAN (an old plan, replaced) | the archive, with a line in [TRIBE-AGENTS-SEAMLESS.md](TRIBE-AGENTS-SEAMLESS.md) |
 
-That is 32 docs becoming 12.
+That is 22 docs becoming 8, with 14 pages in the archive.
 
-**A shorter README**, about a third of today's: what TribeCode is, Get it, six pictures, Connect your AI, Your data, Security, Develop and test, License. The feature tour would move to its own doc and link to the Guide.
+**Left apart, and why:**
+
+- `SESSION-HANDOFF.md` stays beside `HANDOFF.md`. `AGENTS.md` sends every AI to it by name and other sessions write to it, so moving it would break their notes.
+- `OPEN-SPACE.md` and `OFFICE-SPACE.md` are two different features, not one thing said twice. The audit's first read was wrong.
+- `I18N-REPORT-NOTES.md` is read by `scripts/dev/i18n-audit.js`, which builds the report from it.
+- `GITHUB-AND-FOLDERS.md`, `CLOUD.md` and `MOBILE-COMPLETE.md` stay as they are: the first two are help pages Flint answers from, written for people, and the third is a build record of its own.
+
+**The README is under half its old length** (about 2,300 words, from 5,100). It keeps what TribeCode is, Get it, what a tribe looks like, a short How it flows, a ten-line feature list, Connect your AI, Your data, Security, Develop and test, and the License. The full tour, with every picture and the roadmap, is now [FEATURES.md](FEATURES.md). The README as it was: [archive/README-2026-12-16.md](archive/README-2026-12-16.md). It did not reach a third: the Security and Connect your AI sections carry claims the website and `CLAIMS.md` lean on, so they were left whole.
+
+## What waits for Campton's nod
 
 **One name.** Pick "AI helper" (what the quick guides and the invite sheet say) or "agent" (what the sidebar says), then use it everywhere a person reads.
 
@@ -72,7 +77,8 @@ Counted: 145 keep, 8 update, 28 merge, 18 archived.
 
 | Doc | Words | Status | Verdict | Note |
 | --- | --- | --- | --- | --- |
-| README.md | 5,187 | current | **update** | 5,000 words. The Connect your AI part is updated here; a cut to about a third is proposed |
+| README.md | 2,339 | current | **done** | Shortened from 5,187 words; the full tour is now FEATURES.md |
+| FEATURES.md | 3,149 | current | keep | The full tour: how it flows, every feature, the roadmap |
 | HANDOFF.md | 5,667 | current | **update** | the map of the code gets the AI helper files here; merge SESSION-HANDOFF into it |
 | AGENTS.md | 683 | current | keep |  |
 | CLAUDE.md | 1 | current | keep | one line that points at AGENTS.md |
@@ -129,7 +135,7 @@ Counted: 145 keep, 8 update, 28 merge, 18 archived.
 | TAKE-IT.md | 641 | built | keep |  |
 | CLAUDE-HOOKS.md | 1,626 | current | keep |  |
 | TRIBE-AGENTS-SEAMLESS.md | 5,707 | being built | keep | waves 1 to 3 shipped |
-| SEAMLESS-PLAN.md | 3,217 | report | **merge** | into TRIBE-AGENTS-SEAMLESS.md, which replaced it |
+| archive/SEAMLESS-PLAN.md | 3,217 | archived | **done** | An old plan, replaced; kept in the archive |
 | OPEN-SPACE.md | 292 | current | **merge** | with OFFICE-SPACE.md: two docs for one office |
 | OFFICE-SPACE.md | 3,073 | current | **merge** | with OPEN-SPACE.md |
 | SHARED-COMPUTE.md | 275 | current | keep |  |
@@ -160,13 +166,13 @@ Counted: 145 keep, 8 update, 28 merge, 18 archived.
 | HOSTING.md | 941 | current | keep |  |
 | CLOUD.md | 945 | current | **merge** | CLOUD, CLOUD-TRIBES and CLOUD-HOME-PC-LINK into one cloud doc |
 | CLOUD-TRIBES.md | 1,365 | current | **merge** | see CLOUD.md |
-| CLOUD-HOME-PC-LINK.md | 900 | current | **merge** | see CLOUD.md |
+| archive/CLOUD-HOME-PC-LINK.md | 900 | archived | **done** | Now part of CLOUD-TRIBES.md |
 | CLOUD-FRONT-DOOR.md | 755 | built | keep |  |
 | ONE-LINK-TRIBE.md | 3,392 | being built | keep |  |
 | LIGHT-HOSTING.md | 2,196 | current | keep |  |
 | ONLINE-MODES.md | 1,759 | current | **merge** | ONLINE-MODES, ONLINE-AND-SHARING and WHERE-IT-LIVES explain the same three places |
-| ONLINE-AND-SHARING.md | 817 | current | **merge** | see ONLINE-MODES.md |
-| WHERE-IT-LIVES.md | 1,040 | current | **merge** | see ONLINE-MODES.md |
+| archive/ONLINE-AND-SHARING.md | 817 | archived | **done** | Now part of ONLINE-MODES.md |
+| archive/WHERE-IT-LIVES.md | 1,040 | archived | **done** | Now part of ONLINE-MODES.md |
 | WHERE-IS-MY-STUFF.md | 696 | built | keep |  |
 | DATA.md | 1,204 | current | keep |  |
 | COPIES.md | 1,180 | current | keep |  |
@@ -186,10 +192,10 @@ Counted: 145 keep, 8 update, 28 merge, 18 archived.
 | LIVING-REPO.md | 1,882 | current | keep |  |
 | GITHUB-CONNECT.md | 1,219 | current | **merge** | GITHUB-CONNECT, GITHUB-AND-FOLDERS, GITHUB-COLLAB and GITHUB-WEB-SIGNIN into one GitHub doc |
 | GITHUB-AND-FOLDERS.md | 1,065 | current | **merge** | see GITHUB-CONNECT.md |
-| GITHUB-COLLAB.md | 312 | built | **merge** | see GITHUB-CONNECT.md |
-| GITHUB-WEB-SIGNIN.md | 611 | built | **merge** | see GITHUB-CONNECT.md |
+| archive/GITHUB-COLLAB.md | 312 | archived | **done** | Now part of GITHUB-CONNECT.md |
+| archive/GITHUB-WEB-SIGNIN.md | 611 | archived | **done** | Now part of GITHUB-CONNECT.md |
 | GITHUB-MAILBOX.md | 612 | current | keep |  |
-| GITHUB-MAILBOX-RESEARCH.md | 1,478 | report | **merge** | into GITHUB-MAILBOX.md as its background |
+| archive/GITHUB-MAILBOX-RESEARCH.md | 1,478 | archived | **done** | Now part of GITHUB-MAILBOX.md |
 | GITHUB-PLAIN-WORDS.md | 529 | built | keep |  |
 | REVIEW-COPIES.md | 910 | built | keep |  |
 | REQUESTS-RESEARCH.md | 784 | report | keep |  |
@@ -203,8 +209,8 @@ Counted: 145 keep, 8 update, 28 merge, 18 archived.
 | --- | --- | --- | --- | --- |
 | ACCOUNTS.md | 3,352 | current | keep |  |
 | SIGN-IN.md | 1,040 | current | **merge** | SIGN-IN, SIGN-IN-ANOTHER-DEVICE and AUTH-PLAN into one sign-in doc |
-| SIGN-IN-ANOTHER-DEVICE.md | 1,155 | current | **merge** | see SIGN-IN.md |
-| AUTH-PLAN.md | 609 | report | **merge** | see SIGN-IN.md |
+| archive/SIGN-IN-ANOTHER-DEVICE.md | 1,155 | archived | **done** | Now part of SIGN-IN.md |
+| archive/AUTH-PLAN.md | 609 | archived | **done** | An old plan, replaced; kept in the archive |
 | SIGNUP-FLOWS.md | 2,560 | current | keep |  |
 | TRIBE-ID-SAVED.md | 1,510 | being built | keep |  |
 | ROLES-AND-PERMISSIONS.md | 3,356 | current | keep |  |
@@ -227,8 +233,8 @@ Counted: 145 keep, 8 update, 28 merge, 18 archived.
 | archive/CHAT-SENSING-RESEARCH.md | 895 | report | **archived** |  |
 | SUGGESTIONS.md | 1,269 | current | keep |  |
 | WORK-BOARD-PLAN.md | 1,994 | current | **merge** | WORK-BOARD-PLAN, WORK-BOARD-DASHBOARD and WORK-BACKEND into one work doc |
-| WORK-BOARD-DASHBOARD.md | 323 | built | **merge** | see WORK-BOARD-PLAN.md |
-| WORK-BACKEND.md | 2,780 | current | **merge** | see WORK-BOARD-PLAN.md |
+| archive/WORK-BOARD-DASHBOARD.md | 323 | archived | **done** | Now part of WORK-BOARD-PLAN.md |
+| archive/WORK-BACKEND.md | 2,780 | archived | **done** | Now part of WORK-BOARD-PLAN.md |
 | BOARD-RESEARCH.md | 712 | report | keep |  |
 | COMPANY.md | 1,773 | current | keep |  |
 | archive/SIMPLICITY-PASS-WORK.md | 1,290 | report | **archived** |  |
@@ -256,7 +262,7 @@ Counted: 145 keep, 8 update, 28 merge, 18 archived.
 | GAME-STUDIO.md | 5,312 | being built | keep | research and plan |
 | STUDIO-SCOPING.md | 8,038 | report | keep |  |
 | ASSETS.md | 717 | current | **merge** | with ASSET-LIBRARY.md: two docs for one library |
-| ASSET-LIBRARY.md | 653 | current | **merge** | with ASSETS.md |
+| archive/ASSET-LIBRARY.md | 653 | archived | **done** | Now part of ASSETS.md |
 | VIEWERS.md | 642 | current | keep |  |
 | STARTERS.md | 1,611 | current | keep |  |
 | BUILD-KIT.md | 284 | current | keep |  |
@@ -275,8 +281,8 @@ Counted: 145 keep, 8 update, 28 merge, 18 archived.
 | --- | --- | --- | --- | --- |
 | MOBILE.md | 1,183 | current | **merge** | MOBILE, MOBILE-COMPLETE, MOBILE-TRIBES and PHONE-HOSTING into one phones doc |
 | MOBILE-COMPLETE.md | 1,215 | current | **merge** | see MOBILE.md |
-| MOBILE-TRIBES.md | 658 | current | **merge** | see MOBILE.md |
-| PHONE-HOSTING.md | 588 | current | **merge** | see MOBILE.md |
+| archive/MOBILE-TRIBES.md | 658 | archived | **done** | Now part of MOBILE.md |
+| archive/PHONE-HOSTING.md | 588 | archived | **done** | Now part of MOBILE.md |
 | PHONE-APP-MODE.md | 526 | current | keep |  |
 | PHONE-JOIN-OFFER.md | 696 | built | keep |  |
 | PHONE-REPORT.md | 204 | made by a script | keep |  |

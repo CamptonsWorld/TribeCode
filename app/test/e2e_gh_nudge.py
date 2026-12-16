@@ -1,4 +1,4 @@
-"""The one "Link your GitHub" reminder (feat/gh-nudge: app/ui/ghnudge.js, server/ghcollab.js, docs/GITHUB-COLLAB.md).
+"""The one "Link your GitHub" reminder (feat/gh-nudge: app/ui/ghnudge.js, server/ghcollab.js, docs/GITHUB-CONNECT.md).
 GitHub is a stand-in (app/test/fakegithub.js): nothing reaches the real GitHub.
   A. Dani joins a tribe whose owner linked GitHub and listed a team repo. On opening the tribe she sees one card with
      the sign-in right there, a "Make one free" sign-up link and Skip. Linking (a token here; the code flow is

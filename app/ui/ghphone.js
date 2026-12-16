@@ -1,4 +1,4 @@
-// GitHub from a phone, no server (feat/mobile-complete, docs/MOBILE-COMPLETE.md, docs/AUTH-PLAN.md).
+// GitHub from a phone, no server (feat/mobile-complete, docs/MOBILE-COMPLETE.md, docs/archive/AUTH-PLAN.md).
 // GitHub's REST API answers browsers directly (CORS) when a token is sent, so a phone-only tribe can bring a repo in,
 // edit its files (Files › Code, phonelocal.js keeps them) and push a commit back with the Git Data API:
 //   blobs (POST /git/blobs) -> tree on the old one (POST /git/trees) -> commit (POST /git/commits) -> move the branch
@@ -20,7 +20,7 @@
   const OFF = () => window.TribeOffline;
   const rawFetch = (u, o) => (OFF() && OFF().realFetch ? OFF().realFetch(u, o) : fetch(u, o));
 
-  // The one place real sign-in plugs in later (docs/AUTH-PLAN.md): a function that resolves to a token, e.g. from a
+  // The one place real sign-in plugs in later (docs/archive/AUTH-PLAN.md): a function that resolves to a token, e.g. from a
   // TribeCode accounts backend or the host's GitHub OAuth. Until then: the personal token on this device.
   const api = { authProvider: null };
   function getToken() { try { return localStorage.getItem(TKEY) || ''; } catch { return ''; } }

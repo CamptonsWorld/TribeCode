@@ -1,4 +1,4 @@
-// One reminder to link GitHub (feat/gh-nudge, docs/GITHUB-COLLAB.md). Shown once per person, ever: after they open the
+// One reminder to link GitHub (feat/gh-nudge, docs/GITHUB-CONNECT.md). Shown once per person, ever: after they open the
 // tribe, a calm card bottom right (a bottom sheet on phones) says what linking does (you're on the tribe's code at once),
 // with the sign-in block right there (github.js: a short code approved on github.com), a "No GitHub account? Make one
 // free" link, and Skip. Showing it tells the host (POST /api/github/nudge), so it never comes back, on any device.

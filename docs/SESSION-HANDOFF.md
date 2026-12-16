@@ -26,7 +26,7 @@ Nothing waiting: v0.49.0 took pass 13b/14 (Design Studio, home rework, offline o
 
 Open follow-ups: the From Files picker inside the website designer and App Creator; the call bar on phones still scrolls sideways a little; real-device checks for calls, transcription and push; `e2e_hub` fails at an old Home eyebrow (stale); one-button GitHub sign-in needs the owner's OAuth App Client ID (`BUILTIN_CLIENT_ID` in server/github-auth.js); friend-to-friend copies without the tribe's computer are not built (docs/COPIES.md); friends from other servers can't be listed in the invite sheet; `e2e_instant` fails at the old `#pj-check` vision step (stale since the dashboard changes); the ranked suggestions in `docs/UX-SWEEP-P13.md`; real Windows/OneDrive/macOS Desktop folders and Open folder in the Tauri app are not yet checked on real machines.
 
-`docs/SEAMLESS-PLAN.md` is the plan for friends, backup and your own AI with nothing to set up; its later batches are not built.
+`docs/archive/SEAMLESS-PLAN.md` is the plan for friends, backup and your own AI with nothing to set up; its later batches are not built.
 
 Premium and trial prompts are hidden while payments are off; everything asks `TribePremium.offered()` (app/ui/premium.js). Do not add a prompt that skips it.
 
@@ -93,4 +93,4 @@ Commit messages end with a `Co-Authored-By` line for the model and a `Claude-Ses
 - `docs/LAUNCH.md` and `docs/ONE-PAGER.md`: what must be true before launch.
 - `docs/APP-AUDIT-2026-11-13.md`, `docs/archive/PASS3-AUDIT.md`, `docs/archive/PASS4-POLISH.md`: holes found and fixed, and features suggested.
 - `docs/REAL-DEVICE-CHECK.md` and `docs/CLAIMS.md`: what still needs real hardware.
-- Feature docs: `APP-CREATOR.md`, `MOTION-STUDIO.md`, `LAUNCH-KIT.md`, `SITE-CREATOR.md`, `LESSONS.md`, `ROLES-AND-PERMISSIONS.md`, `PUBLISH.md`, `HOMESCREEN-PATH.md`, `SUGGESTIONS.md`, `ASSET-LIBRARY.md`, `ANY-LLM.md` (agents), `ACCOUNTS.md`, `PREMIUM.md`, `LIGHT-HOSTING.md` (folders and sync), `WEBSITE.md`, `COMPANY.md`, `WORK-BACKEND.md`, `FLINT-TIERS.md`, `FLINT-RESEARCH.md`, `MOBILE-COMPLETE.md`.
+- Feature docs: `APP-CREATOR.md`, `MOTION-STUDIO.md`, `LAUNCH-KIT.md`, `SITE-CREATOR.md`, `LESSONS.md`, `ROLES-AND-PERMISSIONS.md`, `PUBLISH.md`, `HOMESCREEN-PATH.md`, `SUGGESTIONS.md`, `ASSETS.md`, `ANY-LLM.md` (agents), `ACCOUNTS.md`, `PREMIUM.md`, `LIGHT-HOSTING.md` (folders and sync), `WEBSITE.md`, `COMPANY.md`, `WORK-BOARD-PLAN.md`, `FLINT-TIERS.md`, `FLINT-RESEARCH.md`, `MOBILE-COMPLETE.md`.

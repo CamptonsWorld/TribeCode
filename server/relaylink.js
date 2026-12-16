@@ -140,7 +140,7 @@ module.exports = function relayLink({ store, port, log = () => {}, onChange = ()
   const forwarded = h => ({ ...h, 'x-forwarded-for': h['x-forwarded-for'] || '0.0.0.0', 'x-forwarded-proto': 'https', 'x-tribe-relay': '1' });   // never local
   const failed = (me, id, status, text) => { me.send(JSON.stringify({ t: 'head', id, s: status, h: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } })); me.send(JSON.stringify({ t: 'chunk', id, b: Buffer.from(text).toString('base64') })); me.send(JSON.stringify({ t: 'end', id })); };
   function request(me, m) {
-    // A quiet call (the host's PC polling: docs/CLOUD-HOME-PC-LINK.md) doesn't count as use and never wakes a sleeping farm tribe.
+    // A quiet call (the host's PC polling: docs/CLOUD-TRIBES.md) doesn't count as use and never wakes a sleeping farm tribe.
     const quiet = !!m.h && m.h['x-tribe-quiet'] === '1';
     if (quiet && awake && !awake()) {
       me.send(JSON.stringify({ t: 'head', id: m.id, s: 503, h: { 'content-type': 'application/json', 'cache-control': 'no-store' } }));

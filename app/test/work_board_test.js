@@ -11,7 +11,7 @@
 //   6. Storehouse: the released request is Version 1 (who asked, who approved, who built it, the saved version), opens
 //      History on that version; a lead closes the iteration (the saved version gets its name) and undoes it; Maya can't.
 //   7. Phone 390: ten chips in one row that scrolls inside itself, no sideways page scroll, 36px targets.
-//   8. Overview (docs/WORK-BOARD-DASHBOARD.md): the first chip and the default. Counts, Needs you with its buttons, a card per
+//   8. Overview (docs/WORK-BOARD-PLAN.md): the first chip and the default. Counts, Needs you with its buttons, a card per
 //      lane, the task board under it; "add anything" guesses the kind (a bug, a task) and saves it there; phone fits.
 // Usage: node app/test/work_board_test.js      (WORKBOARD_SHOTS=<folder> saves screenshots)
 'use strict';

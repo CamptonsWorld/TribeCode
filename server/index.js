@@ -2170,6 +2170,9 @@ const server = http.createServer(async (req, res) => {
   try {
     if (cloudLink.hop(req, res, url)) return;   // TRIBE_MOVED_TO: this tribe lives somewhere else now
     if (cloudLink.movedPage(req, res, url)) return;
+    // LIVING.md (docs/AI-HELPERS-AND-OVERSIGHT.md): all of TribeCode on one page, for an AI deciding whether to join. The same
+    // text for everyone, nothing about this tribe, so it needs no key.
+    if (url.pathname === '/living.md' && (req.method === 'GET' || req.method === 'HEAD')) { const g = aiGuides && aiGuides.guide('living'); if (g) { res.writeHead(200, { 'Content-Type': 'text/markdown; charset=utf-8', 'Cache-Control': 'public, max-age=300', 'X-Content-Type-Options': 'nosniff' }); return res.end(req.method === 'HEAD' ? '' : g.text); } }
     if (url.pathname === '/mcp') return await mcp.route(req, res, { me: authed(req), readBody, send, challenge: () => claudeAuth.challenge(req) });
     if (claudeAuth.matches(url)) return await claudeAuth.serve(req, res, url, { send, page: (r, status, text) => { r.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...SAFE_HEADERS('x.html') });
       r.end(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TribeCode</title><body style="font:16px system-ui;background:#12151A;color:#E6E9EE;display:grid;place-items:center;min-height:90vh;margin:0;padding:16px"><div style="max-width:420px"><h1 style="font-size:22px">This sign-in can't continue</h1><p style="color:#9AA4B2;line-height:1.6">${String(text).replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`)}</p></div>`); } });

@@ -1,6 +1,6 @@
 # A cloud tribe from the browser, and Connect your AI never dead-ends: study plan
 
-Status: part A built (the website link and the app's box) · part B planned (move a tribe into TribeCode Cloud from inside the app)   ·   Owner thread: TribeCode project, "Build the user journey fixes"
+Status: parts A and B built   ·   Owner thread: TribeCode project, "Build the user journey fixes"
 
 ## The ask
 
@@ -43,19 +43,26 @@ real tribe, without installing anything. Today the only button for that is hidde
 Test: `app/test/e2e_cloud_front_door.py` serves the site and the app the way Pages does and checks the link on the
 first screen, both headings, the three ways, and that the box fits at 390px.
 
-## Part B (next): move into TribeCode Cloud from inside the app
+## Part B (built): move into TribeCode Cloud from inside the app
 
-Today a person with a project in the browser, or a tribe on their computer, who picks Free cloud has to make a Render
-account. Part B makes TribeCode Cloud the first choice there:
+A person with a project in the browser, or a tribe on their computer, who picked Free cloud had to make a Render
+account. TribeCode Cloud is now the first choice there:
 
-- `server/farm.js` `POST /api/create` answers browsers on other addresses (CORS for the app's own pages) and also
-  returns the new host's key, so the app can move the project in without a second sign-in.
-- `app/ui/cloudhome.js`: the first thing shown is one field, the tribe's name, with its link under it and one button.
-  `connect()` gains that path and returns the same `{ server, token, claimed }`, so the three screens that use it
-  (Where should it live?, the phone chooser, the create flow) move the project with the code they already have
-  (`POST /api/import/solo`). The Render fields stay under "Use my own Render account instead".
-- A change to `server/farm.js` redeploys TribeCode Cloud when it merges (`relay.yml`). Tribes are saved before a
-  restart, as on every deploy.
+- `app/ui/cloudhome.js`: the first thing shown is one field, **Name your tribe**, with its link under it
+  (`tribecode.org/t/<name>`) and the screen's own Move button. `connect({ cloud })` asks the farm for a new tribe
+  (`POST start.tribecode.org/api/create`), redeems the sign-in link it answers with
+  (`POST <tribe>/api/device-link/redeem`) and returns the same `{ server, token, claimed }` as before, so the three
+  screens that use it (Where should it live?, the phone chooser, the create flow) move the project with the code they
+  already had (`POST /api/import/solo`). The create flow fills the name in from the tribe's name.
+- The Render fields are still there, under **Use my own Render account instead**.
+- `server/farm.js`: `/api/create` and `/api/check` answer browsers on other addresses (CORS, and the preflight).
+  Making a tribe needs no sign-in and sends no cookie, so any origin may ask; the limits per address are unchanged.
+  Merging this redeploys TribeCode Cloud (`relay.yml`); tribes are saved before a restart, as on every deploy.
+- A taken name, a too-short name and a cloud that can't be reached each say so in one sentence under the field.
+
+Tests: `app/test/e2e_cloud_home.py` (a stand-in farm and a third tribe server: name it, the project moves in, the
+person is its host; taken and empty names; the Render path under its own line; the create flow; 390px),
+`app/test/farm_live_test.js` (the preflight and CORS on the real farm through the relay), `e2e_phone_solo`.
 
 ## DESIGN-PHILOSOPHY §14
 

@@ -12,7 +12,7 @@ Every doc in the repo, one line each, with its status. Updated 2026-11-12 (v0.31
 | [TEST-TO-REAL-APP.md](TEST-TO-REAL-APP.md) | The plan in progress: the Test/UCPS version becomes the real app | building |
 | [USER-JOURNEY.md](USER-JOURNEY.md) | The whole journey walked step by step (site, sign-in, your AI, download, tidy projects, local copy, GitHub, Flint with no AI), with a ranked list of fixes | findings, nothing built |
 | [AI-HELPERS-AND-OVERSIGHT.md](AI-HELPERS-AND-OVERSIGHT.md) | Study plan: connect an AI with no terminal, Flint's default brain, make your own helper, LIVING.md for AIs, GitHub for every member, the oversight board, and the docs merge | planned |
-| [CLOUD-FRONT-DOOR.md](CLOUD-FRONT-DOOR.md) | A free cloud tribe from the website and the app, and Connect your AI never dead-ends (USER-JOURNEY items 2 and 3) | part A built |
+| [CLOUD-FRONT-DOOR.md](CLOUD-FRONT-DOOR.md) | A free cloud tribe from the website and the app, and Connect your AI never dead-ends (USER-JOURNEY items 2 and 3) | built |
 | [AGENTS.md](../AGENTS.md) | Rules for AI coding agents working on the repo | current |
 | [CHANGELOG.md](../CHANGELOG.md) | Every release | current |
 | [SECURITY.md](../SECURITY.md) | What is protected, how to report a problem | current |

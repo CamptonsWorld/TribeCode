@@ -1,0 +1,30 @@
+/* "What your AI can do here" (app/ui/aican.js, docs/AI-CAN.md): one sheet, six plain rows. Flat matte: 1px borders,
+   tonal fills, no shadows. A modal on desktop, a bottom sheet on phones. */
+.aic-scrim { position: fixed; inset: 0; z-index: 944; background: var(--scrim); }
+.aic { position: fixed; z-index: 945; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(520px, calc(100vw - 32px)); max-height: min(88vh, 780px); overflow: auto;
+  background: var(--win); border: 1px solid var(--edge); border-radius: var(--r-lg); color: var(--text); }
+.aic.sheet { left: 0; right: 0; top: auto; bottom: 0; transform: none; width: 100%; max-height: 90vh; border-radius: var(--r-lg) var(--r-lg) 0 0; border-bottom: 0; padding-bottom: env(safe-area-inset-bottom); }
+@media (prefers-reduced-motion: no-preference) {
+  .aic.sheet { animation: aic-up var(--dur-base) var(--ease-out); }
+  @keyframes aic-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+}
+.aic-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px 16px 0 20px; }
+.aic-h h2 { margin: 0; font: 600 17px/1.3 var(--font); }
+.aic-state { display: flex; align-items: center; gap: 8px; margin: 8px 20px 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.aic-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
+.aic-state.is-awake .aic-dot { background: var(--live); }
+.aic-state.is-paused .aic-dot { background: var(--amber); }
+.aic-state b { color: var(--text); font-weight: 600; }
+.aic-rows { list-style: none; margin: 14px 20px 0; padding: 0; display: grid; gap: 8px; }
+.aic-row { display: grid; grid-template-columns: 28px 1fr auto; gap: 4px 10px; align-items: start; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-2); }
+.aic-ic { grid-row: span 2; display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--r-sm); background: var(--surface-3); color: var(--muted); }
+.aic-row b { font: 600 13.5px/1.4 var(--font); }
+.aic-row p { grid-column: 2 / -1; margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.aic-try { grid-column: 2 / -1; justify-self: start; margin-top: 4px; text-align: left; }
+.aic-off { font: 600 10.5px/1.8 var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--faint); }
+.aic-row.is-off { background: transparent; }
+.aic-row.is-off b, .aic-row.is-off p { color: var(--faint); }
+.aic-note { margin: 12px 20px 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.aic-note b { color: var(--text); font-weight: 600; }
+.aic-acts { display: flex; gap: 8px; flex-wrap: wrap; padding: 14px 20px 18px; }
+@media (max-width: 520px) { .aic-acts .btn { min-height: 44px; flex: 1; } .aic-try { min-height: 44px; } }

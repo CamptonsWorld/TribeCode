@@ -395,6 +395,11 @@
      "status": "done"
     },
     {
+     "file": "docs/SMALL-JOURNEY-FIXES.md",
+     "what": "Small journey fixes: Skip leaves the welcome, and a game's suggested next things are game things (USER-JOURNEY item 11)",
+     "status": "done"
+    },
+    {
      "file": "docs/SIGN-IN-PLAIN.md",
      "what": "Sign-in made plain: \"Who am I here?\" (four rows, yes or no), Log in on the website (\"Which tribe?\"), and GitHub sign-in with no setup through the relay (USER-JOURNEY item 9)",
      "status": "done"

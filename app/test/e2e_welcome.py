@@ -69,7 +69,7 @@ def main():
             ph = b.new_page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True); ph.on("pageerror", lambda e: errors.append(str(e)))
             ph.goto(BASE + "/?welcome=1"); ph.wait_for_selector("#wl")
             assert ph.evaluate("document.documentElement.scrollWidth") <= 391
-            ph.click("#wl-skip"); assert ph.get_attribute("#wl", "data-step") == "5"
+            [ph.click("#wl-next") for _ in range(5)]; assert ph.get_attribute("#wl", "data-step") == "5"   # Skip leaves now (docs/SMALL-JOURNEY-FIXES.md), so walk there with Next
             ph.wait_for_timeout(300); ph.screenshot(path=str(SHOTS / "welcome-phone.png"))
             ph.click(".wl-opt[data-go=explore]")
             ph.wait_for_function("window.TribeOffline && TribeOffline.active()", timeout=30000)

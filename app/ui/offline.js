@@ -605,7 +605,10 @@
         { id: 'plat-coyote', type: 'idea', emoji: '🦘', title: 'Coyote time and jump buffering', text: 'Let a jump work a few frames after leaving a ledge. It feels fair.', task: 'Add coyote time and jump buffering' },
         { id: 'pal-cozy', type: 'palette', emoji: '🎨', title: 'Palette: Campfire cozy', text: 'Flat colors that fit. Use them as CSS variables so agents keep to them.', colors: ['#3E4A3D', '#8FB996', '#E8C9A0', '#C97C5D', '#F4EBD9'], task: 'Set up the campfire cozy palette' },
         { id: 'cozy-ref', type: 'reference', emoji: '👀', title: 'Look at: Stardew Valley, A Short Hike', text: 'Slow pace, warm colors, nothing punishes you for wandering.' },
-        { id: 'plat-checkpoints', type: 'idea', emoji: '🚩', title: 'Checkpoints', text: 'A flag mid-level so a fall costs ten seconds, not the whole run.', task: 'Add checkpoints' }],
+        { id: 'plat-checkpoints', type: 'idea', emoji: '🚩', title: 'Checkpoints', text: 'A flag mid-level so a fall costs ten seconds, not the whole run.', task: 'Add checkpoints' },
+        { id: 'game-juice', type: 'idea', emoji: '✨', title: 'Add some juice', text: 'Screen shake on hits, a little squash on landing, a sound on every action.', task: 'Add game feel: shake, squash, sounds' },
+        { id: 'game-pause', type: 'idea', emoji: '⏸️', title: 'A pause menu', text: 'Esc pauses with Resume, Restart and Volume.', task: 'Add a pause menu' },
+        { id: 'pal-game', type: 'palette', emoji: '🎨', title: 'Palette: Bright arcade', text: 'Flat colors that fit. Use them as CSS variables so agents keep to them.', colors: ['#14141F', '#2B2D42', '#EF476F', '#FFD166', '#06D6A0'], task: 'Set up the bright arcade palette' }],
       '3d': [{ id: '3d-orbit', type: 'task', emoji: '📝', title: 'Add orbit controls and a ground plane', text: 'So everyone can look around the scene from the first version.', task: 'Add orbit controls and a ground plane' },
         { id: '3d-light', type: 'idea', emoji: '💡', title: 'One warm light, one cool fill', text: 'Two lights make a scene read as 3D. Add soft fog for depth.', task: 'Light the scene: warm key, cool fill, fog' },
         { id: 'cozy-sound', type: 'idea', emoji: '🎶', title: 'Soft ambient sound', text: 'A quiet loop (fire, rain) with a mute button. Cozy is half sound.', task: 'Soft ambient sound' }],
@@ -616,13 +619,17 @@
         { id: 'app-offline', type: 'idea', emoji: '📶', title: 'Works offline', text: 'Keep the last data so it opens instantly with no signal.', task: 'Make it open offline' }],
       other: [{ id: 'any-vision', type: 'idea', emoji: '🧭', title: 'Write the vision in three lines', text: 'Who it is for, what it does, what it will never do.', task: 'Write the vision in three lines' }],
     };
+    // A card that is about one sort of game shows only for that sort, as server/sense.js does (docs/SMALL-JOURNEY-FIXES.md):
+    // a snake game gets no platformer tip and no cozy palette.
+    const NEEDS = { 'plat-coyote': 'platformer', 'plat-checkpoints': 'platformer', 'pal-cozy': 'cozy', 'cozy-ref': 'cozy' };
+    const fits = x => (!NEEDS[x.id] || tags.includes(NEEDS[x.id])) && !(x.id === 'pal-game' && tags.includes('cozy'));   // one palette, not two
     const desc = tags.filter(t => t !== 'multiplayer').slice(0, 2).join(', ');
     return { kind, label: NOUN[kind] || 'project', preview: { game: 'Preview game', '3d': 'Preview 3D scene', site: 'Preview site', app: 'Preview app' }[kind] || 'Preview', tags,
       audience: kind === 'site' ? 'visitors' : kind === 'app' ? 'everyday users' : 'players', tone: tags.includes('cozy') ? 'cozy and warm' : 'friendly',
       summary: kind === 'other' ? `${p.name}: still taking shape. Talk about it in chat and this fills in.` : `${p.name} looks like a ${desc ? desc + ' ' : ''}${NOUN[kind]} for ${kind === 'site' ? 'visitors' : kind === 'app' ? 'everyday users' : 'players'}.`,
       confidence: kind === 'other' ? 0 : 0.8, by: e.override ? 'host' : 'words', override: e.override, notes: e.notes, canEdit: true,
       kinds: ['game', '3d', 'app', 'site', 'tool', 'bot', 'api', 'notes'].map(id => ({ id, label: NOUN[id] })),
-      signals: p.bio ? [{ from: 'bio', text: p.bio.slice(0, 90) }] : [], inspiration: (L[kind] || L.other).filter(x => !e.gone.includes(x.id)) };
+      signals: p.bio ? [{ from: 'bio', text: p.bio.slice(0, 90) }] : [], inspiration: (L[kind] || L.other).filter(fits).filter(x => !e.gone.includes(x.id)).slice(0, 5) };
   }
   // ---------- v0.28 in the demo: canvas, Flint on the canvas, pins, site templates, Flint's tiers ----------
   // demo/data.json is made by scripts/dev/demo-data.js from the real templates (canvas plans, the site gallery, the tiers).

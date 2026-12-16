@@ -132,3 +132,5 @@
 .ic-easy-card .btn { min-height: 36px; }
 .ic-easy-done { color: var(--text); display: flex; gap: 8px; align-items: baseline; }
 .ic-easy-why { color: var(--ember-ink); }
+.ic-easy-card .btn + p, .ic-easy-card .ic-approve { margin-top: 8px; }
+.ic-easy-card a.btn { display: inline-flex; align-items: center; text-decoration: none; }

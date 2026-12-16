@@ -213,6 +213,7 @@
   // The two ways with no terminal, above the steps. Connect it for me: only where the tribe and Claude Code share this
   // computer. Tell your AI: a sentence with a one-time code for the AI's own chat box (never the key).
   const canTell = s => !s.signin && pick !== 'desktop' && pick !== 'other';
+  const onWindows = () => /Windows/i.test(navigator.userAgent || '');
   function easyHtml(k, s) {
     if (!canTell(s)) return '';
     const fm = pick === 'code' && st.forMe && st.forMe.claude, f = forme[k], t = told[k], name = esc((picks().find(x => x.id === pick) || {}).name || kindInfo(k).label);
@@ -220,11 +221,19 @@
       ${fm ? `<div class="ic-easy-card" id="ic-forme-card"><b>Claude Code is on this computer</b>
         <p>TribeCode can connect it for you. Nothing to type.</p>
         ${f && f.ok ? `<p class="ic-easy-done"><span class="ic-check" aria-hidden="true">✓</span>Added to Claude Code. Open Claude Code (or type /mcp in one that is open) and it joins.</p>` : `<button type="button" class="btn primary" id="ic-forme"${f === 'busy' ? ' disabled' : ''}>${f === 'busy' ? 'Connecting…' : 'Connect it for me'}</button>${f && f.why ? `<p class="ic-easy-why">${esc(f.why)} You can still use one of the ways below.</p>` : ''}`}</div>` : ''}
+      ${s.link ? `<div class="ic-easy-card" id="ic-link-card"><b>One click</b>
+        <p>${name} opens and shows TribeCode. Press Install there. It then opens a TribeCode page in your browser: approve it, and it joins as ${esc(s.as)}. No key to paste.</p>
+        <a class="btn primary" id="ic-link" href="${esc(s.link)}">Add to ${name}</a>
+        <div class="ic-approve" id="ic-approve">${approveHtml()}</div></div>` : ''}
       <div class="ic-easy-card" id="ic-tell-card"><b>Tell your AI</b>
         <p>Paste one sentence into ${name}'s own chat box and it sets itself up. No terminal.</p>
-        ${t ? `<div class="cai-block ic-block"><div class="cai-bl"><span class="eyebrow">Paste this in ${name}</span><button type="button" class="btn cai-copy" id="ic-tell-copy">Copy</button></div><pre class="cai-pre" id="ic-tell-text">${esc(t.sentence)}</pre></div>
+        ${t && t.sentence ? `<div class="cai-block ic-block"><div class="cai-bl"><span class="eyebrow">Paste this in ${name}</span><button type="button" class="btn cai-copy" id="ic-tell-copy">Copy</button></div><pre class="cai-pre" id="ic-tell-text">${esc(t.sentence)}</pre></div>
           <p class="faint ic-small">It carries a code, not your key. The code works once, for ${esc(t.minutes)} minutes. <button type="button" class="linkish" id="ic-tell">Get a new one</button></p>`
-          : `<button type="button" class="btn${fm ? '' : ' primary'}" id="ic-tell">Get the sentence</button>`}</div>
+          : `<button type="button" class="btn${fm || s.link ? '' : ' primary'}" id="ic-tell">Get the sentence</button>`}</div>
+      ${pick === 'code' && onWindows() ? `<div class="ic-easy-card" id="ic-file-card"><b>A file to double-click</b>
+        <p>For Claude Code on this Windows computer. Download it, then double-click it. Windows asks if you are sure, as it does for any downloaded file.</p>
+        <button type="button" class="btn" id="ic-file">Download the file</button>
+        <p class="faint ic-small">It carries a code, not your key. The code works once, for ten minutes.</p></div>` : ''}
     </section><div class="ic-step ic-byhand"><span class="eyebrow">Or do it by hand</span></div>`;
   }
   function setupHtml() {
@@ -242,7 +251,7 @@
     return `${easyHtml(k, s)}<ol class="cai-steps ic-steps">${steps.map(([c, t]) => `<li${c ? ` class="${c}"` : ''}>${t}</li>`).join('')}</ol>
       ${hint}${main.map(block).join('')}
       ${file ? `<div class="ic-row"><button type="button" class="btn" id="ic-dl" data-ic-dl="${esc(file.id)}">Download ${esc(file.file)}</button>${s.note ? `<span class="faint ic-small">${esc(s.note)}</span>` : ''}</div>` : s.note ? `<p class="faint ic-small ic-filenote">${esc(s.note)}</p>` : ''}
-      ${alt.map(b => `<details class="cai-alt"><summary>${esc(b.label)}</summary>${block(b)}${b.file ? `<div class="ic-row"><button type="button" class="btn sm" data-ic-dl="${esc(b.id)}">Download ${esc(b.file)}</button></div>` : ''}${b.nokey && !s.signin && pick !== 'other' ? `<p class="faint ic-small ic-filenote">It opens a TribeCode page in your browser: approve it there, and it joins as ${esc(s.as)}.</p><div class="ic-approve" id="ic-approve">${approveHtml()}</div>` : ''}</details>`).join('')}
+      ${alt.map(b => `<details class="cai-alt"><summary>${esc(b.label)}</summary>${block(b)}${b.file ? `<div class="ic-row"><button type="button" class="btn sm" data-ic-dl="${esc(b.id)}">Download ${esc(b.file)}</button></div>` : ''}${b.nokey && !s.signin && !s.link && pick !== 'other' ? `<p class="faint ic-small ic-filenote">It opens a TribeCode page in your browser: approve it there, and it joins as ${esc(s.as)}.</p><div class="ic-approve" id="ic-approve">${approveHtml()}</div>` : ''}</details>`).join('')}
       ${pick === 'code' ? '<details class="cc-what"><summary>What\'s a terminal?</summary><p>The window where you type commands. On Windows, open the Start menu, type <b>PowerShell</b> and press Enter. On a Mac, open <b>Terminal</b> (Applications › Utilities). Paste the line, press Enter, and Claude Code joins. No Claude Code yet? Install it first, then come back to this line.</p></details>' : ''}
       ${s.signin ? `<div class="ic-approve" id="ic-approve">${approveHtml()}</div>` : ''}
       <p class="ic-behaves ic-small"><span class="ic-bdot" aria-hidden="true"></span><span>${esc(s.behaves)}${s.docs ? ` Exact menus can change between versions: <a href="${esc(s.docs)}" target="_blank" rel="noopener">its MCP docs</a>.` : ''}</span></p>
@@ -369,6 +378,12 @@
       const fresh = !agentsOf(k).length;
       try { told[k] = await C.api(API + '/code', { method: 'POST', body: wantBody() }); told[k].fresh = fresh; } catch (e) { toast(e.message); }
       if (alive()) { draw(); watch(); const c = root.querySelector('#ic-tell-copy'); if (c && told[k]) c.click(); }
+    };
+    const fl = body.querySelector('#ic-file'); if (fl) fl.onclick = async () => {
+      const k = kind(); fl.disabled = true;
+      const fresh = !agentsOf(k).length;
+      try { const r = await C.api(API + '/file', { method: 'POST', body: wantBody() }); download({ file: r.file, text: r.text }); told[k] = { minutes: r.minutes, fresh }; toast('Downloaded. Double-click it to connect.'); } catch (e) { toast(e.message); }
+      if (alive()) { draw(); watch(); }
     };
     const tc = body.querySelector('#ic-tell-copy'); if (tc) tc.onclick = async () => { const ok = await copy((told[kind()] || {}).sentence || ''); toast(ok ? 'Copied. Paste it in your AI\'s chat box.' : 'Select the text and copy it.'); };
     const nk = body.querySelector('#ic-new'); if (nk) nk.onclick = () => { const k = kind(); showSetup[k] = true; delete made[k]; target[k] = (agentsOf(k)[0] || {}).id || ''; draw(); };

@@ -330,7 +330,7 @@ module.exports = function inviteAgent({ pendingBy = () => false, P, getMembers, 
       const ids = new Set();
       const blocks = (s.blocks || []).map((b, i) => { let bid = i === 0 ? p.id : `${p.id}-${i}`; if (p.id === 'code') bid = i === 0 ? 'code' : b.label.startsWith('Or the local') ? 'stdio' : 'alt' + (i - 1); ids.add(bid); return { id: bid, label: b.label, text: b.text, ...(b.alt ? { alt: true } : {}), ...(b.file ? { file: b.file } : {}), ...(b.nokey || p.signin ? { nokey: true } : {}) }; });
       setups[p.id] = { pick: p.id, kind: p.kind, name: p.name, as, available: s.available !== false, ...(s.why ? { why: s.why } : {}), signin: !!p.signin, steps: s.steps || [], blocks, behaves: BEHAVES[p.behaves],
-        ...(s.note ? { note: s.note } : {}), ...(s.docs ? { docs: s.docs } : {}), ...(s.bridge ? { bridge: true } : {}), ...(s.anymcp ? { anymcp: true } : {}) };
+        ...(s.note ? { note: s.note } : {}), ...(s.docs ? { docs: s.docs } : {}), ...(s.bridge ? { bridge: true } : {}), ...(s.anymcp ? { anymcp: true } : {}), ...(s.link ? { link: s.link } : {}) };
     }
     // The Claude fields older callers read (the sheet before kinds, tests, scripts).
     const claude = !only || only === 'claude' ? {
@@ -456,7 +456,7 @@ module.exports = function inviteAgent({ pendingBy = () => false, P, getMembers, 
       return send(res, 200, view(req, me));
     }
     // wave 2: no terminal. for-me: this computer's Claude Code is set up by TribeCode. code: a one-time code for "Tell your AI".
-    if (m === 'POST' && (b === 'for-me' || b === 'code')) {
+    if (m === 'POST' && (b === 'for-me' || b === 'code' || b === 'file')) {
       if (perms && perms.can && !perms.can(me, 'agents.add', P.current())) return fail(res, 403, 'your role can\u2019t add AI helpers');
       const pickId = str(body.pick, 24), want = { wanted, kind, rawKind, pickId, scopes: pickScopes(body.scopes) };
       if (b === 'for-me') {
@@ -469,6 +469,11 @@ module.exports = function inviteAgent({ pendingBy = () => false, P, getMembers, 
       }
       const ep = endpoints(req, null), c0 = aiConnect.makeCode({ ...want, by: me.id, project: P.current(), url: ep.url });
       const base = ep.url.replace(/\/mcp$/, '');
+      // wave 3: the same one-time code inside a small file a person double-clicks (Windows, Claude Code). Never the key.
+      if (b === 'file') {
+        if (kind !== 'claude') return fail(res, 400, 'Only Claude Code can be set up this way for now.');
+        return send(res, 200, { code: c0.code, minutes: c0.minutes, file: 'Connect Claude Code.cmd', text: aiConnect.fileFor(base, c0.code) });
+      }
       return send(res, 200, { code: c0.code, minutes: c0.minutes, sentence: `Join my TribeCode tribe. Run this and do what it prints: curl -s -X POST ${base}/join-ai/${c0.code}` });
     }
     if (b) return fail(res, 404, 'not found');

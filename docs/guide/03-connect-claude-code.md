@@ -41,6 +41,8 @@ You can have your Claude and your Cursor and your Codex: one of each, each with 
 
 ## Flint's brain
 
+Until you pick one, Flint picks by himself: the tribe's brain when the host set one, else the built-in model once this device has it, else basic mode. With no brain anywhere, on a device that can run the built-in model, he asks once before downloading it. **Not now** is remembered.
+
 - **Built in**: Qwen3 runs in your browser with WebGPU (Chrome, Edge) after a download of about 500 MB.
 - **This computer**: Ollama on the host.
 - **A cloud model with your own key**: OpenAI, Anthropic, Gemini, OpenRouter, Groq or any OpenAI-compatible URL. The key stays on the host.

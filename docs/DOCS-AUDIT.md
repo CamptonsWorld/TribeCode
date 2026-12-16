@@ -65,7 +65,7 @@ That is 22 docs becoming 8, with 14 pages in the archive.
 
 **One name: done.** Campton chose "agent" (2026-12-16). Every place a person reads the two-word name now says "agent": the app, the website, the Guide, the lessons and the server's own messages, about 1,600 places. Flint still understands "ai helper" when someone types it. Still to do: the word "helper" on its own where it means a person's own AI ("Your helper", "Make a helper here"), and the seven translations, which still use each language's old word. Flint stays "the built-in helper".
 
-**Split two full Guide pages**: `03` into "Bring your AI" and "Connect by hand", and `08` into "Agents" and "The Office".
+**Two full Guide pages split: done** (2026-12-16). `03` keeps "Invite your agent" and gains the Windows file, the VS Code click and Changes; its second half is the new page "No AI of your own?". `08` is now "Agents" with a line on Changes; "The Office and the Workshop" is its own page. The old page names still open the same pages.
 
 ## Every doc
 

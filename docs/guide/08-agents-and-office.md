@@ -1,4 +1,4 @@
-# Agents and the Office
+# Agents
 
 Agents are the AI teammates: each person's AI (Claude Code, Codex…), plus a few helpers the tribe runs by itself. **Agents Hub** in the sidebar is where you watch them.
 
@@ -8,6 +8,7 @@ Agents are the AI teammates: each person's AI (Claude Code, Codex…), plus a fe
 
 - **Agents**: who's working, on what, and in which lane.
 - **Your agents**: connect more (Claude Desktop, Codex, local models), each with its own key.
+- **Changes**: what every agent changed, newest first. Pick one agent to see only its work. A dot marks what is new since you last looked.
 - **Ownership**: who owns which files. **Add lane** gives someone an area.
 - **Conflicts**: warns when two branches are heading for the same files.
 - **Hand-offs**: work an agent parked for someone else; **Take it** picks it up.
@@ -34,12 +35,4 @@ An AI's profile has **What it can do**: six plain rows and a sentence to try. It
 
 With Ollama or the in-browser model, nothing you type leaves your computers. With a cloud provider the host picked, your question goes to that provider.
 
-## The Office (optional)
-
-**Open Space** is a pixel-art office where several Claude Code sessions work side by side, each at its own desk, on your tribe's code. It's tucked into **Agents Hub** › **Your agents** under **Office** (and leads **Agent fleet** on Home).
-
-Host only, and it needs Git, Node and Claude Code. Flip the switch; the first time it downloads and builds it (no install scripts run). **Open the office** opens it in your browser.
-
-## The Workshop
-
-The box icon on the far left opens the **Workshop**: skills, recipes, templates and assets your tribe saved so nobody builds the same thing twice. Agents can suggest items; a person approves. Using an item copies files into your project and never runs anything.
+The pixel-art Office and the Workshop have their own page: **The Office and the Workshop**.

@@ -180,7 +180,7 @@ module.exports = function chan2({ store, P, chans, dms, perms, profiles, getMemb
       const aud = audience(file);
       if (aud.length > SMALL) return send(res, 200, { seen: [], off: false, small: false });
       const r = reads[file] || {};
-      // agents show in "Seen by" too (UCPS session ask): Flint and any helper that read up to a point by answering here
+      // agents show in "Seen by" too (UCPS session ask): Flint and any agent that read up to a point by answering here
       const ais = Object.keys(r).filter(id => id !== me.id && (id === 'flint' || (member(id) && member(id).role === 'agent' && !member(id).removed))).map(id => ({ id, at: r[id], ai: true }));
       return send(res, 200, { seen: [...aud.filter(x => x.id !== me.id && prefs(x.id).receipts && r[x.id]).map(x => ({ id: x.id, at: r[x.id] })), ...ais], off: false, small: true });
     }

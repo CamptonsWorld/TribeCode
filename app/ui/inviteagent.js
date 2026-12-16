@@ -32,7 +32,7 @@
   // chosen for them), 'alt' = one of the three answers that are not a tool (a model on this computer, a free one, none),
   // 'tool' = the chosen tool: what it may do, the one thing to copy, waiting for its hello, then its first job.
   let stage = 'tool', alt = '', want = {};
-  // feat/betajoin: before Copy, the helper's profile (aisetup.js) and its boxes are a draft per kind, put on it the
+  // feat/betajoin: before Copy, the agent's profile (aisetup.js) and its boxes are a draft per kind, put on it the
   // moment it is made. wscopes: boxes ticked by hand (else the preset's); wadmin: "act as me for admin".
   let prof = {}, wscopes = {}, wadmin = {};
   const AIS = () => window.TribeAISetup;
@@ -40,7 +40,7 @@
   const presetScopes = id => (((st && st.presets) || []).find(p => p.id === id) || { scopes: [] }).scopes;
   const presetFor = list => { const key = [...list].sort().join(); return (((st && st.presets) || []).find(p => [...p.scopes].sort().join() === key) || { id: '' }).id; };
   const memberOf = id => ((C.state && C.state().members) || []).find(m => m.id === id) || null;
-  const DAY = 'tribecode.aihelper.day';   // the first-day checklist, per helper, on this device
+  const DAY = 'tribecode.aihelper.day';   // the first-day checklist, per agent, on this device
   const dayGet = id => { try { return (JSON.parse(localStorage.getItem(DAY) || '{}') || {})[id] || {}; } catch { return {}; } };
   const daySet = (id, k) => { try { const all = JSON.parse(localStorage.getItem(DAY) || '{}') || {}; all[id] = { ...(all[id] || {}), [k]: 1 }; localStorage.setItem(DAY, JSON.stringify(all)); } catch {} };
   const JOBS = [
@@ -100,7 +100,7 @@
     if (want0 === 'ask' || (!want0 && !mineAll.length)) { stage = 'ask'; alt = ''; pick = null; }   // never connected an AI: the question comes first
     else {
       stage = 'tool'; pick = resolvePick(want0);
-      // A returning person lands on a helper they have, not on a tool they never chose.
+      // A returning person lands on an agent they have, not on a tool they never chose.
       if (!want0 && mineAll.length && !mineAll.some(a => a.agentKind === kind())) pick = resolvePick(mineAll[0].agentKind);
     }
     if (opts && (opts.alt === 'local' || opts.alt === 'free')) { stage = 'alt'; alt = opts.alt; pick = null; }   // Agents: "A model on this computer" / "A free AI in your browser"
@@ -171,7 +171,7 @@
     const flint = card('Flint, with no AI at all', 'The built-in guide answers, writes and plans without any AI. Ask him at the bottom of the screen.', go('flint', 'Ask Flint', true));
     if (alt === 'local') return `<h3 class="ic-qt">A model on this computer</h3><p class="lead">Ollama or LM Studio can power Flint, the built-in guide, and the app's own writing and summaries. Nothing leaves this computer.</p>
       ${card('Use it as Flint\'s brain', 'Pick Ollama, or paste the address LM Studio shows for its local server.', go('brain', 'Choose Flint\'s brain', true))}
-      <p class="faint ic-small">To have a local model join as a helper of its own, run it inside a tool that can connect, such as Cline or Zed, and pick that tool.</p>`;
+      <p class="faint ic-small">To have a local model join as an agent of its own, run it inside a tool that can connect, such as Cline or Zed, and pick that tool.</p>`;
     if (alt === 'free') return `<h3 class="ic-qt">A free one</h3><p class="lead">Two ways that need no account here.</p>${browser}${bridge}`;
     return `<h3 class="ic-qt">No AI yet? You can still start.</h3><p class="lead">Pick any of these. You can bring an AI of your own later.</p>${flint}${browser}${bridge}`;
   }
@@ -240,7 +240,7 @@
     const k = kind(), s = setupOf(pick), has = agentsOf(k).length > 0;
     if (!setupShown(k)) {
       return `<button type="button" class="btn primary" id="ic-new">Show me the setup again</button>
-        <p class="ic-note faint">Use it to connect again, or on another computer. It stays the same helper. Copy makes a new key, and the old one stops working.</p>`;
+        <p class="ic-note faint">Use it to connect again, or on another computer. It stays the same agent. Copy makes a new key, and the old one stops working.</p>`;
     }
     if (!s.available) return `<div class="ic-need"><p>${esc(s.why)}</p><button type="button" class="btn primary" id="ic-public">Work with friends anywhere</button></div>`;
     const masked = !made[k];
@@ -291,7 +291,7 @@
     if (!alive() || !st) return;
     if (stage !== 'tool') {
       root.innerHTML = `<div class="ic-q">${stage === 'ask' ? '<h3 class="ic-qt">Which AI do you already use?</h3><p class="lead">Pick one. You get the shortest way to bring it in, and you choose what it may do.</p>' : ''}</div>
-        ${stage === 'ask' ? `${pickerHtml(true)}<div class="ic-step"><span class="eyebrow">Not one of these?</span></div>${altsHtml()}<div id="ic-status" hidden></div><p class="faint ic-small ic-other">Qwen Code, Goose, Continue or another tool with a plain key of its own? <button type="button" class="linkish" id="ic-other">Connect another AI</button></p>${window.TribeSession && window.TribeSession.helper ? '<p class="faint ic-small ic-make">No AI app of your own? <button type="button" class="linkish" data-ic-make>Make a helper here</button> It gets a name, a face and a personality, and thinks with the tribe\'s brain or on this device.</p>' : ''}` : `<div class="ic-altpane" id="ic-alt" data-ic-altpane="${esc(alt)}">${altHtml()}</div><button type="button" class="linkish ic-back" id="ic-back">Back to the question</button>`}`;
+        ${stage === 'ask' ? `${pickerHtml(true)}<div class="ic-step"><span class="eyebrow">Not one of these?</span></div>${altsHtml()}<div id="ic-status" hidden></div><p class="faint ic-small ic-other">Qwen Code, Goose, Continue or another tool with a plain key of its own? <button type="button" class="linkish" id="ic-other">Connect another AI</button></p>${window.TribeSession && window.TribeSession.helper ? '<p class="faint ic-small ic-make">No AI app of your own? <button type="button" class="linkish" data-ic-make>Make an agent here</button> It gets a name, a face and a personality, and thinks with the tribe\'s brain or on this device.</p>' : ''}` : `<div class="ic-altpane" id="ic-alt" data-ic-altpane="${esc(alt)}">${altHtml()}</div><button type="button" class="linkish ic-back" id="ic-back">Back to the question</button>`}`;
       return wire();
     }
     const k = kind(), list = agentsOf(k), has = list.length > 0, K = kindInfo(k), plural = k === 'other' ? 'agents here' : `${K.short}s`;
@@ -315,7 +315,7 @@
       <div class="ic-setup" id="ic-setup">${setupHtml()}</div>
       ${list.map((c, i) => accessHtml(c, i === 0, list.length > 1, list.length > 1)).join('')}
       ${others.length ? `<p class="faint ic-small ic-also">Also yours, one of each kind: ${others.map(a => `<button type="button" class="linkish" data-ic-goto="${esc(a.agentKind)}">${esc(a.name)}</button>`).join(' · ')}</p>` : ''}
-      <p class="faint ic-small ic-other">Qwen Code, Goose, Continue or another tool with a plain key of its own? <button type="button" class="linkish" id="ic-other">Connect another AI</button></p>${window.TribeSession && window.TribeSession.helper ? '<p class="faint ic-small ic-make">No AI app of your own? <button type="button" class="linkish" data-ic-make>Make a helper here</button> It gets a name, a face and a personality, and thinks with the tribe\'s brain or on this device.</p>' : ''}`;
+      <p class="faint ic-small ic-other">Qwen Code, Goose, Continue or another tool with a plain key of its own? <button type="button" class="linkish" id="ic-other">Connect another AI</button></p>${window.TribeSession && window.TribeSession.helper ? '<p class="faint ic-small ic-make">No AI app of your own? <button type="button" class="linkish" data-ic-make>Make an agent here</button> It gets a name, a face and a personality, and thinks with the tribe\'s brain or on this device.</p>' : ''}`;
     wire();
   }
   function download(b) {
@@ -387,7 +387,7 @@
     };
     const tc = body.querySelector('#ic-tell-copy'); if (tc) tc.onclick = async () => { const ok = await copy((told[kind()] || {}).sentence || ''); toast(ok ? 'Copied. Paste it in your AI\'s chat box.' : 'Select the text and copy it.'); };
     const nk = body.querySelector('#ic-new'); if (nk) nk.onclick = () => { const k = kind(); showSetup[k] = true; delete made[k]; target[k] = (agentsOf(k)[0] || {}).id || ''; draw(); };
-    body.querySelectorAll('[data-ic-make]').forEach(x => x.onclick = () => { close(); window.TribeSession.helper(); });   // wave 5: a helper that lives in the tribe (app/ui/session.js)
+    body.querySelectorAll('[data-ic-make]').forEach(x => x.onclick = () => { close(); window.TribeSession.helper(); });   // wave 5: an agent that lives in the tribe (app/ui/session.js)
     const ot = body.querySelector('#ic-other'); if (ot) ot.onclick = () => { const A = window.TribeApp; close(); if (A && A.connectClaude) A.connectClaude({ tool: 'codex', fresh: true }); };
     const bdl = body.querySelector('#ic-bridge-dl'); if (bdl) bdl.onclick = async () => {   // feat/agentyoke: the stdio bridge (plain code, no key in it)
       try { const r = await fetch((C.base ? C.base() : '') + '/api/agents/tribecode-mcp.js'); if (!r.ok) throw new Error('Could not get the file.'); download({ file: 'tribecode-mcp.js', text: await r.text() }); } catch (e) { toast(e.message); }
@@ -452,7 +452,7 @@
         const before = sig(st.agents), was = joinedIds(st.agents);
         st = { ...st, ...r };
         if (before !== sig(r.agents)) draw(); else paintStatus();   // a sign-in made (or ended) one
-        // Tell your AI makes the helper when the AI uses the code: the profile picked before goes on it then
+        // Tell your AI makes the agent when the AI uses the code: the profile picked before goes on it then
         for (const k of Object.keys(told)) { const t = told[k], ag = t && t.fresh && !t.applied && prof[k] && AIS() && (r.agents || []).find(x => x.agentKind === k);
           if (ag && ag.id) { t.applied = true; await AIS().apply(ag.id, prof[k]); try { merge(await C.api(API)); } catch {} if (alive()) draw(); } }
         for (const c of r.agents || []) if (c.joined && c.via === 'invite' && !was.has(c.id) && !said.has(c.id)) { said.add(c.id); toast(`✓ ${c.name} joined`); }

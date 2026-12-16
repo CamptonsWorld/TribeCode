@@ -128,7 +128,7 @@
     home: () => { closeSite(); closeApp(); call('TribeShell', 'go', 'home'); },
     where: () => { closeSite(); closeApp(); call('TribeWhere', 'open'); },
     github: () => { closeSite(); closeApp(); call('TribeGitHubConnect', 'open', {}); },   // docs/GITHUB-PLAIN-WORDS.md: Backup on GitHub
-    // "Your AI in the tribe" (docs/AI-HELPERS-AND-OVERSIGHT.md, wave 9): the invite sheet, a helper made here, agents, Changes
+    // "Your AI in the tribe" (docs/AI-HELPERS-AND-OVERSIGHT.md, wave 9): the invite sheet, an agent made here, agents, Changes
     ai: () => { closeSite(); closeApp(); call('TribeInviteAgent', 'open', {}); },
     helper: () => { closeSite(); closeApp(); call('TribeSession', 'helper'); },
     aihelpers: () => { closeSite(); closeApp(); if (W.TribeCoord && W.TribeCoord.open) call('TribeCoord', 'open', 'agents'); else call('TribeShell', 'go', 'ws-agents'); },

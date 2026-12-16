@@ -83,7 +83,7 @@ const ok = (cond, what) => { n++; if (!cond) { fails++; console.error(`  ✗ ${w
     eq(I.t('Give one a task'), 'Dale una tarea a uno', 'fleet.js "Give one a task" has its own row');
     eq(I.t('Invite to Pixel Quest'), 'Invitar a Pixel Quest', 'a real name goes through the pattern');
     eq(I.t('Invite to My Tribe'), 'Invitar a My Tribe', 'the tribe keeps its name inside the sentence');
-    eq(I.t('Give Claude · Milo a task'), 'Dar una tarea a Claude · Milo', 'a helper’s name is kept');
+    eq(I.t('Give Claude · Milo a task'), 'Dar una tarea a Claude · Milo', 'an agent’s name is kept');
     eq(I.t('Invite to the moon'), 'Invite to the moon', 'no row and no name: the English stays whole');
     eq(I.t('Good morning, Milo'), 'Buenos días, Milo', 'a greeting');
     eq(I.t('1 of 5'), '1 de 5', 'a count');

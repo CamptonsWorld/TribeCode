@@ -118,7 +118,7 @@ def main():
         assert api(f"/projects/{pid}/widgets", "PUT", {"widgets": [{"kind": "link", "name": "X", "url": "javascript:alert(1)"}]}, token=milo)[0] == 400, "only http(s) links"
 
         ok(api("/vision", "PUT", {"text": "# Game\n\nA small platformer."}, token=milo, project=pid))   # + Add waits for the vision (feat/setup-flow)
-        ok(api("/tasks", "POST", {"title": "First level"}, token=milo, project=pid))   # vision + task + repo: "going", so the helpers show
+        ok(api("/tasks", "POST", {"title": "First level"}, token=milo, project=pid))   # vision + task + repo: "going", so the agents show
         with sync_playwright() as p:
             b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-proxy-server"])
             hctx = b.new_context(viewport={"width": 1440, "height": 900})
@@ -190,7 +190,7 @@ def main():
             host.wait_for_selector("#room-helpers [data-helper='flint']", state="attached", timeout=45000)
             host.wait_for_selector("#cc-connect", state="visible")
             assert host.locator("#room-helpers .hp-pill").count() >= 2, "helpers are pills"
-            assert host.locator("#room-helpers .what").count() == 0, "no second status lines under helpers"
+            assert host.locator("#room-helpers .what").count() == 0, "no second status lines under agents"
             assert "basic mode" in host.text_content("#room-helpers [data-helper='flint']"), "the status stays for screen readers and tooltips"
             assert host.locator("#room-note-new").is_visible() and host.evaluate("document.querySelector('#room-note-new').getBoundingClientRect().height") <= 40, "Start a note is a slim row"
             small = host.evaluate(SMALL_TEXT); assert not small, small

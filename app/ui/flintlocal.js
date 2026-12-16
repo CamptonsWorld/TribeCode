@@ -166,7 +166,7 @@
     try { await u.fn(); tasksAt = 0; return { text: T('undone', { x: u.label }) }; } catch (e) { return { text: T('undone', { x: u.label }) + ' (' + e.message + ')' }; }
   }
 
-  // ---------- settings helpers (the same stores Settings and Personalize use) ----------
+  // ---------- settings agents (the same stores Settings and Personalize use) ----------
   const S = () => window.TribeStore;
   function lookSnap() { const st = S() ? S().get() : {}; return { theme: st.theme, themePicked: st.themePicked, themeSystem: st.themeSystem, themeLight: st.themeLight, themeDark: st.themeDark, look: { ...(st.look || {}) } }; }
   function lookRestore(snap) { if (!S()) return; S().set(snap); if (window.TribeThemes) window.TribeThemes.apply(S().get()); if (window.TribeLook && window.TribeLook.apply) window.TribeLook.apply(); }

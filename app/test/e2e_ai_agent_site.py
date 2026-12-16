@@ -146,7 +146,7 @@ def main():
         assert phone.index("HERO") < phone.index("LIST") < phone.index("VISIT US") < phone.index("CALL TO ACTION") < phone.index("FOOTER"), phone
         assert t.ok(t.api(f"/projects/{pid}/site-config", token=maya))["config"] is None, "nothing is saved until a person approves"
         ag.bad("site_view")   # the saved site does not exist yet
-        t.ok(t.api(f"/approvals/{open_[0]['approval']}/approve", "POST", {}, token=maya), "Maya approves her helper's proposal")
+        t.ok(t.api(f"/approvals/{open_[0]['approval']}/approve", "POST", {}, token=maya), "Maya approves her agent's proposal")
         cfg = wait(lambda: t.ok(t.api(f"/projects/{pid}/site-config", token=maya))["config"], "the site is saved")
         assert cfg["name"] == "Bean and Gone" and [b["type"] for b in cfg["pages"][0]["blocks"]] == ["hero", "list", "info", "cta", "footer"], [b["type"] for b in cfg["pages"][0]["blocks"]]
         assert json.loads(ag.good("site_check"))["fix"] == 0 and ag.bad("site_read", {"proposed": True})

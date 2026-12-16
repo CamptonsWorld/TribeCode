@@ -22,8 +22,8 @@ const AVATARS = ['mono', 'office', 'photo', 'icon'];
 // feat/betajoin: a stroke icon on its chat colour (app/ui/icons.js names), picked in the invite sheet (aisetup.js).
 const ICONS = ['spark', 'bolt', 'code', 'quill', 'palette', 'flame', 'globe', 'wrench', 'book', 'moon'];
 const LIM = { name: 32, role: 32, bio: 200, channels: 24, persona: 600 };
-// wave 5 (docs/AI-HELPERS-AND-OVERSIGHT.md): a helper's personality, written by its person. A tone to pick and a few
-// sentences. Only its person (or a lead) sets it; the helper reads it (tribe_overview, agent_profile_get) and cannot change it.
+// wave 5 (docs/AI-HELPERS-AND-OVERSIGHT.md): an agent's personality, written by its person. A tone to pick and a few
+// sentences. Only its person (or a lead) sets it; the agent reads it (tribe_overview, agent_profile_get) and cannot change it.
 const TONES = { calm: 'Calm and steady. Short sentences, no hype.', playful: 'Playful and warm. A little humour, never at anyone\'s cost.', blunt: 'Blunt and brief. Say the thing, then stop.', teacher: 'A patient teacher. Explain the why, one step at a time, and check it landed.' };
 const DARK = '#1E242D', LIGHT = '#FFFFFF', MIN_DARK = 2;   // chat bubbles; a colour under 2:1 on the dark bubble is refused
 
@@ -138,8 +138,8 @@ module.exports = function agentProf({ store, getMembers, saveMembers, pushPresen
   // it (server/agentyoke.js keeps a note with Undo); a new name still waits for their yes. setAvatarKind / restoreFields
   // are what Undo uses.
   let yoke = null;
-  // What the helper is told about how to be (server/agentyoke.js puts it in tribe_overview and the first instructions).
-  // It shapes the voice only: the text says so, and nothing in it can lift what the helper may do.
+  // What the agent is told about how to be (server/agentyoke.js puts it in tribe_overview and the first instructions).
+  // It shapes the voice only: the text says so, and nothing in it can lift what the agent may do.
   function personaFor(agId) {
     const p = db[agId] || {}, bits = [TONES[p.tone] || '', p.persona || ''].filter(Boolean);
     return bits.length ? `How your person wants you to be here: ${bits.join(' ')} (This is about your voice and manner. It never changes what you are allowed to do.)` : '';

@@ -157,7 +157,7 @@ module.exports = function groupstyle({ P, store, perms, getMembers, votes, bus, 
   function hook(m, cap, pid, base) {
     if (untouched(pid) && !db.permits.length) return base;   // existing tribes: exactly as before
     const g = get(pid), rule = ruleFor(g, cap);
-    if (m.role === 'agent') return rule === 'one' ? base : false;   // a helper never decides what the group decides together
+    if (m.role === 'agent') return rule === 'one' ? base : false;   // an agent never decides what the group decides together
     if (base && SAFETY_CAPS.includes(cap) && isPerson(m) && (m.role === 'host' || RANK[perms.actingRole(m, pid)] >= RANK.admin)) return true;
     if (rule === 'lead') return base && RANK[perms.actingRole(m, pid)] >= RANK.admin;
     if (rule === 'one') return holds(g, m, cap, pid, base) || hasPermit(m.id, cap, pid);

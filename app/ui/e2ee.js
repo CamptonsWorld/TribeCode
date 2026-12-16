@@ -7,7 +7,7 @@
 //            per device of both people (ECDH -> HKDF -> AES-GCM), so every device either person has can open it, and
 //            nothing else can: the server and the host's computer only ever hold { iv, ct, to: [{ m, d, w }] }.
 //   Honest   a device that joined later has no sealed copy of older messages, so it says so instead of guessing.
-//            agent chats are never sealed (the helper must read them), and they say that too.
+//            agent chats are never sealed (the agent must read them), and they say that too.
 //
 // Public: window.TribeE2E = { supported, ready, publish, status(ch), seal(ch, body), view(m, ch), open(m, ch),
 //                             headHtml(withId), check(withId), safety(withId), withOf(ch) }
@@ -117,7 +117,7 @@
   const aadOf = (ch, by, dev) => TE.encode(`tribecode-dm-v1|${ch}|${by}|${dev}`);
   const plain = new Map();   // message id or client id -> words this device already knows (memory only, never stored)
 
-  // seal(ch, body) -> body to queue. A plain body comes back for helper chats and while the other person has no key;
+  // seal(ch, body) -> body to queue. A plain body comes back for agent chats and while the other person has no key;
   // when sealing should happen but can't, it throws (the message is marked "Didn't send" instead of going out plain).
   async function seal(ch, body) {
     const w = withOf(ch); if (!w) return body;

@@ -1,9 +1,9 @@
 // Changes: what every agent changed, and what is waiting (server/aichanges.js; wave 7 of
 // docs/AI-HELPERS-AND-OVERSIGHT.md). A view of the Agents page (coord.js draws it for the 'changes' tab).
-//   The helpers   All first, then each agent with whose it is and how many changes wait. Yours come first.
+//   The agents   All first, then each agent with whose it is and how many changes wait. Yours come first.
 //   The list      newest first: went in · waiting for an OK · sent back · needs a person, with the project, the
 //                 number of files and when. A line marks what is new since you last looked.
-//   One helper    its person, awake or asleep, and this week's totals.
+//   One agent    its person, awake or asleep, and this week's totals.
 //   Differences   a row opens the real differences in the Versions sheet (versions.js), where Restore and Approve live.
 //   Moving        J and K (or the arrows) step through the list, Enter opens the one you are on.
 // It records nothing new. Public: window.TribeAIChanges = { render(el), open() }
@@ -24,7 +24,7 @@
     const waitingAll = d.changes.filter(c => c.state === 'waiting' || c.state === 'clash').length;
     const one = (id, name, sub, n, color) => `<button type="button" role="option" class="aich-ai${st.agent === id ? ' on' : ''}" data-aich-ai="${esc(id)}" aria-selected="${st.agent === id}">
       <span class="aich-dot" style="${color ? `background:${esc(color)}` : ''}" aria-hidden="true"></span><span class="aich-ai-t"><b>${esc(name)}</b><small>${esc(sub)}</small></span>${n ? `<span class="aich-n" title="${n} waiting">${n}</span>` : ''}</button>`;
-    return `<div class="aich-who" role="listbox" aria-label="Agents">${one('', 'All agents', plural(d.agents.length, 'helper'), waitingAll, '')}
+    return `<div class="aich-who" role="listbox" aria-label="Agents">${one('', 'All agents', plural(d.agents.length, 'agent'), waitingAll, '')}
       ${d.agents.map(a => one(a.id, a.name, `${whose(a)}${a.removed ? ' · removed' : a.paused ? ' · paused' : ''}`, a.counts.waiting, a.color)).join('')}</div>`;
   }
   function headHtml(d) {
@@ -38,7 +38,7 @@
   function listHtml(d) {
     const rows = rowsOf(d), seen = Date.parse(d.seen) || 0;
     if (!d.agents.length) return `<div class="coord-empty"><b>No agent yet</b><span>When someone's agent changes something, it shows up here.</span></div><div class="aich-empty-acts"><button type="button" class="btn primary" data-aich-add>Add an agent</button></div>`;
-    if (!rows.length) return `<div class="coord-empty"><b>${d.changes.length ? 'Nothing matches' : 'Nothing yet'}</b><span>${d.changes.length ? 'Try All, or another helper.' : 'When an agent saves a file in a project, it shows up in this list.'}</span></div>`;
+    if (!rows.length) return `<div class="coord-empty"><b>${d.changes.length ? 'Nothing matches' : 'Nothing yet'}</b><span>${d.changes.length ? 'Try All, or another agent.' : 'When an agent saves a file in a project, it shows up in this list.'}</span></div>`;
     let marked = false, i = 0;
     const out = [];
     const anyNew = seen && rows.some(c => Date.parse(c.at) > seen);

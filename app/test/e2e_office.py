@@ -100,7 +100,7 @@ def main():
             cp.evaluate("TribeOffice.refresh()")
             cp.wait_for_function("document.querySelectorAll('#ad-office .of-desk').length >= 5", timeout=10000)   # Camp, Maya, 2 helpers, Flint
             roles = cp.evaluate("[...document.querySelectorAll('#ad-office .of-desk')].map(d => d.dataset.role)")
-            assert roles.count("person") == 2 and roles.count("agent") >= 2 and roles.count("flint") == 1, roles   # plus any helper the tribe already had
+            assert roles.count("person") == 2 and roles.count("agent") >= 2 and roles.count("flint") == 1, roles   # plus any agent the tribe already had
             # a DM must never show on a screen
             camp_id = cp.evaluate("TribeClient.state().me.id")
             dmch = "dm-" + "-".join(sorted([camp_id, maya_id]))

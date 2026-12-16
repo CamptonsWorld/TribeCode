@@ -1,4 +1,4 @@
-// Pixel portraits (docs/DESK-PET-PLAN.md): a profile picture for a helper or desk pet, made on the spot from an
+// Pixel portraits (docs/DESK-PET-PLAN.md): a profile picture for an agent or desk pet, made on the spot from an
 // inspiration image or a few words. No network, no AI.
 //   From an image: crop, cut the colours to a small palette (k-means in OKLab), shrink to a 48x48 grid by taking each
 //                  block's most common colour (flat matte: no blends), tidy stray pixels, calm the backdrop, then find

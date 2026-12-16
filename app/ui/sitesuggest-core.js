@@ -32,7 +32,7 @@
     const hero = () => { for (const pg of c.pages) { const b = pg.blocks.find(x => x.type === 'hero' || x.type === 'links'); if (b) return { pg, b }; } return null; };
     const push = (src, kind, title, before, after, ops, target) => {
       const key = `${kind}|${target ? target.block + '|' + target.path : ''}|${after}`; if (seen.has(key)) return; seen.add(key);
-      const r = S.applyOps(c, ops); if (!r.done.length) return;   // it must really apply, by the same checks as any helper's steps
+      const r = S.applyOps(c, ops); if (!r.done.length) return;   // it must really apply, by the same checks as any agent's steps
       out.push({ id: 'sg' + hash(`${kind}|${src.id}|${key}`), kind, title, before: one(before, 160), after: one(after, 160), ops, target: target || null, does: r.done, source: { id: src.id, kind: src.kind, who: src.who || '', at: src.at || '', title: src.title || '', text: one(src.text, 220), link: src.link || '', decided: !!src.decided }, score: (WEIGHT[src.kind] || 1) + (src.decided ? 2 : 0) + (Date.parse(src.at) || 0) / 1e14 });
     };
     const list = (sources || []).filter(s => s && s.text).slice(-400);

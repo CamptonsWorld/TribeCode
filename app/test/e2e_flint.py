@@ -80,7 +80,7 @@ def main():
             chips = host.locator("#flint .fl-chip").all_text_contents()
             assert chips == ["Connect my AI", "What's happening?"], chips   # simple right panel: two chips
             assert "leaves it" in host.text_content("#flint .fl-priv")
-            # ---- the Helpers row is Flint now
+            # ---- the Agents row is Flint now
             host.wait_for_selector("#room-helpers [data-helper='flint']", state="attached", timeout=40000)
             assert "basic mode" in host.text_content("#room-helpers [data-helper='flint']")
             assert "Local model" not in host.text_content("#room-helpers")

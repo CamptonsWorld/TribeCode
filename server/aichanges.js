@@ -2,11 +2,11 @@
 //
 // It adds no new record. It reads what the tribe already keeps and puts it in one list a person can walk through:
 //   went in    a version in a project's history whose author is an agent (server/versions.js; the Tribe-By key that
-//              server/living.js writes on every save names the helper)
+//              server/living.js writes on every save names the agent)
 //   waiting    an agent's line that asks to be added (server/living.js waiting, agent: true)
 //   sent back  the same line after a lead asked for changes
 //   clash      the same line when it could not be added by itself and needs a person
-// Each row says which helper, whose it is, which project, when, and how many files. The app opens the real differences
+// Each row says which agent, whose it is, which project, when, and how many files. The app opens the real differences
 // in the Versions sheet (app/ui/versions.js), where Restore and Approve already live.
 // A person sees only projects they can see. "New since you last looked" is kept per person.
 //

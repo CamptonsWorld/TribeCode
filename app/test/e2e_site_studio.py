@@ -308,7 +308,7 @@ console.log(JSON.stringify({ done: r.done.length, skipped: r.skipped.length, tit
             pg.click(f"#cr-list [data-cr='{reqs[0]['id']}'] [data-cr-act='approve']")
             pg.wait_for_function("TribeSiteDesigner.cfg().pages[0].blocks[0].props.title === 'Coffee worth the walk'", timeout=10000)
             assert cfg(pg)["theme"]["colors"]["accent"].lower() == "#c2255c"
-            ok(api(f"/projects/{pid}/changes/{reqs[0]['id']}/undo", "POST", {}, token=tok), "undo the helper's change")
+            ok(api(f"/projects/{pid}/changes/{reqs[0]['id']}/undo", "POST", {}, token=tok), "undo the agent's change")
             pg.wait_for_function("TribeSiteDesigner.cfg().pages[0].blocks[0].props.title !== 'Coffee worth the walk'", timeout=10000)
             assert cfg(pg)["theme"]["colors"]["accent"].lower() != "#c2255c", "one Undo takes the agent's changes back"
             pg.evaluate("(() => { const s = document.querySelector('#cr-sheet'); if (s) { const x = s.querySelector('[data-close], .sheet-x, .ui-sheet-x, button[aria-label=Close]'); if (x) x.click(); else s.remove(); } })()"); pg.wait_for_timeout(300)

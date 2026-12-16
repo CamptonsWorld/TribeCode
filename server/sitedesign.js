@@ -55,10 +55,10 @@ module.exports = function siteDesign({ guides = null, files = null, perms = null
     const cfg = from || load(pid); if (!cfg) throw err(404, 'this project has no website design yet: a person starts one in the website designer');
     if (!Array.isArray(ops) || (!ops.length && !started)) throw err(400, 'ops must be a list of steps');
     const r = result || S.applyOps(cfg, ops); if (!r.done.length && !started) throw err(400, `none of the steps could be applied: ${r.skipped.join('; ') || 'nothing to do'}`);
-    // pass 4 polish: a helper's proposal is a change request, as it is for an app (server/changereq.js): the person sees
-    // the site before and after, a person approves, a helper never approves its own, and Undo is on the request. The older
-    // list below is kept only for a helper nobody owns (no person to ask on behalf of).
-    // feat/ai-guides: a helper's next call builds on its own waiting request (from = that request's design), and a
+    // pass 4 polish: an agent's proposal is a change request, as it is for an app (server/changereq.js): the person sees
+    // the site before and after, a person approves, an agent never approves its own, and Undo is on the request. The older
+    // list below is kept only for an agent nobody owns (no person to ask on behalf of).
+    // feat/ai-guides: an agent's next call builds on its own waiting request (from = that request's design), and a
     // project with no website can be started (from = a blank site or a template); both are still one request to approve.
     const rq = requests && requests();
     if (rq && rq.create && me && me.role === 'agent') {
@@ -71,7 +71,7 @@ module.exports = function siteDesign({ guides = null, files = null, perms = null
     if (from) throw err(409, 'this proposal needs a person to ask: an agent must belong to someone');
     const raw = loadRaw(pid), l = loadP(pid);
     const rec = { id: 'sp' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), by: me ? me.id : 'agent', at: new Date().toISOString(), note: String(note || '').slice(0, 400), ops: JSON.parse(JSON.stringify(ops)).slice(0, 60), done: r.done, skipped: r.skipped, rev: (raw && raw.rev) || 0, status: 'open' };
-    l.forEach(x => { if (x.status === 'open' && x.by === rec.by) x.status = 'replaced'; });   // one open proposal per helper
+    l.forEach(x => { if (x.status === 'open' && x.by === rec.by) x.status = 'replaced'; });   // one open proposal per agent
     l.push(rec); saveP(pid, l);
     try { if (broadcast) broadcast({ type: 'site-proposal', project: pid, id: rec.id }); } catch {}
     return rec;
@@ -257,7 +257,7 @@ module.exports = function siteDesign({ guides = null, files = null, perms = null
     // feat/site-editor2: "change the website" is a row in the permissions table (site.edit), so a group's own roles decide
     // it and a refusal says who can do it (the Ask bar). Agents keep their own rules (site_propose).
     const mayRole = !!me && me.role !== 'spectator' && me.role !== 'guest';
-    // feat/cowork-editors: an agent holds site.edit through its person (perms.actingRole); a refused helper's save, or a
+    // feat/cowork-editors: an agent holds site.edit through its person (perms.actingRole); a refused agent's save, or a
     // person's save sent with asRequest, becomes a change request the right people approve (server/changereq.js)
     const canEdit = mayRole && (!perms || a !== 'projects' || perms.can(me, 'site.edit', b));
     try {
@@ -289,7 +289,7 @@ module.exports = function siteDesign({ guides = null, files = null, perms = null
       if (a === 'projects' && c === 'site-autofill' && m === 'GET') return send(res, 200, { facts: await facts(b) });
       if (a === 'projects' && c === 'site-suggestions') {
         // people only: an agent reads the site through site_read and proposes through site_propose, under its own permissions
-        if (me.role === 'guest' || me.role === 'agent') return fail(res, 403, me.role === 'agent' ? 'suggestions are for people; a helper uses site_read and site_propose' : 'join the tribe to see what it suggests');
+        if (me.role === 'guest' || me.role === 'agent') return fail(res, 403, me.role === 'agent' ? 'suggestions are for people; an agent uses site_read and site_propose' : 'join the tribe to see what it suggests');
         if (!d && m === 'GET') return send(res, 200, { ...suggest.view(b), canEdit });
         if (m === 'POST' && (d === 'dismiss' || d === 'applied')) {
           if (!canEdit) return fail(res, 403, 'a person who can change the site answers a suggestion');

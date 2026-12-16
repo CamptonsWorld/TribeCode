@@ -1,6 +1,6 @@
-// Pixel pals (docs/SESSION-LINKS.md, guest refresh wave 3): a helper's picture as pixel art, made on the spot from the
+// Pixel pals (docs/SESSION-LINKS.md, guest refresh wave 3): an agent's picture as pixel art, made on the spot from the
 // profile its owner pasted (the Picture line's emoji, or its first letter), an animated sprite sheet from the same art,
-// and the helper's card: its .md sheet (name, personality, how it talks, taste, what it remembers) laid out as a living
+// and the agent's card: its .md sheet (name, personality, how it talks, taste, what it remembers) laid out as a living
 // card with the sprite bobbing on it. No network, no AI: a 32x32 canvas, posterized and outlined, scaled up crisp.
 // A name with its own portrait (Nova, Lumina: app/ui/pixelportrait.js) gets that picture instead, with its idle frames.
 // Public: window.TribePixel = { named(name) -> portrait or null, avatar(glyph, color) -> png data URL, sprite(glyph, color) -> { url, frames, size },
@@ -35,7 +35,7 @@
     return out;
   }
   const up = (src, scale) => { const c = document.createElement('canvas'); c.width = src.width * scale; c.height = src.height * scale; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(src, 0, 0, c.width, c.height); return c; };
-  // A helper with its own portrait (app/ui/pixelportrait.js): Nova and Lumina ship with theirs, made from their
+  // An agent with its own portrait (app/ui/pixelportrait.js): Nova and Lumina ship with theirs, made from their
   // inspiration pictures by scripts/dev/pet-portraits.js. named('Nova Star') -> the portrait, or null.
   const named = name => { const k = String(name || '').trim().toLowerCase().split(/\s+/)[0]; return (window.TribePortrait && window.TribePortraitData && Object.prototype.hasOwnProperty.call(window.TribePortraitData, k) && window.TribePortraitData[k]) || null; };
   function avatar(glyph, color) { try { const p = named(glyph); return p ? window.TribePortrait.png(p, 256) : up(art(glyph, color), 8).toDataURL('image/png'); } catch { return null; } }
@@ -64,7 +64,7 @@
     const row = (label, v) => v ? `<div class="pxp-row"><span>${esc(label)}</span><p>${esc(v)}</p></div>` : '';
     return `<div class="pxp-card" style="--pxp-c:${esc(color)}">
       <div class="pxp-top">${sp ? `<div class="pxp-sprite${sp.portrait ? ' pxp-idle' : ''}" role="img" aria-label="${esc(name)}, pixel art" style="background-image:url(${sp.url})"></div>` : ''}
-        <div class="pxp-id"><b>${esc(f.name || name)}</b>${owner ? `<small>${esc(owner)}'s helper</small>` : ''}${f.personality ? `<span class="pxp-tag">${esc(f.personality)}</span>` : ''}</div></div>
+        <div class="pxp-id"><b>${esc(f.name || name)}</b>${owner ? `<small>${esc(owner)}'s agent</small>` : ''}${f.personality ? `<span class="pxp-tag">${esc(f.personality)}</span>` : ''}</div></div>
       <div class="pxp-rows">${row('Looks like', f.picture)}${row('Talks', f.talk)}${row('Knows', f.about)}${row('Taste here', f.taste)}${row('Helps by', f.help)}
         ${f.remember.length ? `<div class="pxp-row"><span>Remembers</span><ul>${f.remember.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}${row('Never', f.never)}
         ${!md && bio ? row('About', bio) : ''}</div></div>`;

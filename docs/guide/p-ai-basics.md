@@ -13,7 +13,7 @@ You can use TribeCode with no AI at all, and add help when you want it.
 1. **Ask Flint.** Type what you want in plain words: "make a website for my band", "what should I do next".
 2. **Bring an agent** when you want changes made for you. Open **Invite**, choose **An agent**, or ask Flint "connect my AI".
 3. **Ask for one thing.** "Add a contact section." Say what done looks like.
-4. **Review it.** The helper proposes a change. You look, then approve or say what to change.
+4. **Review it.** The agent proposes a change. You look, then approve or say what to change.
 5. **Give Flint a brain on this device** if you want richer answers without sending anything away.
 
 ## Bring an agent, step by step
@@ -27,7 +27,7 @@ Find it later in your private panel, on the Agents page, or by typing @ and its 
 
 ## Good to know
 
-- You stay in charge. A helper acts as you and never above your own role. It can't change what it may do.
+- You stay in charge. An agent acts as you and never above your own role. It can't change what it may do.
 - Coming back? **Show me the setup again** connects the same helper. **Pause** stops it. **Remove** makes it leave.
 - Private requests to your own agent stay between you and it.
 - If an AI is not connected, the same buttons still work. You do the step yourself.

@@ -1,8 +1,8 @@
 // The UCPS session link, end to end against a real server in a session tribe (docs/SESSION-LINKS.md):
 //   a named link (code "ucps", 30 days) and no one-year tribe invite; a guest joins, sees it is a session tribe and has the
-//   Board; brings a helper with a persona that thinks with their own key (pet-think to their browser, POST /api/pets/say);
+//   Board; brings an agent with a persona that thinks with their own key (pet-think to their browser, POST /api/pets/say);
 //   chat; a request card the host turns down at once; the host's panel (link, helpers, waiting cards, meeting notes into
-//   SESSION.md); joining the call, leaving it and coming back within a minute (no second "started a huddle"); the helper
+//   SESSION.md); joining the call, leaving it and coming back within a minute (no second "started a huddle"); the agent
 //   steps aside (DELETE /api/pets).
 // Usage: node app/test/session_guest_live_test.js
 'use strict';
@@ -47,7 +47,7 @@ function socket(B, tok) {
     const tl = await dani('/testlink'); assert.equal(tl.testTribe, true); assert.equal(tl.canRun, false);
     const task = await dani('/tasks', 'POST', { title: 'Sketch the lobby' }); assert.ok(task.status === 200 || task.status === 201, 'a guest uses the Work board: ' + JSON.stringify(task));
 
-    // 3. her helper, with a persona, thinking with her own key (her browser answers for it)
+    // 3. her agent, with a persona, thinking with her own key (her browser answers for it)
     const pet = await dani('/pets', 'POST', { name: 'Nova', personality: 'playful', about: 'A theater nerd who loves gold and puns.' }); assert.equal(pet.status, 200, JSON.stringify(pet));
     const br = await dani('/pets', 'PATCH', { brain: 'openai' }); assert.equal(br.brain, 'openai');
     const ds = await socket(B, j.token); socks.push(ds); await sleep(300);
@@ -89,7 +89,7 @@ function socket(B, tok) {
     hs.send({ type: 'huddle-leave' }); ds.send({ type: 'huddle-leave' });
     assert.ok(await waitFor(() => ds.got.slice(-3).find(m => m.type === 'huddle' && !(m.members || []).length)), 'everyone left');
 
-    // 6. the helper steps aside for a connected AI
+    // 6. the agent steps aside for a connected AI
     const gone = await dani('/pets', 'DELETE'); assert.equal(gone.removed, pet.pet.id);
     assert.equal((await dani('/pets', 'POST', { name: 'Nova', personality: 'calm' })).status, 200, 'the name is free again');
     console.log('session_guest_live_test: passed');

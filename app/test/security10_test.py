@@ -202,7 +202,7 @@ def main():
         assert put(sam, mine, "my idea")[0] == 200
         assert put(sam_ai, f"people/{ids['Sam']}/from-helper.md")[0] == 200, "a helper can't write in its owner's folder"
         assert put(bo, mine, "bo was here")[0] == 403, "someone else wrote in my folder"
-        assert put(hana_ai, mine)[0] == 403, "someone else's helper wrote in my folder"
+        assert put(hana_ai, mine)[0] == 403, "someone else's agent wrote in my folder"
         assert put(watch, f"people/{ids['Watcher']}/x.md")[0] == 403 and put(watch, mine)[0] == 403
         assert api("/code/file?path=" + mine, "DELETE", token=bo, project=fp)[0] == 403
         assert put(sam, f"people/{ids['Sam']}/../../index.html", "climb")[0] in (400, 403, 404), "a path climbed out of the folder"
@@ -218,7 +218,7 @@ def main():
         assert api(f"/chat/{fch}/vote/{a['vote']}/cast", "POST", {"option": "yes"}, token=host, project=fp)[0] == 200
         st, d = api("/code/send", "POST", {"path": mine}, token=sam, project=fp); assert st == 200 and d["path"] == "notes.md", (st, d)
         assert Path(app, "notes.md").read_text() == "my idea"
-        print("F ok: my folder is mine (and my helper's); sending to the main copy is decided by the group")
+        print("F ok: my folder is mine (and my agent's); sending to the main copy is decided by the group")
         # reset by the computer's owner only
         assert api("/groupstyle/reset", "POST", {}, token=dee, project=pid)[0] == 403
         g = api("/groupstyle/reset", "POST", {}, token=host, project=pid)[1]

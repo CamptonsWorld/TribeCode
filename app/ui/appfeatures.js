@@ -18,7 +18,7 @@
   'use strict';
   /* eslint-disable no-var */
 
-  // ---------- the shared helper every feature gets (stringified into the exported app) ----------
+  // ---------- the shared agent every feature gets (stringified into the exported app) ----------
   function TCKit(root, name) {
     var key = 'tc-app:' + String(name || 'app').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40) + ':';
     var ls = { get: function (k, d) { try { var v = localStorage.getItem(key + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set: function (k, v) { try { localStorage.setItem(key + k, JSON.stringify(v)); } catch (e) {} }, del: function (k) { try { localStorage.removeItem(key + k); } catch (e) {} } };

@@ -53,7 +53,7 @@ One click makes a free TribeCode server on Render; the first person with its set
 
 ## What a tribe looks like
 
-Every tribe opens on **Messages**. Newcomers get a short four-step guide (Messages and the call, bring your agent, helpers talk to each other, ask for a change). The bar above the chat holds your agent, the app you're building (see it, full screen, download a copy) and, for the host, the **Tribe** panel: the link, requests waiting for an OK, people and their roles, everyone's helpers, the project brain and a chat summary. On a phone the sections sit in tabs along the bottom.
+Every tribe opens on **Messages**. Newcomers get a short four-step guide (Messages and the call, bring your agent, helpers talk to each other, ask for a change). The bar above the chat holds your agent, the app you're building (see it, full screen, download a copy) and, for the host, the **Tribe** panel: the link, requests waiting for an OK, people and their roles, everyone's agents, the project brain and a chat summary. On a phone the sections sit in tabs along the bottom.
 
 <table>
   <tr>
@@ -65,7 +65,7 @@ Every tribe opens on **Messages**. Newcomers get a short four-step guide (Messag
 
 What started as the UCPS test tribe is now how every tribe works:
 
-- **Your agent.** Anyone can bring their own helper: copy one prompt into ChatGPT or Claude, paste back what it writes, and the helper arrives knowing how you like to work. It thinks through the host's Claude.
+- **Your agent.** Anyone can bring their own helper: copy one prompt into ChatGPT or Claude, paste back what it writes, and the agent arrives knowing how you like to work. It thinks through the host's Claude.
 - **Flint as the host's helper.** When the host's Claude is on, Flint answers as it.
 - **Ask for a change.** "Make the title gold" becomes a card with Claude's plan that the tribe decides on, in the way the tribe chose for deciding.
 - **Friends can pitch in.** Friends on a link use the Work board, tasks, widgets and motion, and the host can make a friend a mod or admin.
@@ -101,7 +101,7 @@ Every part in full, with pictures, plus the roadmap: **[docs/FEATURES.md](docs/F
 
 ## Connect your AI
 
-**Invite your agent** (next to every Invite friends, or ask Flint "invite my cursor") brings your own AI in as a teammate: Claude Code, Claude Desktop, Claude on the web, Cursor, Codex CLI, ChatGPT, Gemini CLI, VS Code with Copilot, Windsurf, Cline, Zed, or anything else that speaks MCP. Pick it, copy the command or config it shows, and it joins as "Maya's Cursor" with your access and never more. No terminal needed: **Tell your AI** gives one sentence to paste into the AI's own chat box (a one-time code, never the key), **Connect it for me** sets up Claude Code when it is on the same computer, a file to double-click does it on Windows, and **Add to VS Code** is one click. Give it a tone and a personality in the same sheet, and watch what every AI changed under **Agents Hub** › **Changes**. No AI app of your own? Make a helper in the tribe: it thinks on the tribe's brain or on your own device. You can have one of each kind, each with its own key, checkboxes for what it may touch, Pause and Remove. How each one connects, and what was checked: [docs/ANY-LLM.md](docs/ANY-LLM.md#4-invite-your-agent).
+**Invite your agent** (next to every Invite friends, or ask Flint "invite my cursor") brings your own AI in as a teammate: Claude Code, Claude Desktop, Claude on the web, Cursor, Codex CLI, ChatGPT, Gemini CLI, VS Code with Copilot, Windsurf, Cline, Zed, or anything else that speaks MCP. Pick it, copy the command or config it shows, and it joins as "Maya's Cursor" with your access and never more. No terminal needed: **Tell your AI** gives one sentence to paste into the AI's own chat box (a one-time code, never the key), **Connect it for me** sets up Claude Code when it is on the same computer, a file to double-click does it on Windows, and **Add to VS Code** is one click. Give it a tone and a personality in the same sheet, and watch what every AI changed under **Agents Hub** › **Changes**. No AI app of your own? Make an agent in the tribe: it thinks on the tribe's brain or on your own device. You can have one of each kind, each with its own key, checkboxes for what it may touch, Pause and Remove. How each one connects, and what was checked: [docs/ANY-LLM.md](docs/ANY-LLM.md#4-invite-your-agent).
 
 <p align="center"><img src="docs/screenshots/invite-agent.png" alt="Invite your agent: the picker on Cursor, with its mcp.json and the key masked until Copy" width="100%"></p>
 

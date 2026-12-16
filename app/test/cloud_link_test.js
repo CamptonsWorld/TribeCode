@@ -125,7 +125,7 @@ store.listen(0, '127.0.0.1', async () => {
     ok(mp.includes(JSON.stringify(hostKey)) && mp.includes('theater.tribecode.org'), 'moved-server sends a signed-in browser on with its key');
     ok((await fetch(`http://127.0.0.1:${mport}/api/tasks`)).status === 410, 'and its API says it moved');
 
-    // 7. quiet calls (the PC's helper polling): never wake a sleeping farm tribe, never count as use
+    // 7. quiet calls (the PC's agent polling): never wake a sleeping farm tribe, never count as use
     const wsx = require(path.join(ROOT, 'server', 'ws.js')), relayLink = require(path.join(ROOT, 'server', 'relaylink.js'));
     const frames = [];
     let hostSock = null;

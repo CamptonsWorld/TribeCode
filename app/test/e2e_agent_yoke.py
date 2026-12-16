@@ -126,7 +126,7 @@ def main():
             lv = ok(api(f"/projects/{pid}/living", token=htok)); w = [x for x in lv["waiting"] if x["agent"]]; assert w and w[0]["key"].endswith("-camp-ai") and w[0]["status"] == "waiting", lv
             aps = [a for a in ok(api("/approvals", token=htok))["approvals"] if a["kind"] == "living-merge" and a["status"] == "pending"]; assert aps, "a Needs an OK card"
             good, rl = tool(key, "requests_list", {"project": pid}); assert "waiting for an OK" in rl, rl
-            # a chat-only helper can't submit code: its scope is off
+            # a chat-only agent can't submit code: its scope is off
             ok(api("/invite-agent", "PUT", {"id": aid, "preset": "answer"}, token=htok))
             good, t = tool(key, "submit_for_ok", {"project": pid, "files": [{"path": "a.txt", "text": "x"}]}); assert not good and "turned off" in t, t
             good, t = tool(key, "my_inbox"); assert good, "the private thread stays on"

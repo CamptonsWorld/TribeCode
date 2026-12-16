@@ -1,11 +1,11 @@
 // Changes: what every agent changed, in one list (server/aichanges.js, wave 7 of
 // docs/AI-HELPERS-AND-OVERSIGHT.md):
-//  1 nothing yet: an empty list, and the helper is still listed;
-//  2 an AI's save that goes straight in shows as "in", with the helper, its person, the project and the version;
+//  1 nothing yet: an empty list, and the agent is still listed;
+//  2 an AI's save that goes straight in shows as "in", with the agent, its person, the project and the version;
 //     a person's own save does not show;
 //  3 when changes wait for an OK, the AI's save shows as "waiting"; after a lead asks for changes it is "back";
 //  4 "new since you last looked" counts per person, and resets when they have looked;
-//  5 filters by helper and by project; another member sees the same list; an outsider sees nothing.
+//  5 filters by agent and by project; another member sees the same list; an outsider sees nothing.
 // Usage: node app/test/aichanges_test.js
 'use strict';
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), { spawn } = require('node:child_process');
@@ -33,7 +33,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     // 1
     let r = await get(host);
     ok(Array.isArray(r.changes) && r.changes.length === 0 && r.fresh === 0, 'nothing yet: ' + JSON.stringify(r).slice(0, 200));
-    ok(r.agents.some(a => a.id === ag.id && a.mine && a.ownerName === 'Maya' && a.counts.in === 0), 'the helper is listed with its person');
+    ok(r.agents.some(a => a.id === ag.id && a.mine && a.ownerName === 'Maya' && a.counts.in === 0), 'the agent is listed with its person');
 
     // 2
     const w1 = await tool(key, 'code_write', { path: 'notes.txt', text: 'hello from the AI\n', message: 'Add notes' });
@@ -43,7 +43,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     ok(r.changes.length === 1, 'one AI change, and the person\'s own save is not in the list: ' + JSON.stringify(r.changes).slice(0, 400));
     const c = r.changes[0];
     ok(c.state === 'in' && c.kind === 'version' && c.agent === ag.id && c.agentName === ag.name && c.ownerName === 'Maya' && c.project === pid && /^[0-9a-f]{40}$/.test(c.sha) && c.files >= 1, 'it went in, with who, whose, where and which version: ' + JSON.stringify(c));
-    ok(r.agents.find(a => a.id === ag.id).counts.in === 1 && r.projects.length === 1, 'the helper\'s count and the project list follow');
+    ok(r.agents.find(a => a.id === ag.id).counts.in === 1 && r.projects.length === 1, 'the agent\'s count and the project list follow');
 
     // 4 (before more changes)
     ok(r.seen === '' && r.fresh === 0, 'never looked: no "new" line yet');
@@ -58,20 +58,20 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     ok(wt && wt.state === 'waiting' && wt.agent === ag.id && wt.key && wt.files === 1 && wt.names.includes('notes.txt'), 'the AI\'s save waits for an OK: ' + JSON.stringify(r.changes).slice(0, 500));
     ok(r.changes[0].id === wt.id, 'newest first');
     ok(r.fresh === 1 && r.seen, 'one new change since Maya last looked');
-    ok(r.agents.find(a => a.id === ag.id).counts.waiting === 1, 'the helper shows one waiting');
+    ok(r.agents.find(a => a.id === ag.id).counts.waiting === 1, 'the agent shows one waiting');
     const back = await call(`/api/projects/${pid}/living/waiting/${wt.key}/changes`, { token: host, body: { note: 'Shorter please' } }); ok(back.status === 200, 'a lead asks for changes: ' + back.text.slice(0, 200));
     r = await get(host); const bk = r.changes.find(x => x.kind === 'waiting');
     ok(bk && bk.state === 'back' && bk.note === 'Shorter please' && r.agents.find(a => a.id === ag.id).counts.back === 1, 'it shows as sent back, with the note: ' + JSON.stringify(bk));
 
     // 5
-    ok((await get(host, '?agent=nobody')).changes.length === 0 && (await get(host, '?agent=' + ag.id)).changes.length === 2, 'filter by helper');
+    ok((await get(host, '?agent=nobody')).changes.length === 0 && (await get(host, '?agent=' + ag.id)).changes.length === 2, 'filter by agent');
     ok((await get(host, '?project=nope')).changes.length === 0 && (await get(host, '?project=' + pid)).changes.length === 2, 'filter by project');
     const code = (await call('/api/invites', { token: host, body: {} })).json.invite.code, sam = (await call('/api/join', { body: { code, name: 'Sam' } })).json.token;
     r = await get(sam); ok(r.changes.length === 2 && r.seen === '' && r.agents.find(a => a.id === ag.id).mine === false, 'another member sees the same list, with their own "last looked"');
     ok((await call('/api/ai-changes', { method: 'GET' })).status === 401, 'members only');
-    // wave 8: the helper can read the same list, and the calendar
+    // wave 8: the agent can read the same list, and the calendar
     const mine = await tool(key, 'ai_changes', {});
-    ok(/Add notes/.test(mine) && /went in|waiting for an OK/.test(mine) && !/isError":true/.test(mine), 'ai_changes shows the helper its own changes: ' + mine.slice(0, 300));
+    ok(/Add notes/.test(mine) && /went in|waiting for an OK/.test(mine) && !/isError":true/.test(mine), 'ai_changes shows the agent its own changes: ' + mine.slice(0, 300));
     ok(/Add notes/.test(await tool(key, 'ai_changes', { all: true })), 'and every AI\'s with all');
     ok(/Only an agent/.test(await tool(host, 'ai_changes', {})) || /error/.test(await tool(host, 'ai_changes', {})), 'a person uses the Changes view, not the tool');
     ok(/Nothing is coming up/.test(await tool(key, 'calendar_read', {})), 'calendar_read on an empty calendar');

@@ -32,10 +32,10 @@ const SHOTS = process.env.TRIBE_SHOTS_DIR; const shot = (p, n) => SHOTS ? p.scre
       const labels = await p.evaluate(() => (window.TribePaletteActions || []).flatMap(f => f() || []).map(a => a.label));
       assert.ok(labels.includes('Open my desk pet'), 'palette entry: ' + labels.join(', '));
 
-      // no helper yet: the sheet has no desktop link
+      // no agent yet: the sheet has no desktop link
       await p.evaluate(() => TribeSession.helper()); await p.waitForSelector('.ssn-helper'); await p.click('[data-f="fresh"]'); await p.click('[data-h="next"]');
       await p.waitForSelector('.ssn-helper form');
-      assert.equal(await p.$('.ssn-helper [data-h="desk"]'), null, 'no link before the helper exists');
+      assert.equal(await p.$('.ssn-helper [data-h="desk"]'), null, 'no link before the agent exists');
       const name = tag === 'phone' ? 'Lumina' : 'Pip';
       await p.fill('.ssn-helper input[name="n"]', name); await p.click('.ssn-helper [type=submit]');
       await p.waitForFunction(n => new RegExp(n).test((document.querySelector('.ssn-bar') || {}).textContent || ''), name, { timeout: 10000 });
@@ -55,7 +55,7 @@ const SHOTS = process.env.TRIBE_SHOTS_DIR; const shot = (p, n) => SHOTS ? p.scre
       assert.ok(saved.pet.portrait && saved.pet.portrait.px, 'a pixel portrait came along');
       if (name === 'Lumina') assert.equal(JSON.stringify(saved.pet.portrait.px), await p.evaluate(() => JSON.stringify(TribePortraitData.lumina.px)), 'Lumina gets her own portrait');
       await pet.waitForSelector('#deskpet', { timeout: 10000 }); await sleep(500);
-      assert.match(await pet.textContent('body'), new RegExp(name), 'the pet window uses the helper\'s name');
+      assert.match(await pet.textContent('body'), new RegExp(name), 'the pet window uses the agent\'s name');
       await shot(pet, `dplink-${tag}-pet`);
       await pet.close();
 

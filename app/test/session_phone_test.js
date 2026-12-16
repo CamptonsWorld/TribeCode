@@ -1,7 +1,7 @@
 // The session link on a phone (docs/SESSION-LINKS.md, guest refresh wave 1 and 4): one row of labelled tabs at the
-// bottom (Chat, Board, App, Helper or Panel, More), one header with the channel and the call, the rest under More; the
+// bottom (Chat, Board, App, Agent or Panel, More), one header with the channel and the call, the rest under More; the
 // host opens on Messages too; the sign-in survives cleared storage (HttpOnly cookie); after your first message a small
-// banner offers the app once; a helper's pixel picture and its animated card from the .md sheet. TRIBE_SHOTS_DIR=<dir> keeps screenshots.
+// banner offers the app once; an agent's pixel picture and its animated card from the .md sheet. TRIBE_SHOTS_DIR=<dir> keeps screenshots.
 // Usage: node app/test/session_phone_test.js
 'use strict';
 const assert = require('node:assert/strict');
@@ -33,7 +33,7 @@ const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch:
     await pg.goto(B + '/join/ucps'); await pg.waitForSelector('#form:not(.hidden)'); await pg.fill('#name', 'Jen'); await pg.click('#go');
     await pg.waitForSelector('.ssn-guide', { timeout: 30000 }); await pg.click('[data-g="skip"]'); await sleep(900);
     const tabs = await pg.$$eval('#ssn-tabs button', bs => bs.filter(b => b.offsetParent).map(b => b.textContent.trim()));
-    assert.deepEqual(tabs, ['Chat', 'Work board', 'App', 'Helper', 'More'], 'labelled tabs: ' + tabs);
+    assert.deepEqual(tabs, ['Chat', 'Work board', 'App', 'Agent', 'More'], 'labelled tabs: ' + tabs);
     assert.equal(await pg.evaluate(() => document.documentElement.scrollWidth), 390, 'nothing wider than the phone');
     const hidden = await pg.evaluate(() => ['.ab-spark', '[data-ms-chan]', '.cb-pins', '.cb-inv', 'header.titlebar', '#tabbar'].filter(s => { const e = document.querySelector(s); return e && e.offsetParent; }));
     assert.deepEqual(hidden, [], 'one clean header');
@@ -50,7 +50,7 @@ const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch:
     assert.equal(await pg.evaluate(() => document.querySelector('#ssn-tabs .on').dataset.st), 'board');
     await pg.click('#ssn-tabs [data-st="chat"]'); await sleep(500);
 
-    // pixel pals: a pixel picture and an animated card from a helper's .md sheet
+    // pixel pals: a pixel picture and an animated card from an agent's .md sheet
     const px = await pg.evaluate(md => { const a = window.TribePixel.avatar('🌟', '#F26B1D'), sp = window.TribePixel.sprite('🌟', '#F26B1D'), f = window.TribePixel.parse(md);
       window.TribeSession.helperCard({ id: 'x', name: 'Nova', color: '#F26B1D', doc: md, owner: 'Dani' }); return { a: a.slice(0, 22), len: a.length, frames: sp.frames, f }; },
       'TRIBECODE HELPER\nName: Nova\nPicture: 🌟 a gold star with a tiny top hat\nPersonality: playful, theatrical, kind\nHow you talk: Short and warm.\nMy taste for this project: gold, velvet curtains.\nThings to remember:\n- Dani hates tiny text\n- Act 2 needs a quiz\nNever: never spoil the ending.\nEND');

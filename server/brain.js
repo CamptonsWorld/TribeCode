@@ -38,7 +38,7 @@ module.exports = function brain({ host = 'http://localhost:11434', model = '' } 
   const clip = (s, n) => (s.length > n ? s.slice(0, n) + '\n…' : s);
 
   // server/llm.js routes generate/status through the tribe's chosen provider (cloud key, Ollama, or off) with
-  // `route({ generate, status })`; the helpers below and every module holding `brain` then use it. ollama* stay raw.
+  // `route({ generate, status })`; the agents below and every module holding `brain` then use it. ollama* stay raw.
   let routed = null;
   const gen = (p, o) => (routed ? routed.generate(p, o) : generate(p, o));
   return {

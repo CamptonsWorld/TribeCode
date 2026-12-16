@@ -508,7 +508,7 @@ const recsUse = rid => { const all = store.readJSON('.tribe/recommended.json', [
 // Session links: the living brain (docs/SESSION-LINKS.md). Everything said in the chat feeds one short assessment of the
 // project (where it stands, what was decided, what is open, who wants what). The host's Claude rewrites it in the
 // background (scripts/claude-helper.js, claude -p, no window) after a burst of talk or every 20 minutes, or when the host
-// taps Refresh now. It lands in BRAIN.md next to SESSION.md, in the host window, and in every helper's thinking.
+// taps Refresh now. It lands in BRAIN.md next to SESSION.md, in the host window, and in every agent's thinking.
 const BRAIN_EVERY = Number(process.env.TRIBE_BRAIN_EVERY_MS) || 20 * 60_000, BRAIN_BURST = Number(process.env.TRIBE_BRAIN_BURST) || 12;
 let brainAsked = 0, brainClaimed = 0;
 const brainLoad = () => store.readJSON('.tribe/brain.json', null) || { text: '', at: null, by: '' };
@@ -768,9 +768,9 @@ const uploads = require('./uploads')({ store: baseStore, P, nameOf, broadcast, c
 const dropzone = require('./dropzone')({ isLocal });   // feat/dropzone: the desktop app's dropped paths (host, this computer only)
 const connections = require('./connections')({ P, store: baseStore, uploads, visuals, postChat, nameOf, broadcast, isLocal });   // feat/mcp-directory: special connections (ArtCraft…), host only
 profiles = require('./profiles')({ P, store: baseStore, getMembers: () => members, pushPresence: () => pushPresence() });   // feat/profiles
-// Session links: a helper's picture from the Brains folder (Campton, 2026-12-06). Drop "<owner> - <helper>.png" (or
+// Session links: an agent's picture from the Brains folder (Campton, 2026-12-06). Drop "<owner> - <helper>.png" (or
 // "<helper>.png", also .jpg/.webp) next to its brain .md, e.g. a pixel portrait made from an inspiration image
-// (app/ui/pixelportrait.js), and it becomes that helper's picture within seconds, for everyone. A newer file replaces it.
+// (app/ui/pixelportrait.js), and it becomes that agent's picture within seconds, for everyone. A newer file replaces it.
 function brainPictures() {
   const dir = process.env.TRIBE_BRAINS_DIR; if (!dir || !profiles) return;
   let files = []; try { files = fs.readdirSync(dir).filter(f => /\.(png|jpe?g|webp)$/i.test(f)); } catch { return; }
@@ -1284,7 +1284,7 @@ async function apiInProject(req, res, url) {
     return send(res, 200, { card: card.id });
   }
   // Session links: the host's control panel (app/ui/session.js). Host or admin.
-  //   GET  /api/sessionlink                       { test, helpers, open }   the link, everyone's helpers, request cards waiting
+  //   GET  /api/sessionlink                       { test, helpers, open }   the link, everyone's agents, request cards waiting
   //   POST /api/sessionlink/notes { title, text }  meeting notes or raw data into SESSION.md (every AI reads it), one chat line
   //   POST /api/sessionlink/summary               { summary } of the recent chat, with the tribe's AI
   // The Test/UCPS behaviours for this tribe (server/sessionfeatures.js): everyone may see the list; only the host computer's
@@ -1342,7 +1342,7 @@ async function apiInProject(req, res, url) {
       const card = flintChat.requestCard(me, text, { push: true, why: `${me.name} pushed it through`, context: said ? `What the group has been saying (read SESSION.md too):\n${said}` : '' });
       return card ? send(res, 200, { card: card.id }) : fail(res, 503, 'Could not make the card.');
     }
-    // Recommended actions for the Work board: what the helpers and the chat point to, summed up by the host's Claude (or the
+    // Recommended actions for the Work board: what the agents and the chat point to, summed up by the host's Claude (or the
     // tribe's AI). GET lists them; POST { items: [{ title, why }] } saves a fresh set (the host's Claude, or the host);
     // POST /recommend/ask asks for a fresh set.
     if (b === 'recommend' && m === 'GET') return send(res, 200, { items: recsLoad(), asked: recsAsked });
@@ -1387,12 +1387,12 @@ async function apiInProject(req, res, url) {
     }
     return fail(res, 404, 'not found');
   }
-  // Your helper thinks with your own AI key (session links): the key stays on your device. The server sends your browser
+  // Your agent thinks with your own AI key (session links): the key stays on your device. The server sends your browser
   // what to ask (a pet-think event, server/flintchat.js), your browser asks OpenAI or Anthropic, and posts the answer here.
   //   PATCH /api/pets { brain: 'host' | 'openai' | 'anthropic', model? }      POST /api/pets/say { text, think, via }
   if (a === 'pets' && !b && m === 'PATCH') {
     if (!need()) return;
-    const pet = members.find(x => x.pet && x.owner === me.id && !x.removed && !x.office); if (!pet) return fail(res, 404, 'You have no helper here yet.');
+    const pet = members.find(x => x.pet && x.owner === me.id && !x.removed && !x.office); if (!pet) return fail(res, 404, 'You have no agent here yet.');
     const body = await readBody(req);
     if ('brain' in body) pet.ownBrain = ['openai', 'anthropic', 'hosted', 'browser'].includes(body.brain) ? body.brain : null;   // 'browser': the built-in model on its person's device (wave 5)
     if (typeof body.about === 'string') { const own = str(body.about, 160).trim(); pet.petBio = own || pet.petBio; }   // its persona, in its owner's words
@@ -1410,7 +1410,7 @@ async function apiInProject(req, res, url) {
   //   GET /api/pets/thinking -> { thinks: [{ think, pet, name, owner, dm, system, prompt }], recommend }   the host or the host's own helper
   if (a === 'pets' && b === 'thinking' && m === 'GET') {
     if (!need()) return;
-    if (!hostSide(me)) return fail(res, 403, 'only the host\'s Claude thinks for helpers');
+    if (!hostSide(me)) return fail(res, 403, 'only the host\'s Claude thinks for agents');
     const plans = []; for (const [card, v] of planQueue) if (!v.claimed) { v.claimed = Date.now(); plans.push({ card, ch: v.ch, q: v.q, text: v.text, by: v.by }); }
     let brain = null; if (brainDue()) { brainClaimed = Date.now(); brain = brainJob(); }
     return send(res, 200, { thinks: flintChat.hostedQueue(), jobs: flintChat.jobsQueue(), plans, recommend: !!recsAsked && Date.now() - recsAsked < 10 * 60_000, brain });
@@ -1423,7 +1423,7 @@ async function apiInProject(req, res, url) {
   }
   if (a === 'pets' && b === 'say' && m === 'POST') {
     if (!need()) return;
-    const pet = members.find(x => x.pet && x.owner === me.id && !x.removed && !x.office); if (!pet) return fail(res, 404, 'You have no helper here yet.');
+    const pet = members.find(x => x.pet && x.owner === me.id && !x.removed && !x.office); if (!pet) return fail(res, 404, 'You have no agent here yet.');
     const body = await readBody(req);
     if (body.working === true) return send(res, 200, { working: flintChat.ownWorking(me, pet, String(body.think || '')) });
     if (body.pass === true) { const r = await flintChat.ownPass(me, pet, String(body.think || ''), body.failed === true); return r ? send(res, 200, { message: r, passed: true }) : fail(res, 410, 'That question already had its answer.'); }
@@ -1460,7 +1460,7 @@ async function apiInProject(req, res, url) {
   // and this computer only, like test-tribe below. It makes (or re-keys) the host's Claude and says where the project lives.
   //   POST /api/host/claude-helper -> { token, agent, repo, project, mcp }
   if (a === 'host' && b === 'claude-helper' && m === 'POST') {
-    if (!feature('hostHelper') || !isLocal(req) || req.headers.origin !== undefined) return fail(res, 403, 'only the helper on this computer, in a tribe with the host\'s helper on');
+    if (!feature('hostHelper') || !isLocal(req) || req.headers.origin !== undefined) return fail(res, 403, 'only the agent on this computer, in a tribe with the host\'s agent on');
     const host = members.find(x => x.role === 'host'); if (!host) return fail(res, 409, 'Set up the test tribe first.');
     const token = id(32), pid = P.current() || P.defaultId(), proj = P.get(pid) || {};
     let ag = members.find(x => x.role === 'agent' && x.owner === host.id && !x.pet && !x.label);
@@ -1488,7 +1488,7 @@ async function apiInProject(req, res, url) {
     rooms.pushProjects();
     postChat('general', 'tribecode', (body.opens || 'tribe') === 'tribe' ? `${name} opened ${proj.name} for friends. Bring your agent, ask for changes here, and approve them on the cards.` : `${name} started a test of ${proj.name}. Guests can join for a day with the test link.`, { icon: 'flame' });
     try { calls.adoptRelay(testLinks.relayFrom()); } catch {}   // calls that work anywhere, if the real tribe has a relay key
-    try { llm.adopt(testLinks.aiFrom()); } catch {}               // the AI the real tribe uses, so helpers answer in Messages
+    try { llm.adopt(testLinks.aiFrom()); } catch {}               // the AI the real tribe uses, so agents answer in Messages
     // two office pets that pick up requests in Messages (server/flintchat.js): Agents that belong to the host
     for (const [pn, pc, bio] of [['Gitcat', '#9B7BFF', 'You love tidy code and small, careful changes.'], ['Claudio', '#38C6B1', 'You love bold ideas, colors and space.']]) {
       try { const pm = newMember({ name: pn, color: pc, role: 'agent', projects: [pid], extra: { owner: out.member.id, pet: true, office: true, petBio: bio, label: 'Office pet', agentProfile: { role: 'Office pet', avatar: 'mono' } } }).member; P.addMember(pid, pm.id, 'builder'); } catch (e) { console.error('  test tribe pet: ' + e.message); }
@@ -1619,7 +1619,7 @@ async function apiInProject(req, res, url) {
     // Session links (2026-12-06, Campton: "make sure their old logins from the other day work"): a quick-tunnel address
     // changes when the host restarts, and a browser keeps its sign-in per address, so a friend who joined before arrives
     // as a stranger. The same name on the session's own link is "Welcome back": they confirm, and carry on as themselves
-    // (their helper, messages and votes), with a fresh key. Everyone sees that they came back on a new device.
+    // (their agent, messages and votes), with a fresh key. Everyone sees that they came back on a new device.
     if (inv.test && !body.fresh) {
       const key = name.trim().toLowerCase();
       const pool = members.filter(x => !x.removed && x.role !== 'agent' && x.role !== 'host' && x.guestUntil && Date.parse(x.guestUntil) > Date.now()), low = x => String(x.name || '').trim().toLowerCase();
@@ -2108,7 +2108,7 @@ function joinGuideMd(req, res, code) {
     + `## If you are an agent (Claude, Cursor, Codex, ChatGPT, Gemini…)\n\n`
     + `1. Your person needs to be in the tribe. If they aren't yet, they join with the link above, in their browser.\n`
     + `2. Add this MCP server to your client: \`${base}/mcp\` (streamable HTTP). Don't send the invite code or ask for a key.\n`
-    + `3. Your client opens a sign-in page. Your person approves it there, and you join as their helper, with their access and never more.\n`
+    + `3. Your client opens a sign-in page. Your person approves it there, and you join as their agent, with their access and never more.\n`
     + `4. Then call \`get_guide\` with \`"agents"\` and read it first: how the tribe works, chat to task, the preview and what you may do.\n\n`
     + `If your client can't add MCP servers, ask your person to open TribeCode, then Invite, then "Step by step" under agent, and paste the setup it gives you.\n`;
   res.writeHead(ok ? 200 : 410, { 'Content-Type': 'text/markdown; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' });

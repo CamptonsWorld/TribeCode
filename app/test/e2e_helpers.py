@@ -1,4 +1,4 @@
-"""Set up your helpers (v0.22): the right panel's first card while there is no project (feat/dash-layout: with one,
+"""Set up your agents (v0.22): the right panel's first card while there is no project (feat/dash-layout: with one,
 its steps are Flint's steps on the dashboard). Meet Flint → Give Flint an AI (or keep simple rules) →
 Bring your own AI (or later); then the card is gone for good. Flint's dock shows only the Ask box until a conversation
 starts, and the project faces (emoji and pictures) are true squares."""
@@ -23,7 +23,7 @@ def main():
             pg.goto(BASE + "/?skipIntro=1"); pg.wait_for_function("window.TribeClient && TribeClient.connected() && window.TribeHelpers", timeout=15000)
             # feat/dash-layout: with a project open the card stays away (its steps are Flint's steps on the dashboard)
             pg.wait_for_function("TribeClient.project()", timeout=15000); time.sleep(1.5)
-            assert pg.locator("#helper-setup").count() == 0, "no helpers card beside Flint's steps"
+            assert pg.locator("#helper-setup").count() == 0, "no agents card beside Flint's steps"
             # with no project yet the card is there: three steps, then gone for good
             pg.evaluate("window.__proj = TribeClient.project; TribeClient.project = () => ''; TribeHelpers.render()")
             pg.wait_for_selector("#helper-setup")

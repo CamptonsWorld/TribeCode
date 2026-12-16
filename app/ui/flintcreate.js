@@ -7,7 +7,7 @@
 //   computer        a local model on this computer       the examples in ASKS. check() re-reads every command with the rules
 //                   or the tribe's host (Ollama…)        and refuses anything that is not one known creator command. The
 //                                                        model never writes HTML or JSON designs, and never runs anything.
-//   agent           a member's own agent, or the     "Make it beautiful": a design brief goes to the helpers, who read
+//   agent           a member's own agent, or the     "Make it beautiful": a design brief goes to the agents, who read
 //                   host's AI key                        the design and PROPOSE steps over MCP (site_read / site_propose,
 //                                                        app_read / app_propose). A person approves; before and after show.
 //

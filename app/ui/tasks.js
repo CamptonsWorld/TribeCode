@@ -209,7 +209,7 @@
     board.querySelector('#tk-filter').addEventListener('click', e => { if (e.target.closest('[data-clear-filter]')) setFilter(''); });
   }
   // Plan this week with Flint: a few small tasks from the vision, the board and the project (no AI needed; server/assist.js),
-  // each one tap to add. With no suggestions helper, Flint is asked in its dock.
+  // each one tap to add. With no suggestions agent, Flint is asked in its dock.
   function planWeek(board) {
     const A = window.TribeAssist;
     if (!A || !A.ideas || !remote()) { const F = window.TribeFlint; if (!F) return; try { F.focus && F.focus(); } catch {} return F.ask('Plan this week: suggest a few small tasks for this project'); }

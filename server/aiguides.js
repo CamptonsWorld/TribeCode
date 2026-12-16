@@ -4,7 +4,7 @@
 //
 //   the project brief   gather(pid, me) -> facts;  briefFor(pid, me, o) -> markdown. Only this project's own data, and only
 //                       for someone who can see the project (the callers check: MCP runs in the agent's project, the HTTP
-//                       route checks P.canSee). A helper's brief is its person's view, never more.
+//                       route checks P.canSee). An agent's brief is its person's view, never more.
 //   MCP tools           get_guide, project_brief, site_catalog, site_view, site_check, app_catalog, app_view, app_check
 //                       (read-only: none of them changes anything). site_propose / app_propose stay where they were
 //                       (server/sitedesign.js, server/appcreator.js) and use dryRun() / lint from here.

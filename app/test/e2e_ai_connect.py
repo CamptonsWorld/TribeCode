@@ -2,8 +2,8 @@
 docs/AI-HELPERS-AND-OVERSIGHT.md).
 
 Claude Code on the tribe's own computer: the sheet says so and offers Connect it for me. One press and the tribe has
-run Claude Code's own "mcp add" (a stand-in program records it), the helper is made with the name and choice picked
-before, no key is shown anywhere, and when the helper calls in the sheet says it joined.
+run Claude Code's own "mcp add" (a stand-in program records it), the agent is made with the name and choice picked
+before, no key is shown anywhere, and when the agent calls in the sheet says it joined.
 Tell your AI: Get the sentence shows one line with a one-time code and no key; an AI that posts the code gets its
 setup and joins. Codex gets Tell your AI too, without Connect it for me. The steps to do it by hand are still there.
 390px wide: nothing runs off the side and the buttons are 36px tall.
@@ -67,7 +67,7 @@ def main():
             key = add[-1].replace("Authorization: Bearer ", "")
             assert key not in pg.content(), "the key is not on the page"
             assert "Waiting for your Claude" in pg.text_content("#ic-status"), pg.text_content("#ic-status")
-            # the helper calls in, as Claude Code would the next time it starts
+            # the agent calls in, as Claude Code would the next time it starts
             post("/mcp", key, {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18"}})
             post("/mcp", key, {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "tribe_overview", "arguments": {}}})
             pg.wait_for_function("document.querySelector('#ic-status') && /joined/.test(document.querySelector('#ic-status').textContent)", timeout=15000)

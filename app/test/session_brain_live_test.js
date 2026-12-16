@@ -1,5 +1,5 @@
 // Transferred brains and the host's tools in a session tribe (docs/SESSION-LINKS.md), against a real server:
-//   a guest's helper gets its profile from their own ChatGPT (pasted, no key) and thinks on the host's computer through
+//   a guest's agent gets its profile from their own ChatGPT (pasted, no key) and thinks on the host's computer through
 //   the host's Claude (GET /api/pets/thinking -> POST /api/pets/say), in the main chat and in its private DM; a change
 //   asked in the DM becomes a card in the main chat; recommended actions (the host asks, their Claude answers, anyone puts
 //   one to a vote); the host's push-through; the host makes a friend an admin.
@@ -91,7 +91,7 @@ END`;
     assert.ok(qc, 'a card'); assert.equal(qc.vote.status, 'open', 'a friend can\'t push through: it is a vote');
     assert.equal((await jen('/sessionlink/recommend')).items.length, 1, 'used up');
 
-    // 4b. the living brain: the host taps Refresh now, their Claude reads the chat and writes it; BRAIN.md and every helper get it
+    // 4b. the living brain: the host taps Refresh now, their Claude reads the chat and writes it; BRAIN.md and every agent get it
     assert.equal((await dani('/sessionlink/brain')).status, 403, 'guests do not open the panel');
     assert.equal((await host('/sessionlink/brain', 'POST', { ask: true })).status, 202);
     const bj = await waitFor(async () => (await claude('/pets/thinking')).brain);
@@ -101,7 +101,7 @@ END`;
     assert.match(fs.readFileSync(path.join(app, 'BRAIN.md'), 'utf8'), /Title goes gold/, 'BRAIN.md next to the app');
     assert.equal((await jen('/chat/general', 'POST', { text: '@nova where are we?' })).status, 200);
     const q3 = await waitFor(async () => ((await claude('/pets/thinking')).thinks || [])[0]);
-    assert.ok(q3 && /Title goes gold/.test(q3.system), 'the helper thinks with the living brain');
+    assert.ok(q3 && /Title goes gold/.test(q3.system), 'the agent thinks with the living brain');
     await claude('/pets/say', 'POST', { think: q3.think, text: 'Gold title, curtains next.' });
 
     // 4c. Flint is the host's own helper here: @flint thinks through the host's Claude, lean (living brain + last lines)
@@ -131,7 +131,7 @@ END`;
     assert.equal((await jen('/sessionlink/hostlink', 'POST', {})).status, 403, 'only the host has a host link');
     const hl = await host('/sessionlink/hostlink', 'POST', {}); assert.equal(hl.status, 200); assert.match(hl.path, /^\/m\/[\w-]+\/$/);
     const rd = await api(B)('/device-link/redeem', 'POST', { key: hl.path.split('/')[2] }); assert.equal(rd.status, 200, JSON.stringify(rd)); assert.equal(rd.member.role, 'host', 'the link opens as the host');
-    // 8. in the helper's DM: rename and remember; the push-through carries the chat
+    // 8. in the agent's DM: rename and remember; the push-through carries the chat
     await sleep(1800); assert.equal((await dani('/chat/' + dm, 'POST', { text: 'call yourself Nova Star' })).status, 200);
     assert.ok(await waitFor(async () => ((await host('/chat/general?limit=40')).messages || []).find(m => /Nova is now Nova Star/.test(m.text || ''))), 'renamed from the DM');
     await sleep(1800); assert.equal((await dani('/chat/' + dm, 'POST', { text: 'remember I love gold curtains' })).status, 200);

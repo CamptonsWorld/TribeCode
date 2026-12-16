@@ -1,4 +1,4 @@
-// Set up your helpers (v0.22): the right panel's first card, until it's done. Three short steps, one click each:
+// Set up your agents (v0.22): the right panel's first card, until it's done. Three short steps, one click each:
 //   1 Meet Flint      who he is and what he does across the app (Got it)
 //   2 Flint's AI      Built in (free, in this browser) · On this computer (Ollama) · Cloud AI (your key) · or keep basic
 //   3 Your own AI     connect Claude Code, Codex, Cursor or Gemini so they build with the tribe (or later)
@@ -27,8 +27,8 @@
     const s = state(), n = [s.flint, s.brain, s.ai].filter(Boolean).length;
     const step = (k, ok, e, t, body) => `<li class="hs-step${ok ? ' ok' : ''}" data-hs="${k}"><button type="button" class="hs-row" data-hs-toggle="${k}" aria-expanded="false"><span class="hs-e" aria-hidden="true">${ok ? '✓' : e}</span><b>${t}</b></button>${ok ? '' : `<div class="hs-body">${body}</div>`}</li>`;
     function firstOpen() { return !s.flint ? 'flint' : !s.brain ? 'brain' : !s.ai ? 'ai' : ''; }
-    return `<section class="hs-card" id="helper-setup" aria-label="Set up your helpers">
-      <div class="hs-head"><span class="eyebrow mono">Your helpers · ${n} of 3</span></div>
+    return `<section class="hs-card" id="helper-setup" aria-label="Set up your agents">
+      <div class="hs-head"><span class="eyebrow mono">Your agents · ${n} of 3</span></div>
       <ol class="hs-steps">
         ${step('flint', s.flint, (window.TribeIcons ? window.TribeIcons.svg('flame', 16) : ''), 'Meet Flint', `<p>Flint is TribeCode's built-in guide. He shows you around, writes docs, sheets and slides, plans tasks and answers questions about your project. Ask him anything in the box at the bottom.</p><div class="hs-acts"><button class="btn sm primary" data-hs-do="flint">Got it</button></div>`)}
         ${step('brain', s.brain, (window.TribeIcons ? window.TribeIcons.svg('bolt', 16) : ''), 'Give Flint an AI', `<p>Without one, Flint answers with simple rules. Pick where his AI runs:</p>

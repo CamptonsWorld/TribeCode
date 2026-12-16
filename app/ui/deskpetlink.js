@@ -7,7 +7,7 @@
   const KEY = 'tribe.deskpet.v1';
   const tauri = () => window.__TAURI__ || null;
 
-  // Merge the helper into the pet's saved state, leaving its chats, brain and look alone.
+  // Merge the agent into the pet's saved state, leaving its chats, brain and look alone.
   function seed(pet) {
     let d = null; try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch {}
     if (!d || d.v !== 1) d = { v: 1 };
@@ -58,7 +58,7 @@
   }
 
   (window.TribePaletteActions = window.TribePaletteActions || []).push(() => [
-    { kind: 'Action', label: 'Open my desk pet', keys: 'desk pet desktop helper companion pixel nova lumina take my helper', run: () => open() },
+    { kind: 'Action', label: 'Open my desk pet', keys: 'desk pet desktop helper companion pixel nova lumina take my agent', run: () => open() },
   ]);
   window.TribeDeskPetLink = { open, take, seed };
 })();

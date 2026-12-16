@@ -194,7 +194,7 @@
       enrol(el.querySelector('#a3-req-body'), base, d.token, d.account.username, { onDone: finish, lead: 'The host asks every admin to turn on two-step sign-in. It takes a minute, and then you\'re in.' });
     });
   }
-  // The one hook the fetch helpers call with every answer
+  // The one hook the fetch agents call with every answer
   function after(d, base) {
     if (d && d.need === 'two-step' && d.ticket) return challenge(d, base);
     if (d && d.twoStep && d.twoStep.required && d.token && d.account) return enrolRequired(d, base);

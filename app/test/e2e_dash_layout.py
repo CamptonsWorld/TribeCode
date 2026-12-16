@@ -5,7 +5,7 @@
 2. Preview and Flint's card side by side on wide screens (equal tops, both visible), stacked at 1100 and 390, with the
    right panel open and closed.
 3. Add files is one slim row (under the preview beside Flint's card on wide screens, under Flint's card when stacked) that opens into the drop area on click and when a file is dragged in.
-4. No "Your helpers" card in the right panel beside Flint's steps.
+4. No "Your agents" card in the right panel beside Flint's steps.
 5. "Share link" with nothing to share opens Publish instead of a dead-end toast.
 6. A website's suggested tasks are website tasks (no "order").
 Usage: python app/test/e2e_dash_layout.py   (screenshots: /tmp/dash-layout-1440.png, -1440-busy.png, -390.png)"""
@@ -65,9 +65,9 @@ def main():
                 say.click(); pg.wait_for_selector("#pj-vis-in", timeout=5000); pg.click("#pj-vis-x"); pg.wait_for_timeout(500)
             print("ok  one ask for the vision, a truthful step counter")
 
-            # 4. no helpers card beside Flint's steps
-            assert pg.locator("#helper-setup").count() == 0 and "Your helpers" not in pg.inner_text("body"), "no Your helpers card"
-            print("ok  no Your helpers card; the right panel is Flint's chat")
+            # 4. no agents card beside Flint's steps
+            assert pg.locator("#helper-setup").count() == 0 and "Your agents" not in pg.inner_text("body"), "no Your agents card"
+            print("ok  no Your agents card; the right panel is Flint's chat")
 
             # 3. Add files: slim, opens on click and on drag
             c = box("#pj-context"); a = box("#pj-band-slot")

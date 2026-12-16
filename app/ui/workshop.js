@@ -305,7 +305,7 @@
   }
   function closeDetail() { detail = null; const d = document.getElementById('ws-drawer'); if (d) d.classList.add('hidden'); }
 
-  // ---------- modal helpers ----------
+  // ---------- modal agents ----------
   function modal(html, cls = '') {
     const root = frame(), m = root.querySelector('#ws-modal'), c = root.querySelector('#ws-mcard');
     c.className = 'ws-card ' + cls; c.innerHTML = html; m.classList.remove('hidden');

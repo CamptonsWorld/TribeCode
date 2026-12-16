@@ -10,7 +10,7 @@
 //                     auto-pull every N minutes · tag releases on milestones · sign as each member or as the tribe bot ·
 //                     pause · a ship log with Undo last ship (a revert commit, pushed) where possible.
 //
-// Git runs with execFile and argument arrays only. The token reaches git through a credential helper reading it from
+// Git runs with execFile and argument arrays only. The token reaches git through a credential agent reading it from
 // that one process's environment (workspace.js pushEnv): never on a command line, in a URL, a log or a response.
 //
 // HTTP (project :id):

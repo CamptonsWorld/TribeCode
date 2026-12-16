@@ -2,7 +2,7 @@
 
 Opens Your look from the floor; every tab shows real pixel swatches; choosing a part and a colour changes the preview;
 Randomize, Undo and Reset work; the arrow keys move between tabs and choices; Save stores the look and the floor and a
-friend's browser draw it; an agent's owner changes the helper's look from its card (others can't); on a 390px phone
+friend's browser draw it; an agent's owner changes the agent's look from its card (others can't); on a 390px phone
 the sheet fits with 40px targets. Screenshots: /tmp/office-looks-creator.png, -floor.png, -390.png (TRIBE_SHOTS=0 skips).
 Usage: python app/test/e2e_office_looks.py
 """
@@ -71,8 +71,8 @@ def main():
                 return pg
             cp = page(host, "Camp")
             pid = cp.evaluate("TribeClient.project()")
-            ag = ok(api("/agents", "POST", token=maya, project=pid), "Maya's helper")
-            ag2 = ok(api("/agents", "POST", {"kind": "cursor", "label": "Cursor"}, token=host, project=pid), "Camp's helper")
+            ag = ok(api("/agents", "POST", token=maya, project=pid), "Maya's agent")
+            ag2 = ok(api("/agents", "POST", {"kind": "cursor", "label": "Cursor"}, token=host, project=pid), "Camp's agent")
             mcp(ag["token"], "my_lane", {}); mcp(ag2["token"], "tribe_overview", {})
             aid = ag["agent"]["id"]
             cp.evaluate("TribeShell.go('agents')")
@@ -177,7 +177,7 @@ def main():
             mp.wait_for_selector("#olk-sheet .olk-prev", timeout=10000)
             assert "Change its look" in mp.inner_text("#olk-sheet h3")
             base_agent = mp.evaluate(DRAFT)
-            assert base_agent["lanyard"] == 1 and base_agent["hat"] == 3, "the helper starts in its tool's default look"
+            assert base_agent["lanyard"] == 1 and base_agent["hat"] == 3, "the agent starts in its tool's default look"
             mp.click("#olk-sheet [data-olk-tab='hat']"); mp.click("#olk-sheet [data-olk-f='hat'][data-olk-i='5']")
             mp.click("#olk-sheet [data-olk-tab='top']"); mp.click("#olk-sheet .olk-chip[data-olk-f='topColor'] >> nth=17")
             helper_look = mp.evaluate(DRAFT)
@@ -187,9 +187,9 @@ def main():
             hk = cp.evaluate(f"TribeOfficeArt.lookKey({json.dumps(helper_look)})")
             cp.wait_for_function(f"(() => {{ const d = (TribeOffice.state().desks || []).find(x => x.id === '{aid}'); return d && TribeOfficeArt.lookKey(TribeOfficeLooks.lookOf(d)) === {json.dumps(hk)}; }})()", timeout=15000)
             st, _ = api("/office/look", "PUT", {"look": {"v": 2, "hat": 1}, "for": ag2["agent"]["id"]}, token=maya)
-            assert st == 403, "only a helper's owner (or the host) changes its look"
-            assert api("/office/look", "PUT", {"look": {"v": 2, "hat": 1}}, token=ag["token"])[0] == 403, "a helper can't set a look itself"
-            print("ok  a helper's owner changes its look from its card; everyone sees it; others can't")
+            assert st == 403, "only an agent's owner (or the host) changes its look"
+            assert api("/office/look", "PUT", {"look": {"v": 2, "hat": 1}}, token=ag["token"])[0] == 403, "an agent can't set a look itself"
+            print("ok  an agent's owner changes its look from its card; everyone sees it; others can't")
 
             # ---------- a fuller floor for the picture ----------
             r = random.Random(7)

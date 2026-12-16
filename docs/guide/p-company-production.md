@@ -44,6 +44,6 @@ Checklists for a team that releases on a schedule. TribeCode keeps the records; 
 
 ## Agents
 
-- [ ] Each helper has a role, limits, and a person who reviews its work
-- [ ] What helpers may read and change is written down
-- [ ] Nothing a helper proposes goes live without a person's approval
+- [ ] Each agent has a role, limits, and a person who reviews its work
+- [ ] What agents may read and change is written down
+- [ ] Nothing an agent proposes goes live without a person's approval

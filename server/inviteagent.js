@@ -23,8 +23,8 @@
 //     Connect your AI (POST /api/agents) counts as theirs of that kind: GET lists it as "already connected", POST re-keys
 //     it instead of minting a second member, and Pause / narrowing / Remove work on it too. Two of one kind (from before
 //     there was one way) both keep working; `merge` (Claude) and `dupes` (any kind) say so.
-//   A helper made from the sheet starts with "Help build, ask before big changes" (the sheet sends that preset); one
-//     made by an app's sign-in, and every helper that already exists, keeps what it has.
+//   An agent made from the sheet starts with "Help build, ask before big changes" (the sheet sends that preset); one
+//     made by an app's sign-in, and every agent that already exists, keeps what it has.
 //   Nothing is made when the sheet opens: GET carries a `preview` of every setup with the key masked, and POST (the
 //     sheet's Copy or Download) makes the member. One that never connected is taken out again after 24 hours (sweep).
 //   Apps that sign in (Claude on the web, ChatGPT, an editor with no key in its config) go through server/agentauth.js

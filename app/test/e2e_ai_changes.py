@@ -2,8 +2,8 @@
 docs/AI-HELPERS-AND-OVERSIGHT.md).
 
 An agent saves a file that goes straight in, then one that waits for an OK. The Changes view lists both, newest
-first, with the state in plain words, the helper, the project and the files. The helpers are listed on the left, All
-first, with how many changes wait. Picking the helper shows whose it is, awake or asleep, and this week's totals.
+first, with the state in plain words, the agent, the project and the files. The agents are listed on the left, All
+first, with how many changes wait. Picking the agent shows whose it is, awake or asleep, and this week's totals.
 The chips narrow the list. After a first look, a new save shows under "New since you last looked". J and K step
 through the rows and Enter opens the differences in the Versions sheet. 390px wide: it fits, with 36px targets.
 Screenshots: docs/screenshots/ai-changes-1400.png, ai-changes-390.png.
@@ -71,7 +71,7 @@ def main():
             for w in ("repo", "merge", "sync", " host", "branch", "commit"): assert w not in words, w
             SHOTS.mkdir(parents=True, exist_ok=True); pg.screenshot(path=str(SHOTS / "ai-changes-1400.png"))
 
-            # ---------- one helper, and the chips ----------
+            # ---------- one agent, and the chips ----------
             pg.click(f".aich-ai[data-aich-ai='{ag['id']}']"); pg.wait_for_selector(".aich-head [data-aich-awake]", timeout=5000)
             head = pg.inner_text(".aich-head")
             assert ag["name"] in head and "Your agent" in head and "This week: 1 went in, 1 waiting, 0 sent back" in head, head

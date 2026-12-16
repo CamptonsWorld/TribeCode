@@ -8,7 +8,7 @@ Checks: Help › See how TribeCode works starts the tour in the same window; the
 project circles, none of your own tribe's or the user's names); inside the demo TribeHost.isDesktop is false, a host
 attempt (TribeApp.hostHere, the sidecar's host_start) is refused and the real server is never started, stopped or signed
 in to; the tour plays to the end at 4x; Exit brings back your own tribe with the saved server and token unchanged and no
-demo data in storage. Wait helpers poll with evaluate: the CSP (rightly) blocks the eval Playwright's waits use.
+demo data in storage. Wait agents poll with evaluate: the CSP (rightly) blocks the eval Playwright's waits use.
 Usage: python app/test/e2e_demo_desktop.py
 """
 import base64, hashlib, json, mimetypes, os, re, subprocess, tempfile, time, urllib.request

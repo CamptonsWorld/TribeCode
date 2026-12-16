@@ -3,7 +3,7 @@
   1. With a fake module that records what it is given, exportAs('mp4') returns an MP4: every frame reaches the
      encoder at its own time, and the file is the fake's buffer.
   2. With a loader that fails (no internet), the export still returns a file: a WebM, marked fallback 'helper', and the
-     studio says why in plain words; the Export pane then says the helper didn't download.
+     studio says why in plain words; the Export pane then says the agent didn't download.
   3. Before anything is tried, the Export pane says MP4 downloads a small helper the first time.
 Usage: python app/test/e2e_motion_mp4.py
 """
@@ -69,7 +69,7 @@ def main():
             assert mb["started"] == 1 and mb["finalized"] == 1, mb
             assert pg.evaluate("TribeMotionStudio.mp4State()") == "ready"
 
-            # 2. the helper can't download: a WebM comes back, marked, and the studio says why
+            # 2. the agent can't download: a WebM comes back, marked, and the studio says why
             pg.evaluate("TribeMotionStudio._setMp4Loader(async () => { throw new TypeError('Failed to fetch dynamically imported module') })")
             r = pg.evaluate("TribeMotionStudio.exportAs('mp4', { seconds: 0.5, fps: 10, scale: 0.1 }).then(r => ({ ext: r.ext, size: r.blob.size, fb: r.fallback || '' }))")
             assert r["ext"] == "webm" and r["size"] > 0 and r["fb"] == "helper", r

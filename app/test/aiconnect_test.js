@@ -1,7 +1,7 @@
 // Connecting an AI with no terminal (server/aiconnect.js, docs/AI-HELPERS-AND-OVERSIGHT.md wave 2):
 //  1 one-time codes: six characters, one use, ten minutes, one open code per person and kind;
 //  2 Connect it for me: on this computer the tribe runs Claude Code's own "mcp add" (a stand-in program here) with the
-//    tribe's address and a fresh key, the helper is made, and the key is not in the answer;
+//    tribe's address and a fresh key, the agent is made, and the key is not in the answer;
 //  3 it is refused for a request that came through a proxy, and when Claude Code is not on this computer;
 //  4 Tell your AI: the sentence carries a code and no key; the code gives the setup line once, the key works on /mcp,
 //    a second use and a wrong code get a plain refusal, and tries are limited.
@@ -51,14 +51,14 @@ let n = 0; const ok = (c, m) => { n++; if (!c) throw new Error('FAIL: ' + m); };
     const key = add[add.length - 1].replace('Authorization: Bearer ', '');
     const init = await call('/mcp', { token: key, body: { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18' } } });
     ok(init.status === 200 && init.json.result, 'the key it was given works');
-    ok(r.json.agents.some(a => a.agentKind === 'claude' && /Maya's Claude/.test(a.name)), 'the helper was made and named after its person');
+    ok(r.json.agents.some(a => a.agentKind === 'claude' && /Maya's Claude/.test(a.name)), 'the agent was made and named after its person');
     // 3
     const away = await call('/api/invite-agent/for-me', { token: host, body: { kind: 'claude' }, headers: { 'x-forwarded-for': '203.0.113.9' } });
     ok(away.status === 403, 'refused from another computer');
     ok((await call('/api/invite-agent/for-me', { token: host, body: { kind: 'cursor' } })).status === 400, 'only Claude Code for now');
     ok((await call('/api/invite-agent/for-me', { body: { kind: 'claude' } })).status === 401, 'members only');
     const plainPost = await call('/api/invite-agent', { token: host, body: { kind: 'cursor', preset: 'build' } });
-    ok(plainPost.status === 200 && plainPost.json.token && plainPost.json.agent && /Maya's Cursor/.test(plainPost.json.agent.name), 'Copy still makes a helper of another kind');
+    ok(plainPost.status === 200 && plainPost.json.token && plainPost.json.agent && /Maya's Cursor/.test(plainPost.json.agent.name), 'Copy still makes an agent of another kind');
     // 4
     const c = (await call('/api/invite-agent/code', { token: host, body: { kind: 'codex', preset: 'build' } })).json;
     ok(/^[A-Z2-9]{3}-[A-Z2-9]{3}$/.test(c.code) && c.sentence.includes(`/join-ai/${c.code}`) && !/Bearer/.test(c.sentence), 'the sentence carries a code and no key');

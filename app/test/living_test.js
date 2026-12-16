@@ -1,7 +1,7 @@
 // LIVING.md, the one page that teaches an AI all of TribeCode (docs/AI-HELPERS-AND-OVERSIGHT.md, wave 1):
 //  1 the page, the served copy and the website's copy are up to date with the app's own files;
-//  2 every tool it names is one a live tribe gives a helper, and every part of the app has a row;
-//  3 a tribe serves it at /living.md with no key, and to a helper through get_guide("living").
+//  2 every tool it names is one a live tribe gives an agent, and every part of the app has a row;
+//  3 a tribe serves it at /living.md with no key, and to an agent through get_guide("living").
 // Usage: node app/test/living_test.js
 'use strict';
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), { execFileSync, spawn } = require('node:child_process');
@@ -43,9 +43,9 @@ ok(served.includes(`**${version}**`), 'What is new names the newest release');
     const key = (await json('/api/invite-agent', { kind: 'claude', preset: 'own' }, host)).token;
     await json('/mcp', { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18' } }, key);
     const live = new Set((await json('/mcp', { jsonrpc: '2.0', id: 4, method: 'tools/list', params: {} }, key)).result.tools.map(t => t.name));
-    for (const a of areas) for (const t of a.tools) ok(live.has(t), `${a.area} names ${t}, which the tribe does not give a helper`);
+    for (const a of areas) for (const t of a.tools) ok(live.has(t), `${a.area} names ${t}, which the tribe does not give an agent`);
     const g = (await json('/mcp', { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'get_guide', arguments: { name: 'living' } } }, key)).result;
-    ok(g && g.content[0].text === served, 'get_guide("living") gives a helper the page');
+    ok(g && g.content[0].text === served, 'get_guide("living") gives an agent the page');
     const s = (await json('/mcp', { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'get_guide', arguments: { name: 'living', section: 'GitHub' } } }, key)).result;
     ok(s && /pull request/.test(s.content[0].text) && !/What TribeCode is/.test(s.content[0].text), 'one chapter by a word of its heading');
     console.log(`living_test: ${n} checks passed`);

@@ -50,7 +50,7 @@ const CAPS = [
   { id: 'app.edit', group: 'Projects', label: 'Change the phone app design (App Creator)', roles: ['admin', 'mod', 'builder'] },
   { id: 'motion.edit', group: 'Projects', label: 'Change motion graphics and clips', roles: ['admin', 'mod', 'builder'] },
   { id: 'launch.edit', group: 'Projects', label: 'Change the store page (Launch kit)', roles: ['admin', 'mod', 'builder'] },
-  // p16 members: two rows the plain "What each role can do" grid needs (server/team.js), checked where calls start and helpers are added
+  // p16 members: two rows the plain "What each role can do" grid needs (server/team.js), checked where calls start and agents are added
   { id: 'calls.start', group: 'Community', label: 'Start calls', roles: ['admin', 'mod', 'builder'] },
   { id: 'agents.add', group: 'Community', label: 'Add agents', roles: ['admin', 'mod', 'builder'] },
   { id: 'changes.final', group: 'Work', label: 'Settle a vote on a change (executive decision)', roles: [] },   // wave 7 C-suite: off for everyone until a role is given it

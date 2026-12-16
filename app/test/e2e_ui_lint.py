@@ -178,7 +178,7 @@ def main():
             pg.evaluate("TribeShell.go('home')"); pg.wait_for_timeout(500); pg.evaluate("TribeShell.go('ws-tasks')"); pg.wait_for_timeout(600)
             assert not off(), "what you chose on a page is remembered for that page"
             c.close()
-            # sheets: the shared helper, and one way out (?uimotion=1 lets an automated browser play the leave motion)
+            # sheets: the shared agent, and one way out (?uimotion=1 lets an automated browser play the leave motion)
             c = b.new_context(viewport={"width": 1280, "height": 860})
             c.add_init_script("if (!localStorage.getItem('tribecode.settings.v1')) localStorage.setItem('tribecode.settings.v1', %s); localStorage.setItem('tribecode.helpers.v1', JSON.stringify({flint:1,brain:1,ai:1}))" % json.dumps(json.dumps(s)))
             pg = c.new_page(); pg.on("pageerror", lambda e: errors.append(str(e)))

@@ -1,6 +1,6 @@
 // The UCPS test meeting (2026-12-04) bugs, against a real server in a test tribe where everyone votes:
 // a guest's @flint request gets the guest's own yes; someone who joins after a card was made can still vote; a card has a
-// deadline so it never hangs; "@my-claude" from a guest whose only helper is an office pet goes to the host's Claude (or a
+// deadline so it never hangs; "@my-claude" from a guest whose only agent is an office pet goes to the host's Claude (or a
 // Flint card), never to the pet; a multi-line feature list to @flint becomes a request card, not a Guide snippet.
 // Usage: node app/test/meeting_bugs_live_test.js
 'use strict';
@@ -42,7 +42,7 @@ const waitFor = async (fn, n = 40) => { for (let i = 0; i < n; i++) { const v = 
     const dv = await dani.call('/chat/general/vote/' + card.id + '/cast', 'POST', { option: 'yes' });
     assert.equal(dv.status, 200, 'a late joiner votes: ' + JSON.stringify(dv));
 
-    // 3. "@my-claude" from a guest whose only helper is a pet: never the offline pet
+    // 3. "@my-claude" from a guest whose only agent is a pet: never the offline pet
     await sleep(1700);
     assert.equal((await gusss.call('/chat/general', 'POST', { text: 'Ability to click the letters to go to them\n\nNew order of slides\n- W, D, K, T\n\n@my-claude' })).status, 200);
     await sleep(1500);

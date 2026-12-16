@@ -1,7 +1,7 @@
 // Design canvas <-> code (P1-C, docs/EDITOR-PARITY.md). Four things that turn a design into the app and back:
 //   - Send to app: the selected frame becomes HTML + CSS in the project (server/canvascode.js writes it between markers,
 //     commits it, and the live preview reloads). Sending again updates the same file.
-//   - Open in canvas: the element picked in the live preview (its DOM and computed styles, read by the preview helper in
+//   - Open in canvas: the element picked in the live preview (its DOM and computed styles, read by the preview agent in
 //     server/preview.js) becomes canvas layers. Flex containers become auto layout frames, text stays text.
 //   - Inspect: the CSS of the selected layer, its colors (named after the TribeCode design tokens when they match),
 //     spacing, and Alt-hover measuring to other layers. Copy buttons for CSS and HTML.
@@ -269,7 +269,7 @@
     return { id, t: 'text', p, i, x: Math.round(x), y: Math.round(y), w: Math.ceil(o.w) + 1, h: Math.ceil(o.h), name: nameOf(o), sz: { h: 'fixed', v: 'hug' },
       tx: { c: o.text, f: font, s: Math.round(fs), wt: Math.round(pxv(cs.fwt) / 100) * 100 || 400, lh: Math.max(0.8, Math.min(3, lh)), al, col: colorOf(cs.c).slice(0, 7) || '#12151A' } };
   }
-  // tree: from the preview helper ({ tag, cls, x, y, w, h, cs, text?, kids }) -> canvas nodes (first is the top frame)
+  // tree: from the preview agent ({ tag, cls, x, y, w, h, cs, text?, kids }) -> canvas nodes (first is the top frame)
   function fromTree(tree, at = { x: 0, y: 0 }) {
     const out = [], rid = E ? E.S.rid : SC.rid;
     function walk(o, p, i, px, py, parentFlex) {

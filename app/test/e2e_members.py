@@ -128,7 +128,7 @@ def main():
             ok(api("/team/remove", "POST", {"member": bo}, token=ada_t), "admin removes Bo")
             no(api("/me", token=bo_t), "Bo's key no longer works", code=401)
             no(api("/me", token=bo_ag_t), "Bo's agent's key no longer works", code=401)
-            assert not any(m["id"] == bo or m.get("owner") == bo for m in ok(api("/team", token=host))["members"]), "Bo and his helper are gone"
+            assert not any(m["id"] == bo or m.get("owner") == bo for m in ok(api("/team", token=host))["members"]), "Bo and his agent are gone"
             bo_pg.wait_for_selector("#mb-gone", timeout=10000)
             assert "no longer" in bo_pg.text_content("#mb-gone").lower()
             msgs = ok(api("/chat/general", token=host))["messages"]

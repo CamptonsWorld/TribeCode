@@ -133,7 +133,7 @@ def main():
             ph.click(f"#hub-pjs [data-pj-go='{pid}']"); ph.wait_for_function("pid => TribeProjects.current() === pid && !document.body.classList.contains('global')", arg=pid, timeout=10000)
             ph.wait_for_selector("#tabbar", state="visible")
 
-            # ---- shared compute: a quiet helper once the project has a repo and two people ----
+            # ---- shared compute: a quiet agent once the project has a repo and two people ----
             api("/tasks", "POST", {"title": "Light the first lantern"}, token=tok, headers={"X-Project": pid})   # vision + task + repo: the project is going (stage.js)
             host.click("#nest-overview"); host.wait_for_selector("#room-helpers [data-helper='compute']", state="attached", timeout=20000); host.evaluate("document.querySelector('#helpers-toggle').getAttribute('aria-expanded') === 'false' && document.querySelector('#helpers-toggle').click()")
             host.click("#room-helpers [data-helper='compute']"); host.wait_for_selector("#cmp-toggle")

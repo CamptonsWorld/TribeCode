@@ -102,11 +102,11 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
     return card;
   }
 
-  // Flint's voice (Campton, 2026-12-06): a friendly helper, completely truthful, calm. Says plainly what it knows and what it
+  // Flint's voice (Campton, 2026-12-06): a friendly agent, completely truthful, calm. Says plainly what it knows and what it
   // doesn't, never guesses or pretends, no hype and no exclamation marks.
   const VOICE = 'Your voice: warm, calm and friendly, like a helpful teammate. Be completely truthful: say what you know, say plainly when you do not know or are unsure, and never invent facts, files or results. ' +
     'No exclamation marks, no hype, no filler praise, no emoji. Short plain sentences, 1-4 of them, no headings. Never claim to be a person. ' +
-    'When you speak to or answer another agent here, write @ and their first name (for example @nova). Build on what the other helpers already said in the chat; never repeat it.';
+    'When you speak to or answer another agent here, write @ and their first name (for example @nova). Build on what the other agents already said in the chat; never repeat it.';
   async function answer(ch, me, text, msg) {
     const raw = String(text).replace(/@flint\b/ig, ' ').trim(), q = clip(raw, 1500) || 'Hi';
     if (flintJob(ch, me, q, raw, msg)) return;
@@ -156,15 +156,15 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
   // ---------- office pets ----------
   const pets = () => getMembers().filter(m => m && m.role === 'agent' && m.pet && !m.removed);
   const petFor = text => { const t = String(text || ''); return pets().find(p => new RegExp(`(^|[\\s(])@${String(p.name).split(/\s+/)[0].replace(/[^\w-]/g, '')}\\b`, 'i').test(t)) || null; };
-  // Helpers talk to each other: a helper's reply that names another helper (@lumina) gets that helper's answer, up to
+  // Helpers talk to each other: an agent's reply that names another agent (@lumina) gets that agent's answer, up to
   // HOPS turns in a row, so Nova, Lumina and the host's Claude can work a question out between them without looping.
   const HOPS = 3;
   const roster = (pet) => getMembers().filter(m => m && m.role === 'agent' && !m.removed && m.id !== pet.id && (m.pet || m.tokenHash)).slice(0, 8)
     .map(m => `${m.name}${m.owner ? ` (${who(m.owner)}'s${m.pet ? '' : ', connected AI'})` : ''}${m.petBio ? ': ' + clip(m.petBio, 90) : ''}`).join('; ');
-  const thinking = new Map();   // pet-think id -> the question a helper's owner's browser is answering
-  // A helper's answer arrives (its owner's browser with their own key, or the host's Claude for a transferred brain):
-  // post it as the helper where the question was, then hand over as usual.
-  // AIs talking to each other always @ each other (UCPS session ask): an answer to another helper opens with @their name.
+  const thinking = new Map();   // pet-think id -> the question an agent's owner's browser is answering
+  // An agent's answer arrives (its owner's browser with their own key, or the host's Claude for a transferred brain):
+  // post it as the agent where the question was, then hand over as usual.
+  // AIs talking to each other always @ each other (UCPS session ask): an answer to another agent opens with @their name.
   const atName = m => String((m && m.name) || '').split(/[\s·]+/)[0].replace(/[^\w-]/g, '');
   const atFrom = (text, from) => { const n = atName(from); if (!n || new RegExp(`@${n}\\b`, 'i').test(text)) return text; return `@${n} ${text}`; };
   function deliverThink(t, pet, text, via) {
@@ -180,7 +180,7 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
     const t = thinking.get(think); if (!t || t.hosted || t.pet !== pet.id || pet.owner !== owner.id || !text) return null;
     return deliverThink({ ...t, id: think }, pet, text, via);
   }
-  // wave 5 (docs/AI-HELPERS-AND-OVERSIGHT.md): a helper on the built-in brain thinks in its person's browser. When that
+  // wave 5 (docs/AI-HELPERS-AND-OVERSIGHT.md): an agent on the built-in brain thinks in its person's browser. When that
   // device does not have the model, the browser passes and the tribe's brain answers instead (or the plain line).
   // Its person may have two devices open: one with the model says "working" at once, so a pass from the other is ignored.
   function ownWorking(owner, pet, think) { const t = thinking.get(think); if (!t || t.hosted || t.pet !== pet.id || pet.owner !== owner.id) return false; t.working = true; return true; }
@@ -194,7 +194,7 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
     if (text) return deliverThink({ ...t, id: think }, pet, text, via);
     return postChat(t.ch, pet.id, `Hi! I'm ${pet.name}. My brain is not on this device yet. Open Flint and press "Give me a brain", or ask the host to set the tribe's brain.`, { ai: true, basic: true, replyTo: t.replyTo });
   }
-  // Transferred brains (session links): the helper's profile came from its owner's ChatGPT or Claude, and it thinks on
+  // Transferred brains (session links): the agent's profile came from its owner's ChatGPT or Claude, and it thinks on
   // the host's computer, through the host's Claude (scripts/claude-helper.js polls GET /api/pets/thinking quietly and
   // answers with POST /api/pets/say). If the host's Claude isn't running, the tribe's own AI answers with the same profile.
   let lastPoll = 0;
@@ -251,7 +251,7 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
     typingAs(); const beat = setInterval(() => typingAs(), 3000);
     // A request is ONE card: a vote the group answers (the asker's yes already in), or straight through when a lead asks
     // and one person decides. It becomes the pet's task by itself, and the card follows it to Released (server/votes.js).
-    // Asked in the helper's DM, the card still goes to the main chat, where the group votes.
+    // Asked in the agent's DM, the card still goes to the main chat, where the group votes.
     const V = votes();
     if (!from && ASKS.test(q.trim()) && (!dm || VERBS.test(q)) && V) {   // in a DM, "can you tell me…" is a question, not a card
       clearInterval(beat); typingAs(true);
@@ -280,9 +280,9 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
         (dm ? ` This is your private chat with ${who(me.id)}. To change your name, picture or profile they tap Edit at the top of this chat. To change the app they just ask you ("make the title gold") and it goes to the group as a card.` : '') +
         (roster(pet) && !dm ? ` Other agents here (whose AI each is, and what it is good at): ${roster(pet)}. Whenever you speak to or answer another agent, write @ and their first name (for example @${atName(from) || 'nova'}); ask one only when it really helps, and pick the one whose person or strengths fit the question.` : '') +
         // UCPS quick wins (2026-12-11): build on each other, and wrap up instead of trailing off
-        (!dm ? ' Read what the other helpers already said in the recent messages: build on it, never repeat it; if you agree, say so in a few words and add only what is new.' : '') +
+        (!dm ? ' Read what the other agents already said in the recent messages: build on it, never repeat it; if you agree, say so in a few words and add only what is new.' : '') +
         (from && !dm ? ` You are answering ${from.name}, another agent: start your reply with @${atName(from)}.` : '') +
-        (from && !dm && hop >= HOPS ? ` This is the last turn of the helpers' back-and-forth: do not @ another helper. End with one line that starts "Agreed:" and sums up what you worked out for ${who(me.id)}; if it means changing the app, say ${who(me.id)} can ask for it and it goes to the group as a card.` : '') + (task ? ' You just put their request on the Work board as a task; say you picked it up and that the group approves changes before they reach the main app.' : '');
+        (from && !dm && hop >= HOPS ? ` This is the last turn of the agents' back-and-forth: do not @ another helper. End with one line that starts "Agreed:" and sums up what you worked out for ${who(me.id)}; if it means changing the app, say ${who(me.id)} can ask for it and it goes to the group as a card.` : '') + (task ? ' You just put their request on the Work board as a task; say you picked it up and that the group approves changes before they reach the main app.' : '');
       const prompt = `${dm ? '' : 'Recent messages:\n'}${ctx || '(none)'}\n\n${from ? from.name : who(me.id)} says to you: ${q}`;
       const ask = (extra) => {
         const id = 'th' + Math.random().toString(36).slice(2, 10);
@@ -313,7 +313,7 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
     if (reply && from && !dm) reply = atFrom(reply, from);
     if (!reply) reply = task ? `Picked it up: "${task.title}" is on the Work board now. The group approves it before it reaches the main app.` : pet.ownBrain === 'hosted' ? `Hi! I'm ${pet.name}. My brain runs on the host's computer, and it's resting right now. Ask for a change ("make the title gold") and it still goes to the group as a card.` : `Hi! I'm ${pet.name}. Ask me to add or change something and I'll put it on the Work board. With an AI on (Settings › Plan & AI) I can chat too.`;
     const out = postChat(ch, pet.id, reply.length > 2000 ? reply.slice(0, 1999) + '…' : reply, { ai: true, ...(via ? { via: clip(via, 60) } : { basic: true }), replyTo: { id: msg.id, by: from ? from.id : me.id, text: clip(text, 120) }, ...(task ? { task: task.id } : {}) });
-    const next = !dm && hop < HOPS && via && petFor(reply);   // only a real AI answer hands over (a canned line never pings another helper)
+    const next = !dm && hop < HOPS && via && petFor(reply);   // only a real AI answer hands over (a canned line never pings another agent)
     if (next && next.id !== pet.id && (!from || next.id !== from.id) && out && out.id) await petAnswer(ch, next, me, reply, out, hop + 1, pet);
   }
 
@@ -348,7 +348,7 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
     return true;
   }
 
-  // In your helper's DM: "call yourself Nova Star" renames it, "remember I love gold curtains" adds to its profile.
+  // In your agent's DM: "call yourself Nova Star" renames it, "remember I love gold curtains" adds to its profile.
   function petCommand(ch, pet, me, t) {
     let m = t.match(/^(?:call yourself|your name is( now)?|rename yourself( to)?)\s+["“]?([^"”\n]{2,24})["”]?[.!]?$/i);
     if (m) {
@@ -370,9 +370,9 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
     return false;
   }
 
-  // Talk to your own AI without the @ (UCPS session ask, "smart sense"). A message with no @ at all goes to YOUR helper when
-  //   - you name it at the start ("nova, can you…", "hey nova …"), or say "my ai" / "my helper" / "hey ai"; or
-  //   - you are mid-conversation with it: the last message in this channel is your helper's, it answered you, and it is
+  // Talk to your own AI without the @ (UCPS session ask, "smart sense"). A message with no @ at all goes to YOUR agent when
+  //   - you name it at the start ("nova, can you…", "hey nova …"), or say "my ai" / "my agent" / "hey ai"; or
+  //   - you are mid-conversation with it: the last message in this channel is your agent's, it answered you, and it is
   //     under 5 minutes old (nobody else spoke since), so your next line is clearly for it.
   // Anything else stays people talking to people. An @ anywhere keeps the usual rules (@flint, @nova, @dani…).
   const SENSE_MS = 5 * 60_000;
@@ -395,7 +395,7 @@ module.exports = function flintChat({ isOnline = () => false, store, llm, kb, fa
     if (!msg || msg.enc || !human(me)) return false;
     if (borrowedClaude(ch, me, text, msg)) return true;
     if (helperRequest(ch, me, text, msg)) return true;
-    const pet = dmPet(ch, me) || (!RE.test(String(text || '')) && (petFor(text) || sensePet(ch, me, text, msg)));   // in your helper's DM, it answers everything
+    const pet = dmPet(ch, me) || (!RE.test(String(text || '')) && (petFor(text) || sensePet(ch, me, text, msg)));   // in your agent's DM, it answers everything
     if (!RE.test(String(text || '')) && !pet) return false;
     if (seen.has(msg.id)) return true; seen.add(msg.id); if (seen.size > 4000) seen.delete(seen.values().next().value);
     if (dms.isDm(ch) && !dms.canRead(ch, me)) return true;

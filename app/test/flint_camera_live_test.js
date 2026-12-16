@@ -31,7 +31,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const mainSha = g('rev-parse', 'main');
 
     // the host's own Claude (scripts/claude-helper.js joins the same way)
-    const hr = await (await fetch(B + '/api/host/claude-helper', { method: 'POST' })).json(); assert.ok(hr.token, 'the host helper joins: ' + JSON.stringify(hr));
+    const hr = await (await fetch(B + '/api/host/claude-helper', { method: 'POST' })).json(); assert.ok(hr.token, 'the host agent joins: ' + JSON.stringify(hr));
     const C = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + hr.token, 'X-Project': pid };
     const mcp = async (tk, name, args = {}) => { const j = await (await fetch(B + '/mcp', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: 'Bearer ' + tk }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }) })).json(); return j.result; };
 
@@ -85,7 +85,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       const imgs = r.content.filter(c => c.type === 'image'); assert.equal(imgs.length, 2); assert.equal(Buffer.from(imgs[0].data, 'base64').readUInt32BE(16), 390, 'phone width');
     } else console.log('  (no Chromium-family browser here: skipped the real screenshots)');
 
-    // 3. "@flint try …" is a job for the host's Claude, not a card; the helper (--dry) takes it to a copy up for review
+    // 3. "@flint try …" is a job for the host's Claude, not a card; the agent (--dry) takes it to a copy up for review
     await call(C, '/pets/thinking');   // the host's Claude is running
     r = await call(D, '/chat/general', 'POST', { text: '@flint try a gold curtain in a separate copy' }); assert.equal(r.s, 200, r.t);
     await sleep(300);
@@ -94,7 +94,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const helper = spawn(process.execPath, [ROOT + '/scripts/claude-helper.js', '--port', String(PORT), '--once', '--dry'], { env, stdio: ['ignore', 'pipe', 'pipe'] });
     let out = ''; helper.stdout.on('data', d => { out += d; }); helper.stderr.on('data', d => { out += d; });
     const code2 = await new Promise(res => { const t = setTimeout(() => { helper.kill(); res('timeout'); }, 90_000); helper.on('close', c => { clearTimeout(t); res(c); }); });
-    assert.equal(code2, 0, 'the helper ran: ' + out);
+    assert.equal(code2, 0, 'the agent ran: ' + out);
     assert.match(out, /copy ready for review/, out);
     r = await call(H, `/projects/${pid}/reviews`); const tried = r.j.copies.find(c => /gold curtain/i.test(c.title));
     assert.ok(tried, 'the try is a review copy: ' + JSON.stringify(r.j.copies.map(c => c.title))); assert.equal(tried.status, 'open', 'up for review');
@@ -104,7 +104,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     assert.ok(chat.some(m => m.by === 'tribecode' && /put “Gold curtain” up for review/.test(m.text)), chat.map(m => m.text).join('\n'));
     if (cam.browser) assert.ok(chat.some(m => m.by === 'flint' && m.images && m.images.length === 2 && m.replyTo), 'Flint posted the copy beside the live app, in reply');
 
-    // 4. "@flint show me the app" is a screenshot job (the helper above re-keyed the host's Claude: join again)
+    // 4. "@flint show me the app" is a screenshot job (the agent above re-keyed the host's Claude: join again)
     C.Authorization = 'Bearer ' + (await (await fetch(B + '/api/host/claude-helper', { method: 'POST' })).json()).token;
     await call(C, '/pets/thinking');
     r = await call(D, '/chat/general', 'POST', { text: '@flint show me the app on a phone' }); assert.equal(r.s, 200);

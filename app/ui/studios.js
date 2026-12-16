@@ -55,7 +55,7 @@
   function kitSec(k) {
     if (!k || !k.libs || !k.libs.length) return '';
     return `<section class="sto-sec sto-kit" id="sto-kit" aria-label="Build kit"><div class="sto-kithead"><span class="sto-eyebrow">Build kit · ${esc(k.title)}</span>
-      <h3 class="sto-h">What your helpers build with</h3><p class="faint">Open-source libraries, pinned and loaded by the project from a CDN. Flint and every agent follow this stack and its quality bar.</p></div>
+      <h3 class="sto-h">What your agents build with</h3><p class="faint">Open-source libraries, pinned and loaded by the project from a CDN. Flint and every agent follow this stack and its quality bar.</p></div>
       <div class="sto-chips">${k.libs.map(l => `<span class="sto-chip" title="${esc(l.role)}"><b>${esc(l.name)}</b><span class="faint">${esc(l.version === 'built-in' ? 'built-in' : l.version)} · ${esc(l.license)}</span><i>${esc(l.role)}</i></span>`).join('')}</div></section>`;
   }
   function draw() {

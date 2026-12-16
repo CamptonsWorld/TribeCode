@@ -1,6 +1,6 @@
 """Flint's built-in search by meaning (feat/flint-meaning: app/ui/flintmeaning.js + flintwords.bin, flintnlu.js,
-flintsem.js, flintlocal.js, server/flintkb.js). Nothing is downloaded from outside and no helper is installed:
-  - the word table loads from the app's own files; the level stays "No AI"; the helper is not installed
+flintsem.js, flintlocal.js, server/flintkb.js). Nothing is downloaded from outside and no agent is installed:
+  - the word table loads from the app's own files; the level stays "No AI"; the agent is not installed
   - Ctrl K finds a task, a doc, a chat message and a Guide page by meaning (no shared words); exact matches stay first
   - TribeMeaning.search(query, { scopes, limit }) and TribeMeaning.nearestIntent(text) work as documented
   - Flint: a paraphrase gets one "Did you mean this?" chip and nothing runs until it is tapped; a looser one gets the
@@ -79,7 +79,7 @@ def main():
                 assert page.evaluate("TribeMeaning.ready()") is True
             go()
 
-            # ---------- the table: from the app's own files, no helper, no outside request ----------
+            # ---------- the table: from the app's own files, no agent, no outside request ----------
             stt = pg.evaluate("TribeMeaning.status()"); assert stt["level"] == "built-in" and stt["words"] > 20000, stt
             assert got == ["flintwords.bin"], got
             assert pg.evaluate("TribeNLU.hasSemantic()") is True and pg.evaluate("TribeFlintModel.installed()") is False
@@ -152,7 +152,7 @@ def main():
             r = pg.evaluate("TribeMeaning.search('how much money', { scopes: ['doc'], limit: 2 }).then(h => h.map(x => x.label))"); assert r and r[0] == "Budget for the launch", r
             rows = palette(pg, "spending"); assert any(r[1] == "Budget for the launch" and "by meaning" in r[2] for r in rows), rows
             pg.evaluate("TribeFlintModel.remove()"); pg.wait_for_function("TribeMeaning.status().level === 'built-in'", timeout=10000)
-            assert pg.evaluate("TribeNLU.hasSemantic()") is True, "removing the helper leaves the built-in table on"
+            assert pg.evaluate("TribeNLU.hasSemantic()") is True, "removing the agent leaves the built-in table on"
             b.close()
         bad = [u for u in outside if "localhost" not in u and "127.0.0.1" not in u and "fonts" not in u]
         assert not bad, bad

@@ -1,5 +1,5 @@
 // Agents in chat (feat/p15-agents-chat): Flint and each person's AI agents show up in chat as themselves, never as people.
-//   * Rendering helpers chatx.js calls: avatar(id) (Flint's pixel face; an agent's uploaded picture, office character
+//   * Rendering agents chatx.js calls: avatar(id) (Flint's pixel face; an agent's uploaded picture, office character
 //     or monogram on its colour), tags(id) (a flat role pill in the agent's colour and a small "AI" tag), color(id).
 //   * The Agent profile sheet: open(id). Click an agent's name or avatar in chat, "Edit profile" on its desk card in
 //     Agents, or Settings › Plan & AI › Agents. Its owner (or the host or an admin) edits the name, picture,

@@ -1,8 +1,8 @@
 // Seamless agents, wave 1 (docs/TRIBE-AGENTS-SEAMLESS.md). What an agent needs that nothing else gave it:
 //
-//   my_look_options   every part and colour an office character can have, by number, plus the helper's current look
-//   my_look_set       the helper designs its own office character (same checked look as people's; its person, the
-//                     host or an admin can change it back from the helper's card: PUT /api/office/look { for })
+//   my_look_options   every part and colour an office character can have, by number, plus the agent's current look
+//   my_look_set       the agent designs its own office character (same checked look as people's; its person, the
+//                     host or an admin can change it back from the agent's card: PUT /api/office/look { for })
 //   task_from_message one chat message becomes a task, linked both ways ("Made this a task" replies under the message;
 //                     the task keeps fromMessage). The same message twice gives back the first task.
 //   next_step         the one thing to do now: private messages and @mentions first (wraps the inbox), then the

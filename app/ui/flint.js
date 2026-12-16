@@ -122,6 +122,9 @@
   const plain = s => String(s).replace(/```[\s\S]*?```/g, ' ').replace(/^#+\s*/gm, '').replace(/\*\*|__|`/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/^\s*[-*]\s+/gm, '').replace(/\s+/g, ' ').trim();
   async function guideSearch(q) {
     const ws = words(q); if (!ws.length) return null;
+    // "what is a terminal?" is answered by the section called "What is a terminal?", not by one that only mentions the word.
+    const flat = s => String(s || '').toLowerCase().replace(/what's/g, 'what is').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const qn = flat(q), asksWhat = /^what (is|are)\b/.test(qn);
     let best = null;
     for (const p of await pages()) {
       const title = p.title.toLowerCase(), tHits = ws.filter(w => title.includes(w)).length;
@@ -135,7 +138,8 @@
         // a section about the tribe's computer), and a section whose heading asks the same thing wins a tie.
         if (ws.filter(w => low.includes(w) || title.includes(w)).length < Math.ceil(ws.length * 0.6)) continue;
         const hl = heading.toLowerCase(), hHits = ws.filter(w => hl.includes(w)).length;
-        const score = hits * 2 + tHits * 3 + hHits * 2 + (hits === ws.length ? 2 : 0);
+        const hn = flat(heading), same = hn === qn ? 4 : (asksWhat && /^what (is|are)\b/.test(hn) && hHits ? 2 : 0);
+        const score = hits * 2 + tHits * 3 + hHits * 2 + (hits === ws.length ? 2 : 0) + same;
         if (!best || score > best.score) best = { score, page: p, heading, text };
       }
     }

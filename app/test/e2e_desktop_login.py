@@ -74,15 +74,17 @@ def main():
                 pg.goto("http://tauri.localhost/?skipIntro=1")
                 dd.until(pg, "!!(window.TribeAccounts && window.TribeApp && TribeApp.view())", 30, "the app is up")
                 pg.wait_for_timeout(1500)
-                assert not pg.evaluate("TribeClient.connected()"), f"{case}: nothing runs yet"
+                if seed:
+                    assert not pg.evaluate("TribeClient.connected()"), f"{case}: nothing runs yet"
 
-                # Log in says why there is no password or provider sign-in
-                pg.evaluate("TribeAccounts.login()")
-                dd.until(pg, "!!document.querySelector('#ac-down')", 10, f"{case}: Log in explains the tribe isn't running")
-                assert "isn't running" in pg.evaluate("document.querySelector('#ac-down').textContent")
+                    # Log in says why there is no password or provider sign-in
+                    pg.evaluate("TribeAccounts.login()")
+                    dd.until(pg, "!!document.querySelector('#ac-down')", 10, f"{case}: Log in explains the tribe isn't running")
+                    assert "isn't running" in pg.evaluate("document.querySelector('#ac-down').textContent")
 
-                # Sign in on this computer starts the tribe and signs the host back in
-                pg.evaluate("document.querySelector(\"#ac-login [data-ac='host']\").click()")
+                    # Sign in on this computer starts the tribe and signs the host back in
+                    pg.evaluate("document.querySelector(\"#ac-login [data-ac='host']\").click()")
+                # a cleared app (desktop-home-easy): the tribe starts by itself and the host is back in, no Log in needed
                 dd.until(pg, "!!(window.TribeClient && TribeClient.connected() && (TribeClient.state().me || {}).role === 'host')", 60, f"{case}: signed back in as the host")
                 st = pg.evaluate("({ name: TribeClient.state().me.name, tribe: TribeClient.state().tribe.name, base: TribeClient.base(), mode: TribeAccounts.mode(), s: JSON.parse(localStorage.getItem('tribecode.settings.v1')) })")
                 assert st["name"] == "Campton" and st["tribe"] == "Camp Tribe" and st["base"] == "http://localhost:4747" and st["mode"] == "signedin", st
@@ -90,7 +92,7 @@ def main():
                 ctx.close(); stop_all()
             b.close()
         assert not errors, errors
-        print("e2e_desktop_login: OK (with a cleared app and with a leftover device-only project, Log in explains, and Sign in on this computer starts the tribe and signs the host back in)")
+        print("e2e_desktop_login: OK (a cleared app starts its tribe by itself; with a leftover device-only project Log in explains, and Sign in on this computer starts the tribe and signs the host back in)")
     finally:
         stop_all()
 

@@ -549,6 +549,19 @@
     return r;
   }
 
+  // desktop-home-easy: the desktop app's first launch starts its tribe by itself, after Make it yours.
+  let autoStarting = false;
+  function autoStartFirst() {
+    if (autoStarting) return; autoStarting = true;
+    const go = async () => {
+      if (C.connected() || S.get().tribeHere || S.get().hostOff) return;
+      const r = await hostHere({ silent: true }).catch(e => ({ ok: false, error: String(e && e.message || e) }));
+      if (r && r.ok) { window.__tribeFresh = false; refresh(); let w = null; try { w = window.TribeRouter && window.TribeRouter.where(); } catch {} if (window.TribeHub && !(w && w.place === 'workshop')) window.TribeHub.open('home'); }
+      else autoStarting = false;   // Start building on Home tries again and says what went wrong
+    };
+    const P = window.TribePersonalize;
+    setTimeout(() => (P && P.then ? P.then(go) : go()), 300);   // personalize.js opens on 'tribe-fresh' a moment later
+  }
   // ---- desktop: host the tribe server on this computer (bundled sidecar) ----
   // opts.silent (feat/setup-local, setuplocal.js "This computer"): no toast, no invite and no Home error card; the caller
   // shows the result. Returns { ok: true, url, role } or { ok: false, error }.
@@ -864,7 +877,13 @@
     else if (window.TribeHost.isDesktop && !served && !remote) {
       stopHost();
       if (!tribeHere && C.hasToken()) S.set({ staleServer: st.server, server: { url: '', token: '' }, hosting: false });   // kept aside, never deleted
-      if (!tribeHere) { window.__tribeFresh = true; window.__hostError = null; announceFresh(); }
+      if (!tribeHere) {
+        window.__tribeFresh = true; window.__hostError = null; announceFresh();
+        // desktop-home-easy (docs/DESKTOP-HOME-EASY-START.md, Campton chose 2026-12-16): no Start button to find. Once you
+        // have picked your name (Make it yours), your tribe starts on this computer by itself and Home opens ready. Friends
+        // still need your invite link. Host switched off in Settings stays off; if the start fails, Start building is there.
+        if (!st.hostOff) autoStartFirst();
+      }
     }
     else {
       const r = await C.ensureMember({ name: st.name, color: st.color, defer: freshOpen && !C.hasToken() });

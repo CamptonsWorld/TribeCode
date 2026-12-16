@@ -37,7 +37,24 @@
   // input: { hasToken, status ('online'|'connecting'|'reconnecting'|'offline'), role, meId, hostName, local (the address
   //   is this computer), cloud ('render'|'server'|''), waiting (outbox count), solo, demo, downFor (ms not online) }
   // -> { key, label, sub, tone ('live'|'warn'|'off'|'quiet'), dot }
+  // desktop-home-easy: one short word for the bottom-left corner (userbar.js); every other place keeps the label.
+  function shortOf(d, i) {
+    const n = i.waiting | 0;
+    if (d.key === 'demo') return T('Demo');
+    if (d.key === 'device' || d.key === 'none') return T('Private');
+    if (d.key === 'waking') return T('Waking up…');
+    if (d.key === 'connecting') return T('Connecting…');
+    if (d.key === 'github') return T('Via GitHub');
+    if (d.key === 'offline') return n ? T('Offline · {n} waiting', { n }) : T('Offline');
+    if (d.ring === 'friends') return d.label;   // "2 friends here"
+    return T('Online');
+  }
   function describe(i) {
+    const d = describe0(i);
+    d.short = shortOf(d, i || {});
+    return d;
+  }
+  function describe0(i) {
     i = i || {};
     const n = i.waiting | 0, host = String(i.hostName || '').split(' ')[0], friends = i.friends | 0;
     const waitTail = n ? (n === 1 ? T('1 message waiting to send') : T('{n} messages waiting to send', { n })) : '';

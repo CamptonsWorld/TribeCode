@@ -4373,5 +4373,8 @@
     'Have a sign-in code?': ['¿Tienes un código de acceso?', 'Tem um código de acesso?', 'Vous avez un code de connexion ?', 'Hast du einen Anmeldecode?', 'サインインコードをお持ちですか？', '有登录码吗？', '로그인 코드가 있나요?'],
     'Tap the circle for a picture': ['Toca el círculo para poner una foto', 'Toque no círculo para pôr uma foto', 'Touchez le cercle pour une photo', 'Tippe auf den Kreis für ein Bild', '丸をタップして写真を設定', '点圆圈换照片', '동그라미를 눌러 사진을 넣어요'],
     'Owner': ['Dueño', 'Dono', 'Propriétaire', 'Besitzer', 'オーナー', '所有者', '소유자'],
+    'Via GitHub': ['Vía GitHub', 'Via GitHub', 'Via GitHub', 'Über GitHub', 'GitHub 経由', '通过 GitHub', 'GitHub 경유'],
+    'Waking up…': ['Despertando…', 'A acordar…', 'Réveil en cours…', 'Wird geweckt…', '起動中…', '正在唤醒…', '깨우는 중…'],
+    'Your messages': ['Tus mensajes', 'As tuas mensagens', 'Vos messages', 'Deine Nachrichten', 'あなたのメッセージ', '你的消息', '내 메시지'],
   });
 })();

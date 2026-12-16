@@ -121,19 +121,25 @@
     const pj = blankPj() ? [] : projects(), live = (data && data.status) || {};   // a blank first project is no project yet
     const sub = on ? [greeting(), `${pj.length} project${pj.length === 1 ? '' : 's'}`, live.activeToday ? `${live.activeToday} active today` : ''].filter(Boolean).join(' · ')
       : C.hasToken() && !(window.TribeOffline && window.TribeOffline.asleep && window.TribeOffline.asleep()) ? `${greeting()}. ${offlineWord()}` : `${greeting()}. Not in a tribe yet: everything here works on this device.`;
-    const hubOn = C.hasToken() && (pj.length > 0 || hadPj()) && !!window.TribeHomeHub && !blankPj();   // feat/p10-home: once there is a project; a brand-new tribe keeps the start band
+    // desktop-home-easy (docs/DESKTOP-HOME-EASY-START.md): your personal parts (Messages and DMs, tasks, your helper, your
+    // tribes) show as soon as you are in a tribe, project or not. While the first project is still blank its start card
+    // sits on top as the one hero, and Right now steps aside.
+    const bpNow = on ? blankPj() : null;
+    const hubOn = C.hasToken() && !!window.TribeHomeHub;
+    const startCard = !hubOn || !!bpNow || (!on && hostFailed());
     keepFocus(() => {
       el.innerHTML = `<div class="hub hub-home">${isPhone() ? `<div class="hub-ptop" id="hub-ptop"><button class="hpt-btn hpt-me" id="hpt-me" aria-label="Your profile">${meFace()}</button>
           <button class="hpt-brand" id="hpt-brand" aria-label="Your projects"><img class="hpt-mark tc-mark" src="assets/icon.svg" alt="" width="26" height="26"><img class="brand-wm" src="assets/wordmark.svg" alt="TribeCode">${ico('i-chev', 16)}</button>
           <button class="hpt-btn" id="hpt-bell" aria-label="Notifications">${ico('i-bell', 26)}<span class="hpt-dot hidden" id="hpt-dot"></span></button></div>` : ''}
         ${idCard(on, tribe, pj, live, sub)}
         ${hubOn && window.TribeOnboard ? '<div id="hub-welcome-slot"></div>' : ''}<!-- p16: a new member's welcome card (onboard.js) -->
-        ${hubOn && window.TribeDashboard ? '<div class="dash-root" id="dash-root"></div>' : ''}<!-- p15: Right now · While you were away · Today (dashboard.js) -->
+        ${hubOn && startCard ? gsHero(on, true) : ''}<!-- desktop-home-easy: a blank first project's start card, on top -->
+        ${hubOn && window.TribeDashboard && !bpNow ? '<div class="dash-root" id="dash-root"></div>' : ''}<!-- p15: Right now · While you were away · Today (dashboard.js) -->
         ${hubOn ? '' : '<div id="hub-finv-slot"></div>'}<!-- p13: invites from friends, Join / Not now (friendinvite.js) -->
         ${hubOn && window.TribeHomePlus ? '<div id="hub-tasks-slot"></div>' : ''}<!-- wave 2: Your tasks (homeplus.js) -->
         ${hubOn ? `<div class="hh-stack"><div id="hub-msgs-slot"></div>${window.TribeHomePlus ? '<div id="hub-helper-slot"></div>' : ''}<div id="hub-prev-slot"></div>${isPhone() && on && pj.length && window.TribeDashboard ? phoneProjects(pj) : ''}</div>` : '<div id="hub-band-slot"></div>'}<!-- p15: phones: your projects as rows right after Messages (the swipe strip steps aside) --><!-- feat/p10-home: in a tribe, your messages and every project's preview; else the band (dashband.js) -->
         ${hubOn && window.TribeDashboard ? '<div class="dash-more" id="dash-more"></div>' : ''}${hubOn ? '<div id="hub-finv-slot"></div>' : ''}<!-- p15: Your AI helpers · Friends, then invites -->
-        ${hubOn ? "" : gsHero(on)}
+        ${hubOn ? '' : gsHero(on)}
         ${hubOn ? '' : '<div id="hub-flint-slot"></div>'}<!-- p15: on the dashboard, Flint lives in the right panel -->
         ${isPhone() && on && pj.length && !(hubOn && window.TribeDashboard) ? phoneProjects(pj) : ''}
         ${hubOn && window.TribeDashboard ? '' : `<div class="hub-two hub-bottom">${notesSec(on)}${activitySec(on)}</div>`}<!-- p15: Messages and Right now cover these on the dashboard -->
@@ -144,7 +150,7 @@
       { const hs = el.querySelector('#hub-site'); if (hs) hs.onclick = () => window.TribeHelp && window.TribeHelp.website && window.TribeHelp.website(); }
       if (hubOn && window.TribeHomeHub) window.TribeHomeHub.mount(el.querySelector('#hub-prev-slot'), el.querySelector('#hub-msgs-slot'));
       if (hubOn && window.TribeHomePlus) window.TribeHomePlus.mount(el.querySelector('#hub-tasks-slot'), el.querySelector('#hub-helper-slot'));   // wave 2: Your tasks, Your helper's room
-      if (hubOn && window.TribeDashboard) { window.TribeDashboard.mount(el.querySelector('#dash-root')); window.TribeDashboard.mountMore(el.querySelector('#dash-more')); }   // p15: your dashboard
+      if (hubOn && window.TribeDashboard) { if (el.querySelector('#dash-root')) window.TribeDashboard.mount(el.querySelector('#dash-root')); window.TribeDashboard.mountMore(el.querySelector('#dash-more')); }   // p15: your dashboard
       if (hubOn && window.TribeOnboard) window.TribeOnboard.mountHome(el.querySelector('#hub-welcome-slot'));   // p16: the welcome card
       else if (window.TribeDashBand && !blankPj()) window.TribeDashBand.mountHome(el.querySelector('#hub-band-slot'));   // a blank first project: the sentence below is the one start
       if (window.TribeFlint && window.TribeFlint.mountDashboard && el.querySelector('#hub-flint-slot')) window.TribeFlint.mountDashboard(el.querySelector('#hub-flint-slot'));
@@ -191,7 +197,7 @@
     const lm = Pz.localMember(); if (!lm.profile.avatar || lm.profile.avatar.kind === 'initials') return '';
     return P.avatar(lm, 'hid-av');
   }
-  function gsHero(on) {
+  function gsHero(on, compact) {   // compact (desktop-home-easy): above your Messages and tasks, the card keeps only the sentence
     const desk = canHost();
     const l = on ? last() : null, lp = l && projOf(l.project), p1 = on && pj1();
     const tile = (id, title, sub, faceHtml = '', ic = '', go = '', k = '') => `<button class="gs-tile${k ? ' k-' + k : ''}" id="${id}">${ic ? `<span class="gs-ic"><svg class="i"><use href="#i-${ic}"/></svg></span>` : faceHtml}<b>${title}</b><span>${sub}</span>${go ? `<em class="gs-go">${go}<svg class="i"><use href="#i-chev"/></svg></em>` : ''}</button>`;
@@ -210,7 +216,7 @@
     const bp = on ? blankPj() : null;   // feat/newcomer-start: the server's own first project, untouched, counts as none yet
     if (!on || bp) {
       const tourBtn = window.TribeFlintTour ? `<button class="linkish" id="hub-tour">${ico('i-flint', 13)}${esc(window.TribeFlintTour.label())}</button>` : '';
-      return `<section class="hero-card hub-hero hub-gs hub-empty" id="hub-hero">
+      return `<section class="hero-card hub-hero hub-gs hub-empty${compact ? ' hub-compact' : ''}" id="hub-hero">
         <div class="he-copy"><span class="eyebrow">Getting started</span>
           <h2>Make your first project</h2>
           ${(bp || window.TribeLocalSetup) && PJ() && PJ().startFromIdea ? `<p class="he-sub">Say what you want to make in one sentence. A first version appears right away: a website, an app or a game. Nothing to install or sign up for, and it works without an AI.</p>
@@ -224,11 +230,11 @@
           <div class="he-acts"><button class="btn primary he-go" id="hub-host">${ico('i-plus', 15)}${desk ? 'Start your first project' : 'Get the desktop app'}</button><button class="btn he-join" id="hub-join">${ico('i-link', 15)}Join with a link</button></div>
           <div class="gs-links">${tourBtn}<a class="linkish" id="hub-about" href="https://tribecode.org/docs.html" target="_blank" rel="noopener">${ico('i-doc', 13)}How TribeCode works</a></div>`}
         </div>
-        <ol class="he-steps" aria-label="What happens next">
+        ${compact ? '' : `<ol class="he-steps" aria-label="What happens next">
           <li><b>1</b><span><strong>Say what you want to make</strong><small>Flint, the built-in helper, makes a first version you can try. No AI needed.</small></span></li>
           <li><b>2</b><span><strong>Change it and show a friend</strong><small>Click to edit. One link brings friends in, from a phone or a laptop.</small></span></li>
           <li><b>3</b><span><strong>Bring your own AI, if you have one</strong><small>Claude, ChatGPT and others can build with you. It’s optional.</small></span></li>
-        </ol>
+        </ol>`}
         ${err}</section>`;
     }
     const tiles = (lp || p1

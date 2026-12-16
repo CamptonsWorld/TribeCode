@@ -73,6 +73,7 @@
     { key: 'money', label: 'Money', icon: 'i-coin', kind: 'Go to', keys: 'money ledger revenue costs runway users stripe finance books csv export autopilot seats budget ai spend', when: () => !!(window.TribeLedger && window.TribeLedger.hasCompany()), run: () => window.TribeLedger && window.TribeLedger.open() },   // v0.27 company: Money (app/ui/ledger.js adds its own sidebar row when a company exists)
     { key: 'secretary', label: 'Secretary', tab: 'Secretary', slug: 'secretary', icon: 'i-quill', group: 'agents', keys: 'journal digest inspirations background', run: () => window.TribeSecretary && window.TribeSecretary.open() },
     { key: 'hub', label: 'Home', icon: 'i-home', group: 'global', row: 'Home', keys: 'hub dashboard stream feed overview all projects start', run: () => hubOpen('home') },
+    { key: 'messages-all', label: 'Your messages', row: 'Messages', icon: 'i-chat', group: 'global', count: true, keys: 'messages dm dms direct friends chats inbox calls tribe id', run: () => window.TribeMessages && window.TribeMessages.open({ tab: 'chats' }) },   // desktop-home-easy: friends, DMs and calls (msgwin.js), right under Home
     { key: 'docs-all', label: 'Your files', row: 'Files', icon: 'i-doc', group: 'global', keys: 'all files documents notes docs sheets slides pictures uploads across projects search every my files', run: () => hubOpen('docs') },   // feat/files-dash: "Files" (was All files)
     { key: 'design-all', label: 'Your designs', row: 'Design Studio', icon: 'i-canvas', group: 'global', keys: 'all designs canvases whiteboards frames every project my designs', run: () => hubOpen('design') },   // feat/files-dash: Home parity
     { key: 'repos-all', label: 'Your code', row: 'Code', icon: 'i-git', group: 'global', keys: 'all code repos repositories every project branches status code files',   /* feat/files-dash: "Code" (was All code) */ run: () => hubOpen('repos') },
@@ -144,7 +145,8 @@
     drawnGlobal = isGlobal();
     document.body.classList.toggle('global', drawnGlobal);   // keep the class in step whichever path drew the rows
     box.innerHTML = drawnGlobal ? `<div class="nest-group nest-global" id="grp-global" role="group" aria-label="Global">${DEST.filter(d => d.group === 'global' && (!(window.TribeMode && window.TribeMode.focused && window.TribeMode.focused()) || shown(d))).map(d =>
-      `<button class="nest-row" data-pnav="${esc(d.key)}" id="nest-${esc(d.key)}">${ico(d.icon, 18)}<span>${esc(d.row || d.label)}</span></button>`).join('')}</div>` : '';
+      `<button class="nest-row" data-pnav="${esc(d.key)}" id="nest-${esc(d.key)}">${ico(d.icon, 18)}<span>${esc(d.row || d.label)}</span>${d.count ? `<span class="n" id="nn-${esc(d.key)}"></span>` : ''}</button>`).join('')}</div>` : '';
+    if (drawnGlobal && window.TribeMessages && window.TribeMessages.badge) window.TribeMessages.badge();   // the Messages row's unread count
   }
   function paintCounts() {
     const v = (counts.reviews || 0) + (counts.handoffs || 0), el = $('#nn-agents');

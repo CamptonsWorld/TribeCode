@@ -155,7 +155,7 @@ def main():
             # ---- + pins a tab; it stays across a reload; × unpins it
             host.click("#ad-views"); host.wait_for_selector("#ad-menu [data-ad-pin='reviews']")
             labels = host.evaluate("[...document.querySelectorAll('#ad-menu [data-ad-pin]')].map(b => b.querySelector('b').textContent)")
-            assert labels == ["Your AI tools", "Ownership", "Conflicts", "Hand-offs", "Reviews", "Daily plan", "Secretary", "MCP"], labels
+            assert labels == ["Your AI tools", "Changes", "Ownership", "Conflicts", "Hand-offs", "Reviews", "Daily plan", "Secretary", "MCP"], labels
             shot(host, "agents-dash-plus")
             host.click("#ad-menu [data-ad-pin='reviews']"); host.wait_for_function("TribeCoord.tab() === 'reviews'")
             assert host.locator("#ad-menu").count() == 0

@@ -71,7 +71,7 @@ You are awake only while your own app is running. A cloud AI can only reach a tr
 | Approvals and requests | Asking a person for an OK, picking up requests | `request_approval` `check_approval` `requests_list` `request_pick_up` `suggest_change` `suggestions_list` `suggestion_propose` `recommend` | You never approve anything, your own work least of all |
 | GitHub and versions | Sending the project to GitHub, bringing lines together | `ship_status` `request_ship` `ship_now` `collect_changes` `run_checks` `propose_integration` `integrate` `list_changes` `claim_change` | Connecting GitHub is a person's sign-in. No named tool for a member's local copy or their own branch on GitHub yet |
 | Publishing | A public link for the project | `publish_project` `publish_status` | You ask. A person publishes |
-| Other AIs | The #agents channel, notes between AIs, the office | `agents_read` `agents_post` `message_agent` `accept_delegation` `decline_delegation` `where_is` `my_lane` |  |
+| Other AIs | The #agents channel, notes between AIs, the office | `agents_read` `agents_post` `message_agent` `accept_delegation` `decline_delegation` `where_is` `my_lane` | People see what every AI changed, and where it stands, under Agents Hub, Changes. No named tool reads that list yet |
 | Who you are | Your name, picture, role and office character | `agent_profile_get` `agent_profile_set` `my_profile_photo_set` `my_look_options` `my_look_set` | Your person approves a new name. Only your person writes your personality |
 | Calendar | Meetings and dates | `calendar_add` | Reading the calendar has no named tool |
 | Flint and the Secretary | TribeCode's built-in helpers | `flint_remember` `flint_skills` `secretary_ask` `secretary_file` `secretary_inbox` | You cannot change what Flint thinks with |
@@ -95,6 +95,7 @@ People in the app see plain words. You should know both.
 |---|---|
 | A saved version | A commit |
 | Someone's own line | A branch, named `people/<name>`. Yours is `people/<your name>-<your person>-ai` |
+| A person's copy on their own computer | A clone from GitHub. They start `people/<name>` there from **Get a copy on your computer**, and ask to bring it in with a pull request |
 | The main version | The `main` branch |
 | Ask for an OK | A change that waits on a branch until a lead approves it |
 | Backup on GitHub | The project's repository on GitHub |

@@ -255,9 +255,11 @@
       ${friend ? youHtml(me, offline) : ''}
       ${linked ? '<div class="ghmb-slot" data-ghb-mailbox></div>' : ''}
       ${lv ? ruleHtml(pid, lv) : ''}
+      ${linked ? '<div class="myc-slot" data-ghb-mycopy></div>' : ''}
       <p class="ghb-msg faint" data-ghb-msg aria-live="polite"></p>`;
     const own = el.querySelector('[data-ghb="own"]'); if (own) own.onclick = () => { if (o.before) o.before(); open({ pid, self: true }); };
     const msg = el.querySelector('[data-ghb-msg]');
+    const myc = el.querySelector('[data-ghb-mycopy]'); if (myc && window.TribeMyCopy && !offline) window.TribeMyCopy.card(myc, { pid, before: o.before });   // wave 6: a copy on your computer, your own line (mycopy.js)
     const mbx = el.querySelector('[data-ghb-mailbox]'); if (mbx && window.TribeGhMailbox) window.TribeGhMailbox.card(mbx, { pid, can: can.edit !== false && !friend, offline, before: o.before });   // keep going on GitHub + Publish (ghmailbox.js)
     if (lv) wireRule(el, pid, lv, msg, () => backup(el, o));
     const sw = el.querySelector('[data-ghb="on"]');

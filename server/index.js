@@ -1698,9 +1698,11 @@ async function apiInProject(req, res, url) {
   if (a === 'projects' && c === 'sync') return syncHub.route(req, res, ctx());   // feat/folder-sync: GitHub sync (server/sync.js)
   if (a === 'projects' && c === 'folder') return folderHome.route(req, res, ctx());
   if (a === 'projects' && c === 'versions') return versionsHub.route(req, res, ctx());
+  if (a === 'projects' && c === 'mycopy') return require('./mycopy')({ P, sync: syncHub, living: livingHub, W, getMembers: () => members }).route(req, res, ctx());   // wave 6: a copy on a member's own computer, and their own line on GitHub
   if (a === 'projects' && c === 'living') return livingHub.route(req, res, ctx());   // p15: the living repo (server/living.js)
   if (a === 'projects' && c === 'reviews') return reviewsHub.route(req, res, ctx());   // review copies (server/reviews.js)
   if (a === 'snap' && !b) return snapHub.route(req, res, ctx());   // Flint's camera (server/snap.js)
+  if (a === 'ai-changes') return require('./aichanges')({ P, versions: versionsHub, living: livingHub, store: baseStore, getMembers: () => members, presenceFor, nameOf }).route(req, res, ctx());   // wave 7: what every AI changed, in one list
   if (a === 'requests') return requestsHub.route(req, res, ctx());   // feat/requests
   if (a === 'notify') { const h = await pocket.route(req, res, { m, b, c, me, readBody, send, fail }); if (h !== null) return; }
 

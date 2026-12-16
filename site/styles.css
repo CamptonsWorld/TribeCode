@@ -451,6 +451,20 @@ code { font: 0.9em/1 var(--mono); color: var(--text); background: var(--surface-
 .plats a.is-mine { border-color: var(--text); }
 .plats b { font-size: 14px; font-weight: 500; color: var(--text); }
 .plats span { font-size: 11.5px; color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Download notes (docs/DOWNLOAD-NOTES.md): browser or desktop, what to know first, what happens next */
+.dln { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; padding-top: 32px; border-top: 1px solid var(--edge); }
+.dln h3 { margin: 0 0 12px; font-size: 14px; font-weight: 600; color: var(--text); }
+.dln ul, .dln ol { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dln li { display: grid; gap: 2px; font-size: 13.5px; line-height: 1.5; color: var(--faint); }
+.dln li b { font-weight: 500; color: var(--muted); }
+.dln li.is-mine { padding-left: 12px; border-left: 1px solid var(--text); }
+.dln li.is-mine b { color: var(--text); }
+.dln li a { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; color: var(--text); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--edge); }
+.dln li a:hover { text-decoration-color: currentColor; }
+.dln ol { counter-reset: dln; }
+.dln ol li { grid-template-columns: 24px minmax(0, 1fr); align-items: baseline; color: var(--muted); }
+.dln ol li::before { counter-increment: dln; content: counter(dln); font-family: var(--mono); font-size: 12px; color: var(--faint); }
+.dln__size { margin: 12px 0 0; font-size: 12.5px; color: var(--faint); }
 
 /* ---------- footer ---------- */
 .footer { border-top: 1px solid var(--edge); padding: 48px 0 40px; }
@@ -517,6 +531,7 @@ code { font: 0.9em/1 var(--mono); color: var(--text); background: var(--surface-
   .get__card { grid-template-columns: minmax(0, 1fr); padding: 32px 24px; gap: 32px; }
   .get__art { order: -1; max-width: 240px; justify-self: start; }
   .plats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dln { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-top: 24px; }
 }
 @media (max-width: 560px) {
   .stats__in { grid-template-columns: repeat(2, 1fr); }
@@ -553,6 +568,7 @@ code { font: 0.9em/1 var(--mono); color: var(--text); background: var(--surface-
 .hero__more a { color: var(--text, #fff); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--edge, #45403D); }
 .hero__more a:hover { text-decoration-color: currentColor; }
 .hero__more-note { color: var(--faint, #B9B9B9); }
+.hero__mac[hidden] { display: none; }   /* shown to a Mac visitor only (main.js, docs/DOWNLOAD-NOTES.md) */
 /* phones: Open the app first (big and light), the desktop download second */
 .is-phone .hero__ctas { display: flex; flex-direction: column; }
 .is-phone .hero__ctas .hero__open { order: -1; background: #fff; color: #1D2021; border-color: #fff; }

@@ -98,6 +98,9 @@
     setMain('Download for ' + NAMES[os], null);
     $$(`[data-os="${os}"]`).forEach(a => a.classList.add('is-mine'));
   }
+  // download notes (docs/DOWNLOAD-NOTES.md): mark the visitor's own system, and tell a Mac visitor before the hero button downloads
+  $$(`[data-note="${os}"]`).forEach(li => li.classList.add('is-mine'));
+  if (os === 'mac') $$('[data-mac-note]').forEach(p => { p.hidden = false; });
 
   /* ---------- live GitHub numbers ---------- */
   const set = (k, v) => $$(`[data-gh="${k}"]`).forEach(el => { el.textContent = v; el.hidden = false; });

@@ -16,7 +16,7 @@
   const solo = () => !!(window.TribeOffline && window.TribeOffline.solo && window.TribeOffline.solo());
   const live = () => !solo() && !!(C && C.hasToken && C.hasToken() && C.connected && C.connected());
   const here = () => (desktop() ? T('this app') : isPhone() ? T('this phone') : T('this browser'));
-  const ROLE = { host: 'the owner', admin: 'an admin', mod: 'a moderator', builder: 'a builder', spectator: 'looking around (you can read, not change things)', agent: 'an AI helper' };
+  const ROLE = { host: 'the owner', admin: 'an admin', mod: 'a moderator', builder: 'a builder', spectator: 'looking around (you can read, not change things)', agent: 'an agent' };
   const NAMES = { github: 'GitHub', google: 'Google', discord: 'Discord', apple: 'Apple' };
   const settingsName = () => { try { return JSON.parse(localStorage.getItem('tribecode.settings.v1') || '{}').name || ''; } catch { return ''; } };
 

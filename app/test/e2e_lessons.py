@@ -25,7 +25,7 @@ SITE_PORT = PORT + 1
 BASE = f"http://localhost:{PORT}"
 SHOTS = ROOT / "docs" / "screenshots"
 SEED = "try { if (!localStorage.getItem('tribecode.settings.v1')) localStorage.setItem('tribecode.settings.v1', JSON.stringify({name: 'Milo', onboarded: true, tour: {done: true}})) } catch (e) {}"
-OPENERS = {"sitelib", "site", "design", "app", "phone", "invite", "roles", "changes", "versions", "publish", "suggest", "library", "home", "where", "github"}
+OPENERS = {"sitelib", "site", "design", "app", "phone", "invite", "roles", "changes", "versions", "publish", "suggest", "library", "home", "where", "github", "ai", "helper", "aihelpers", "aichanges"}
 
 
 class Q(http.server.SimpleHTTPRequestHandler):
@@ -35,7 +35,7 @@ class Q(http.server.SimpleHTTPRequestHandler):
 def data_checks():
     src = json.loads((ROOT / "templates" / "quickguides.json").read_text(encoding="utf8"))
     ts = src["tracks"]; ids = [t["id"] for t in ts]
-    assert ids == ["first-site", "first-app", "together", "online", "power", "github-words"], ids
+    assert ids == ["first-site", "first-app", "together", "online", "power", "github-words", "your-ai"], ids
     js = (ROOT / "app" / "ui" / "lessons.js").read_text(encoding="utf8")
     checks = set(re.findall(r"^\s+'([a-z]+\.[a-z]+)': ", js, re.M))
     for t in ts:
@@ -78,14 +78,14 @@ def main():
             pg.add_init_script(SEED)
             ready = "window.TribeClient && TribeClient.connected() && window.TribeQuick && window.TribeLessons && window.TribeGuide && window.TribeFlint && window.TribeUI && TribeClient.project && TribeClient.project()"
             pg.goto(BASE + "/?skipIntro=1"); pg.wait_for_function(ready, timeout=30000)
-            pg.evaluate("TribeQuick.load()"); pg.wait_for_function("TribeLessons.tracks().length === 6")
+            pg.evaluate("TribeQuick.load()"); pg.wait_for_function("TribeLessons.tracks().length === 7")
             step = lambda: pg.evaluate("(TribeLessons.state() || {}).step || ''")
             at = lambda sid: pg.wait_for_function("s => (TribeLessons.state() || {}).step === s", arg=sid, timeout=8000)
             clean = "(() => { try { TribeFlintLessons.unring(); TribeLessons.stop(); if (TribeSiteDesigner.state() && TribeSiteDesigner.state().open) TribeSiteDesigner.close(); if (TribeAppCreator.state() && TribeAppCreator.state().open) TribeAppCreator.close(); if (window.TribeHomescreen && TribeHomescreen.state()) TribeHomescreen.close(); if (window.TribeVersions && TribeVersions.isOpen()) TribeVersions.close(); if (window.TribeQuick) TribeQuick.close(); const m = document.querySelector('#invite-modal'); if (m) m.classList.add('hidden'); document.querySelectorAll('.ui-sheet [data-ui-close], .ui-sheet .ui-x').forEach(x => x.click()); if (window.TribeGuide && TribeGuide.isOpen()) TribeGuide.close(); } catch (e) { return String(e); } return ''; })()"
 
             # 1. the Learn page lists the lessons with progress and the next one
             pg.evaluate("TribeGuide.home()"); pg.wait_for_selector("#les-home .les-track")
-            assert pg.locator("#les-home .les-track").count() == 6 and "Your first website" in pg.text_content("#les-home .les-next")
+            assert pg.locator("#les-home .les-track").count() == 7 and "Your first website" in pg.text_content("#les-home .les-next")
             assert pg.locator("#les-home .les-track.is-next").get_attribute("data-les-track") == "first-site"
             pg.screenshot(path=str(SHOTS / "lessons-learn-1440.png"))
 
@@ -159,7 +159,7 @@ def main():
             pg.wait_for_function("(() => { const t = TribeFlint.thread(); const l = t[t.length - 1]; return l && l.who === 'flint' && /Where it lives/.test(l.text); })()", timeout=8000)
             pg.evaluate("TribeWhere.close()"); pg.wait_for_timeout(200)
             acts = pg.evaluate("(window.TribePaletteActions || []).flatMap(f => f() || []).filter(x => x.kind === 'Lesson').map(x => x.label)")
-            assert len(acts) == 6 and "Lesson: Take it online" in acts and "Lesson: GitHub in plain words" in acts, acts
+            assert len(acts) == 7 and "Lesson: Your AI in the tribe" in acts and "Lesson: Take it online" in acts and "Lesson: GitHub in plain words" in acts, acts
             print("  ok  Flint starts, lists and pauses lessons with no AI; Ctrl K lists them")
 
             # 6. a gentle suggestion after a natural moment, through the Suggestions engine
@@ -202,7 +202,7 @@ def main():
             pp = ph.new_page(); pp.on("pageerror", lambda e: errors.append("phone: " + str(e)))
             pp.add_init_script("try { const k = " + keep + "; for (const [a, b] of Object.entries(k)) localStorage.setItem(a, b); } catch (e) {}")   # the same person, on their phone
             pp.goto(BASE + "/?skipIntro=1"); pp.wait_for_function(ready, timeout=30000)
-            pp.evaluate("TribeQuick.load()"); pp.wait_for_function("TribeLessons.tracks().length === 6")
+            pp.evaluate("TribeQuick.load()"); pp.wait_for_function("TribeLessons.tracks().length === 7")
             pp.evaluate("TribeLessons.start('first-app')"); pp.wait_for_selector("#les-card h4")
             box = pp.evaluate("(() => { const r = document.querySelector('#les-card').getBoundingClientRect(); return [r.left, r.right, r.bottom, Math.min(...[...document.querySelectorAll('#les-card .btn, #les-card .les-x')].map(x => x.getBoundingClientRect().height))]; })()")
             assert box[0] >= 0 and box[1] <= 390 and box[2] <= 844 and box[3] >= 40, box
@@ -220,11 +220,11 @@ def main():
             ph.close()
 
             # 9. the website's Learn page lists the lessons
-            wp = ctx.new_page(); wp.goto(f"http://127.0.0.1:{SITE_PORT}/learn.html"); wp.wait_for_function("document.documentElement.dataset.lessons === '6'", timeout=10000)
-            assert wp.locator("#qk-lessons .qk-card").count() == 6 and wp.locator("#qk-lessons [data-lesson=first-site] li").count() == 9
+            wp = ctx.new_page(); wp.goto(f"http://127.0.0.1:{SITE_PORT}/learn.html"); wp.wait_for_function("document.documentElement.dataset.lessons === '7'", timeout=10000)
+            assert wp.locator("#qk-lessons .qk-card").count() == 7 and wp.locator("#qk-lessons [data-lesson=first-site] li").count() == 9
             wp.close(); b.close()
         assert not errors, errors
-        print("e2e_lessons: OK (6 tracks, 50 steps, none waiting; ticks by doing, kept with the person; Flint, Suggestions, the walk, 390px, website)")
+        print("e2e_lessons: OK (7 tracks, 56 steps, none waiting; ticks by doing, kept with the person; Flint, Suggestions, the walk, 390px, website)")
     finally:
         srv.terminate(); web.shutdown()
         try: srv.wait(timeout=5)

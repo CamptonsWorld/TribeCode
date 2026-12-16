@@ -36,7 +36,7 @@ restarting keeps every design; a friend's change lands in the folder; the websit
 
 | What | Why it is left |
 |---|---|
-| The Code place still says "repository", "Ship", "Pull" and "repo" (`livingrepo.js`, `versions.js`, `folders.js`) | It is the name of a whole place and its buttons; renaming it is a product decision (also #14 in `docs/PASS3-AUDIT.md`). The path above never needs those screens |
+| The Code place still says "repository", "Ship", "Pull" and "repo" (`livingrepo.js`, `versions.js`, `folders.js`) | It is the name of a whole place and its buttons; renaming it is a product decision (also #14 in `docs/archive/PASS3-AUDIT.md`). The path above never needs those screens |
 | With no tribe at all (a browser with nothing set up) a design lives in that browser only | A browser cannot write a folder by itself. Chrome and Edge could with the File System Access API; not built |
 | A file write still waiting (0.7 s) when the server is killed | The design itself is saved at once. The files catch up the next time anyone opens the editor, the sheet or Publish |
 | Server messages (the 403 lines, the "changed outside" file names) are English | The known gap for server text |

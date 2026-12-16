@@ -17,7 +17,7 @@ One task, one change you can read in a few minutes. Big requests give big change
 
 ## Review like you mean it
 
-1. Read what changed, not only the summary.
+1. Read what changed, not only the summary. **AI helpers** › **Changes** lists every change by every AI.
 2. Open the preview and try it, at phone size too.
 3. Approve, or reply with what is wrong. If it broke something, go back a version first.
 

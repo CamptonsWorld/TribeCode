@@ -1505,5 +1505,19 @@
 "The main version is the main branch": "メインのバージョンは「main ブランチ」",
 "Main is the version everyone trusts. A branch is a side copy where work happens without touching main.": "main はみんなが信頼するバージョンです。ブランチは、main に触れずに作業するための別コピーです。",
 "A waiting change is a pull request": "承認待ちの変更は「プルリクエスト」",
-"When a change needs a yes before it joins the main version, GitHub calls it a pull request, or PR. Saying yes is a merge.": "変更をメインのバージョンに入れる前に承認が必要なとき、GitHub ではそれを「プルリクエスト」（PR）と呼びます。承認して取り込むことが「マージ」です。"
+"When a change needs a yes before it joins the main version, GitHub calls it a pull request, or PR. Saying yes is a merge.": "変更をメインのバージョンに入れる前に承認が必要なとき、GitHub ではそれを「プルリクエスト」（PR）と呼びます。承認して取り込むことが「マージ」です。",
+"Your AI in the tribe": "トライブの中のあなたのAI",
+"Bring the AI you already use into the tribe, give it a personality, and keep an eye on what it changes. About three minutes.": "いつも使っているAIをトライブに招き、性格を与え、何を変えたかを見守ります。約3分です。",
+"Bring your AI in": "AIを招き入れる",
+"Open Invite, then An AI helper, and pick the app you use. Tell your AI gives you one sentence to paste into its chat box. No terminal.": "「招待」から「AIヘルパー」を開き、使っているアプリを選びます。「AIに伝える」が、AIのチャット欄に貼る一文をくれます。ターミナルは不要です。",
+"Give it a personality": "性格を与える",
+"In the same place, pick a tone and say in your own words how it should talk. Only you can change it.": "同じ場所で口調を選び、どう話してほしいかを自分の言葉で書きます。変えられるのはあなただけです。",
+"No AI app? Make a helper here": "AIアプリがない？ ここでヘルパーを作る",
+"A helper made here gets a name, a face and a personality. It can think on the tribe's brain or on your own device.": "ここで作ったヘルパーには名前と顔と性格が付きます。トライブの頭脳でも、あなたの端末でも考えられます。",
+"See what it can do": "何ができるかを見る",
+"Agents in the sidebar lists every AI. Each one has a card that says in plain rows what it may do, and whether it is awake.": "サイドバーの「Agents」にすべてのAIが並びます。それぞれのカードに、何をしてよいか、起きているかが分かりやすく書かれています。",
+"See what it changed": "何を変えたかを見る",
+"Changes, a tab on that page, lists what every AI changed and where each change stands: went in, waiting for an OK, or sent back.": "そのページのタブ「変更」には、各AIが何を変えたかと、その状態（反映済み、OK待ち、差し戻し）が並びます。",
+"A person always says yes": "最後は必ず人が承認する",
+"An AI never approves its own work, invites anyone or publishes. A change that needs an OK waits for a person.": "AIは自分の作業を承認せず、誰も招待せず、公開もしません。OKが必要な変更は人を待ちます。"
 }

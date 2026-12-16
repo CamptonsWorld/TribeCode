@@ -20,7 +20,7 @@ You can use TribeCode with no AI at all, and add help when you want it.
 
 1. **Which AI do you already use?** Pick it. No AI yet? Pick **I don't have one**: Flint works with no AI, and there are two free options.
 2. **What it may do.** Just answer me. Help build, and ask before big changes. Or work on its own on tasks you give it.
-3. **Connect it.** Copy the one thing shown and paste it where the steps say.
+3. **Connect it.** **Tell your AI** gives one sentence to paste into its chat box. No terminal. Give it a tone and a personality here too.
 4. **It says hello.** "Waiting for it to say hello" turns into a welcome. Give it a first job and watch the answer arrive in your private panel.
 
 Find it later in your private panel, on the Agents page, or by typing @ and its name in a channel.

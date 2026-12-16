@@ -284,7 +284,7 @@
    "steps": [
     "Press {ai}.",
     "Pick the AI you already use.",
-    "Copy the one line it shows and paste it into that AI.",
+    "Press Tell your AI and paste the sentence into that AI's chat box. No terminal.",
     "The AI joins like a friend, with your access and never more."
    ],
    "do": "next:ai",
@@ -351,12 +351,14 @@
     "watch my agents",
     "what is the ai working on",
     "agents hub",
-    "check on the ai"
+    "check on the ai",
+    "what did the ai change",
+    "ai changes"
    ],
    "steps": [
     "Open AI helpers in the sidebar.",
     "Each helper shows what it is working on right now.",
-    "Click one to see its changes and anything waiting for your yes.",
+    "Open Changes to see what every AI changed and what waits for your yes.",
     "Costly or public actions always wait for a person."
    ],
    "do": "go:ws-agents",
@@ -2240,6 +2242,75 @@
      "id": "pr",
      "title": "A waiting change is a pull request",
      "text": "When a change needs a yes before it joins the main version, GitHub calls it a pull request, or PR. Saying yes is a merge.",
+     "show": {
+      "open": "changes",
+      "sel": "#cr-list"
+     }
+    }
+   ]
+  },
+  {
+   "id": "your-ai",
+   "title": "Your AI in the tribe",
+   "intro": "Bring the AI you already use into the tribe, give it a personality, and keep an eye on what it changes. About three minutes.",
+   "mins": 3,
+   "asks": [
+    "teach me about ai helpers",
+    "ai helper lesson",
+    "your ai in the tribe",
+    "the ai helpers lesson",
+    "teach me about my ai"
+   ],
+   "steps": [
+    {
+     "id": "bring",
+     "title": "Bring your AI in",
+     "text": "Open Invite, then An AI helper, and pick the app you use. Tell your AI gives you one sentence to paste into its chat box. No terminal.",
+     "show": {
+      "open": "ai",
+      "sel": "#ic-body"
+     }
+    },
+    {
+     "id": "persona",
+     "title": "Give it a personality",
+     "text": "In the same place, pick a tone and say in your own words how it should talk. Only you can change it.",
+     "show": {
+      "open": "ai",
+      "sel": ".ais, #ic-body"
+     }
+    },
+    {
+     "id": "make",
+     "title": "No AI app? Make a helper here",
+     "text": "A helper made here gets a name, a face and a personality. It can think on the tribe's brain or on your own device.",
+     "show": {
+      "open": "helper",
+      "sel": ".ssn-helper"
+     }
+    },
+    {
+     "id": "can",
+     "title": "See what it can do",
+     "text": "Agents in the sidebar lists every AI. Each one has a card that says in plain rows what it may do, and whether it is awake.",
+     "show": {
+      "open": "aihelpers",
+      "sel": "#coord-root"
+     }
+    },
+    {
+     "id": "changes",
+     "title": "See what it changed",
+     "text": "Changes, a tab on that page, lists what every AI changed and where each change stands: went in, waiting for an OK, or sent back.",
+     "show": {
+      "open": "aichanges",
+      "sel": ".aich-who"
+     }
+    },
+    {
+     "id": "yes",
+     "title": "A person always says yes",
+     "text": "An AI never approves its own work, invites anyone or publishes. A change that needs an OK waits for a person.",
      "show": {
       "open": "changes",
       "sel": "#cr-list"

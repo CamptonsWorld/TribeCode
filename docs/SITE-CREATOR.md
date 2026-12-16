@@ -1,7 +1,7 @@
 # The website designer: how it is laid out, and how fast it is
 
 Pass 4 (`feat/p4-site`, 16 Nov 2026). The designer is `app/ui/sitedesigner.js` and `.css`; the page-side helper is
-`app/ui/sitedesigner-frame.js`; the model is `app/ui/sitecfg.js`. Earlier work is in `docs/SITE-EDITOR-ASSESSMENT.md`
+`app/ui/sitedesigner-frame.js`; the model is `app/ui/sitecfg.js`. Earlier work is in `docs/archive/SITE-EDITOR-ASSESSMENT.md`
 (what can be selected and typed over) and `docs/WEBSITE.md`. The test for everything on this page is
 `app/test/e2e_site_polish.py`.
 

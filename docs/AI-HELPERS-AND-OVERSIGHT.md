@@ -1,6 +1,6 @@
 # AI helpers, connected with no terminal, and one board to watch them: study plan
 
-Status: building wave 2   ·   Owner thread: [Connect AI helpers seamlessly with oversight](https://claude.ai/code/project/chan_01J8GBq8kRvazsqEed42GjqY?thread=cmsg_01J8GBq8kRvazsqEed42GjqYPyhvmYcosMKY5nJjd7sqhf)
+Status: building wave 4   ·   Owner thread: [Connect AI helpers seamlessly with oversight](https://claude.ai/code/project/chan_01J8GBq8kRvazsqEed42GjqY?thread=cmsg_01J8GBq8kRvazsqEed42GjqYPyhvmYcosMKY5nJjd7sqhf)
 
 ## The ask
 
@@ -169,7 +169,7 @@ Each wave is one small pull request with its own test.
 - [x] 1. `LIVING.md`: `docs/ai/LIVING.md`, its parts list `docs/ai/living-areas.json`, built by `scripts/dev/ai-guides.js`, served by `get_guide("living")`, `<tribe>/living.md` and tribecode.org/living.md. Test: `app/test/living_test.js`. The live part about this tribe was left out: `tribe_overview` already gives it.
 - [x] 2. Connect it for me and Tell your AI: `server/aiconnect.js`, `POST /api/invite-agent/for-me` and `/code`, `POST /join-ai/<code>`, the two cards above the steps in `app/ui/inviteagent.js`. Tests: `app/test/aiconnect_test.js`, `app/test/e2e_ai_connect.py`. Changed from the plan: Connect it for me runs the same `claude mcp add` line a person would paste (through the bridge would need Node on the person's computer, and the desktop app does not bring one). The "say hello" test was already there: the sheet turns to "joined" on the helper's first call and its first-day list starts with "It said hello".
 - [ ] 3. The double-click file. One-click links for Cursor and VS Code after the doc check.
-- [ ] 4. Flint's default brain.
+- [x] 4. Flint's default brain: with nothing picked he uses the tribe's brain, else the built-in model once the device has it, and asks once before the download (`app/ui/brainpick.js` `picked()`, `offer()`, `give()`, `later()`; `app/ui/flint.js` `offerBrain`). Test: `app/test/e2e_flint_default_brain.py`.
 - [ ] 5. Make a helper: personality and the tribe's brain first, then the browser brain.
 - [ ] 6. GitHub: Get a copy on this computer. Put my line on GitHub, with the pull request.
 - [ ] 7. Changes: all AIs, then one AI, then differences and "new since you last looked".
@@ -194,5 +194,6 @@ A release happens only when Campton says so.
 
 Each wave lists its test and what was and was not checked on a real PC.
 
+- Wave 4: `python3 app/test/e2e_flint_default_brain.py` with a stand-in for the model. Not checked: the real 500 MB download on a real graphics chip.
 - Wave 2: `node app/test/aiconnect_test.js` (29 checks) and `python3 app/test/e2e_ai_connect.py` (1400 and 390 wide, screenshots `docs/screenshots/ai-connect-*.png`). Claude Code itself was a stand-in program in both. Not checked: a real Claude Code on Windows, where `claude` may be a `.cmd` file.
 - Wave 1: `node app/test/living_test.js` (220 checks: up to date, every named tool is one a live tribe gives a helper, `/living.md` with no key, `get_guide("living")`). Not checked: tribecode.org/living.md after Pages publishes.

@@ -69,6 +69,8 @@
     nav: v => { if (v === 'hub') return Hub() ? Hub().open('home') : App().show('hub'); if (v === 'guide') return ACTS.guide(); if (v === 'settings') return window.TribeSettings && window.TribeSettings.open(); if (v === 'whiteboard') return window.TribeWhiteboard && window.TribeWhiteboard.open();   /* feat/whiteboard */ App().show(v); },
     invite: () => App() && App().openInvite(),
     inviteclaude: () => window.TribeInviteClaude && window.TribeInviteClaude.open(),   // its first name: lands on Claude
+    // docs/AI-CAN.md: "What your AI can do here". With no id, your own helper (the one that is awake first); with none, the invite sheet.
+    aican: id => { const A = window.TribeAiCan; if (!A) return ACTS.inviteagent(); if (id) return A.open(id); const s0 = C ? C.state() : {}, me0 = s0.me && s0.me.id, mine = (s0.members || []).filter(m => m.role === 'agent' && m.owner === me0), a = mine.find(m => m.online) || mine[0]; return a ? A.open(a.id) : ACTS.inviteagent(); },
     inviteagent: kind => window.TribeInviteAgent && window.TribeInviteAgent.open(kind ? { kind } : undefined),   // Invite your agent (inviteagent.js), on that kind
     host: () => App() && (App().hostHere ? App().hostHere() : App().openInvite()),
     stophost: () => App() && App().setHosting && App().setHosting(false),

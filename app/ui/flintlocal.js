@@ -460,7 +460,18 @@
     if (id === 'connect.ai') { const k = /\b(claude|cursor|codex|chat ?gpt|gemini|copilot|vs ?code|windsurf|cline|zed)\b/.exec(String(s.text || curText || '').toLowerCase()); return legacy(k ? `invite my ${k[1]}` : 'invite my agent', 'opened Bring an AI helper'); }   // one way in: the same sheet
     if (id === 'agent.can') {
       const k = /\b(claude|cursor|codex|chat ?gpt|gemini|copilot|vs ?code|windsurf|cline|zed)\b/.exec(String(s.text || curText || '').toLowerCase());
-      return { text: 'Your AI helper acts as you, and never above your own role. You pick one of three: Just answer me (chat only), Help build and ask before big changes (chat, docs, tasks and files; publishing the website stays with you), or Work on its own on tasks you give it. It can never change this itself, read private messages or invite people. You can change it any time.', acts: [['Change what it may do', 'inviteagent', k ? k[1].replace(/\s+/g, '') : undefined]], sum: 'explained what an AI helper may do' };
+      return { text: 'Your AI helper acts as you, and never above your own role. You pick one of three: Just answer me (chat only), Help build and ask before big changes (chat, docs, tasks and files; publishing the website stays with you), or Work on its own on tasks you give it. It can never change this itself, read private messages or invite people. You can change it any time.', acts: [...(window.TribeAiCan ? [['See what it can do', 'aican']] : []), ['Change what it may do', 'inviteagent', k ? k[1].replace(/\s+/g, '') : undefined]], sum: 'explained what an AI helper may do' };
+    }
+    if (id === 'agent.awake') {   // docs/AI-CAN.md: awake or asleep, in plain words, from the member row the app already has
+      const st0 = window.TribeClient && window.TribeClient.state ? window.TribeClient.state() : {}, meId = st0.me && st0.me.id;
+      const mine = (st0.members || []).filter(m => m.role === 'agent' && m.owner === meId), a = mine.find(m => m.online) || mine[0];
+      if (!a) return { text: 'You have no AI helper in this tribe yet. Connect one and it shows up in People.', acts: [['Connect your AI', 'inviteagent']], sum: 'said there is no AI helper yet' };
+      const w = window.TribeAiCan ? window.TribeAiCan.awake(a) : a.online ? 'awake' : 'asleep';
+      const text = w === 'awake' ? `${a.name} is awake and listening. Write @${a.name} in Messages and it answers.`
+        : w === 'paused' ? `${a.name} is paused. It does nothing until you turn it back on.`
+        : w === 'new' ? `${a.name} has not connected yet. Finish connecting it and it shows up as awake.`
+        : `${a.name} is asleep. A linked AI only works while its own app is open, so open it and say hello there. It wakes within a minute.`;
+      return { text, acts: [...(window.TribeAiCan ? [['See what it can do', 'aican', a.id]] : []), ...(w === 'paused' || w === 'new' ? [['Open its settings', 'inviteagent']] : [])], sum: 'said whether the AI helper is awake' };
     }
     if (id === 'agent.disconnect') {
       const k = sl.kind || (/\b(claude|cursor|codex|chat ?gpt|gemini|copilot|vs ?code|windsurf|cline|zed)\b/.exec(String(s.text || curText || '').toLowerCase()) || [])[1];

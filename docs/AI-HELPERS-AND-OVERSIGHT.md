@@ -1,0 +1,195 @@
+# AI helpers, connected with no terminal, and one board to watch them: study plan
+
+Status: planned (wave 0 = this plan)   ·   Owner thread: [Connect AI helpers seamlessly with oversight](https://claude.ai/code/project/chan_01J8GBq8kRvazsqEed42GjqY?thread=cmsg_01J8GBq8kRvazsqEed42GjqYPyhvmYcosMKY5nJjd7sqhf)
+
+## The ask
+
+Campton, 2026-12-16:
+
+> Yes, add no terminal for connecting Claude Code. Create clever ways for it to seamlessly integrate. Power Flint with
+> the brain as the default option, but allow a person to create their own individual personality and brain with a
+> living.md document on Tribe Code for agents to understand the software ins and outs and ability to control every
+> aspect, as well as the understanding of the process to connect GitHub, publishing to repos, and then anyone within
+> the tribe able to pull that or fetch that onto their computer and save a local version, as well as open a branch on
+> the main GitHub repo of the tribe, and an oversight management system of all of the AIs and individual AI to keep
+> track of the changes and differences, and an easy, intuitive way to navigate between all of these changes and
+> understand. Do a complete analysis of our educational, README, and doc aspects, and coalesce it at the end
+
+Read as six parts:
+
+| Part | In short |
+|---|---|
+| A | Connect Claude Code (and the other AIs) with no terminal, and make it feel built in |
+| B | Flint thinks with the built-in brain by default. Anyone can make their own helper with its own personality and brain |
+| C | A `LIVING.md` that teaches any AI the whole of TribeCode, how to control each part, and the GitHub flow |
+| D | The GitHub flow for every member: publish, get a copy on your own computer, open your own branch on the tribe's repo |
+| E | One board for all AIs and each AI: what changed, what differs, easy to move through |
+| F | A full check of the lessons, README and docs, merged into one clear set at the end |
+
+## What it's for
+
+A person who has never opened a terminal brings their AI into the tribe with one click, gives Flint or their own
+helper a brain and a personality, and can always answer three questions: what can my AI do here, what did the AIs
+change, and where is our code. The AI can answer the first one itself, because one page teaches it the whole system.
+
+## Research
+
+### What is already there (read on main at v0.54.1, 2026-12-16)
+
+Most of this exists in pieces. The work is joining it up and filling the real holes.
+
+| Part | Already there | The hole |
+|---|---|---|
+| A | Invite sheet with twelve tools, a key per AI, your access and never more, three trust levels (`server/inviteagent.js`, `agentshub.js`). Claude Desktop one-file install. A bridge that reads its key from a file, never the command line (`server/mcpbridge.js`). A Claude Code plugin (`claude-plugin/`) | Claude Code still needs a command typed in a terminal. Nothing sets it up for the person |
+| B | Flint's four tiers (`docs/FLINT-TIERS.md`). The small word model ships with the app. "Flint's brain" sheet: in this browser, this computer, your key, none (`app/ui/brainpick.js`, `server/llm.js`). AI profiles: name, picture, colour, role (`server/agentprof.js`) | A new tribe starts Flint in basic mode. A helper is always an outside app: nobody can make one that lives in the tribe with its own personality and brain |
+| C | `docs/ai/AGENTS.md` (first five minutes), `TOOLS.md`, design guides, `get_guide`, `learn_tribecode`, the project brief | No one page covers every part of the app. Nothing checks that each part has a tool. The GitHub flow is not in it |
+| D | Connect GitHub in one click, backup after each save, friends added to the tribe's repos at once (`ghcollab.js`), each person's own line `people/<name>`, send as a pull request (`sync.js`, `living.js`) | A friend has no "put a copy on my computer". A person's line stays inside the tribe and never shows on GitHub as a branch |
+| E | Agents page: rows per AI, what waits for an OK, hand-offs, conflicts (`agentsdash.js`, `fleet.js`, `coord.js`). Every save is a version with a name on it, and an AI is written as "Scout (Maya's AI)" | No view of what the AIs changed over time, no per-AI history, no way to compare an AI's work with the main version |
+| F | 170 docs in `docs/`, 36 guide pages, 65 quick guides, 5 lesson tracks, 65 skills lessons, the site's Learn page, a 35 KB README | `DOCS-INDEX.md` was last fully sorted in November. Many plans are finished and still read as open |
+
+### Claude Code, checked against its docs (code.claude.com/docs/en/mcp, read 2026-12-16)
+
+- It keeps its servers in three places: for one project (`.mcp.json`, asks the person first), for the person
+  (`~/.claude.json`), or local. A program can add one with `claude mcp add` or `claude mcp add-json`.
+- A server can be a program it starts (stdio) with `--scope user`. Our bridge is that program, and it reads the key
+  from `~/.tribecode/tribe.json`. So TribeCode can add itself with no key on any command line.
+- A server may push messages into a running session ("channels"). That is the door to "your AI wakes when someone
+  @mentions it". It is new, so it gets its own small test before we lean on it.
+- There is no link that installs a server into Claude Code in one click. Not found in the docs.
+- Cursor and VS Code both have install links. A tutorial gives the shapes, but Cursor's own page could not be read
+  today, so wave 3 checks the real pages before it builds.
+
+### What the other thread is building (do not redo)
+
+"Build the user journey fixes" owns: Connect your AI never dead-ends, Flint says "I don't know" with a glossary and
+"Ask your AI", the "What your AI can do here" card with awake or asleep, the "GitHub in plain words" lesson, Where is
+my stuff with Download as zip, and the "say hello" test. This plan builds on those and names them where they meet.
+
+## Gaps filled
+
+### A. Connect with no terminal
+
+Four ways, best first. The sheet shows the one that fits and keeps the command under "Or do it by hand".
+
+1. **Connect it for me.** When the tribe runs on this computer and Claude Code is installed here, one button. The
+   tribe saves the key in `~/.tribecode/tribe.json` (only this user can read it) and adds itself to Claude Code
+   through the bridge. Only offered to a person sitting at that computer. Undo is "Disconnect", which takes both away.
+2. **Tell your AI.** A sentence to paste into the AI's own chat box, not a terminal: "Join my tribe with code
+   KM4-P7Q". The code works once and for ten minutes, so the real key is never pasted anywhere. The AI does the
+   setup itself. Works for Claude Code, Codex, Gemini CLI and any AI that can run a command.
+3. **A file to double-click.** For a friend whose tribe is on someone else's computer or in the cloud. It carries a
+   one-time code, not the key. We say plainly that Windows will ask "are you sure" for a downloaded file.
+4. **One-click links** for Cursor and VS Code, after their docs are checked.
+
+Feeling built in:
+
+- The tribe notices Claude Code on this computer and offers "Claude Code is here. Connect it" on Home once.
+- The AI's row says awake or asleep (the other thread's card) and "Open Claude Code to wake it".
+- Later: wake on @mention through channels, if the test holds.
+
+Not doing: writing the key into the project's `.mcp.json`. A key in a project folder ends up on GitHub.
+
+### B. Flint's brain, and a helper of your own
+
+- **Default brain.** Today a new tribe leaves Flint with no model. New order, picked by itself: the tribe's brain if
+  the host set one, else the built-in model in this browser when the device can run it, else Flint's small word
+  model. The built-in model is about 500 MB, so Flint asks once ("Give me a brain. 500 MB, one time, stays on this
+  device") and waits on a metered or slow connection. Every answer still says which brain answered.
+- **Make a helper.** A helper that lives in the tribe, beside Flint. Four steps, the same sheet as inviting an AI:
+  its name and picture, its personality, its brain, what it may do.
+  - Personality: a few plain sentences and tone choices (calm, playful, blunt, teacher). Kept as one small text the
+    person can read and edit. A linked AI such as Claude Code can wear the same personality.
+  - Brain: built in (this browser), this computer, the tribe's brain, your own key, or a linked AI app.
+  - Rules: the same as any AI here. It is yours, it has your access and never more, the three trust levels, pause
+    and remove. It cannot be called Flint. It proposes and a person presses the button.
+  - Honest limits: a helper on the browser brain is awake only while its person has the app open.
+
+### C. LIVING.md
+
+One page for AIs, at the top of everything they read.
+
+- Chapters: what TribeCode is, joining, every part of the app with the tools that control it, what an AI may and may
+  not do, the GitHub flow (connect, publish, get a copy, your own branch, ask to bring it in), personalities, the
+  oversight board, what is new.
+- **It stays alive by being built, not typed.** The tool chapter is made from the tribe's real tool list by a
+  script, and a test fails when the page is behind the code. "What is new" comes from the CHANGELOG.
+- **A coverage table.** Every part of the app, and whether an AI can control it. Empty rows are the to-do list for
+  "control every aspect", filled over later waves.
+- Reached three ways: `get_guide("living")` inside a tribe (with a live part: this tribe's projects, rules and who is
+  here), a plain address on every tribe, and tribecode.org. No secrets in any of them.
+- `docs/ai/AGENTS.md` becomes its first chapter, so there is still one guide, not two.
+
+### D. GitHub for every member
+
+| Step | Today | Added |
+|---|---|---|
+| Connect | One click | nothing |
+| Publish | Backup after each save, or Send as a pull request | nothing |
+| A copy on my computer | Host only | **Get a copy on this computer** for every member: pick a folder in the desktop app and it brings the project down with that member's own GitHub link. In the browser: Open in GitHub Desktop, or Download as zip (the other thread's) |
+| Keep it fresh | Get the latest | the same button, shown on the local copy |
+| My own branch | A private line inside the tribe | **Put my line on GitHub**: `people/<name>` becomes a real branch on the tribe's repo |
+| Ask to bring it in | An OK card inside the tribe | the same card also opens a pull request on GitHub, and closes with it |
+
+Words in the app stay plain (copy, send, bring in). The real GitHub words show in Intermediate mode and in the
+other thread's lesson.
+
+### E. The oversight board
+
+It grows out of the Agents page as a view called **Changes**. No second home.
+
+- **All AIs.** One timeline, newest first: who, whose AI, which project, what changed (files, a design, tasks,
+  messages), and its state: went in, waiting for an OK, sent back, undone. Filters: waiting, today, a project.
+- **One AI.** The same timeline for that helper, with its brain, personality, trust level, awake or asleep, and
+  totals for the week.
+- **Differences.** Any change opens side by side with the main version. Two AIs' work on the same file opens as a
+  three-way view. Each change has Undo, since every save is already a version.
+- **Moving through it.** A list of helpers on the left (All first), arrows or J and K to step through changes, a
+  "new since you last looked" line, and a link from any chat message or task to the change it caused.
+- It reads what the tribe already records (versions, OK cards, the private thread's activity lines). It adds no
+  second store. A phone gets one column and the same filters.
+
+### F. Lessons, README and docs
+
+Done last, so the docs describe the finished thing.
+
+1. A table of every doc, guide page, quick guide and lesson: keep, merge, update, or move to the archive.
+2. Then the merge: a shorter README, a fresh index made by a script, finished plans archived, guide pages and
+   Flint's answers updated for A to E, one new lesson track "Your AI in the tribe".
+
+## Design
+
+Follows `docs/DESIGN-PHILOSOPHY.md`: flat matte, tokens only, one hero per screen, plain words, works with no AI,
+says who answered, a phone layout in the same change. Sketches come with each wave's pull request.
+
+## Waves
+
+Each wave is one small pull request with its own test.
+
+- [ ] 0. This plan.
+- [ ] 1. `LIVING.md`: the page, the script, the test, `get_guide("living")`, the plain address.
+- [ ] 2. Connect it for me, and Tell your AI (one-time codes).
+- [ ] 3. The double-click file. One-click links for Cursor and VS Code after the doc check.
+- [ ] 4. Flint's default brain.
+- [ ] 5. Make a helper: personality and the tribe's brain first, then the browser brain.
+- [ ] 6. GitHub: Get a copy on this computer. Put my line on GitHub, with the pull request.
+- [ ] 7. Changes: all AIs, then one AI, then differences and "new since you last looked".
+- [ ] 8. The coverage table's empty rows, a few tools at a time.
+- [ ] 9. The docs check, then the merge.
+- [ ] Later: wake on @mention.
+
+A release happens only when Campton says so.
+
+## Decisions
+
+2026-12-16, all **open**, with the default being built unless Campton says otherwise:
+
+| Question | Default |
+|---|---|
+| The 500 MB built-in brain: ask once, or download by itself | Ask once |
+| Who may make a helper | Every member, up to three each |
+| Where the oversight board lives | A "Changes" view on the Agents page |
+| `LIVING.md` on tribecode.org for anyone to read | Yes |
+
+## Proof
+
+Nothing built yet. Each wave lists its test and what was and was not checked on a real PC.

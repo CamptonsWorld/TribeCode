@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.54.1
+- **Log in works on the desktop**: when your tribe isn't running, Log in now says why, and "Sign in on this computer" starts the tribe and signs you back in as the host.
+- **Home from day one**: on the desktop, Home shows your tasks, Messages (direct messages and @mentions first), your helper's room and your tribes as soon as you are in a tribe. A Messages row sits under Home in the sidebar.
+- **The tribe starts by itself**: after "Make it yours", the desktop app starts your tribe on this computer without another click.
+- **Tidy corner**: the bottom-left line is one short word (Online, Private, Offline…) with the full sentence on hover.
+- **Fresher dashboards and Flint's pane**: Home, the tribe dashboards (who's here, who's on what) and Flint as the right pane, already live in the browser, now reach the desktop.
+- **Phones**: Home shows the same tasks, Messages and helper's room under a compact start card.
+
 ## v0.54.0
 - **Every tribe gets the Test look**: what worked in the UCPS test tribe is now the default for every tribe. A tribe opens on Messages, newcomers get a short guide, the Tribe panel and your AI helper are one tap away, and phones get bottom tabs.
 - **Helpers for everyone**: Flint is the host's helper and posts request cards with Claude's plan; every member can have their own AI helper, and friends get the everyday tools and roles.

@@ -248,3 +248,7 @@ html.ssn-hostwin .ssn-pb { max-height: none; }
   html.ssn-side-on #view-chat #chat-head .cb-inv { order: 99; margin: 0 0 0 8px; height: 34px; background: var(--action, var(--accent)); border-color: var(--action, var(--accent)); color: var(--on-action, #FFFFFF); }
   html.ssn-side-on #view-chat #chat-head .cb-inv:hover { background: var(--action-hover, var(--accent)); border-color: var(--action-hover, var(--accent)); }
 }
+/* wave 5: where a made helper thinks (the tribe's brain, or this device) */
+.ssn-think { grid-template-columns: 1fr 1fr; }
+.ssn-think button { min-height: 44px; }
+@media (max-width: 560px) { .ssn-think { grid-template-columns: 1fr; } }

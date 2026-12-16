@@ -248,10 +248,10 @@
       <p class="ghb-why">${esc(T('Every change is saved to your GitHub, so nothing is lost and friends can get the latest even when your computer is off.'))}</p>
       <p class="ghb-when" data-ghb-when>${esc(when)}${linked && s.url ? ` · <a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(T('See it on GitHub'))}</a>` : ''}</p>
       <details class="ghb-what"><summary>${esc(T('What is backed up'))}</summary><ul>
-        <li><b>${esc(T('Backed up'))}:</b> ${esc(T('the website and app designs as real files, and the project folder’s code and docs.'))}</li>
+        <li><b>${esc(T('Backed up'))}:</b>${window.TribeGhWords ? window.TribeGhWords.tag('push') : ''} ${esc(T('the website and app designs as real files, and the project folder’s code and docs.'))}</li>
         <li><b>${esc(T('Never'))}:</b> ${esc(T('keys, passwords and sign-ins, the tribe’s own settings, and anyone’s private messages.'))}</li></ul></details>
       <div class="ghb-acts">${linked ? '' : `<button type="button" class="btn primary" data-ghb="connect">${esc(T('Back up to GitHub'))}</button>`}
-        ${linked ? `<button type="button" class="btn" data-ghb="get">${esc(T('Get the latest from GitHub'))}</button>` : ''}</div>
+        ${linked ? `<button type="button" class="btn" data-ghb="get">${esc(T('Get the latest from GitHub'))}</button>${window.TribeGhWords ? window.TribeGhWords.tag('pull') : ''}` : ''}</div>
       ${friend ? youHtml(me, offline) : ''}
       ${linked ? '<div class="ghmb-slot" data-ghb-mailbox></div>' : ''}
       ${lv ? ruleHtml(pid, lv) : ''}

@@ -29,3 +29,7 @@ A branch is your own line of work, beside the main version, so nobody steps on a
 ## What is a merge? What is a conflict?
 
 A merge puts two lines of work together. A conflict is when two people changed the same spot and a person has to choose. TribeCode merges by itself when it can, and shows **Two people changed this** with Keep mine, Keep theirs or Keep both when it can't.
+
+## See each word where it happens
+
+Say **teach me github** to Flint for a two-minute lesson. In Intermediate mode, History shows GitHub's word as a small tag. AI helpers follow the same rules, written in **LIVING.md**.

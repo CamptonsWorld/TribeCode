@@ -1491,5 +1491,19 @@
 "Proof": "Provas",
 "Chat, Files, Sheets, Slides, Work board, Agents Hub": "Chat, Arquivos, Planilhas, Slides, Quadro de trabalho, Agents Hub",
 "Start a free tribe in the cloud": "Crie uma tribo grátis na nuvem",
-"nothing to install, and it stays on when your computer is off": "nada para instalar, e continua ligada quando seu computador está desligado"
+"nothing to install, and it stays on when your computer is off": "nada para instalar, e continua ligada quando seu computador está desligado",
+"GitHub in plain words": "GitHub em palavras simples",
+"TribeCode uses plain words for what GitHub does. Here is each one next to the word GitHub uses, so github.com makes sense the first time you open it. About two minutes.": "O TribeCode usa palavras simples para o que o GitHub faz. Aqui está cada uma ao lado da palavra que o GitHub usa, para que o github.com faça sentido na primeira vez que você abrir. Cerca de dois minutos.",
+"Your project is a repository": "Seu projeto é um repositório",
+"A project's folder, with every version of it, is what GitHub calls a repository, or repo for short.": "A pasta de um projeto, com todas as suas versões, é o que o GitHub chama de repositório, ou «repo».",
+"A saved version is a commit": "Uma versão salva é um commit",
+"Every save here is a version with your name on it. GitHub calls each one a commit.": "Cada salvamento aqui é uma versão com o seu nome. O GitHub chama cada uma de commit.",
+"Sending your changes is a push": "Enviar suas alterações é um push",
+"When your saved versions go up to GitHub, that is a push. Backup on GitHub does it a moment after each save.": "Quando suas versões salvas sobem para o GitHub, isso é um push. O backup no GitHub faz isso logo após cada salvamento.",
+"Getting the latest is a pull": "Obter o mais recente é um pull",
+"When other people's versions come down into your copy, that is a pull.": "Quando as versões de outras pessoas descem para a sua cópia, isso é um pull.",
+"The main version is the main branch": "A versão principal é o branch main",
+"Main is the version everyone trusts. A branch is a side copy where work happens without touching main.": "Main é a versão em que todos confiam. Um branch é uma cópia paralela onde o trabalho acontece sem tocar no main.",
+"A waiting change is a pull request": "Uma alteração em espera é um pull request",
+"When a change needs a yes before it joins the main version, GitHub calls it a pull request, or PR. Saying yes is a merge.": "Quando uma alteração precisa de um sim antes de entrar na versão principal, o GitHub a chama de pull request, ou PR. Dizer sim é um merge."
 }

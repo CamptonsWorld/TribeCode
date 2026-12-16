@@ -34,7 +34,7 @@
     const name = ((C().state().projects || []).find(x => x.id === pid) || {}).name || 'This project';
     scrim = document.createElement('div'); scrim.className = 'ph-scrim vr-scrim'; scrim.onclick = () => close();
     el = document.createElement('div'); el.className = 'ph-sheet vr-sheet'; el.id = 'vr'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'vr-h');
-    el.innerHTML = `<header class="ph-h vr-head"><div><span class="eyebrow">History</span><h3 id="vr-h">${esc(name)}’s history</h3></div>
+    el.innerHTML = `<header class="ph-h vr-head"><div><span class="eyebrow">History</span><h3 id="vr-h">${esc(name)}’s history${window.TribeGhWords ? window.TribeGhWords.tag('commit') : ''}</h3></div>
         <span class="vr-sp"></span><button type="button" class="btn sm" id="vr-save">Save a version now</button><button type="button" class="su-x lr-x" id="vr-x" aria-label="Close">${ic('x')}</button></header>
       <p class="vr-sub ph-note" id="vr-sub">Loading…</p>
       <div class="vr-tools" id="vr-tools"><label class="vr-who"><span class="faint">Show</span><select class="input" id="vr-who" aria-label="Show versions by"><option value="">Everyone</option></select></label>

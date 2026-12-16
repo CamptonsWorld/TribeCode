@@ -165,6 +165,7 @@
     pid = pid || projectId(); if (!pid || !window.TribeUI || !window.TribeUI.sheet) return null;
     if (open) open.close();
     open = window.TribeUI.sheet({ id: 'cr-list', eyebrow: T('Changes'), title: T('Suggested changes'), body: '<div class="cr-list" id="cr-list-body"></div>', onClose: () => { open = null; } });
+    { const h = window.TribeGhWords && document.querySelector('#cr-list h2, #cr-list h3'); if (h && !h.querySelector('.ghw')) h.insertAdjacentHTML('beforeend', window.TribeGhWords.tag('pr')); }   // docs/GITHUB-PLAIN-WORDS.md
     const fill = async () => {
       const box = document.getElementById('cr-list-body'); if (!box) return;
       const l = await mine(pid), wait = l.filter(x => x.canDecide), mineL = l.filter(x => x.mine && !x.canDecide), rest = l.filter(x => !x.canDecide && !x.mine);

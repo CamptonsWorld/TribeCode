@@ -1,6 +1,6 @@
 # AI helpers, connected with no terminal, and one board to watch them: study plan
 
-Status: planned (wave 0 = this plan)   ·   Owner thread: [Connect AI helpers seamlessly with oversight](https://claude.ai/code/project/chan_01J8GBq8kRvazsqEed42GjqY?thread=cmsg_01J8GBq8kRvazsqEed42GjqYPyhvmYcosMKY5nJjd7sqhf)
+Status: building wave 1   ·   Owner thread: [Connect AI helpers seamlessly with oversight](https://claude.ai/code/project/chan_01J8GBq8kRvazsqEed42GjqY?thread=cmsg_01J8GBq8kRvazsqEed42GjqYPyhvmYcosMKY5nJjd7sqhf)
 
 ## The ask
 
@@ -165,9 +165,9 @@ says who answered, a phone layout in the same change. Sketches come with each wa
 
 Each wave is one small pull request with its own test.
 
-- [ ] 0. This plan.
-- [ ] 1. `LIVING.md`: the page, the script, the test, `get_guide("living")`, the plain address.
-- [ ] 2. Connect it for me, and Tell your AI (one-time codes).
+- [x] 0. This plan (PR 100).
+- [x] 1. `LIVING.md`: `docs/ai/LIVING.md`, its parts list `docs/ai/living-areas.json`, built by `scripts/dev/ai-guides.js`, served by `get_guide("living")`, `<tribe>/living.md` and tribecode.org/living.md. Test: `app/test/living_test.js`. The live part about this tribe was left out: `tribe_overview` already gives it.
+- [ ] 2. Connect it for me, Tell your AI (one-time codes), and a "say hello" test at the end (handed over by the journey thread).
 - [ ] 3. The double-click file. One-click links for Cursor and VS Code after the doc check.
 - [ ] 4. Flint's default brain.
 - [ ] 5. Make a helper: personality and the tribe's brain first, then the browser brain.
@@ -192,4 +192,6 @@ A release happens only when Campton says so.
 
 ## Proof
 
-Nothing built yet. Each wave lists its test and what was and was not checked on a real PC.
+Each wave lists its test and what was and was not checked on a real PC.
+
+- Wave 1: `node app/test/living_test.js` (220 checks: up to date, every named tool is one a live tribe gives a helper, `/living.md` with no key, `get_guide("living")`). Not checked: tribecode.org/living.md after Pages publishes.

@@ -13,7 +13,7 @@ const crypto = require('node:crypto');
 function make() {
   const blobs = new Map(), trees = new Map(), commits = new Map(), refs = new Map(), writes = [], pages = new Map();
   const invites = new Map(), collabs = []; let invN = 0;   // repo collaborators (server/ghcollab.js)
-  const web = { login: 'web-user', secret: 's3cret-for-tests', expires: 28800, codes: new Map(), refreshes: new Map(), grants: [] };   // web sign-in (GITHUB-WEB-SIGNIN.md)
+  const web = { login: 'web-user', secret: 's3cret-for-tests', expires: 28800, codes: new Map(), refreshes: new Map(), grants: [] };   // web sign-in (GITHUB-CONNECT.md)
   const hash = (k, v) => crypto.createHash('sha1').update(k + JSON.stringify(v)).digest('hex');
   const putBlob = buf => { const sha = hash('blob', buf.toString('base64')); blobs.set(sha, buf); return sha; };
   const filesOf = line => { const c = commits.get(refs.get(line)); if (!c) return {}; const t = trees.get(c.tree) || {}; const o = {}; for (const [p, s] of Object.entries(t)) o[p] = blobs.get(s).toString('utf8'); return o; };

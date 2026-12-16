@@ -1,4 +1,4 @@
-// Sign in on another device (docs/SIGN-IN-ANOTHER-DEVICE.md): a member moves their sign-in to a phone or a second computer
+// Sign in on another device (docs/SIGN-IN.md): a member moves their sign-in to a phone or a second computer
 // with a QR code (a one-time link) or an 8-character code. No accounts, no passwords.
 //   - The QR's link carries a long one-time key in its #fragment (never sent in a URL path or query, so never in a log).
 //     Opening it signs the new device in at once; the first device then shows "Signed in on iPhone · Safari" with Undo.

@@ -1,4 +1,4 @@
-// Where should your tribe live? (docs/PHONE-HOSTING.md) The phone's "Start a tribe" chooser, plus the sheet that moves a
+// Where should your tribe live? (docs/MOBILE.md) The phone's "Start a tribe" chooser, plus the sheet that moves a
 // tribe kept on this phone to a real host. Four homes, one row each:
 //   This phone   your own tribe in this browser right away (app/ui/offline.js solo mode); friends join after a move
 //   Free cloud   cloudhome.js: one button opens Render, then the address and setup code move the tribe in (docs/CLOUD.md)

@@ -1,5 +1,7 @@
 # Online and offline, in plain words
 
+*Also on this page, further down: [Online and sharing, one simple model](#online-and-sharing-one-simple-model); [Where it lives: a folder, your friends, online](#where-it-lives-a-folder-your-friends-online).*
+
 A person should never have to understand a "mode" to keep working. This page is the one list of states a person can
 actually be in, the one word for each, and where it shows. Code: `app/ui/tribestatus.js` (`describe()` decides the
 words, `app/test/tribestatus_test.js` checks them).
@@ -145,3 +147,176 @@ Settings › Projects and backup › Run your own server (also Where it lives, t
 `TribeGitHubConnect.status()` and `.chip(el)` (`app/ui/ghconnect.js`): "GitHub · Connected as @name" or
 "GitHub · Not connected" with **Connect**, which always opens the one Connect GitHub sheet. A tribe kept only in this
 browser says "Copy on GitHub" when it has one. Shown in Where it lives (step 3); Settings keeps the full sign-in block.
+
+---
+
+## Online and sharing, one simple model
+
+Study plan and handoff for Campton's ask on 2026-12-04: "simplify TribeCode's online and sharing services". Branch
+`claude/project-thread-4egzwm`. Related pages: `ONLINE-MODES.md` (the status words, unchanged), `CLOUD.md` (free cloud),
+`HOSTING.md` (your own server), `COPIES.md` (friends' copies).
+
+### What was confusing
+
+Going online, sharing, backup and hosting were spread over nine places, each with its own words and list:
+
+| Place | What it offered |
+| --- | --- |
+| Where your tribe lives (`tribeladder.js`) | A "Right now" panel plus four numbered steps (On this computer, With friends, GitHub, In the cloud), with seven options and two "Coming later" tags |
+| Sharing and backup card › More options (`sharecard.js` → `livingrepo.js`) | Home / GitHub / Hosting rows, then Move to a folder, Connect GitHub, Share through a synced folder, Backup settings, History, Share, Who can reach this computer |
+| Hosting pill popout (`hostpill.js`) | Who can reach you, address, Keep the tribe on this computer, Invite, How we're connected, Settings |
+| How your tribe works (`tribehow.js`) | Four rows of text (files, friends' copy, what never leaves, GitHub) |
+| How we're connected (`netmap.js`) | The network picture |
+| Where should it live? (`setuplocal.js`) | GitHub repo, This computer, Free cloud, Phone, Decide later |
+| The phone chooser (`phonehost.js`) | This phone, Free cloud, My Android, A computer |
+| Where it lives (`wherelives.js`) | Folder, friends, online, for a website or app |
+| Publish (`publish.js`, `publishreal.js`) | A play link, then zip, GitHub page, itch.io, installable app, app packages |
+
+### The one model
+
+> Your tribe lives on this computer. Friends join with one link. If you want it open while this computer is off, pick
+> one of two places.
+
+Two questions, and nothing else to choose:
+
+1. **Friends.** One button: Invite a friend (or Share this tribe when it is only in this browser, which moves it to this
+   computer first). The link is the same for friends and AI helpers.
+2. **When this computer is off.** Friends get in while it is on. To keep it open all the time: Free cloud or Your own
+   server. Nothing else.
+
+Everything else is folded under **Backup and more**: Backup on GitHub, the Desktop folder, a .tribe file, How we're
+connected, Your copy, and Folder and GitHub settings (the old list, for people who need it).
+
+Publishing a website or game is a different verb (make one thing public), so it stays in Publish.
+
+### What changed (wave 1, built)
+
+- `tribeladder.js`: the sheet is now "Sharing and backup": one sentence for what is true now (with Try again when it
+  can't be reached, and How it works), the two questions, and the fold. The old step names (`a`–`d`, `github`, `cloud`)
+  still open the right place. Removed: the four numbered steps, "Always on / Optional / You are here", "An always-on
+  computer" (no button), "TribeCode cloud" and "Directly between friends" (both "Coming later").
+- `sharecard.js`: the dashboard card's More options opens that same sheet instead of a second list. `TribeShare.list()`
+  is the old list, reached from the fold.
+- `tribehow.js`: "Here's how your tribe works" is now a picture with three stops (This computer, One link, Friends; one
+  line each), the folder, and one quiet line that sign-ins and keys never leave. GitHub moved to the Sharing sheet. The
+  create flow's last step says "Here's where your tribe lives".
+- `tribestatus.js`: exports `copySection` so Your copy shows in the fold.
+
+### Owned by other threads (not changed here)
+
+- The invite sheet and the one-click invite link: "Simplify TribeCode profile settings" (`inviteone.js`). This sheet only
+  calls `TribeInvite.open()`.
+- The background service failing on Windows: "Stop Windows blocking TribeCode's background service".
+- The phone app and notifications: "Offer TribeCode phone app and notifications".
+
+### Next waves (not built)
+
+1. **The link works anywhere by itself.** Today a friend outside the Wi-Fi needs the internet link turned on. With the
+   Cloudflare relay Campton chose for calls (`TRIBE-CHAT.md`, Lens Relay), invites should just work from anywhere, and
+   "How we're connected" becomes a detail nobody needs.
+2. **Stay open, one answer.** When the relay can hold a sleeping tribe's messages, "When this computer is off" becomes a
+   single switch, with Free cloud and Your own server under it for people who want them.
+3. **Fold the setup and phone choosers into the same two questions.** `setuplocal.js` Where should it live? and
+   `phonehost.js` still offer four or five homes. They should ask the same two questions.
+4. **Retire the hosting pill popout** (`hostpill.js`); the pill is already hidden, but its popout is still reachable
+   from Folder and GitHub settings › Who can reach this computer.
+
+### Tests
+
+`e2e_local_first`, `e2e_online_modes`, `e2e_real_tribe`, `e2e_folder_home`, `e2e_rooms` follow the new sheet.
+`e2e_online_modes` fails later at the invite sheet's height (725 px against 720), which also fails on `main` before this
+change.
+
+*Brought in from `ONLINE-AND-SHARING.md` on 2026-12-16. The page as it was is kept in [archive/ONLINE-AND-SHARING.md](archive/ONLINE-AND-SHARING.md).*
+
+---
+
+## Where it lives: a folder, your friends, online
+
+One path for a website (the website designer) and a phone app (App Creator), in three steps. Each step works without
+the next one. The app shows it as one sheet, **Where it lives** (`app/ui/wherelives.js`), reached from the website
+designer's download menu, App Creator's Export menu and Publish.
+
+| Step | What is true | The one button |
+|---|---|---|
+| 1 In a folder | The design is real files in the project's folder, written a moment after every change | Open the folder |
+| 2 With your friends | One link lets friends in. Everyone changes the same website and app, live, by their role | Invite a friend |
+| 3 Online | A public address on the person's own GitHub account. It stays up when every computer is off | Put it online |
+
+The words stay true for a tribe kept on a computer and for one kept on a free cloud spot: the sheet says "where this
+tribe is kept", never "on your friend's computer".
+
+### 1. In a folder
+
+`server/designfiles.js` writes each design out as files, with no button to press:
+
+- `<project folder>/site/`: `index.html` and the other pages, `assets/`, `fonts/`, `README.md`, and `site.json` (the design).
+- `<project folder>/app-web/`: the phone web app (`index.html`, `app.js`, `sw.js`, `manifest.webmanifest`, `icon.svg`,
+  `fonts/`) and `app-design.json` (the design).
+
+The project folder is the folder the project was given (Files › Folder), else its code folder, else
+`<tribe folder>/projects/<id>/`. When a project gets a folder later, the files follow it there on the next look or save,
+and our untouched files leave the old place.
+
+Rules the writer keeps:
+
+- **Never silently over a person's own edits.** A list of what was written (path and hash) is kept in
+  `.tribe/designfiles/<project>.json`. A file on disk that is neither what TribeCode wrote last nor what it is about to
+  write was changed outside. Nothing is written then. The editors ask:
+  - **Use the design**: their versions are first copied to `<project folder>/.my-changes/<time>/`, then the design is written.
+  - **Keep my files**: the designer stops writing that folder. Publishing uses their files. "Write the design again" in
+    the sheet turns it back on (and copies theirs aside first).
+- **Only our own files are ever removed**, and only when untouched. A file a person added to `site/` or `app-web/`
+  stays. Export no longer empties `app-web/` or `app-expo/`.
+- **No path leaves the folder** and no write goes through a shortcut (symlink).
+- **The folder is the way back.** With no saved design in the tribe's own data, `site/site.json` or
+  `app-web/app-design.json` is read. Clearing the browser's storage loses nothing: the design is kept where the tribe is.
+- **Open the folder** answers only on the computer that keeps the tribe (`isLocal`); anyone else is told where it is.
+
+With no tribe at all (the app opened in a browser with nothing set up) a design is kept in that browser only, and the
+sheet says so. When that person starts or joins a tribe, the design they made comes along into a project that has none yet.
+
+HTTP: `GET /api/projects/:id/design-files`, `POST …/design-files/open`, `…/resolve { kind, use }`, `…/write { kind }`.
+Websocket: `{ type: 'design-files', project, kind, held }`. Setting: `TRIBE_DESIGNFILES_MS` (the wait after a save, 700).
+
+### 2. With your friends
+
+Nothing new to learn: the invite link is the one in Invite. What this pass checked and fixed for the two editors:
+
+- A friend who joins sees the same website and app and changes them by their role (`site.edit`, `app.edit`; others
+  suggest, see `docs/ROLES-AND-PERMISSIONS.md` §5). The files in the folder follow whoever made the change.
+- **When the tribe cannot be reached** both editors say so in the saved line ("Not saved yet: can't reach the tribe.
+  Kept on this device"), keep the change on the device, try again by themselves, and send it when the tribe is back.
+  App Creator did not do this before pass 4: it showed "Not saved: offline" once and the change was lost on close.
+- A change kept on the device from a closed editor is sent the next time the editor opens. If someone changed the app
+  in between, the person chooses **Keep mine** or **Keep theirs**.
+- App Creator never opens a blank app, or the design kept on the device from before the tribe, in place of the tribe's
+  app when the tribe cannot be reached. It says "Can't reach the tribe right now" instead.
+
+### 3. Online
+
+Publish › Where it goes (`server/publishreal.js`, `docs/PUBLISH.md`) now works with no code folder: it reads the
+designed website or app straight from the project folder.
+
+- **What goes online?** appears when the project has both a website and a phone app. Each keeps its own record and
+  its own link (`<name>` and `<name>-app`), so one never replaces the other.
+- **A link that stays up** publishes to the person's own GitHub account (GitHub Pages), shows the public address, and
+  **Update it** publishes the newest design: pending file writes are finished first.
+- The play link (Publish's first row) also works for a designed website or app with no code folder.
+- Free limits and their sources are in `docs/HOMESCREEN-PATH.md` (Put it on your phone shows them in the app).
+- The token is the member's own, kept on the computer that keeps the tribe. It is in no response, log or project file.
+
+Saved versions and GitHub for the whole folder already existed and are part of the path:
+
+- **Saved versions** (`server/versions.js`): in a folder with git, a saved version is a real commit; a plain folder
+  gets a private history. Restore is always a new version.
+- **GitHub as a copy of the folder** (`server/sync.js`): send the folder to a project on GitHub, and bring back
+  changes a friend made there. A change that comes back onto a file the designer writes is treated like any outside
+  edit: held, and the person chooses.
+
+### Test
+
+`app/test/e2e_path_journey.py` walks all of it once for a website and an app on a fresh folder. GitHub is a stand-in
+(`app/test/ghmock.py` and a local bare git repository). What it found and what is left: `docs/PATH-AUDIT.md`.
+
+*Brought in from `WHERE-IT-LIVES.md` on 2026-12-16. The page as it was is kept in [archive/WHERE-IT-LIVES.md](archive/WHERE-IT-LIVES.md).*

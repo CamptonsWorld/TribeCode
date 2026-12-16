@@ -26,7 +26,7 @@ const { run } = require('./gitutil');
 
 const API = () => String(process.env.TRIBE_GITHUB_API || 'https://api.github.com').replace(/\/+$/, '');
 const WEB = () => String(process.env.TRIBE_GITHUB_WEB || 'https://github.com').replace(/\/+$/, '');
-// Least privilege (docs/GITHUB-WEB-SIGNIN.md): an OAuth App asks for "repo" only (no "workflow"; TRIBE_GITHUB_SCOPE to
+// Least privilege (docs/GITHUB-CONNECT.md): an OAuth App asks for "repo" only (no "workflow"; TRIBE_GITHUB_SCOPE to
 // change it). A GitHub App (client id Iv…) asks for no scope at all: its permissions are set on the app, and a member's
 // sign-in only reaches the repos the app is installed on.
 const SCOPE = () => String(process.env.TRIBE_GITHUB_SCOPE || 'repo').trim();
@@ -93,7 +93,7 @@ module.exports = function githubAuth({ W, store, getMembers, isLocal, str, broad
     W.writeSecret(mid, { ...prev, githubToken: token, githubLogin: login, githubVia: via, githubAt: new Date().toISOString(), ...expiry(t) });
     broadcast({ type: 'github', member: mid, signedIn: true });
     log(`GitHub: ${login} signed in (${via})`);
-    const cb = collab(); if (cb) cb.grant(mid).catch(e => log('GitHub collab: ' + e.message));   // on the tribe's code at once (docs/GITHUB-COLLAB.md)
+    const cb = collab(); if (cb) cb.grant(mid).catch(e => log('GitHub collab: ' + e.message));   // on the tribe's code at once (docs/GITHUB-CONNECT.md)
     return login;
   }
   function signOut(mid) {
@@ -168,7 +168,7 @@ module.exports = function githubAuth({ W, store, getMembers, isLocal, str, broad
     return viewFlow(f);
   }
 
-  // ---------- web sign-in (docs/GITHUB-WEB-SIGNIN.md) ----------
+  // ---------- web sign-in (docs/GITHUB-CONNECT.md) ----------
   const crypto = require('node:crypto');
   const b64u = b => Buffer.from(b).toString('base64url');
   const expiry = t => {

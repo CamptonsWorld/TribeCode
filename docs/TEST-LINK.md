@@ -1,7 +1,7 @@
 # Test link, temporary mode, the TribeCode Test app and calls that work anywhere
 
 Study plan and handoff for Campton's plan "TribeCode: Test Link and Assemble Plan" (2026-12-04), steps 0 to 2.
-Branch `claude/project-thread-5jhcs2`. Related pages: `ONLINE-AND-SHARING.md` (the one Sharing sheet), `VOICE-VIDEO.md`
+Branch `claude/project-thread-5jhcs2`. Related pages: `ONLINE-MODES.md` (the one Sharing sheet), `VOICE-VIDEO.md`
 (calls), `ANY-LLM.md` and `TRIBE-AGENTS-SEAMLESS.md` (friends' AIs), `ROLES-AND-PERMISSIONS.md`.
 
 ## What Campton wants

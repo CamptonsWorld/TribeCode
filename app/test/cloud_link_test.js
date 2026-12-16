@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// A tribe that moves from a PC into TribeCode Cloud, with the PC linked to it (docs/CLOUD-HOME-PC-LINK.md).
+// A tribe that moves from a PC into TribeCode Cloud, with the PC linked to it (docs/CLOUD-TRIBES.md).
 // On this computer, against a fake store: a session tribe is packed (scripts/cloud-move.js), the farm moves it in from
 // import/, the host's Claude can read and write the project through /api/link/files (nobody else can), the PC's folder
 // and the cloud's copy stay in step both ways (scripts/cloud-link.js, the PC wins a clash), and the old server

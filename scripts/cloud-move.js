@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Move a session tribe from this PC into TribeCode Cloud (docs/CLOUD-HOME-PC-LINK.md).
+// Move a session tribe from this PC into TribeCode Cloud (docs/CLOUD-TRIBES.md).
 //
 //   node scripts/cloud-move.js pack "<project folder>" --name ucps [--data <data folder>] [--out <file>] [--part-mb 9]
 //

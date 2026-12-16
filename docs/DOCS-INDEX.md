@@ -12,7 +12,8 @@ Start with [README.md](../README.md).
 
 | Doc | What it is | Status |
 | --- | --- | --- |
-| [README.md](../README.md) | What TribeCode is, features, how to get it | current |
+| [README.md](../README.md) | What TribeCode is, how to get it, a short feature list, connecting your AI, security | current |
+| [FEATURES.md](FEATURES.md) | The full tour: how it flows, every feature with pictures, the roadmap (the long middle of the README until 2026-12-16) | current |
 | [HANDOFF.md](../HANDOFF.md) | How to run, test and ship; map of the code; state and next steps | current |
 | [AGENTS.md](../AGENTS.md) | Rules for AI coding agents working on the repo | current |
 | [CLAUDE.md](../CLAUDE.md) | One line that sends an AI coding agent to AGENTS.md | current |
@@ -73,10 +74,11 @@ Start with [ai/LIVING.md](ai/LIVING.md).
 | [TAKE-IT.md](TAKE-IT.md) | Take it: claiming work and handing it to an AI | built |
 | [CLAUDE-HOOKS.md](CLAUDE-HOOKS.md) | How a stronger AI reads a website or app design and proposes changes a person approves | current |
 | [TRIBE-AGENTS-SEAMLESS.md](TRIBE-AGENTS-SEAMLESS.md) | Seamless agents and tribes: study plan (waves 1 to 3 shipped, the super wave planned) | being built |
-| [SEAMLESS-PLAN.md](SEAMLESS-PLAN.md) | Seamless plan: build with friends and your own AI, with nothing to set up | report |
 | [OPEN-SPACE.md](OPEN-SPACE.md) | The Office: Open Space, a pixel-art office for Claude Code sessions, inside TribeCode | current |
 | [OFFICE-SPACE.md](OFFICE-SPACE.md) | Office Space: the office view of who is working where | current |
 | [SHARED-COMPUTE.md](SHARED-COMPUTE.md) | Friends lend their computers to the tribe for heavy work: builds, test runs, code analysis | current |
+
+In the archive: [archive/SEAMLESS-PLAN.md](archive/SEAMLESS-PLAN.md) (An old plan, kept for the record. Seamless plan: build with friends and your own AI, with nothing to set up)
 
 ## Flint, the built-in helper
 
@@ -109,13 +111,10 @@ Start with [HOSTING.md](HOSTING.md).
 | [HOSTING.md](HOSTING.md) | Hosting a tribe: the tribe's computer, and how friends reach it | current |
 | [CLOUD.md](CLOUD.md) | A tribe server on a free cloud host, so friends can join when your computer is off | current |
 | [CLOUD-TRIBES.md](CLOUD-TRIBES.md) | Cloud tribes that sleep: TribeCode Cloud on Cloudflare, no rented server | current |
-| [CLOUD-HOME-PC-LINK.md](CLOUD-HOME-PC-LINK.md) | A tribe that lives in the cloud, with the host's PC linked to it | current |
 | [CLOUD-FRONT-DOOR.md](CLOUD-FRONT-DOOR.md) | A free cloud tribe from the website and the app, and Connect your AI never dead-ends (USER-JOURNEY items 2 and 3) | built |
 | [ONE-LINK-TRIBE.md](ONE-LINK-TRIBE.md) | One link and the tribe is live: stable links, the app from the CDN, first run (study plan, waves 0 to 2 live) | being built |
 | [LIGHT-HOSTING.md](LIGHT-HOSTING.md) | Light hosting: local first, GitHub as the shared truth | current |
 | [ONLINE-MODES.md](ONLINE-MODES.md) | Online and offline, in plain words | current |
-| [ONLINE-AND-SHARING.md](ONLINE-AND-SHARING.md) | Online and sharing, one simple model | current |
-| [WHERE-IT-LIVES.md](WHERE-IT-LIVES.md) | Where it lives: a folder, your friends, online | current |
 | [WHERE-IS-MY-STUFF.md](WHERE-IS-MY-STUFF.md) | "Where is my stuff?": every copy on one sheet with its last save, Download as a zip, and a note for a project that lives only in a browser (USER-JOURNEY item 6) | built |
 | [DATA.md](DATA.md) | Where a tribe's data lives: one folder on the tribe's computer | current |
 | [COPIES.md](COPIES.md) | Every friend keeps a copy (p12) | current |
@@ -128,6 +127,8 @@ Start with [HOSTING.md](HOSTING.md).
 | [DESKTOP-HOME-EASY-START.md](DESKTOP-HOME-EASY-START.md) | Desktop Home and an easy start: study plan | being built |
 | [DEMO-TRIBE.md](DEMO-TRIBE.md) | A ready-made tribe for testing with friends | current |
 
+In the archive: [archive/CLOUD-HOME-PC-LINK.md](archive/CLOUD-HOME-PC-LINK.md) (Now part of CLOUD-TRIBES.md. A tribe that lives in the cloud, with the host's PC linked to it) · [archive/ONLINE-AND-SHARING.md](archive/ONLINE-AND-SHARING.md) (Now part of ONLINE-MODES.md. Online and sharing, one simple model) · [archive/WHERE-IT-LIVES.md](archive/WHERE-IT-LIVES.md) (Now part of ONLINE-MODES.md. Where it lives: a folder, your friends, online)
+
 ## GitHub and versions
 
 Start with [LIVING-REPO.md](LIVING-REPO.md).
@@ -137,16 +138,15 @@ Start with [LIVING-REPO.md](LIVING-REPO.md).
 | [LIVING-REPO.md](LIVING-REPO.md) | The living repo: a project is a folder on this computer with GitHub or a shared folder as its copy | current |
 | [GITHUB-CONNECT.md](GITHUB-CONNECT.md) | Connect GitHub: the sign-in, what it may do, and the Backup card | current |
 | [GITHUB-AND-FOLDERS.md](GITHUB-AND-FOLDERS.md) | GitHub sign-in, Desktop folders and Home Screen apps, with no terminal | current |
-| [GITHUB-COLLAB.md](GITHUB-COLLAB.md) | Instant GitHub collaboration: friends added to the repository as they join | built |
-| [GITHUB-WEB-SIGNIN.md](GITHUB-WEB-SIGNIN.md) | GitHub web sign-in and least privilege | built |
 | [GITHUB-MAILBOX.md](GITHUB-MAILBOX.md) | Keep the tribe going on GitHub when everyone's offline | current |
-| [GITHUB-MAILBOX-RESEARCH.md](GITHUB-MAILBOX-RESEARCH.md) | GitHub as the tribe's mailbox: research and design | report |
 | [GITHUB-PLAIN-WORDS.md](GITHUB-PLAIN-WORDS.md) | The lesson "GitHub in plain words" and the small GitHub word tags on History, Backup and Suggested changes (USER-JOURNEY item 7) | built |
 | [REVIEW-COPIES.md](REVIEW-COPIES.md) | Review copies: study plan | built |
 | [REQUESTS-RESEARCH.md](REQUESTS-RESEARCH.md) | Requests: how other tools make "propose, review, accept" feel simple | report |
 | [PATH-AUDIT.md](PATH-AUDIT.md) | Path audit: a folder, then friends, then GitHub (pass 4) | report |
 | [MERGE-FLOW.md](MERGE-FLOW.md) | How pull requests merge themselves once checks pass (automerge.yml) | current |
 | [BATCH-TESTING.md](BATCH-TESTING.md) | How testing runs in launch week: the essentials on every change, the whole suite at night | current |
+
+In the archive: [archive/GITHUB-COLLAB.md](archive/GITHUB-COLLAB.md) (Now part of GITHUB-CONNECT.md. Instant GitHub collaboration: friends added to the repository as they join) · [archive/GITHUB-WEB-SIGNIN.md](archive/GITHUB-WEB-SIGNIN.md) (Now part of GITHUB-CONNECT.md. GitHub web sign-in and least privilege) · [archive/GITHUB-MAILBOX-RESEARCH.md](archive/GITHUB-MAILBOX-RESEARCH.md) (Now part of GITHUB-MAILBOX.md. GitHub as the tribe's mailbox: research and design)
 
 ## Signing in, people and roles
 
@@ -156,15 +156,13 @@ Start with [ACCOUNTS.md](ACCOUNTS.md).
 | --- | --- | --- |
 | [ACCOUNTS.md](ACCOUNTS.md) | Accounts: the per-tribe member key, Tribe ID, and what an account adds | current |
 | [SIGN-IN.md](SIGN-IN.md) | Sign in with Discord, GitHub or Google from an invite | current |
-| [SIGN-IN-ANOTHER-DEVICE.md](SIGN-IN-ANOTHER-DEVICE.md) | Sign in on another device | current |
-| [AUTH-PLAN.md](AUTH-PLAN.md) | Auth plan: where real sign-in plugs in | report |
 | [SIGNUP-FLOWS.md](SIGNUP-FLOWS.md) | Sign-up flows: every way in, and what happens when it fails | current |
 | [TRIBE-ID-SAVED.md](TRIBE-ID-SAVED.md) | Keep your Tribe ID with no account: kept in the browser, a locked backup file, restore | being built |
 | [ROLES-AND-PERMISSIONS.md](ROLES-AND-PERMISSIONS.md) | Who can do what, how a group decides (one lead, a council, open, own roles), Ask them, folders | current |
 | [NOTIFICATIONS.md](NOTIFICATIONS.md) | Notifications for each project, channel and DM | current |
 | [TRIBE-TYPE-RESEARCH.md](TRIBE-TYPE-RESEARCH.md) | What kind of group? (feat/tribetype research) | report |
 
-In the archive: [archive/PRESENCE-SIDEBAR.md](archive/PRESENCE-SIDEBAR.md) (Where everyone is: calm "here now" and the sidebar) · [archive/FIRST-RUN-WAYFINDING.md](archive/FIRST-RUN-WAYFINDING.md) (First run: fewer tours, an obvious invite) · [archive/SIMPLICITY-PASS-PEOPLE.md](archive/SIMPLICITY-PASS-PEOPLE.md) (Simplicity pass: people, joining and chat)
+In the archive: [archive/SIGN-IN-ANOTHER-DEVICE.md](archive/SIGN-IN-ANOTHER-DEVICE.md) (Now part of SIGN-IN.md. Sign in on another device) · [archive/AUTH-PLAN.md](archive/AUTH-PLAN.md) (An old plan, kept for the record. Auth plan: where real sign-in plugs in) · [archive/PRESENCE-SIDEBAR.md](archive/PRESENCE-SIDEBAR.md) (Where everyone is: calm "here now" and the sidebar) · [archive/FIRST-RUN-WAYFINDING.md](archive/FIRST-RUN-WAYFINDING.md) (First run: fewer tours, an obvious invite) · [archive/SIMPLICITY-PASS-PEOPLE.md](archive/SIMPLICITY-PASS-PEOPLE.md) (Simplicity pass: people, joining and chat)
 
 ## Messages, work and planning
 
@@ -179,8 +177,6 @@ Start with [PROJECTS.md](PROJECTS.md).
 | [CHAT-SENSING.md](CHAT-SENSING.md) | Chat sensing: suggestion chips under messages | current |
 | [SUGGESTIONS.md](SUGGESTIONS.md) | Suggestions: the tribe's ever-evolving ideas | current |
 | [WORK-BOARD-PLAN.md](WORK-BOARD-PLAN.md) | Work board: every chip true, and the board as the project's storehouse | current |
-| [WORK-BOARD-DASHBOARD.md](WORK-BOARD-DASHBOARD.md) | Work board as a dashboard (Overview) | built |
-| [WORK-BACKEND.md](WORK-BACKEND.md) | Work: the backend plan | current |
 | [BOARD-RESEARCH.md](BOARD-RESEARCH.md) | Board: how small groups capture and sort without process | report |
 | [COMPANY.md](COMPANY.md) | Company mode: seats, charters, money, rituals, autopilot and approvals | current |
 | [LINK-READER.md](LINK-READER.md) | Link reader, voice notes and summaries (plan, built) | built |
@@ -188,7 +184,7 @@ Start with [PROJECTS.md](PROJECTS.md).
 | [EXPORT.md](EXPORT.md) | Exporting docs, sheets and slides | current |
 | [TIDY-PROJECTS.md](TIDY-PROJECTS.md) | Tidy projects: Archive, Recently deleted with Restore, and Flint's Tidy up | built |
 
-In the archive: [archive/CHAT-HEADER-B.md](archive/CHAT-HEADER-B.md) (Chat header, option B (session tribes such as UCPS)) · [archive/CHAT-SENSING-RESEARCH.md](archive/CHAT-SENSING-RESEARCH.md) (Chat sensing: how others suggest actions without being noisy) · [archive/SIMPLICITY-PASS-WORK.md](archive/SIMPLICITY-PASS-WORK.md) (Simplicity pass: work screens (2026-11-30))
+In the archive: [archive/CHAT-HEADER-B.md](archive/CHAT-HEADER-B.md) (Chat header, option B (session tribes such as UCPS)) · [archive/CHAT-SENSING-RESEARCH.md](archive/CHAT-SENSING-RESEARCH.md) (Chat sensing: how others suggest actions without being noisy) · [archive/WORK-BOARD-DASHBOARD.md](archive/WORK-BOARD-DASHBOARD.md) (Now part of WORK-BOARD-PLAN.md. Work board as a dashboard (Overview)) · [archive/WORK-BACKEND.md](archive/WORK-BACKEND.md) (Now part of WORK-BOARD-PLAN.md. Work: the backend plan) · [archive/SIMPLICITY-PASS-WORK.md](archive/SIMPLICITY-PASS-WORK.md) (Simplicity pass: work screens (2026-11-30))
 
 ## Making things: websites, apps, designs, games, motion
 
@@ -210,7 +206,6 @@ Start with [WEBSITE.md](WEBSITE.md).
 | [GAME-STUDIO.md](GAME-STUDIO.md) | Game Studio: the plan for building a multiplayer browser game together | being built |
 | [STUDIO-SCOPING.md](STUDIO-SCOPING.md) | Open-source code to build on, per kind of project (research) | report |
 | [ASSETS.md](ASSETS.md) | Assets, inspiration and site templates: what can be pulled into a project and where it comes from | current |
-| [ASSET-LIBRARY.md](ASSET-LIBRARY.md) | The design library | current |
 | [VIEWERS.md](VIEWERS.md) | Asset viewers: 3D models and pixel art open where you see them | current |
 | [STARTERS.md](STARTERS.md) | Starters to remix | current |
 | [BUILD-KIT.md](BUILD-KIT.md) | What every builder (Flint, the preview loop, each AI) is given so results match | current |
@@ -220,7 +215,7 @@ Start with [WEBSITE.md](WEBSITE.md).
 | [MARKETPLACE.md](MARKETPLACE.md) | Modules and the Marketplace: making things for TribeCode and sharing them | current |
 | [TRENDING.md](TRENDING.md) | The Marketplace's daily Trending on GitHub shelf | current |
 
-In the archive: [archive/SITE-EDITOR-ASSESSMENT.md](archive/SITE-EDITOR-ASSESSMENT.md) (Website editor: what was broken, what changed, what is left) · [archive/CREATORS-VS-RIVALS.md](archive/CREATORS-VS-RIVALS.md) (The website creator and App Creator next to Figma and Lovable) · [archive/LIVE-PREVIEW.md](archive/LIVE-PREVIEW.md) (Live preview and tribe-first setup (feat/live-preview)) · [archive/PASS3-AUDIT.md](archive/PASS3-AUDIT.md) (Pass 3 audit: the creator area) · [archive/PASS4-POLISH.md](archive/PASS4-POLISH.md) (Pass 4 polish: what a beginner's walk through the two creators found)
+In the archive: [archive/SITE-EDITOR-ASSESSMENT.md](archive/SITE-EDITOR-ASSESSMENT.md) (Website editor: what was broken, what changed, what is left) · [archive/CREATORS-VS-RIVALS.md](archive/CREATORS-VS-RIVALS.md) (The website creator and App Creator next to Figma and Lovable) · [archive/ASSET-LIBRARY.md](archive/ASSET-LIBRARY.md) (Now part of ASSETS.md. The design library) · [archive/LIVE-PREVIEW.md](archive/LIVE-PREVIEW.md) (Live preview and tribe-first setup (feat/live-preview)) · [archive/PASS3-AUDIT.md](archive/PASS3-AUDIT.md) (Pass 3 audit: the creator area) · [archive/PASS4-POLISH.md](archive/PASS4-POLISH.md) (Pass 4 polish: what a beginner's walk through the two creators found)
 
 ## Phones
 
@@ -230,8 +225,6 @@ Start with [MOBILE.md](MOBILE.md).
 | --- | --- | --- |
 | [MOBILE.md](MOBILE.md) | TribeCode on phones: joining, the phone layout, what works | current |
 | [MOBILE-COMPLETE.md](MOBILE-COMPLETE.md) | Mobile, feature complete | current |
-| [MOBILE-TRIBES.md](MOBILE-TRIBES.md) | Starting a tribe from a phone, and sharing hosting | current |
-| [PHONE-HOSTING.md](PHONE-HOSTING.md) | Hosting a tribe from a phone | current |
 | [PHONE-APP-MODE.md](PHONE-APP-MODE.md) | Phone app mode: a per-project switch for building an iPhone and Android app | current |
 | [PHONE-JOIN-OFFER.md](PHONE-JOIN-OFFER.md) | After joining on a phone: Home Screen and notifications | built |
 | [PHONE-REPORT.md](PHONE-REPORT.md) | Every phone feature exercised with saved data (generated by tests) | made by a script |
@@ -240,6 +233,8 @@ Start with [MOBILE.md](MOBILE.md).
 | [APP-STORE.md](APP-STORE.md) | TribeCode in the App Store and Google Play: store rules, packaging, the review checklist | being built |
 | [LAUNCH-KIT.md](LAUNCH-KIT.md) | The Launch kit: from a working app to the App Store and Google Play | current |
 | [REAL-DEVICE-CHECK.md](REAL-DEVICE-CHECK.md) | Real-device check (about 15 minutes) | current |
+
+In the archive: [archive/MOBILE-TRIBES.md](archive/MOBILE-TRIBES.md) (Now part of MOBILE.md. Starting a tribe from a phone, and sharing hosting) · [archive/PHONE-HOSTING.md](archive/PHONE-HOSTING.md) (Now part of MOBILE.md. Hosting a tribe from a phone)
 
 ## Learning and help
 
@@ -281,6 +276,6 @@ Start with [DEV-TOOLS.md](DEV-TOOLS.md).
 | [APP-AUDIT-2026-11-13.md](APP-AUDIT-2026-11-13.md) | App audit, 2026-11-13 | report |
 | [milestones/2026-11-07-explorer.md](milestones/2026-11-07-explorer.md) | Milestone check 2026-11-07 (v0.5.0 release → feat/explorer) | report |
 
-In the archive: [archive/RESEARCH-2026-11.md](archive/RESEARCH-2026-11.md) (Research: the vibe-coding landscape, November 2026) · [archive/CLEANUP-REPORT.md](archive/CLEANUP-REPORT.md) (Cleanup report (2026-11-12, after v0.31.2)) · [archive/REPO-CLEANUP.md](archive/REPO-CLEANUP.md) (Repository clean-up (2026-11-13)) · [archive/board-tab-icons.md](archive/board-tab-icons.md) (Board tab icons (handoff)) · [archive/README.md](archive/README.md) (What the archive is) · [archive/EASY-EVERYTHING.md](archive/EASY-EVERYTHING.md) (Easy everything: one tap for every part of TribeCode) · [archive/FEATURE-ASSESSMENT-SHIP-FLOW.md](archive/FEATURE-ASSESSMENT-SHIP-FLOW.md) (Feature assessment: sharing, sending and working together) · [archive/FEATURE_SPEC.md](archive/FEATURE_SPEC.md) (The v0.0.1 feature spec) · [archive/NEXT-PHASE.md](archive/NEXT-PHASE.md) (The plan written after v0.25) · [archive/PHONE-APPS.md](archive/PHONE-APPS.md) (Phone apps (plan), replaced by APP-STORE.md and PHONE-HOSTING.md)
+In the archive: [archive/RESEARCH-2026-11.md](archive/RESEARCH-2026-11.md) (Research: the vibe-coding landscape, November 2026) · [archive/CLEANUP-REPORT.md](archive/CLEANUP-REPORT.md) (Cleanup report (2026-11-12, after v0.31.2)) · [archive/REPO-CLEANUP.md](archive/REPO-CLEANUP.md) (Repository clean-up (2026-11-13)) · [archive/board-tab-icons.md](archive/board-tab-icons.md) (Board tab icons (handoff)) · [archive/README.md](archive/README.md) (What the archive is) · [archive/EASY-EVERYTHING.md](archive/EASY-EVERYTHING.md) (Easy everything: one tap for every part of TribeCode) · [archive/FEATURE-ASSESSMENT-SHIP-FLOW.md](archive/FEATURE-ASSESSMENT-SHIP-FLOW.md) (Feature assessment: sharing, sending and working together) · [archive/FEATURE_SPEC.md](archive/FEATURE_SPEC.md) (The v0.0.1 feature spec) · [archive/NEXT-PHASE.md](archive/NEXT-PHASE.md) (The plan written after v0.25) · [archive/PHONE-APPS.md](archive/PHONE-APPS.md) (Phone apps (plan), replaced by APP-STORE.md and PHONE-HOSTING.md) · [archive/README-2026-12-16.md](archive/README-2026-12-16.md) (The README as it was before it was shortened)
 
-200 docs.
+202 docs.

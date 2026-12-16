@@ -1,4 +1,4 @@
-// Where it lives (pass 4, docs/WHERE-IT-LIVES.md): one plain sheet for a project's website and phone app.
+// Where it lives (pass 4, docs/ONLINE-MODES.md): one plain sheet for a project's website and phone app.
 // Three steps, each with what is true there and the one button for the next step:
 //   1 In a folder        the design is real files in the project's folder (server/designfiles.js writes them a moment
 //                        after every save): site/ and app-web/. Open the folder; double-click index.html.

@@ -73,7 +73,7 @@ Then make the first five minutes and "bring your AI" match: one link for people 
 | **TribeCode relay** (Cloudflare Worker + one Durable Object per tribe, WebSockets with hibernation) | **Yes, nothing to install or sign up for** | **Yes** | **Partly: holds sealed operations until the host is back** | Free tier to start ([Durable Objects free tier](https://developers.cloudflare.com/changelog/2025-04-07-durable-objects-free-tier), [limits](https://developers.cloudflare.com/durable-objects/platform/limits)); a few dollars a month at scale |
 
 The relay is the only row that is both "anyone" and "stable". It also matches the next waves already written in
-`docs/ONLINE-AND-SHARING.md` ("the link works anywhere by itself" and "stay open, one answer").
+`docs/ONLINE-MODES.md` ("the link works anywhere by itself" and "stay open, one answer").
 
 ## Recommendation
 
@@ -109,7 +109,7 @@ friend's browser ──https──▶ campfire.tribecode.org ──(app files fr
 - **Desktop service.** The host app installs the server as a login service (Windows Task Scheduler or service, macOS
   LaunchAgent) with restart on failure and no idle sleep while friends are connected. This replaces the CAMPTOP
   keep-alive script.
-- **Phones as hosts.** Unchanged: phones join, they don't host (Termux stays in `PHONE-HOSTING.md`).
+- **Phones as hosts.** Unchanged: phones join, they don't host (Termux stays in `MOBILE.md`).
 - **AI tiers.** Flint works with no setup and no account. Claude and ChatGPT connect to the fixed address. A guest's
   AI acts only through request cards (unchanged).
 - **Reduced motion, design.** No new visual language: the link card, status words and sheets already exist; follow

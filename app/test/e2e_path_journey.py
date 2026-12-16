@@ -1,4 +1,4 @@
-"""The whole path, once, for a website and a phone app (pass 4, docs/WHERE-IT-LIVES.md, docs/PATH-AUDIT.md):
+"""The whole path, once, for a website and a phone app (pass 4, docs/ONLINE-MODES.md, docs/PATH-AUDIT.md):
 a folder on a computer -> shared with a friend -> online through GitHub.
 
 GitHub is a stand-in here: app/test/ghmock.py plays api.github.com and a local bare git repository plays the project on

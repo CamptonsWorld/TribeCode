@@ -1,4 +1,4 @@
-"""Easy start (feat/easy-start, docs/SEAMLESS-PLAN.md): someone who has never coded gets from nothing to a first version
+"""Easy start (feat/easy-start, docs/archive/SEAMLESS-PLAN.md): someone who has never coded gets from nothing to a first version
 they changed, with nothing to set up, and the app says so plainly wherever something needs the tribe online.
 
 A. The website (app/ui served as plain files: no TribeCode behind the page, like tribecode.org/app):

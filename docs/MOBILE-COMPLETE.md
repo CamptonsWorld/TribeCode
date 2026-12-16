@@ -77,4 +77,4 @@ is no self-hosting at all (Apple doesn't allow background servers); on Android, 
 - The draft lives in localStorage (about 5 MB on iPhone Safari); GitHub imports are capped at 300 text files / 1.5 MB, and
   pictures and files over 256 KB stay on GitHub. Settings › Storage shows the device's usage.
 - Phone-only GitHub uses a personal token. Real "Sign in with GitHub" on a phone needs a backend: see
-  [AUTH-PLAN.md](AUTH-PLAN.md).
+  [archive/AUTH-PLAN.md](archive/AUTH-PLAN.md).

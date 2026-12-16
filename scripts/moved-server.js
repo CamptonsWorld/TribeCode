@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The old address of a tribe that moved to TribeCode Cloud (docs/CLOUD-HOME-PC-LINK.md), and nothing else.
+// The old address of a tribe that moved to TribeCode Cloud (docs/CLOUD-TRIBES.md), and nothing else.
 //
 //   node scripts/moved-server.js --to https://ucps.tribecode.org [--port 4970]
 //

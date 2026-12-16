@@ -79,7 +79,7 @@ def main():
             assert pg.locator("#home-pill:visible, #host-pill:visible, #demo-pill:visible").count() == 0, "no pill in the header"
             pg.locator("#share-card").scroll_into_view_if_needed(); pg.mouse.move(5, 5); time.sleep(0.3)
             pg.screenshot(path=str(SHOTS / "rt-1-card-desktop.png"))
-            pg.click("#sc-more"); pg.wait_for_selector("#tlv-sheet .tlv-q", state="visible"); pg.click("#tlv-more > summary"); pg.click("#tlv-sheet [data-tlv='folder']")   # docs/ONLINE-AND-SHARING.md: More options is the one Sharing sheet
+            pg.click("#sc-more"); pg.wait_for_selector("#tlv-sheet .tlv-q", state="visible"); pg.click("#tlv-more > summary"); pg.click("#tlv-sheet [data-tlv='folder']")   # docs/ONLINE-MODES.md: More options is the one Sharing sheet
             pg.wait_for_selector("#home-pop #hp-github", state="visible")
             acts = pg.inner_text("#home-pop"); assert "sharing and backup" in acts.lower() and "Backup settings" in acts and "Who can reach this computer" in acts, acts
             pg.keyboard.press("Escape")

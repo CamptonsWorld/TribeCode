@@ -207,7 +207,7 @@
     }
   }
 
-  // ---------- Overview: the Work board as one dashboard (docs/WORK-BOARD-DASHBOARD.md) ----------
+  // ---------- Overview: the Work board as one dashboard (docs/WORK-BOARD-PLAN.md) ----------
   // One "add anything" line that guesses the kind, a row of counts, what needs *you*, a small card per lane, and what
   // happened lately. The task board stays right under it, so Tasks is still one scroll away.
   const QA = [['task', 'Task'], ['ask', 'Request'], ['bug', 'Bug'], ['idea', 'Idea'], ['decision', 'Decision'], ['prompt', 'Prompt'], ['plan', 'Plan']];

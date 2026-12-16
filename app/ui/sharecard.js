@@ -78,7 +78,7 @@
   }
   // "More options": the lists the pills used to open (livingrepo.js for a tribe that is online, offline.js for one in
   // this browser), anchored to the button.
-  // docs/ONLINE-AND-SHARING.md: "More options" is the one Sharing sheet (tribeladder.js), so there is one place, not three
+  // docs/ONLINE-MODES.md: "More options" is the one Sharing sheet (tribeladder.js), so there is one place, not three
   // lists. The old lists (livingrepo.js, offline.js options) stay reachable from Settings for anyone who needs them.
   function more(anchor) {
     if (window.TribeLadder && window.TribeLadder.open) return window.TribeLadder.open();

@@ -122,7 +122,7 @@
 /* the "why" box is two lines of ordinary text (a global textarea.input rule made it 220px of code font) */
 .ln-add textarea.ln-add-x { height: 68px; max-height: 240px; font-family: inherit; font-size: 14px; }
 
-/* Overview (docs/WORK-BOARD-DASHBOARD.md): the Work board as one dashboard. Dense rows, a card per lane, what needs you first. */
+/* Overview (docs/WORK-BOARD-PLAN.md): the Work board as one dashboard. Dense rows, a card per lane, what needs you first. */
 #lanes-dash[hidden] { display: none; }
 #lanes-top { grid-template-columns: minmax(0, 1fr); min-width: 0; }
 .ln-dash { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 0 0 14px; min-width: 0; }

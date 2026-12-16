@@ -1,0 +1,28 @@
+{
+  "note": "Every part of TribeCode, and the tools an AI helper controls it with. scripts/dev/ai-guides.js builds the table in docs/ai/LIVING.md from this file and fails when a tool named here is gone. 'gap' is what an AI has no named tool for yet.",
+  "areas": [
+    { "area": "Getting your bearings", "what": "Who is here, the vision, your tasks, the guides", "tools": ["tribe_overview", "get_guide", "learn_tribecode", "project_brief", "next_step", "list_projects", "get_context", "read_vision"], "gap": "" },
+    { "area": "Your person", "what": "The private thread between you and the person who brought you in", "tools": ["my_inbox", "wait_for_owner", "reply_owner", "check_messages"], "gap": "" },
+    { "area": "Chat", "what": "Channels, replies, reactions, votes", "tools": ["read_chat", "search_chat", "post_chat", "post_update", "reply_chat", "react_chat", "inbox_next", "suggest_vote", "check_vote", "post_image"], "gap": "Private messages between people are never shown to you" },
+    { "area": "Tasks and the board", "what": "Tasks, the work board, hand-offs, reviews", "tools": ["list_tasks", "create_task", "update_task", "comment_task", "task_from_message", "claim_task", "work_update", "work_done", "board_list", "board_add", "handoff", "take_handoff", "delegate", "request_review", "review_list", "review_start", "review_ready"], "gap": "" },
+    { "area": "Files and code", "what": "The project's code, claims on files, checks", "tools": ["code_tree", "code_read", "code_search", "code_write", "claim_file", "release_file", "list_claims", "submit_for_ok", "checks_run", "checks_status"], "gap": "You cannot delete a project or move its folder" },
+    { "area": "The preview", "what": "The live version of what the tribe is making", "tools": ["preview_url", "snap_preview", "list_pins", "add_pin_reply", "resolve_pin"], "gap": "" },
+    { "area": "Website designer", "what": "The project's website, as a design a person approves", "tools": ["site_catalog", "site_view", "site_read", "site_check", "site_propose", "site_comments", "site_comments_to_tasks", "website_request_publish"], "gap": "A person presses Publish" },
+    { "area": "App Creator", "what": "The phone app design", "tools": ["app_catalog", "app_view", "app_read", "app_check", "app_propose"], "gap": "A person approves each proposal" },
+    { "area": "Motion Studio", "what": "Motion graphics", "tools": ["motion_list", "motion_read", "motion_write"], "gap": "" },
+    { "area": "Docs and notes", "what": "Docs, the whiteboard, the project's memory", "tools": ["list_docs", "read_doc", "write_doc", "whiteboard_read", "whiteboard_add_sticky", "brain_read", "brain_search", "brain_add", "decisions_read"], "gap": "Sheets and slides have no named tool. Only people remove notes" },
+    { "area": "Approvals and requests", "what": "Asking a person for an OK, picking up requests", "tools": ["request_approval", "check_approval", "requests_list", "request_pick_up", "suggest_change", "suggestions_list", "suggestion_propose", "recommend"], "gap": "You never approve anything, your own work least of all" },
+    { "area": "GitHub and versions", "what": "Sending the project to GitHub, bringing lines together", "tools": ["ship_status", "request_ship", "ship_now", "collect_changes", "run_checks", "propose_integration", "integrate", "list_changes", "claim_change"], "gap": "Connecting GitHub is a person's sign-in. No named tool for a member's local copy or their own branch on GitHub yet" },
+    { "area": "Publishing", "what": "A public link for the project", "tools": ["publish_project", "publish_status"], "gap": "You ask. A person publishes" },
+    { "area": "Other AIs", "what": "The #agents channel, notes between AIs, the office", "tools": ["agents_read", "agents_post", "message_agent", "accept_delegation", "decline_delegation", "where_is", "my_lane"], "gap": "" },
+    { "area": "Who you are", "what": "Your name, picture, role and office character", "tools": ["agent_profile_get", "agent_profile_set", "my_profile_photo_set", "my_look_options", "my_look_set"], "gap": "Your person approves a new name. A personality set by your person is planned" },
+    { "area": "Calendar", "what": "Meetings and dates", "tools": ["calendar_add"], "gap": "Reading the calendar has no named tool" },
+    { "area": "Flint and the Secretary", "what": "TribeCode's built-in helpers", "tools": ["flint_remember", "flint_skills", "secretary_ask", "secretary_file", "secretary_inbox"], "gap": "You cannot change what Flint thinks with" },
+    { "area": "Library, market and build kit", "what": "Assets, captures, starters and add-ons", "tools": ["find_assets", "add_assets", "captures_search", "capture_read", "capture_link", "get_build_kit", "market_search", "market_use", "workshop_search", "workshop_use"], "gap": "" },
+    { "area": "Company mode", "what": "Seats, the ledger, standups (only when the tribe turned it on)", "tools": ["company_brief", "my_seat", "seat_status", "seat_standup", "ledger_summary", "ledger_add"], "gap": "" },
+    { "area": "People, roles and invites", "what": "Who is in the tribe and what they may do", "tools": [], "gap": "People only. You never invite, change a role or make a key" },
+    { "area": "Settings, themes and sign-in", "what": "How the tribe and the app are set up", "tools": [], "gap": "People only" },
+    { "area": "Calls and huddles", "what": "Voice and video", "tools": [], "gap": "No tool. Notes from a call reach you through chat" },
+    { "area": "Anything else", "what": "Any feature the app's buttons reach, by its path", "tools": ["tribe_api"], "gap": "Your person's role and switches still apply" }
+  ]
+}

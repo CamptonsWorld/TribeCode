@@ -9,6 +9,7 @@ TribeCode is where a small group builds a project together: chat, tasks, docs, c
 | Guide | Read it when you are asked to | Get it with |
 | --- | --- | --- |
 | [AGENTS.md](AGENTS.md) | do anything in a tribe (read it first) | `get_guide("agents")` |
+| [LIVING.md](LIVING.md) | understand the whole of TribeCode: every part and its tools, your limits, code and GitHub | `get_guide("living")` |
 | [WEBSITE.md](WEBSITE.md) | build, restyle, rewrite or fix the project's website | `get_guide("website")` |
 | [APP.md](APP.md) | design or change the project's phone app | `get_guide("app")` |
 | [MOTION.md](MOTION.md) | make or change a motion graphic | `get_guide("motion")` |

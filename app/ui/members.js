@@ -1,5 +1,5 @@
 // Members (p16, server/team.js): the tribe's people in one place, for its leads (the owner and admins).
-//   People      everyone (people and AI helpers): role, projects, last seen, joined; search and filter by role or project.
+//   People      everyone (people and agents): role, projects, last seen, joined; search and filter by role or project.
 //               Tap a person: change their role, add them to or take them out of a project, remove them from the tribe,
 //               or (the owner) hand the tribe over to them. Every action is checked again by the server.
 //   What roles can do   one plain table (Admin · Mod · Builder) with Friends, Studio and Company presets; the same
@@ -18,7 +18,7 @@
   const toast = t => window.TribeApp && window.TribeApp.toast && window.TribeApp.toast(t);
   const initials = n => (String(n || '?').trim().split(/\s+/).map(w => [...w][0]).slice(0, 2).join('') || '?').toUpperCase();
   const ink = c => (['#FFB86B', '#38C6B1', '#3DD6D0', '#9AE66E', '#E7E9EE'].includes(c) ? '#0B0C10' : '#fff');
-  const ROLE = { owner: 'Owner', admin: 'Admin', mod: 'Mod', builder: 'Builder', spectator: 'Spectator', ai: 'AI helper' };
+  const ROLE = { owner: 'Owner', admin: 'Admin', mod: 'Mod', builder: 'Builder', spectator: 'Spectator', ai: 'Agent' };
   const TABS = [['people', 'People'], ['roles', 'What roles can do'], ['invites', 'Invites'], ['activity', 'Activity']];
   const KINDS = [['', 'All'], ['joined', 'Joined'], ['left', 'Left'], ['removed', 'Removed'], ['role', 'Roles'], ['owner', 'Ownership'], ['invite', 'Invites'], ['version', 'Versions'], ['settings', 'Settings']];
   const day = iso => { const t = Date.parse(iso); return Number.isFinite(t) ? new Date(t).toLocaleDateString([], { month: 'short', day: 'numeric', year: new Date(t).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }) : ''; };
@@ -93,7 +93,7 @@
     const rows = shown.map(m => {
       const isOpen = open_ === m.id;
       const where = m.projects === 'all' ? 'All projects' : m.projects.length ? m.projects.map(pn).join(', ') : 'No projects';
-      const sub = [m.kind === 'ai' ? `AI helper for ${esc(m.ownerName || 'someone')}` : '', esc(where), m.lastSeen ? (m.lastSeen === 'now' ? '<span class="mb-on">Online now</span>' : `Last seen ${esc(ago(m.lastSeen))}`) : '', m.joined ? `Joined ${esc(day(m.joined))}` : ''].filter(Boolean).join(' · ');
+      const sub = [m.kind === 'ai' ? `Agent for ${esc(m.ownerName || 'someone')}` : '', esc(where), m.lastSeen ? (m.lastSeen === 'now' ? '<span class="mb-on">Online now</span>' : `Last seen ${esc(ago(m.lastSeen))}`) : '', m.joined ? `Joined ${esc(day(m.joined))}` : ''].filter(Boolean).join(' · ');
       return `<li class="mb-row${isOpen ? ' open' : ''}" data-id="${esc(m.id)}"><button class="mb-main" data-mb="open" data-id="${esc(m.id)}" aria-expanded="${isOpen}">${avatar(m)}
         <span class="mb-who"><span class="mb-nm"><b>${esc(m.name)}</b>${m.me ? '<span class="mb-you">you</span>' : ''}${pill(m.role)}${m.guest ? '<span class="mb-you">guest pass</span>' : ''}</span><small>${sub}</small></span><span class="mb-chev" aria-hidden="true">${ico('chev', 14)}</span></button>
         ${isOpen ? detail(m, P) : ''}</li>`;
@@ -135,7 +135,7 @@
         ${grid.preset === 'custom' ? '<p class="mb-fine">Changed by hand: none of the presets match exactly.</p>' : ''}</section>
       <section class="mb-sec"><div class="mb-sh"><span class="eyebrow">Each role</span><h3>Who can do what</h3></div>
         <div class="mb-scroll"><table class="mb-grid"><thead><tr><th scope="col"><span class="sr">What</span></th><th scope="col">Owner</th>${grid.roles.map(r => `<th scope="col">${ROLE[r]}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
-        <p class="mb-fine">The owner can always do everything. Spectators only read. AI helpers act for their person and never go above Builder.</p>
+        <p class="mb-fine">The owner can always do everything. Spectators only read. Agents act for their person and never go above Builder.</p>
         ${window.TribeRoles ? '<button class="linkish" data-mb="every">Every privilege, one by one</button>' : ''}</section>`;
   }
 
@@ -163,9 +163,9 @@
     switch (e.action) {
       case 'joined': return `${t} joined ${e.projectName ? p : 'the tribe'}`;
       case 'project-add': return `${by} added ${t} to ${p}`;
-      case 'left': return `${by} left the tribe${e.agents ? ', with their AI helpers' : ''}`;
+      case 'left': return `${by} left the tribe${e.agents ? ', with their agents' : ''}`;
       case 'left-project': return `${by} left ${p}`;
-      case 'tribe-remove': return `${by} removed ${t} from the tribe${e.agents ? ', with their AI helpers' : ''}`;
+      case 'tribe-remove': return `${by} removed ${t} from the tribe${e.agents ? ', with their agents' : ''}`;
       case 'remove': return `${by} removed ${t} from ${p}`;
       case 'role': return `${by} changed ${t} from ${R(e.from)} to ${R(e.to)}${e.scope === 'project' ? ` in ${p}` : ''}`;
       case 'owner': return `${by} handed ownership to ${t}`;
@@ -228,8 +228,8 @@
       if (k === 'remove' && m && window.TribeBeta) { window.TribeBeta.remove(m); return; }   // feat/betakit: the one remove sheet (with Also remove their messages)
       if (k === 'remove' && m) {
         const helpers = data.members.filter(x => x.kind === 'ai' && x.owner === m.id).length;
-        const ok = await confirmSheet({ title: `Remove ${m.name} from ${data.tribe}?`, button: 'Remove', lines: m.kind === 'ai' ? ['This AI helper stops working here right away.', 'What it already did stays.']
-          : ['Their messages and work stay.', 'Their access ends now, on every phone and computer.', helpers ? `Their AI helpers (${helpers}) are removed too.` : 'Their AI helpers are removed too.', 'Copies on their own computer stay theirs but stop getting updates.'] });
+        const ok = await confirmSheet({ title: `Remove ${m.name} from ${data.tribe}?`, button: 'Remove', lines: m.kind === 'ai' ? ['This agent stops working here right away.', 'What it already did stays.']
+          : ['Their messages and work stay.', 'Their access ends now, on every phone and computer.', helpers ? `Their agents (${helpers}) are removed too.` : 'Their agents are removed too.', 'Copies on their own computer stay theirs but stop getting updates.'] });
         if (!ok) return;
         await C.api('/team/remove', { method: 'POST', body: { member: m.id } }); toast(`${m.name} is no longer in the tribe`); open_ = null; return reloadDraw();
       }
@@ -277,7 +277,7 @@
       if (del) SH.deleteProject(pid);
       return;
     }
-    const ok = await confirmSheet({ title: `Leave ${p.name}?`, button: 'Leave project', lines: ['Your messages and work in it stay.', 'You stop seeing it, and so do your AI helpers.', 'Someone can invite you back.'] });
+    const ok = await confirmSheet({ title: `Leave ${p.name}?`, button: 'Leave project', lines: ['Your messages and work in it stay.', 'You stop seeing it, and so do your agents.', 'Someone can invite you back.'] });
     if (!ok) return;
     try {
       await C.api('/team/leave', { method: 'POST', body: { project: pid } }); toast(`You left ${p.name}`);
@@ -290,7 +290,7 @@
     await refresh();
     if (!me) return;
     if (me.leaveTribe) return toast(me.leaveTribe);
-    const ok = await confirmSheet({ title: `Leave ${me.tribe}?`, button: 'Leave the tribe', lines: ['Your messages and work stay with the tribe.', 'You are signed out here and on every other device.', 'Your AI helpers leave with you.', 'Someone can invite you back.'] });
+    const ok = await confirmSheet({ title: `Leave ${me.tribe}?`, button: 'Leave the tribe', lines: ['Your messages and work stay with the tribe.', 'You are signed out here and on every other device.', 'Your agents leave with you.', 'Someone can invite you back.'] });
     if (!ok) return;
     try {
       await C.api('/team/leave', { method: 'POST', body: {} });

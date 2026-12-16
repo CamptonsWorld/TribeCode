@@ -1,5 +1,5 @@
 {
-  "note": "Every part of TribeCode, and the tools an AI helper controls it with. scripts/dev/ai-guides.js builds the table in docs/ai/LIVING.md from this file and fails when a tool named here is gone. 'gap' is what an AI has no named tool for yet.",
+  "note": "Every part of TribeCode, and the tools an agent controls it with. scripts/dev/ai-guides.js builds the table in docs/ai/LIVING.md from this file and fails when a tool named here is gone. 'gap' is what an AI has no named tool for yet.",
   "areas": [
     { "area": "Getting your bearings", "what": "Who is here, the vision, your tasks, the guides", "tools": ["tribe_overview", "get_guide", "learn_tribecode", "project_brief", "next_step", "list_projects", "get_context", "read_vision"], "gap": "" },
     { "area": "Your person", "what": "The private thread between you and the person who brought you in", "tools": ["my_inbox", "wait_for_owner", "reply_owner", "check_messages"], "gap": "" },

@@ -115,7 +115,7 @@
 
   // ---------- what is shown: ranked by what the tribe answered, new ones let in slowly ----------
   function proposals() {
-    return ((srv && srv.proposed) || []).map(p => normal({ id: 'ai', title: 'Ideas from people and AI helpers' }, { id: p.id, kind: p.kind, title: p.title, why: p.why || '', from: p.from || [], score: 1.1, action: p.action, apply: () => doAction(p.action, p) }));
+    return ((srv && srv.proposed) || []).map(p => normal({ id: 'ai', title: 'Ideas from people and agents' }, { id: p.id, kind: p.kind, title: p.title, why: p.why || '', from: p.from || [], score: 1.1, action: p.action, apply: () => doAction(p.action, p) }));
   }
   // asked lately: "Look again", Flint or a tool's own panel; Off still shows what was asked for, for ten minutes
   const askedLately = () => asked || Date.now() - askedAt < 10 * 60e3;
@@ -235,7 +235,7 @@
   }
 
   // ---------- the card and the list ----------
-  const KIND_WORD = { chat: 'chat', task: 'a task', doc: 'a doc', update: 'an update', decision: 'a decision', proposal: 'a proposal', comment: 'a comment', photo: 'photo', file: 'file', edit: 'edits', brand: 'brand kit', site: 'the site', ai: 'AI', agent: 'AI helper', person: 'idea' };
+  const KIND_WORD = { chat: 'chat', task: 'a task', doc: 'a doc', update: 'an update', decision: 'a decision', proposal: 'a proposal', comment: 'a comment', photo: 'photo', file: 'file', edit: 'edits', brand: 'brand kit', site: 'the site', ai: 'AI', agent: 'Agent', person: 'idea' };
   function chipText(f) {
     const who = f.who ? `${f.who}’s` : '';
     if (f.kind === 'photo' || f.kind === 'file' || f.kind === 'edit') return `${who ? who + ' ' : ''}${f.kind === 'edit' ? 'edits' : f.kind}${f.label ? `: ${f.label}` : ''}`;

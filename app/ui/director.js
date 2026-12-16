@@ -389,7 +389,7 @@
       const steps = document.querySelectorAll('#pj-check [data-step]');
       for (const s of steps) { await move('me', s, 500, { dx: 0.12 }); await wait(420); }
     } },
-    { id: 'vision', title: 'Write the vision', flint: ["#pj-bio, #pj-check [data-ck=\"vision\"], #pj-check", "Every project starts with what you're making. Click here to write the vision."], after: "Now everyone, and every AI helper, knows the plan: a cozy garden game that plays on a phone.", cap: 'Say what you’re making. Everyone, and every agent, reads it.', dur: 13000, async run() {
+    { id: 'vision', title: 'Write the vision', flint: ["#pj-bio, #pj-check [data-ck=\"vision\"], #pj-check", "Every project starts with what you're making. Click here to write the vision."], after: "Now everyone, and every agent, knows the plan: a cozy garden game that plays on a phone.", cap: 'Say what you’re making. Everyone, and every agent, reads it.', dur: 13000, async run() {
       if (C().project() !== NEWID) await inProject(NEWID);
       if (view() !== 'home') A().show('home');
       const b = await waitFor('#pj-bio:not(:disabled), #pj-check [data-ck="vision"]', 3000);
@@ -437,7 +437,7 @@
       where('maya', 'Tasks'); where('jay', 'Docs · Art direction');
       if (view() !== 'home') A().show('home');
     } },
-    { id: 'context', title: 'Add context', flint: ["#dropzone", "Have notes or pictures? Click here to add a file to the project."], after: "The notes became a doc in Files. AI helpers read it before they build.", cap: 'Drop in docs, notes or images. Flint and the agents read them.', dur: 11000, async run() {
+    { id: 'context', title: 'Add context', flint: ["#dropzone", "Have notes or pictures? Click here to add a file to the project."], after: "The notes became a doc in Files. Agents read it before they build.", cap: 'Drop in docs, notes or images. Flint and the agents read them.', dur: 11000, async run() {
       if (C().project() !== PID) await inProject(PID);
       if (view() !== 'home') A().show('home');
       const dz = await waitFor('#dropzone', 3000);
@@ -458,7 +458,7 @@
       await waitFor(() => view() === 'docs' && document.body, 3000);
       await settle(() => [...document.querySelectorAll('#view-docs *')].find(e => e.children.length === 0 && /playtest/i.test(e.textContent)), 'the doc is in Files', 3000);
     } },
-    { id: 'chat', title: 'Messages', flint: ["#nest-chat, #tabbar [data-nav=\"chat\"]", "Let's talk to the team. Click Messages."], after: "You asked Claude, an AI helper, for checkpoint flags, and it answered. Friends and AI helpers share one chat.", cap: 'Chat with friends and agents in one place. @claude answers.', dur: 14000, pdur: 14000, async run() {
+    { id: 'chat', title: 'Messages', flint: ["#nest-chat, #tabbar [data-nav=\"chat\"]", "Let's talk to the team. Click Messages."], after: "You asked Claude, an agent, for checkpoint flags, and it answered. Friends and agents share one chat.", cap: 'Chat with friends and agents in one place. @claude answers.', dur: 14000, pdur: 14000, async run() {
       await go('chat');
       await settle('#chat-list', 'chat open');
       if (!phone()) { const m = cursor('maya'), j = cursor('jay'); m.x = innerWidth * 0.75; m.y = innerHeight * 0.3; j.x = innerWidth * 0.4; j.y = innerHeight + 30; place(m); place(j); }
@@ -483,7 +483,7 @@
       if (D()) { const t = (db().tasks[PID] || []).find(x => x.status === 'doing') || (db().tasks[PID] || [])[0]; if (t) D().gist(t.id, t.assignee && member(t.assignee) && member(t.assignee).role === 'agent' ? t.assignee : 'claude-maya', 1); }
       if (!phone()) await move('maya', $('#chat-list'), 800, { dx: 0.5, dy: 0.85 });
     } },
-    { id: 'tasks', title: 'Work board', flint: ["#nest-ws-tasks, #tabbar [data-nav=\"tasks\"]", "Click Board to see the plan as cards."], after: "A new task went on the board, an AI helper picked one up, and Maya checked it and moved it to Done.", cap: 'Make a task. An agent picks it up, a friend reviews, it’s done.', dur: 14000, pdur: 14000, async run() {
+    { id: 'tasks', title: 'Work board', flint: ["#nest-ws-tasks, #tabbar [data-nav=\"tasks\"]", "Click Board to see the plan as cards."], after: "A new task went on the board, an agent picked one up, and Maya checked it and moved it to Done.", cap: 'Make a task. An agent picks it up, a friend reviews, it’s done.', dur: 14000, pdur: 14000, async run() {
       dropCursor('jay');
       await go('tasks');
       await settle('#board [data-col]', 'board open');
@@ -529,7 +529,7 @@
       check('card moved to Done', !!id2 && !!(await waitFor(`#board [data-col="done"] .task[data-id="${id2}"]`, 2500)));
       if (id2) say('maya', 'Reviewed and merged ✅');
     } },
-    { id: 'agents', title: 'Agents', flint: ["#nest-ws-agents, #tabbar [data-m2nav=\"agents\"]", "Click Agents to see what every AI helper is doing right now."], after: "Each AI helper works on its own part, so nobody gets in anyone's way. When one hands work to you, it takes one click.", cap: 'Every agent at work, in one calm place. Hand-offs take one click.', dur: 12000, pdur: 12000, async run() {
+    { id: 'agents', title: 'Agents', flint: ["#nest-ws-agents, #tabbar [data-m2nav=\"agents\"]", "Click Agents to see what every agent is doing right now."], after: "Each agent works on its own part, so nobody gets in anyone's way. When one hands work to you, it takes one click.", cap: 'Every agent at work, in one calm place. Hand-offs take one click.', dur: 12000, pdur: 12000, async run() {
       dropCursor('maya');
       await go('agents');
       await settle('#ad-dash .fl-row, #ad-hero .ad-agent', 'agents at work');   // feat/fleet: one row per agent
@@ -926,7 +926,7 @@
   // (or Enter / →, Back with ←), at your own pace; nothing advances by itself.
   const SLIDES = [
     { e: '🎬', h: 'Here is what you will see', p: 'Flint builds a tiny garden game with two friends in a few minutes: a project, a vision, friends joining, tasks, AI agents at work, a playable preview, a vote, and shipping it. Press Next whenever you are ready to move on.' },
-    { e: '🔥', h: 'What TribeCode is', p: 'The place where friends make apps, games and websites together, with AI helpers. Chat, tasks, docs and the code live in one tribe. Your code is saved in your own GitHub repository.' },
+    { e: '🔥', h: 'What TribeCode is', p: 'The place where friends make apps, games and websites together, with agents. Chat, tasks, docs and the code live in one tribe. Your code is saved in your own GitHub repository.' },
     { e: '🧭', h: 'How it works', p: 'Say what you want to make. Send friends one link. Everyone, and every AI agent, takes a part. The tribe votes, and one tap ships it. Pause, skip or try it yourself any time from the bar at the bottom.' },
   ];
   function intro() {

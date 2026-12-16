@@ -561,7 +561,7 @@ module.exports = function talent({ P, base, id, getMembers, nameOf, postChat, br
       }
       const applied = (g.applicants || []).some(a => a.member === m.id);
       if (applied) { score += 5; why.unshift('asked for it'); }
-      out.push({ id: m.id, name: m.name, color: m.color, agent, score, why: why.slice(0, 3).join(' · ') || (agent ? 'an AI helper in this tribe' : 'in this tribe') });
+      out.push({ id: m.id, name: m.name, color: m.color, agent, score, why: why.slice(0, 3).join(' · ') || (agent ? 'an agent in this tribe' : 'in this tribe') });
     }
     return out.sort((a, b) => b.score - a.score || Number(a.agent) - Number(b.agent)).slice(0, 8);
   }

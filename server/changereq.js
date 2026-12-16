@@ -1,11 +1,11 @@
 // Change requests (feat/cowork-editors, docs/ROLES-AND-PERMISSIONS.md): the one way someone suggests a change they
-// can't make alone in a creator tool, and the one way an AI helper's refused change waits for a person.
+// can't make alone in a creator tool, and the one way an agent's refused change waits for a person.
 //
 //   tools   site   (the website designer, cap site.edit)     app     (App Creator, cap app.edit)
 //           motion (a motion graphic, cap motion.edit)       launch  (the Launch kit, cap launch.edit)
 //           (publishing is asked for with "Ask to publish", a one-day pass from server/groupstyle.js; it only has a line here)
 //   who     the group style decides (server/groupstyle.js decidersFor): one person who holds the right, a holder plus a
-//           second person, the council (counted with the group's one counting rule), or everyone. An AI helper's request
+//           second person, the council (counted with the group's one counting rule), or everyone. An agent's request
 //           goes to the person it works for when they hold the right, else to whoever would decide for them.
 //   how     a request IS an approval (server/approvals.js, kind 'change'): the inbox, phone push, one-tap Approve / Deny,
 //           a comment, "Request changes" (a question back to the asker) all come from there. When it passes, the change is
@@ -43,7 +43,7 @@ module.exports = function changereq({ P, store, perms, groupStyle, approvals, bu
   const keep = (cid, x) => { try { require('node:fs').mkdirSync(require('node:path').dirname(store.p(rel(cid))), { recursive: true }); } catch {} store.writeJSON(rel(cid), x); };
   const pic = v => (typeof v === 'string' && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(v) && v.length <= PIC_MAX ? v : null);
   const toolOf = t => (TOOL_TEXT[t] && (t === 'publish' || tools[t]) ? t : null);   // publish: a "who decides" line only
-  // the human behind a request: an AI helper works for its owner
+  // the human behind a request: an agent works for its owner
   const humanOf = me => (me && me.role === 'agent' ? member(me.owner) : me);
 
   // ---------- who decides, in one line ----------
@@ -76,7 +76,7 @@ module.exports = function changereq({ P, store, perms, groupStyle, approvals, bu
       mine: !!me && (x.by === me.id || x.agent === me.id), canDecide: !!me && x.status === 'open' && !!a && a.to.includes(me.id) && (x.by !== me.id || !!x.agent),   // pass 4: your own helper's request is yours to answer (it asked on your behalf)
       canUndo: !!me && x.status === 'applied' && !x.undoneAt && mayUndo(x, me) };
     if (full) { const bd = body(x.id) || {}; out.before = bd.before || null; out.after = bd.after || null; }
-    // pass 4: an AI helper's app proposal has no pictures (it cannot draw); the reviewer's own screen draws before and after
+    // pass 4: an agent's app proposal has no pictures (it cannot draw); the reviewer's own screen draws before and after
     if (full && !x.pics && x.tool === 'app' && x.status === 'open' && tools.app && tools.app.get) { const bd = body(x.id) || {}; try { out.draw = { before: tools.app.get(x.project) || null, after: bd.payload || null }; } catch {} }
     return out;
   }
@@ -95,7 +95,7 @@ module.exports = function changereq({ P, store, perms, groupStyle, approvals, bu
     if (!P.get(pid)) throw err(404, 'project not found');
     if (P.canSee && !P.canSee(me, pid)) throw err(404, 'project not found');
     const T = TOOL_TEXT[tool], h = humanOf(me);
-    if (!h) throw err(403, 'this AI helper has no person to ask for');
+    if (!h) throw err(403, 'this agent has no person to ask for');
     if (h.role === 'spectator' || perms.actingRole(h, pid) === 'spectator' || me.role === 'spectator') throw err(403, 'people who only watch can’t suggest changes');
     // publishing is asked for with "Ask to publish" (a pass for a day, server/groupstyle.js ask): one way to ask for it
     if (tool === 'publish') throw err(400, 'ask to publish from the Publish sheet: the people who can publish get it');
@@ -120,7 +120,7 @@ module.exports = function changereq({ P, store, perms, groupStyle, approvals, bu
     const before = pic(b.before), after = pic(b.after);
     const x = { id: cid, project: pid, tool, key, title, why, summary, by: h.id, agent: me.role === 'agent' ? me.id : null, status: 'open', created: new Date(now()).toISOString(), rule, need, to, pics: !!(before || after) };
     keep(cid, { payload: tool === 'publish' ? null : b.payload, before, after });
-    const details = [why, summary.length ? summary.join(' · ') : '', me.role === 'agent' ? `Asked by ${h.name}’s AI helper ${me.name}.` : ''].filter(Boolean).join('\n');
+    const details = [why, summary.length ? summary.join(' · ') : '', me.role === 'agent' ? `Asked by ${h.name}’s agent ${me.name}.` : ''].filter(Boolean).join('\n');
     const a = approvals.create({ title, details, risk: rule === 'council' ? 'high' : 'medium', kind: 'change', to, change: { id: cid, tool, project: pid, onBehalf: me.role === 'agent' ? h.id : null, ...(rule === 'council' || rule === 'all' ? { council: { ids: to, need: rule === 'all' ? 'all' : need } } : {}) } }, me);
     x.approval = a.id; list.push(x); save();
     broadcast({ type: 'change', project: pid, id: cid, tool, status: 'open' });

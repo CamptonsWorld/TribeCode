@@ -127,7 +127,7 @@ those on rather than adding new ones.
   (`TRIBE_TEST_HTML` replaces where to look), named from their `<title>`. Picking one makes a project whose live app is
   that page (`test-projects/<name>/index.html`, a fresh git repo). A file named like UCPS is picked first. The file is
   never committed to this repo. "Call the project" renames it.
-- **Office pets.** Gitcat and Claudio are AI helpers that belong to the host (`role: 'agent'`, `pet: true`), so they
+- **Office pets.** Gitcat and Claudio are agents that belong to the host (`role: 'agent'`, `pet: true`), so they
   stand on the office floor like any helper. `@gitcat …` in Messages gets an answer from the pet, using the tribe's AI.
   A request ("add a starfield", "can you fix the title") becomes a Board task assigned to the pet, and the pet says so.
   Changes still reach the main app through How we decide (server/flintchat.js).

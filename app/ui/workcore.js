@@ -52,7 +52,7 @@
       out.push({ id: 'agent', kind: 'agent', text: `${who} could take ${forAgent.length === 1 ? 'this one' : `these ${forAgent.length}`}`, why: forAgent.map(t => t.title).join(' · '),
         action: { type: 'assign-tasks', agent: mine.id, agentName: mine.name, tasks: forAgent.map(t => t.id) } });
     } else if (!agents.length && forAgent.length >= 2) {
-      out.push({ id: 'agent-connect', kind: 'agent', text: `${plural(forAgent.length, 'task')} look right for an AI helper: connect your Claude to hand them off`, why: forAgent.map(t => t.title).join(' · '), action: { type: 'connect-ai' } });
+      out.push({ id: 'agent-connect', kind: 'agent', text: `${plural(forAgent.length, 'task')} look right for an agent: connect your Claude to hand them off`, why: forAgent.map(t => t.title).join(' · '), action: { type: 'connect-ai' } });
     }
     // 3. company: an empty seat
     for (const s of seats) {

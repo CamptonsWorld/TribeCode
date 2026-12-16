@@ -45,7 +45,7 @@ with no bridge back to the words they know. The bridge is small: six pairs of wo
   is hidden in Beginner mode (`data-mode-min`), so a beginner's screen does not change.
 - The lessons test let no step say "repo" or "merge" (plain words only). This one lesson is the exception, because
   those words are what it teaches.
-- Guide: the words page links to LIVING.md, the same rules an AI helper reads (docs/ai/LIVING.md).
+- Guide: the words page links to LIVING.md, the same rules an agent reads (docs/ai/LIVING.md).
 
 ## What it leaves alone
 

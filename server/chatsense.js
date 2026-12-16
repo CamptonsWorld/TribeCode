@@ -11,7 +11,7 @@
 //   POST /api/chatsense/act                { chip, channel, msgId, who?, waitingId?, title? }
 //
 // Two small adapters: requestFrom() asks a named person through server/requests.js ("Ask Maya to change this": a task
-// she accepts, or her AI helper's when she lets it work on its own), and approveWaiting() / waitingFor() list and
+// she accepts, or her agent's when she lets it work on its own), and approveWaiting() / waitingFor() list and
 // decide what waits for a lead, Requests to add to the main version first (living-merge cards in server/approvals.js).
 // Stored in .tribe/chatsense.json { settings: { <pid>: {...} }, prefs: { <member>: {...} }, pending: { <approvalId>: task } }.
 'use strict';
@@ -113,7 +113,7 @@ module.exports = function chatSense({ P, base, getMembers, perms, dms, readChann
 
   async function act(me, body, pid) {
     const tier = CORE.tierOf(me);
-    if (tier === 'agent') throw err(403, 'AI helpers do not get chat suggestions. They act when their owner asks.');
+    if (tier === 'agent') throw err(403, 'Agents do not get chat suggestions. They act when their owner asks.');
     const chip = String(body.chip || ''); if (!CORE.CHIPS.includes(chip)) throw err(400, 'unknown suggestion');
     const { m, ch, dm } = messageFor(me, body.channel, body.msgId);
     const mine = m.by === me.id, members = getMembers().map(x => ({ id: x.id, name: x.name, role: x.role, owner: x.owner }));
@@ -222,7 +222,7 @@ module.exports = function chatSense({ P, base, getMembers, perms, dms, readChann
     const pid = pidNow();
     try {
       if (!b && m === 'GET') return send(res, 200, view(me, pid));
-      if (me.role === 'agent') return fail(res, 403, 'AI helpers do not get chat suggestions');
+      if (me.role === 'agent') return fail(res, 403, 'Agents do not get chat suggestions');
       const body = m === 'GET' ? {} : ((await readBody(req)) || {});
       if (b === 'prefs' && m === 'PUT') return send(res, 200, setPrefs(me, body));
       if (b === 'settings' && m === 'PUT') return send(res, 200, setSettings(me, body, pid));

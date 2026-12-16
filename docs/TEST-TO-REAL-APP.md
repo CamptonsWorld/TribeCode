@@ -26,8 +26,8 @@ real app": its features, its look, its bug fixes, the cloud work and the rest. T
 | # | Behaviour (today session-only) | Where | Becomes |
 |---|---|---|---|
 | 1 | Phone layout: bottom tabs, no title bar, the clutter hidden | `session.css` (html.session-tribe, @media) | The app's phone layout for everyone |
-| 2 | The four-panel guide (Messages and the call, your AI helper, helpers talk, ask for a change) in place of the first-run tour | `session.js`, `firstrun.js`, `flinttour.js`, `screenintro.js` | The newcomer guide for every tribe; retire the older tours |
-| 3 | Your AI helper with a transferred brain (prompt, profile, picture), thinking through the host's Claude | `session.js`, `scripts/claude-helper.js`, Brains folder | "Your AI helper" settings screen; the host helper becomes a managed helper (OVERHAUL §4) |
+| 2 | The four-panel guide (Messages and the call, your agent, helpers talk, ask for a change) in place of the first-run tour | `session.js`, `firstrun.js`, `flinttour.js`, `screenintro.js` | The newcomer guide for every tribe; retire the older tours |
+| 3 | Your agent with a transferred brain (prompt, profile, picture), thinking through the host's Claude | `session.js`, `scripts/claude-helper.js`, Brains folder | "Your agent" settings screen; the host helper becomes a managed helper (OVERHAUL §4) |
 | 4 | Flint answers as the host's helper when the host's Claude is on | `server/flintchat.js` 118, 200; `index.js` asFlint | On for every tribe with a host helper |
 | 5 | The living brain (BRAIN.md) and SESSION.md for every AI | `server/sessionmd.js`, `index.js` brain* | On for every tribe; a setting to turn it off |
 | 6 | Friends' everyday tools: Work board, tasks, widgets, motion | `server/perms.js` SESSION_GUEST_CAPS | Default for invited friends; changing the app still goes through a request card |

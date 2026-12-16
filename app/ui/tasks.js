@@ -228,7 +228,7 @@
     const a = t.assignee && mem(t.assignee);
     if (a) return `<span class="tk-own" title="${esc(a.name)}">${av(a)}<span class="tk-own__n">${esc(a.id === meId() ? 'Me' : a.name)}</span></span>`;
     if (t.doer === 'flint') return `<span class="tk-own"><span class="tk-av tk-av--flint" title="Flint" aria-label="Flint">${ico('flame', 14)}</span><span class="tk-own__n">Flint</span></span>`;
-    if (t.doer === 'agent') return '<span class="tk-own"><span class="tk-av tk-av--ai" title="An AI helper" aria-label="An AI helper">✦</span><span class="tk-own__n">AI helper</span></span>';
+    if (t.doer === 'agent') return '<span class="tk-own"><span class="tk-av tk-av--ai" title="An agent" aria-label="An agent">✦</span><span class="tk-own__n">Agent</span></span>';
     if (t.status === 'backlog') return '<span class="tk-own tk-own--none">' + av(null) + '<span class="tk-own__n">Nobody yet</span></span>';
     return `<button type="button" class="tk-own tk-own--btn" data-qa="assign">${IC.user}<span>Assign</span></button>`;
   }
@@ -448,7 +448,7 @@
         + ms.filter(m => m.role !== 'agent' && m.id !== me && pickable(m)).map(m => item('who:' + m.id, m.name + (remote() ? ' · asks them' : ''), av(m))).join('')
         + ms.filter(m => m.role === 'agent' && pickable(m)).map(m => item('who:' + m.id, m.name, av(m))).join('')
         + (council() && !hasOwner(t) ? item('claim', 'Claim it myself', ico('hand', 16)) : '') + assignNote()
-        + (remote() ? item('who:ask-agent', 'Ask an AI helper', '<span class="tk-av tk-av--ai">✦</span>') : '')
+        + (remote() ? item('who:ask-agent', 'Ask an agent', '<span class="tk-av tk-av--ai">✦</span>') : '')
         + (textTask(t) ? item('who:flint', 'Flint', `<span class="tk-av tk-av--flint">${ico('flame', 14)}</span>`) : '')
         + (hasOwner(t) ? item('who:', 'Nobody yet', av(null)) : '')
         + (remote() ? item('vote', 'Put it to a vote', ico('vote', 16)) : '')
@@ -456,7 +456,7 @@
     } else {
       html = `<p class="tkp-h">Move to</p>${COLS.filter(([k]) => k !== t.status).map(([k, l]) => item('move:' + k, l, `<span class="tkp-dot" style="--c:var(--tk-${k})"></span>`)).join('')}<hr>`
         + item('open', 'Open details') + item('assign', 'Assign…')
-        + (remote() ? item('ask-agent', 'Ask an AI helper') : '')
+        + (remote() ? item('ask-agent', 'Ask an agent') : '')
         + (F ? item('flint-pick', 'Ask Flint to pick', ico('flame', 16)) : '')
         + (remote() && t.status !== 'done' ? item('split', 'Split into smaller tasks') : '')
         + '<hr>' + item('delete', 'Delete', '', 'tkp-i--danger');
@@ -518,7 +518,7 @@
     const ro = !workLead || !!work.fromStyle, opt = (k, t, sub) => `<button type="button" class="tkp-mode" data-wmode="${k}" aria-pressed="${work.mode === k}" ${ro ? 'disabled' : ''}><b>${t}</b><small>${sub}</small></button>`;
     p.innerHTML = `<p class="tkp-h">How work is shared</p>${opt('lead', 'Lead assigns', 'A lead assigns tasks; the person accepts or declines.')}${opt('council', 'Council (open claim)', 'Tasks are posted openly; anyone claims one and it is theirs.')}
       <label class="tkp-lim">Claim limit per person <input type="number" class="tkd-in tkd-in--sm" id="tk-lim" min="0" max="20" value="${work.claimLimit || 0}" ${ro ? 'disabled' : ''}><small>0 = no limit</small></label>
-      <label class="tkp-lim"><input type="checkbox" id="tk-aaa" ${work.agentAutoAccept ? 'checked' : ''} ${ro ? 'disabled' : ''}> AI helpers accept on their own<small>Off: the agent's owner accepts for it</small></label>
+      <label class="tkp-lim"><input type="checkbox" id="tk-aaa" ${work.agentAutoAccept ? 'checked' : ''} ${ro ? 'disabled' : ''}> agents accept on their own<small>Off: the agent's owner accepts for it</small></label>
       ${work.fromStyle ? '<p class="tkp-note">This group decides as a council, so tasks are open to claim. Change it under “How we decide”.</p>' : ro ? '<p class="tkp-note">Only the host or a project lead changes this.</p>' : ''}`;
     document.body.appendChild(p);
     const r = anchor.getBoundingClientRect(); p.style.left = Math.max(8, Math.min(innerWidth - p.offsetWidth - 8, r.left)) + 'px'; p.style.top = (r.bottom + 6) + 'px';
@@ -593,7 +593,7 @@
             ${opt(me || 'me', 'Me', av(mem(me) || { name: (C.state().me || {}).name || 'Me', color: (C.state().me || {}).color }), whoNow === me)}
             ${friends.map(m => opt(m.id, m.name, av(m), whoNow === m.id)).join('')}
             ${agents.map(m => opt(m.id, m.name, av(m), whoNow === m.id)).join('')}
-            ${remote() ? opt('ask-agent', 'Ask an AI helper', '<span class="tk-av tk-av--ai">✦</span>', whoNow === 'ask-agent') : ''}
+            ${remote() ? opt('ask-agent', 'Ask an agent', '<span class="tk-av tk-av--ai">✦</span>', whoNow === 'ask-agent') : ''}
             ${textTask(t) ? opt('flint', 'Flint', `<span class="tk-av tk-av--flint">${ico('flame', 14)}</span>`, whoNow === 'flint') : ''}
             ${opt('', 'Nobody yet', av(null), !whoNow)}${assignNote()}
             ${!ms.some(m => m.role !== 'agent' && m.id !== me) && remote() ? '<button type="button" class="tkd-link" data-invite>Invite a friend</button>' : ''}

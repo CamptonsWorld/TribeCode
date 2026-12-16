@@ -14,7 +14,7 @@ A host (Camp), a friend (Maya) and a third member (Jo), each in their own browse
   7. A new device for Maya: older private messages say plainly they can't be opened there; new ones open on both of
      Maya's devices. The "check it's really Camp" sheet shows a 10-group safety number that matches on both sides, the
      new-device line and what is not private.
-  8. An AI helper DM is not sealed and says so ("Not private: … its AI provider sees it too").
+  8. An agent DM is not sealed and says so ("Not private: … its AI provider sees it too").
   9. Edit and Forward are not offered (and are refused by the server) for a private message.
 Usage: python app/test/e2e_private_dms.py"""
 import json, os, subprocess, sys, tempfile, time, urllib.request, urllib.error
@@ -184,12 +184,12 @@ def main():
             assert len(groups) == 10 and all(len(g) == 5 and g.isdigit() for g in groups), groups
             assert maya2.inner_text("#pv-sheet h3").strip() == "Check it's really Camp"
             assert "Moving them over from an old device isn't built yet" in maya2.inner_text("#pv-newdev")
-            ne = maya2.inner_text("#pv-notenc"); assert "Channels, names, who talks to whom, and when." in ne and "Pictures, voice notes and files" in ne and "AI helper" in ne, ne
+            ne = maya2.inner_text("#pv-notenc"); assert "Channels, names, who talks to whom, and when." in ne and "Pictures, voice notes and files" in ne and "agent" in ne.lower(), ne
             hs = host.evaluate("id => TribeE2E.safety(id)", mayaId); assert hs == " ".join(groups), (hs, groups)
             ok("the compare screen: the same 10-group safety number on both sides, the new-device line, what isn't private")
             maya2.keyboard.press("Escape")
 
-            # 8. an AI helper DM is not sealed and says so
+            # 8. an agent DM is not sealed and says so
             st, ag = api("/agents", "POST", {}, mtok); assert st == 200, (st, ag)
             agId = (ag.get("agent") or ag.get("member") or {}).get("id"); assert agId, ag
             maya.wait_for_function("id => (TribeClient.state().members || []).some(m => m.id === id)", arg=agId, timeout=10000)
@@ -199,7 +199,7 @@ def main():
             maya.fill("#chat-input", "helper-plain question"); maya.press("#chat-input", "Enter"); maya.wait_for_timeout(1200)
             agch = maya.evaluate("TribeDM.channelWith(%r)" % agId)
             st, d = api(f"/chat/{agch}", token=mtok); assert any(m.get("text") == "helper-plain question" and not m.get("enc") for m in d["messages"]), d
-            ok("an AI helper DM stays readable by the helper and says so")
+            ok("an agent DM stays readable by the helper and says so")
 
             assert not errors, errors
             print("PASS e2e_private_dms")

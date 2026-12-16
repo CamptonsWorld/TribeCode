@@ -135,16 +135,16 @@ def main():
                 pg.wait_for_selector(f"#invite-modal:not(.hidden) .modal-card.io #io-pane[data-who='{who}']", timeout=10000)
                 stt = pg.evaluate("TribeInvite.state()")
                 assert stt and stt["who"] == who and stt["project"] == project, (what, stt)
-                assert (pg.locator("#io-who-friend").count() == 0) == (who == "friend"), f"{what}: a way back from the guest pass and AI helper panes"
+                assert (pg.locator("#io-who-friend").count() == 0) == (who == "friend"), f"{what}: a way back from the guest pass and agent panes"
                 assert pg.locator(".modal-card.io").count() == 1 and pg.locator("#ic-modal").count() == 0, "one sheet, no second modal"
                 pg.evaluate("TribeInvite.close()"); pg.wait_for_selector("#invite-modal", state="hidden")
 
             # ================= A: every entry point, the right choice =================
             invites0 = len(ok(api("/invites", token=htok))["invites"])
             pg.click("#tour-invite"); pg.wait_for_selector("#invite-modal:not(.hidden) #tl-link")
-            # one step (2026-12): straight to the link; the same link works for a friend and an AI helper, the guest pass is a link away
-            assert "Invite people and AI helpers" in pg.text_content("#io-title") and pg.locator(".io-who").count() == 0
-            assert [x.strip() for x in pg.locator(".io-work b").all_text_contents()] == ["Send it to a friend", "Paste it to an AI helper"]
+            # one step (2026-12): straight to the link; the same link works for a friend and an agent, the guest pass is a link away
+            assert "Invite people and agents" in pg.text_content("#io-title") and pg.locator(".io-who").count() == 0
+            assert [x.strip() for x in pg.locator(".io-work b").all_text_contents()] == ["Send it to a friend", "Paste it to an agent"]
             assert pg.locator("#io-who-agent").is_visible() and pg.locator("#io-who-guest").is_visible()
             pg.wait_for_function("/\\/t\\//.test(document.querySelector('#tl-link').textContent)", timeout=10000)
             assert pg.locator("#io-made").is_hidden() and pg.locator("#tl-box").is_visible()

@@ -207,7 +207,7 @@ module.exports = function votes({ store, id, str, slug, find, update, postChat, 
 
   function cast(ch, vid, me, option) {
     const m0 = get(ch, vid), cv = m0.vote.council;
-    // An AI helper never votes, except: the group switched on "AI may vote on low-risk things", this vote is one of
+    // An agent never votes, except: the group switched on "AI may vote on low-risk things", this vote is one of
     // those, and its owner is a decider who hasn't voted. It then fills its owner's ballot (one ballot per person, and
     // the owner's own vote replaces it).
     let as = me;

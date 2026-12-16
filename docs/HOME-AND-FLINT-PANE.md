@@ -18,7 +18,7 @@ does those. This plan stays off the navigation code in `app.js` `show()` and `hu
 ## What it's for
 
 When you open TribeCode you should see, in one calm look, what needs you, what your friends are saying, what you are
-working on, what your own AI helper is up to, and how each tribe is doing. When you go into a tribe its dashboard
+working on, what your own agent is up to, and how each tribe is doing. When you go into a tribe its dashboard
 should feel alive (who's here, what just changed, what's being worked on) without turning into a wall of cards. And
 Flint should always be in the same place, the right side, with something useful to say about the screen you are on.
 
@@ -73,7 +73,7 @@ Top to bottom, one hero:
    five at most, each with its tribe's face and a tick to finish it. Under them one line: "4 open tasks nobody has
    taken" that opens the Work board. Server: `GET /api/hub/tasks`, like `/api/hub/inbox`.
 4. **Messages** (as now, DMs and @mentions first, five at most, "All messages").
-5. **Your helper's room** (new): your own AI helper (your connected Claude, else your office pet) in a tile with its
+5. **Your helper's room** (new): your own agent (your connected Claude, else your office pet) in a tile with its
    portrait, what it is doing ("Working on: jump sound", "Waiting for your OK", "Resting"), its last line, and two
    buttons: Talk to it (opens the My AI tab in Flint's pane) and Give it a task. With no helper: one line and "Bring
    your helper".
@@ -116,14 +116,14 @@ Each wave is one pull request into main with 1400x900 and 390x844 screenshots, a
 
 ## Decisions
 
-- 2026-12-15 (Claude, reading the ask): "their own agent's room" = a place on Home for your own AI helper. **Open:**
+- 2026-12-15 (Claude, reading the ask): "their own agent's room" = a place on Home for your own agent. **Open:**
   Campton may have meant the Agents office room instead.
 - 2026-12-15 Campton OK'd the plan as written ("Build it as planned"). Flint is the default tab in the pane (Tribe chat one click away). The current default is the chat.
 - 2026-12-15 (with the plan): Background helpers move to Agents (above Working on) and notes to For this screen.
 - 2026-12-15 (wave 1): Design Studio, Preview and the website designer keep their own Flint beside the work for now; the
   right pane is Flint on every other screen. Agents keeps the office's own side panel (Flint is in its box).
 - 2026-12-15 (wave 2): "their own agent's room" stays a card on Home ("Your helper's room") with Talk to it and Give it a
-  task; the Agents office keeps the whole team. Your own helper isn't listed again under Your AI helpers.
+  task; the Agents office keeps the whole team. Your own helper isn't listed again under Your agents.
 - 2026-12-15 (wave 3): Needs attention and Add files stay as they are for now. Recent changes and Up next are hidden
   under the Test look, since What's happening and Who's on what show the same. Done this week hides on phones while empty.
 - 2026-12-15 (wave 2): tasks show once. Your tasks holds them; Right now keeps only late ones; Today keeps meetings.

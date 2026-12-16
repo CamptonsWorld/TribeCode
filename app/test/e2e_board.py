@@ -8,7 +8,7 @@ Host Camp (a lead), builder Maya, in the project "Game" (a folder, rule "Leads a
   5. Requests lane: Maya's waiting request shows, and Camp's Approve there adds it to the main version.
   6. Our principles: Camp edits them (TRIBE_CONTEXT.md follows); read-only for Maya; Maya flags an item, Camp resolves it.
   7. Phone 390: one list with lane chips and counts, no sideways scroll.
-  8. Maya's AI helper adds an idea with the MCP tool board_add; with its Tasks switch off it is refused.
+  8. Maya's agent adds an idea with the MCP tool board_add; with its Tasks switch off it is refused.
 Screenshots: docs/screenshots/board-desktop.png, board-phone.png, board-save.png (or TRIBE_SHOTS).
 Usage: python3 app/test/e2e_board.py
 """
@@ -190,7 +190,7 @@ def main():
             assert {"Decisions", "Ideas", "Prompts", "Plan"} <= set(lanes), lanes
             ph.wait_for_timeout(300); ph.screenshot(path=str(SHOTS / "board-phone.png"))
 
-            # 8. an AI helper adds an idea over MCP, within its owner's switches
+            # 8. an agent adds an idea over MCP, within its owner's switches
             print("step 8", flush=True)
             inv_ag = ok(api("/invite-agent", "POST", {"kind": "claude", "scopes": ["chat", "docs", "tasks"]}, token=maya, project=pid)); ag = inv_ag["token"]
             def tool(name, args):

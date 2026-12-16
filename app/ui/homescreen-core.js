@@ -44,7 +44,7 @@
       line: 'A phone only offers to install a page that tells it the app’s name, its icons and how to open it.',
       why: 'Without these, the page opens as a normal website tab and the phone offers no icon of its own.',
       local: 'Flint checks the page and adds the missing pieces in one tap: the app file (manifest), icons from your Launch kit, an iPhone icon and an offline copy.',
-      stuck: 'If the check still shows a cross after the fix, the page may point at its own manifest that has mistakes. Open Files › Code and look at manifest.webmanifest, or ask your AI helper.',
+      stuck: 'If the check still shows a cross after the fix, the page may point at its own manifest that has mistakes. Open Files › Code and look at manifest.webmanifest, or ask your agent.',
       res: ['installCriteria', 'mdnInstallable', 'maskable'] },
     { id: 'online', n: 2, title: 'Put it online', short: 'Online',
       line: 'Your phone needs a link it can open: a secure https:// address that works when you are not at your computer.',
@@ -71,7 +71,7 @@
       stuck: 'Store builds are the one step where a stronger AI or a developer friend helps most: signing, build settings and review notes.',
       res: ['expo', 'apple', 'playFee', 'playTesting', 'testflight'] },
   ];
-  // One prefilled ask per stage for a stronger AI (sent to the tribe's AI helpers; nothing joins the main copy without a person's OK).
+  // One prefilled ask per stage for a stronger AI (sent to the tribe's agents; nothing joins the main copy without a person's OK).
   const ASKS = {
     ready: 'Make my app work offline with a service worker that updates cleanly when I publish a new version, and check the manifest and icons pass Chrome’s install check.',
     online: 'Check that my app still works when it is served from a subfolder (like GitHub Pages): fix absolute paths, the start URL and the service worker scope.',

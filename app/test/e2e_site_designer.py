@@ -181,7 +181,7 @@ def main():
             assert card.is_visible(), "the boost card"
             t = card.inner_text()
             assert "Use my AI" in t and "Premium" not in t and "Free · no AI" in t.replace("FREE · NO AI", "Free · no AI") or "free" in t.lower(), t
-            assert "Send to my AI helper" not in pg.content()
+            assert "Send to my agent" not in pg.content()
 
             # ---- saved on the host
             pg.wait_for_timeout(700)

@@ -7,7 +7,7 @@
 //            per device of both people (ECDH -> HKDF -> AES-GCM), so every device either person has can open it, and
 //            nothing else can: the server and the host's computer only ever hold { iv, ct, to: [{ m, d, w }] }.
 //   Honest   a device that joined later has no sealed copy of older messages, so it says so instead of guessing.
-//            AI helper chats are never sealed (the helper must read them), and they say that too.
+//            agent chats are never sealed (the helper must read them), and they say that too.
 //
 // Public: window.TribeE2E = { supported, ready, publish, status(ch), seal(ch, body), view(m, ch), open(m, ch),
 //                             headHtml(withId), check(withId), safety(withId), withOf(ch) }
@@ -88,7 +88,7 @@
   async function ready() { await publish(); return device(); }
 
   // ---------- state of one conversation ----------
-  //   'helper'   an AI helper chat: never sealed
+  //   'helper'   an agent chat: never sealed
   //   'private'  both people have keys: new messages are sealed
   //   'waiting'  the other person has no key yet: messages go as before
   //   'nodevice' this browser can't make or keep a key
@@ -199,7 +199,7 @@
   // ---------- the header line + the "check" sheet ----------
   function headHtml(withId) {
     const s = status(chanWith(withId)), name = nameOf(withId);
-    if (s === 'helper') return `<button class="dm-lock pv-off" id="dm-priv" data-pv="helper" title="${esc(T('What is not private'))}">${ico('info')}<span>${esc(T('Not private: {name} is an AI helper. It reads this chat to answer, and its AI provider sees it too.', { name }))}</span></button>`;
+    if (s === 'helper') return `<button class="dm-lock pv-off" id="dm-priv" data-pv="helper" title="${esc(T('What is not private'))}">${ico('info')}<span>${esc(T('Not private: {name} is an agent. It reads this chat to answer, and its AI provider sees it too.', { name }))}</span></button>`;
     if (s === 'private') return `<button class="dm-lock pv-on" id="dm-priv" data-pv="private" title="${esc(T("Check it's really {name}", { name }))}">${ico('lock')}<span>${esc(T('Private: only you and {name} can read this', { name }))}</span></button>`;
     if (s === 'nodevice') return `<button class="dm-lock pv-off" id="dm-priv" data-pv="nodevice">${ico('info')}<span>${esc(T("This device can't lock messages, so new messages here are not private."))}</span></button>`;
     return `<button class="dm-lock pv-off" id="dm-priv" data-pv="waiting">${ico('info')}<span>${esc(T('Not private yet: messages lock once {name} opens the app again.', { name }))}</span></button>`;
@@ -213,7 +213,7 @@
       <section class="pv-sec"><h4 class="eyebrow">${esc(T('On a new device'))}</h4>
         <p class="pv-p" id="pv-newdev">${esc(T("Older private messages stay locked on a new device. Moving them over from an old device isn't built yet, so keep the old device if you need them."))}</p></section>
       <section class="pv-sec"><h4 class="eyebrow">${esc(T('What is not private'))}</h4>
-        <ul class="pv-list" id="pv-notenc"><li>${esc(T('Channels, names, who talks to whom, and when.'))}</li><li>${esc(T('Pictures, voice notes and files sent in a private chat.'))}</li><li>${esc(T('Chats with an AI helper.'))}</li></ul></section>`;
+        <ul class="pv-list" id="pv-notenc"><li>${esc(T('Channels, names, who talks to whom, and when.'))}</li><li>${esc(T('Pictures, voice notes and files sent in a private chat.'))}</li><li>${esc(T('Chats with an agent.'))}</li></ul></section>`;
     const title = s === 'private' ? T("Check it's really {name}", { name }) : T('Private message');
     if (window.TribeUI && window.TribeUI.sheet) return window.TribeUI.sheet({ kind: 'steps', eyebrow: 'Private', title, body, id: 'pv-sheet' });
     return null;

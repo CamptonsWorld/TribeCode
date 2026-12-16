@@ -463,7 +463,7 @@
           ${window.__hostError ? `<pre class="host-err">${esc(window.__hostError)}</pre>` : ''}
           <div class="modal-foot"><button class="btn ghost" id="join-instead">Join a friend instead</button><span style="flex:1"></span><button class="btn" data-close>Close</button><button class="btn primary" id="host-here">${window.__hostError ? 'Try again' : 'Host on this computer'}</button></div>`
         : `<h2 id="jh-title">${esc(T(ai ? 'Your AI needs a tribe to join' : 'Start or join a tribe'))}</h2>
-          <p class="jh-lead">${esc(T(ai ? 'An AI helper joins a tribe the way a friend does. Start a tribe first, then bring your AI in. It takes about a minute.' : 'A tribe is where your projects, your friends and your AI helpers live. Pick where yours is kept.'))}</p>
+          <p class="jh-lead">${esc(T(ai ? 'An agent joins a tribe the way a friend does. Start a tribe first, then bring your AI in. It takes about a minute.' : 'A tribe is where your projects, your friends and your agents live. Pick where yours is kept.'))}</p>
           <div class="jh-rows">
             <div class="jh-row"><div><b>${esc(T('In the cloud'))}</b><span>${esc(T('Free, with nothing to install. It stays on when your computer is off.'))}</span></div><a class="btn primary" id="jh-cloud" href="${CLOUD_START}" target="_blank" rel="noopener">${esc(T('Start a free tribe'))}</a></div>
             <div class="jh-row"><div><b>${esc(T('On this computer'))}</b><span>${esc(T('The desktop app keeps your tribe on your own computer.'))}</span></div><a class="btn" id="jh-desktop" href="${RELEASES_URL}" target="_blank" rel="noopener">${esc(T('Get the desktop app'))}</a></div>

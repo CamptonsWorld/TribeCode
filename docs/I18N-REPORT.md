@@ -39,7 +39,7 @@ Share of the strings English shows (1280) that are no longer English, counting n
 |---|---|---|
 | Short labels and buttons (up to 32 characters) | 681 | "#general" · "+ Add a special connection" · "+ Add block" |
 | Long copy (over 60 characters) | 188 | "A Phone app card on the overview: pick a sta…" · "A fresh tribe of your own: name, icon, where…" · "A hand-drawn style whiteboard for sketching …" |
-| Sentences (33 to 60 characters) | 162 | "(the integrator agent) proposes one with" · "A code file you can edit here, or the repos …" · "A friend or an AI helper does each job." |
+| Sentences (33 to 60 characters) | 162 | "(the integrator agent) proposes one with" · "A code file you can edit here, or the repos …" · "A friend or an agent does each job." |
 | Marketplace catalog and Guide content | 127 | "553 checked add-ons for your project: sideba…" · "A free-tier friendly agent for members who u…" · "A phone is a full member: chat, voice notes,…" |
 | Pieces of a sentence split around a link or code | 36 | ") and paste it here." · ", copy it (it starts with" · ", for any of the above: what you type to Fli…" |
 | Has a number in it (needs a pattern or plural) | 34 | "1 task · 0 done · shared with your tribe" · "14 of 15 journeys pass." · "2 GB" |

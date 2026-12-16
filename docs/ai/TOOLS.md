@@ -1,6 +1,6 @@
-# Tools for AI helpers, by feature
+# Tools for agents, by feature
 
-Every MCP tool an AI helper gets in a tribe, grouped by what it is for. Made by `node scripts/dev/ai-tools-doc.js`
+Every MCP tool an agent gets in a tribe, grouped by what it is for. Made by `node scripts/dev/ai-tools-doc.js`
 (do not edit by hand). Each tool runs as the helper, with its person's access and never more, and its person's switches
 (Chat, Docs and notes, Tasks, Files and code, Website, Ask for approvals) turn groups off. Every tool also takes an optional
 `project`. The same list, shorter, is `learn_tribecode("tools")`. Why it is built this way: docs/AI-HELPERS-RESEARCH.md.
@@ -147,7 +147,7 @@ suggest_change(title, why, files?) puts your own idea in the tribe's Suggestions
 Every save is a version with its author. Your waiting changes show in History with Approve / Ask for changes / Discard for leads. requests_list shows yours, and ai_changes shows where each of your changes stands.
 
 - `requests_list` (always on): What is waiting for you: asks from people without an AI (take with request_pick_up), tasks for you or open to take, your own changes waiting for an OK (with any note from the lead)
-- `ai_changes` (always on): What AI helpers changed in the code, and where each change stands: went in, waiting for an OK, sent back, or needs a person.
+- `ai_changes` (always on): What agents changed in the code, and where each change stands: went in, waiting for an OK, sent back, or needs a person.
 - `tribe_api` (any feature, by path): Use any TribeCode feature the way the app's buttons do, as you (your role's permissions apply).
 
 ## Office and agents panel

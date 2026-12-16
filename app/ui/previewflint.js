@@ -1,5 +1,5 @@
 // Flint beside the live preview (v0.27, Figma Make style): while the app, game or site runs in the preview, Flint
-// stays open next to it. Describe a change, watch the build feed (what each AI helper is doing, files saved with
+// stays open next to it. Describe a change, watch the build feed (what each agent is doing, files saved with
 // +/− counts, the preview reloading, errors with a "Fix it" button) and see the element you picked as context.
 // Desktop: a resizable, collapsible panel on the right of the preview (width and open/closed remembered on this
 // device). Phones: a bottom sheet over the preview that you pull up.
@@ -7,9 +7,9 @@
 // It only uses Flint's public API (window.TribeFlint.ask / thread) and the existing endpoints and ws events:
 //   looks ("make the title bigger", "change it to …") -> POST /api/preview/flint (rules, or Flint's AI)
 //   assets ("add a jump sound") and questions          -> TribeFlint.ask
-//   builds ("add a score")                            -> the AI helpers in #agents (POST /api/agents/channel)
+//   builds ("add a score")                            -> the agents in #agents (POST /api/agents/channel)
 // P1-G: pick an element and a compact property sheet edits it with no prompt and no AI (POST /api/preview/props;
-// Undo: POST /api/preview/undo). P1-F: Plan first (editable steps before anything goes to the AI helpers), a list of
+// Undo: POST /api/preview/undo). P1-F: Plan first (editable steps before anything goes to the agents), a list of
 // notes applied together (Apply all), and the build history with one-click restore (/api/projects/:id/flint/history).
 // Flint's free tier (server/flintfree.js, docs/FLINT-TIERS.md): "make a 3D game", "a to-do app", "a landing page for …"
 // build from a recipe with no AI (POST /api/projects/:id/flint/build); a request that needs real engineering gets an honest
@@ -61,7 +61,7 @@
       <section class="pvf-props hidden" id="pvf-props" aria-label="Properties"></section>
       <div class="pvf-queue hidden" id="pvf-queue" aria-label="Notes to apply"></div>
       <input type="file" id="pvf-logo" class="hidden" accept="image/png,image/jpeg,image/svg+xml" aria-label="Logo file">
-      <div class="pvf-tools"><label class="pvf-plan" title="Flint shows the steps first; you can edit them before anything goes to your AI helpers"><input type="checkbox" id="pvf-plan"> Plan first</label>
+      <div class="pvf-tools"><label class="pvf-plan" title="Flint shows the steps first; you can edit them before anything goes to your agents"><input type="checkbox" id="pvf-plan"> Plan first</label>
         <button type="button" class="pvf-tool" data-pvf="history" aria-expanded="false">History</button></div>`;
     const w = Math.max(240, Math.min(520, Number(lsGet(KW, '320')) || 320));
     pane.style.setProperty('--pvf-w', w + 'px');
@@ -262,7 +262,7 @@
     if (!(p in kitCache)) { try { kitCache[p] = (await C.api(`/projects/${encodeURIComponent(p)}/buildkit`)).hint || ''; } catch { kitCache[p] = ''; } }
     return kitCache[p];
   }
-  // Plan first (P1-F): editable steps before anything goes to the AI helpers
+  // Plan first (P1-F): editable steps before anything goes to the agents
   function makePlan(text, pickNow) {
     const page = (ctx && ctx.href && ctx.href()) ? (String(ctx.href()).replace(/^\/preview\/[^/]+\/pv1\.[^/]+\/?/, '/') || '/') : 'the page';
     const steps = [pickNow ? `Find the ${pickNow.tag} “${(pickNow.text || '').slice(0, 40)}” on ${page}` : `Look at ${page} and the files behind it`];

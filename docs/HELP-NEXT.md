@@ -23,7 +23,7 @@ Nothing was removed. The tour, demos, run-through, set-up pages, docs and GitHub
 
 **2. The Help center: one place** (`app/ui/guide.js`, `#/guide/home`)
 
-It is the existing Guide, extended. Search comes first (by meaning when `TribeMeaning.search` is there, by words otherwise). Then six paths by goal: Make a website, Make a game, Make an app, Run it as a company, Work with friends, Use AI helpers. Each path (`#/guide/path/<id>/<level>`) has:
+It is the existing Guide, extended. Search comes first (by meaning when `TribeMeaning.search` is there, by words otherwise). Then six paths by goal: Make a website, Make a game, Make an app, Run it as a company, Work with friends, Use agents. Each path (`#/guide/path/<id>/<level>`) has:
 
 - a six-step journey with a **Do it** button per step,
 - **Show me (60 seconds)**: the existing Flint lesson,

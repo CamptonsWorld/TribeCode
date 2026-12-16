@@ -595,8 +595,8 @@
       company: ['See Company mode', onHome ? '#company' : 'index.html#company'],
     };
     const QA = [
-      { k: 'make', re: /what can (i|we|you) (make|build|create)|what (do|does) (it|tribecode) (make|build)|kinds? of|games? only|only (for )?games/, a: 'Anything that runs on code: apps, games, websites, tools and dashboards, bots and AI helpers, school projects, open-source libraries. TribeCode is the shared place where you and your friends build it with your AI helpers.', act: 'make' },
-      { k: 'company', re: /compan|business|startup|founder|c-suite|\bceo\b|seats?\b|run (a|my|the) (shop|store|team)/, a: 'Company mode turns a project into a small business. Seats like CEO, Build, Grow and Run each go to a friend or an AI helper, with a short charter. Standups and weekly reviews arrive by themselves, and anything outward or costly waits for a person’s OK.', act: 'company' },
+      { k: 'make', re: /what can (i|we|you) (make|build|create)|what (do|does) (it|tribecode) (make|build)|kinds? of|games? only|only (for )?games/, a: 'Anything that runs on code: apps, games, websites, tools and dashboards, bots and agents, school projects, open-source libraries. TribeCode is the shared place where you and your friends build it with your agents.', act: 'make' },
+      { k: 'company', re: /compan|business|startup|founder|c-suite|\bceo\b|seats?\b|run (a|my|the) (shop|store|team)/, a: 'Company mode turns a project into a small business. Seats like CEO, Build, Grow and Run each go to a friend or an agent, with a short charter. Standups and weekly reviews arrive by themselves, and anything outward or costly waits for a person’s OK.', act: 'company' },
       { k: 'learn', re: /learn|beginner|never coded|new to cod|teach|lesson|quiz|badge|kids?|school/, a: 'You don’t need to know how to code. The Learn guides explain what code is and how an app comes together, slowly and in plain words. Finish a module to earn its badge.', act: 'learn' },
       { k: 'free', re: /free|price|pric|cost|pay|money|subscription|plan/, a: 'Yes. Everything in TribeCode is free and open source (MIT), and what’s free today stays free. You bring your own AI. Paid extras like hosting may come later, but nothing is for sale today.', act: 'pricing' },
       { k: 'ai', re: /\bai\b|which|model|claude|codex|gemini|cursor|llm|agent|ollama|gpt/, a: 'Most coding agents work: Claude Code, Codex, Gemini CLI, Cursor and more. Each friend connects their own, so nobody pays for anyone else.', act: 'docs' },
@@ -667,10 +667,10 @@
     // Each step scrolls the section into view, rings it (the rest of the page dims a little) and explains it in a line.
     // You set the pace: Next / Back, arrow keys, Esc to stop. The section's own little demo plays while it's lit.
     const STEPS = [
-      ['.hero', 'This is TribeCode: one shared place where you, your friends and your AI helpers code anything together.'],
+      ['.hero', 'This is TribeCode: one shared place where you, your friends and your agents code anything together.'],
       ['#make', 'First, the kind of things people make here. Games, apps, sites, bots, and whatever you thought of in the shower.'],
-      ['#company', 'Built something people use? Company mode turns the project into a small business: seats for friends or AI helpers, short check-ins, and real numbers. People still make the big calls.'],
-      ['#story', 'Here’s how any of those comes together, in six steps: an idea, friends, a plan, AI helpers doing the tasks, trying it together, and sharing it.'],
+      ['#company', 'Built something people use? Company mode turns the project into a small business: seats for friends or agents, short check-ins, and real numbers. People still make the big calls.'],
+      ['#story', 'Here’s how any of those comes together, in six steps: an idea, friends, a plan, agents doing the tasks, trying it together, and sharing it.'],
       ['#learn', 'New to vibecoding? The Learn modules go slowly and skip the jargon, and finishing one earns your first badge.'],
       ['#room', 'Everyone shares one room: chat, tasks, and what each agent is doing right now. Watch an agent pick up a task and report back.'],
       ['#phone', 'Friends join from a phone with one link. When an agent needs a yes, it arrives as one tap.'],

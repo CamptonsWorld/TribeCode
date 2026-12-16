@@ -3,7 +3,7 @@
 The plain words (pull request, terminal, MCP) are answered from the Guide's two "Words you'll meet" pages, Connect GitHub
 from its own section, a question he has no answer for gets "I don't know that one by heart" with the ways to get an
 answer (never "add it as a task", never a guess at a nearby command), an ask for code gets the honest AI card, and with
-the person's own AI helper in the tribe the question can be handed to it in #general.
+the person's own agent in the tribe the question can be handed to it in #general.
 
 Usage: python app/test/e2e_flint_honest.py
 """
@@ -81,7 +81,7 @@ def main():
             a = ask(pg, "how do i invte a frend"); assert "invite" in a.lower() and "don’t know" not in a, a[:200]
             ctx.close()
 
-            # 5. with the person's own AI helper in the tribe: hand the question over in #general
+            # 5. with the person's own agent in the tribe: hand the question over in #general
             s, r = api("/invite-agent", "POST", {"kind": "claude"}, tok); assert s == 200, r
             ctx, pg = page()
             pg.wait_for_function("TribeClient.state().members.some(m => m.role === 'agent')", timeout=10000)

@@ -52,7 +52,7 @@ module.exports = function agentProf({ store, getMembers, saveMembers, pushPresen
     if (RESERVED.includes(n) || RESERVED.includes(tok(name))) return `"${clean(name, 32)}" is taken by TribeCode. Pick another name.`;
     const t = tok(name);
     const clash = getMembers().find(m => m.id !== exceptId && !(m.invited && m.removed) && (norm(m.name) === n || (t && tok(m.name) === t)));
-    if (clash) return isAgent(clash) ? 'Another AI helper already has that name.' : 'A person in the tribe has that name. Agents can\'t take a person\'s name.';
+    if (clash) return isAgent(clash) ? 'Another agent already has that name.' : 'A person in the tribe has that name. Agents can\'t take a person\'s name.';
     return null;
   }
   // For people renaming themselves: they can't take an agent's name or a reserved one.
@@ -60,7 +60,7 @@ module.exports = function agentProf({ store, getMembers, saveMembers, pushPresen
     const n = norm(name); if (!n) return null;
     if (RESERVED.slice(0, 3).includes(n)) return `"${clean(name, 32)}" is taken by TribeCode. Pick another name.`;
     const clash = getMembers().find(m => m.id !== personId && isAgent(m) && norm(m.name) === n);
-    return clash ? 'An AI helper already has that name.' : null;
+    return clash ? 'An agent already has that name.' : null;
   }
 
   function avatarKind(id) {
@@ -182,7 +182,7 @@ module.exports = function agentProf({ store, getMembers, saveMembers, pushPresen
         return send(res, 200, { agents: list, canLead: lead(me) });
       }
       const ag = b && member(decodeURIComponent(b));
-      if (!isAgent(ag) || !visible(ag.id)) throw err(404, 'No such AI helper.');
+      if (!isAgent(ag) || !visible(ag.id)) throw err(404, 'No such agent.');
       if (!c && m === 'GET') return send(res, 200, { profile: view(me, ag) });
       if (me.role === 'agent') {
         if (me.id !== ag.id) throw err(403, 'Agents can only suggest changes to their own profile.');

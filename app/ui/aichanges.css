@@ -1,4 +1,4 @@
-/* Changes: what every AI helper changed (aichanges.js), a view of the Agents page. Flat matte, tokens only. */
+/* Changes: what every agent changed (aichanges.js), a view of the Agents page. Flat matte, tokens only. */
 .aich { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; align-items: start; min-width: 0; }
 .aich-who { display: grid; gap: 4px; padding: 6px; border: 1px solid var(--edge); border-radius: var(--r); background: var(--surface); }
 .aich-ai { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 10px; border: 1px solid transparent; border-radius: var(--r-sm); background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: background-color var(--dur-quick) var(--ease-out), border-color var(--dur-quick) var(--ease-out); }

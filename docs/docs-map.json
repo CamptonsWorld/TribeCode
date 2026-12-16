@@ -189,7 +189,7 @@
   },
   {
    "id": "ai",
-   "title": "AI helpers",
+   "title": "Agents",
    "start": "docs/ai/LIVING.md",
    "docs": [
     {
@@ -209,7 +209,7 @@
     },
     {
      "file": "docs/ai/TOOLS.md",
-     "what": "Tools for AI helpers, by feature",
+     "what": "Tools for agents, by feature",
      "status": "generated"
     },
     {
@@ -239,7 +239,7 @@
     },
     {
      "file": "docs/AI-HELPERS-RESEARCH.md",
-     "what": "AI helpers in TribeCode: what MCP can really do (research, 2026-11-30)",
+     "what": "Agents in TribeCode: what MCP can really do (research, 2026-11-30)",
      "status": "report"
     },
     {

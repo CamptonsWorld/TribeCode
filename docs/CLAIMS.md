@@ -113,7 +113,7 @@ Checked 2026-11-15 on branch `feat/site-demos` (wave 1 merged in `integ9`).
 
 | Claim | Where | Evidence | Status | Was |
 |---|---|---|---|---|
-| Seats with a short charter, held by a friend or an AI helper | index, docs | `e2e_company_v2`, `e2e_company3` | Proven | |
+| Seats with a short charter, held by a friend or an agent | index, docs | `e2e_company_v2`, `e2e_company3` | Proven | |
 | A standup that seats report into | index, docs | `e2e_company_v2` | Proven | |
 | Money view: numbers from a CSV, a connected tool, or typed in, each with its source | index, docs | `e2e_ledger` | Proven | |
 | Stripe sync with your own read-only key | docs | Code only (`server/company*.js`); needs a real Stripe key | Unproven | |
@@ -134,8 +134,8 @@ Checked 2026-11-15 on branch `feat/site-demos` (wave 1 merged in `integ9`).
 | Windows, Mac (Apple Silicon) and Linux installers | index, docs | GitHub release v0.36.0 has all of them | Proven | |
 | Zero npm dependencies, plain files and git, MIT | index | `package.json` has no dependencies; `LICENSE` | Proven | |
 | Chat, docs and code are plain files you can take with you | index | `e2e_export`, `e2e_files_local` | Proven | |
-| Agents & office says what is private and what is not: private messages between two people are end-to-end encrypted (see `e2e_private_dms`); channels, files and AI helper chats are not, and the computer that runs the tribe keeps those as plain files | app (What's private) | `e2e_agents_office` checks the sheet says "channels and files are not end-to-end encrypted" and never claims encryption that isn't real | Proven | |
-| Only the two people in a private message can open it; AI helpers can't read private messages, and DM text never shows on the office | app (What's private) | `e2e_agents_office` (a third member is refused, the office has no DM text), `e2e_invite_agent` (no agent reads DMs), `e2e_office` | Proven | |
+| Agents & office says what is private and what is not: private messages between two people are end-to-end encrypted (see `e2e_private_dms`); channels, files and agent chats are not, and the computer that runs the tribe keeps those as plain files | app (What's private) | `e2e_agents_office` checks the sheet says "channels and files are not end-to-end encrypted" and never claims encryption that isn't real | Proven | |
+| Only the two people in a private message can open it; agents can't read private messages, and DM text never shows on the office | app (What's private) | `e2e_agents_office` (a third member is refused, the office has no DM text), `e2e_invite_agent` (no agent reads DMs), `e2e_office` | Proven | |
 | Private messages between two people are end-to-end encrypted: each device makes a P-256 key pair in the browser, and messages are sealed (AES-GCM, a fresh key per message, sealed to each of both people's up to 8 latest devices) before they leave | app (DM header, compare screen), privacy page | `e2e_private_dms` (the stored DM is `text: ''` + `enc`, sealed to exactly the two people) | Proven | Was "not built yet" |
 | The host's computer and the server store only ciphertext: no file in the tribe folder or the server log holds the words | privacy page | `e2e_private_dms` searches every file in the tribe folder and the log for the words after each send | Proven | |
 | A third member can't read a private message, even given the stored copy | privacy page | `e2e_private_dms` (403 from the server; the third member's device returns "no key" for the stored copy) | Proven | |
@@ -144,8 +144,8 @@ Checked 2026-11-15 on branch `feat/site-demos` (wave 1 merged in `integ9`).
 | Private keys can't be exported, so exports, backups and copies never include them; encrypted DMs in a backup stay ciphertext | privacy page | `e2e_private_dms` (`exportKey` on the private key fails; no key material in the tribe folder; `.tribe/device-keys.json` holds only `d`, `pub`, `at`) | Proven | |
 | A new device says plainly that older private messages can't be opened there; moving them from an old device isn't built | app (bubble, compare screen), privacy page | `e2e_private_dms` (a second browser for the same person shows the line; new messages open on both devices) | Proven | |
 | "Check it's really Maya": a safety number both people can compare | app | `e2e_private_dms` (10 groups of 5 digits, the same on both sides) | Proven | The number covers both people's active devices, so it changes when a device is added |
-| What is not encrypted is listed: channels, names, who talks to whom and when, pictures, voice notes and files, AI helper chats | app (compare screen), privacy page | `e2e_private_dms` checks the list | Proven | |
-| An AI helper chat is not encrypted and says the helper and its AI provider can read it | app (DM header) | `e2e_private_dms` (the helper DM is stored as plain text and the header says so) | Proven | |
+| What is not encrypted is listed: channels, names, who talks to whom and when, pictures, voice notes and files, agent chats | app (compare screen), privacy page | `e2e_private_dms` checks the list | Proven | |
+| An agent chat is not encrypted and says the helper and its AI provider can read it | app (DM header) | `e2e_private_dms` (the helper DM is stored as plain text and the header says so) | Proven | |
 | Older plain DMs stay readable | app | `e2e_private_dms` | Proven | |
 | The connection is encrypted when the address starts with https or goes through Tailscale; on localhost nothing crosses the network | app (What's private) | Worked out from the tribe's address in `app/ui/agentsoffice.js` (`privacyFacts`); `e2e_agents_office` checks the localhost line; https and Tailscale addresses are never served in tests | Partly | |
 | Your GitHub sign-in stays on the computer that runs the tribe and never comes back to a browser | app (What's private) | `e2e_github_connect` (no answer to a browser carries the token) | Proven | |
@@ -169,7 +169,7 @@ Checked 2026-11-15 on branch `feat/site-demos` (wave 1 merged in `integ9`).
 | Remix projects are MIT or CC0 | index | Licences match what each project publishes as far as known; this sandbox could not open those GitHub pages to re-read them | Unproven | |
 | Tool names and logos belong to their makers | every page footer, toolbox | `docs/SCREENSHOT-PERMISSIONS.md` | Proven | |
 | Open-source numbers box | index | Shows the packaged version; with no answer from GitHub it hides the empty tiles and says where the numbers are | Proven | showed an error sentence |
-| Each AI helper uses its owner's own subscription or key | docs | `e2e_any_llm`, `security6_test` | Proven | |
+| Each agent uses its owner's own subscription or key | docs | `e2e_any_llm`, `security6_test` | Proven | |
 | Secrets and other people's DMs are never in a saved copy | docs | `security4_test`, `security6_test` | Proven | |
 
 ## Recheck for v0.52

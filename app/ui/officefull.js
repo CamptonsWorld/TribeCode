@@ -1,20 +1,20 @@
 // The office, full page (feat/office-full): how a project's Agents looks (agentsdash.js paints its parts into
 // this frame). One calm screen:
-//   the head      one line: "Agents · 2 people online · 1 AI helper working", who is here as small avatars
-//                 (a click opens the same card as the floor), and Add an AI helper / Invite a friend (agentsoffice.js)
+//   the head      one line: "Agents · 2 people online · 1 agent working", who is here as small avatars
+//                 (a click opens the same card as the floor), and Add an agent / Invite a friend (agentsoffice.js)
 //   the office    the pixel floor (or the desks) edge to edge, as tall as the page allows, at whole-pixel zoom, with more building drawn around it (no empty bands; drag to look around). One slim
 //                 toolbar inside its top edge (ofx, p15): 32px icon buttons with tooltips: Floor | Desks · Your look, Edit
 //                 layout, Sound · zoom − + · ⋯ (Fit, the office's set, Hide the office for me, Where your tribe runs,
 //                 What's private, Back up to GitHub). Phones: the floor fills the screen and the bar is one ⋯ whose menu
-//                 holds the rest (the view, the panel's tabs, Your look, Sound, Add an AI helper, Invite a friend)
+//                 holds the rest (the view, the panel's tabs, Your look, Sound, Add an agent, Invite a friend)
 //   the panel     on the right (≥1280px; folds to an icon rail): Preview (the live app and website of this project,
-//                 TribeDashBand's tabs), Working on (agentsdash.js: what needs an OK, each AI helper's work, people,
+//                 TribeDashBand's tabs), Working on (agentsdash.js: what needs an OK, each agent's work, people,
 //                 tasks in progress), Updates (TribeFlintDash.updates and #agents, newest first). Phones: a bottom sheet
 //                 (from the ⋯ menu). Home's All agents & offices uses the same frame (scope 'all', agentshub.js): no
-//                 Preview, Working on holds every project's AI helpers.
+//                 Preview, Working on holds every project's agents.
 //   the box       one slim pill floating over the bottom of the floor (Flint's box, TribeFlint.mount). Plain words go
 //                 to #general the way the Messages box sends them (they show in Messages); "@a-person" mentions them;
-//                 "@claude do X" gives that AI helper a task; "@agents …" goes to #agents; "/" opens the commands (/task,
+//                 "@claude do X" gives that agent a task; "@agents …" goes to #agents; "/" opens the commands (/task,
 //                 /ai, /invite, /flint, /look, /where); "add claude" opens Claude's one setup; a request Flint knows ("make
 //                 the website darker", "invite a friend") runs in Flint (no AI needed). Replies show briefly above it.
 // Public: window.TribeOfficeFull = { ensure(el, pid, { scope }), work(html), sync(), open(tab), route(text), panel(), menu() }
@@ -122,7 +122,7 @@
     const phonePart = ph ? [
       !hid && d && d.on && Of2.canFloor() ? item('view', v === 'floor' ? 'Show the desks' : 'Show the floor', T(v === 'floor' ? 'A calm list of who is at their desk' : 'Everyone as a character, walking')) : '',
       ...tabsOf().map(([k, l]) => item('tab-' + k, l, '')),
-      tribe ? item('add', 'Add an AI helper', T('Claude, ChatGPT, Codex, Gemini, Cursor…')) : '',
+      tribe ? item('add', 'Add an agent', T('Claude, ChatGPT, Codex, Gemini, Cursor…')) : '',
       tribe ? item('friend', 'Invite a friend', T('A link, a QR code or a code to type')) : '',
     ].join('') : '';
     const floorPart = !hid && v === 'floor' && info ? [
@@ -140,7 +140,7 @@
       <hr>
       ${item('where', 'Where your tribe runs', S ? `${S.label}${S.sub ? ' · ' + S.sub : ''}` : '')}
       ${item('privacy', 'What’s private', T('Who can open what'))}
-      ${item('how', 'How AI helpers work here', T('Four steps, from connecting to your OK'))}
+      ${item('how', 'How agents work here', T('Four steps, from connecting to your OK'))}
       ${item('github', gh && gh.btn === 'Back up now' ? 'Back up now' : 'Back up to GitHub', gh ? gh.text : T('A copy on GitHub keeps it safe'))}`;
   }
   function closeMenu() {
@@ -171,7 +171,7 @@
 
   function how() {
     const F = window.TribeFleet, U = window.TribeUI; if (!F || !U || !U.sheet) return;
-    const sh = U.sheet({ id: 'ao-how-sheet', wide: true, eyebrow: T('Agents'), title: 'How AI helpers work here', body: F.how() });
+    const sh = U.sheet({ id: 'ao-how-sheet', wide: true, eyebrow: T('Agents'), title: 'How agents work here', body: F.how() });
     sh.body.addEventListener('click', e => { if (e.target.closest('#fl-guide')) { sh.close(); if (window.TribeGuide) window.TribeGuide.open('08-agents-and-office'); } });
     return sh;
   }
@@ -232,7 +232,7 @@
     list = [...now, ...timed].slice(0, 30);
     const TONE = { person: '--peer', agent: '--live', wait: '--amber', change: '--peer', task: '--live', doc: '--peer', commit: '--ember' };
     box.innerHTML = list.length ? list.map(u => `<li class="ofl-up" style="--t:var(${TONE[u.k] || '--faint'})"><span class="ofl-dot" aria-hidden="true"></span><span class="ofl-up-t">${esc(u.t)}</span><time${u.at ? ` datetime="${esc(u.at)}"` : ''}>${esc(u.at ? ago(u.at) : T('now'))}</time></li>`).join('')
-      : `<li class="ofl-quiet">${esc(T('Quiet right now. What people and AI helpers do shows up here as it happens.'))}</li>`;
+      : `<li class="ofl-quiet">${esc(T('Quiet right now. What people and agents do shows up here as it happens.'))}</li>`;
   }
 
   // ---------- the box: one slim pill over the bottom of the floor ----------
@@ -243,7 +243,7 @@
     if (a.owner === me.id) return 'my-claude';
     const o = ms.find(m => m.id === a.owner); return o ? `${TOK(String(o.name).split(/\s+/)[0])}s-claude` : '';
   }
-  // "@my-claude", "@mayas-claude", "@claude" (yours, or the only one) or its name: which AI helper a mention means
+  // "@my-claude", "@mayas-claude", "@claude" (yours, or the only one) or its name: which agent a mention means
   function agentOf(tok) {
     const t = String(tok || '').toLowerCase(), list = agents(), me = ((C().state() || {}).me || {}).id;
     return list.find(a => agentTok(a) === t) || list.find(a => TOK(a.name) === t || TOK(String(a.name).split(/\s+·\s+/)[0]) === t && list.length === 1)
@@ -256,7 +256,7 @@
       : [{ label: T('Add Claude'), fn: ui => ui.send('add claude') }, { label: T('Invite a friend'), fn: ui => ui.send('invite a friend') }];
   }
   // "/" opens the commands
-  const CMDS = [['/task ', 'Make a task', 'task'], ['/ai', 'Add an AI helper (Claude, ChatGPT…)', 'ai'], ['/invite', 'Invite a friend', 'invite'], ['/flint ', 'Ask Flint', 'flint'], ['/look', 'Your look on the floor', 'look'], ['/where', 'Where your tribe runs', 'where']];
+  const CMDS = [['/task ', 'Make a task', 'task'], ['/ai', 'Add an agent (Claude, ChatGPT…)', 'ai'], ['/invite', 'Invite a friend', 'invite'], ['/flint ', 'Ask Flint', 'flint'], ['/look', 'Your look on the floor', 'look'], ['/where', 'Where your tribe runs', 'where']];
   let cmdSel = 0;
   function cmdList() { const v = flint ? flint.input.value : ''; return /^\/\S*$/.test(v) ? CMDS.filter(c => c[0].trim().startsWith(v.trim())) : []; }
   function paintCmds() {
@@ -280,7 +280,7 @@
     // the same box as Messages: its classes (.composer-dock .compose, .cx-btn) give the same shape, size and buttons
     box.classList.add('composer-dock'); flint.el.querySelector('.fl-bar').classList.add('compose');
     flint.el.querySelectorAll('.fl-bar .fl-me, .fl-bar .fl-ic').forEach(b => b.classList.add('cx-btn'));
-    const inp = flint.input; inp.setAttribute('aria-label', T('Message the tribe, an AI helper or Flint. Type / for commands.')); inp.id = 'ao-input';
+    const inp = flint.input; inp.setAttribute('aria-label', T('Message the tribe, an agent or Flint. Type / for commands.')); inp.id = 'ao-input';
     if (window.TribeMentions && window.TribeMentions.wire) window.TribeMentions.wire(inp);
     const pop = document.createElement('div'); pop.id = 'ao-cmds'; pop.className = 'ofl-cmds'; pop.setAttribute('role', 'listbox'); pop.setAttribute('aria-label', T('Commands')); pop.hidden = true;
     flint.el.insertBefore(pop, flint.el.querySelector('.fl-bar'));
@@ -358,7 +358,7 @@
     if (/^(?:what(?:'|’)?s|what is|what are)\s+(?:every(?:one|body)|people|the agents|the ai helpers)\s+(?:doing|up to|working on)\??$/i.test(text) || /^who(?:'|’)?s here\??$/i.test(text)) {
       ui.say(everyoneLine(), [{ label: T('Working on'), fn: openWork }]); return null;
     }
-    // "@claude do X": a task for that AI helper, which hears about it at once (the fleet's route)
+    // "@claude do X": a task for that agent, which hears about it at once (the fleet's route)
     m = text.match(/^@([^\s@]+)\s+(.+)$/);
     const ag = m && agentOf(m[1]);
     if (ag && c && c.hasToken && c.hasToken()) {
@@ -368,9 +368,9 @@
     }
     if (!text.startsWith('@') && !text.startsWith('/')) { const f = forFlint(text); if (f) { await ui.flint(f); return null; } }
     if (!c || !c.hasToken || !c.hasToken()) { ui.say(T('Start or join a tribe first, then this goes to its chat.')); return null; }
-    // "@agents …" is for every AI helper: #agents (it shows in Updates)
+    // "@agents …" is for every agent: #agents (it shows in Updates)
     if (/^@agents\b/i.test(text)) {
-      try { await c.api('/agents/channel', { method: 'POST', body: { text } }); ui.ev(T('Sent to the AI helpers in #agents.'), { k: 'chat', acts: [{ label: T('Updates'), fn: () => (phone() ? sheet('updates') : (setPanel(true), show('updates'))) }] }); if (tab === 'updates') upSoon(); }
+      try { await c.api('/agents/channel', { method: 'POST', body: { text } }); ui.ev(T('Sent to the agents in #agents.'), { k: 'chat', acts: [{ label: T('Updates'), fn: () => (phone() ? sheet('updates') : (setPanel(true), show('updates'))) }] }); if (tab === 'updates') upSoon(); }
       catch (e) { ui.say(e.message || String(e)); }
       return null;
     }

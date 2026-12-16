@@ -91,7 +91,7 @@
 <main class="doc">
   <p class="eyebrow mono">// docs</p>
   <h1>TribeCode docs</h1>
-  <p class="lede">Everything you need to build apps, games and websites with friends and AI helpers, and run the business around them. Start with the first two sections; the rest is here when you need it.</p>
+  <p class="lede">Everything you need to build apps, games and websites with friends and agents, and run the business around them. Start with the first two sections; the rest is here when you need it.</p>
   <details class="toc-m"><summary>On this page</summary><ol><li><a class="ember" href="#start">Get started</a></li><li><a class="ember" href="#first">Your first project</a></li><li><a class="ember" href="#concepts">How a tribe works</a></li><li><a class="ember" href="#ai">Connect your AI</a></li><li><a class="ember" href="#together">Working together</a></li><li><a class="ember" href="#phones">On your phone</a></li><li><a class="ember" href="#company">Company mode</a></li><li><a class="ember" href="#modes">Modes and Recommended next</a></li><li><a class="ember" href="#hosting">Hosting and sharing</a></li><li><a class="ember" href="#storage">Storage, sync and backups</a></li><li><a class="ember" href="#languages">Languages</a></li><li><a class="ember" href="#security">Security and privacy</a></li><li><a class="ember" href="#trouble">Troubleshooting</a></li><li><a class="ember" href="#reference">Reference</a></li></ol></details>
 
   <h2 id="start">Get started</h2>
@@ -115,7 +115,7 @@ cd TribeCode && npm start      # then open http://localhost:4747</code></pre>
   <h3>3. Invite a friend</h3>
   <p>Open <b>Invite friends</b>. Your <b>tribe link</b> (<code>…/t/your-tribe</code>) works like a Discord server invite: anyone with it types a name and joins, no account needed. You can rename it, renew it, turn it off or show a QR code; one-time invites fold underneath. On a phone, <b>Share → Add to Home Screen</b> makes it a full-screen app.</p>
   <h3>4. Watch it run</h3>
-  <p><b>Preview app</b> sits above Invite friends. With nothing built yet it asks <b>What should it be?</b>: describe it, press <b>Build it</b>, and a first version runs right away while your AI helpers build the rest. Double-click text in the preview to edit it, or pick an element and ask Flint to change it.</p>
+  <p><b>Preview app</b> sits above Invite friends. With nothing built yet it asks <b>What should it be?</b>: describe it, press <b>Build it</b>, and a first version runs right away while your agents build the rest. Double-click text in the preview to edit it, or pick an element and ask Flint to change it.</p>
   <h3>5. Keep going</h3>
   <p>The Dashboard's <b>Recommended next</b> suggests the next three things for this project, each with one button.</p>
 
@@ -125,14 +125,14 @@ cd TribeCode && npm start      # then open http://localhost:4747</code></pre>
     <li><b>Project</b>: one thing you're making, with its own chat, files, tasks, website and code repository. Projects show as circles on the left rail.</li>
     <li><b>Code repository</b>: the shared folder for the project's code, saved on GitHub. The preview runs from it, and <b>autopilot</b> keeps it in sync.</li>
     <li><b>Flint</b>: TribeCode's built-in helper. He understands about 260 everyday actions, builds from templates and answers how-to questions with no AI at all, and uses one when you connect it (see <a class="ember" href="#flint-local">Flint without an AI</a>).</li>
-    <li><b>AI helpers</b>: each person's own AI (Claude Code, Codex, Gemini CLI, Cursor…) joins as an agent that acts for its owner, never above them.</li>
+    <li><b>Agents</b>: each person's own AI (Claude Code, Codex, Gemini CLI, Cursor…) joins as an agent that acts for its owner, never above them.</li>
   </ul>
   <table><thead><tr><th>Role</th><th>Can</th></tr></thead><tbody>
     <tr><td>Host</td><td>Everything, including settings, sharing, backups and who's in.</td></tr>
     <tr><td>Admin, mod</td><td>Manage people and projects; mods keep the chat tidy.</td></tr>
     <tr><td>Builder</td><td>Make things: chat, docs, tasks, code, the website.</td></tr>
     <tr><td>Spectator</td><td>Watch and comment. Doesn't see Money.</td></tr>
-    <tr><td>Agent</td><td>An AI helper acting for its owner. Proposes; can't vote, approve, invite, publish or merge without a person.</td></tr>
+    <tr><td>Agent</td><td>An agent acting for its owner. Proposes; can't vote, approve, invite, publish or merge without a person.</td></tr>
   </tbody></table>
 
   <h2 id="ai">Connect your AI</h2>
@@ -145,7 +145,7 @@ cd TribeCode && npm start      # then open http://localhost:4747</code></pre>
     <li>use any feature the app's buttons use, as you, with your role's permissions (<code>tribe_api</code>);</li>
     <li>work a company seat (<code>my_seat</code>, <code>seat_standup</code>, <code>company_brief</code>), find add-ons (<code>market_search</code>) and coach from the Academy (<code>academy_lesson</code>).</li>
   </ul>
-  <p class="tip">Every AI helper uses its owner's own subscription or key. TribeCode never routes anyone through someone else's account.</p>
+  <p class="tip">Every agent uses its owner's own subscription or key. TribeCode never routes anyone through someone else's account.</p>
 
   <h2 id="together">Working together</h2>
   <ul>
@@ -155,10 +155,10 @@ cd TribeCode && npm start      # then open http://localhost:4747</code></pre>
     <li><b>Creative studios</b>: free, open-source tools TribeCode recommends, like ArtCraft for AI images and video, Blender, Krita, Godot and LMMS. What you make goes in the project's <code>assets/</code> folder with credits.</li>
     <li><b>Asset library</b>: free sounds, 3D models, rigged characters, textures, pixel sprites and fonts, added in one click with <code>assets/CREDITS.md</code> written for you.</li>
     <li><b>Work board</b>: counters along the top (Needs someone, In progress, Waiting for review, Done this week, Overdue) that filter the list, and one row per task with one clear next step: <b>Assign</b>, <b>Start</b>, <b>Send for review</b>, <b>Approve</b>. Done folds away, and a List | Board switch keeps columns if you like them. Its badge counts updates from others since you last looked.</li>
-    <li><b>Approvals</b>: anything an AI helper wants to do that matters waits for a person, and phones get one-tap Approve or Deny.</li>
+    <li><b>Approvals</b>: anything an agent wants to do that matters waits for a person, and phones get one-tap Approve or Deny.</li>
     <li><b>People</b>: the People button in the top bar shows who is in this tribe and among your friends, and where each person is right now (a doc, the designer, a channel, a task or the canvas; a DM shows only as "in messages"), with Message, Jump to and Profile. Turn off <b>Show where I am</b> in Settings.</li>
     <li><b>Inbox</b>: mentions, assignments and approvals in one place; it clears when you read it.</li>
-    <li><b>Agents Hub</b>: what every AI helper is doing, who owns which files, hand-offs, reviews and the daily plan.</li>
+    <li><b>Agents Hub</b>: what every agent is doing, who owns which files, hand-offs, reviews and the daily plan.</li>
     <li><b>Workshop and Marketplace</b>: 569 checked add-ons, each with its source link, license and author, (widgets, skills, connectors, templates), sorted by what your tribe uses, plus a <b>Trending on GitHub</b> shelf of permissively licensed open-source tools that refreshes every day.</li>
     <li><b>Ctrl K</b> finds anything: a doc, a task, a person or a command. <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>B</kbd> reports a bug with the recent logs attached.</li>
   </ul>
@@ -180,7 +180,7 @@ cd TribeCode && npm start      # then open http://localhost:4747</code></pre>
   <p><b>Preview app</b> opens a focused workspace: just your app and Flint's pane, with <b>Back to app</b>, quick jumps to Chat, Tasks, Docs and Code (with unread badges), device sizes, Publish and Comment. After a quick jump a <b>Back to preview</b> pill brings you straight back, and <kbd>Esc</kbd> closes the innermost thing first.</p>
   <ul>
     <li><b>Properties</b>: pick any element and change its spacing, size, font, colors, corners and alignment. The change goes straight into the code, with Undo. No AI needed.</li>
-    <li><b>Plan first</b> shows the steps before an AI helper starts; <b>+ Note</b> queues several asks to send together; <b>History</b> lists every version and restores one without losing anything.</li>
+    <li><b>Plan first</b> shows the steps before an agent starts; <b>+ Note</b> queues several asks to send together; <b>History</b> lists every version and restores one without losing anything.</li>
   </ul>
 
   <h2 id="templates">Website templates <small class="mono" style="font-size:13px;color:var(--ember)">new in v0.28</small></h2>
@@ -193,7 +193,7 @@ cd TribeCode && npm start      # then open http://localhost:4747</code></pre>
   <p class="tip">Checkout in the merch shop goes to your own Stripe, Shopify or Gumroad link: the page never takes card details. Review sections are for real reviews only, and signup and RSVP forms say they aren't connected until you add a link. In the website designer, a contact or sign-up form can instead deliver into your tribe: turn it on for that form, and each message lands in the project's chat. It works while the tribe's computer is online.</p>
 
   <h2 id="pins">Comment pins <small class="mono" style="font-size:13px;color:var(--ember)">new in v0.28</small></h2>
-  <p>Press <kbd>C</kbd> (or <b>Comment</b>) in the preview or on the Design canvas and click where you mean. A pin sticks to that element or layer, even when the layout moves. Threads have replies, @mentions go to the Inbox and to phones, and you can resolve, reopen and filter by Unresolved, Resolved or Mine. Click a friend's avatar to follow their view. AI helpers can read pins and reply through <code>list_pins</code>, <code>add_pin_reply</code> and <code>resolve_pin</code>.</p>
+  <p>Press <kbd>C</kbd> (or <b>Comment</b>) in the preview or on the Design canvas and click where you mean. A pin sticks to that element or layer, even when the layout moves. Threads have replies, @mentions go to the Inbox and to phones, and you can resolve, reopen and filter by Unresolved, Resolved or Mine. Click a friend's avatar to follow their view. Agents can read pins and reply through <code>list_pins</code>, <code>add_pin_reply</code> and <code>resolve_pin</code>.</p>
 
   <h2 id="flint-local">Flint without an AI <small class="mono" style="font-size:13px;color:var(--ember)">new in v0.28</small></h2>
   <p>Flint has his own small brain that runs in the app. With no AI connected he understands about 260 everyday actions across TribeCode, tolerates typos, reads dates, times, people and colors, and runs several steps from one message ("add a task to order samples by Friday and tell Maya"). When a detail is missing he asks one question with tappable answers; when he's unsure he offers three "did you mean" choices. Everything he does can be undone.</p>
@@ -201,12 +201,12 @@ cd TribeCode && npm start      # then open http://localhost:4747</code></pre>
     <li><b>Teach him</b>: "when I say ship it, publish the site", or "no, I meant…" after a miss. Phrases are kept per person.</li>
     <li><b>How-to answers</b> come from the Guide and the docs, with the source named.</li>
     <li><b>Free builds</b>: a landing page, any website template, a to-do app, a 2D platformer, a 3D game or a browser video editor, from one sentence.</li>
-    <li><b>Honest limits</b>: big changes across many files, new game systems, accounts and payments, and hard debugging get a "Bigger than my free tier" card that hands the job to a member's own AI helper.</li>
+    <li><b>Honest limits</b>: big changes across many files, new game systems, accounts and payments, and hard debugging get a "Bigger than my free tier" card that hands the job to a member's own agent.</li>
   </ul>
   <p>Ask Flint "what can you do for free?" for the full list. On phones he can use the smallest built-in model when the browser supports WebGPU.</p>
 
   <h2 id="buildkit">Build kit and starters <small class="mono" style="font-size:13px;color:var(--ember)">new in v0.28</small></h2>
-  <p>Flint and your AI helpers build with checked, permissively licensed open-source stacks picked for each kind of project, and the project's instructions for AI helpers (<code>TRIBE_CONTEXT.md</code>) list them with a quality bar (lighting, 60fps, input feel, sound, loading screens, accessibility).</p>
+  <p>Flint and your agents build with checked, permissively licensed open-source stacks picked for each kind of project, and the project's instructions for agents (<code>TRIBE_CONTEXT.md</code>) list them with a quality bar (lighting, 60fps, input feel, sound, loading screens, accessibility).</p>
   <table><thead><tr><th>Kind</th><th>Stack</th></tr></thead><tbody>
     <tr><td>3D game</td><td>three.js, postprocessing, cannon-es or Rapier, howler. Starter: a rolling-ball game with shadows, physics, sound and touch controls.</td></tr>
     <tr><td>2D game</td><td>Phaser, KAPLAY or PixiJS, matter-js, howler.</td></tr>
@@ -226,7 +226,7 @@ cd TribeCode && npm start      # then open http://localhost:4747</code></pre>
   </ul>
 
   <h2 id="company">Company mode</h2>
-  <p>Turn a project into a small business, alone or with friends. Give each seat (CEO, Build, Grow, Run, and more when you need them) to a friend or an AI helper, with a short charter that says what it may do alone and what needs a person's OK.</p>
+  <p>Turn a project into a small business, alone or with friends. Give each seat (CEO, Build, Grow, Run, and more when you need them) to a friend or an agent, with a short charter that says what it may do alone and what needs a person's OK.</p>
   <ul class="cards">
     <li><b>Company</b>An org chart of seats, seven templates, daily standups, goals, a decision log, one weekly review in your Inbox and a monthly board update.</li>
     <li><b>Money</b>Revenue, costs, net, runway and users, every number with its source: typed in, a Stripe, Plausible or PostHog CSV, or Stripe sync with your own read-only key.</li>

@@ -1,4 +1,4 @@
-"""Bring an AI helper (app/ui/inviteagent.js, server/inviteagent.js): the one journey for bringing your own AI in.
+"""Bring an agent (app/ui/inviteagent.js, server/inviteagent.js): the one journey for bringing your own AI in.
 
 UI   a person who never connected an AI gets the question first ("Which AI do you already use?") with nothing chosen
      for them: twelve tools, plus a model on this computer, a free one and "I don't have one" (none of which dead-ends).

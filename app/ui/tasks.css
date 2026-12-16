@@ -235,7 +235,7 @@
   #board.tkb:not([data-view="board"]) .tk-acts { grid-area: 1 / 6 / 3 / 7; }
 }
 
-/* avatars: a person, an AI helper (teal ring), Flint, or a ghost for "nobody yet" */
+/* avatars: a person, an agent (teal ring), Flint, or a ghost for "nobody yet" */
 .tk-av { flex: none; width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center; font: 700 10px/1 var(--font); }
 .tk-av--ai { background: var(--surface); border: 1.5px solid var(--accent-2); color: var(--accent-2); font-size: 11px; }
 .tk-av--flint { background: var(--surface); border: 1px solid var(--edge); color: var(--accent-ink); }

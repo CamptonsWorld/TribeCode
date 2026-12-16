@@ -1,4 +1,4 @@
-// Invite your agent: the one way a person's own AI agent joins (server/inviteagent.js). It is the "An AI helper" choice
+// Invite your agent: the one way a person's own AI agent joins (server/inviteagent.js). It is the "An agent" choice
 // of the one invite sheet (inviteone.js), which calls mount(el) to draw it. It began as Invite your Claude; Claude is
 // now one kind among several, and a person can have one of each kind.
 //   The picker: Claude Code, Claude Desktop, Claude on the web, Cursor, Codex CLI, ChatGPT, Gemini CLI, VS Code,
@@ -13,7 +13,7 @@
 //     one kind (from before there was one way) both show, with a hint to merge them. A new key is one deliberate tap.
 // Entry points: the sidebar row (#sf-claude), the People panel, the empty chat, the Agents Hub, Settings, Flint.
 //   window.TribeInviteAgent = { open(opts), mount(el, opts), unmount(), access(el), card(), close(), icon(kind, size) }
-//     open({ kind, alt }): opens the one sheet on "An AI helper". alt 'local' | 'free' (with kind 'ask'): that answer. kind: a choice ('code', 'cursor', 'chatgpt'…) or a kind
+//     open({ kind, alt }): opens the one sheet on "An agent". alt 'local' | 'free' (with kind 'ask'): that answer. kind: a choice ('code', 'cursor', 'chatgpt'…) or a kind
 //                     ('claude', 'gemini'…); an older tool name ('claude-code', 'claude-ai') works too.
 //     access(el): every agent's permissions block, for Settings.   card(): a small HTML card for the Agents Hub.
 //   window.TribeInviteClaude: the same functions under their first name; open() lands on Claude.
@@ -28,7 +28,7 @@
   let root = null, st = null, made = {}, pick = null, poll = 0, copiedCode = false, showSetup = {}, target = {}, ask = null;
   // wave 2 (docs/AI-HELPERS-AND-OVERSIGHT.md): no terminal. told: the sentence per kind; forme: 'busy' | { ok, why } per kind.
   let told = {}, forme = {};
-  // The journey ("Bring an AI helper"): 'ask' = "Which AI do you already use?" (a first-timer starts here, nothing is
+  // The journey ("Bring an agent"): 'ask' = "Which AI do you already use?" (a first-timer starts here, nothing is
   // chosen for them), 'alt' = one of the three answers that are not a tool (a model on this computer, a free one, none),
   // 'tool' = the chosen tool: what it may do, the one thing to copy, waiting for its hello, then its first job.
   let stage = 'tool', alt = '', want = {};

@@ -1,12 +1,12 @@
 /* The office, full page (app/ui/officefull.js): the head line, the floor edge to edge with a slim toolbar on its top
    edge, the side panel (Preview | Working on | Updates), and the Messages-style box at the bottom.
-   Flat matte: 1px borders, depth only from luminance steps, theme variables only. Teal = AI helpers, Indigo = people. */
+   Flat matte: 1px borders, depth only from luminance steps, theme variables only. Teal = agents, Indigo = people. */
 
 /* ---------- the page takes the whole main area (computers) ---------- */
 .os-bar[hidden] { display: none; }
 .ad-dash.ao-full { max-width: none; gap: 0; }
 @media (min-width: 821px) {
-  /* the side panel here holds what the app's right panel shows (the AI helpers, Flint's box is at the bottom) */
+  /* the side panel here holds what the app's right panel shows (the agents, Flint's box is at the bottom) */
   body:has(:is(#view-coord, #view-agents-hub):not(.hidden) .ao-full) .shell .window { grid-template-columns: 72px var(--side-w, 260px) minmax(0, 1fr) 0; }
   body:has(:is(#view-coord, #view-agents-hub):not(.hidden) .ao-full) .window > .panel, body:has(:is(#view-coord, #view-agents-hub):not(.hidden) .ao-full) .panel-reopen { display: none; }
   .window .main:has(> :is(#view-coord, #view-agents-hub):not(.hidden) .ao-full) { padding: 0; overflow: hidden; }

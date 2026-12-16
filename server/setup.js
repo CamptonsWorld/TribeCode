@@ -14,7 +14,7 @@
 //   POST /api/projects/:id/setup/repo       host: make sure the project has a git repo; returns { created, repo }
 //   POST /api/projects/:id/setup/starter    host: copy the starter in and commit; returns { written, template }
 //   POST /api/projects/:id/setup/business   v0.27 company: "A business" { template, helpers } -> the project becomes a company
-//                                           (server/company.js); helpers: true fills the open seats with the caller's AI helper
+//                                           (server/company.js); helpers: true fills the open seats with the caller's agent
 // State: .tribe/setup.json in the tribe folder (one entry per project).
 'use strict';
 const fs = require('node:fs');

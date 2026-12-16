@@ -52,7 +52,7 @@
     flintpage: q => window.TribeFlintPage && window.TribeFlintPage.open(q || ''),   // feat/flint-max: Flint's page (what I can do, levels)   // v0.25: the asset library
     inspoApply: to => window.TribeInspo && window.TribeInspo.apply(to || 'both'),
     connect: () => App() && App().connectClaude && App().connectClaude(),
-    // docs/FLINT-HONEST.md: hand a question to the person's own AI helper, in the tribe's chat where it listens for its name
+    // docs/FLINT-HONEST.md: hand a question to the person's own agent, in the tribe's chat where it listens for its name
     askhelper: async raw => { let o = {}; try { o = JSON.parse(raw); } catch {} if (!o.to || !o.q) return; try { await C.api('/chat/general', { method: 'POST', body: { text: `@${o.to} ${o.q}` } }); say(`Asked ${o.to} in #general. It answers there when it is awake. If it stays quiet, open its app to wake it.`, [act('Open Messages', 'nav', 'chat')]); } catch (e) { say(`I couldn’t post that: ${e.message || e}`); } },
     brain: () => (B() ? B().open() : ACTS.guide('agents-and-office')),
     // wave 4 (docs/AI-HELPERS-AND-OVERSIGHT.md): the one-time offer of the built-in brain
@@ -91,7 +91,7 @@
     company: () => window.TribeCompany && window.TribeCompany.go(),   // v0.27 company
     flintmem: arg => window.TribeFlintMem && window.TribeFlintMem.act(arg),   // v0.27.1
     feedback: () => window.TribeFeedback && window.TribeFeedback.open(),   // feat/reviews
-    prompt: async () => { const p = window.TribeFocus && window.TribeFocus.prompt(); if (!p) return; try { await navigator.clipboard.writeText(p); toast('Copied. Paste it into your AI helper.'); } catch { window.prompt('Copy this for your AI helper:', p); } },   // feat/focus
+    prompt: async () => { const p = window.TribeFocus && window.TribeFocus.prompt(); if (!p) return; try { await navigator.clipboard.writeText(p); toast('Copied. Paste it into your agent.'); } catch { window.prompt('Copy this for your agent:', p); } },   // feat/focus
     preview: () => (window.TribePreview && window.TribePreview.open ? window.TribePreview.open() : App().show('docs')),
     // feat/flint-local: the recommended local brain, the local model, project memory, plan and search chips
     flintsetup: arg => window.TribeFlintSetup && window.TribeFlintSetup.act(arg),
@@ -278,11 +278,11 @@
     if (RX.status.test(t)) return status();
     if (RX.summarize.test(t)) return summarize();
     if (RX.helper.test(t)) return helper(t);
-    if (RX.connect.test(t)) return inviteClaude(t);   // one way in: Bring an AI helper
+    if (RX.connect.test(t)) return inviteClaude(t);   // one way in: Bring an agent
     if (RX.hosting.test(t)) return hosting(t);
     if (RX.website.test(t)) return website();
     if (RX.focus.test(t)) return focusReply();
-    if (RX.prompt.test(t)) { await ACTS.prompt(); return say('I copied a prompt for your AI helper: your task, your part of the code, the branch to use, and what to leave alone so nothing collides. Paste it into Claude Code, Codex or Cursor.', [act('Copy it again', 'prompt')]); }
+    if (RX.prompt.test(t)) { await ACTS.prompt(); return say('I copied a prompt for your agent: your task, your part of the code, the branch to use, and what to leave alone so nothing collides. Paste it into Claude Code, Codex or Cursor.', [act('Copy it again', 'prompt')]); }
     if (RX.preview.test(t)) { ACTS.preview(); if (FF()) later(350, () => { const p = seen('#pvw'); if (p) FF().done(p, 'Preview'); }); return say('Opened the preview, right next to the work.', [act('Open it again', 'preview')]); }
     if ((m = RX.inspo.exec(text))) { const u = m[1] || m[2]; if (window.TribeInspo) { if (App() && App().show) App().show('home'); setTimeout(() => window.TribeInspo.addLink(u), 400); } return say(`Pinned it to the inspiration board on the dashboard. I'm reading the colors and fonts now; say "dress it up" when you like the palette.`, [act('Dress it up', 'inspoApply', 'both')]); }
     if (RX.dress.test(t)) { const to = /\b(site|website)\b/.test(t) ? 'site' : /\b(app|game)\b/.test(t) ? 'app' : 'both'; if (window.TribeInspo) { const r = await window.TribeInspo.apply(to); if (r) return say(`Done: ${esc(r.changed.join(', '))}. Accent ${esc(r.palette.accent)} on ${r.palette.mode === 'dark' ? 'a dark' : 'a light'} background.`, [act('Open the preview', 'preview')]); } return say('Drop a few pictures or a Pinterest link on the inspiration board (on the dashboard) first, then I can dress it up.'); }
@@ -349,7 +349,7 @@
     return say(has ? 'Opened your website in the designer. Click anything to change it, or tell me what to change.' : 'Opened the website designer. Pick what kind of site, then a template: I fill it in from the project, free.',
       [act('Open Website', 'website')]);
   }
-  // feat/focus: what you're on, what's next, and a prompt that keeps your AI helper in your part of the code
+  // feat/focus: what you're on, what's next, and a prompt that keeps your agent in your part of the code
   async function focusReply() {
     if (!connected()) return say('Join or start a tribe and I can tell you what to work on next.', [act('Host or join', 'invite')]);
     const r = await room(), mine = r.mine || [], meId = r.meId;
@@ -381,9 +381,9 @@
   const agentKindIn = t => { const w = AGENT_WORDS.find(x => x[1].test(String(t || '').toLowerCase())); return w ? w[0] : null; };
   function inviteClaude(t) {
     const kind = agentKindIn(t), name = kind ? AGENT_WORDS.find(x => x[0] === kind)[2] : '';
-    if (!connected()) return say(`Your ${name || 'AI helper'} joins a tribe. Host one on this computer or join a friend first.`, [act('Host or join', 'invite')]);
+    if (!connected()) return say(`Your ${name || 'Agent'} joins a tribe. Host one on this computer or join a friend first.`, [act('Host or join', 'invite')]);
     ACTS.inviteagent(kind || undefined);
-    return say(name ? `Here's how to bring your ${name} in. Choose what it may do, copy what it shows into ${name}, and it says hello here. It acts as you, with your access and never more.` : 'I opened Bring an AI helper. Pick the AI you already use (or "I don\'t have one"), choose what it may do, and copy the one thing it shows. It says hello here when it connects, and it acts as you, with your access and never more.', [act('Open it again', 'inviteagent', kind || undefined)]);
+    return say(name ? `Here's how to bring your ${name} in. Choose what it may do, copy what it shows into ${name}, and it says hello here. It acts as you, with your access and never more.` : 'I opened Bring an agent. Pick the AI you already use (or "I don\'t have one"), choose what it may do, and copy the one thing it shows. It says hello here when it connects, and it acts as you, with your access and never more.', [act('Open it again', 'inviteagent', kind || undefined)]);
   }
   function invite() { ACTS.invite(); if (FF()) later(300, () => { const ib = seen('#invite-body'); if (ib) FF().done(ib, 'Invite ready'); }); return say(connected() ? 'Here\'s your invite. Send the link to a friend: they tap it, type a name, and they\'re in.' : 'Invites come from a tribe. Host one on this computer first, then invite friends.', [act('Open invite again', 'invite'), act('How invites work', 'guide', 'projects-and-invites')]); }
   function hosting(t) {
@@ -465,7 +465,7 @@
     return say(q.q, q.chips.map(c => c.fill ? act(c.label, 'fill', c.say) : act(c.label, 'ask', c.say)));
   }
   const isQuestion = t => /^(?:how|why|where|when|what|whats|which|who|can|could|is|are|do|does|should|would|will|explain|tell me about)\b|\?\s*$/i.test(String(t || '').trim());
-  // The person's own AI helper, when one has joined (members: role 'agent', owner = me).
+  // The person's own agent, when one has joined (members: role 'agent', owner = me).
   const myHelper = () => { try { const st = C.state(), id = (st.me || {}).id; return id ? (st.members || []).find(m => m.role === 'agent' && m.owner === id) || null : null; } catch { return null; } };
   function dontKnow(text) {
     const h = myHelper(), acts = [];
@@ -609,7 +609,7 @@
     const fill = t => { if (input) { input.value = t; input.focus(); input.setSelectionRange(t.length, t.length); } };
     const items = [
       ['🎯', 'What should I do next?', 'Your task, and what is next for the tribe', () => go('what should i do next?')],
-      ['🤖', 'Prompt for my AI helper', 'Keeps it in your part of the code', () => go('copy a prompt for my ai')],
+      ['🤖', 'Prompt for my agent', 'Keeps it in your part of the code', () => go('copy a prompt for my ai')],
       ['📰', "What's new?", 'A quick catch-up on the project', () => go("what's new?")],
       ['📝', 'Take a note', 'Saved for the whole tribe', () => fill('note: ')],
       ['✅', 'Make a task', 'Straight onto the Work board', () => fill('task: ')],

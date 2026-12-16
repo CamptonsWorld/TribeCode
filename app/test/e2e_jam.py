@@ -2,7 +2,7 @@
 
 API: only the host (or an admin) starts a jam; "Join the jam" makes a project from the game starter with a VISION for the
 theme; submitting needs a published play link; voting opens when the host ends the live phase; one vote per person, never
-for your own entry, AI helpers don't vote; closing the vote picks the winner and posts it; MCP jam_status / jam_submit.
+for your own entry, agents don't vote; closing the vote picks the winner and posts it; MCP jam_status / jam_submit.
 UI: the countdown banner, the jam board (entries, Join, vote buttons, results card), Start a jam form, phone layout.
 Usage: python app/test/e2e_jam.py [--shots]
 """
@@ -94,7 +94,7 @@ def main():
         assert ok(api("/jam/end", "POST", token=camp))["jam"]["phase"] == "voting"
         assert api("/jam/submit", "POST", {"project": entries["Maya"]}, token=maya)[0] == 409, "submissions closed"
         assert api("/jam/vote", "POST", {"project": entries["Maya"]}, token=maya)[0] == 403, "not your own"
-        assert api("/jam/vote", "POST", {"project": entries["Maya"]}, token=ag["token"])[0] == 403, "AI helpers don't vote"
+        assert api("/jam/vote", "POST", {"project": entries["Maya"]}, token=ag["token"])[0] == 403, "Agents don't vote"
         ok(api("/jam/vote", "POST", {"project": entries["Maya"]}, token=jay))
         ok(api("/jam/vote", "POST", {"project": entries["Jay"]}, token=camp))
         ok(api("/jam/vote", "POST", {"project": entries["Maya"]}, token=camp))   # changing your vote is fine

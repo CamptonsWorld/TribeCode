@@ -18,7 +18,7 @@ On main at v0.54.0 (after PR 96), 2026-12-16:
 - The website and the browser app were served the way Pages serves them (`site/` plus `app/ui` at `/app`) and walked
   in a real browser as a new person with nothing saved.
 - A real tribe server was started (`node server/index.js`), a host made, and the same walk done inside a tribe:
-  Messages, Flint's pane, Set up an AI helper, What Flint thinks with, Sharing and backup.
+  Messages, Flint's pane, Set up an agent, What Flint thinks with, Sharing and backup.
 - Flint was asked eight plain questions with no AI set up.
 - The tribe's tool list for a linked AI was read from the live server (`/mcp`, `tools/list`).
 - The docs and code behind each step were read. The desktop installer itself was not run (no Windows here); the
@@ -75,7 +75,7 @@ Each step below has three parts: **Works**, **Confusing or broken**, **Missing**
 ## 3. Connecting their own AI
 
 **Works**
-- This is the strongest step. "Set up an AI helper" asks which AI the person already uses (twelve named tools, a model
+- This is the strongest step. "Set up an agent" asks which AI the person already uses (twelve named tools, a model
   on this computer, a free one, or none), then walks four steps: the AI, its name and picture, what it may do, and one
   command to copy. The AI joins "with your access and never more".
 - For cloud AIs (ChatGPT, Claude on the web) on a home tribe it says plainly that the tribe needs a public address

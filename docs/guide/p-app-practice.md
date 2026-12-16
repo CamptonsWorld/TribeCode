@@ -21,7 +21,7 @@ For every screen, design four states, not one:
 - Collect only what the app needs. Say what you keep and why.
 - Keep secrets (keys, passwords) out of the project's files.
 
-## Working with AI helpers
+## Working with agents
 
 - Give one clear task at a time, with what "done" looks like.
 - Ask for small changes you can read. Review what the helper proposes before you approve it.

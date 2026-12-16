@@ -1,6 +1,6 @@
-// Changes: what every AI helper changed, and what is waiting (server/aichanges.js; wave 7 of
+// Changes: what every agent changed, and what is waiting (server/aichanges.js; wave 7 of
 // docs/AI-HELPERS-AND-OVERSIGHT.md). A view of the Agents page (coord.js draws it for the 'changes' tab).
-//   The helpers   All first, then each AI helper with whose it is and how many changes wait. Yours come first.
+//   The helpers   All first, then each agent with whose it is and how many changes wait. Yours come first.
 //   The list      newest first: went in · waiting for an OK · sent back · needs a person, with the project, the
 //                 number of files and when. A line marks what is new since you last looked.
 //   One helper    its person, awake or asleep, and this week's totals.
@@ -24,21 +24,21 @@
     const waitingAll = d.changes.filter(c => c.state === 'waiting' || c.state === 'clash').length;
     const one = (id, name, sub, n, color) => `<button type="button" role="option" class="aich-ai${st.agent === id ? ' on' : ''}" data-aich-ai="${esc(id)}" aria-selected="${st.agent === id}">
       <span class="aich-dot" style="${color ? `background:${esc(color)}` : ''}" aria-hidden="true"></span><span class="aich-ai-t"><b>${esc(name)}</b><small>${esc(sub)}</small></span>${n ? `<span class="aich-n" title="${n} waiting">${n}</span>` : ''}</button>`;
-    return `<div class="aich-who" role="listbox" aria-label="AI helpers">${one('', 'All AI helpers', plural(d.agents.length, 'helper'), waitingAll, '')}
+    return `<div class="aich-who" role="listbox" aria-label="Agents">${one('', 'All agents', plural(d.agents.length, 'helper'), waitingAll, '')}
       ${d.agents.map(a => one(a.id, a.name, `${whose(a)}${a.removed ? ' · removed' : a.paused ? ' · paused' : ''}`, a.counts.waiting, a.color)).join('')}</div>`;
   }
   function headHtml(d) {
     const a = st.agent && d.agents.find(x => x.id === st.agent);
-    if (!a) return `<div class="aich-head"><h2>All AI helpers</h2><p class="faint">Everything an AI changed in the projects you can see, newest first.</p></div>`;
+    if (!a) return `<div class="aich-head"><h2>All agents</h2><p class="faint">Everything an AI changed in the projects you can see, newest first.</p></div>`;
     const awake = a.removed ? 'removed' : a.paused ? 'paused' : a.online ? 'awake' : 'asleep';
     return `<div class="aich-head"><h2>${esc(a.name)}</h2>
-      <p class="faint"><span data-aich-awake="${awake}">${esc(a.mine ? 'Your AI helper' : `${a.ownerName}'s AI helper`)} · ${awake}</span> · This week: ${a.counts.in} went in, ${a.counts.waiting} waiting, ${a.counts.back} sent back, ${plural(a.counts.files, 'file')}</p>
+      <p class="faint"><span data-aich-awake="${awake}">${esc(a.mine ? 'Your agent' : `${a.ownerName}'s agent`)} · ${awake}</span> · This week: ${a.counts.in} went in, ${a.counts.waiting} waiting, ${a.counts.back} sent back, ${plural(a.counts.files, 'file')}</p>
       ${window.TribeAiCan && window.TribeAiCan.open && !a.removed ? `<button type="button" class="btn" data-aich-card="${esc(a.id)}">What it can do</button>` : ''}</div>`;
   }
   function listHtml(d) {
     const rows = rowsOf(d), seen = Date.parse(d.seen) || 0;
-    if (!d.agents.length) return `<div class="coord-empty"><b>No AI helper yet</b><span>When someone's AI helper changes something, it shows up here.</span></div><div class="aich-empty-acts"><button type="button" class="btn primary" data-aich-add>Add an AI helper</button></div>`;
-    if (!rows.length) return `<div class="coord-empty"><b>${d.changes.length ? 'Nothing matches' : 'Nothing yet'}</b><span>${d.changes.length ? 'Try All, or another helper.' : 'When an AI helper saves a file in a project, it shows up in this list.'}</span></div>`;
+    if (!d.agents.length) return `<div class="coord-empty"><b>No agent yet</b><span>When someone's agent changes something, it shows up here.</span></div><div class="aich-empty-acts"><button type="button" class="btn primary" data-aich-add>Add an agent</button></div>`;
+    if (!rows.length) return `<div class="coord-empty"><b>${d.changes.length ? 'Nothing matches' : 'Nothing yet'}</b><span>${d.changes.length ? 'Try All, or another helper.' : 'When an agent saves a file in a project, it shows up in this list.'}</span></div>`;
     let marked = false, i = 0;
     const out = [];
     const anyNew = seen && rows.some(c => Date.parse(c.at) > seen);

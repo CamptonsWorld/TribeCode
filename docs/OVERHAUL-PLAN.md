@@ -162,7 +162,7 @@ Three rings:
 
 | Ring | What is in it | Loaded |
 |---|---|---|
-| **Core** | start-up, router, storage, sign-in, people and roles, chat and messages, calls, notifications, projects, files, code, versions, tasks, your AI helper, Flint's basics, settings, sharing | Always |
+| **Core** | start-up, router, storage, sign-in, people and roles, chat and messages, calls, notifications, projects, files, code, versions, tasks, your agent, Flint's basics, settings, sharing | Always |
 | **Studio packs** | docs, sheets, slides, whiteboard; website designer; design canvas; App Creator and Motion Studio; office and pets; Work, company and market; tours and demo; phone hosting | Only when opened, or when the mode includes them |
 | **Edge** | payments, cloud hosting, accounts with passwords | Off unless switched on (as today) |
 
@@ -238,7 +238,7 @@ A naming note first. "Mode" already means several things in the code (Beginner /
 
 | Mode | Who it is for | How you get in | What loads |
 |---|---|---|---|
-| **Code** | You and a few friends building one thing | Default in a browser, and a "Code" switch on desktop | Core only: projects, files, code, preview, chat and Messages, calls, tasks, your AI helper, Flint |
+| **Code** | You and a few friends building one thing | Default in a browser, and a "Code" switch on desktop | Core only: projects, files, code, preview, chat and Messages, calls, tasks, your agent, Flint |
 | **Studio** | Everything TribeCode can do | Default in the desktop app | Core, plus every pack, each loaded when first opened |
 | **Guest** | A friend with a link, no install, no account | A session or test link | The shared app or project, chat, calls, "bring your AI", the session bar |
 | **Admin** | Whoever runs the tribe | One place in the bottom-left strip, hosts and admins only | The Admin panel |
@@ -253,7 +253,7 @@ The **desk pet** stays what it is: a small window, not a mode.
 2. Search inside files, find and replace, and tabs.
 3. A side-by-side diff and a "save with a note" view.
 4. A run panel: the project's check, build and dev-server output beside the file. A full terminal comes later, behind a host-only switch, because it runs anything.
-5. A dock that keeps chat and your AI helper beside the code (`sidechat.js` and `msgwin.js` already are the parts).
+5. A dock that keeps chat and your agent beside the code (`sidechat.js` and `msgwin.js` already are the parts).
 
 ### Admin panel: one place, gathered from eleven
 
@@ -278,7 +278,7 @@ Everything from Test and the UCPS session becomes regular product:
 | Session panel and bar | Admin › Sessions (host), Guest mode (bar) | Already general |
 | Welcome back | Sign-in | Prove it with Tribe ID, not a typed name |
 | Catalog of shared pictures and links | Core chat | Already general |
-| Brains folder and brain pictures | Your AI helper settings | Needs a screen; today it is a start-up flag |
+| Brains folder and brain pictures | Your agent settings | Needs a screen; today it is a start-up flag |
 | The host's Claude helper | A managed helper the desktop shell starts and stops | Today an outside script |
 | Messages window, Tribe ID | Core | Already general |
 | Desk pets | Studio pack + its own window | Nova and Lumina become sample pets, not built-in defaults |
@@ -413,7 +413,7 @@ Ranked by how much they matter. The first ten are in the stages below; the rest 
 7. **A readable activity log** and server log in Admin.
 8. **A "What leaves this computer" page** and "What's stored on this device" with Forget this device.
 9. **Sessions from the app:** start, end, pick a folder, all without bat files; and Gather all messages (today a bat file on Campton's PC) as a button.
-10. **A health check** ("Check everything") that tests storage, the link, the AI helpers and updates, and says what is wrong in plain words.
+10. **A health check** ("Check everything") that tests storage, the link, the agents and updates, and says what is wrong in plain words.
 11. **Each agent in its own copy of the project** (a git worktree), merged only after an OK. Every rival tool now treats this as standard for running several agents at once.
 12. **A review screen for agent work:** the diff, the test result and Approve in one place.
 13. **Secrets in the system vault** instead of files.

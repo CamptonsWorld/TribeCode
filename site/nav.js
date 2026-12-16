@@ -36,7 +36,7 @@
       ['toolbox', 'toolbox.html', 'The free toolbox', 'ArtCraft, Blender, Godot and more, all free', '#3BD16F'],
     ]],
     ['Together', [
-      ['room', '#room', 'One chat for everyone', 'Friends and their AI helpers in one room', '#6C7CFF'],
+      ['room', '#room', 'One chat for everyone', 'Friends and their agents in one room', '#6C7CFF'],
       ['flint', 'flint.html', 'Meet Flint', 'The built-in helper that runs the app with you', '#F26B1D'],
       ['phone', '#phone', 'Your phone as a remote', 'Approve, reply and send voice notes on the go', '#3BD16F'],
       ['lanes', '#lanes', 'Lanes', 'Each AI works its own part; people approve', '#38C6B1'],

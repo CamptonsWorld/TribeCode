@@ -1,6 +1,6 @@
 """End-to-end: Ship it (review what changed, approve/deny, vote to push), Turbo, Share, Pulse and Split.
 
-A temp project repo with a bare "origin" (main pushed), then new saved changes on main by a person and an AI helper.
+A temp project repo with a bare "origin" (main pushed), then new saved changes on main by a person and an agent.
 Starts the server with --repo, a desktop host (Milo), a friend (Maya) and Maya's agent.
   1. GET /api/ship: what changed since the last push (saved changes, files, who, linked tasks)
   2. host mode: the host's Ship it pushes exactly the reviewed change; a deny ships nothing
@@ -100,7 +100,7 @@ def main():
             host.wait_for_function("window.TribeClient && TribeClient.connected()", timeout=15000)
             htok = host.evaluate("TribeStore.get().server.token")
 
-            # a friend and her AI helper
+            # a friend and her agent
             inv = ok(api("/invites", "POST", {"hours": 1, "maxUses": 3, "role": "builder"}, htok), "invite")["invite"]
             j = ok(api("/join", "POST", {"code": inv["code"], "name": "Maya"}), "join")
             maya, mid = j["token"], j["member"]["id"]

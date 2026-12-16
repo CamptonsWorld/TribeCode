@@ -53,13 +53,13 @@ Nothing people use was removed.
 6. No card for money: taking payments, prices, or a shop checkout (the backend is built but off).
 7. No card for accounts: sign-in, moving to a new computer, sharing one group across two computers.
 8. Game and app paths have no quick guides beyond "start" (sprites, levels, sound, saving a score).
-9. No "what went wrong" cards for AI helpers (an AI that will not join, an AI that changed the wrong thing).
+9. No "what went wrong" cards for agents (an AI that will not join, an AI that changed the wrong thing).
 10. Nothing measures which cards are opened or finished, so the "40 most likely questions" is a judgement, not data.
 
 ## The 10 most valuable next lessons
 
 1. **Your first hour:** one guided run from nothing to a published page with a friend invited. The single most useful lesson; it strings six cards together.
-2. **Tell an AI helper what you want:** how to write a task an AI can finish, with three before and after examples.
+2. **Tell an agent what you want:** how to write a task an AI can finish, with three before and after examples.
 3. **Check what an AI changed:** read the change, try it in the preview, say yes or send it back.
 4. **Two people, one project, no stepping on toes:** who owns what, hand-offs, and what a conflict looks like.
 5. **Fix it when the preview is blank:** the five usual causes, in order.

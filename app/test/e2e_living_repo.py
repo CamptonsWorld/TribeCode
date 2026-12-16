@@ -3,7 +3,7 @@
   2. "Leads and admins only": a builder's save waits on people/maya (not in the working files, still theirs to see),
      one approval card for the owner (API + inbox), Approve adds it to main and backs it up to the bare remote.
   3. "Ask for changes" tells the builder; Discard puts the line aside (recoverable).
-  4. An AI helper's change always needs an OK; approving from the inbox (approvals API) adds it.
+  4. An agent's change always needs an OK; approving from the inbox (approvals API) adds it.
   5. A clash: Approve changes nothing and says it needs a person; Keep both puts both in.
   6. History: versions with authors, one file's history, Restore makes a new version (leads only under the rule).
   7. UI: the rule picker in the Backup on GitHub card, the waiting card in History, the inbox card; phone 390.
@@ -124,10 +124,10 @@ def main():
         assert git("rev-parse", "--verify", "--quiet", "people/maya", cwd=folder) == "" and "refs/tribe/discarded/maya-" in git("for-each-ref", "refs/tribe", cwd=folder), "put aside, not lost"
         assert (folder / "style.css").read_text() == "h1 { color: indigo }\n"
 
-        # ---------- 4. an AI helper's change always needs an OK (approved from the inbox) ----------
+        # ---------- 4. an agent's change always needs an OK (approved from the inbox) ----------
         ok(api(L, "PUT", {"rule": "everyone"}, token=host))
         ag = ok(api("/agents", "POST", {}, token=maya, project=pid)); atok, aname = ag["token"], ag["agent"]["name"]
-        r = save(atok, "ai.js", "export const hi = 1;\n"); assert not r.get("waiting"), "Everyone: an AI helper's save lands"
+        r = save(atok, "ai.js", "export const hi = 1;\n"); assert not r.get("waiting"), "Everyone: an agent's save lands"
         assert log(1)[0].startswith(f"{aname.split(' · ')[0]} (Maya’s AI)|"), log(1)
         ok(api(L, "PUT", {"rule": "leads"}, token=host))
         r = save(atok, "ai.js", "export const hi = 2;\n"); assert r.get("waiting"), r

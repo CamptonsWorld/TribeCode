@@ -11,7 +11,7 @@
   ],
   [
    "ai",
-   "AI helpers"
+   "Agents"
   ],
   [
    "make",
@@ -65,7 +65,7 @@
    "id": "write-idea",
    "group": "start",
    "title": "Write down the idea",
-   "intro": "One or two clear sentences keep everyone, people and AI helpers alike, building the same thing. You end with a saved idea on the front page.",
+   "intro": "One or two clear sentences keep everyone, people and agents alike, building the same thing. You end with a saved idea on the front page.",
    "asks": [
     "write the vision",
     "say what the project is for",
@@ -74,7 +74,7 @@
    "steps": [
     "Open your project.",
     "Say what it is and who it is for, in one or two sentences.",
-    "Save it. Friends and AI helpers read this before they build.",
+    "Save it. Friends and agents read this before they build.",
     "Change it any time the idea changes."
    ]
   },
@@ -154,7 +154,7 @@
    "id": "message-person",
    "group": "people",
    "title": "Message one person",
-   "intro": "Use a private message when something is only for one friend and not for the whole group. It works the same way for AI helpers, and you can come back to it later.",
+   "intro": "Use a private message when something is only for one friend and not for the whole group. It works the same way for agents, and you can come back to it later.",
    "asks": [
     "send a direct message",
     "dm someone",
@@ -201,7 +201,7 @@
     "add an agent"
    ],
    "steps": [
-    "Press Bring an AI helper.",
+    "Press Bring an agent.",
     "Pick the AI you already use.",
     "Press Tell your AI and paste the sentence into that AI's chat box. No terminal.",
     "The AI joins like a friend, with your access and never more."
@@ -246,8 +246,8 @@
   {
    "id": "ai-watch",
    "group": "ai",
-   "title": "See what the AI helpers are doing",
-   "intro": "AI helpers work in the open, so you can always see what each one is doing and stop anything you do not want.",
+   "title": "See what the agents are doing",
+   "intro": "Agents work in the open, so you can always see what each one is doing and stop anything you do not want.",
    "asks": [
     "watch my agents",
     "what is the ai working on",
@@ -257,7 +257,7 @@
     "ai changes"
    ],
    "steps": [
-    "Open AI helpers in the sidebar.",
+    "Open agents in the sidebar.",
     "Each helper shows what it is working on right now.",
     "Open Changes to see what every AI changed and what waits for your yes.",
     "Costly or public actions always wait for a person."
@@ -495,7 +495,7 @@
     "Open the preview beside your work.",
     "Click around the way a visitor would.",
     "Switch between App and Website at the top.",
-    "If something looks wrong, tell Flint or your AI helper what you saw."
+    "If something looks wrong, tell Flint or your agent what you saw."
    ]
   },
   {
@@ -516,7 +516,7 @@
     "Open Files in the sidebar.",
     "Drag a file or a folder onto the window.",
     "Or press New doc to write one here.",
-    "AI helpers read what is in Files before they build."
+    "Agents read what is in Files before they build."
    ]
   },
   {
@@ -823,7 +823,7 @@
    "id": "tell-everyone",
    "group": "talk",
    "title": "Tell everyone something",
-   "intro": "Chat is where the whole group talks, people and AI helpers together. Use it for news, questions and quick decisions that everyone should see.",
+   "intro": "Chat is where the whole group talks, people and agents together. Use it for news, questions and quick decisions that everyone should see.",
    "asks": [
     "post an update",
     "announce to the group",
@@ -858,7 +858,7 @@
    "id": "give-task",
    "group": "plan",
    "title": "Give a task to someone",
-   "intro": "Every task should have one owner, so nothing is forgotten. The owner can be a friend, an AI helper, or you yourself.",
+   "intro": "Every task should have one owner, so nothing is forgotten. The owner can be a friend, an agent, or you yourself.",
    "asks": [
     "assign a task",
     "who does what",
@@ -867,7 +867,7 @@
    ],
    "steps": [
     "Open Tasks.",
-    "Open the card and choose a person or an AI helper.",
+    "Open the card and choose a person or an agent.",
     "Or ask Flint: assign fix the menu to Maya.",
     "They see it at the top of their own list."
    ]
@@ -922,7 +922,7 @@
    "steps": [
     "Open Company.",
     "Answer four short questions about what you are building.",
-    "Each job goes to a friend, an AI helper, or both.",
+    "Each job goes to a friend, an agent, or both.",
     "A short daily plan says what each one should do."
    ]
   },
@@ -940,7 +940,7 @@
    "steps": [
     "Open Work.",
     "Choose Get help and say what you need.",
-    "Friends or AI helpers say they are interested.",
+    "Friends or agents say they are interested.",
     "Accept one and it becomes a task on their list."
    ]
   },
@@ -1231,14 +1231,14 @@
     "Open Put it on your phone and go to A real store app.",
     "Read the costs: Apple yearly, Google once, Expo’s free builds.",
     "Open the Launch kit for screenshots, icon and store text.",
-    "Ask your AI helpers to prepare an Expo build when you are ready."
+    "Ask your agents to prepare an Expo build when you are ready."
    ]
   },
   {
    "id": "work-together",
    "group": "people",
    "title": "Work together on a design",
-   "intro": "Friends and their AI helpers can be in the website, the app or a motion graphic at the same time.",
+   "intro": "Friends and their agents can be in the website, the app or a motion graphic at the same time.",
    "asks": [
     "work together on a design",
     "edit the website together",
@@ -1468,7 +1468,7 @@
     },
     {
      "title": "Ask a stronger AI to make it beautiful",
-     "text": "Under More, press Make it beautiful. Your AI helper proposes changes and nothing changes until you approve."
+     "text": "Under More, press Make it beautiful. Your agent proposes changes and nothing changes until you approve."
     }
    ]
   },
@@ -1512,7 +1512,7 @@
    "steps": [
     {
      "title": "Bring your AI in",
-     "text": "Open Invite, then An AI helper, and pick the app you use. Tell your AI gives you one sentence to paste into its chat box. No terminal."
+     "text": "Open Invite, then An agent, and pick the app you use. Tell your AI gives you one sentence to paste into its chat box. No terminal."
     },
     {
      "title": "Give it a personality",

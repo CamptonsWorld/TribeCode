@@ -142,7 +142,7 @@ Emoji are content people write: in messages, reactions, channel faces, project f
 
 ## 15. Small agent windows (desk pet, a helper's chat, pop-outs)
 
-Drawn from Lens Chat (read on Campton's desktop, 2026-12-06). It covers the small windows an AI helper lives in: the desk pet (`app/ui/deskpet.*`), the Messages window's helper chat, and any later pop-out.
+Drawn from Lens Chat (read on Campton's desktop, 2026-12-06). It covers the small windows an agent lives in: the desk pet (`app/ui/deskpet.*`), the Messages window's helper chat, and any later pop-out.
 
 ### What Lens Chat does, and what we keep
 

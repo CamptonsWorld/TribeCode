@@ -127,7 +127,7 @@ def main():
         everyone(w, "Corner Bakery")
 
         # ---- 4. a TribeCode-style landing page from one sentence ----
-        l = new_project(host, "TribeCode Site", "Code anything, together", "TribeCode is where friends make apps, games and websites together with AI helpers. "
+        l = new_project(host, "TribeCode Site", "Code anything, together", "TribeCode is where friends make apps, games and websites together with agents. "
                         "Start with one sentence, send friends a link, build it together, ship it. Free and open source.")
         ok(api(f"/projects/{l}/website/instant", "POST", {"hint": "a landing page for an app that lets friends code together", "type": "app"}, token=host), "landing instant")
         site = ok(api(f"/projects/{l}/website", token=host), "site state")

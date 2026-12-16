@@ -1,5 +1,5 @@
 """Company mode (v0.27, server/company.js + app/ui/company.js): one click on a template card makes the project a company
-(seats with charters, goals, starter tasks); the seat sheet edits a charter and assigns a person and an AI helper; the
+(seats with charters, goals, starter tasks); the seat sheet edits a charter and assigns a person and an agent; the
 agent reads my_seat and posts a standup over MCP (it shows in Today); a CEO call lands in the decision log (and an
 agent's proposed call only after a human approves it); the weekly rhythm sends exactly ONE notification per person; a
 seat narrows rights but never adds any; "A business" in setup fills open seats with the host's AI; Flint answers

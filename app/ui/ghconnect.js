@@ -297,7 +297,7 @@
   }
   // ---------- p15: who can change the main version, History, changes waiting for an OK ----------
   const RULES = [['everyone', 'Everyone', 'Every save goes straight into the main version.'],
-    ['leads', 'Leads and admins', 'Others’ changes wait for an OK from a lead. AI helpers always wait.'],
+    ['leads', 'Leads and admins', 'Others’ changes wait for an OK from a lead. Agents always wait.'],
     ['nobody', 'Nobody without an OK', 'Every change waits for a lead’s OK, even a lead’s own.']];
   function ruleHtml(pid, lv) {
     const id = 'ghb-rule-' + String(pid).replace(/[^\w-]/g, ''), cur = RULES.find(r => r[0] === lv.rule) || RULES[0], n = (lv.waiting || []).length, mine = (lv.waiting || []).filter(w => w.mine).length;

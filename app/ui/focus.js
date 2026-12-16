@@ -1,5 +1,5 @@
 // Your focus (feat/focus): the top of the right panel is where you act. It answers "what am I doing, what's next, which
-// part of the code is mine", hands your AI helper a prompt that keeps it in your part (so nobody's changes collide), and
+// part of the code is mine", hands your agent a prompt that keeps it in your part (so nobody's changes collide), and
 // keeps the everyday actions one click away: a doc, a sheet, slides, a task, the preview, Flint.
 //   window.TribeFocus = { refresh(), prompt() }
 (function () {
@@ -36,7 +36,7 @@
     const t = d.now || d.next, name = String(d.me.name || 'me').split(' ')[0];
     const branch = `tribe/${slug(name)}/${slug(t && t.title)}`;
     return [
-      `You are ${name}'s AI helper in the TribeCode project "${d.project ? d.project.name : 'this project'}".`,
+      `You are ${name}'s agent in the TribeCode project "${d.project ? d.project.name : 'this project'}".`,
       t ? `Task: ${t.title}${t.body ? `\nDetails: ${String(t.body).slice(0, 600)}` : ''}` : 'Ask me which task to take, or pick the top unassigned one on the Work board.',
       d.lanes.length ? `Stay in my part of the code: ${d.lanes.join(', ')}. Don't edit files outside it.` : 'Before editing, claim the files you will change (TribeCode tool: claim) so others know.',
       d.others.length ? `Others are working on these, so leave them alone: ${d.others.map(o => `${o.area} (${o.who})`).join('; ')}.` : '',
@@ -56,7 +56,7 @@
         <b>${esc(t ? t.title : n ? `Next up: ${n.title}` : 'Add a first task')}</b>
         ${d.mine.length > 1 ? `<span class="fc-more">+${d.mine.length - 1} more of yours</span>` : ''}</button>
       <div class="fc-lane"><span class="fc-k eyebrow">Your part of the code</span>${d.lanes.length ? `<span class="fc-areas">${d.lanes.map(a => `<code>${esc(a)}</code>`).join('')}</span>` : `<form class="fc-claim" data-fc-claim><input class="input" maxlength="200" placeholder="e.g. src/ui/ or docs/story.md" aria-label="Your part of the code"><button class="btn sm" type="submit">Claim</button></form>`}</div>
-      <button class="btn sm fc-prompt" data-fc="prompt" title="Copies instructions that keep your AI helper in your part of the code">${fi('agent')}Copy prompt for my AI</button>
+      <button class="btn sm fc-prompt" data-fc="prompt" title="Copies instructions that keep your agent in your part of the code">${fi('agent')}Copy prompt for my AI</button>
       <div class="fc-ship">${d.ship && d.ship.request && d.ship.request.status === 'pending' ? `<button class="fc-sh on" data-fc="ship" title="A ship request is waiting">${fi('vote')}Vote: ship ${d.ship.request.count} saved change${d.ship.request.count === 1 ? '' : 's'}</button>` : d.ship && d.ship.canShip ? `<button class="fc-sh on" data-fc="ship" title="Review what changed and ship it to GitHub">${fi('bolt')}${d.ship.count} ready to ship</button>` : d.ship && d.ship.enabled ? `<button class="fc-sh" data-fc="ship" title="Everything is on GitHub">${fi('check')}All shipped</button>` : ''}<button class="fc-sh" data-fc="share" title="Copy progress, the GitHub link and an invite">${fi('copy')}Share progress</button>${d.ship && d.ship.turbo && d.ship.turbo.on ? `<span class="fc-turbo" title="Turbo ships approved work at calm moments">${fi('bolt')}Turbo</span>` : ''}</div>
       `;
     // v0.21: a brand-new project (no tasks, no part of the code, nothing to ship) has nothing to focus on yet: Next steps
@@ -72,7 +72,7 @@
   }
   async function act(k, d) {
     const D = window.TribeDocs;
-    if (k === 'prompt') { const p = prompt(d); try { await navigator.clipboard.writeText(p); toast('Copied. Paste it into your AI helper (Claude Code, Codex, Cursor…).', 'ok'); } catch { window.prompt('Copy this for your AI helper:', p); } return; }
+    if (k === 'prompt') { const p = prompt(d); try { await navigator.clipboard.writeText(p); toast('Copied. Paste it into your agent (Claude Code, Codex, Cursor…).', 'ok'); } catch { window.prompt('Copy this for your agent:', p); } return; }
     if (k === 'task' || k === 'review' || k === 'pick') return A().show('tasks');
     if (k === 'ship') { A().show('repo'); return setTimeout(() => window.TribeShip && window.TribeShip.refresh(), 60); }   // feat/ship-flow
     if (k === 'share') return window.TribeShip && window.TribeShip.share();

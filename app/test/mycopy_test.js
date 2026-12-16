@@ -4,7 +4,7 @@
 //  2 once it is on GitHub every member sees its address, the GitHub Desktop link and the line for a terminal;
 //  3 a member with no GitHub link of their own is asked to connect first;
 //  4 with their own link the line people/<name> is made from the main version, as them, and making it twice is fine;
-//  5 an AI helper and a spectator-style caller get no line; no answer carries a sign-in.
+//  5 an agent and a spectator-style caller get no line; no answer carries a sign-in.
 // Usage: node app/test/mycopy_test.js
 'use strict';
 const { spawn } = require('node:child_process'); const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
@@ -64,7 +64,7 @@ let n = 0; const ok = (c, m) => { n++; if (!c) throw new Error('FAIL: ' + m); };
     // 5
     const inv = (await call(H, '/invite-agent', 'POST', { kind: 'cursor', preset: 'build' })).j;
     const AH = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + inv.token };
-    r = await call(AH, M); ok(r.s === 200 && r.j.line === null && r.j.canLine === false, 'an AI helper has no line of its own here: ' + r.t.slice(0, 160));
+    r = await call(AH, M); ok(r.s === 200 && r.j.line === null && r.j.canLine === false, 'an agent has no line of its own here: ' + r.t.slice(0, 160));
     r = await call(AH, M + '/line', 'POST'); ok(r.s === 403 || r.s === 401, 'and cannot make one (' + r.s + ')');
     r = await call({ 'Content-Type': 'application/json' }, M); ok(r.s === 401, 'members only');
     console.log(`mycopy_test: ${n} checks passed`);

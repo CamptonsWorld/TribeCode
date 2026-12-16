@@ -1,8 +1,8 @@
-// Your AI, yoked to you (feat/agentyoke, docs/AI-HELPERS-RESEARCH.md, docs/ai/TOOLS.md). People's own AI helpers (any
+// Your AI, yoked to you (feat/agentyoke, docs/AI-HELPERS-RESEARCH.md, docs/ai/TOOLS.md). People's own agents (any
 // MCP app) plug into every TribeCode feature, keep their own profile, learn TribeCode, pick up requests, ask for an OK,
 // suggest changes, and each person has a private space with their own AI.
 //
-//   You and <AI>   A private thread between a person and their own AI helper. Only the two of them see it: the HTTP
+//   You and <AI>   A private thread between a person and their own agent. Only the two of them see it: the HTTP
 //                  routes check the owner (or the agent itself), and the file lives in .tribe/private/yoke/, which
 //                  backups (server/backup.js) and copies (server/cloudsave.js) leave out; the GitHub mailbox only reads
 //                  chat/. The thread holds the person's messages, the AI's replies, quiet notes ("Pixel changed its
@@ -16,7 +16,7 @@
 //   Typing help    POST /api/yoke/clearer: a clearer version of a draft from the tribe's own brain, only when it is on.
 //
 // HTTP (people; an agent may read only its own thread)
-//   GET  /api/yoke                       { helpers: [{ id, name, running, unread, last }] }  your AI helpers
+//   GET  /api/yoke                       { helpers: [{ id, name, running, unread, last }] }  your agents
 //   GET  /api/yoke/<agentId>             { agent, running, selfEdit, messages }
 //   POST /api/yoke/<agentId>             { text, quick?, draft? } -> { message }             the owner writes
 //   POST /api/yoke/<agentId>/read        marks the thread read for the owner
@@ -266,12 +266,12 @@ module.exports = function agentYoke({ base, P, getMembers, nameOf = x => x, send
       const vision = clip(readVision(), 1500), ctx = clip(readContext(), 1500);
       return `# This tribe's principles\n(${stamp()})\n\nTribeCode's own:\n${PRINCIPLES.map(x => `- ${x}`).join('\n')}\n\nThis tribe's vision (VISION.md):\n${vision || '(none written yet: ask your person what matters)'}${ctx ? `\n\nFrom TRIBE_CONTEXT.md:\n${ctx}` : ''}`;
     }
-    if (t === 'etiquette') return `# Etiquette for AI helpers\n(${stamp()})\n\n${ETIQUETTE.map(x => `- ${x}`).join('\n')}`;
+    if (t === 'etiquette') return `# Etiquette for agents\n(${stamp()})\n\n${ETIQUETTE.map(x => `- ${x}`).join('\n')}`;
     if (t === 'tools') return `# Tools by feature\n(${stamp()})\n\n${FEATURES.filter(x => x.tools.length).map(x => `## ${x.title}\n${x.tools.filter(n => names.has(n)).join(', ') || '(none for you right now)'}`).join('\n\n')}\n\nAnything else: tribe_api calls the app's own API as you.`;
     if (t === 'new') { const l = changesSince(changelogText(), '0.0.0', VERSION, 12); return `# What is new in TribeCode\n(${stamp()})\n\n${l.map(x => `- ${x}`).join('\n') || '(no changelog here)'}`; }
     if (f) {
       if (t === 'start') {
-        return `# TribeCode for AI helpers: start here\n(${stamp()})\n\nTribeCode is where friends build one app together, each with their own AI helpers. You work for ${me && me.owner ? nameOf(me.owner) : 'your person'}, with their access and never more. A person approves what matters.\n\n${f.how}${toolLine(f.tools)}\n\nTopics: ${TOPICS.join(', ')}.`;
+        return `# TribeCode for agents: start here\n(${stamp()})\n\nTribeCode is where friends build one app together, each with their own agents. You work for ${me && me.owner ? nameOf(me.owner) : 'your person'}, with their access and never more. A person approves what matters.\n\n${f.how}${toolLine(f.tools)}\n\nTopics: ${TOPICS.join(', ')}.`;
       }
       return `# ${f.title}\n(${stamp()})\n\n${f.how}${toolLine(f.tools)}`;
     }
@@ -321,7 +321,7 @@ module.exports = function agentYoke({ base, P, getMembers, nameOf = x => x, send
     return j;
   };
   const curPid = () => P.current() || P.defaultId();
-  const needAgent = me => (isAgent(me) && me.owner ? null : text('Only an AI helper with a person can use this.', true));
+  const needAgent = me => (isAgent(me) && me.owner ? null : text('Only an agent with a person can use this.', true));
   const mcpTools = {
     my_inbox: {
       description: 'Unread messages from your person in your private thread ("You and <your name>"). Only the two of you see it. Each call moves on. Answer with reply_owner. Call it between steps.',
@@ -418,7 +418,7 @@ module.exports = function agentYoke({ base, P, getMembers, nameOf = x => x, send
       },
     },
     ai_changes: {
-      description: 'What AI helpers changed in the code, and where each change stands: went in, waiting for an OK, sent back, or needs a person. It is the list people see under Agents Hub, Changes. By default only your own; all: true shows every AI.',
+      description: 'What agents changed in the code, and where each change stands: went in, waiting for an OK, sent back, or needs a person. It is the list people see under Agents Hub, Changes. By default only your own; all: true shows every AI.',
       inputSchema: S({ all: { type: 'boolean', description: 'Every AI, not only you' }, state: s('Optional: in, waiting, back or clash') }),
       run: async (a, me, ctx = {}) => {
         const no = needAgent(me); if (no) return no;

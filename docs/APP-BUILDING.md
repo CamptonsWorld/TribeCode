@@ -94,7 +94,7 @@ Read more: https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage
 
 ## Can data be shared between my phone and my friend's phone?
 
-Not with storage on the phone alone: shared data needs a server or a database service (for example Supabase or Firebase). That is a job for a stronger AI helper, and someone approves what it builds. TribeCode's own tribe data already syncs between members through the tribe's computer.
+Not with storage on the phone alone: shared data needs a server or a database service (for example Supabase or Firebase). That is a job for a stronger agent, and someone approves what it builds. TribeCode's own tribe data already syncs between members through the tribe's computer.
 
 Read more: https://supabase.com/docs
 
@@ -118,13 +118,13 @@ Read more: https://developer.mozilla.org/en-US/docs/Web/API/Web_Authentication_A
 
 ## What is Supabase?
 
-An open-source backend (Postgres database, auth, file storage, realtime) you can use as a hosted service or run yourself. It is a common choice when an app needs accounts and shared data. Connecting one is work for a stronger AI helper; TribeCode keeps the keys on the host.
+An open-source backend (Postgres database, auth, file storage, realtime) you can use as a hosted service or run yourself. It is a common choice when an app needs accounts and shared data. Connecting one is work for a stronger agent; TribeCode keeps the keys on the host.
 
 Read more: https://supabase.com/docs
 
 ## What is Firebase?
 
-Google's hosted backend for apps: authentication, a realtime database, file storage, hosting and push messaging (Firebase Cloud Messaging). It has free limits and paid use beyond them. Wiring it in is work for a stronger AI helper.
+Google's hosted backend for apps: authentication, a realtime database, file storage, hosting and push messaging (Firebase Cloud Messaging). It has free limits and paid use beyond them. Wiring it in is work for a stronger agent.
 
 Read more: https://firebase.google.com/docs
 
@@ -572,7 +572,7 @@ When it needs a server or native code: real accounts, data shared between people
 
 Read more: https://github.com/CamptonsWorld/TribeCode
 
-## How do I give my AI helper a good request?
+## How do I give my agent a good request?
 
 Say what the app should do in plain words, who uses it, what it must not break, and how you'll check it worked. App Creator's "Have my AI build it" writes that brief for you, including the screens, the features already working on the phone and the data to store.
 
@@ -580,7 +580,7 @@ Read more: https://docs.claude.com/en/docs/build-with-claude/prompt-engineering/
 
 ## Can several people build one app together?
 
-Yes: that's what a tribe is. Everyone edits the same App Creator design, each person's AI helper works in its own corner, and changes reach the main copy when someone with permission approves them.
+Yes: that's what a tribe is. Everyone edits the same App Creator design, each person's agent works in its own corner, and changes reach the main copy when someone with permission approves them.
 
 Read more: https://github.com/CamptonsWorld/TribeCode
 

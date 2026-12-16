@@ -22,7 +22,7 @@ row in `docs/CLAIMS.md` to Proven and remove the beta tag next to that claim on 
 | 4 | Open the link, type a name, tap Join | Land in the project chat |
 | 5 | Share → Add to Home Screen, then open it from the Home Screen | Open full screen with its own icon ("Home Screen app") |
 | 6 | Allow notifications when asked; from the desktop, mention the phone's name in chat | A notification arrives on the lock screen ("Web Push") |
-| 7 | From the desktop, have an AI helper ask for an approval (or use the demo approval) | The phone shows Approve and Deny; one tap answers it |
+| 7 | From the desktop, have an agent ask for an approval (or use the demo approval) | The phone shows Approve and Deny; one tap answers it |
 | 8 | Hold the microphone in chat, say a sentence, send | A voice note plays on the desktop |
 | 9 | Start a call from the desktop and join it on the phone, on Wi-Fi and then on mobile data | Both sides hear each other on Wi-Fi. On mobile data it may not connect: note which ("voice calls") |
 | 10 | Dictate into a doc with the microphone button | The words appear |

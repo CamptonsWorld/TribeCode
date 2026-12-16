@@ -5,7 +5,7 @@ under a chat message, tuned to the reader's role. Host Camp, builders Jo and May
 - Report a bug makes a bug. "Maya can you change the colors" shows Request this from Maya to Jo and sends Maya a note.
 - "let's finish by Friday": Add to calendar makes the event. Your own date shows Add to calendar; your own plain message shows nothing.
 - Not like this hides that chip type next time. Gia's Make a task waits for a lead; Camp's yes makes the task.
-- A lead sees Approve and add to main when a request waits, and the tap approves it. AI helpers get no chips.
+- A lead sees Approve and add to main when a request waits, and the tap approves it. Agents get no chips.
 Usage: python app/test/e2e_chatsense.py   (screenshots: docs/screenshots/chatsense-desktop.png, chatsense-phone.png)
 """
 import json, os, subprocess, tempfile, time, urllib.request, urllib.error
@@ -89,12 +89,12 @@ def main():
             j = ok(api("/join", "POST", {"code": inv["code"], "name": name})); return j["token"], j["member"]["id"]
         jo, joid = join("Jo"); maya, mayaid = join("Maya"); gia, giaid = join("Gia", guest=True)
 
-        # --- API: tiers, the default group, AI helpers never get chips
+        # --- API: tiers, the default group, agents never get chips
         assert ok(api("/chatsense", token=camp))["tier"] == "lead"
         sj = ok(api("/chatsense", token=jo)); assert sj["tier"] == "builder" and sj["group"] == "friends", sj
         assert ok(api("/chatsense", token=gia))["tier"] == "guest"
         ag = ok(api("/agents", "POST", {}, token=maya)); agt = ag["token"]
-        assert api("/chatsense/act", "POST", {"chip": "task", "channel": "general", "msgId": "x"}, token=agt)[0] == 403, "AI helpers get no chips"
+        assert api("/chatsense/act", "POST", {"chip": "task", "channel": "general", "msgId": "x"}, token=agt)[0] == 403, "Agents get no chips"
 
         with sync_playwright() as p:
             b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-proxy-server"])

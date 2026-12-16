@@ -1,4 +1,4 @@
-// Office Space (pass 11b): the office as a Pixel Agents style floor. Every person, AI helper and Flint is a character who
+// Office Space (pass 11b): the office as a Pixel Agents style floor. Every person, agent and Flint is a character who
 // walks to their desk, sits and types while writing, reads while reading, goes to the whiteboard when they hand work in,
 // sits in the lounge while idle, and leaves by the door when they go offline. A speech bubble says when an agent needs your
 // OK or someone just finished. Click anyone for their card, with the actions TribeCode already has (DM, call, give a task,
@@ -7,13 +7,13 @@
 // parts based on JIK-A-4's Metro City, CC0). Depth sorting, seats facing desks and the sprite timings follow Pixel Agents,
 // ported to plain JavaScript; path finding, the card, the wardrobe and the editor are TribeCode's.
 // feat/p13-office: desks are given once and kept (server seats), a call walks people to the lounge's meeting corner, a
-// channel message shows as a speech bubble, an AI helper waiting for an OK raises its hand (a click opens the OK), an
+// channel message shows as a speech bubble, an agent waiting for an OK raises its hand (a click opens the OK), an
 // offline person's desk gets a "Back soon" sign, and a tribe with nobody else shows a desk for "Invite a friend" and one
-// for "Add an AI helper". Drawing pauses off screen and in a hidden tab, and redraws at most ~12 times a second when
+// for "Add an agent". Drawing pauses off screen and in a hidden tab, and redraws at most ~12 times a second when
 // nobody walks.
 // p15 (local-first): the office works with no tribe, offline or alone. You walk your own character: click or tap a spot
 // (it paths around the desks), or the arrow keys / WASD when the floor has focus; click your desk to sit at it again,
-// a sofa to sit in the meeting corner. Walking up to the "Invite a friend" or "Add an AI helper" desk opens its sheet.
+// a sofa to sit in the meeting corner. Walking up to the "Invite a friend" or "Add an agent" desk opens its sheet.
 // What happens on this computer shows here (officeops.js): a paper puff at your desk when something is saved, a tick
 // when a task is done, Flint walking over to work at your desk while he answers or makes something, and a courier walk
 // to the shelf for a backup or a download, with the plate on the wall saying so for a moment.
@@ -51,7 +51,7 @@
         o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 0.32); });
     } catch {}
   }
-  // AI helpers wear the Teal shirt, a lanyard and a cap in their tool's colour (swatch numbers from wardrobe.json).
+  // agents wear the Teal shirt, a lanyard and a cap in their tool's colour (swatch numbers from wardrobe.json).
   const CAP = { claude: 3, cursor: 15, codex: 6, gemini: 12, qwen: 13 };
   function agentLook(id, kind) {
     const L = S.seedLook('agent:' + id);
@@ -162,7 +162,7 @@
       }
       return out;
     }
-    // An empty tribe still looks alive: a free desk says "Invite a friend", another "Add an AI helper".
+    // An empty tribe still looks alive: a free desk says "Invite a friend", another "Add an agent".
     const wants = () => { const list = everyone(), w = []; if (list.filter(d => d.kind === 'person').length <= 1) w.push('invite'); if (!list.some(d => d.kind === 'agent')) w.push('ai'); return w; };
     function spares(desks) {
       if (!data || !data.me || editing) return [];
@@ -295,7 +295,7 @@
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (!inside(x, y) || tileAt(x, y) === 'void') ctx.drawImage(img, x * T, y * T);
     }
     let F = null;
-    // p15: each character's own colour: you and Flint in Ember, people in their profile colour, AI helpers in theirs
+    // p15: each character's own colour: you and Flint in Ember, people in their profile colour, agents in theirs
     const cssVar = (n, f) => { try { return getComputedStyle(document.body).getPropertyValue(n).trim() || f; } catch { return f; } };
     const hex = c => (/^#[0-9a-f]{3,8}$/i.test(String(c || '')) ? c : '');
     function colorOf(d) {
@@ -383,7 +383,7 @@
       }
       placeLayer();
     }
-    // A raised hand (an AI helper waiting for your OK): a sleeve and a hand in the character's own colours, drawn in art pixels.
+    // A raised hand (an agent waiting for your OK): a sleeve and a hand in the character's own colours, drawn in art pixels.
     function hand(look, px, py, dir) {
       const K = window.TribeOfficeLooksCore; if (!K || !look) return;
       const skin = (K.PAL.skin[look.skin | 0] || {}).hex || '#e9a384', cloth = (K.PAL.cloth[(look.full ? look.fullColor : look.topColor) | 0] || {}).hex || '#80858d';
@@ -420,8 +420,8 @@
       return { x: (F.ox + (ch.x * T + 8) * F.scale) / F.dpr, y: (F.oy + top * F.scale) / F.dpr };
     }
     // Name tags: a pixel plate over each head (officespace.css): square, notched corners and a one-art-pixel outline at
-    // the floor's zoom (--px), the role as a colour notch (an AI helper's tool, Flint's flame, a person's presence),
-    // "Claude" with "Camp's" small for AI helpers, a pixel pointer to the head; tags never overlap (nudged up).
+    // the floor's zoom (--px), the role as a colour notch (an agent's tool, Flint's flame, a person's presence),
+    // "Claude" with "Camp's" small for agents, a pixel pointer to the head; tags never overlap (nudged up).
     function placeLayer() {
       if (!F) return;
       const px = Math.max(1, F.scale / F.dpr);
@@ -442,7 +442,7 @@
         const typing = /type/.test(poseOf(ch)) && !ch.path.length;
         const doing = ch.d.kind === 'agent' && ch.d.state === 'active' && !ch.path.length ? String((ch.d.task && ch.d.task.title) || (ch.d.lines || [])[0] || '') : '';
         const doingT = doing ? (doing.length > 34 ? doing.slice(0, 33) + '…' : doing) : '';
-        out.push(`<button type="button" class="os-tag${you ? ' os-focus' : ''}" data-os-who="${esc(ch.d.id)}" data-role="${esc(ch.d.kind)}"${tool ? ` data-tool="${esc(tool)}"` : ''} data-state="${esc(ch.d.state || 'active')}"${typing ? ' data-typing="1"' : ''} style="left:${h.x.toFixed(1)}px;top:${h.y.toFixed(1)}px">${b}<span class="os-name"><i class="os-notch" aria-hidden="true"></i>${ch.d.kind === 'agent' ? `<span class="sr-only">${esc(tr('AI helper'))}: </span>` : ''}<b>${esc(main)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}${typing ? '<i class="os-typing" aria-hidden="true"></i>' : ''}</span>${doingT ? `<span class="os-doing">${esc(tr(doingT))}</span>` : ''}</button>`);
+        out.push(`<button type="button" class="os-tag${you ? ' os-focus' : ''}" data-os-who="${esc(ch.d.id)}" data-role="${esc(ch.d.kind)}"${tool ? ` data-tool="${esc(tool)}"` : ''} data-state="${esc(ch.d.state || 'active')}"${typing ? ' data-typing="1"' : ''} style="left:${h.x.toFixed(1)}px;top:${h.y.toFixed(1)}px">${b}<span class="os-name"><i class="os-notch" aria-hidden="true"></i>${ch.d.kind === 'agent' ? `<span class="sr-only">${esc(tr('Agent'))}: </span>` : ''}<b>${esc(main)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}${typing ? '<i class="os-typing" aria-hidden="true"></i>' : ''}</span>${doingT ? `<span class="os-doing">${esc(tr(doingT))}</span>` : ''}</button>`);
       }
       // a plate on the wall when this is what the device knows, not the tribe live (feat/p13b-office)
       let lw = data && data.local && data.local !== 'wait' ? { none: 'Just you, on this device', solo: 'Saved on this device', offline: 'Offline · showing what this device saw' }[data.local] : '';
@@ -458,7 +458,7 @@
         }
         for (const sp of spares(desks)) {
           const at = seatXY(sp.seat);
-          out.push(`<button type="button" class="os-tag os-spare" data-os-ph="${sp.k}" style="left:${at.x.toFixed(1)}px;top:${at.y.toFixed(1)}px"><span class="os-name"><i class="os-plus" aria-hidden="true">+</i><b>${esc(tr(sp.k === 'invite' ? 'Invite a friend' : 'Add an AI helper'))}</b></span></button>`);
+          out.push(`<button type="button" class="os-tag os-spare" data-os-ph="${sp.k}" style="left:${at.x.toFixed(1)}px;top:${at.y.toFixed(1)}px"><span class="os-name"><i class="os-plus" aria-hidden="true">+</i><b>${esc(tr(sp.k === 'invite' ? 'Invite a friend' : 'Add an agent'))}</b></span></button>`);
         }
       }
       // p15: a paper puff (saved) or a tick (task done) over your desk, or over you if you walked off
@@ -596,7 +596,7 @@
       const was = drag; drag = null;
       if (was && was.moved) return;
       const p = toTile(e), id = hit(p);
-      if (id && !(data && id === data.me && !onChar(p, id))) return openCard(id);   // a person, an AI helper, Flint or someone else's desk: their card
+      if (id && !(data && id === data.me && !onChar(p, id))) return openCard(id);   // a person, an agent, Flint or someone else's desk: their card
       closeCard();
       if (walkTo(p.x, p.y)) cv.focus({ preventScroll: true });   // p15: anywhere else: walk there
     });

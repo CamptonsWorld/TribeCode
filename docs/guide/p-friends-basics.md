@@ -19,7 +19,7 @@ One link brings a friend into your project. They can join from a phone or a comp
 
 ## What friends need
 
-Nothing but the link. They do not need their own AI helper, and they do not need to install anything to start.
+Nothing but the link. They do not need their own agent, and they do not need to install anything to start.
 
 ## Where things live
 

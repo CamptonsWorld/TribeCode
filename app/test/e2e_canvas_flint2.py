@@ -6,7 +6,7 @@
   theme, no "Switched to Campfire"), Ctrl Z brings the colors back. "Dark mode version" makes a dark copy beside it.
   "add a page" and "new screen called settings" add screens. With a layer selected: "wire this button to the login
   screen" links it; "edit this image" opens the file chooser and fills it with the picture; "make the picture round".
-  A freeform ask gets the one AI-boost card ("Use my AI", "Get credits / Premium"), never "Send to my AI helper".
+  A freeform ask gets the one AI-boost card ("Use my AI", "Get credits / Premium"), never "Send to my agent".
   "teach me the canvas" opens the lesson. No console errors.
 Usage: python app/test/e2e_canvas_flint2.py
 """
@@ -118,7 +118,7 @@ def main():
             assert card.is_visible(), "the AI-boost card"
             t = card.inner_text()
             assert "Use my AI" in t and "Premium" not in t and "credits" not in t.lower(), t   # feat/flow-ease: no credits button while payments are closed (e2e_premium checks it comes back)
-            assert "Send to my AI helper" not in o.content()
+            assert "Send to my agent" not in o.content()
 
             # ---- a lesson
             ask(o, "teach me the canvas")

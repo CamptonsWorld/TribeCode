@@ -120,7 +120,7 @@ function brainFile(pet) {
     const safe = x => String(x || '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 40) || 'someone';
     const owner = nameOf(pet.owner), f = path.join(dir, `${safe(owner)} - ${safe(pet.brainId ? pet.brainId : pet.name)}.md`);
     if (!pet.brainId) pet.brainId = pet.name;   // keeps one file through renames
-    fs.writeFileSync(f, `# ${pet.name}\n\n${owner}'s AI helper${pet.brainFrom ? `, transferred from their ${pet.brainFrom}` : ''}. Updated ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC.\n\n${pet.petBio ? `About: ${pet.petBio}\n\n` : ''}${pet.brainDoc}\n`);
+    fs.writeFileSync(f, `# ${pet.name}\n\n${owner}'s agent${pet.brainFrom ? `, transferred from their ${pet.brainFrom}` : ''}. Updated ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC.\n\n${pet.petBio ? `About: ${pet.petBio}\n\n` : ''}${pet.brainDoc}\n`);
   } catch (e) { console.error('  brain file: ' + e.message); }
 }
 const saveInvites = () => store.writeJSON('.tribe/invites.json', invites);
@@ -450,7 +450,7 @@ function postChat(channel, by, text, extra) {
   const msg = { id: id(12), at: new Date().toISOString(), by, text, ...extra };   // extra: media, replyTo, fwd (chatx.js), cid (outbox)
   if (extra && extra.cid) { cidSeen.set(`${channel}:${by}:${extra.cid}`, msg); if (cidSeen.size > 2000) cidSeen.delete(cidSeen.keys().next().value); }
   store.appendJSONL(`chat/${channel}.jsonl`, msg);
-  if (chan2 && chan2.aiRead && (by === 'flint' || (memberById(by) || {}).role === 'agent')) try { chan2.aiRead(channel, by, msg.at); } catch (e) { console.error(e); }   // AI helpers in "Seen by"
+  if (chan2 && chan2.aiRead && (by === 'flint' || (memberById(by) || {}).role === 'agent')) try { chan2.aiRead(channel, by, msg.at); } catch (e) { console.error(e); }   // agents in "Seen by"
   if (catalogMod && by !== 'tribecode') try { catalogMod.added(channel, msg); } catch (e) { console.error(e); }
   if (msgIndex) try { msgIndex.added(channel, msg); } catch (e) { console.error(e); }   // p16
   if (!dms.deliver(channel, msg)) broadcast({ type: 'chat', channel, message: msg });   // DMs reach only their two members
@@ -493,7 +493,7 @@ function saveTask(t) {
 // Session links: recommended actions on the Work board (POST /api/sessionlink/recommend), summed up from the chat and the
 // helpers' talk by the host's Claude (scripts/claude-helper.js) or the tribe's AI. Anyone can put one to a vote.
 let recsAsked = 0;
-const RECS_SYSTEM = 'You read a group chat where friends and their AI helpers plan one app together. Suggest the 3 to 5 most useful next changes to the app that the chat points to and nobody has asked for as a card yet. Reply with lines only, each "- <short change, starting with a verb> | <why, from the chat, under 15 words>".';
+const RECS_SYSTEM = 'You read a group chat where friends and their agents plan one app together. Suggest the 3 to 5 most useful next changes to the app that the chat points to and nobody has asked for as a card yet. Reply with lines only, each "- <short change, starting with a verb> | <why, from the chat, under 15 words>".';
 const recsParse = x => {
   const arr = Array.isArray(x) ? x : String(x || '').split('\n').map(l => l.replace(/^\s*[-*\d.)]+\s*/, '').trim()).filter(Boolean).map(l => { const [t, w] = l.split('|'); return { title: t, why: w }; });
   return arr.map(i => ({ title: str(i && i.title, 120).trim(), why: str(i && i.why, 200).trim() })).filter(i => i.title.length > 3).slice(0, 6);
@@ -638,7 +638,7 @@ const resetHub = pid => hubs.delete(pid);   // after the project's repo changes 
 for (const p of P.all()) if (p.repo || p.id === P.defaultId()) hubFor(p.id);
 const repoHub = {   // MCP tools run against the calling agent's project hub
   tools: h => Object.fromEntries(Object.entries(hubFor(P.defaultId()).mcp.tools(h)).map(([k, t]) => [k, { ...t, run: (a, me) => hubFor(P.current()).mcp.tools(h)[k].run(a, me) }])),
-  instructions: me => hubFor(P.current()).mcp.instructions(me) + (mcpFlow ? mcpFlow.instructions : '') + groupStyle.aiNote(P.current()),   // feat/tribetype: a class asks AI helpers for hints
+  instructions: me => hubFor(P.current()).mcp.instructions(me) + (mcpFlow ? mcpFlow.instructions : '') + groupStyle.aiNote(P.current()),   // feat/tribetype: a class asks agents for hints
 };
 let mcpFlow = null;
 let aiGuides = null;   // feat/ai-guides (server/aiguides.js), made once the creator tools exist
@@ -654,7 +654,7 @@ const pocket = makeNotify({ store, bus, getMembers: () => members, sendTo, postC
   muted: (to, from) => (!!profiles && !!from && profiles.isMuted(to, from)) || (!!moderation && moderation.isBlocked(to, from)),   // feat/profiles: do not disturb, muted people
   publicUrl: () => (args['public-url'] || process.env.TRIBE_PUBLIC_URL || share.publicUrl() || (lanUrls()[0] || {}).url || `http://localhost:${PORT}`).replace(/\/+$/, '') });
 let shipHub = null, syncHub = null, folderHome = null, versionsHub = null, livingHub = null, requestsHub = null, lanesHub = null;   // feat/ship-flow: a ship vote decided from a phone (one-tap approval) counts as that person's vote
-let publishOnApproval = null;   // v0.27 publish: an approved "publish" request from an AI helper (server/publish.js)
+let publishOnApproval = null;   // v0.27 publish: an approved "publish" request from an agent (server/publish.js)
 let companyHub = null;   // v0.27 company: decided approvals land in the company's decision log (server/company.js)
 const approvals = makeApprovals({ canSettle: (who, a) => who.role !== 'agent' && perms.can(who, 'changes.final', a && a.project ? a.project : undefined), counting: a => perms.counting(a && a.project ? a.project : undefined), passMark: perms.passMark, store, id, str, bus, getMembers: () => members, postChat, broadcast: m => { broadcast(m); if (shipHub && m && m.type === 'approval') try { shipHub.onApproval(m.approval); } catch (e) { console.error('ship:', e.message); } if (syncHub && m && m.type === 'approval') try { syncHub.onApproval(m.approval); } catch (e) { console.error('sync:', e.message); } if (companyHub && m && m.type === 'approval') try { companyHub.onApproval(m.approval); } catch (e) { console.error('company:', e.message); } if (publishOnApproval && m && m.type === 'approval') try { publishOnApproval(m.approval); } catch (e) { console.error('publish:', e.message); } }, hub: pocket, project: () => P.current(), canSee: (m, pid) => !pid || P.canSee(m, pid),
   canDecideAny: (who, a) => who.role === 'host' || ((!a.project || P.canSee(who, a.project)) && (perms.can(who, 'approvals.approve', a.project) || (a.risk === 'low' && perms.can(who, 'approvals.approve_low', a.project)))) });   // feat/roles
@@ -731,7 +731,7 @@ livingHub = require('./living')({ P, W, base: baseStore, perms, approvals, broad
 // feat/requests: Ask to add mirrored as GitHub pull requests, and "Ask Maya to change this" (server/requests.js)
 // Review copies (server/reviews.js, docs/REVIEW-COPIES.md): a copy at its own link, played beside the live app, live when everyone says yes
 const reviewsHub = require('./reviews')({ P, versions: versionsHub, living: () => livingHub, getMembers: () => members, postChat, bus, broadcast, sync: () => syncHub, perms, log: m => console.error('  ' + m) });
-// Flint's camera (server/snap.js, docs/FLINT-CAMERA.md): AI helpers photograph the live app or their review copy and show it in
+// Flint's camera (server/snap.js, docs/FLINT-CAMERA.md): Agents photograph the live app or their review copy and show it in
 // the chat. An AI's pictures follow the same rule as its words: in a channel when it may speak there, else to its owner.
 const snapHub = require('./snap')({ P, preview, living: () => livingHub, chatx, chans, getMembers: () => members, perms, log: m => console.error('  ' + m),
   // the host's own Claude speaks as Flint in a session (scripts/claude-helper.js), so its pictures do too
@@ -971,7 +971,7 @@ company.useLedger(pid => { const w = ledger.aiWeek(pid); return w.seats.some(x =
 const dashBand = require('./dashband')({ P, base: baseStore, preview, showcase, visuals, hubFor, approvals, loadTasks: () => loadTasks(), canvas: designCanvas, company, notify: pocket, nameOf, broadcast, perms, visionOf: pid => P.inProject(pid, () => readVision()), publish: publishHub });   // feat/dash-preview: the dashboard's preview band + Needs attention
 checksHub = require('./checks')({ P, base: baseStore, getMembers: () => members, signal: (pid, o) => dashBand.signal(pid, o), broadcast, bus, nameOf, perms, pushAuth: () => githubAuth.pushAuth(), syncLoad: pid => syncHub.load(pid), log: m => console.error('  ' + m) });   // feat/build-feeds: real build results
 mcpFlow = makeMcpFlow({ flow, P });
-// feat/ai-guides: the master guides, the project brief and the read tools an AI helper designs with (server/aiguides.js),
+// feat/ai-guides: the master guides, the project brief and the read tools an agent designs with (server/aiguides.js),
 // and the AGENTS.md a project folder gets (when the project is made, and whenever a design is written into the folder)
 aiGuides = require('./aiguides')({ P, base: baseStore, perms, site: siteDesign, app: appCreator, motion: motionStudio, requests: () => changeReq, files: designFiles, readVision: () => readVision(), facts: () => flintFacts.load(), tasks: () => loadTasks(), brain: pid => (brainHub ? brainHub.agentsLines(pid) : []), nameOf, members: () => members, log: m => console.error('  ' + m) });
 flintChat = require('./flintchat')({ personaOf: pid => (agentProf && agentProf.personaFor ? agentProf.personaFor(pid) : ''), isOnline: mid => !!(online.get(mid) && online.get(mid).sockets.size), store, llm, kb: flintKB, facts: flintFacts, loadTasks: () => loadTasks(), createTask: o => createTask(o), votes: () => chatx.votes, leadDecides: (me, pid) => !!me && (me.role === 'host' || me.role === 'admin') && (groupStyle.styleOf(pid).style === 'lead' || (isSession() && me.role === 'host')), plan, brainHub: { search: (...x) => (brainHub ? brainHub.search(...x) : []) }, postChat: (...x) => postChat(...x), sendTo, getMembers: () => members, dms, P, chans, nameOf, petSaved: pet => { saveMembers(); pushPresence(); brainFile(pet); }, projectBrain: () => brainText(), catalog: { note: ch => (catalogMod ? catalogMod.note(ch) : '') }, log: m => console.error('  ' + m) });   // feat/p15-agents-chat
@@ -1247,14 +1247,14 @@ async function apiInProject(req, res, url) {
       hostOpen, host: host.name, tribe: tribe.name, expires: inv.expires });
   }
 
-  // Office pets (feat/test-link): your own AI helper with a name, a picture and a personality, thinking with the tribe's
+  // Office pets (feat/test-link): your own agent with a name, a picture and a personality, thinking with the tribe's
   // AI (Flint's, or the host's model). It answers @name in Messages and turns requests into one vote card
-  // (server/flintchat.js). A friend in a test can make one; anyone who may add AI helpers can too. One each.
+  // (server/flintchat.js). A friend in a test can make one; anyone who may add agents can too. One each.
   //   POST /api/pets { name, personality, color, icon? } -> { pet }     (then PATCH/POST /api/agentprofile/<id>[/photo])
   if (a === 'pets' && !b && m === 'POST') {
     if (!need()) return;
     if (me.role === 'agent' || me.role === 'spectator') return fail(res, 403, 'people make office pets');
-    if (!perms.can(me, 'agents.add', P.current())) return fail(res, 403, 'Your role can\'t add AI helpers here.');
+    if (!perms.can(me, 'agents.add', P.current())) return fail(res, 403, 'Your role can\'t add agents here.');
     if (members.some(x => x.pet && x.owner === me.id && !x.removed)) return fail(res, 409, 'You already have an office pet. Change it from its profile.');
     const body = await readBody(req);
     const name = str(body.name, 32).trim(); const bad = agentProf ? agentProf.nameProblem(name) : (name.length < 2 ? 'Give it a name.' : ''); if (bad) return fail(res, 409, bad);
@@ -1262,10 +1262,10 @@ async function apiInProject(req, res, url) {
     const pers = PERS[body.personality] ? body.personality : 'curious';
     const own = str(body.about, 160);
     const proj = Array.isArray(me.projects) ? me.projects.slice() : null;
-    const pm = newMember({ name, color: body.color, role: 'agent', projects: proj || undefined, extra: { owner: me.id, pet: true, personality: pers, petBio: (PERS[pers] + (own ? ' ' + own : '')).trim(), label: feature('aiHelper') ? 'AI helper' : 'Office pet', ...(me.guestUntil ? { guestUntil: me.guestUntil } : {}) } }).member;
+    const pm = newMember({ name, color: body.color, role: 'agent', projects: proj || undefined, extra: { owner: me.id, pet: true, personality: pers, petBio: (PERS[pers] + (own ? ' ' + own : '')).trim(), label: feature('aiHelper') ? 'Agent' : 'Office pet', ...(me.guestUntil ? { guestUntil: me.guestUntil } : {}) } }).member;
     for (const pid of proj || [P.current() || P.defaultId()]) { try { P.addMember(pid, pm.id, 'builder'); } catch {} }
     pushPresence();
-    postChat(P.channelOf(P.current() || P.defaultId()) || 'general', 'tribecode', `${me.name} brought ${feature('aiHelper') ? 'their AI helper' : 'an office pet'}, ${name}. Say @${name.split(/\s+/)[0].toLowerCase()} to ask it something.`, { icon: 'sparkle' });
+    postChat(P.channelOf(P.current() || P.defaultId()) || 'general', 'tribecode', `${me.name} brought ${feature('aiHelper') ? 'their agent' : 'an office pet'}, ${name}. Say @${name.split(/\s+/)[0].toLowerCase()} to ask it something.`, { icon: 'sparkle' });
     return send(res, 200, { pet: publicMember(pm), personality: pers });
   }
 
@@ -1323,7 +1323,7 @@ async function apiInProject(req, res, url) {
       const body = await readBody(req); const text = String(body.text || '').trim(); if (!text) return fail(res, 400, 'Paste the notes first.');
       const title = str(body.title, 80) || 'Meeting notes';
       const f = sessionMd.notes(pid, me.id, title, text);
-      postChat(ch, 'tribecode', `${me.name} added ${title.toLowerCase()} (${text.split(/\s+/).length} words). Every AI helper reads them in SESSION.md.`, { icon: 'doc' });
+      postChat(ch, 'tribecode', `${me.name} added ${title.toLowerCase()} (${text.split(/\s+/).length} words). Every agent reads them in SESSION.md.`, { icon: 'doc' });
       return send(res, 200, { saved: !!f });
     }
     // The host's own link: the same session, opened as the host on any device (a device sign-in link on the public address).
@@ -1486,10 +1486,10 @@ async function apiInProject(req, res, url) {
     P.update(pid, { name: str(body.project, 48) || proj.name, emoji: proj.emoji, color: proj.color, repo: proj.repo }); proj.name = str(body.project, 48) || proj.name;
     P.addMember(pid, out.member.id, 'host');
     rooms.pushProjects();
-    postChat('general', 'tribecode', (body.opens || 'tribe') === 'tribe' ? `${name} opened ${proj.name} for friends. Bring your AI helper, ask for changes here, and approve them on the cards.` : `${name} started a test of ${proj.name}. Guests can join for a day with the test link.`, { icon: 'flame' });
+    postChat('general', 'tribecode', (body.opens || 'tribe') === 'tribe' ? `${name} opened ${proj.name} for friends. Bring your agent, ask for changes here, and approve them on the cards.` : `${name} started a test of ${proj.name}. Guests can join for a day with the test link.`, { icon: 'flame' });
     try { calls.adoptRelay(testLinks.relayFrom()); } catch {}   // calls that work anywhere, if the real tribe has a relay key
     try { llm.adopt(testLinks.aiFrom()); } catch {}               // the AI the real tribe uses, so helpers answer in Messages
-    // two office pets that pick up requests in Messages (server/flintchat.js): AI helpers that belong to the host
+    // two office pets that pick up requests in Messages (server/flintchat.js): Agents that belong to the host
     for (const [pn, pc, bio] of [['Gitcat', '#9B7BFF', 'You love tidy code and small, careful changes.'], ['Claudio', '#38C6B1', 'You love bold ideas, colors and space.']]) {
       try { const pm = newMember({ name: pn, color: pc, role: 'agent', projects: [pid], extra: { owner: out.member.id, pet: true, office: true, petBio: bio, label: 'Office pet', agentProfile: { role: 'Office pet', avatar: 'mono' } } }).member; P.addMember(pid, pm.id, 'builder'); } catch (e) { console.error('  test tribe pet: ' + e.message); }
     }
@@ -1894,7 +1894,7 @@ async function apiInProject(req, res, url) {
     }
     if (m === 'POST') {
       if (me.role === 'spectator') return fail(res, 403, 'spectators can read but not post');
-      if (me.role === 'agent' && agentProf && !agentProf.mayPost(me, b)) return fail(res, 403, 'its owner keeps this AI helper out of this channel');   // feat/p15-agents-chat
+      if (me.role === 'agent' && agentProf && !agentProf.mayPost(me, b)) return fail(res, 403, 'its owner keeps this agent out of this channel');   // feat/p15-agents-chat
       const muted = perms.muteBlock(me); if (muted) return fail(res, 403, muted);   // feat/roles
       const body = await readBody(req);
       if (body.enc && dms.isDm(b)) {   // feat/p12-e2ee: a private message arrives sealed; the host stores only that
@@ -1981,7 +1981,7 @@ async function apiInProject(req, res, url) {
   if (a === 'agent-auth' || a === 'claude-auth') return claudeAuth.route(req, res, ctx());   // approve a claude.ai sign-in (server/claudeauth.js)   // Invite your Claude (server/inviteclaude.js)
   if (a === 'agents' && m === 'POST' && !b) {
     if (me.role === 'spectator' || me.role === 'agent') return fail(res, 403, 'only members can connect agents');
-    if (!perms.can(me, 'agents.add', P.current())) return fail(res, 403, 'your role can\u2019t add AI helpers');   // p16: Add AI helpers (the role grid)
+    if (!perms.can(me, 'agents.add', P.current())) return fail(res, 403, 'your role can\u2019t add agents');   // p16: Add agents (the role grid)
     // Default (no kind/label): the person's one Claude Code agent, as before. With { kind, label }: one more
     // named agent per label (Claude Code · laptop, Claude Desktop, Codex…), each with its own revocable key.
     const body = await readBody(req).catch(() => ({}));
@@ -2094,7 +2094,7 @@ function uiBuild() {
 }
 // The app's own files: always revalidated (no-cache), so an update shows on the next load; an ETag makes that cheap (304).
 // No long cache even for ?v= files: a host running from source changes files without changing the ?v= stamp.
-// The invite link, for an AI helper (feat/invite-one-step). Plain markdown: what this is, and the one safe way in. An agent
+// The invite link, for an agent (feat/invite-one-step). Plain markdown: what this is, and the one safe way in. An agent
 // never joins with the person's code itself: it connects to this tribe's MCP address, signs in in the browser, and its
 // person says yes on TribeCode's consent page (server/agentauth.js), so it gets that person's access and never more.
 function joinGuideMd(req, res, code) {
@@ -2105,12 +2105,12 @@ function joinGuideMd(req, res, code) {
     + (ok ? '' : '> This invite has expired or was turned off. Ask the person who sent it for a new one.\n\n')
     + `This is an invite to a tribe: a shared project with its files, chat, tasks and a live preview.\n\n`
     + `## If you are a person\n\nOpen ${base}/join/${code} in a browser, pick a name, and you're in.\n\n`
-    + `## If you are an AI helper (Claude, Cursor, Codex, ChatGPT, Gemini…)\n\n`
+    + `## If you are an agent (Claude, Cursor, Codex, ChatGPT, Gemini…)\n\n`
     + `1. Your person needs to be in the tribe. If they aren't yet, they join with the link above, in their browser.\n`
     + `2. Add this MCP server to your client: \`${base}/mcp\` (streamable HTTP). Don't send the invite code or ask for a key.\n`
     + `3. Your client opens a sign-in page. Your person approves it there, and you join as their helper, with their access and never more.\n`
     + `4. Then call \`get_guide\` with \`"agents"\` and read it first: how the tribe works, chat to task, the preview and what you may do.\n\n`
-    + `If your client can't add MCP servers, ask your person to open TribeCode, then Invite, then "Step by step" under AI helper, and paste the setup it gives you.\n`;
+    + `If your client can't add MCP servers, ask your person to open TribeCode, then Invite, then "Step by step" under agent, and paste the setup it gives you.\n`;
   res.writeHead(ok ? 200 : 410, { 'Content-Type': 'text/markdown; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' });
   res.end(md);
 }
@@ -2125,7 +2125,7 @@ function serveStatic(req, res, url) {
   if (devices.serveApp(req, res, url, UI)) return;
   let rel; try { rel = decodeURIComponent(url.pathname); } catch { return fail(res, 400, 'bad path'); }
   if (rel === '/' ) rel = '/index.html';
-  // feat/invite-one-step: the same invite link works for AI helpers. An agent asking for text (/join/<code>.md, or
+  // feat/invite-one-step: the same invite link works for agents. An agent asking for text (/join/<code>.md, or
   // Accept: text/markdown on the link itself) gets a short plain guide instead of the join page's script.
   const jm = rel.match(/^\/join\/([A-Za-z0-9]+)(\.md)?\/?$/);
   if (jm && (jm[2] || /text\/markdown/i.test(req.headers.accept || '') && !/text\/html/i.test(req.headers.accept || ''))) return joinGuideMd(req, res, jm[1]);
@@ -2183,7 +2183,7 @@ const server = http.createServer(async (req, res) => {
       const plain = (status, t) => { res.writeHead(status, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(t + '\n'); };
       if (limited(req, 8, 60_000, 'join-ai')) return plain(429, 'Too many tries. Wait a minute, then ask your person for a new code.');
       const t = inviteClaude.redeem(decodeURIComponent(url.pathname.slice('/join-ai/'.length)).slice(0, 16));
-      return t ? plain(200, t) : plain(404, 'That code is not good any more. Codes work once, for ten minutes. Ask your person for a new one (Invite, An AI helper, Tell your AI).');
+      return t ? plain(200, t) : plain(404, 'That code is not good any more. Codes work once, for ten minutes. Ask your person for a new one (Invite, An agent, Tell your AI).');
     }
     if (url.pathname === '/mcp') return await mcp.route(req, res, { me: authed(req), readBody, send, challenge: () => claudeAuth.challenge(req) });
     if (claudeAuth.matches(url)) return await claudeAuth.serve(req, res, url, { send, page: (r, status, text) => { r.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...SAFE_HEADERS('x.html') });

@@ -30,7 +30,7 @@ Work in short rounds: **pick one change, build it, play it, keep or undo.** Put 
 
 - Split by area: one person on play, one on art, one on levels.
 - Use a call to play together and decide; write the decision in the project.
-- Give AI helpers narrow tasks ("add a pause menu") and review what they propose before it goes in.
+- Give agents narrow tasks ("add a pause menu") and review what they propose before it goes in.
 
 ## Where it can go
 

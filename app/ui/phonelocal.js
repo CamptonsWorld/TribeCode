@@ -6,7 +6,7 @@
 //                 device's usage), Academy (the bundled catalog, progress per member), captures/recipes/packs (empty),
 //                 TRIBE_CONTEXT.md (written from the project), the drift radar (an honest "needs a repository"),
 //                 the Secretary without AI (today's summary, action items, decisions, questions, notes; secsum.js).
-//   needs a host: AI helpers (fleet, hub, MCP connections, Open Space), the git repository, the Secretary's journal + ideas, phone-app
+//   needs a host: Agents (fleet, hub, MCP connections, Open Space), the git repository, the Secretary's journal + ideas, phone-app
 //                 builds, tribe links: a calm 409 with { needsHost } and TribeNextOpts.nudge(feature), never an error.
 // Installed as an offline.js route hook (TribeOffline._k.hooks.route), so it only runs while a local tribe is active.
 (function () {
@@ -266,7 +266,7 @@
     const p = project(pid), db = K().db(), tasks = (db.tasks || {})[pid] || [];
     const md = [`# ${p.name || 'Project'} · TRIBE_CONTEXT.md`, '', p.bio ? p.bio : '', '', '## Vision', (db.vision || {})[pid] || '_Not written yet._', '', '## Open tasks',
       ...(tasks.filter(t => t.status !== 'done').slice(0, 20).map(t => `- ${t.title}`)), tasks.some(t => t.status !== 'done') ? '' : '_None yet._', '',
-      '## Where it lives', 'Saved on this phone only. Put it online for friends and AI helpers.'].join('\n');
+      '## Where it lives', 'Saved on this phone only. Put it online for friends and agents.'].join('\n');
     return ok({ text: md, markdown: md, path: 'TRIBE_CONTEXT.md', bytes: md.length });
   }
 

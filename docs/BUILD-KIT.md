@@ -1,6 +1,6 @@
 # Build kit
 
-TribeCode's builders (Flint, the preview's build loop, each member's AI helper and the starters) build on one curated,
+TribeCode's builders (Flint, the preview's build loop, each member's agent and the starters) build on one curated,
 open-source stack per kind of project, with a written quality bar. The aim: studio-quality games, apps, video tools and
 sites from permissively licensed libraries.
 

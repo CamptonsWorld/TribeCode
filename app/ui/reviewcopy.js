@@ -2,7 +2,7 @@
 // link, play it side by side with the live app, and it goes live only when everyone gives it a thumbs-up.
 //   The list     each copy up for review (or still being made): who made it, what changed, everyone's faces with their
 //                answer. Start one: "Make a review copy" (a copy of the live app; change it in the Design Studio tab or
-//                ask your AI helper).
+//                ask your agent).
 //   Compare      the live app and the copy side by side (stacked with a switch on phones), each sandboxed exactly like
 //                the preview pane. Thumbs-up, or "Not yet" with a note. A change to the copy clears earlier answers.
 //   Its maker    Ready for review · Bring in the latest (from the live app) · Take it back.
@@ -63,7 +63,7 @@
     const own = c.mine && c.status !== 'promoted' ? `<div class="rv-own">
         ${c.status !== 'open' ? `<button type="button" class="btn primary sm" data-rv="ready">${esc(t('Ready for review'))}</button>` : `<button type="button" class="btn sm" data-rv="withdraw">${esc(t('Take it back'))}</button>`}
         ${c.behind ? `<button type="button" class="btn sm" data-rv="refresh">${esc(t('Bring in the latest'))} (${c.behind})</button>` : ''}
-        <span class="rv-hint">${esc(t('Change it in the Design Studio tab, or ask your AI helper.'))}</span></div>` : '';
+        <span class="rv-hint">${esc(t('Change it in the Design Studio tab, or ask your agent.'))}</span></div>` : '';
     const promote = c.canPromote && c.conflict === null && c.status === 'open' && c.everyone ? `<button type="button" class="btn primary sm" data-rv="promote">${esc(t('Make it live'))}</button>` : '';
     return `<div class="rv-top"><button type="button" class="btn sm" data-rv="back">← ${esc(t('All copies'))}</button>
         <div class="rv-seg" role="tablist" aria-label="${esc(t('Which version'))}"><button type="button" role="tab" data-rv-side="live" aria-selected="${String(side === 'live')}">${esc(t('Live'))}</button><button type="button" role="tab" data-rv-side="copy" aria-selected="${String(side === 'copy')}">${esc(t('Review copy'))}</button></div></div>

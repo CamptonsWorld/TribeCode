@@ -2,7 +2,7 @@
 
 1. A friend on a 390x844 phone opens a project invite: the name step has a tappable circle (a picture, framed in the
    cropper) and six token colours, still one Join button. After Join the host sees that picture and colour.
-2. The friend's "How this tribe works" card has "Bring your AI": it opens the invite sheet on An AI helper. They pick
+2. The friend's "How this tribe works" card has "Bring your AI": it opens the invite sheet on An agent. They pick
    Claude Code and, before Copy, set its name, an icon, its chat colour, a role, and turn Files off.
 3. The agent connects (a fake MCP client): it says hello in chat, and the host sees it with its name, icon and colour.
    It can't write files. After it joins, the same profile block sits in the sheet and saves at once.

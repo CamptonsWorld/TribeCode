@@ -160,8 +160,8 @@
       `## What it is\n\n${g.vision || 'A small app, a website and a game, made in one session.'}`,
       `## What we built\n\n${[g.site ? '- **Website** from a template, edited by Flint (index.html)' : '', ...g.builds.map(b => `- **${b}** in builds/${b}/`), g.frames.length ? `- **Design** on the canvas: ${g.frames.slice(0, 3).join(', ')}` : '', g.docs.length ? `- **${g.docs.length} doc${g.docs.length === 1 ? '' : 's'}**: ${g.docs.slice(0, 4).map(d => d.title).join(', ')}` : ''].filter(Boolean).join('\n')}`,
       `## The plan\n\n${open.slice(0, 6).map(t => `- ${t.title}${t.due ? ` (by ${t.due})` : ''}`).join('\n') || '- Everything on the board is done.'}${done.length ? `\n\nDone already: ${done.length}` : ''}`,
-      `## The team\n\n${g.members.filter(m => m.role !== 'spectator').map(m => `- ${m.name}${m.role === 'host' ? ' (host)' : m.role === 'agent' ? ' (AI helper)' : ''}`).join('\n')}\n- Flint, the built-in helper (free · no AI)`,
-      `## Next\n\n- Play the game and share the site with five friends\n- Turn the open tasks into this week's work\n- Connect an AI helper for the parts that need one`,
+      `## The team\n\n${g.members.filter(m => m.role !== 'spectator').map(m => `- ${m.name}${m.role === 'host' ? ' (host)' : m.role === 'agent' ? ' (agent)' : ''}`).join('\n')}\n- Flint, the built-in helper (free · no AI)`,
+      `## Next\n\n- Play the game and share the site with five friends\n- Turn the open tasks into this week's work\n- Connect an agent for the parts that need one`,
     ].join('\n\n---\n\n');
   }
   function pageHtml(g, md) {
@@ -317,7 +317,7 @@ Made with TribeCode (MIT, self-hosted): https://github.com/CamptonsWorld/TribeCo
     return [
       { id: 'tribe', title: 'A tribe', cap: `Every build starts with a tribe: the friends who make it together. Flint names this one ${T}.`, cmd: `start a tribe called ${T}`, check: () => has(async () => connected() && ((await api('/flint/proof/manifest')).tribe.name === T)) },
       { id: 'project', title: 'A project', cap: `One project holds the app, the website and the game: ${P}.`, cmd: `start a project called ${P}`, check: () => has(async () => projects().some(p => p.name === P && p.id === pid())) },
-      { id: 'vision', title: 'The vision', cap: 'The vision is the one paragraph everyone (and every AI helper) reads first.', cmd: `set the vision to: ${P} is a cozy game about catching fireflies at dusk, with a website that invites players in and a shop that funds the next level.`, check: () => has(async () => /fireflies/.test((await api('/vision')).text || '')) },
+      { id: 'vision', title: 'The vision', cap: 'The vision is the one paragraph everyone (and every agent) reads first.', cmd: `set the vision to: ${P} is a cozy game about catching fireflies at dusk, with a website that invites players in and a shop that funds the next level.`, check: () => has(async () => /fireflies/.test((await api('/vision')).text || '')) },
       { id: 'company', title: 'Company basics', cap: 'Company mode gives the project seats with charters: who leads, who builds, who grows it.', cmd: 'make me a company', check: () => has(async () => !!(await api(`/projects/${encodeURIComponent(pid())}/company`)).company), view: 'company' },
       { id: 'tasks', title: 'Tasks', cap: 'Three tasks in one sentence: Flint splits it, reads the dates and adds them to the board.', cmd: 'add a task to design the title screen for friday, then add a task to write the store page tomorrow, then add a task to record a trailer', check: () => has(async () => ((await api('/tasks')).tasks || []).filter(t => /title screen|store page|trailer/i.test(t.title)).length >= 3), view: 'tasks' },
       { id: 'doc', title: 'A doc from a template', cap: 'A launch plan from the doc templates: no AI needed to get a good first draft.', cmd: 'write a doc about the launch plan', check: () => has(async () => ((await api('/docs')).docs || []).some(d => d.kind !== 'deck'), 10000) },

@@ -6,7 +6,7 @@
 //             sealed messages, media, sign-ins or keys (app/ui/ghmailcore.js cleanEvent).
 //   Fold in   on start, every tick, and when a friend reconnects (POST /catchup): friends' own files are read and events
 //             this computer hasn't seen go through the normal paths (postChat, saveTask) so the rules still apply: the
-//             author must be a member who can see the project, not a spectator, AI helper or muted, the file must be
+//             author must be a member who can see the project, not a spectator, agent or muted, the file must be
 //             their own, and a task change needs the same right as in the app. Refused events are counted, never retried.
 //   Publish   the website (or app) files to a `gh-pages` line of the same repository, and GitHub Pages on from it.
 // The GitHub token is the owner's saved sign-in (workspace.js secrets): never sent to a browser, never logged.
@@ -15,7 +15,7 @@
 //   GET  /api/ghmailbox?project=        { on, can, ready, why, repo, line, lastMirror, lastRead, rejected, pages }
 //   PUT  /api/ghmailbox                 { project, on }      the host or the project lead
 //   POST /api/ghmailbox/catchup         { project }          any member who sees it: read friends' files now, then mirror
-//   POST /api/ghmailbox/publish         { project }          members who can change it (not AI helpers or spectators)
+//   POST /api/ghmailbox/publish         { project }          members who can change it (not agents or spectators)
 // Test hooks: TRIBE_GITHUB_API (the base URL), TRIBE_GHMB_TICK_MS.
 'use strict';
 const fs = require('node:fs');
@@ -243,7 +243,7 @@ module.exports = function ghMailbox({ P, W, base, store, getMembers, perms, sync
         return send(res, 200, await catchup(pid, { fresh: true }));
       }
       if (b === 'publish' && m === 'POST') {
-        if (!writer(me, pid)) return f(res, 403, me.role === 'agent' ? 'AI helpers ask a person to press Publish.' : 'You can’t publish this project.');
+        if (!writer(me, pid)) return f(res, 403, me.role === 'agent' ? 'Agents ask a person to press Publish.' : 'You can’t publish this project.');
         return send(res, 200, await publish(pid, me));
       }
       return f(res, 404, 'not found');

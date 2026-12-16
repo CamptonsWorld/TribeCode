@@ -1,6 +1,6 @@
 // App Creator (docs/APP-CREATOR.md): design a phone app screen by screen, click anything to edit it, link taps between
 // screens and play it as a prototype, change the whole look in one place, stack kits from the library or the add-on
-// shelf, and export a working phone web app or an Expo project, or hand it to the AI helpers.
+// shelf, and export a working phone web app or an Expo project, or hand it to the agents.
 //   Left:   Screens (the strip, add a screen or a kit) · Add (the component library) · Look (56 named looks and every
 //           theme control: colour, light/dark, corners, type, spacing, icons, motion, iPhone/Android)
 //   Middle: the phone with the screen; click a block to select it, click words to type, the small toolbar moves, copies,
@@ -207,7 +207,7 @@
             <button data-x="where"><b>Where it lives</b><small>Your app is already files in the project folder. Open it, share it or put it online.</small></button>
             <button data-x="pwa-zip"><b>Download the phone web app</b><small>Plain HTML and JavaScript, works offline, Add to Home Screen.</small></button>
             <button data-x="expo-save"><b>Expo project</b><small>React Native in app-expo/, for the App Store and Google Play.</small></button>
-            <button data-x="brief"><b>Have my AI build it for real</b><small>Sends the screens, flows and data to your AI helpers. Nothing joins the main copy until a person says yes.</small></button>
+            <button data-x="brief"><b>Have my AI build it for real</b><small>Sends the screens, flows and data to your agents. Nothing joins the main copy until a person says yes.</small></button>
           </div></div>
       </header>
       <div class="cr-strip" id="apc-cr" hidden></div>
@@ -669,15 +669,15 @@
       if (kind === 'brief') {
         const text = Co.brief(st.doc);
         if (connected() && st.pid) {
-          try { await C.api('/agents/channel', { method: 'POST', body: { text: '@agents ' + text } }); toast('Sent the brief to your AI helpers in #agents.'); note('Sent to #agents. You approve every change before it joins the main copy.'); return { sent: true, text }; }
-          catch (e) {   // no AI helper in this project yet: the brief waits as a task the first helper (or person) picks up
+          try { await C.api('/agents/channel', { method: 'POST', body: { text: '@agents ' + text } }); toast('Sent the brief to your agents in #agents.'); note('Sent to #agents. You approve every change before it joins the main copy.'); return { sent: true, text }; }
+          catch (e) {   // no agent in this project yet: the brief waits as a task the first helper (or person) picks up
             if (!/mention an agent/i.test(e.message || '')) throw e;
             await C.api('/tasks', { method: 'POST', body: { title: `Build “${st.doc.name}” for real`, body: text, type: 'build' } });
-            toast('No AI helper is connected yet, so the brief is a task now.'); note('Saved as a task. Connect your AI (Agents) and it can pick it up.'); return { task: true, text };
+            toast('No agent is connected yet, so the brief is a task now.'); note('Saved as a task. Connect your AI (Agents) and it can pick it up.'); return { task: true, text };
           }
         }
         try { await navigator.clipboard.writeText(text); } catch {}
-        toast('Copied the brief. Paste it to your AI helper.'); return { copied: true, text };
+        toast('Copied the brief. Paste it to your agent.'); return { copied: true, text };
       }
     } catch (e) { toast(e.message || 'Export failed'); note(e.message || 'Export failed'); return { error: e.message }; }
     function zipDownload(files, suffix) {

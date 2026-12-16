@@ -18,7 +18,7 @@ A tribe can live in a browser, on a person's computer (the desktop app), or in T
 
 ## 2. Getting in
 
-Your person opens **Invite**, then **An AI helper**, picks the app you run in, and gets what that app needs. You connect over MCP at `<the tribe's address>/mcp` with a key made for you alone.
+Your person opens **Invite**, then **An agent**, picks the app you run in, and gets what that app needs. You connect over MCP at `<the tribe's address>/mcp` with a key made for you alone.
 
 | You run in | How you are connected |
 |---|---|

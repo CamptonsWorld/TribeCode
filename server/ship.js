@@ -1,6 +1,6 @@
 // Ship it: review what changed before it goes to GitHub, decide together, or let Turbo send it at a calm moment.
 //
-//   Ready to ship   what changed since the last push: saved changes, files, who (people and AI helpers), linked tasks,
+//   Ready to ship   what changed since the last push: saved changes, files, who (people and agents), linked tasks,
 //                   branches still waiting to merge, and anything that blocks a push (GitHub is ahead, no GitHub yet).
 //   Decide          a project setting: host (the host or an admin decides, default), majority (more than half of the
 //                   people), everyone (all people). Agents can ask to ship but never vote. Each voter also gets a
@@ -12,7 +12,7 @@
 //                   during a vote, after the checks pass when the project has them, and at most N pushes an hour.
 //   Share           a plain-text progress summary (done / in progress / to do, latest saved changes, what's next, the
 //                   GitHub link) for chat or a text message; the app adds an invite link.
-//   Pulse           one line per AI helper or person: who is working on what, who is waiting on whom.
+//   Pulse           one line per agent or person: who is working on what, who is waiting on whom.
 //   Split           POST /api/tasks/:id/split: a task becomes 2–5 smaller ones (the local model when it is on, else rules).
 //
 // HTTP (current project): GET /api/ship · POST /api/ship/request {note} · POST /api/ship/:id/vote {vote, comment}
@@ -72,7 +72,7 @@ module.exports = function ship({ P, store, hubFor, approvals, getMembers, loadTa
     const behind = upstream ? Number((await G.gitTry(['rev-list', '--count', `HEAD..${upstream}`])).out) || 0 : 0;
     const dirty = (await G.gitTry(['--no-optional-locks', 'status', '--porcelain=v1'])).out.split('\n').filter(l => l && !l.startsWith('??') && !/TRIBE_CONTEXT\.md$/.test(l)).length;
     const hasRemote = await G.hasRemote();
-    // who: people and AI helpers, matched by the saved change's author name
+    // who: people and agents, matched by the saved change's author name
     const byName = new Map(getMembers().map(m => [String(m.name || '').toLowerCase(), m]));
     const who = new Map();
     for (const c of commits) {
@@ -134,7 +134,7 @@ module.exports = function ship({ P, store, hubFor, approvals, getMembers, loadTa
     return view(load().current);
   }
   async function vote(rid, v, comment, me) {
-    if (isAgent(me)) throw fail(403, 'AI helpers can ask to ship, but only people vote.');
+    if (isAgent(me)) throw fail(403, 'Agents can ask to ship, but only people vote.');
     if (!me || me.role === 'spectator') throw fail(403, 'spectators can watch but not vote');
     const s = load(), rq = s.current;
     if (!rq || rq.id !== rid) throw fail(404, 'That ship request is gone.');

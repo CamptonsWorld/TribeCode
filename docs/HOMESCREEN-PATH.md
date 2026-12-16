@@ -14,7 +14,7 @@ Researched 2026-11-16. Every number shown in the app comes from the official pag
 | 4 Add to home screen | Steps per phone and browser with our own drawings; in-app browser warning | Detects the viewer's phone, browser and in-app browser from the user agent | All local | A polite in-app install hint |
 | 5 A real store app | Costs and free build limits; Launch kit, Android build, Expo export | — | Launch kit, phone app mode | An Expo build for both stores |
 
-The ask goes to the tribe's AI helpers in #agents (or becomes a task when none is connected). It shows only when the tribe has an AI: the host's key (`/api/flint/tiers` `now.host.online`) or a member's own helper. Without one, the stage says what Flint does here and that a stronger AI can go further.
+The ask goes to the tribe's agents in #agents (or becomes a task when none is connected). It shows only when the tribe has an AI: the host's key (`/api/flint/tiers` `now.host.online`) or a member's own helper. Without one, the stage says what Flint does here and that a stronger AI can go further.
 
 Roles: the fix and every publish button need the `site.publish` permission (group styles); others get **Ask to publish**.
 

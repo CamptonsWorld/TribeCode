@@ -5,7 +5,7 @@
 //     project's face or the person, the channel, the last line, the time, an unread dot. Click opens it; Reply sends from
 //     the row. Offline: the last list this device saw, marked offline. Only your own DMs ever come back from the server.
 //   · (wave 2, docs/HOME-AND-FLINT-PANE.md) each project shows who is here now: small faces with the online dot, a teal
-//     ring on an AI helper that is working. Presence changes redraw it.
+//     ring on an agent that is working. Presence changes redraw it.
 // Public: window.TribeHomeHub = { mount(slotPreviews, slotMessages), refresh(), go(row), rows() }
 (function () {
   'use strict';
@@ -36,7 +36,7 @@
 
   // ---------- previews ----------
   function projectsNow() { const l = (PJ() && PJ().list()) || []; return l.length ? l : (PJ() && PJ().cachedList ? PJ().cachedList() : []); }
-  // who is here now: people (online dot) and AI helpers (a teal ring while working), at most four, then "+n"
+  // who is here now: people (online dot) and agents (a teal ring while working), at most four, then "+n"
   function hereHtml(p) {
     const mid = meId(), list = (PJ() && PJ().here ? PJ().here(p.id) : []).filter(m => m && m.id !== mid && m.role !== 'spectator');
     if (!list.length) return '';

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Writes docs/ai/TOOLS.md: every MCP tool an AI helper gets, by feature (feat/agentyoke). It starts a throwaway tribe,
-// invites an AI helper with every scope on, reads tools/list and groups the tools with server/agentyoke.js FEATURES;
+// Writes docs/ai/TOOLS.md: every MCP tool an agent gets, by feature (feat/agentyoke). It starts a throwaway tribe,
+// invites an agent with every scope on, reads tools/list and groups the tools with server/agentyoke.js FEATURES;
 // the rest go under the scope that gates them (server/inviteagent.js scopeOfTool).
 //   node scripts/dev/ai-tools-doc.js
 'use strict';
@@ -29,7 +29,7 @@ const mcp = async (token, method, params = {}) => (await (await fetch(B + '/mcp'
     const desc = Object.fromEntries(tools.map(t => [t.name, String(t.description || '').replace(/\s+/g, ' ').split(/(?<=[.!?])\s/)[0].slice(0, 180)]));
     const LABEL = { general: 'always on', chat: 'Chat', docs: 'Docs and notes', tasks: 'Tasks', files: 'Files and code', website: 'Website, app and motion', approvals: 'Ask for approvals', api: 'any feature, by path' };
     const used = new Set(); const out = [];
-    out.push('# Tools for AI helpers, by feature', '', 'Every MCP tool an AI helper gets in a tribe, grouped by what it is for. Made by `node scripts/dev/ai-tools-doc.js`',
+    out.push('# Tools for agents, by feature', '', 'Every MCP tool an agent gets in a tribe, grouped by what it is for. Made by `node scripts/dev/ai-tools-doc.js`',
       '(do not edit by hand). Each tool runs as the helper, with its person\'s access and never more, and its person\'s switches',
       '(Chat, Docs and notes, Tasks, Files and code, Website, Ask for approvals) turn groups off. Every tool also takes an optional',
       '`project`. The same list, shorter, is `learn_tribecode("tools")`. Why it is built this way: docs/AI-HELPERS-RESEARCH.md.', '');

@@ -22,7 +22,7 @@ Rules come first: `app/ui/chatsense-core.js` uses patterns, Flint's date reader 
 - **Leads (host, admins):** Approve and add to main, Assign an owner (company), Make a task, Take it.
 - **Builders:** Take it, Let my AI do it (only when your AI is connected with Tasks on), Make a task, Report a bug.
 - **Guests and spectators:** only Make a task. A lead confirms it first through an approval.
-- **AI helpers** never get chips. An AI acts only when its owner tapped "Let my AI do it" or the task is assigned to it, within its permission switches. Nobody spends another person's AI without that person's one-tap OK.
+- **Agents** never get chips. An AI acts only when its owner tapped "Let my AI do it" or the task is assigned to it, within its permission switches. Nobody spends another person's AI without that person's one-tap OK.
 - **Your own message:** chips show only when you wrote a date or a task.
 
 ## Group types

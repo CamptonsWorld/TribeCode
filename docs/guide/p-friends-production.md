@@ -1,6 +1,6 @@
 # Work with friends: Production
 
-Checklists for a larger team: several people and AI helpers on one product.
+Checklists for a larger team: several people and agents on one product.
 
 ## Team shape
 
@@ -41,7 +41,7 @@ Checklists for a larger team: several people and AI helpers on one product.
 - [ ] Leaving checklist: hand over tasks, remove access
 - [ ] Rules for behaviour, and someone to go to when they are broken
 
-## AI helpers on the team
+## Agents on the team
 
 - [ ] Each helper belongs to a person who answers for its work
 - [ ] Helpers take tasks like anyone else and are reviewed like anyone else

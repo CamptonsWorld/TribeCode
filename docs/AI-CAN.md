@@ -47,7 +47,7 @@ One new pair, `app/ui/aican.js` and `aican.css` (`window.TribeAiCan`):
 ## What it leaves alone
 
 `server/inviteagent.js`, `server/agentshub.js`, `app/ui/inviteagent.js`, `agentsdash.js` and `brainpick.js` belong
-to the "Connect AI helpers seamlessly with oversight" thread (docs/AI-HELPERS-AND-OVERSIGHT.md). Nothing on the
+to the "Connect agents seamlessly with oversight" thread (docs/AI-HELPERS-AND-OVERSIGHT.md). Nothing on the
 server changes: the card reads what the app already has.
 
 ## Risks

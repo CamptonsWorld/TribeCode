@@ -1,7 +1,7 @@
 // p15: the digest: what needs you, ranked, from data the app already has. Shared by the dashboard's "Right now" card
 // (dashboard.js), the badge on the flame, and later Flint's greeting (one line: the first fact).
 // Sources (one round, throttled, refreshed on live events): GET /api/approvals (waiting for your OK), GET /api/hub (tasks
-// due or overdue, votes, people, your AI helpers, what changed), GET /api/hub/inbox (@mentions and DMs you have not read),
+// due or overdue, votes, people, your agents, what changed), GET /api/hub/inbox (@mentions and DMs you have not read),
 // GET /api/friend-invites (a friend's invite), the meetings this device knows (meetings.js), and an update that is ready
 // (updater.js). Offline-safe: the last answer is kept on this device and used until the tribe is back. No AI anywhere.
 // Public: window.TribeDigest = {

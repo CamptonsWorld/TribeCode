@@ -621,7 +621,7 @@ K.load(d).then(function(){function f(n){K.draw(g,d,still?K.beatSec(d,d.thumbAt>=
     const brief = `Motion Studio: please improve the motion graphic "${doc.name}" (key ${key || '(saved on this device)'}). Read it with motion_read, keep it one shape that never cuts, every change on the beat grid (${doc.bpm} BPM), springs with a tiny overshoot at most, and the last frame equal to the first. Save with motion_write. What I want: `;
     const ask0 = (root && $('#mos-ask', root).value.trim()) || '';
     if (pid && connected() && key) {
-      try { await C.api('/agents/channel', { method: 'POST', body: { text: brief + (ask0 || 'make it feel more polished and readable') } }); say(tr('Sent to your AI helpers. Changes show up here when they save.')); return; } catch (e) { /* fall through to copying */ }
+      try { await C.api('/agents/channel', { method: 'POST', body: { text: brief + (ask0 || 'make it feel more polished and readable') } }); say(tr('Sent to your agents. Changes show up here when they save.')); return; } catch (e) { /* fall through to copying */ }
     }
     try { await navigator.clipboard.writeText(brief + (ask0 || '…')); say(tr('Copied a brief for your AI. Paste it into Claude Code, Codex or Gemini.')); } catch { say(brief); }
   }

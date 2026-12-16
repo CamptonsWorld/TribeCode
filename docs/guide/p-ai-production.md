@@ -1,6 +1,6 @@
-# Use AI helpers: Production
+# Use agents: Production
 
-Checklists for teams that rely on AI helpers for real work.
+Checklists for teams that rely on agents for real work.
 
 ## Roles and ownership
 

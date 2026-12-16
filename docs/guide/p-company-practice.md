@@ -1,12 +1,12 @@
 # Run it as a company: In practice
 
-A working rhythm for a small team, people and AI helpers together.
+A working rhythm for a small team, people and agents together.
 
 ## Roles
 
 - Each seat has one owner and one goal. If two people own it, nobody does.
 - Write what each seat decides alone and what needs a second person.
-- AI helpers take narrow, repeatable work. A person reviews what they propose.
+- Agents take narrow, repeatable work. A person reviews what they propose.
 
 ## The weekly rhythm
 

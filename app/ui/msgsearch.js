@@ -143,7 +143,7 @@
     el.innerHTML = `<div class="ms-card">
       <div class="ms-top">${ico('search', 18)}<input id="ms-q" type="search" autocomplete="off" enterkeyhint="search" placeholder="${esc(T('Search messages'))}" aria-label="${esc(T('Search messages'))}"><button type="button" class="ms-x" id="ms-close" aria-label="${esc(T('Close'))}" title="${esc(T('Close'))}">${ico('x', 18)}</button></div>
       <div class="ms-filters" role="group" aria-label="${esc(T('Filters'))}">
-        <label class="ms-f"><span>${esc(T('From'))}</span><select id="ms-from"><option value="">${esc(T('Anyone'))}</option>${people().map(m => `<option value="${esc(m.id)}">${esc(m.name)}${m.role === 'agent' ? ' · ' + esc(T('AI helper')) : ''}</option>`).join('')}</select></label>
+        <label class="ms-f"><span>${esc(T('From'))}</span><select id="ms-from"><option value="">${esc(T('Anyone'))}</option>${people().map(m => `<option value="${esc(m.id)}">${esc(m.name)}${m.role === 'agent' ? ' · ' + esc(T('Agent')) : ''}</option>`).join('')}</select></label>
         <label class="ms-f"><span>${esc(T('In'))}</span><select id="ms-in">${inOptions()}</select></label>
         <label class="ms-f"><span>${esc(T('Date'))}</span><select id="ms-date"><option value="">${esc(T('Any time'))}</option><option value="1">${esc(T('Today'))}</option><option value="7">${esc(T('Past week'))}</option><option value="30">${esc(T('Past month'))}</option><option value="custom">${esc(T('Pick dates…'))}</option></select></label>
         <span class="ms-dates" id="ms-dates" hidden><input type="date" id="ms-after" aria-label="${esc(T('From date'))}"><span aria-hidden="true">–</span><input type="date" id="ms-before" aria-label="${esc(T('To date'))}"></span>

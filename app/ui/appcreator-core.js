@@ -7,7 +7,7 @@
 //   apply(doc, op)              -> { doc, say }   the edits Flint, the toolbar and the AI share (see OPS below)
 //   pwa(doc, { fonts })         -> [[path, text]]   an installable phone web app: plain HTML/JS, offline, links working
 //   expo(doc)                   -> [[path, text]]   an Expo (React Native) project that draws the same screens
-//   brief(doc)                  -> markdown for the AI helpers: screens, flows, data model, theme
+//   brief(doc)                  -> markdown for the agents: screens, flows, data model, theme
 //   outline(doc)                -> a short text outline (MCP, tests)
 //   PRESETS (50+ named looks), FONTS, BLOCKS (the component library), RUNTIME (the prototype's click/transition code)
 (function (root, factory) {
@@ -644,11 +644,11 @@ const s = StyleSheet.create({
   tabs: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: T.line, paddingTop: 6, paddingBottom: 4, backgroundColor: T.bg }, tab: { flex: 1, alignItems: 'center', gap: 3, minHeight: 44, justifyContent: 'center' },
 });
 `;
-    const readme = `# ${doc.name} (Expo)\n\nMade with TribeCode's App Creator. \`design.json\` holds the screens, links and theme; \`App.js\` draws them with React Native's own pieces.\n\n1. \`npm install\` (or the phone app card's Install dependencies, on the host computer)\n2. \`npx expo start\`, then scan the QR code with Expo Go on your phone.\n\nSign-in, data and payments are designs here. Ask your AI helper to build them for real; nothing joins the main copy until a person says yes.\n`;
+    const readme = `# ${doc.name} (Expo)\n\nMade with TribeCode's App Creator. \`design.json\` holds the screens, links and theme; \`App.js\` draws them with React Native's own pieces.\n\n1. \`npm install\` (or the phone app card's Install dependencies, on the host computer)\n2. \`npx expo start\`, then scan the QR code with Expo Go on your phone.\n\nSign-in, data and payments are designs here. Ask your agent to build them for real; nothing joins the main copy until a person says yes.\n`;
     return [['package.json', pkg], ['app.json', appJson], ['design.json', design], ['App.js', app], ['README.md', readme], ['.gitignore', 'node_modules/\n.expo/\ndist/\n']];
   }
 
-  // ---------- the brief for the AI helpers ----------
+  // ---------- the brief for the agents ----------
   function entities(doc) {
     const out = [];
     for (const s of doc.screens) for (const bk of s.blocks) {
@@ -672,7 +672,7 @@ const s = StyleSheet.create({
       '## Data to store (a first guess from the screens)', ...(ents.length ? ents.map(e => `- ${e.name}: ${e.fields.join(', ')} (seen on ${e.from})`) : ['- (none spotted)']), '',
       'The full design is `design.json` from **Export › Expo project** (same screens, links and theme as JSON).'].join('\n');
   }
-  // ---------- what an AI helper may read and propose (server/appcreator.js MCP app_read / app_propose, docs/CLAUDE-HOOKS.md) ----------
+  // ---------- what an agent may read and propose (server/appcreator.js MCP app_read / app_propose, docs/CLAUDE-HOOKS.md) ----------
   const PROPOSE_HELP = 'Steps (each { op, … }): theme { set: { accent?: "#RRGGBB", mode?: "light"|"dark", radius?: "sharp"|"soft"|"round"|"pill", font?: <font id>, density?: "compact"|"regular"|"roomy", icons?: "thin"|"regular"|"bold", motion?: "calm"|"standard"|"snappy", surface?: "neutral"|"warm"|"cool"|"tinted" } }; preset { id: <look id> }; text { block, path, value } (path like "title", "sub", "items.0.title"); icon { block, path, value: <icon name> }; illus { block, path, value: <picture name> }; block.add { screen, type, at? }; block.remove { block }; block.move { block, dir: -1|1 }; block.dup { block }; item.add | item.dup | item.remove | item.up | item.down { block, path: "items.0" }; link { block, path, to: <screen id>, how?: "push"|"sheet"|"fade"|"morph" }; unlink { block, path }; screen.add { name }; screen.rename { screen, name }; screen.move { screen, to: index }; kit { kit: <kit id> }; tabbar {}; rename { name }; start { screen }. Screens cannot be removed, working features and the iPhone or Android look cannot be changed, and nothing is exported: a person does those. Steps that do not fit are skipped and named.';
   const PROPOSE_OK = new Set(['theme', 'preset', 'text', 'icon', 'illus', 'block.add', 'block.remove', 'block.move', 'block.dup', 'item.add', 'item.dup', 'item.remove', 'item.up', 'item.down', 'link', 'unlink', 'screen.add', 'screen.rename', 'screen.move', 'kit', 'tabbar', 'rename', 'start']);
   // the design as an agent reads it: ids, types, words and links; pictures and anything binary are left out

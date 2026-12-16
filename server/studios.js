@@ -1,7 +1,7 @@
 // Studios (v0.27): free, open-source creative apps people use beside TribeCode (templates/studios.json) — ArtCraft,
 // Blender, Krita, Pixelorama, Godot, LMMS, Audacity, Kdenlive, Penpot and more. TribeCode only links to each tool's
 // official download page; nothing is downloaded or bundled. Each project also keeps a small "We use" list so the tribe
-// (and its AI helpers, through tribe_api) can see which tools the team picked.
+// (and its agents, through tribe_api) can see which tools the team picked.
 //
 //   GET /api/projects/:id/studios        { kind, helps, recommended: [ids], studios: [...], pinned: [ids], kit }
 //                                        kit: the project's open-source build stack (server/buildkit.js) for the chips

@@ -9,7 +9,7 @@
 //                              (server/living.js), so a request sent from TribeCode and work pushed from their computer
 //                              land on one line
 //   ask to bring it in         GitHub's own page that compares their line with the main version
-// People only: an AI helper works through the tribe (it has no computer of its own here), a spectator only watches.
+// People only: an agent works through the tribe (it has no computer of its own here), a spectator only watches.
 //
 //   GET  /api/projects/:id/mycopy        -> { onGitHub, repo, base, url, desktop, clone, linked, canLine, line, owner }
 //   POST /api/projects/:id/mycopy/line   -> the same, after making the line (needs the member's own GitHub link)
@@ -43,7 +43,7 @@ module.exports = function myCopy({ P, sync, living, W, getMembers = () => [] }) 
   }
 
   async function makeLine(pid, me) {
-    if (!person(me)) throw fail(403, 'People make their own line. An AI helper works through the tribe.');
+    if (!person(me)) throw fail(403, 'People make their own line. An agent works through the tribe.');
     const st = sync.load(pid).settings || {};
     if (!(st.kind === 'github' && REPO_RE.test(String(st.repo || '')))) throw fail(409, `This project is not on GitHub yet. ${ownerName()} can turn on Backup on GitHub.`);
     if (!(W.hasToken && W.hasToken(me.id))) throw fail(409, 'Connect your own GitHub first, so the line is yours.');

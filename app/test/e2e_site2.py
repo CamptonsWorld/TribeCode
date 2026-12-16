@@ -87,7 +87,7 @@ def main():
             # hero
             h1 = pg.inner_text("h1")
             assert "friends" in h1, h1
-            sub = pg.inner_text(".hero__sub"); assert "link" in sub and "AI helpers" in sub, sub
+            sub = pg.inner_text(".hero__sub"); assert "link" in sub and "agents" in sub, sub
             # what you can make comes before how it works, then Learn, then the features and the network
             ys = pg.evaluate("['#make', '#story', '#learn', '#room', '#host'].map(s => document.querySelector(s).getBoundingClientRect().top + scrollY)")
             assert ys == sorted(ys), ys

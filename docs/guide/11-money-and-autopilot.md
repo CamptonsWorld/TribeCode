@@ -18,13 +18,13 @@ Add numbers three ways:
 
 ## AI spend per seat
 
-Each seat has a weekly AI budget. When AI helpers report what they spent, Money shows it per seat with a bar, and a seat stops at its cap.
+Each seat has a weekly AI budget. When agents report what they spent, Money shows it per seat with a bar, and a seat stops at its cap.
 
 ## Autopilot (Advanced)
 
-Open a seat held by an AI helper and set a schedule: **daily**, **weekdays** or **weekly**, a time, and the jobs it should do (taken from its charter). Then:
+Open a seat held by an agent and set a schedule: **daily**, **weekdays** or **weekly**, a time, and the jobs it should do (taken from its charter). Then:
 
-- Each run posts the job to the seat's AI helper in **#agents**.
+- Each run posts the job to the seat's agent in **#agents**.
 - Anything in *Needs your OK* becomes an approval instead of an action.
 - Outreach is always signed as the business and skips your **do-not-contact** list.
 - Health, money and legal wording always goes to a person.

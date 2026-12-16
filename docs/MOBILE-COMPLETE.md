@@ -26,7 +26,7 @@ Legend: ✅ works · ◐ partly (note) · ➜ needs a computer or host: shows th
 | Design canvas, Simple mode + Flint | ✅ | ✅ | ✅ | ✅ | |
 | Website designer v2 + templates | ◐ config 404 (draft only) | ✅ | ✅ | ✅ | (a) saves to the phone, versions, comments, Download HTML/zip; Publish keeps it on the phone and offers a host for a public link |
 | Preview + Flint pane | ◐ | ◐ | ✅ | ✅ | (a) previews designs and starters on the device; a project's own dev server needs a host |
-| Flint (no-AI brain, lessons, tour) | ✅ | ✅ | ✅ | ✅ | Bigger jobs hand off to an AI helper (needs a computer) |
+| Flint (no-AI brain, lessons, tour) | ✅ | ✅ | ✅ | ✅ | Bigger jobs hand off to an agent (needs a computer) |
 | People / presence | ✅ | ✅ | ✅ | ✅ | |
 | Company dashboard | ✅ | ✅ | ✅ | ✅ | |
 | Money (ledger) | **404** | ✅ | ✅ | ✅ | Entries, summary, runway, CSV on (a); CSV import and Stripe sync need a host |
@@ -41,7 +41,7 @@ Legend: ✅ works · ◐ partly (note) · ➜ needs a computer or host: shows th
 | Code files (Files › Code) | **404** | ✅ | ✅ | ✅ | (a) files on the phone, edit + save |
 | GitHub | ◐ light home only | ✅ | ✅ | ✅ | (a) token: bring a repo in, edit, push commits, pull (`app/ui/ghphone.js`) |
 | Code repository view (git, branches, ship) | pretend data | ➜ | ✅ | ✅ | Card offers GitHub from the phone + next options |
-| AI helpers / Agents Hub / MCP | raw error | ➜ | ◐ | ◐ | Agents run on a computer; on (b) the phone watches, approves and talks to them |
+| Agents / Agents Hub / MCP | raw error | ➜ | ◐ | ◐ | Agents run on a computer; on (b) the phone watches, approves and talks to them |
 | Secretary | raw error | ➜ | ✅ | ✅ | Runs on a host that stays on |
 | Captures | 404 | ➜ (list empty) | ✅ | ✅ | |
 | Voice huddles | ◐ | ➜ | ✅ | ✅ | Cellular needs a TURN relay (not built) |
@@ -56,7 +56,7 @@ Before the pass, a crawl of every destination on (a) found 26 screens hitting "T
 
 ## Next options (one component: `app/ui/nextopts.js`)
 
-When a part truly can't run on the phone alone, the view shows a calm card ("AI helpers need a computer", "The code
+When a part truly can't run on the phone alone, the view shows a calm card ("Agents need a computer", "The code
 repository lives on a computer", …) with **See options**, in this order:
 
 1. **Move to a host**: paste an invite link, everything moves in one tap (phonehost.js).
@@ -68,7 +68,7 @@ The repository card also offers **Use GitHub from this phone**. Strings go throu
 
 ## What still needs a computer or host
 
-Hosting friends, AI helpers (Claude Code, Codex, Gemini CLI), git branches and shipping, the Secretary, captures
+Hosting friends, agents (Claude Code, Codex, Gemini CLI), git branches and shipping, the Secretary, captures
 processing, voice huddles, Expo builds, Ollama models, Stripe sync / CSV import, public publish links. On an iPhone there
 is no self-hosting at all (Apple doesn't allow background servers); on Android, Termux works while it stays open.
 

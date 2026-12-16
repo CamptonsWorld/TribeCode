@@ -134,7 +134,7 @@
     const emptyRole = c.seats.find(x => !x.who.person && !x.who.agent);
     const due = c.seats.find(x => (d.mySeats || []).includes(x.id) && !((d.today || {}).standups || {})[x.id]);
     // p13: no purpose yet is asked by the purpose line itself in the header, never again here
-    if (lead && emptyRole) out.push({ k: 'role:' + emptyRole.id, sid: emptyRole.id, title: `Give the ${roleName(emptyRole)} role to someone`, sub: (emptyRole.charter || {}).goal ? `This role’s job: ${emptyRole.charter.goal}.` : 'A friend or an AI helper can do it.',
+    if (lead && emptyRole) out.push({ k: 'role:' + emptyRole.id, sid: emptyRole.id, title: `Give the ${roleName(emptyRole)} role to someone`, sub: (emptyRole.charter || {}).goal ? `This role’s job: ${emptyRole.charter.goal}.` : 'A friend or an agent can do it.',
       acts: [['take', 'I’ll do it'], ...(d.myAgent ? [['ai', `Give it to ${d.myAgent.name}`]] : []), ['find', 'Find someone']] });
     if (d.waiting) out.push({ k: 'oks', title: `${plural(d.waiting, 'thing')} ${d.waiting === 1 ? 'is' : 'are'} waiting for a person’s OK`, sub: 'Nothing that costs money or goes public happens until someone says yes.', acts: [['oks', 'Look at them']] });
     if (due) out.push({ k: 'checkin', title: 'Post today’s update', sub: 'Two lines: what got done, and what’s next.', acts: [['checkin', 'Write it']] });
@@ -360,7 +360,7 @@
   function infographic() {
     const av = (c, t, ai) => `<i class="co-ig-av${ai ? ' ai' : ''}" style="--a:${c}">${t}</i>`;
     return `<ul class="co-ig-grid" role="list">
-      ${TILE('seats', 'var(--brand)', 'Roles', 'A friend or an AI helper does each job.', `<div class="co-ig-org">
+      ${TILE('seats', 'var(--brand)', 'Roles', 'A friend or an agent does each job.', `<div class="co-ig-org">
         <span class="co-ig-seat" style="--c:var(--brand)">${av('var(--brand)', 'C')}<b>Lead</b><small>you</small></span><span class="co-ig-stem"></span>
         <span class="co-ig-row"><span class="co-ig-seat" style="--c:var(--live)">${av('var(--live)', 'AI', 1)}<b>Build</b></span><span class="co-ig-seat" style="--c:var(--amber)">${av('var(--peer)', 'M')}<b>Grow</b></span></span></div>`)}
       ${TILE('money', 'var(--amber)', 'Money', 'What came in and what went out.', `<div class="co-ig-money"><b class="mono">$412</b><span class="co-ig-bars"><i style="--h:30%"></i><i style="--h:48%"></i><i style="--h:40%"></i><i style="--h:64%"></i><i style="--h:92%"></i></span></div>`)}
@@ -396,7 +396,7 @@
     const P_ = (n, c) => ({ name: n, color: c, role: 'builder' }), A_ = n => ({ name: n, role: 'agent' });
     const seat = (id, kind, title, color, who, goal, status, last, m) => ({ id, kind, title, color, who, charter: { goal }, status, last: last ? { text: last, at: ago_(m) } : null });
     return { canLead: false, canEdit: false, mySeats: [], sample: true,
-      company: { on: true, name: 'Lantern Games', mission: 'Cozy little games for short breaks, made by four friends and their AI helpers.', template: 'game-studio', rhythms: { standup: true, weekly: true },
+      company: { on: true, name: 'Lantern Games', mission: 'Cozy little games for short breaks, made by four friends and their agents.', template: 'game-studio', rhythms: { standup: true, weekly: true },
         seats: [seat('s-ceo', 'ceo', 'CEO', '#F26B1D', { person: P_('Camp', '#F26B1D') }, 'Launch on Friday', 'on-track', 'This week: launch. Everything else waits.', 40),
           seat('s-build', 'cto', 'Build', '#38C6B1', { agent: A_('Camp’s Claude') }, 'Ship level 3 and the boss', 'on-track', 'Shipped the save-slot fix', 25),
           seat('s-grow', 'growth', 'Grow', '#FABD2F', { person: P_('Maya', '#6C7CFF') }, '100 wishlist sign-ups', 'needs-you', 'Launch email ready: needs an OK to send', 12),
@@ -459,7 +459,7 @@
     sec.querySelectorAll('[data-run]').forEach(b => b.onclick = async () => {
       b.disabled = true; const was = b.textContent; b.textContent = 'Working…';
       try { const r = await C.api(`${P}/rhythms/run`, { method: 'POST', body: { kind: b.dataset.run } });
-        toast(r.kind === 'weekly' ? `Weekly look-back sent to ${plural(r.to, 'person')}` : r.kind === 'board' ? `Monthly summary written: ${r.doc.title}` : `Asked for today’s update: ${plural(r.asked, 'person')}${r.agents ? `, ${plural(r.agents, 'AI helper')}` : ''}`);
+        toast(r.kind === 'weekly' ? `Weekly look-back sent to ${plural(r.to, 'person')}` : r.kind === 'board' ? `Monthly summary written: ${r.doc.title}` : `Asked for today’s update: ${plural(r.asked, 'person')}${r.agents ? `, ${plural(r.agents, 'Agent')}` : ''}`);
         load(); } catch (e) { toast(e.message); b.disabled = false; b.textContent = was; }
     });
     const fill = $('#co-fill'); if (fill) fill.onclick = async () => {
@@ -518,7 +518,7 @@
   // Who does this role, and (when it's an AI) exactly what it may do alone and what waits for a person (feat/company3)
   function whoBlock(x, d, lead, mine) {
     const p = x.who.person, a = x.who.agent, ch = x.charter || {};
-    const text = !p && !a ? 'Nobody yet. A person, an AI helper, or both can do it.' : p && a ? `${p.name} does this role, with ${a.name} (an AI helper) doing the day-to-day work.` : a ? `${a.name}, an AI helper, does this role on its own.` : `${p.name} does this role.`;
+    const text = !p && !a ? 'Nobody yet. A person, an agent, or both can do it.' : p && a ? `${p.name} does this role, with ${a.name} (an agent) doing the day-to-day work.` : a ? `${a.name}, an agent, does this role on its own.` : `${p.name} does this role.`;
     const rules = a ? `<ul class="co-ai-rules" id="co-ai-rules">
         <li><b>Works alone on</b><span>${esc(short(ch.mayDo, 6) || 'small, safe work in this role')}</span></li>
         <li><b>Asks a person first</b><span>${esc(short(ch.needsApproval, 6) || 'anything it isn’t sure about')}</span></li>
@@ -527,7 +527,7 @@
     const iHold = p && p.id === me().id, canAi = lead || (mine && iHold);
     const acts = [lead && !iHold ? '<button class="btn sm" type="button" data-who="take">I’ll do it myself</button>' : '',
       canAi && d.myAgent && (!a || a.id !== d.myAgent.id) ? `<button class="btn sm" type="button" data-who="ai">Hand it to ${esc(d.myAgent.name)}</button>` : '',
-      canAi && a ? '<button class="btn sm" type="button" data-who="noai">Take the AI helper off</button>' : ''].filter(Boolean).join('');
+      canAi && a ? '<button class="btn sm" type="button" data-who="noai">Take the agent off</button>' : ''].filter(Boolean).join('');
     return `<div class="co-who${a ? ' has-ai' : ''}" id="co-who"><span class="co-fl">Who does this role</span><p class="co-who-t">${a ? BOT : ''}${esc(text)}</p>${rules}${acts ? `<div class="co-who-a">${acts}</div>` : ''}${lead ? '<p class="faint co-who-n">Or pick someone else below, then Save.</p>' : ''}</div>`;
   }
   function openSeat(id) {
@@ -547,7 +547,7 @@
       <div class="co-sh-body">
         ${whoBlock(x, d, lead, mine)}
         <div class="co-hold">${field('Person', lead ? `<select class="input" id="cs-person">${opt(people, x.holder.person, 'Nobody')}</select>` : roText(x.who.person && x.who.person.name, 'Nobody'))}
-          ${field('AI helper', lead || (mine && x.holder.person === me().id) ? `<select class="input" id="cs-agent">${opt(agents, x.holder.agent, 'None')}</select>` : roText(x.who.agent && x.who.agent.name, 'None'))}</div>
+          ${field('Agent', lead || (mine && x.holder.person === me().id) ? `<select class="input" id="cs-agent">${opt(agents, x.holder.agent, 'None')}</select>` : roText(x.who.agent && x.who.agent.name, 'None'))}</div>
         ${empty ? '<div id="co-hire-slot" data-seat="' + esc(x.id) + '" data-project="' + esc(st.pid) + '"></div>' : ''}
         ${field('This month\'s goal', ro ? roText(ch.goal) : `<input class="input" id="cs-goal" maxlength="200" value="${esc(ch.goal)}" placeholder="One thing this role gets done this month">`)}
         ${field('Can do alone', ro ? roList(ch.mayDo) : chips('cs-may', ch.mayDo), ro ? '' : 'without asking')}
@@ -568,7 +568,7 @@
     const P = `/projects/${encodeURIComponent(st.pid)}/company/seats/${encodeURIComponent(x.id)}`;
     s.body.querySelectorAll('[data-who]').forEach(b => b.onclick = async () => {
       const a = b.dataset.who, body = a === 'take' ? { person: me().id, agent: null } : a === 'ai' ? { agent: d.myAgent.id } : a === 'noai' ? { agent: null } : null; if (!body) return;
-      b.disabled = true; try { await C.api(`${P}/assign`, { method: 'POST', body }); s.close(); toast(a === 'take' ? `You now do ${roleName(x)}` : a === 'ai' ? `${d.myAgent.name} now does ${roleName(x)}` : `${roleName(x)}: the AI helper stepped back`); load(); } catch (e) { b.disabled = false; toast(e.message); }
+      b.disabled = true; try { await C.api(`${P}/assign`, { method: 'POST', body }); s.close(); toast(a === 'take' ? `You now do ${roleName(x)}` : a === 'ai' ? `${d.myAgent.name} now does ${roleName(x)}` : `${roleName(x)}: the agent stepped back`); load(); } catch (e) { b.disabled = false; toast(e.message); }
     });
     const save = s.body.querySelector('#cs-save');
     if (save) save.onclick = async () => {
@@ -604,7 +604,7 @@
   }
   function settingsSheet() {
     const c = co(), d = st.d; if (!c || !d.canLead) return;
-    const R = { standup: ['Daily check-in', 'Weekdays at 9:00. People get a nudge; AI helpers post on their own'], weekly: ['Weekly look-back', 'Mondays: goals, what’s waiting on a decision, money spent'], board: ['Monthly summary', 'On the 1st: one page with numbers, wins and risks'] };
+    const R = { standup: ['Daily check-in', 'Weekdays at 9:00. People get a nudge; agents post on their own'], weekly: ['Weekly look-back', 'Mondays: goals, what’s waiting on a decision, money spent'], board: ['Monthly summary', 'On the 1st: one page with numbers, wins and risks'] };
     const s = sheet(`<button class="co-x" data-close aria-label="Close">×</button><span class="eyebrow">Company settings</span><h2>${esc(c.name)}</h2>
       <label class="co-f"><span class="co-fl">Name</span><input class="input" id="cx-name" maxlength="60" value="${esc(c.name)}"></label>
       <label class="co-f"><span class="co-fl">What it’s for <span class="faint">one line</span></span><input class="input" id="cx-mission" maxlength="400" value="${esc(c.mission)}" placeholder="What the company does, and for whom"></label>
@@ -615,7 +615,7 @@
     s.body.querySelectorAll('[data-run]').forEach(b => b.onclick = async () => {
       b.disabled = true; b.textContent = 'Working…';
       try { const r = await C.api(`${P}/rhythms/run`, { method: 'POST', body: { kind: b.dataset.run } });
-        toast(r.kind === 'weekly' ? `Weekly look-back sent to ${r.to} ${r.to === 1 ? 'person' : 'people'}` : r.kind === 'board' ? `Monthly summary written: ${r.doc.title}` : `Asked for today’s update: ${r.asked} ${r.asked === 1 ? 'person' : 'people'}${r.agents ? `, ${r.agents} AI helper${r.agents === 1 ? '' : 's'}` : ''}`);
+        toast(r.kind === 'weekly' ? `Weekly look-back sent to ${r.to} ${r.to === 1 ? 'person' : 'people'}` : r.kind === 'board' ? `Monthly summary written: ${r.doc.title}` : `Asked for today’s update: ${r.asked} ${r.asked === 1 ? 'person' : 'people'}${r.agents ? `, ${r.agents} agent${r.agents === 1 ? '' : 's'}` : ''}`);
         b.textContent = 'Done'; load(); } catch (e) { toast(e.message); b.disabled = false; b.textContent = 'Do it now'; }
     });
     s.body.querySelector('#cx-save').onclick = async () => {
@@ -683,7 +683,7 @@
       if (!(st.pid === pid() && st.d)) await load();
       const c = co(), d = st.d; if (!c) return { text: 'This project isn\'t a company yet. Say "make me a company" first.' };
       const x = findSeat(c, m[1]); if (!x) return { text: `Which role? The roles are ${c.seats.map(roleName).join(', ')}.`, open: true };
-      if (!d.myAgent) return { text: 'You haven\'t connected an AI helper yet. Connect Claude Code (or another AI) first, then ask again.' };
+      if (!d.myAgent) return { text: 'You haven\'t connected an agent yet. Connect Claude Code (or another AI) first, then ask again.' };
       try { await C.api(`/projects/${encodeURIComponent(pid())}/company/seats/${encodeURIComponent(x.id)}/assign`, { method: 'POST', body: { agent: d.myAgent.id } }); load(); return { text: `${d.myAgent.name} now does the ${roleName(x)} role. It posts a short update each day, and anything on its “asks a person first” list comes to you before it happens.`, open: true }; }
       catch (e) { return { text: e.message, open: true }; }
     }

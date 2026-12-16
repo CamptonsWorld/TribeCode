@@ -1,8 +1,8 @@
 // Session links in the app (docs/SESSION-LINKS.md): a tribe made for one session (TRIBE_TEST_TRIBE), such as the UCPS
 // Theater link. Friends get the whole TribeCode for this one tribe, opening on Messages, and:
-//   The guide        four short panels the first time: Messages and the call, your AI helper, helpers talk to each
+//   The guide        four short panels the first time: Messages and the call, your agent, helpers talk to each
 //                    other, asking for a change (a card you approve, then "Open the new version").
-//   Your AI helper   a transferred brain: copy one prompt into your own ChatGPT or Claude, paste back the profile it writes
+//   Your agent   a transferred brain: copy one prompt into your own ChatGPT or Claude, paste back the profile it writes
 //                    (name, picture, how it talks, what it knows about you), add links or files. It lives on the host's
 //                    computer and thinks through the host's Claude (scripts/claude-helper.js), quietly. @ it in Messages,
 //                    or talk to it alone in its private chat (Edit and Change picture on the bar there).
@@ -57,7 +57,7 @@
   const proj = () => { const p = (st().projects || []).find(x => x.id === C.project()) || {}; return p.name || 'this project'; };
   const PANELS = () => [
     { t: `Welcome to ${proj()}`, p: 'Everything happens in Messages: say hi, react, drop a picture or a file. The call is one tap away, from the camera key at the top of the chat.', i: 'i-chat' },
-    { t: 'Bring your AI helper', p: 'Copy one prompt into your ChatGPT or Claude and paste back what it writes: your helper arrives knowing how you like to work. No key, no sign-in. @ it in Messages, or talk to it alone in its own chat.', i: 'i-sparkle' },
+    { t: 'Bring your agent', p: 'Copy one prompt into your ChatGPT or Claude and paste back what it writes: your helper arrives knowing how you like to work. No key, no sign-in. @ it in Messages, or talk to it alone in its own chat.', i: 'i-sparkle' },
     { t: 'Helpers talk to each other', p: 'Write "@sky ask @moss for a colour idea" and they work it out between them. The host\'s Claude reads everything and builds the app.', i: 'i-users' },
     { t: 'Ask for a change', p: 'Write what you want, like "make the title gold", or ask your helper. It becomes a card everyone votes on. When it is built, the card shows Open the new version, on any phone or computer.', i: 'i-vote' },
   ];
@@ -77,7 +77,7 @@
     setTimeout(() => { const n = el.querySelector('[data-g="next"]'); if (n) n.focus(); }, 30);
   }
 
-  // ---------- your AI helper: a transferred brain ----------
+  // ---------- your agent: a transferred brain ----------
   // No API keys: you copy one prompt into your own ChatGPT or Claude, it writes your helper's profile (who it is, how it
   // talks, what it knows about you), and you paste that back. Your helper then lives on the host's computer and thinks
   // through the host's Claude, quietly, while the session runs. Add links or files it should know about too.
@@ -86,7 +86,7 @@
     claude: { label: 'My Claude', sub: 'copy a prompt into Claude', open: 'https://claude.ai/new', app: 'Claude' },
     fresh: { label: 'Start fresh', sub: 'pick a personality here' },
   };
-  const transferPrompt = () => `I'm joining "${proj()}", a TribeCode ${sess() ? 'session' : 'tribe'} where my friends and I build an app together in a group chat. I want to bring you along as my AI helper. Write your "transfer brain": what another AI needs to talk and think like you do with me. Use what you know about me from our chats. Leave out anything private (passwords, health, money, addresses, other people's details).
+  const transferPrompt = () => `I'm joining "${proj()}", a TribeCode ${sess() ? 'session' : 'tribe'} where my friends and I build an app together in a group chat. I want to bring you along as my agent. Write your "transfer brain": what another AI needs to talk and think like you do with me. Use what you know about me from our chats. Leave out anything private (passwords, health, money, addresses, other people's details).
 
 Reply with ONE block in exactly this format:
 
@@ -130,7 +130,7 @@ END`;
     const draw = () => {
       let html = '';
       if (s.step === 'from') {
-        html = `<h2>Bring your AI helper</h2><p class="ssn-lead">Your helper joins the chat with its own name and face. It answers when you @ it, talks with the other helpers, and puts your ideas to the group.</p>
+        html = `<h2>Bring your agent</h2><p class="ssn-lead">Your helper joins the chat with its own name and face. It answers when you @ it, talks with the other helpers, and puts your ideas to the group.</p>
           <span class="ssn-l">Where does it come from?</span>
           <div class="ssn-brains" role="radiogroup" aria-label="Where it comes from">${Object.entries(FROM).map(([k, x]) => `<button type="button" data-f="${k}" aria-pressed="${k === s.from}"><b>${esc(x.label)}</b><small>${esc(x.sub)}</small></button>`).join('')}</div>
           <div class="ssn-acts"><button type="button" class="btn" data-h="later">Later</button><button type="button" class="btn primary" data-h="next">Next</button></div>`;
@@ -149,7 +149,7 @@ END`;
           <div class="ssn-acts"><button type="button" class="btn" data-h="back">Back</button><button type="button" class="btn primary" data-h="next">Next</button></div>`;
       } else {
         const fresh = s.from === 'fresh' && !(pet && pet.hosted);
-        html = `<h2>${pet ? 'Your AI helper' : 'Its name and face'}</h2>
+        html = `<h2>${pet ? 'Your agent' : 'Its name and face'}</h2>
           <form class="ssn-f" autocomplete="off">
           <div class="ssn-row"><button type="button" class="ssn-av${s.autoPic ? ' pxp-av' : ''}" data-h="pic" style="background-color:${esc(s.color)};${s.pic ? `background-image:url(${esc(s.pic)})` : ''}" aria-label="Change its picture">${s.pic ? '' : esc((s.parsed && s.parsed.emoji) || '✦')}</button>
             <input class="input" name="n" maxlength="24" placeholder="Its name, e.g. Sky" aria-label="Its name" value="${esc(s.name)}"></div>
@@ -349,7 +349,7 @@ END`;
         <div class="ssn-reqs">${people.map(x => `<div class="ssn-req ssn-person"><span class="ssn-dot" style="background:${esc(x.color || '#888')}"></span><div><b>${esc(x.name)}</b><small>${esc((ROLE_LABEL[x.role] || x.label || x.role).split(':')[0])}</small></div>
           ${(x.options || []).length ? `<select class="input ssn-role" data-adv data-member="${esc(x.id)}" aria-label="${esc(x.name)}'s role">${[...new Set([x.role, ...x.options])].map(r => `<option value="${esc(r)}"${r === x.role ? ' selected' : ''}>${esc(ROLE_LABEL[r] || r)}</option>`).join('')}</select>` : ''}</div>`).join('') || '<p class="ssn-meta">Share the link above. Friends show up here when they join.</p>'}</div>
         ${window.TribeRoles ? '<div class="ssn-acts ssn-acts-l" data-adv><button type="button" class="btn sm" data-c="perms">All privileges</button></div>' : ''}`)}
-      ${sec('helpers', 'i-sparkle', 'AI helpers', d.helpers.length, names(d.helpers) || 'No helpers yet', `
+      ${sec('helpers', 'i-sparkle', 'Agents', d.helpers.length, names(d.helpers) || 'No helpers yet', `
         <div class="ssn-helpers">${d.helpers.map(h => `<div class="ssn-hl"><span class="ssn-dot" style="background:${esc(h.color || '#9B7BFF')}"></span><div><b>${esc(h.name)}</b> <small>${esc(h.owner)}'s · ${esc(h.brain)}</small>${h.bio ? `<small class="ssn-bio">${esc(h.bio)}</small>` : ''}${h.doc ? `<details class="ssn-brain" data-adv><summary>Brain</summary><pre>${esc(h.doc)}</pre></details>` : ''}</div><button type="button" class="btn sm" data-card="${esc(h.id)}">Card</button></div>`).join('') || '<p class="ssn-meta">Friends bring their helper from the bar above Messages.</p>'}</div>`)}
       ${sec('app', 'i-play', 'The app', null, 'See it, full screen or a copy to keep', `
         <div class="ssn-row2"><button type="button" class="btn" data-c="app">See it here</button><button type="button" class="btn" data-c="full">Full screen</button><button type="button" class="btn" data-c="save">Download a copy</button>${hostWin() ? '<button type="button" class="btn" data-c="chat">Back to the chat</button>' : ''}</div>
@@ -368,7 +368,7 @@ END`;
         <div class="ssn-sum"><button type="button" class="btn sm" data-c="sum">Summarize</button><div class="ssn-out" hidden></div></div>`, { adv: true })}
       ${sec('notes', 'i-doc', 'Notes for every AI', null, 'Meeting notes or raw data into SESSION.md', `
         <input class="input" data-nt="t" maxlength="80" placeholder="Title, e.g. Meeting notes 4 Dec" aria-label="Notes title">
-        <textarea class="input ssn-ta" data-nt="x" rows="5" placeholder="Paste notes, a list or raw data. Every AI helper reads SESSION.md before it works." aria-label="Notes"></textarea>
+        <textarea class="input ssn-ta" data-nt="x" rows="5" placeholder="Paste notes, a list or raw data. Every agent reads SESSION.md before it works." aria-label="Notes"></textarea>
         <div class="ssn-acts"><label class="btn ssn-file">Add a file<input type="file" accept=".txt,.md,.csv,.json,text/*" hidden></label><button type="button" class="btn primary" data-c="notes">Add to SESSION.md</button></div>`, { adv: true })}`, 'ssn-panel' + (adv ? ' adv' : ''));
     el.addEventListener('toggle', e => { const dd = e.target.closest && e.target.closest('details.ssn-sec'); if (!dd || e.target !== dd) return; const o = ls.get('open') || {}; o[dd.dataset.sec] = dd.open; ls.set('open', o); }, true);
     el.querySelector('.ssn-mode').addEventListener('click', e => { const b = e.target.closest("[data-ssnmode]"); if (!b) return; const a = b.dataset.ssnmode === "advanced"; ls.set('mode', a ? 'advanced' : 'simple'); el.classList.toggle('adv', a); el.querySelectorAll("[data-ssnmode]").forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
@@ -537,9 +537,9 @@ END`;
       ? `<div class="ssn-sh"><button type="button" class="ssn-sh-app" data-sb="app" aria-haspopup="menu" title="See the app, full screen or download a copy"><span class="ssn-sh-tile" aria-hidden="true">${ICO('i-play')}</span><span class="ssn-sh-name">${esc(proj())}</span><svg class="i ssn-dn" aria-hidden="true"><use href="#i-chev"/></svg></button>
          ${lead() ? `<button type="button" class="ssn-sh-panel" data-sb="panel" aria-label="${W()}${waiting ? `, ${waiting} waiting` : ''}" title="${W()}: requests, people, helpers and the link">${ICO('i-grid')}${waiting ? `<span class="ssn-n hot">${waiting}</span>` : ''}</button>` : ''}</div>
          ${pet ? `<button type="button" class="ssn-chip ssn-me" data-sb="talk"><span class="ssn-dot" style="background:${esc(pet.color)}"></span>Talk to ${esc(first(pet.name))}</button>`
-          : lead() ? '' : '<button type="button" class="ssn-chip ssn-me" data-sb="helper">' + ICO('i-sparkle') + 'Bring your AI helper</button>'}`
+          : lead() ? '' : '<button type="button" class="ssn-chip ssn-me" data-sb="helper">' + ICO('i-sparkle') + 'Bring your agent</button>'}`
       : `${pet ? `<button type="button" class="ssn-chip ssn-me" data-sb="talk"><span class="ssn-dot" style="background:${esc(pet.color)}"></span>Talk to ${esc(first(pet.name))}</button>`
-          : lead() ? '' : '<button type="button" class="ssn-chip ssn-me" data-sb="helper">' + ICO('i-sparkle') + 'Bring your AI helper</button>'}
+          : lead() ? '' : '<button type="button" class="ssn-chip ssn-me" data-sb="helper">' + ICO('i-sparkle') + 'Bring your agent</button>'}
       <span class="ssn-sp"></span>
       <button type="button" class="ssn-chip" data-sb="app" aria-haspopup="menu" title="See the app, full screen or download a copy">${ICO('i-play')}${esc(proj())}<svg class="i ssn-dn" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <button type="button" class="ssn-chip ssn-ic" data-sb="guide" aria-label="How this works" title="How this works">?</button>

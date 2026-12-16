@@ -27,7 +27,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const A = require('../app/ui/appcreator-core.js');
-const AG = require('../app/ui/aiguide-core.js');   // feat/ai-guides: the steps, their examples and the text views an AI helper gets
+const AG = require('../app/ui/aiguide-core.js');   // feat/ai-guides: the steps, their examples and the text views an agent gets
 
 module.exports = function appCreator({ guides = null, files = null, P, store, root, perms = null, requests = () => null, brand = () => ({}), broadcast = () => {}, nameOf = x => x, ensureRepo = null, log = () => {} }) {
   const FONTS = [path.join(root, 'app', 'ui', 'assets', 'site-fonts'), path.join(root, 'ui', 'assets', 'site-fonts')].find(d => fs.existsSync(d)) || path.join(root, 'app', 'ui', 'assets', 'site-fonts');
@@ -196,7 +196,7 @@ module.exports = function appCreator({ guides = null, files = null, P, store, ro
     if (r.doc.features !== undefined || off) save(pid, r.doc, me);
     return { say: r.say, features: r.doc.features || [] };
   }
-  // ---------- MCP: an AI helper reads the app design and proposes steps (docs/CLAUDE-HOOKS.md) ----------
+  // ---------- MCP: an agent reads the app design and proposes steps (docs/CLAUDE-HOOKS.md) ----------
   // app_read  the design as JSON (ids, types, words, links, the look), the brand kit, and the steps a helper may use
   // app_propose { ops, note }  the steps are checked one by one (app/ui/appcreator-core.js propose); what passes becomes a
   //   change request (server/changereq.js): the helper's person, or whoever approves changes to the app, sees it before
@@ -223,7 +223,7 @@ module.exports = function appCreator({ guides = null, files = null, P, store, ro
       run: async (a = {}, me) => {
         try {
           const pid = cur(a), p = P.get(pid); if (!p) return text('project not found', true);
-          const rq = requests(), H = guides && guides(), who = me || { id: 'agent', role: 'agent', name: 'AI helper' }, ops = Array.isArray(a.ops) ? a.ops : [];
+          const rq = requests(), H = guides && guides(), who = me || { id: 'agent', role: 'agent', name: 'Agent' }, ops = Array.isArray(a.ops) ? a.ops : [];
           let raw = loadRaw(pid), started = '';
           if (a.start && typeof a.start === 'object') {
             if (raw) return text('This project already has an app design, so start is not used: change it with steps (app_read gives the ids).', true);
@@ -242,7 +242,7 @@ module.exports = function appCreator({ guides = null, files = null, P, store, ro
           if (!did.length || (ops.length && !r.done.length)) return text(`None of the steps could be used, so nothing was proposed.${skipped}`, true);
           if (!rq) return text('change requests are not available here', true);
           const all = [...(pend ? pend.summary : []), ...did], n = all.length;
-          const out = rq.create(pid, who, { tool: 'app', payload: r.doc, title: started ? `${who.name || 'An AI helper'} proposes a new app design` : `${who.name || 'An AI helper'} proposes ${n} change${n === 1 ? '' : 's'} to the app`, why: String(a.note || (pend && pend.why) || '').slice(0, 600), summary: all.slice(0, 12) });
+          const out = rq.create(pid, who, { tool: 'app', payload: r.doc, title: started ? `${who.name || 'An agent'} proposes a new app design` : `${who.name || 'An agent'} proposes ${n} change${n === 1 ? '' : 's'} to the app`, why: String(a.note || (pend && pend.why) || '').slice(0, 600), summary: all.slice(0, 12) });
           const to = out.request && out.request.to && out.request.to.length ? ` (${out.request.to.join(', ')})` : '';
           return text(`${out.applied ? `Applied ${did.length} change${did.length === 1 ? '' : 's'} (you hold the right to change the app).` : `Proposed ${did.length} change${did.length === 1 ? '' : 's'}${pend ? `, added to your waiting proposal (now ${n} in all)` : ''}. A person${to} approves them under Requests in App Creator or in the inbox; nothing has changed yet.`}\n${did.map(x => '- ' + x).join('\n')}${skipped}${tail}`);
         } catch (e) { return text(e.message, true); }

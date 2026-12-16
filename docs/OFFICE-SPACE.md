@@ -1,7 +1,7 @@
 # Office Space
 
 Office Space is the office drawn as a top-down pixel floor, in the art of Pixel Agents. It is the top of **Agents &
-office**, the one page for people and AI helpers (see below). The desks are always there; the pixel floor is one switch
+office**, the one page for people and agents (see below). The desks are always there; the pixel floor is one switch
 per tribe (the host or an admin turns it on, from the line above the desks or Settings), and anyone can hide the office
 for themselves. On a computer with the floor on it opens as the floor, with who's here as avatars in the head line, and **Desks**
 switches back to the calm list. Phones get the floor too, filling the screen under one slim head line.
@@ -14,28 +14,28 @@ draws the shared parts, `agentsdash.js` paints a project's page, `agentshub.js` 
 
 In a project the page is the office, full size (`app/ui/officefull.js`):
 
-1. **The head**: one line: "Agents & office · 2 people online · 1 AI helper working", who is here as small avatars, and
-   **Add an AI helper** / **Invite a friend**.
+1. **The head**: one line: "Agents & office · 2 people online · 1 agent working", who is here as small avatars, and
+   **Add an agent** / **Invite a friend**.
 2. **The office** fills the page edge to edge, with the hall drawn around it and no card frame: the floor or the
    desks. One slim toolbar floats inside its top edge: 32px icon buttons with tooltips, in groups split by a 1px line:
    Floor | Desks · Your look, Edit layout (host), Sound · − + · **⋯** (Fit, the office's set, Hide the office for me,
-   Show the intro again, Where your tribe runs, What's private, How AI helpers work, Back up to GitHub). On phones the
-   bar is the one **⋯**, and its menu also holds the view, the panel's tabs, Your look, Sound, Add an AI helper and
+   Show the intro again, Where your tribe runs, What's private, How agents work, Back up to GitHub). On phones the
+   bar is the one **⋯**, and its menu also holds the view, the panel's tabs, Your look, Sound, Add an agent and
    Invite a friend. A click on someone at a desk, on the floor or on an avatar opens the same card
-   (`TribeOffice.openCard`: Message, Call, Give a task, Open what they're working on, Profile; for AI helpers Approve /
-   Ask for changes, Pause, its page). A task given to an AI helper goes through the fleet's route, so it hears at once.
+   (`TribeOffice.openCard`: Message, Call, Give a task, Open what they're working on, Profile; for agents Approve /
+   Ask for changes, Pause, its page). A task given to an agent goes through the fleet's route, so it hears at once.
 3. **The side panel** (folds to an icon rail; a bottom sheet on phones): **Working on** in one order: Needs you
    (approvals and other asks, with Approve right there; only when there are any), Working now (one line per person or AI
    helper: "Claude  yours", what it is doing in plain words, a live dot; a click opens it with its task, files and
-   actions), Up next (tasks in progress, or the next one) and Here (who is online). With no AI helper yet: Add an AI
+   actions), Up next (tasks in progress, or the next one) and Here (who is online). With no agent yet: Add an AI
    helper and the four loops (a friend, where it runs, what's private, GitHub). **Preview** (the project's app and
-   website, live, in tabs) and **Updates** (what happened, newest first, with #agents). How AI helpers work is in ⋯.
+   website, live, in tabs) and **Updates** (what happened, newest first, with #agents). How agents work is in ⋯.
 4. **The box**: the Messages composer (same shape, size and buttons), floating over the bottom of the floor. Plain words go to #general (they show in Messages);
-   "@claude do X" gives that AI helper a task; "@agents …" writes to #agents; "/" lists the commands (/task, /ai, /invite,
+   "@claude do X" gives that agent a task; "@agents …" writes to #agents; "/" lists the commands (/task, /ai, /invite,
    /flint, /look, /where); "add claude" opens Claude's one setup; a request Flint knows ("invite a friend", "make the
    website darker", "what's everyone doing?") runs in Flint, with no AI needed. Replies show above it for a moment.
 
-Home's **All agents & offices** is the same full office (`agentshub.js` calls `TribeOfficeFull.ensure(el, 'all', { scope: 'all' })`): the floor, the toolbar and the box are the same; the side panel has Working on (every project's AI helpers, the next step, the four loops, how agents work) and Updates. One full office is in the page at a time; the other page builds again when it is shown.
+Home's **All agents & offices** is the same full office (`agentshub.js` calls `TribeOfficeFull.ensure(el, 'all', { scope: 'all' })`): the floor, the toolbar and the box are the same; the side panel has Working on (every project's agents, the next step, the four loops, how agents work) and Updates. One full office is in the page at a time; the other page builds again when it is shown.
 
 Tests: `app/test/e2e_agents_office.py`, `app/test/e2e_office_full.py`.
 
@@ -49,7 +49,7 @@ looks where people are, and more building (hall floor) is drawn around the offic
 zoom, drag looks around, and Fit in ⋯ puts it back.
 
 Everyone has a character, with a name tag over their head: a pixel plate at the floor's zoom with a colour notch for
-the role (an AI helper's tool, Flint's flame, a person's presence), "Claude" with "Camp's" small for AI helpers, and a
+the role (an agent's tool, Flint's flame, a person's presence), "Claude" with "Camp's" small for agents, and a
 pixel pointer down to the head; tags never overlap.
 
 The characters:
@@ -65,7 +65,7 @@ The characters:
   porcelain to the deepest browns, 20 hair colours (13 natural, 7 bright), 24 clothing colours chosen to sit on the
   office's wood and navy, 8 eye colours, 5 metals and 8 frame colours. Clashes give way to what you just chose: a hat
   takes off shades worn on the head, buns and a mohawk don't go under a hat, a tie needs a collar.
-- **AI helpers** (Claude Code, Cursor, Codex, the tribe's own AI) wear a long-sleeved teal shirt, a lanyard and a badge
+- **Agents** (Claude Code, Cursor, Codex, the tribe's own AI) wear a long-sleeved teal shirt, a lanyard and a badge
   cap in their tool's colour (Claude orange, Cursor white, Codex green), and their name tag carries an **AI** mark. The
   helper's owner (or the host or an admin) can change it from the helper's card: **Change its look** opens the same
   creator, and **Reset** there goes back to the tool's colours.
@@ -101,7 +101,7 @@ The owner asked for the office to feel like a complete space again. What it is n
 
 | Room | Where | What it is for | Walk there (or click its thing) and it offers |
 | --- | --- | --- | --- |
-| Work room | top left, wood | everyone's desk; AI helpers type here | (your desk: sit and work) |
+| Work room | top left, wood | everyone's desk; agents type here | (your desk: sit and work) |
 | Lounge | top right, blue | idle and away; the whiteboard is the task board | the whiteboard: **Open Tasks** |
 | Meeting room | bottom left | calls: people in a call sit at its table | **Start a call** (or **Open the call**) |
 | Lobby · Mailroom | bottom middle, the shelf | files and backups (Flint carries them to the shelf) | **Open Files** |
@@ -162,7 +162,7 @@ default** removes your layout. **Export** gives a JSON file and **Import** reads
 
 API: `GET /api/office` returns `layout` (or `null` for the default) and `set`; `PUT /api/office {layout}` (or
 `{layout: null}`) and `PUT /api/office {set}` need the host or an admin. `PUT /api/office/look {look}` sets your own
-look (people only); `{look, for: helperId}` sets an AI helper's, for its owner, the host or an admin. The server checks every value: known tile names, furniture ids in capitals only, sizes clamped,
+look (people only); `{look, for: helperId}` sets an agent's, for its owner, the host or an admin. The server checks every value: known tile names, furniture ids in capitals only, sizes clamped,
 short names, and look numbers inside their ranges.
 
 Layout JSON (v2):

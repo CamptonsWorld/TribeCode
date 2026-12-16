@@ -3,7 +3,7 @@
 //   guess(idea)                 -> { kind: 'site'|'app'|'game', sub, tpl, label, sure }   (pure; Node too, for the tests)
 //   start({ pid, idea, name })  shows "Making your first preview…", makes it, then shows it full size with
 //                               "Made from your idea · Change it" and the next actions (Keep editing, Make it better,
-//                               Invite a friend). Never blocks on an AI; with a member's AI helper in the tribe it also
+//                               Invite a friend). Never blocks on an AI; with a member's agent in the tribe it also
 //                               offers "Ask the AI to build a better first version" (a change request someone approves).
 //   open(pid)                   shows the last first preview again (the dashboard's "Made from your idea" link)
 //   draft(idea, name)           -> what the sentence would make, not saved (the dashboard's sketch, dashband.js)
@@ -291,7 +291,7 @@
     const ai = await aiNow();
     if (ai.any && r.kind !== 'game' && box === b && cur === r) {
       const box2 = b.querySelector('#fpv-ai'); box2.hidden = false;
-      box2.innerHTML = `<span>${ico('i-sparkle', 14)}${esc(T('Your tribe has an AI helper.'))}</span> <button type="button" class="linkish" data-fpv="ai">${esc(T('Make it more mine'))}</button>`;
+      box2.innerHTML = `<span>${ico('i-sparkle', 14)}${esc(T('Your tribe has an agent.'))}</span> <button type="button" class="linkish" data-fpv="ai">${esc(T('Make it more mine'))}</button>`;
       box2.querySelector('[data-fpv="ai"]').onclick = () => act('ai');
     }
   }
@@ -305,7 +305,7 @@
     if (k === 'keep-replace') { const p = pending; pending = null; if (p) return again(p.idea, p.as, true); return; }
     if (k === 'invite') { const f = r.pid; close(); if (root.TribeFlow && root.TribeFlow.inviteSheet) root.TribeFlow.inviteSheet({ project: f }); else if (App() && App().openInvite) App().openInvite(); return; }
     if (k === 'ai') {
-      try { const o = await root.TribeFlintCreate.beautify(r.kind === 'app' ? 'app' : 'site', { pid: r.pid, ask: `A better first version of: ${r.idea}` }); toast(o && o.text ? o.text : T('Sent to your tribe’s AI helper. Its version comes back as a change for you to approve.')); }
+      try { const o = await root.TribeFlintCreate.beautify(r.kind === 'app' ? 'app' : 'site', { pid: r.pid, ask: `A better first version of: ${r.idea}` }); toast(o && o.text ? o.text : T('Sent to your tribe’s agent. Its version comes back as a change for you to approve.')); }
       catch (e) { toast(e.message || String(e), 'err'); }
       return;
     }

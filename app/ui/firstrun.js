@@ -112,7 +112,7 @@
       stepUi(2);
       // pass 6: the idea becomes a first preview of the right kind (firstlook.js); the old code starter is the fallback
       if (!window.TribeFirstLook) await api(`/projects/${encodeURIComponent(pid)}/setup/starter`, { method: 'POST', body: {} }).catch(() => {});
-      // your own AI helpers build the rest, when there are any
+      // your own agents build the rest, when there are any
       const agents = ((C.state() || {}).members || []).filter(m => m.role === 'agent');
       if (agents.length && window.TribeAskAgent) window.TribeAskAgent.send({ text: `Build this: ${idea}`, detail: 'Build it in the project\'s code so it runs in TribeCode\'s preview (index.html at the top folder, relative paths). A starter is already in the repo; build on it.', src: 'firstrun' }).catch(() => {});
       stepUi(3);
@@ -161,7 +161,7 @@
       $('#fr-pub').onclick = () => { pub.open(); track('published'); lsSet(K.step, 'done'); el.remove(); };
       $('#fr-later').onclick = () => { lsSet(K.step, 'done'); next(); };
     } else {
-      card(t('You’re set'), t('Your first thing is running'), `<p class="fr-p">${esc(t('Everything else is here when you want it: docs, tasks, your AI helpers, a company, the Marketplace.'))}</p>`,
+      card(t('You’re set'), t('Your first thing is running'), `<p class="fr-p">${esc(t('Everything else is here when you want it: docs, tasks, your agents, a company, the Marketplace.'))}</p>`,
         `<button class="btn sm primary" id="fr-every">${esc(t('Show everything'))}</button><button class="linkish" id="fr-stay">${esc(t('Keep it simple'))}</button>`);
       $('#fr-every').onclick = () => off();
       $('#fr-stay').onclick = () => { lsSet(K.done, '1'); el.remove(); };

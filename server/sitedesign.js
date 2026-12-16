@@ -34,7 +34,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const S = require('../app/ui/sitecfg.js');
 const AI = require('../app/ui/aibasics-core.js');
-const AG = require('../app/ui/aiguide-core.js');   // feat/ai-guides: the steps, their examples and the text views an AI helper gets
+const AG = require('../app/ui/aiguide-core.js');   // feat/ai-guides: the steps, their examples and the text views an agent gets
 
 module.exports = function siteDesign({ guides = null, files = null, perms = null, requests = () => null, base, root, showcase, siteFlint, P, tasks, nameOf = x => x, members = () => [], inspo, postChat, broadcast, log = () => {} }) {
   const LIB = path.join(root, 'templates', 'sites');
@@ -64,11 +64,11 @@ module.exports = function siteDesign({ guides = null, files = null, perms = null
     if (rq && rq.create && me && me.role === 'agent') {
       try {
         const all = [...(Array.isArray(prior) ? prior : []), started, ...r.done].filter(Boolean), n = all.length;
-        const out = rq.create(pid, me, { tool: 'site', payload: r.cfg, title: started && !prior.length ? `${me.name || 'An AI helper'} proposes a new website` : `${me.name || 'An AI helper'} proposes ${n} change${n === 1 ? '' : 's'} to the website`, why: String(note || '').slice(0, 600), summary: all.slice(0, 12) });
+        const out = rq.create(pid, me, { tool: 'site', payload: r.cfg, title: started && !prior.length ? `${me.name || 'An agent'} proposes a new website` : `${me.name || 'An agent'} proposes ${n} change${n === 1 ? '' : 's'} to the website`, why: String(note || '').slice(0, 600), summary: all.slice(0, 12) });
         return { id: out.request ? out.request.id : '', done: r.done, skipped: r.skipped, request: true, applied: !!out.applied, to: out.request ? out.request.to : [], total: n };
       } catch (e) { if (e && e.status && e.status !== 400 && e.status !== 404) throw e; if (from) throw e; }
     }
-    if (from) throw err(409, 'this proposal needs a person to ask: an AI helper must belong to someone');
+    if (from) throw err(409, 'this proposal needs a person to ask: an agent must belong to someone');
     const raw = loadRaw(pid), l = loadP(pid);
     const rec = { id: 'sp' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), by: me ? me.id : 'agent', at: new Date().toISOString(), note: String(note || '').slice(0, 400), ops: JSON.parse(JSON.stringify(ops)).slice(0, 60), done: r.done, skipped: r.skipped, rev: (raw && raw.rev) || 0, status: 'open' };
     l.forEach(x => { if (x.status === 'open' && x.by === rec.by) x.status = 'replaced'; });   // one open proposal per helper
@@ -255,9 +255,9 @@ module.exports = function siteDesign({ guides = null, files = null, perms = null
   async function route(req, res, { m, a, b, c, d, parts = [], me, readBody, send, fail }) {
     if (!me) return fail(res, 401, 'not a member');
     // feat/site-editor2: "change the website" is a row in the permissions table (site.edit), so a group's own roles decide
-    // it and a refusal says who can do it (the Ask bar). AI helpers keep their own rules (site_propose).
+    // it and a refusal says who can do it (the Ask bar). Agents keep their own rules (site_propose).
     const mayRole = !!me && me.role !== 'spectator' && me.role !== 'guest';
-    // feat/cowork-editors: an AI helper holds site.edit through its person (perms.actingRole); a refused helper's save, or a
+    // feat/cowork-editors: an agent holds site.edit through its person (perms.actingRole); a refused helper's save, or a
     // person's save sent with asRequest, becomes a change request the right people approve (server/changereq.js)
     const canEdit = mayRole && (!perms || a !== 'projects' || perms.can(me, 'site.edit', b));
     try {
@@ -288,7 +288,7 @@ module.exports = function siteDesign({ guides = null, files = null, perms = null
       }
       if (a === 'projects' && c === 'site-autofill' && m === 'GET') return send(res, 200, { facts: await facts(b) });
       if (a === 'projects' && c === 'site-suggestions') {
-        // people only: an AI helper reads the site through site_read and proposes through site_propose, under its own permissions
+        // people only: an agent reads the site through site_read and proposes through site_propose, under its own permissions
         if (me.role === 'guest' || me.role === 'agent') return fail(res, 403, me.role === 'agent' ? 'suggestions are for people; a helper uses site_read and site_propose' : 'join the tribe to see what it suggests');
         if (!d && m === 'GET') return send(res, 200, { ...suggest.view(b), canEdit });
         if (m === 'POST' && (d === 'dismiss' || d === 'applied')) {

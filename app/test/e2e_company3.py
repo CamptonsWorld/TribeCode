@@ -1,6 +1,6 @@
 """Company made intuitive (feat/company3, app/ui/company.js + companysetup.js).
 Checks: setup asks four plain questions (what you're making, name + one line, who does what, how you check in),
-Back keeps answers, and the answers land (name, mission, a friend and an AI helper in roles, check-ins, a goal);
+Back keeps answers, and the answers land (name, mission, a friend and an agent in roles, check-ins, a goal);
 "Skip the questions" still sets it up in one click; the page shows a facts line (roles, next check-in, money,
 what needs a person's OK; p13) and ONE next step at a time ("Not now" moves on, actions work); a role an AI
 holds says which AI, what it does alone and what waits for a person, and can be handed to a person in one click;
@@ -115,7 +115,7 @@ def main():
             assert "does this role. It asks a person before:" in card.locator("[data-ai-line]").inner_text(), card.inner_text()
             card.locator(".co-role").click(); pg.wait_for_selector("#invite-body.co-sheet #co-who.has-ai")
             who = pg.inner_text("#co-who")
-            for t in ["an AI helper, does this role on its own", "Works alone on", "Asks a person first", "Always waits for an OK", "spending money, publishing, emailing people"]: assert t in who, (t, who)
+            for t in ["an agent, does this role on its own", "Works alone on", "Asks a person first", "Always waits for an OK", "spending money, publishing, emailing people"]: assert t in who, (t, who)
             pg.screenshot(path=str(SHOTS / "ai-role.png"))
             pg.click("#co-who [data-who='take']"); pg.wait_for_function("!document.querySelector('#view-company .co-seat[data-seat=\"cto\"] [data-ai-line]')", timeout=10000)
             s1 = ok(api(P, token=host, project=pid))["company"]["seats"][1]["holder"]; assert s1["person"] and not s1["agent"], s1

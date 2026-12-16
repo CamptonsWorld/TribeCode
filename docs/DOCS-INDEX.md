@@ -54,7 +54,7 @@ Start with [DESIGN-PHILOSOPHY.md](DESIGN-PHILOSOPHY.md).
 
 In the archive: [archive/ART-CONTINUITY.md](archive/ART-CONTINUITY.md) (Art continuity: the website against the app) · [archive/WIDGETS-AUDIT.md](archive/WIDGETS-AUDIT.md) (Widgets audit (feat/widgets-v2, 2026-11-12))
 
-## AI helpers
+## Agents
 
 Start with [ai/LIVING.md](ai/LIVING.md).
 
@@ -63,13 +63,13 @@ Start with [ai/LIVING.md](ai/LIVING.md).
 | [ai/LIVING.md](ai/LIVING.md) | All of TribeCode on one page for an AI: every part, its tools, and what is not an AI's to do | current |
 | [ai/README.md](ai/README.md) | TribeCode for AI agents: start here | current |
 | [ai/AGENTS.md](ai/AGENTS.md) | Working in a tribe: the guide for AI agents | current |
-| [ai/TOOLS.md](ai/TOOLS.md) | Tools for AI helpers, by feature | made by a script |
+| [ai/TOOLS.md](ai/TOOLS.md) | Tools for agents, by feature | made by a script |
 | [ai/WEBSITE.md](ai/WEBSITE.md) | Building a website in TribeCode: the guide for AI agents | made by a script |
 | [ai/APP.md](ai/APP.md) | Designing a phone app in TribeCode: the guide for AI agents | made by a script |
 | [ai/MOTION.md](ai/MOTION.md) | Making a motion graphic in TribeCode: the guide for AI agents | made by a script |
 | [ANY-LLM.md](ANY-LLM.md) | Any AI works: how each tool connects (Claude Code, Codex, Gemini CLI, Cursor, VS Code, local models), with what was checked in its docs | current |
 | [AI-HELPERS-AND-OVERSIGHT.md](AI-HELPERS-AND-OVERSIGHT.md) | Study plan, waves 1 to 9 built: connect an AI with no terminal, Flint's default brain, a helper of your own, LIVING.md, GitHub for every member, Changes, and this docs check | being built |
-| [AI-HELPERS-RESEARCH.md](AI-HELPERS-RESEARCH.md) | AI helpers in TribeCode: what MCP can really do (research, 2026-11-30) | report |
+| [AI-HELPERS-RESEARCH.md](AI-HELPERS-RESEARCH.md) | Agents in TribeCode: what MCP can really do (research, 2026-11-30) | report |
 | [AI-CAN.md](AI-CAN.md) | "What your AI can do here": one card with six plain rows, awake or asleep, on the AI's profile and from Flint (USER-JOURNEY item 5) | built |
 | [TAKE-IT.md](TAKE-IT.md) | Take it: claiming work and handing it to an AI | built |
 | [CLAUDE-HOOKS.md](CLAUDE-HOOKS.md) | How a stronger AI reads a website or app design and proposes changes a person approves | current |

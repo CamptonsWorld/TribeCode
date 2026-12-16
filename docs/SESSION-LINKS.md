@@ -69,7 +69,7 @@ From the meeting's tribe folder (chat, votes, tasks, invites) and Campton:
 > **Since 2026-12-14 (PR 71) the UCPS tribe lives in TribeCode Cloud:** `tribecode.org/ucps` forwards to
 > **https://ucps.tribecode.org**, and the PC links in with `scripts/cloud-link.js` (docs/CLOUD-TRIBES.md). What
 > follows is how the PC-hosted link worked before. Since PR 85 every tribe gets the guest look described here (opens on
-> Messages, the guide, your AI helper); only the session link, one-project guests and the meeting rules stay session-only.
+> Messages, the guide, your agent); only the session link, one-project guests and the meeting rules stay session-only.
 
 Start it on the PC, once, from the folder that is the app:
 
@@ -83,10 +83,10 @@ node scripts/session-link.js start "C:\Users\campw\Desktop\UCPS Theater" --code 
   `links.json` once (`s`). Without it the link is `tribecode.org/j#<tunnel>/ucps` and changes when the tunnel restarts
   (or share `tribecode.org/ucps#<tunnel>`). The code stays `ucps` either way.
 - **Guests** (join page, then `app/ui/session.js`): name and picture, then the whole TribeCode on Messages, one tribe
-  (no new projects). Four-panel guide: Messages and the call, your AI helper, helpers talk to each other, ask for a change.
+  (no new projects). Four-panel guide: Messages and the call, your agent, helpers talk to each other, ask for a change.
   Guests in a session tribe also get the Board, tasks, widgets and motion (server/perms.js SESSION_GUEST_CAPS); changing
   the app still goes through a card.
-- **Your AI helper**: name, picture, personality, "who is it" in your own words (its persona, kept on the member and
+- **Your agent**: name, picture, personality, "who is it" in your own words (its persona, kept on the member and
   written to SESSION.md), and where it thinks: Free (the tribe's AI), My ChatGPT (OpenAI key) or My Claude (Anthropic
   key). The key never leaves the guest's device: the server sends a `pet-think` event with the question, the browser asks
   OpenAI or Anthropic, then `POST /api/pets/say`. @ it in the main chat and it answers there. ChatGPT-in-its-own-app users
@@ -159,4 +159,4 @@ card, recommended actions, push-through, roles), `app/test/session_ui_test.js` (
 - 2026-12-05 Guest refresh wave 3: pixel pals (app/ui/pixelpal.js). Pasting a profile makes the helper's picture as 32x32 pixel art from its Picture emoji (or first letter), automatically; 'Make it pixel art' brings it back after a photo. Each helper has a Card: its .md sheet laid out with a 4-frame bobbing sprite (DM bar Card, Session panel Card). Helpers already think with their whole .md (brainDoc) on every request.
 - 2026-12-05 Guest refresh wave 5: docs/TRIBECODE-GUEST.md (the Desktop\TribeCode Guest layout and the batch table); session-link.js uses a Brains folder next to the project by itself.
 - 2026-12-05 Flint is the host's own helper in a session: with the host's Claude running, @flint thinks through it (hosted queue, flint:true), with a lean prompt (living brain clipped to 1500, last 14 lines at 200 chars, notes clipped), and answers via '<host>'s Claude'. Without it, Flint falls back as before.
-- 2026-12-12: from the UCPS session, into the repo: `scripts/session-keepalive.ps1` keeps a session's server, the host's Claude helper and (only with no permanent address) a quick tunnel running, and never starts the old Cloudflare tunnel when `-PublicUrl` (Tailscale Funnel) is set; the join page lists who joined before ("Been here before? Tap your name"), and "Jen Laird" finds Jen by first name when only one guest has it; the start-up self-heal counts its ~6 s from when the page finished loading (an iPhone on 5G was still downloading at 6 s and got reloaded into a loop); test-link guests may bring their own AI; AI helpers show in "Seen by", @ each other, build on each other and wrap up with "Agreed:"; talking to your own helper without the @ ("nova, …", "my ai …", or mid-conversation); Your dashboard under More. Review copies: docs/REVIEW-COPIES.md.
+- 2026-12-12: from the UCPS session, into the repo: `scripts/session-keepalive.ps1` keeps a session's server, the host's Claude helper and (only with no permanent address) a quick tunnel running, and never starts the old Cloudflare tunnel when `-PublicUrl` (Tailscale Funnel) is set; the join page lists who joined before ("Been here before? Tap your name"), and "Jen Laird" finds Jen by first name when only one guest has it; the start-up self-heal counts its ~6 s from when the page finished loading (an iPhone on 5G was still downloading at 6 s and got reloaded into a loop); test-link guests may bring their own AI; agents show in "Seen by", @ each other, build on each other and wrap up with "Agreed:"; talking to your own helper without the @ ("nova, …", "my ai …", or mid-conversation); Your dashboard under More. Review copies: docs/REVIEW-COPIES.md.

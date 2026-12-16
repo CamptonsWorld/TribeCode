@@ -7,7 +7,7 @@
 // folder, runs it through that core, and talks to GitHub with the member's own saved sign-in (workspace.js secrets).
 // Tokens are never sent to a browser, never logged, and never used for another member.
 //
-// API (members of the project; spectators and AI helpers can look, not send):
+// API (members of the project; spectators and agents can look, not send):
 //   GET  /api/publish/real?project=            -> { kind, sensed, checks, findings, blocked, name, slug, dest, github:{signedIn,login}, files, bytes, itch }
 //   PUT  /api/publish/real                     { project, kind?, pwa?, color? }           -> { dest }
 //   GET  /api/publish/real/zip?project=&for=web|itch                                      -> the zip
@@ -147,7 +147,7 @@ module.exports = function publishReal({ files = null, P, W, base, publish, getMe
   }
 
   async function pages(pid, me, body) {
-    if (!canSend(me, pid)) throw err(403, me.role === 'agent' ? 'AI helpers can\'t publish outside the tribe. Ask your owner to press Publish.' : 'you can\'t publish this project');
+    if (!canSend(me, pid)) throw err(403, me.role === 'agent' ? 'Agents can\'t publish outside the tribe. Ask your owner to press Publish.' : 'you can\'t publish this project');
     const token = tokenOf(me); if (!token) throw err(401, 'Sign in to GitHub first (Settings › GitHub). It takes a minute and is free.', { needGithub: true });
     const ch = checkOf(pid); if (ch.blocked) throw err(409, 'The safety check found something that must be fixed before this goes public.', { findings: ch.findings });
     const d = destOf(pid), { files, meta } = finished(pid, body);

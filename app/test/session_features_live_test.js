@@ -1,7 +1,7 @@
 // The Test/UCPS behaviours, per tribe (server/sessionfeatures.js, docs/TEST-TO-REAL-APP.md step 2).
 // A normal tribe starts with every feature on (step 3); the host turns one off and it stays off after a restart;
 // a member can't; a session tribe (TRIBE_TEST_TRIBE=1) has them all on and can't turn them off. One behaviour is checked
-// end to end: a pet is an "AI helper" with aiHelper on and an "Office pet" without it; a request card needs requestCards.
+// end to end: a pet is an "Agent" with aiHelper on and an "Office pet" without it; a request card needs requestCards.
 // Usage: node app/test/session_features_live_test.js
 'use strict';
 const assert = require('node:assert/strict');
@@ -32,7 +32,7 @@ const F = require(ROOT + '/server/sessionfeatures');
     assert.ok(r.j.features.every(f => f.on === F.DEFAULTS[f.id] && f.forced === false), 'a normal tribe starts with the defaults: ' + r.t);
     assert.ok(F.FEATURES.every(f => F.DEFAULTS[f.id]), 'step 3: every behaviour is on for every tribe (Campton, 2026-12-15)');
     r = await call(H, '/pets', 'POST', { name: 'Pip', personality: 'cheerful' }); assert.equal(r.s, 200, r.t);
-    assert.match(said(), /Camp brought their AI helper, Pip/, 'aiHelper on by default: an AI helper');
+    assert.match(said(), /Camp brought their agent, Pip/, 'aiHelper on by default: an agent');
 
     // requestCards (on for every tribe): a friend asks for a change from the preview and it becomes a card in the main chat
     r = await call(J, '/sessionlink/request', 'POST', { text: 'make the title bigger' }); assert.equal(r.s, 200, 'a request card in a normal tribe: ' + r.t); assert.ok(r.j.card);

@@ -4,11 +4,11 @@ the plain "What roles can do" grid with presets and the activity log.
 API (server-enforced):
   * builders get 403 on the Members list, removing, the grid and the activity log
   * the owner makes a friend admin; an admin takes someone out of a project and puts them back
-  * removing someone from the tribe ends their key, their AI helper's key and their open connection; their invites end
+  * removing someone from the tribe ends their key, their agent's key and their open connection; their invites end
   * anyone leaves a project (not their only one, not as its last lead) and the tribe (not the owner)
   * last-owner guard: the owner can't leave or be removed; only the owner hands over, with the tribe's name typed;
     the old owner becomes an admin and can't touch the new owner
-  * the Company preset stops a builder inviting people or adding AI helpers (403); Studio gives it back
+  * the Company preset stops a builder inviting people or adding agents (403); Studio gives it back
   * invite links: 1 day / 7 days / never, a number of uses (the 2nd use of a one-use link fails), Cancel
   * the activity log has joined, left, removed, role, owner, invite and settings entries, filters, no message text
 UI: Members window (people, a person's actions, grid, invites, activity), the removed friend's page is told at once,
@@ -96,7 +96,7 @@ def main():
             d = ok(api("/join", "POST", {"code": code, "name": n}), "join " + n)
             people[n] = (d["member"]["id"], d["token"])
         ada, ada_t = people["Ada"]; bo, bo_t = people["Bo"]; cy, cy_t = people["Cy"]; di, di_t = people["Di"]
-        bo_ag = ok(api("/agents", "POST", {}, token=bo_t), "Bo's AI helper")
+        bo_ag = ok(api("/agents", "POST", {}, token=bo_t), "Bo's agent")
         bo_ag_t = bo_ag["token"]
 
         # ---- the list: leads only ----
@@ -106,7 +106,7 @@ def main():
         lst = ok(api("/team", token=host), "owner reads Members")
         byid = {m["id"]: m for m in lst["members"]}
         assert byid[host_id]["role"] == "owner" and byid[bo]["role"] == "builder", byid
-        assert any(m["kind"] == "ai" and m["owner"] == bo for m in lst["members"]), "AI helpers are listed"
+        assert any(m["kind"] == "ai" and m["owner"] == bo for m in lst["members"]), "Agents are listed"
         assert byid[bo]["joined"] and byid[bo]["projects"] == "all", byid[bo]
 
         with sync_playwright() as p:
@@ -127,7 +127,7 @@ def main():
             # ---- remove from the tribe: keys, helpers and connections end ----
             ok(api("/team/remove", "POST", {"member": bo}, token=ada_t), "admin removes Bo")
             no(api("/me", token=bo_t), "Bo's key no longer works", code=401)
-            no(api("/me", token=bo_ag_t), "Bo's AI helper's key no longer works", code=401)
+            no(api("/me", token=bo_ag_t), "Bo's agent's key no longer works", code=401)
             assert not any(m["id"] == bo or m.get("owner") == bo for m in ok(api("/team", token=host))["members"]), "Bo and his helper are gone"
             bo_pg.wait_for_selector("#mb-gone", timeout=10000)
             assert "no longer" in bo_pg.text_content("#mb-gone").lower()
@@ -164,7 +164,7 @@ def main():
             assert g["preset"] == "company", g
             no(api("/team/invites", "POST", {"expiry": "1d"}, token=di_t), "Company: a builder can't invite")
             no(api("/invites", "POST", {"project": "tribe"}, token=di_t), "Company: the old invite route agrees")
-            no(api("/agents", "POST", {"kind": "codex", "label": "x"}, token=di_t), "Company: a builder can't add AI helpers")
+            no(api("/agents", "POST", {"kind": "codex", "label": "x"}, token=di_t), "Company: a builder can't add agents")
             assert not ok(api("/perms", token=di_t))["me"]["caps"].get("calls.start") is None, "calls.start is a real row"
             g = ok(api("/team/perms", "PUT", {"row": "calls", "role": "builder", "on": False}, token=ada_t), "turn off Start calls for builders")
             assert g["preset"] == "custom" and not ok(api("/perms", token=di_t))["me"]["caps"].get("calls.start"), "a cell reaches the checks"
@@ -218,7 +218,7 @@ def main():
             # remove from the tribe: the confirm sheet says what happens
             pg.click(f".mb-row[data-id='{di}'] [data-mb='remove']"); pg.wait_for_selector("#bk-remove")   # feat/betakit: the one remove sheet
             txt = pg.text_content("#bk-remove")
-            assert "messages and work stay" in txt and "signed out" in txt and "AI helpers" in txt, txt
+            assert "messages and work stay" in txt and "signed out" in txt and "agents" in txt, txt
             shot(pg, "members-remove.png")
             pg.click("#bk-remove [data-bk='no']")
             pg.click(".mb-tab[data-mb-tab='roles']"); pg.wait_for_selector(".mb-grid .mb-cell")

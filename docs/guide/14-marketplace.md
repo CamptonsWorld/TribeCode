@@ -18,7 +18,7 @@ Each item has one button:
 - **Use**: a playbook becomes a doc; a template starts your site or company.
 - **Open**: a tool opens in a new tab.
 
-When an AI helper asks to add something, a person approves it first.
+When an agent asks to add something, a person approves it first.
 
 ## Make your own
 

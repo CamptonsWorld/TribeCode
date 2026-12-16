@@ -1,4 +1,4 @@
-# Notes for AI helpers on {{name}}
+# Notes for agents on {{name}}
 
 - Plain ES modules, no build step; libraries only through the import map in `index.html`, pinned, permissive licenses.
   Never add GPL code (the ffmpeg.wasm core is GPL).

@@ -162,7 +162,7 @@
   }
   // An empty tab: what it is, one action, and "How it works" in three steps.
   const HOW = {
-    gigs: [['quill', 'Say what you need and roughly how long it takes.'], ['people', 'Friends and AI helpers say they are interested.'], ['check', 'Pick one. It becomes their task.']],
+    gigs: [['quill', 'Say what you need and roughly how long it takes.'], ['people', 'Friends and agents say they are interested.'], ['check', 'Pick one. It becomes their task.']],
     people: [['user', 'Add your skills and free hours.'], ['search', 'Search by skill, like “draw” or “javascript”.'], ['chat', 'Message them, or post a gig they can take.']],
     trade: [['clock', 'Help a friend for an hour.'], ['check', 'You both confirm the hours.'], ['swap', 'Spend your hours when you need help. No money.']],
   };

@@ -69,7 +69,7 @@
 .ah-invite { margin: 0 0 12px; }
 #set-agentaccess .ic-access:first-of-type { margin-top: 8px; }
 @media (max-width: 520px) { .ic-kinds { gap: 6px; } .ic-chip { padding-left: 9px; padding-right: 9px; } }
-/* Bring an AI helper: the question, the three plain choices, the welcome. */
+/* Bring an agent: the question, the three plain choices, the welcome. */
 .ic-q { margin: 0 0 8px; }
 .ic-qt { margin: 4px 0 6px; font-size: 20px; line-height: 1.25; font-weight: 700; color: var(--text); }
 .ic-step { display: flex; align-items: center; gap: 8px; margin: 16px 0 8px; }

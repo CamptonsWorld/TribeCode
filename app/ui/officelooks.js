@@ -1,6 +1,6 @@
 // Your look (feat/office-looks): the character creator for Office Space. A large live preview (standing, walking,
 // seated or typing, turning to face each way), the parts in tabs with real pixel swatches, colours per part, and
-// Randomize, Undo, Reset and Save. It saves to the person's look (or an AI helper's, for its owner) in server/office.js,
+// Randomize, Undo, Reset and Save. It saves to the person's look (or an agent's, for its owner) in server/office.js,
 // and the floor, the desks and the card redraw for everyone.
 // Rules and art: TribeOfficeLooksCore (officelooks-core.js) and TribeOfficeArt (officespace-art.js).
 // feat/p13-office: the first time it opens as "Make your character" with Done; your own look also has a name tag (your
@@ -18,7 +18,7 @@
   const WALK = [0, 1, 2, 1];
 
   // ---------- whose look is it ----------
-  // People: their saved look, or one picked from their id. AI helpers: their owner's choice, or the tool-coloured default.
+  // People: their saved look, or one picked from their id. Agents: their owner's choice, or the tool-coloured default.
   function lookOf(d) {
     const L = K(); if (!L || !d) return null;
     if (d.look) return d.look.v === 2 ? L.normalize(d.look) : L.normalize(Object.assign(window.TribeOfficeSets ? window.TribeOfficeSets.seedLook(d.id) : {}, d.look));
@@ -106,7 +106,7 @@
       </section>
     </div>`;
     const foot = `<div class="olk-foot"><button type="button" class="btn sm" data-olk="random">${esc(tr('Randomize'))}</button><button type="button" class="btn sm" data-olk="undo">${esc(tr('Undo'))}</button><button type="button" class="btn sm" data-olk="reset">${esc(tr('Reset'))}</button><span class="olk-gap"></span><button type="button" class="btn sm" data-olk="cancel">${esc(tr(first ? 'Not now' : 'Cancel'))}</button><button type="button" class="btn primary sm" data-olk="save">${esc(tr(helper ? 'Save its look' : first ? 'Done' : 'Save my look'))}</button></div>`;
-    const sh = UI.sheet({ id: 'olk-sheet', eyebrow: helper ? (opts.name || tr('AI helper')) : first ? tr('Welcome to the office') : tr('Office'), title, body, foot, wide: true, onClose: () => { cancelAnimationFrame(st.raf); if (cur && cur.sh === sh) cur = null; if (opts.onClose) try { opts.onClose(!!st.saved, st.draft); } catch (e) { console.error(e); } } });
+    const sh = UI.sheet({ id: 'olk-sheet', eyebrow: helper ? (opts.name || tr('Agent')) : first ? tr('Welcome to the office') : tr('Office'), title, body, foot, wide: true, onClose: () => { cancelAnimationFrame(st.raf); if (cur && cur.sh === sh) cur = null; if (opts.onClose) try { opts.onClose(!!st.saved, st.draft); } catch (e) { console.error(e); } } });
     const root = sh.el.querySelector('[data-olk]'), panel = root.querySelector('.olk-panel'), prev = root.querySelector('.olk-prev');
     sh.el.classList.add('olk-card');
 
@@ -158,7 +158,7 @@
     }
     function describe() {
       root.querySelector('.olk-desc').textContent = L.describe(st.draft);
-      prev.setAttribute('aria-label', (helper ? (opts.name || tr('AI helper')) : tr('You')) + ': ' + L.describe(st.draft));
+      prev.setAttribute('aria-label', (helper ? (opts.name || tr('Agent')) : tr('You')) + ': ' + L.describe(st.draft));
     }
     function paintPose() {
       root.querySelectorAll('[data-olk-pose]').forEach(b => { const on = b.dataset.olkPose === st.pose; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
@@ -269,7 +269,7 @@
     const me = { id: d.me, kind: 'person', look: d.myLook };
     return open(Object.assign({ who: 'me', id: d.me, look: lookOf(me) }, extra || {}));
   }
-  // An AI helper's look, for its owner (or the host or an admin): starts from its current look; Reset goes back to the default.
+  // An agent's look, for its owner (or the host or an admin): starts from its current look; Reset goes back to the default.
   function openHelper(desk, extra) {
     const L = K(); if (!L || !desk) return null;
     return open(Object.assign({ who: desk.id, id: desk.id, name: desk.name, look: lookOf(desk), base: L.agent(desk.id, desk.agentKind) }, extra || {}));

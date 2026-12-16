@@ -29,9 +29,9 @@
   // Flint's teaching slides: how an app comes together (deeper notes for people who have built things), and what to use for each kind
   const LEVELS = [['new', '🌱', 'Never, I’m new'], ['some', '🌿', 'A little'], ['lots', '🌳', 'Yes, lots']];
   const HOW = [
-    ['💡', 'Say the idea', 'One or two sentences: what it is and who it’s for. That’s your vision.', 'Everyone reads the vision, AI helpers included, so their suggestions fit what you want.'],
+    ['💡', 'Say the idea', 'One or two sentences: what it is and who it’s for. That’s your vision.', 'Everyone reads the vision, agents included, so their suggestions fit what you want.'],
     ['📝', 'Split it into small tasks', 'Small jobs like “add a title screen”. Each one goes on the Work board.', 'Small tasks mean small changes: quick to review and easy to undo.'],
-    ['🤖', 'AI helpers do the typing', 'Each friend connects their own AI. It picks up a task, writes the code and reports back.', 'Each helper works on its own branch, in its own part of the code, so nobody collides.'],
+    ['🤖', 'Agents do the typing', 'Each friend connects their own AI. It picks up a task, writes the code and reports back.', 'Each helper works on its own branch, in its own part of the code, so nobody collides.'],
     ['👀', 'Try it together', 'The preview updates as code lands. Say what looks wrong and it gets fixed.', 'A person approves each change before it joins the main version.'],
     ['🚀', 'Share it', 'Send a link, put it online, or publish it.', 'It all lives in your GitHub code repository, so it’s yours to keep.'],
   ];
@@ -125,10 +125,10 @@
         next: 'Next',
       },
       { // 3: Flint's slide: what you'd use, four tiles that come alive one by one
-        line: () => `Here’s what ${tribeName()} would use. Don’t worry about choosing: your AI helper picks a good fit.`,
+        line: () => `Here’s what ${tribeName()} would use. Don’t worry about choosing: your agent picks a good fit.`,
         html: () => { const u = USE[s.kind]; return `<div class="wl-use2">
           <div class="wu" style="--i:0"><span class="wu-e">🗣️</span><b>Language</b><small>${esc(u.lang)}</small><code class="wu-code" data-type="${esc(u.code)}"></code></div>
-          <div class="wu" style="--i:1"><span class="wu-e">🤖</span><b>AI helper</b><small>Claude, Codex, Gemini…</small><span class="wu-ai"><i>✦</i><i>◎</i><i>✦</i><em>typing</em></span></div>
+          <div class="wu" style="--i:1"><span class="wu-e">🤖</span><b>Agent</b><small>Claude, Codex, Gemini…</small><span class="wu-ai"><i>✦</i><i>◎</i><i>✦</i><em>typing</em></span></div>
           <div class="wu" style="--i:2"><span class="wu-e">📦</span><b>GitHub</b><small>Saves every change</small><span class="wu-saves"><i>✓</i><i>✓</i><i>✓</i></span></div>
           <div class="wu" style="--i:3"><span class="wu-e">${u.scr}</span><b>Try it</b><small>${esc(u.try)}</small><span class="wu-live"><i></i>live</span></div>
           <p class="wl-use-note">📚 New words? <a href="https://tribecode.org/learn.html" target="_blank" rel="noopener">Learn guides</a> explain them simply.</p></div>`; },

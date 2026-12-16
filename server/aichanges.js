@@ -1,9 +1,9 @@
-// Changes: what every AI helper changed, and what is waiting (wave 7 of docs/AI-HELPERS-AND-OVERSIGHT.md).
+// Changes: what every agent changed, and what is waiting (wave 7 of docs/AI-HELPERS-AND-OVERSIGHT.md).
 //
 // It adds no new record. It reads what the tribe already keeps and puts it in one list a person can walk through:
-//   went in    a version in a project's history whose author is an AI helper (server/versions.js; the Tribe-By key that
+//   went in    a version in a project's history whose author is an agent (server/versions.js; the Tribe-By key that
 //              server/living.js writes on every save names the helper)
-//   waiting    an AI helper's line that asks to be added (server/living.js waiting, agent: true)
+//   waiting    an agent's line that asks to be added (server/living.js waiting, agent: true)
 //   sent back  the same line after a lead asked for changes
 //   clash      the same line when it could not be added by itself and needs a person
 // Each row says which helper, whose it is, which project, when, and how many files. The app opens the real differences
@@ -37,7 +37,7 @@ module.exports = function aiChanges({ P, versions, living, store, getMembers = (
         if (v.merge) continue;
         const ag = byKey.get(v.by) || null;
         if (!ag && !AI_MAIL.test(v.email || '')) continue;   // a person's save
-        row({ id: `v:${p.id}:${v.sha}`, kind: 'version', state: 'in', agent: ag ? ag.id : '', agentName: ag ? ag.name : String(v.author || 'An AI helper').replace(/\s*\(.*$/, ''), ownerName: ag ? nameOf(ag.owner) : '', at: v.at, title: String(v.message || '').slice(0, 160), files: v.files || 0, sha: v.sha });
+        row({ id: `v:${p.id}:${v.sha}`, kind: 'version', state: 'in', agent: ag ? ag.id : '', agentName: ag ? ag.name : String(v.author || 'An agent').replace(/\s*\(.*$/, ''), ownerName: ag ? nameOf(ag.owner) : '', at: v.at, title: String(v.message || '').slice(0, 160), files: v.files || 0, sha: v.sha });
       }
       let waiting = []; try { waiting = (await living.state(p.id, me)).waiting || []; } catch { waiting = []; }
       for (const w of waiting) {

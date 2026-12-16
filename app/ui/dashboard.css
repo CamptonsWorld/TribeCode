@@ -40,7 +40,7 @@
 .dash-away svg { flex: none; margin-top: 3px; color: var(--faint); }
 .dash-away b { color: var(--text); font-weight: 600; }
 
-/* ---- shared list (Today, AI helpers, Friends) ---- */
+/* ---- shared list (Today, agents, Friends) ---- */
 .dash-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--edge); border-radius: var(--r-lg); background: var(--surface); overflow: hidden; }
 .dash-list > li { border-top: 1px solid var(--edge); }
 .dash-list > li:first-child { border-top: 0; }
@@ -64,7 +64,7 @@
 .dl-rsvp .mtg-rb.on { background: var(--raised); color: var(--live-ink); }
 .dash-today .mtg-next { margin-top: 0; }
 
-/* Your AI helpers */
+/* Your agents */
 .da-open { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 14px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .da-open:hover { background: var(--surface-2); }
 .da-open:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }

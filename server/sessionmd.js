@@ -14,7 +14,7 @@ const HEAD = `# SESSION.md
 
 Notes from TribeCode session links on this folder. TribeCode adds to this file while a session runs; nothing is removed.
 
-**For AI helpers (Claude, Codex, Gemini…):** read this before you change anything here. Each session lists what people
+**For agents (Claude, Codex, Gemini…):** read this before you change anything here. Each session lists what people
 asked for, in their words, and what the group approved. Work only on requests marked **approved** or **being worked on**,
 keep changes small, and say in the session chat what you changed. Everyone in a session brings their own AI; the host's
 Claude picks up approved requests nobody else took.

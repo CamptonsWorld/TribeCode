@@ -110,7 +110,7 @@ module.exports = function jam({ P, W, base, setupFlow, publish, getMembers, broa
   }
   function vote(me, body) {
     const j = db.current; if (!j || phaseOf(j) !== 'voting') throw err(409, 'voting is not open');
-    if (!me || me.role === 'agent') throw err(403, 'AI helpers don\'t vote');
+    if (!me || me.role === 'agent') throw err(403, 'Agents don\'t vote');
     const e = j.entries.find(x => x.project === String(body.project || '')); if (!e) throw err(404, 'that is not a jam entry');
     if (e.by === me.id) throw err(403, 'you can\'t vote for your own entry');
     j.votes[me.id] = e.project; save(); push();

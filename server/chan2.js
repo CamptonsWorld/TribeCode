@@ -180,12 +180,12 @@ module.exports = function chan2({ store, P, chans, dms, perms, profiles, getMemb
       const aud = audience(file);
       if (aud.length > SMALL) return send(res, 200, { seen: [], off: false, small: false });
       const r = reads[file] || {};
-      // AI helpers show in "Seen by" too (UCPS session ask): Flint and any helper that read up to a point by answering here
+      // agents show in "Seen by" too (UCPS session ask): Flint and any helper that read up to a point by answering here
       const ais = Object.keys(r).filter(id => id !== me.id && (id === 'flint' || (member(id) && member(id).role === 'agent' && !member(id).removed))).map(id => ({ id, at: r[id], ai: true }));
       return send(res, 200, { seen: [...aud.filter(x => x.id !== me.id && prefs(x.id).receipts && r[x.id]).map(x => ({ id: x.id, at: r[x.id] })), ...ais], off: false, small: true });
     }
     if (b === 'clock' && m === 'POST' && testClock) { const body = await readBody(req); skew = Number(body.skewMs) || 0; daily(); sweepStatus(); return send(res, 200, { now: new Date(now()).toISOString(), skew }); }
-    if (me.role === 'agent') return fail(res, 403, 'AI helpers can\'t change this');
+    if (me.role === 'agent') return fail(res, 403, 'Agents can\'t change this');
     if (b === 'read' && m === 'POST') {
       const body = await readBody(req), file = fileOf(String(body.ch || 'general'), pid), at = String(body.at || '');
       if (!canRead(me, file)) return fail(res, 403, 'you can\'t read that conversation');
@@ -270,7 +270,7 @@ module.exports = function chan2({ store, P, chans, dms, perms, profiles, getMemb
     return fail(res, 405, 'not allowed');
   }
 
-  // An AI helper (or Flint) answered in this chat file: it has read everything up to its own message, so it is "Seen by".
+  // An agent (or Flint) answered in this chat file: it has read everything up to its own message, so it is "Seen by".
   function aiRead(file, id, at) {
     if (!file || !id || dms.isDm(file)) return;
     const r = (reads[file] = reads[file] || {}); if (r[id] && r[id] >= at) return;

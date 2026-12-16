@@ -19,7 +19,7 @@ Each doc was sorted by what it is (its title and first lines), what points at it
 1. **The index was kept by hand and had fallen behind.** More than a hundred rows said only "see the doc", and two links in it pointed at files that had moved.
 2. **The same thing is explained in two to four docs, twelve times over** (the list is below). This matters more than tidiness: Flint answers "how do I…" from a list of 36 help docs (`server/flintkb.js`), and five of the groups hold docs on that list (cloud, phones, sign-in, GitHub, the library), so when two of them disagree he may answer from the older one.
 3. **Eighteen finished reviews and one-off reports** had no code, test or script pointing at them and sat in the main folder beside the current docs.
-4. **Three names for one thing.** The sidebar says **Agents**, the quick guides say **AI helpers**, the invite sheet says **your AI** and **An AI helper**, the Guide page is "Agents and the Office". A newcomer meets all four on day one.
+4. **Three names for one thing.** The sidebar says **Agents**, the quick guides say **Agents**, the invite sheet says **your AI** and **An agent**, the Guide page is "Agents and the Office". A newcomer meets all four on day one.
 5. **What people are taught about connecting an AI was a wave behind.** The quick guide and the learning page still said "copy the one line", with no word of the no-terminal ways, personality, or the Changes view.
 6. **Eight Guide pages are full.** The test allows 480 words a page; `03`, `04`, `05`, `07`, `08`, `16`, `p-app-production` and `p-website-practice` are at 470 or more. New features get one cramped line or none.
 7. **The README is a feature tour.** It is about 5,187 words. Most of it repeats the Guide and goes stale with every release; the parts only a README can do (what it is, how to get it, how to build it) are a fifth of it.
@@ -30,8 +30,8 @@ Each doc was sorted by what it is (its title and first lines), what points at it
 
 - **The index is made by a script.** `docs/docs-map.json` puts every doc under one of thirteen topics with one line and a status. `node scripts/dev/docs-index.js` writes `docs/DOCS-INDEX.md` from it. A doc nobody sorted still shows, under "New, not sorted yet", so the page cannot silently miss one. `app/test/docs_index_test.js` checks that the map names no doc that is gone.
 - **Eighteen reports moved to `docs/archive/`**, and the twelve docs that linked to them now link to the new place. Nothing was deleted.
-- **A new lesson, "Your AI in the tribe"**: six steps, about three minutes, in the app, on the website and in seven languages. Ask Flint "teach me about AI helpers".
-- **Brought up to date:** the quick guides "Bring your own AI" and "See what the AI helpers are doing"; the Guide pages "Use AI helpers: Basics" and "In practice"; the README's Connect your AI part; the map of the code in `HANDOFF.md`; the table of lessons in `LESSONS.md`; `ANY-LLM.md`.
+- **A new lesson, "Your AI in the tribe"**: six steps, about three minutes, in the app, on the website and in seven languages. Ask Flint "teach me about agents".
+- **Brought up to date:** the quick guides "Bring your own AI" and "See what the agents are doing"; the Guide pages "Use agents: Basics" and "In practice"; the README's Connect your AI part; the map of the code in `HANDOFF.md`; the table of lessons in `LESSONS.md`; `ANY-LLM.md`.
 
 ## What was brought together, in a second pull request (2026-12-16)
 
@@ -63,9 +63,9 @@ That is 22 docs becoming 8, with 14 pages in the archive.
 
 ## What waits for Campton's nod
 
-**One name.** Pick "AI helper" (what the quick guides and the invite sheet say) or "agent" (what the sidebar says), then use it everywhere a person reads.
+**One name: done.** Campton chose "agent" (2026-12-16). Every place a person reads the two-word name now says "agent": the app, the website, the Guide, the lessons and the server's own messages, about 1,600 places. Flint still understands "ai helper" when someone types it. Still to do: the word "helper" on its own where it means a person's own AI ("Your helper", "Make a helper here"), and the seven translations, which still use each language's old word. Flint stays "the built-in helper".
 
-**Split two full Guide pages**: `03` into "Bring your AI" and "Connect by hand", and `08` into "AI helpers" and "The Office".
+**Split two full Guide pages**: `03` into "Bring your AI" and "Connect by hand", and `08` into "Agents" and "The Office".
 
 ## Every doc
 
@@ -79,7 +79,7 @@ Counted: 145 keep, 8 update, 28 merge, 18 archived.
 | --- | --- | --- | --- | --- |
 | README.md | 2,339 | current | **done** | Shortened from 5,187 words; the full tour is now FEATURES.md |
 | FEATURES.md | 3,149 | current | keep | The full tour: how it flows, every feature, the roadmap |
-| HANDOFF.md | 5,667 | current | **update** | the map of the code gets the AI helper files here; merge SESSION-HANDOFF into it |
+| HANDOFF.md | 5,667 | current | **update** | the map of the code gets the agent files here; merge SESSION-HANDOFF into it |
 | AGENTS.md | 683 | current | keep |  |
 | CLAUDE.md | 1 | current | keep | one line that points at AGENTS.md |
 | CAMPTON_PHILOSOPHY.md | 4,371 | current | keep |  |
@@ -117,7 +117,7 @@ Counted: 145 keep, 8 update, 28 merge, 18 archived.
 | UX-SWEEP-P13.md | 843 | report | keep |  |
 | POLISH-AUDIT.md | 1,188 | report | keep |  |
 
-### AI helpers
+### Agents
 
 | Doc | Words | Status | Verdict | Note |
 | --- | --- | --- | --- | --- |
@@ -364,9 +364,9 @@ Words are counted the plain way; the Guide's own test counts a few more and stop
 | 18-on-your-phone.md | Put it on your phone | 461 | keep |  |
 | 19-words-you-will-meet.md | Words you'll meet: code and GitHub | 445 | keep | got the GitHub words from the other thread |
 | 20-more-words.md | Words you'll meet: AI and the internet | 430 | keep |  |
-| p-ai-basics.md | Use AI helpers: Basics | 429 | **update** | done here: the connect step says Tell your AI and no terminal |
-| p-ai-practice.md | Use AI helpers: In practice | 390 | **update** | done here: review points at Changes |
-| p-ai-production.md | Use AI helpers: Production | 380 | keep |  |
+| p-ai-basics.md | Use agents: Basics | 429 | **update** | done here: the connect step says Tell your AI and no terminal |
+| p-ai-practice.md | Use agents: In practice | 390 | **update** | done here: review points at Changes |
+| p-ai-production.md | Use agents: Production | 380 | keep |  |
 | p-app-basics.md | Make an app: Basics | 430 | keep |  |
 | p-app-practice.md | Make an app: In practice | 355 | keep |  |
 | p-app-production.md | Make an app: Production | 472 | keep |  |
@@ -385,6 +385,6 @@ Words are counted the plain way; the Guide's own test counts a few more and stop
 
 ## Quick guides and lessons
 
-- 65 quick guides in 10 groups (Start, Friends, AI helpers, Make things, Put it online, Stay safe, Talk, Plan the work, Make it yours, Fix a problem). Two were behind and are updated here. The group "AI helpers" has four cards; "Make things" has seventeen, eight of them about the website designer.
+- 65 quick guides in 10 groups (Start, Friends, agents, Make things, Put it online, Stay safe, Talk, Plan the work, Make it yours, Fix a problem). Two were behind and are updated here. The group "Agents" has four cards; "Make things" has seventeen, eight of them about the website designer.
 - 7 lessons: Your first website (9), Your first phone app (8), Build it together (5), Take it online (6), Power tools (16), GitHub in plain words (6), Your AI in the tribe (6).
 - Nothing teaches GitHub for a member on their own computer yet (wave 6: Get a copy, Start my own line, Ask to bring it in). It has a Guide paragraph and no quick guide. Worth one card.

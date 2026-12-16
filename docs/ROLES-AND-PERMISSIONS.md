@@ -18,25 +18,25 @@ There were three places that each said something about "who decides":
 |---|---|---|
 | Start a project | host, admin, mod, builder | `perms.js` CAPS `project.create`; `rooms.js:41`, `index.js` projects POST |
 | Delete a project | host, admin | `project.delete`; `rooms.js:187` |
-| Create and edit a website, design | anyone who is not a spectator or guest (AI helpers too, for drafts) | `sitedesign.js` route `canEdit`; `showcase.js` `canDraft`; `siteflint.js:164` (people only for the editor) |
+| Create and edit a website, design | anyone who is not a spectator or guest (agents too, for drafts) | `sitedesign.js` route `canEdit`; `showcase.js` `canDraft`; `siteflint.js:164` (people only for the editor) |
 | Change the look / design plan | builder and up, people only | `look.js` `canTribe` / `canProject`; `designplans.js` `canEdit` |
-| Publish for everyone | anyone in the project who is not a spectator; never an AI helper | `publish.js` `canPublish`; `publishreal.js` `canSend` |
+| Publish for everyone | anyone in the project who is not a spectator; never an agent | `publish.js` `canPublish`; `publishreal.js` `canSend` |
 | Triage tasks (move, assign, close any) | host, admin, mod, builder | `tasks.triage`; `index.js` tasks PUT, `bugs.js:154` |
 | Assign a task to someone else | "lead" = host, project host, or `settings.edit` (admin) | `taskflow.js` `isLead()` |
 | Claim a task | anyone, only in Council mode | `taskflow.js` `claim()` |
-| Approve a review / decide an approval | the AI helper's owner (low and medium risk); every person (high risk); any approval: admin; low-risk: mod | `approvals.js`; `index.js` `canDecideAny` (`approvals.approve`, `approvals.approve_low`) |
-| Vote on a proposal (Board) | every person; never AI helpers or spectators; majority of people | `board.js` route `proposals/vote`, `resolve()` |
+| Approve a review / decide an approval | the agent's owner (low and medium risk); every person (high risk); any approval: admin; low-risk: mod | `approvals.js`; `index.js` `canDecideAny` (`approvals.approve`, `approvals.approve_low`) |
+| Vote on a proposal (Board) | every person; never agents or spectators; majority of people | `board.js` route `proposals/vote`, `resolve()` |
 | Vote in chat | every person in the project; majority | `votes.js` `cast()`, `outcome()` |
 | Close any proposal | host, admin, mod (or its author) | `board.manage`; `board.js` route DELETE |
-| Merge into main | host, admin (and the host's "integrator" AI helper when switched on) | `repo.merge`; `repo.js:304,346`; `integrator.js` `isMaster()` |
+| Merge into main | host, admin (and the host's "integrator" agent when switched on) | `repo.merge`; `repo.js:304,346`; `integrator.js` `isMaster()` |
 | Ship to GitHub | per project: host/admin decide, or more than half, or everyone | `ship.js` `deciders()`, `settings()` |
 | Release a milestone | host, admin | `board.js` route `milestones/release` (`repo.merge`) |
-| Write code and files in the project folder | any builder in the project (an AI helper when its owner may) | `codefiles.js` `canEdit` / `personCan` |
+| Write code and files in the project folder | any builder in the project (an agent when its owner may) | `codefiles.js` `canEdit` / `personCan` |
 | Write to a shared (synced) folder | any person in the project who is not a spectator or guest | `sync.js` `writer()`; `folderhome.js` `writer()` |
 | Choose where the project folder lives, join or change a shared folder, undo a ship | "lead" = host, project host, or `settings.edit` | `folderhome.js` `lead()`; `sync.js` `lead()` |
 | Delete someone else's files | host, admin | `files.delete`; `uploads.js:106`, `captures.js:599` |
 | Invite people | host, admin, mod, builder | `members.invite`; `index.js` invites POST |
-| Invite an AI helper | any person, for themselves (it acts as them, capped at builder) | `index.js` agents POST; `perms.js` `actingRole()` |
+| Invite an agent | any person, for themselves (it acts as them, capped at builder) | `index.js` agents POST; `perms.js` `actingRole()` |
 | Change roles | host, admin (below their own) | `roles.assign`; `perms.js` `assign()` |
 | Change project settings and the plan | host, admin | `settings.edit`; `board.js` vision PUT, `rooms.js:183`, `checks.js`, `dashband.js` |
 | Company: edit, give out roles, goals, "make a decision" | "lead" (as above); a decision also by whoever holds the lead role | `company.js` `isLead()`, `ceoCall` |
@@ -58,7 +58,7 @@ There were three places that each said something about "who decides":
    council, and none could be asked "let me do this one thing".
 5. **Publishing was not in the table.** Any builder could publish for the whole internet (`publishreal.js`
    `canSend`) while merging into main needed an admin. The riskier action had the looser rule and no row to change.
-6. **An AI helper in a Company role.** It still acts at its owner's level capped at builder (`perms.js`
+6. **An agent in a Company role.** It still acts at its owner's level capped at builder (`perms.js`
    `actingRole`), so the role is a label. That is right, but nothing on screen said so outside the role's panel.
 7. **A refusal never said who could help.** Messages said "only the host or an admin…" with no next step.
 8. **"Own folder" does not exist as a permission.** There is no per-person folder rule in the server. See part 4.
@@ -80,7 +80,7 @@ How the pieces fit:
 
 - **Custom roles** (name, colour, one-line purpose, what it looks after, who holds it) add capabilities for the people
   in them, in any style. They can never include a host-only row (`groupstyle.js` `clean()` drops it), never lift
-  someone who only watches or has a guest pass, and never lift an AI helper (`hook()`: helpers stay at their owner's
+  someone who only watches or has a guest pass, and never lift an agent (`hook()`: helpers stay at their owner's
   level, capped at builder).
 - **Ask them.** When something needs agreement, or you simply can't do it, you ask (`POST /api/groupstyle/ask`). The
   request is a vote in the project's chat (`votes.js`, extended with a fixed list of deciders) and lands in the
@@ -94,7 +94,7 @@ How the pieces fit:
 - **The group's words.** Company / Lead / Role / Check-in can be renamed (Club, Captain, Seat, Standup…). The app
   applies them after translation in every language (`app/ui/i18n.js` `words()`), and Flint reads the chosen words
   as the default ones (`plainWords()` in `flintnlu.js` `parse()`).
-- **AI helpers and votes.** Off by default. If the group switches on "AI helpers may vote on small, safe things",
+- **Agents and votes.** Off by default. If the group switches on "Agents may vote on small, safe things",
   a helper may fill its owner's ballot on a low-risk request only; the owner's own vote replaces it, so a person and
   their helper are never two votes.
 - **One council, not two.** With the council style, the Task Board is "open to claim" (`taskflow.js` `settings()`)
@@ -109,7 +109,7 @@ How the pieces fit:
   was". Under a council: chat votes that are Approve / Not yet (`votes.js` `create()`), Board proposals (`board.js`
   `tally()`), Ship it (`ship.js` `deciders()`, `tally()`) and high-risk approvals (`approvals.js` `decide()`, one
   answer per council member) all count the council with the council's pass mark. Polls with options stay open to
-  everyone, and an AI helper's small requests still go to its owner.
+  everyone, and an agent's small requests still go to its owner.
 - **Propose and Request, outside the chat.** Any button marked `data-gs-ask` asks for that thing. They are on the
   Company page (a council member sees "Propose a change" where the edit buttons were hidden), on Publish ("Ask to
   publish"), on a waiting integration ("Ask to send it to the main copy"), on a task ("Put it to a vote"), in Files
@@ -118,7 +118,7 @@ How the pieces fit:
 - **Rules are visible in every style**: each row of "Who can do what here" shows how it is decided and by whom. They
   are editable in the "Our own roles" style.
 
-What stayed as it was, on purpose: the approvals inbox still sends an AI helper's low and medium-risk requests to its
+What stayed as it was, on purpose: the approvals inbox still sends an agent's low and medium-risk requests to its
 owner, and polls count everyone.
 
 Not done yet: Board proposals and Ship it have no "time limit" of their own (the council's time limit applies to
@@ -129,17 +129,17 @@ project settings" (a one-day pass); before that a council member sees one "Propo
 
 | Place | Who may write | How work gets to the main copy |
 |---|---|---|
-| **The project's code folder** (the live copy everyone previews) | Any builder in the project; an AI helper when its owner may (`codefiles.js` `canEdit`). Spectators and guest passes: read only. | It already is the working copy. |
-| **A branch of your own** (an AI helper's work, or yours in your own editor) | You and your helpers. | "Send my work to the main copy" = merge into main (`repo.merge`). One lead: the host or an admin does it, or says yes to your request. Council: the council agrees, then you send it. Open: any builder. Own roles: whoever holds a role that looks after it, under the rule the group picked. |
+| **The project's code folder** (the live copy everyone previews) | Any builder in the project; an agent when its owner may (`codefiles.js` `canEdit`). Spectators and guest passes: read only. | It already is the working copy. |
+| **A branch of your own** (an agent's work, or yours in your own editor) | You and your helpers. | "Send my work to the main copy" = merge into main (`repo.merge`). One lead: the host or an admin does it, or says yes to your request. Council: the council agrees, then you send it. Open: any builder. Own roles: whoever holds a role that looks after it, under the rule the group picked. |
 | **GitHub** (Ship it) | Decided per project: host/admin, more than half, or everyone (`ship.js`); under a council, the council's rule. | Ship it pushes exactly what was reviewed, never forced. |
 | **A shared folder** (sync) | Any person in the project who is not a spectator or guest writes into it (`sync.js` `writer()`); only someone who may change settings connects, changes or undoes it (`lead()`). | Sync sends saved changes; conflicts are sorted out by someone who may change settings. |
-| **My folder** (`people/<your id>/` in the project's files; "My folder" in Files › Code) | You, always, even on a guest pass; your AI helpers; and whoever may delete anyone's files, for tidying (`codefiles.js` `writeBlock()`). Nobody else. People who only watch have none. | "Send to the main copy" copies one file to the same path in the project (`codefiles.js` `send2main()`). It needs "send work to the main copy" (`repo.merge`), so the group's style decides: one lead = the host or an admin, or their yes to your request; council = the council agrees; open = any builder; own roles = whoever the group gave it to. A refusal shows who can and offers "Ask them". |
+| **My folder** (`people/<your id>/` in the project's files; "My folder" in Files › Code) | You, always, even on a guest pass; your agents; and whoever may delete anyone's files, for tidying (`codefiles.js` `writeBlock()`). Nobody else. People who only watch have none. | "Send to the main copy" copies one file to the same path in the project (`codefiles.js` `send2main()`). It needs "send work to the main copy" (`repo.merge`), so the group's style decides: one lead = the host or an admin, or their yes to your request; council = the council agrees; open = any builder; own roles = whoever the group gave it to. A refusal shows who can and offers "Ask them". |
 
 Fixed here: publishing had no row (part 2, point 5), and there was no folder of your own (point 8).
 
 Honest limits of My folder: it lives in the project's files, so it needs a project folder; everyone in the project can
 read it; builders can still edit the rest of the project folder directly, as before (My folder is the place to work
-without touching the shared files, and the only place a guest pass can write). An AI helper writes in its owner's
+without touching the shared files, and the only place a guest pass can write). An agent writes in its owner's
 folder, and elsewhere only where its owner already may.
 
 ## 5. Working together in the creator tools: suggest a change, approve it, push it yourself
@@ -180,7 +180,7 @@ applies it as one step, keeps the earlier version, and records who asked and who
 holding the row, can Undo it. The asker can withdraw it. A newer suggestion from the same person for the same tool
 replaces their open one. "Suggested changes" (the strip's "My requests", or Flint "show my requests") lists them.
 
-**AI helpers** use the same path. A helper's write to a tool it may not change (`PUT` site-config, app-config,
+**Agents** use the same path. A helper's write to a tool it may not change (`PUT` site-config, app-config,
 launchkit, motion, or the `motion_write` tool) is not refused silently: it becomes a change request in its owner's
 name ("Maya's helper asks…"). If the owner may change the tool, it goes to the owner; if not, to the deciders above.
 
@@ -197,9 +197,9 @@ picture (a list of what changed instead).
 
 ## Tests
 
-- `app/test/security10_test.py`: a council decision can't be forged (voting twice, a spectator, an AI helper, a
+- `app/test/security10_test.py`: a council decision can't be forged (voting twice, a spectator, an agent, a
   builder outside the council, a chat vote that brings its own deciders, closing early); a pass is one person, one
-  thing, one project; custom roles never hold host-only rows and never lift spectators or AI helpers; AI votes.
+  thing, one project; custom roles never hold host-only rows and never lift spectators or agents; AI votes.
 - `app/test/e2e_group_styles.py`: the sheet, the ways in, Ask them, the group's words in two languages, the setup
   question, a council, a custom role, a change put to a vote, 390px.
 - `app/test/e2e_cowork_editors.py`: pointers on the same part at different window sizes, outlines, "is editing",
@@ -209,6 +209,6 @@ picture (a list of what changed instead).
 ## Members, owner and the plain grid (p16)
 
 - **Owner.** `.tribe/tribe.json` `owner` (a member id); none means the person whose computer runs the tribe. The owner acts at the top rank (`perms.top()`); the computer's person who handed ownership over acts as an admin, and host-only (locked) rows stay with the computer. Handing over (`POST /api/team/owner`, the tribe's name typed) makes the old owner an admin. The owner can't leave or be removed.
-- **Members** (`server/team.js`, `app/ui/members.js`): remove from the tribe ends every key, device link, open connection and pending invite of that person and their AI helpers; messages stay (`.tribe/former-members.json` keeps their name). Leave a project or the tribe from the project circle menu or Settings › Account.
+- **Members** (`server/team.js`, `app/ui/members.js`): remove from the tribe ends every key, device link, open connection and pending invite of that person and their agents; messages stay (`.tribe/former-members.json` keeps their name). Leave a project or the tribe from the project circle menu or Settings › Account.
 - **What roles can do**: eight plain rows over the capability table (two new rows: `calls.start`, `agents.add`), with Friends / Studio (the defaults) / Company presets written as ordinary overrides.
 - **Activity**: `.tribe/audit.jsonl` read for leads, without message text.

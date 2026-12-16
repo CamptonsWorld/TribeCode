@@ -33,7 +33,7 @@ module.exports = function rooms({ checkFolder = null, watchFolder = null, P, W, 
     });
   }
   // feat/newcomer-start: the first project, which the server makes on its own, still exactly as it was made: no vision,
-  // no files, no design, no tasks, docs or messages, nobody in the tribe but its creator and no AI helper. Home treats it
+  // no files, no design, no tasks, docs or messages, nobody in the tribe but its creator and no agent. Home treats it
   // as "no project yet" (the one-sentence start), and that sentence fills this project instead of making a second one.
   const hasFiles = dir => { try { return fs.readdirSync(dir).some(n => !n.startsWith('.')); } catch { return false; } };
   // fix/p12-copies: { anyMembers } asks only about the project's contents (a tribe moved here from a browser joins as

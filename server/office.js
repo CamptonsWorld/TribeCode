@@ -1,4 +1,4 @@
-// The office (feat/p10-office): a calm floor where every member of the tribe and every AI helper has a desk, and the
+// The office (feat/p10-office): a calm floor where every member of the tribe and every agent has a desk, and the
 // screen at each desk says what they are doing right now, from what the tribe already shows (presence, the place
 // someone has open, an agent's last tool step, its claimed files, the task board). Idea from the owner's own MIT
 // project Vanilla Agents (desks with live screens, a fire to think at, a quest board), written fresh for TribeCode:
@@ -13,7 +13,7 @@
 // ever "in messages", and nothing here carries message text, keys or tokens.
 //
 // Routes: GET /api/office -> { on, agentsOff, canSet, desks, board, at, layout, set, looks }, PUT /api/office { on?, agentsOff?,
-// layout?, set? } (host/admin), PUT /api/office/look { look, for? } (each person their own look; an AI helper's owner, the host or an admin the helper's).
+// layout?, set? } (host/admin), PUT /api/office/look { look, for? } (each person their own look; an agent's owner, the host or an admin the helper's).
 // Broadcasts { type: 'office' } when the switches, the layout, the set or a look change.
 'use strict';
 const LOOKS = require('../app/ui/officelooks-core.js');   // feat/office-looks: the look fields and their ranges
@@ -160,13 +160,13 @@ module.exports = function office({ store, getMembers, presenceFor, placesFor = (
 
   async function route(req, res, { m, b: sub, me, send, fail, readBody }) {
     if (!me) return fail(res, 401, 'not a member of this tribe');
-    if (sub === 'look') {   // each person sets their own look; an AI helper's owner (or the host or an admin) sets the helper's
+    if (sub === 'look') {   // each person sets their own look; an agent's owner (or the host or an admin) sets the helper's
       if (m !== 'PUT' && m !== 'POST') return fail(res, 405, 'method not allowed');
       const body = (await readBody(req)) || {};
       let who = me.id;
       if (body.for && body.for !== me.id) {
         const t = (getMembers() || []).find(x => x.id === body.for);
-        if (!t || t.removed || t.role !== 'agent') return fail(res, 404, 'no AI helper with that id');
+        if (!t || t.removed || t.role !== 'agent') return fail(res, 404, 'no agent with that id');
         if (t.owner !== me.id && !canSet(me)) return fail(res, 403, 'only its owner can change its look');
         who = t.id;
       } else if (me.role === 'agent' || me.role === 'spectator') return fail(res, 403, 'people choose their own look');
@@ -195,7 +195,7 @@ module.exports = function office({ store, getMembers, presenceFor, placesFor = (
     return fail(res, 405, 'method not allowed');
   }
 
-  // An AI helper designs its own look (server/agentseam.js my_look_set): the same check as the route, null clears it.
+  // An agent designs its own look (server/agentseam.js my_look_set): the same check as the route, null clears it.
   function setLook(who, look) { const L = look === null ? null : cleanLook(look); if (L) cfg.looks[who] = L; else delete cfg.looks[who]; save('look'); return lookOf(who); }
 
   return { route, refuse, state: () => ({ on: cfg.on, agentsOff: cfg.agentsOff, set: cfg.set }), desks, board, cleanLayout, cleanLook, lookOf, setLook };

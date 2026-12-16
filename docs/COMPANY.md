@@ -1,7 +1,7 @@
 # Company mode
 
 *New in v0.27.* Build apps, games and websites with your friends, and run the business around them. One person or a
-whole crew: give each role to a friend or an AI helper, and keep the decisions human.
+whole crew: give each role to a friend or an agent, and keep the decisions human.
 
 This page describes what Company mode is for and how it is meant to work, from a user's point of view. Some parts are
 still landing during v0.27; the [CHANGELOG](../CHANGELOG.md) says what shipped in each release.
@@ -11,7 +11,7 @@ still landing during v0.27; the [CHANGELOG](../CHANGELOG.md) says what shipped i
 A **company** in TribeCode is a project with a few extra pieces:
 
 - a **name** and a **mission** (one or two sentences),
-- **seats** for the jobs a business needs, each held by a person, an AI helper, or both,
+- **seats** for the jobs a business needs, each held by a person, an agent, or both,
 - a **goal** or two for the month, with results you can measure,
 - **rhythms**: short check-ins that arrive on their own.
 
@@ -27,7 +27,7 @@ a game studio, a local business, a nonprofit, a club, or blank).
 agent tools keep their names (seats, standups, charters), so nothing built on them breaks.
 
 - **Setup by questions.** "Set it up in 4 questions" asks, one at a time: what you're making (this picks the starting
-  roles), its name and one line on what it's for, who does what (you, a friend, your AI helper, or nobody yet) and how
+  roles), its name and one line on what it's for, who does what (you, a friend, your agent, or nobody yet) and how
   you want to check in (daily, weekly, monthly), with one optional goal for the month. Back keeps your answers,
   "Skip the questions" sets it up the usual way in one click, and every answer can be changed later on the page.
 - **Summary strip** at the top: how many roles are filled, when the next check-in is, money in and out this month,
@@ -35,10 +35,10 @@ agent tools keep their names (seats, standups, charters), so nothing built on th
 - **One next step.** A single card says what to do next (say what the company is for, give an empty role to someone,
   answer what's waiting for an OK, post today's update, pick a goal, write down the first money). "Not now" moves to
   the next one; when nothing is left it says so.
-- **An AI in a role.** A role an AI helper holds says which AI it is and what it asks a person before doing. Opening
+- **An AI in a role.** A role an agent holds says which AI it is and what it asks a person before doing. Opening
   the role shows: what it works on alone, what it asks a person first, what always waits for an OK (spending money,
   publishing, emailing people) and that it posts a short update each day. One click hands the role to you, to your AI
-  helper, or takes the AI helper off.
+  helper, or takes the agent off.
 - Below that, the same sections as before: **Roles**, **This week** (today's check-in, what needs a person's OK,
   decisions), **Money**, **Goals**, **Check-ins** and **Activity**. Each has its own empty state with one action. On
   phones the sections fold.
@@ -64,9 +64,9 @@ Each seat has a **charter**, a few lines anyone can read:
 - **Needs an OK**: for example "publish", "spend money", "email customers"
 - an optional weekly **budget**
 
-### AI helpers in a seat
+### Agents in a seat
 
-An AI helper (your own Claude Code, Codex, Gemini CLI or another agent) can hold a seat on its own or alongside a
+An agent (your own Claude Code, Codex, Gemini CLI or another agent) can hold a seat on its own or alongside a
 person. It works inside its charter. Anything outward or costly, such as money, publishing, customer emails,
 contracts or production deploys, goes to a person through the existing approvals inbox (one tap on a phone) before it
 happens. Start small: one goal and a short "may do" list, then widen it after a week of reading what it did.
@@ -91,7 +91,7 @@ The **Money** view shows numbers like sign-ups, income and costs, but only numbe
   PostHog or Plausible for analytics, and a newsletter service such as Buttondown or Resend), or
 - a number a **person typed in**, shown with their name and the date.
 
-A number without a source is not shown, and AI helpers explain numbers but never invent them. Nothing in Money is
+A number without a source is not shown, and agents explain numbers but never invent them. Nothing in Money is
 financial advice.
 
 ## Work
@@ -101,7 +101,7 @@ financial advice.
 - **Trade time**: swap hours with other builders (a review for a logo, a bug fix for a landing page).
 - **Share compute**: lend spare computer power to your tribe (see [SHARED-COMPUTE.md](SHARED-COMPUTE.md)).
 
-Work runs the whole loop: **post** a need (a gig, a role or a seat) → **match** people and AI helpers (ranked by skills,
+Work runs the whole loop: **post** a need (a gig, a role or a seat) → **match** people and agents (ranked by skills,
 seats and who asked) → **assign** (linked board tasks follow) → **track** progress updates → **review** (approve with a
 rating, or ask for changes) → **credit** (hours in the time bank, both confirm, and/or a cost line in Money; TribeCode
 moves no money). "Suggested next" on Gigs reads the board, seats and gigs with plain rules ("You have 3 untaken tasks in

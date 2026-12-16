@@ -33,7 +33,7 @@ Study plan for item 8 of `docs/USER-JOURNEY.md` ("Keeping projects tidy"). Writt
 
 - Delete still asks for the project's name. Archive does not, because nothing is lost.
 - The last visible project cannot be archived or deleted.
-- An AI helper cannot archive, delete or restore a project.
+- An agent cannot archive, delete or restore a project.
 - The code folder on the computer is never touched by any of these.
 - Nothing is removed for good from the app. Emptying the trash stays a job done in the tribe's folder.
 

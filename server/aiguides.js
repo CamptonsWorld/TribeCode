@@ -1,4 +1,4 @@
-// What an AI helper needs to design well here (feat/ai-guides, docs/ai/README.md). The rules, the steps and the text
+// What an agent needs to design well here (feat/ai-guides, docs/ai/README.md). The rules, the steps and the text
 // views are in app/ui/aiguide-core.js (shared with the browser); the guides are docs/ai/*.md, served from
 // app/ui/aiguides-data.js (scripts/dev/ai-guides.js writes it). This module adds what needs the tribe's data:
 //
@@ -151,7 +151,7 @@ module.exports = function aiGuides({ P, base, perms = null, site, app, motion = 
   // ---------- MCP resources and prompts ----------
   const resources = {
     list: () => [
-      ...['agents', 'living', 'index', 'website', 'app', 'motion'].map(id => ({ uri: `tribecode://guide/${id}`, name: `guide-${id}`, title: TITLES[guide(id).key], description: id === 'agents' ? 'Read first: how a tribe works for an AI helper (joining, your character, chat to task, the preview, other agents, permissions).' : id === 'living' ? 'The whole of TribeCode in one page: every part and the tools for it, your limits, code and GitHub.' : id === 'index' ? 'The list of design guides.' : `The master guide for the ${id} tool: data, tools in order, steps, how to make it good, checklist.`, mimeType: 'text/markdown' })),
+      ...['agents', 'living', 'index', 'website', 'app', 'motion'].map(id => ({ uri: `tribecode://guide/${id}`, name: `guide-${id}`, title: TITLES[guide(id).key], description: id === 'agents' ? 'Read first: how a tribe works for an agent (joining, your character, chat to task, the preview, other agents, permissions).' : id === 'living' ? 'The whole of TribeCode in one page: every part and the tools for it, your limits, code and GitHub.' : id === 'index' ? 'The list of design guides.' : `The master guide for the ${id} tool: data, tools in order, steps, how to make it good, checklist.`, mimeType: 'text/markdown' })),
       { uri: 'tribecode://project/brief', name: 'project-brief', title: 'Project brief', description: 'What this project is: vision, audience, brand kit, what exists, facts, tasks, who approves.', mimeType: 'text/markdown' },
     ],
     read: (uri, me) => { const m = /^tribecode:\/\/guide\/([a-z]+)$/.exec(String(uri || '')); if (m && guide(m[1])) return guide(m[1]).text; if (uri === 'tribecode://project/brief') return briefFor(cur(), me, {}); return null; },

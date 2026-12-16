@@ -296,7 +296,7 @@ module.exports = function codefiles({ P, claims = null, identity = null, member 
   }
   // ---------- My folder (feat/group-styles) ----------
   // Every person in the project has people/<their id>/ inside the project's files. They can always write there (a guest
-  // pass too); their AI helpers can; nobody else can, except someone who may delete anyone's files (tidying up).
+  // pass too); their agents can; nobody else can, except someone who may delete anyone's files (tidying up).
   // People who only watch have none. "Send to the main copy" copies one file out of it to the same path in the project;
   // it needs "send work to the main copy" (repo.merge), so who may is decided by the group's style, and a refusal
   // offers "Ask them" like everywhere else.
@@ -315,7 +315,7 @@ module.exports = function codefiles({ P, claims = null, identity = null, member 
   async function mine(repo, me) {
     const id = myId(me); if (!id || me.role === 'agent') throw bad(403, 'people who only watch have no folder here');
     const rel = `people/${id}/README.md`, abs = path.join(repo, ...rel.split('/'));
-    if (!fs.existsSync(abs)) await save(repo, rel, `# ${String(me.name || 'My').replace(/[#\n\r]/g, ' ').slice(0, 40)}’s folder\n\nOnly you and your AI helpers write here. When something is ready, use “Send to the main copy”.\n`, 'Start my folder', me);
+    if (!fs.existsSync(abs)) await save(repo, rel, `# ${String(me.name || 'My').replace(/[#\n\r]/g, ' ').slice(0, 40)}’s folder\n\nOnly you and your agents write here. When something is ready, use “Send to the main copy”.\n`, 'Start my folder', me);
     return { folder: `people/${id}`, path: rel };
   }
   async function send2main(repo, rel, me) {

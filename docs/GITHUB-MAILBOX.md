@@ -33,7 +33,7 @@ minute** ("Camp's computer is off. Messages and tasks go through your tribe's Gi
 - The tribe's computer mirrors the project's channel (last 300 messages) and task list every ~30 s when something
   changed, and folds in friends' events on start, every tick and when a friend reconnects (`POST /api/ghmailbox/catchup`).
   Folded events go through `postChat` and `saveTask` with the original id, so nobody sees a message twice.
-- Checks on fold-in: the author is a member who can see the project, not a spectator, AI helper or muted person; the file
+- Checks on fold-in: the author is a member who can see the project, not a spectator, agent or muted person; the file
   is the author's own; changing someone else's task needs "triage tasks". Refused events are counted
   (`GET /api/ghmailbox` `rejected`) and never retried.
 - Never on GitHub: DMs, created channels, #agents, sealed messages, media, sign-ins, keys, invites, or text that looks like
@@ -144,7 +144,7 @@ The common lesson: per-author append-only logs plus a union by id need no locks 
   keys, invites, and anything `copies.js` marks private. Only the project's main channel and its tasks.
 - **The tribe's computer** (switch on, backup connected, owner signed in to GitHub): mirrors every ~30 s when something
   changed; on start, every tick and when a friend reconnects, reads friends' files and folds in events it has not seen
-  through the normal code paths: the author must be a member who can see the project, not a spectator, AI helper or
+  through the normal code paths: the author must be a member who can see the project, not a spectator, agent or
   muted person, and the file's person must be the event's author. Rejected events are counted and never retried.
 - **A friend's device**: when the tribe can't be reached and the friend has connected their own GitHub on this device
   (a token kept only on the device, never sent to the tribe's computer, never logged), it polls every 45 s with ETags,

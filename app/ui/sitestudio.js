@@ -139,7 +139,7 @@
       // pass 4 polish: a helper's proposal now arrives as a change request; Flint says so once, with the way to it
       if (d.type === 'change' && d.tool === 'site' && d.status === 'open' && d.id && !seen.has(d.id) && window.TribeChanges) { seen.add(d.id);
         window.TribeChanges.mine(api.pid()).then(l => { const x = (l || []).find(q => q.id === d.id); if (!x || !x.agent) return;
-          api.say(`${x.agentName || 'An AI helper'} proposes changes to the website${x.why ? `: ${x.why}` : '.'} Nothing has changed.`, '', x.canDecide ? [{ label: 'Look at them', fn: () => window.TribeChanges.sheet(api.pid()) }] : []); }).catch(() => {}); }
+          api.say(`${x.agentName || 'An agent'} proposes changes to the website${x.why ? `: ${x.why}` : '.'} Nothing has changed.`, '', x.canDecide ? [{ label: 'Look at them', fn: () => window.TribeChanges.sheet(api.pid()) }] : []); }).catch(() => {}); }
     }; C.on('ws', onProp); }
   }
   function closed() { const s = document.getElementById('stu-agent'); if (s) s.remove(); const ip = document.getElementById('stu-icons'); if (ip) ip.remove(); }

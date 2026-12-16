@@ -357,14 +357,14 @@
     const box = top.querySelector('#ln-principles'); if (!box || box.querySelector('#ln-pr-form')) return;
     const text = (d.principles && d.principles.text) || '';
     box.querySelector('#ln-pr-text').outerHTML = `<form id="ln-pr-form" class="ln-pr-form"><textarea class="input" id="ln-pr-in" rows="5" maxlength="1200" aria-label="Our principles, one per line">${esc(text)}</textarea>
-      <p class="faint ln-pr-hint">One per line. Short and plain. AI helpers read these too.</p>
+      <p class="faint ln-pr-hint">One per line. Short and plain. Agents read these too.</p>
       <div class="ln-pr-btns"><button type="button" class="btn" id="ln-pr-no">Cancel</button><button type="submit" class="btn primary" id="ln-pr-save">Save</button></div></form>`;
     const f = box.querySelector('#ln-pr-form'), inp = f.querySelector('#ln-pr-in'); inp.focus();
     box.querySelector('#ln-pr-edit').hidden = true;
     f.querySelector('#ln-pr-no').onclick = () => { f.remove(); top.__h = ''; draw(); };
     f.onsubmit = async e => {
       e.preventDefault();
-      try { const r = await C.api('/lanes/principles', { method: 'PUT', body: { text: inp.value } }); d.principles = r.principles; f.remove(); top.__h = ''; draw(); toast('Principles saved. AI helpers read them too.'); }
+      try { const r = await C.api('/lanes/principles', { method: 'PUT', body: { text: inp.value } }); d.principles = r.principles; f.remove(); top.__h = ''; draw(); toast('Principles saved. Agents read them too.'); }
       catch (err) { toast(err.message, 'err'); }
     };
   }

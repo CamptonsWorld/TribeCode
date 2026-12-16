@@ -66,7 +66,7 @@ def check(pg, phone):
     grp = pg.locator(f"{v} #co-open")
     assert grp.count() == 1 and pg.locator(f"{v} #co-open .co-open-row").count() == 2, "empty roles are one group"
     assert pg.locator(f"{v} #co-open [data-seat-act=hire]").count() == 2 and pg.locator(f"{v} #co-open .btn.primary").count() == 0
-    assert "Nobody yet" not in txt and "A friend or an AI helper can do it" not in txt, "the empty-role boilerplate repeats"
+    assert "Nobody yet" not in txt and "A friend or an agent can do it" not in txt, "the empty-role boilerplate repeats"
     prim = pg.evaluate(PRIMARIES)
     assert all(n <= 1 for n in prim.values()), f"more than one primary in an area: {prim}"
     assert pg.locator(f"{v} .co-sec[data-sec=seats] .btn.primary").count() <= 1

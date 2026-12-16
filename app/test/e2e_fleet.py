@@ -2,7 +2,7 @@
 
 1. No tribe yet: the global Agent fleet shows one hero (Start a project / Try the demo) and How agents work here.
    Start a project makes the tribe, and the hero becomes Connect your AI.
-2. Add an AI helper (feat/agents-office): seven choices and Another tool, each opening the one setup (the invite sheet);
+2. Add an agent (feat/agents-office): seven choices and Another tool, each opening the one setup (the invite sheet);
    looking makes no key.
 3. The page moves on by itself when the agent's first MCP call arrives (a simulated MCP client).
 4. Agent rows inside the project: status (working / idle / paused / offline), task + branch, files, last things it
@@ -139,7 +139,7 @@ def main():
             pid = host.evaluate("TribeClient.project()")
             assert host.evaluate("document.body.dataset.view") == "agents-hub" and host.evaluate("document.body.dataset.scope") == "global", "stays in the global fleet"
 
-            # ---- 2. Add an AI helper (feat/agents-office): pick the AI, and the one setup opens; looking makes nothing
+            # ---- 2. Add an agent (feat/agents-office): pick the AI, and the one setup opens; looking makes nothing
             picks = host.eval_on_selector_all("#fl-hero [data-ao-pick]", "els => els.map(e => e.dataset.aoPick)")
             assert picks == ["claude", "chatgpt", "codex", "gemini", "cursor", "local", "free", "other"], picks
             assert not [m for m in ok(api("/members", token=token))["members"] if m["role"] == "agent"], "opening the page makes no key"
@@ -216,7 +216,7 @@ def main():
             host.click(f"{row} [data-fl-rowcopy]"); host.wait_for_function("t => window.__copied[window.__copied.length - 1] === t", arg=host.evaluate(f"document.querySelector(\"{row} [data-fl-rowcmd]\").textContent"))
             assert mcp_raw(ctok, "my_lane")[0] == 401, "the old key stopped working"
             mcp(ntok, "my_lane")
-            host.click("#ao-more"); host.click("#ao-menu [data-aom='how']"); host.wait_for_selector("#ao-how-sheet #fl-how", timeout=5000)   # How AI helpers work: in the ⋯ menu
+            host.click("#ao-more"); host.click("#ao-menu [data-aom='how']"); host.wait_for_selector("#ao-how-sheet #fl-how", timeout=5000)   # How agents work: in the ⋯ menu
             assert host.locator("#ao-how-sheet #fl-how .fl-step").count() == 4
             host.keyboard.press("Escape")
 

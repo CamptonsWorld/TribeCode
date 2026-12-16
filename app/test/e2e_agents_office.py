@@ -1,11 +1,11 @@
 """Agents: the Agents hub and the office as one view inside the app (app/ui/agentsoffice.js, agentsdash.js,
-office.js, feat/agents-office). GitHub is a stand-in (app/test/ghmock.py); AI helpers are simulated MCP clients.
+office.js, feat/agents-office). GitHub is a stand-in (app/test/ghmock.py); agents are simulated MCP clients.
   1. The view renders in the main area (no overlay), the office filling it (desks while the pixel floor is off), and the
-     side panel's Working on with Add an AI helper and the four loops (app/ui/officefull.js lays the page out). The old doors lead here: the sidebar row, TribeShell.go('agents'),
+     side panel's Working on with Add an agent and the four loops (app/ui/officefull.js lays the page out). The old doors lead here: the sidebar row, TribeShell.go('agents'),
      TribeAgentsHub.office(), Settings, "Your AI tools"' back link, and Home's row (the same page for every project).
-  2. Add an AI helper: Claude → the one setup (the invite sheet) → Copy → a simulated Claude Code connects → it sits at a
+  2. Add an agent: Claude → the one setup (the invite sheet) → Copy → a simulated Claude Code connects → it sits at a
      desk and shows in the list → give it a first task from its card → it asks for an OK → Approve from the same card.
-  3. Click a person or an AI helper: a desk, the avatars in the head line and the floor itself open the same actions.
+  3. Click a person or an agent: a desk, the avatars in the head line and the floor itself open the same actions.
   4. Bring a friend: the tribe link → a second browser on a 390px phone joins with join.html → the friend is at a desk.
   5. Where your tribe runs (from the office's ... menu, like 6 and 7): the current state and four options, each opening its flow (direct link, folder, free cloud).
   6. Back up to GitHub: no account → GitHub's sign-up link, then sign in (a token, stand-in) → create → linked, and the
@@ -114,7 +114,7 @@ def main():
             picks = cp.eval_on_selector_all("#ad-hero .ao-picks [data-ao-pick]", "els => els.map(e => e.dataset.aoPick)")
             assert picks == ["claude", "chatgpt", "codex", "gemini", "cursor", "local", "free"], picks
             assert cp.locator("#ao-setup .ao-card").count() == 4
-            assert not [m for m in ok(api("/members", token=camp))["members"] if m["role"] == "agent"], "opening the view makes no AI helper"
+            assert not [m for m in ok(api("/members", token=camp))["members"] if m["role"] == "agent"], "opening the view makes no agent"
             assert cp.get_attribute("#ad-office [data-of-on]", "class") is not None, "the host is offered the pixel floor"
             text = cp.inner_text("#view-coord")
             for w in ("MCP", " repo", "P2P", "deploy", " sync "): assert w not in text, f"plain words: {w}"
@@ -144,7 +144,7 @@ def main():
             to_view(cp); work(cp)
             print("ok  1. one view inside the app; every old door leads to it")
 
-            # ---------- 2. add an AI helper, end to end ----------
+            # ---------- 2. add an agent, end to end ----------
             cp.context.grant_permissions(["clipboard-read", "clipboard-write"], origin=BASE)
             cp.evaluate("document.querySelector('#ad-hero').scrollIntoView({ block: 'center' })"); cp.wait_for_timeout(300)
             cp.screenshot(path="/tmp/agents-office-add-ai.png")
@@ -183,7 +183,7 @@ def main():
             cp.click("#of-card [data-os-ap='approve']")
             cp.wait_for_function("[...document.querySelectorAll('.toast, #toast, [role=status]')].some(e => (e.textContent || '').includes('Approved'))", timeout=8000)
             cp.keyboard.press("Escape")
-            print("ok  2. add an AI helper: pick, the one setup, connected at a desk and in the list, a first task, approve")
+            print("ok  2. add an agent: pick, the one setup, connected at a desk and in the list, a first task, approve")
 
             # ---------- 4. bring a friend (before 3, so there is a person to click) ----------
             cp.click("#ao-head [data-ao='friend']"); cp.wait_for_function("/\\/t\\//.test((document.querySelector('#tl-link') || {}).textContent || '')", timeout=10000)

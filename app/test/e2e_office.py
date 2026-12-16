@@ -1,9 +1,9 @@
 """The office and the Agents hub's three states (feat/p10-office).
 
 Agents hub: (1) no agent yet -> the connect flow is the page (no stuck "Looking at your agents…", how it works folded,
-no bare "+" row); an agent connecting turns it into (2) the dashboard by itself; (3) "AI helpers can work" off -> a calm
+no bare "+" row); an agent connecting turns it into (2) the dashboard by itself; (3) "Agents can work" off -> a calm
 turned-off card with one switch, and agents' MCP calls are refused until it is back on.
-The office: off by default; the host turns it on; desks for two people, two AI helpers and Flint; screens follow what
+The office: off by default; the host turns it on; desks for two people, two agents and Flint; screens follow what
 a person opens (App Creator) and what an agent claims; someone who leaves shows the screensaver; no DM text anywhere;
 "Hide the office for me" is per person; 1440 and 390; reduced motion stops the caret.
 Usage: python app/test/e2e_office.py
@@ -75,7 +75,7 @@ def main():
                 print("HUB", cp.evaluate("[...document.querySelectorAll('[data-hub]')].map(e => e.id + ':' + e.dataset.hub)"), cp.inner_text("#ad-dash")[:300]); raise
             assert "Looking at your agents" not in cp.inner_text("#ad-dash")
             assert cp.locator("#ad-how").count() == 0, "how it works is in the office's ⋯ menu (feat/office-full)"
-            assert cp.locator("#ad-hero [data-ao-pick='free']").count() == 1 and cp.locator("#ad-waiting").count() == 1, (cp.locator("#ad-waiting").count(), cp.inner_text("#ad-dash")[:400])   # feat/agents-office: Add an AI helper, with a free one
+            assert cp.locator("#ad-hero [data-ao-pick='free']").count() == 1 and cp.locator("#ad-waiting").count() == 1, (cp.locator("#ad-waiting").count(), cp.inner_text("#ad-dash")[:400])   # feat/agents-office: Add an agent, with a free one
             assert cp.evaluate("!document.querySelector('#view-tabs') || document.querySelector('#view-tabs').classList.contains('hidden') || !document.querySelector('#view-tabs #wt-plus')"), "no bare + row"
             if os.environ.get("TRIBE_SHOTS_DIR"):
                 cp.wait_for_timeout(600); cp.screenshot(path=os.path.join(os.environ["TRIBE_SHOTS_DIR"], "hub-connect-1440.png"))

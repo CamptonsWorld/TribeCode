@@ -2,7 +2,7 @@
 // game, a website) to an icon on a phone's home screen. Five stages, each with a plain line, why it matters, a check
 // where one is possible, what to do when stuck, outside reading, and what Flint does here with no AI. When the tribe has
 // a stronger AI (a member's own Claude Code / Codex / Gemini, or the host's key) each stage offers one prefilled ask
-// for the AI helpers; nothing they change joins the main copy without a person's OK.
+// for the agents; nothing they change joins the main copy without a person's OK.
 //   1 Make it installable   the check (homescreen-core.js) and one-tap fix (POST /api/homescreen/fix), icons from the Launch kit
 //   2 Put it online         this computer's play link, free cloud, GitHub Pages (the Publish sheet does the publishing) + free limits
 //   3 Open it on your phone a QR code, Send by text, Share, Copy
@@ -54,7 +54,7 @@
       (window.TribeBrandKit ? window.TribeBrandKit.get(pid).then(b => { out.brand = b; }).catch(() => {}) : Promise.resolve()),
     ]);
     const members = (C.state && C.state().members) || [];
-    if (members.some(m => m.role === 'agent')) out.ai = true;   // a member's own AI helper is connected to the tribe
+    if (members.some(m => m.role === 'agent')) out.ai = true;   // a member's own agent is connected to the tribe
     return out;
   }
   const stageIdx = id => Math.max(0, H().STAGES.findIndex(s => s.id === id));
@@ -117,7 +117,7 @@
   function aiCard(cur) {
     const ask = H().ASKS[cur.id];
     if (st.ai) return `<div class="hs-ai"><span class="eyebrow">${esc(T('Your AI can do more here'))}</span><p class="hs-ai-q" id="hs-ai-q">${esc(T(ask))}</p>
-      <div class="hsp-row"><button type="button" class="btn" id="hs-ai-send">${esc(T('Ask my AI helpers'))}</button><small class="faint">${esc(T('They work in their own corner; you approve every change.'))}</small></div></div>`;
+      <div class="hsp-row"><button type="button" class="btn" id="hs-ai-send">${esc(T('Ask my agents'))}</button><small class="faint">${esc(T('They work in their own corner; you approve every change.'))}</small></div></div>`;
     return `<div class="hs-ai is-local"><span class="eyebrow">${esc(T('With no AI'))}</span><p>${esc(T(cur.local))}</p><small class="faint">${esc(T('A stronger AI (your own Claude Code, Codex or Gemini) can go further here. Connect one in Agents.'))}</small></div>`;
   }
 
@@ -258,11 +258,11 @@
     const text = T(H().ASKS[id]) + ` (${T('Project')}: ${st.name})`;
     btn.disabled = true;
     try {
-      try { await C.api('/agents/channel', { method: 'POST', body: { text: '@agents ' + text }, project: st.pid }); toast(T('Sent to your AI helpers in #agents. You approve every change.')); }
+      try { await C.api('/agents/channel', { method: 'POST', body: { text: '@agents ' + text }, project: st.pid }); toast(T('Sent to your agents in #agents. You approve every change.')); }
       catch (e) {
         if (!/mention an agent|no agent/i.test(e.message || '')) throw e;
         await C.api('/tasks', { method: 'POST', body: { title: text.slice(0, 120), body: text, type: 'build' }, project: st.pid });
-        toast(T('No AI helper is connected yet, so it is a task now.'));
+        toast(T('No agent is connected yet, so it is a task now.'));
       }
     } catch (e) { toast(e.message || String(e)); }
     finally { btn.disabled = false; }

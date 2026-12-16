@@ -5,7 +5,7 @@
   2. First open: Make your character -> the office's slides (TribeIntro, stubbed here to record the call) -> the floor
      with "This is you" for a moment. "Not now" gives a random look. Remembered: the next open goes straight to the
      floor. The ... menu's "Show the intro again" plays the slides again.
-  3. The tribe's computer goes off: the floor keeps drawing from what this device saw: you at your desk, the AI helper
+  3. The tribe's computer goes off: the floor keeps drawing from what this device saw: you at your desk, the agent
      resting, the friend away with "Back soon", and "Offline · showing what this device saw" on the wall. The tribe
      comes back: the floor is live again.
   4. Phones (390px): the floor with your character, no sideways scroll.

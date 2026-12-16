@@ -8,7 +8,7 @@
 //   • Writes your docs: "write the launch doc" (README, meeting notes, changelog) → a real doc in Files, built from the
 //     vision, tasks, decisions and chat, marked as a Flint draft.
 //   • Builds anything: "build me a habit tracker" → writes the vision, starts a first version you can run, and hands the
-//     brief to your AI helpers; he says exactly what he did and what he still needs.
+//     brief to your agents; he says exactly what he did and what he still needs.
 //   • Learns the tribe: repeat a few Flint commands and he offers "Make this a skill?"; skills are shared, run by name
 //     ("/ship-friday"), and edited in Settings › Flint. He also knows the project's own words ("what are batches?").
 //   • A morning brief: "hi" / "brief me" greets you by name with what changed and what's next (Recommended next).
@@ -206,7 +206,7 @@
         pick = pick && pick.n > 0 ? pick.s : cat.find(s => s.id === (/\b(game|play|level|3d|arcade)\b/.test(t) ? 'platformer' : 'todo'));
         if (pick && await window.TribeDesignFlow.fromFlint(pick.id, what)) {
           const near = /\b3d\b/.test(t) && pick.kind === 'game' ? ' 3D games need a computer for now, so I started the closest 2D one.' : '';
-          return { text: `On it: “${what}”. I started the ${pick.title || pick.id} starter on this phone; it runs right here, no AI needed.${near} Tell me what to change, or move to a host when your AI helpers should build more.`, acts: [act('Open Design', 'nav', 'canvas')] };
+          return { text: `On it: “${what}”. I started the ${pick.title || pick.id} starter on this phone; it runs right here, no AI needed.${near} Tell me what to change, or move to a host when your agents should build more.`, acts: [act('Open Design', 'nav', 'canvas')] };
         }
       } catch {}
     }
@@ -224,12 +224,12 @@
     }
     if (!made) { try { const r = await C.api(`/projects/${encodeURIComponent(pid)}/setup/starter`, { method: 'POST', body: {} }); made = !!(r.written && r.written.length); } catch {} if (made) done.push('started a first version you can run in the Preview'); }
     const agents = (C.state().members || []).filter(m => m.role === 'agent' && (!m.project || m.project === pid));
-    // a free build stands on its own; hand it on only when an AI helper is here to take it further, or when it needs one
+    // a free build stands on its own; hand it on only when an agent is here to take it further, or when it needs one
     if (!(free && free.built && !agents.length)) {
       const ask = `please build this in the project's code so it runs in TribeCode's preview (index.html at the top folder, relative paths): ${what}${made ? ` A first version is already in the repo${free && free.dir ? ` at ${free.dir}/` : ''}; build on it.` : ''}`;
       let asked = false; try { const r = await window.TribeAskAgent.send({ text: `Build this: ${what}`, detail: ask, src: 'flint' }); asked = !!r.ok; } catch {}   // privately to your own agent, never into a channel
-      if (asked) done.push(agents.length ? `handed the brief to ${agents.length === 1 ? agents[0].name : agents.length + ' AI helpers'}` : 'posted the brief for your AI helpers');
-      if (!agents.length) need.push(tier && tier.tier === 'agent' ? 'a stronger AI for this one (it needs real engineering): connect Claude Code, Codex or Gemini, or the host can add an AI key' : 'an AI helper to build the rest: connect Claude Code, Codex or Gemini (I can open that)');
+      if (asked) done.push(agents.length ? `handed the brief to ${agents.length === 1 ? agents[0].name : agents.length + ' agents'}` : 'posted the brief for your agents');
+      if (!agents.length) need.push(tier && tier.tier === 'agent' ? 'a stronger AI for this one (it needs real engineering): connect Claude Code, Codex or Gemini, or the host can add an AI key' : 'an agent to build the rest: connect Claude Code, Codex or Gemini (I can open that)');
     }
     if (FF()) FF().done(seen('#pvw') || bt, made ? 'First version ✓' : 'Brief sent ✓');
     const tail = need.length ? ` Still needed: ${need.join('; ')}.` : free && free.built ? ' It\'s in the Preview now. Pick anything there and tell me what to change: words, colors, size and spacing are free too.' : ' It refreshes in the Preview as they work.';

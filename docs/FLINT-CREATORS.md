@@ -78,7 +78,7 @@ authentication. The useful part is a handful of well-named, specific tools.
   TribeCode's wrapper adds one). Prefer each app's own restricted modes (blender-mcp's safe mode; Blender's
   "Auto Run Python Scripts" off for downloaded .blend files). Scripts run in a working folder inside the project
   (`renders/`, `exports/`), never touching other paths; outputs land as new files, never over originals.
-- **Agents ask.** An AI helper's creator actions go through the project's roles (`server/perms.js`): builders can run
+- **Agents ask.** An agent's creator actions go through the project's roles (`server/perms.js`): builders can run
   stock actions; anything destructive or outward goes to `request_approval` first.
 - **Credit and licenses.** Imported assets (Poly Haven is CC0; others vary) are recorded with their license, like the
   inspiration board does.

@@ -20,9 +20,9 @@ It is the host's own record, so it holds what the host is allowed to read and no
   (`id, at, by, text`, plus optional `replyTo, images, media, ai, via, enc, cid`).
 - Channel names: `#general` per project from `.tribe/projects.json` (`channel` field); created channels from
   `.tribe/channels.json` (`list[].id → name, project, archived`).
-- People: `.tribe/members.json` (`id, name, role, owner`); AI helpers have `role: agent` and an `owner`.
+- People: `.tribe/members.json` (`id, name, role, owner`); agents have `role: agent` and an `owner`.
 - DMs: `chat/dm-<idA>-<idB>.jsonl`, ids sorted. Member ids can hold `-`, so the pair must be matched against real
-  member ids (same as `server/dm.js` `pair()`). A DM with an AI helper is its owner's private line.
+  member ids (same as `server/dm.js` `pair()`). A DM with an agent is its owner's private line.
 - Private (end-to-end sealed) DMs store only sealed copies (`enc`); the host can't read the words.
 - Who "I" am: `host.json` `hostId` in the session folder, else the member with `role: host`.
 - The session's tribe folder is `<app>\.tribecode-session` (scripts/session-link.js).
@@ -32,7 +32,7 @@ It is the host's own record, so it holds what the host is allowed to read and no
   catalog skips DMs. Slack and Discord exports likewise only include DMs the exporter is in.
 
 ## Gaps filled
-- **Whose DMs**: kept are DMs where the host is one of the two, and DMs between the host and their own AI helpers.
+- **Whose DMs**: kept are DMs where the host is one of the two, and DMs between the host and their own agents.
   Left out: any DM the host isn't in, including a friend's chat with their own helper, and a host's helper's DM with
   someone else. The file says how many conversations were left out, never who was in them.
 - **Sealed messages** appear as one line "(a private message, sealed; it can't be read on this computer)".

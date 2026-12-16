@@ -2,9 +2,9 @@
 
 1. A host with fixed push keys from the environment (TRIBE_VAPID_PUBLIC / TRIBE_VAPID_PRIVATE): /notify/vapid serves
    them, so phones keep push after a cloud host's files are wiped; the app re-sends its subscription on reconnect.
-2. An AI helper connects over MCP: tools/list has the board, code and pin tools; it lists the board, takes a task,
+2. An agent connects over MCP: tools/list has the board, code and pin tools; it lists the board, takes a task,
    writes index.html with code_write, and the host's open preview reloads by itself.
-3. The host pins a comment on the preview; the AI helper reads it with list_pins and answers with add_pin_reply; the
+3. The host pins a comment on the preview; the agent reads it with list_pins and answers with add_pin_reply; the
    host sees the reply in the open thread.
 4. Live reload without Server-Sent Events (Cloudflare quick tunnels don't stream them): the preview's ?poll=1 answers
    the change count, and a preview page whose EventSource never delivers anything still reloads after a save.
@@ -109,7 +109,7 @@ def main():
         assert ok(api("/notify/vapid", token=milo))["publicKey"] == keys["publicKey"], "the server uses the keys from the environment"
         assert not os.path.exists(os.path.join(tmp, ".tribe", "vapid.json")), "fixed keys are not written to disk"
 
-        # ---- 2: an AI helper over MCP ----
+        # ---- 2: an agent over MCP ----
         ag = ok(api("/agents", "POST", {}, token=milo, project=pid), "agent"); atok = ag["token"]
         names = {t["name"] for t in rpc(atok, pid, "tools/list")["tools"]}
         need = {"list_tasks", "update_task", "code_write", "code_read", "list_pins", "add_pin_reply", "get_canvas"}
@@ -144,10 +144,10 @@ def main():
             o.wait_for_function("document.querySelector('#pvw').classList.contains('ready')", timeout=10000)
             wait_mark(o, "v1", "first page")
             tool(atok, pid, "code_write", {"path": "index.html", "text": page_html("v2 from the helper"), "message": "Today's bread"})
-            wait_mark(o, "v2 from the helper", "AI helper code_write")
+            wait_mark(o, "v2 from the helper", "Agent code_write")
             assert "review" in tool(atok, pid, "update_task", {"id": tid, "status": "review", "note": "Saved index.html"})
 
-            # ---- 3: a pin, answered by the AI helper ----
+            # ---- 3: a pin, answered by the agent ----
             o.wait_for_selector("#pvw .pin-cbtn", timeout=5000)
             o.click("#pvw-stage"); o.keyboard.press("c")
             o.wait_for_function("document.querySelector('#pvw').classList.contains('pin-commenting')", timeout=3000)

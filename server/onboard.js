@@ -1,7 +1,7 @@
 // p16: new-member onboarding. Leads write a welcome message and up to 5 checklist items in Settings › Tribe & admin ›
 // Welcome; everyone who joins after that (or in the last 30 days) sees a calm welcome card on their dashboard with the
 // checklist. Some items tick themselves when TribeCode can tell: "say hi" (a message of theirs in any chat they can
-// see), "connect your AI" (an AI helper of theirs), "make your character" (their office look), "read the Vision" (they
+// see), "connect your AI" (an agent of theirs), "make your character" (their office look), "read the Vision" (they
 // opened it from the card). The rest they tick. They can dismiss it; leads see who finished.
 //   GET  /api/welcome          -> { kit: { msg, items, by, at } | null, me: { show, done, dismissed }, people? (leads) }
 //   PUT  /api/welcome          { msg, items: [{ text, auto? }] } leads only (host, admin, or settings.edit)

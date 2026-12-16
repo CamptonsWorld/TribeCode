@@ -111,7 +111,7 @@ Screens: `docs/screenshots/deskpet-*.png` (desktop 1400x900, phone 390x844, the 
 - 2026-12-06 **Decided:** the copy-and-paste brain works per message, as a card in the chat.
 - 2026-12-06 **Decided:** portraits are 48x48, at most 36 colours, stored as text.
 - 2026-12-06 **Decided:** British "colours" in the pet's words, matching the session's helper text.
-- **Open:** Nova's picture inside a running session is saved data on the host, set by Nova's owner. The code now gives any helper named Nova or Lumina the portrait on its card and when a fresh helper is named that; an existing Nova keeps her saved picture until her owner presses Save in "Your AI helper" after `session.js` (owned by another branch) uses `TribePixel.avatar(name)` for the default, or picks `app/ui/assets/pets/nova-256.png` by hand.
+- **Open:** Nova's picture inside a running session is saved data on the host, set by Nova's owner. The code now gives any helper named Nova or Lumina the portrait on its card and when a fresh helper is named that; an existing Nova keeps her saved picture until her owner presses Save in "Your agent" after `session.js` (owned by another branch) uses `TribePixel.avatar(name)` for the default, or picks `app/ui/assets/pets/nova-256.png` by hand.
 - **Open:** see-through corners on macOS need `macOSPrivateApi` and a Cargo feature. Left off: on macOS the pet is a square tile.
 - **Open:** default model names for the key brain follow `session.js` (`claude-haiku-5-5`, `gpt-5-mini`); the field is free text.
 

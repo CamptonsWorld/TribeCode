@@ -1,6 +1,6 @@
 # Hooks for a stronger AI: read the design, propose changes, a person approves
 
-How Claude (or any AI helper that speaks MCP) makes a TribeCode website or phone app design more beautiful. The
+How Claude (or any agent that speaks MCP) makes a TribeCode website or phone app design more beautiful. The
 creators work with no AI at all; these hooks are the one way an AI comes in. Written in pass 4.
 
 Code: `app/ui/flintcreate.js` (Flint in the creators, the brief, the levels), `app/ui/polish.js` (Polish it),
@@ -10,7 +10,7 @@ Tests: `app/test/flintcreate_test.js`, `app/test/e2e_flint_create.py`.
 
 ## The rule
 
-An AI helper never changes a design. It **reads** it, **proposes** a list of steps from a fixed list, and a
+An agent never changes a design. It **reads** it, **proposes** a list of steps from a fixed list, and a
 **person approves**. Steps that are not on the list are skipped and named. A helper cannot approve its own proposal.
 Every approved proposal is one Undo.
 

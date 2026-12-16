@@ -88,7 +88,7 @@
     const AO = window.TribeAgentsOffice, FU = window.TribeOfficeFull;
     let root = sec.querySelector('#fl-root');
     // ofx (p15): the same full office as a project's Agents (officefull.js, scope 'all'): the floor edge to edge
-    // with the hall around it, one slim toolbar, the box; Working on in the side panel holds every project's AI helpers
+    // with the hall around it, one slim toolbar, the box; Working on in the side panel holds every project's agents
     if (AO && FU) {
       let host = sec.querySelector(':scope > .ah-ofl');
       if (!host) { sec.innerHTML = '<div class="ah-ofl" id="ah-ofl"></div>'; host = sec.querySelector('.ah-ofl'); }

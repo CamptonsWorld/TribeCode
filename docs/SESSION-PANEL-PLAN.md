@@ -13,7 +13,7 @@ Make the top of the messages channel less intrusive and glitchy."
 
 ## The design
 ### The bar (one slim row, fixed height, never wraps)
-- Left: your helper (`Talk to Nova`) or `Bring your AI helper`. This is the one thing a guest should do.
+- Left: your helper (`Talk to Nova`) or `Bring your agent`. This is the one thing a guest should do.
 - Right, quiet ghost buttons: **App** (one menu: See it here, Full screen in a new tab, Download a copy), a **?** for How
   it works, and for the host **Session** with a small count of what waits for you.
 - Fixed 44px height and `nowrap`, so the chat never moves. Redraws only when something it shows changes.
@@ -23,7 +23,7 @@ Make the top of the messages channel less intrusive and glitchy."
 - **Simple | Advanced** switch at the top. Remembered on this device.
 - **Collapsible sections** (`<details>`): each summary shows an icon, a clear title, a count and a one-line hint, so a
   closed section still tells you its state ("Nothing waiting", "Dani, Jen").
-  - Simple: Waiting for you (with Push a change through), People, AI helpers, The app.
+  - Simple: Waiting for you (with Push a change through), People, agents, The app.
   - Advanced adds: Recommended next, Project brain, Sum up the chat, Notes for every AI, role pickers, All privileges,
     Copy my own link.
 - Open and closed sections are remembered. Waiting for you opens by itself when something waits.

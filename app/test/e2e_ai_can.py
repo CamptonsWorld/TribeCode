@@ -1,6 +1,6 @@
 """What your AI can do here (docs/AI-CAN.md, USER-JOURNEY item 5).
 
-The card for your own AI helper: six plain rows that follow its switches (website is off on the default choice), the
+The card for your own agent: six plain rows that follow its switches (website is off on the default choice), the
 "It never" line, and an awake or asleep line. "Try this" fills the message box. The Agent profile sheet and Flint's
 "what can my AI do" answer both open it. After the AI calls in it reads Awake, and Flint says so. Someone else's
 helper shows the general list. No sideways scroll at 390px.

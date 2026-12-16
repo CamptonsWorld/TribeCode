@@ -13,7 +13,7 @@ words, `app/test/tribestatus_test.js` checks them).
   hosting pill ("Hosting"), and the line above the message box ("Your tribe is offline").
 - A friend on a free-cloud tribe could be told "Camp's computer is off", though no computer of Camp's was involved.
 - Some places showed a dead box with the raw error ("Couldn't open this: This needs the tribe online"), with no reason
-  in plain words and no way on. The invite sheet's AI helper part did this.
+  in plain words and no way on. The invite sheet's agent part did this.
 - Running your own always-on server was only in `docs/HOSTING.md`; nothing in the app said how.
 
 ## The states, and the one word for each
@@ -180,7 +180,7 @@ Going online, sharing, backup and hosting were spread over nine places, each wit
 Two questions, and nothing else to choose:
 
 1. **Friends.** One button: Invite a friend (or Share this tribe when it is only in this browser, which moves it to this
-   computer first). The link is the same for friends and AI helpers.
+   computer first). The link is the same for friends and agents.
 2. **When this computer is off.** Friends get in while it is on. To keep it open all the time: Free cloud or Your own
    server. Nothing else.
 

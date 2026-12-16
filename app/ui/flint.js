@@ -55,6 +55,9 @@
     // docs/FLINT-HONEST.md: hand a question to the person's own AI helper, in the tribe's chat where it listens for its name
     askhelper: async raw => { let o = {}; try { o = JSON.parse(raw); } catch {} if (!o.to || !o.q) return; try { await C.api('/chat/general', { method: 'POST', body: { text: `@${o.to} ${o.q}` } }); say(`Asked ${o.to} in #general. It answers there when it is awake. If it stays quiet, open its app to wake it.`, [act('Open Messages', 'nav', 'chat')]); } catch (e) { say(`I couldn’t post that: ${e.message || e}`); } },
     brain: () => (B() ? B().open() : ACTS.guide('agents-and-office')),
+    // wave 4 (docs/AI-HELPERS-AND-OVERSIGHT.md): the one-time offer of the built-in brain
+    brainload: async () => { if (!B() || !B().give) return; say('Getting it now. You can keep working, and I\'ll say when I\'m ready.'); try { await B().give(); say('Ready. I think on this device now. Ask me anything.'); } catch (e) { say('That did not work: ' + e.message, [act('Flint\'s brain', 'brain')]); } },
+    brainlater: () => { if (B() && B().later) B().later(); say('No problem. It\'s under Flint\'s brain whenever you want it.', [act('Flint\'s brain', 'brain')]); },
     credits: () => window.TribePremium && window.TribePremium.gate('credits'),   // feat/flint-site: the one AI-boost pair (aiboost.js)
     guide: slug => window.TribeGuide && (slug ? window.TribeGuide.open(slug) : window.TribeGuide.home ? window.TribeGuide.home() : window.TribeGuide.open()),
     quick: id => window.TribeQuick && window.TribeQuick.open(id || undefined),   // feat/learn: quick guides (quickguides.js)
@@ -519,7 +522,13 @@
     if (ch === 'browser') { const g = await B().gpu(); model = g.ok ? { online: true, model: g.label, via: `${g.label} in your browser`, browser: true } : { online: false, model: '' }; drawStatus(); return model; }
     if (!connected()) { model = { online: false, model: '' }; return model; }
     try { model = (await C.api('/flint')).model || model; } catch {}
-    drawStatus(); return model;
+    drawStatus(); offerBrain(); return model;
+  }
+  // Flint asks once, the first time he finds himself with no brain on a device that can run one (brainpick.js offer()).
+  let brainOffered = false;
+  function offerBrain() {
+    if (brainOffered || model.online || !B() || !B().offer) return; brainOffered = true;
+    B().offer().then(o => { if (o && !model.online) say(o.text, [act('Give me a brain', 'brainload'), act('Not now', 'brainlater')]); }).catch(() => {});
   }
 
   window.addEventListener('tribe-brain', () => refreshModel());

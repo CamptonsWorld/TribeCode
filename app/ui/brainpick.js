@@ -10,7 +10,9 @@
 //   None                        basic mode: Flint's built-in answers only.
 // The built-in choice is per device (localStorage); the tribe's brain (Ollama / cloud / none) is the host's choice and
 // is used by everything on the server: Ask AI, drafts, suggested tasks, TL;DRs, huddle notes, standups.
-//   window.TribeBrain = { choice(), open(), mountRow(el), gpu(), browserReady(), askBrowser(messages, onText), info() }
+// With nothing picked, Flint chooses: the tribe's brain if it is on, else the built-in one once this device has it. He
+// offers the built-in download one time (offer(), give(), later()).
+//   window.TribeBrain = { choice(), picked(), offer(), give(), later(), open(), mountRow(el), gpu(), browserReady(), askBrowser(messages, onText), info() }
 (function () {
   'use strict';
   const C = window.TribeClient, $ = s => document.querySelector(s);
@@ -19,7 +21,12 @@
   const KEY = 'tribecode.flint.brain';
   const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
   const face = (sz = 28) => `<img class="fl-face" src="assets/flint.svg" alt="" width="${sz}" height="${sz}" aria-hidden="true">`;
-  const choice = () => { const c = ls.get(KEY, 'host'); return ['host', 'browser', 'none'].includes(c) ? c : 'host'; };
+  // The default brain (docs/AI-HELPERS-AND-OVERSIGHT.md, wave 4). Until the person picks one, Flint picks by himself: the
+  // tribe's brain when it is on, else the built-in model when this device already has it, else basic mode. picked():
+  // what the person chose in the sheet, or '' while Flint is still choosing for them.
+  const HAVE = 'tribecode.flint.brain.have', ASKED = 'tribecode.flint.brain.asked';
+  const picked = () => { const c = ls.get(KEY, ''); return ['host', 'browser', 'none'].includes(c) ? c : ''; };
+  const choice = () => picked() || (!(info && info.online && !(info.you && info.you.block)) && ls.get(HAVE, '') === '1' ? 'browser' : 'host');
   const setChoice = c => { ls.set(KEY, c); window.dispatchEvent(new CustomEvent('tribe-brain', { detail: { choice: c } })); };
   const isHost = () => !!(C && C.connected && C.connected() && (C.state().me || {}).role === 'host');
 
@@ -66,7 +73,7 @@
       const w = spawn();
       try { await new Promise((resolve, reject) => { waiting.set('load', { resolve, reject }); w.postMessage({ type: 'load', model: g.model }); }); }
       catch (e) { w.terminate(); throw e; }
-      engine = { worker: w };
+      engine = { worker: w }; ls.set(HAVE, '1');
       progress = { p: 1, text: 'Ready' }; drawProgress();
       return engine;
     })();
@@ -98,6 +105,20 @@
     if (c === 'none') return 'None · basic mode';
     return info && info.online && !info.you.block ? info.via : 'Basic mode for now';
   }
+
+  // ---------- Flint asks once ----------
+  // With no brain anywhere and a device that can run the built-in one, Flint offers it one time. Never on a metered or
+  // slow connection (he waits for a better one), never to an automated browser (?brainoffer=1 turns it on for a test).
+  async function offer() {
+    if (picked() || ls.get(ASKED, '') === '1' || ls.get(HAVE, '') === '1' || engine || loading) return null;
+    if (navigator.webdriver && !/[?&]brainoffer=1\b/.test(location.search)) return null;
+    const net = navigator.connection || {}; if (net.saveData || /(^|-)(2g|3g)$/.test(net.effectiveType || '')) return null;
+    await refresh(); if (info && info.online && !(info.you && info.you.block)) return null;
+    const g = await gpu(); if (!g.ok) return null;
+    return { size: g.size, label: g.label, text: `I'm in basic mode: I follow commands, but I can't think things through. I can think on this device instead. It's a one-time download of ${g.size}, it stays in this browser, and nothing you ask leaves this device.` };
+  }
+  async function give(onProgress) { ls.set(ASKED, '1'); setChoice('browser'); try { await loadBrowser(onProgress); } finally { window.dispatchEvent(new CustomEvent('tribe-brain', { detail: { choice: choice() } })); } }
+  function later() { ls.set(ASKED, '1'); }
 
   // ---------- the sheet ----------
   let draft = null, busy = false;
@@ -213,5 +234,5 @@
   function drawRow(el) { if (!el.isConnected) { rows.delete(el); return; } el.innerHTML = `<span class="set-brain bp-row-l">${face(16)}<span>${esc(label())}</span></span><button class="btn" data-bp-open>Choose</button>`; el.querySelector('[data-bp-open]').onclick = open; }
   function mountRow(el) { rows.add(el); drawRow(el); refresh().then(() => drawRow(el)); }
 
-  window.TribeBrain = { choice, setChoice, open, close, mountRow, gpu, browserReady: () => !!engine, loadBrowser, askBrowser, info: () => info, refresh, label, WEBLLM: 'https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.83/lib/index.js' };   // fix/security-2: loaded in brainworker.js
+  window.TribeBrain = { choice, picked, offer, give, later, setChoice, open, close, mountRow, gpu, browserReady: () => !!engine, loadBrowser, askBrowser, info: () => info, refresh, label, WEBLLM: 'https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.83/lib/index.js' };   // fix/security-2: loaded in brainworker.js
 })();

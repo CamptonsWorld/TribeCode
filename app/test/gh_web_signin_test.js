@@ -41,7 +41,7 @@ async function browse(u) {
   const broker = await require('./ghbroker').start(0, benv), BR = `http://127.0.0.1:${broker.address().port}`;
   const ts = [];
   try {
-    let r = await (await fetch(BR + '/gh/health')).json(); assert.deepEqual(r, { ok: true, clientId: APP_ID, app: true });
+    let r = await (await fetch(BR + '/gh/health')).json(); assert.deepEqual(r, { ok: true, clientId: APP_ID, app: true, signin: true });
 
     // ---------- broker mode, GitHub App ----------
     const t = await tribe({ TRIBE_GITHUB_API: GH, TRIBE_GITHUB_WEB: GH, TRIBE_GITHUB_CLIENT_ID: APP_ID, TRIBE_GITHUB_BROKER: BR }); ts.push(t);

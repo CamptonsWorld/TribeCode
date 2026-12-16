@@ -58,3 +58,6 @@ nothing changes until the steps below are done.
 5. **Switch the client id**: put the app's client id (`Iv…`) in `config/github-client-id`. Members sign in again once.
 
 Tests: app/test/gh_web_signin_test.js (broker + tribe servers + fake GitHub), app/test/e2e_gh_web_signin.py.
+
+The same broker also signs people in to a tribe with GitHub with no setup by the host (`/gh/id/start`, `/gh/id/redeem`):
+see docs/SIGN-IN-PLAIN.md part B. Tests: app/test/gh_signin_broker_test.js, app/test/e2e_gh_signin_built_in.py.

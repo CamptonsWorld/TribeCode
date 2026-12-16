@@ -110,7 +110,7 @@ Start with [HOSTING.md](HOSTING.md).
 | [CLOUD.md](CLOUD.md) | A tribe server on a free cloud host, so friends can join when your computer is off | current |
 | [CLOUD-TRIBES.md](CLOUD-TRIBES.md) | Cloud tribes that sleep: TribeCode Cloud on Cloudflare, no rented server | current |
 | [CLOUD-HOME-PC-LINK.md](CLOUD-HOME-PC-LINK.md) | A tribe that lives in the cloud, with the host's PC linked to it | current |
-| [SIGN-IN-PLAIN.md](SIGN-IN-PLAIN.md) | Sign-in made plain: "Who am I here?" (four rows, yes or no), Log in on the website ("Which tribe?"), and GitHub sign-in with no setup through the relay (USER-JOURNEY item 9) | being built |
+| [SIGN-IN-PLAIN.md](SIGN-IN-PLAIN.md) | Sign-in made plain: "Who am I here?" (four rows, yes or no), Log in on the website ("Which tribe?"), and GitHub sign-in with no setup through the relay (USER-JOURNEY item 9) | built |
 | [CLOUD-FRONT-DOOR.md](CLOUD-FRONT-DOOR.md) | A free cloud tribe from the website and the app, and Connect your AI never dead-ends (USER-JOURNEY items 2 and 3) | built |
 | [ONE-LINK-TRIBE.md](ONE-LINK-TRIBE.md) | One link and the tribe is live: stable links, the app from the CDN, first run (study plan, waves 0 to 2 live) | being built |
 | [LIGHT-HOSTING.md](LIGHT-HOSTING.md) | Light hosting: local first, GitHub as the shared truth | current |

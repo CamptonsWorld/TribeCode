@@ -54,8 +54,11 @@ tribe server                                       from here on exactly the host
 - The broker still keeps nothing.
 - A tribe uses this only when `/gh/health` answers `signin: true` with the built-in client id. A host who set up
   their own GitHub app keeps theirs. `TRIBE_GITHUB_BROKER=off` turns it off.
-- A tribe at an address outside tribecode.org gets the broker's "Continue to GitHub for <address>?" page first, as
-  Connect GitHub does.
+- A tribe at an address outside tribecode.org gets the broker's "Sign in with GitHub to the tribe at <address>" page
+  first, as Connect GitHub does. A tribe on this computer's own address skips it.
+- The broker asks GitHub to take the sign-in's token back as soon as it has read the name (best effort).
+- The host sees "On · built in" under Settings > Account & sign-in > GitHub, with one switch, "Built in", to turn it
+  off for the tribe (`PUT /api/oauth/config/github { builtin: false }`).
 
 It goes live for cloud tribes when the Relay workflow runs on main (the relay and the cloud's server code ship
 together). That step needs Campton's OK.
@@ -73,6 +76,12 @@ together). That step needs Campton's OK.
   buttons; Flint; 390px.
 - `app/test/e2e_site_login.py`: the link on every page, a name that exists, one that does not, a pasted link,
   remembered names, seven languages.
+- `app/test/gh_signin_broker_test.js`: the relay's real broker under Node with a pretend GitHub. On with no setup,
+  join, sign back in, no token at the tribe, the token taken back, eight refusals (a made-up ticket, another flow's,
+  another address's, an old one, a replay, a missing cookie and more), an older broker, the host's switch, a host's
+  own GitHub app.
+- `app/test/e2e_gh_signin_built_in.py`: the same clicked through in a browser: the invite page, a new device, the
+  host's switch, a phone.
 - `app/test/gh_signin_broker_test.js`: broker + tribe + a pretend GitHub: join, sign back in, a forged ticket, a
   ticket for another flow, a replay, a missing cookie, an old broker (`signin` not announced).
 

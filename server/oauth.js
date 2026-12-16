@@ -18,6 +18,13 @@
 //      NEW device token for the member whose identity matches (see below); link attaches the identity to the caller
 //      (who must be the member that started it).
 //
+// GitHub with no setup (docs/SIGN-IN-PLAIN.md part B): when the host has not set up a GitHub app of their own and the
+// relay's broker says it can vouch for sign-ins (relay/src/ghauth.mjs, /gh/health signin: true), GitHub is on anyway.
+// Steps 2 and 3 then go through the broker: /api/oauth/go/<fid> sends the browser to <broker>/gh/id/start, it comes
+// back to GET /api/oauth/github/done?f=<state>&t=<ticket>, and this server asks the broker who the ticket is for
+// (POST <broker>/gh/id/redeem, server to server). The same flow record, cookie and step 4 as above; no GitHub token ever
+// reaches this server. The host can turn it off: PUT /api/oauth/config/github { builtin: false }.
+//
 // Signing back in adds a token instead of rotating the member's only one: it is a device (server/devices.js), so the
 // phone and the laptop stay signed in, the new sign-in shows up in the member's device list and can be revoked on its
 // own, and a stolen new-device token never touches the others. Rotating would sign every other device out silently.
@@ -102,7 +109,7 @@ function cookieOf(req, name) {
   return null;
 }
 
-module.exports = function makeOAuth({ store, getMembers, saveMembers, publicMember, isLocal, str, limited, publicBase, findInvite, joinByInvite, addToProject, devices, tribe, accounts = null, log = () => {} }) {
+module.exports = function makeOAuth({ store, getMembers, saveMembers, publicMember, isLocal, str, limited, publicBase, findInvite, joinByInvite, addToProject, devices, tribe, accounts = null, log = () => {}, ghBroker = () => null, ghBrokerNow = async () => null }) {
   const acctsOn = () => !!(accounts && accounts.enabled());
   const CONF = '.tribe/oauth.json';
   // Cloud hosts (docs/CLOUD.md) set providers in their environment, which survives restarts:
@@ -115,7 +122,10 @@ module.exports = function makeOAuth({ store, getMembers, saveMembers, publicMemb
   }
   const baseOf = p => String(process.env[PROVIDERS[p].env] || PROVIDERS[p].base).replace(/\/+$/, '');
   const mocked = p => !!process.env[PROVIDERS[p].env];
-  const isOn = p => { const c = conf()[p]; return !!(c && c.enabled && c.clientId && c.clientSecret); };
+  const hostOn = p => { const c = conf()[p]; return !!(c && c.enabled && c.clientId && c.clientSecret); };   // the host's own app
+  // GitHub through the relay's broker: no app of the host's own, not turned off, and the broker has said it can
+  const viaBroker = p => { if (p !== 'github' || hostOn(p) || (conf()[p] || {}).builtin === false) return null; try { return ghBroker() || null; } catch { return null; } };
+  const isOn = p => hostOn(p) || !!viaBroker(p);
   const err = (status, msg, code) => Object.assign(new Error(msg), { status, code });
 
   // Where the provider sends people back: the public https address when sharing is on, else this request's origin.
@@ -137,11 +147,11 @@ module.exports = function makeOAuth({ store, getMembers, saveMembers, publicMemb
   const identities = m => (Array.isArray(m.identities) ? m.identities : []);
   const memberFor = (p, pid) => getMembers().find(m => m.role !== 'agent' && identities(m).some(i => i.provider === p && i.id === pid)) || null;
 
-  async function call(url, { form, token } = {}) {
+  async function call(url, { form, json, token } = {}) {
     const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 15_000);
     try {
-      const res = await fetch(url, { method: form ? 'POST' : 'GET', signal: ctl.signal, redirect: 'error', body: form ? new URLSearchParams(form).toString() : undefined,
-        headers: { Accept: 'application/json', 'User-Agent': 'TribeCode', ...(form ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
+      const res = await fetch(url, { method: form || json ? 'POST' : 'GET', signal: ctl.signal, redirect: 'error', body: form ? new URLSearchParams(form).toString() : json ? JSON.stringify(json) : undefined,
+        headers: { Accept: 'application/json', 'User-Agent': 'TribeCode', ...(form ? { 'Content-Type': 'application/x-www-form-urlencoded' } : json ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
       return { status: res.status, data: await res.json().catch(() => ({})) };
     } finally { clearTimeout(t); }
   }
@@ -174,8 +184,8 @@ module.exports = function makeOAuth({ store, getMembers, saveMembers, publicMemb
     }
     sweep();
     if (flows.size >= MAX_FLOWS) throw err(429, 'too many sign-ins in progress, try again in a few minutes');
-    const verifier = rnd(48), nonce = rnd(24), base = originOf(req);
-    const f = { fid: rnd(18), state: rnd(32), provider: p, mode, invite, member, account, desktop, verifier, nonceHash: sha(nonce), nonce, base, redirectUri: `${base}/api/oauth/${p}/callback`,
+    const verifier = rnd(48), nonce = rnd(24), base = originOf(req), br = viaBroker(p);
+    const f = { fid: rnd(18), state: rnd(32), provider: p, mode, invite, member, account, desktop, verifier, broker: br ? br.url : null, nonceHash: sha(nonce), nonce, base, redirectUri: `${base}/api/oauth/${p}/callback`,
       created: Date.now(), launched: false, used: false, profile: null, rc: null, done: false };
     flows.set(f.fid, f); byState.set(f.state, f);
     return { url: `${base}/api/oauth/go/${f.fid}`, expiresIn: TTL / 1000 };
@@ -194,6 +204,11 @@ module.exports = function makeOAuth({ store, getMembers, saveMembers, publicMemb
     const f = flows.get(fid);
     if (!live(f) || f.launched) return redirect(res, '/signin.html#oauth_error=expired');
     f.launched = true;
+    if (f.broker) {   // GitHub with no setup: the relay's broker goes to GitHub and sends the browser back to /api/oauth/github/done
+      const u = new URL(f.broker + '/gh/id/start'); u.searchParams.set('r', `${f.base}/api/oauth/github/done`); u.searchParams.set('f', f.state);
+      const n = f.nonce; f.nonce = null; f.verifier = null;
+      return redirect(res, u.href, cookieFor(f, n, TTL / 1000));
+    }
     const P = PROVIDERS[f.provider], c = conf()[f.provider];
     const q = new URLSearchParams({ response_type: 'code', client_id: c.clientId, redirect_uri: f.redirectUri, scope: P.scope, state: f.state,
       code_challenge: crypto.createHash('sha256').update(f.verifier).digest('base64url'), code_challenge_method: 'S256' });
@@ -208,7 +223,7 @@ module.exports = function makeOAuth({ store, getMembers, saveMembers, publicMemb
   async function callback(req, res, p, url) {
     const state = String(url.searchParams.get('state') || '');
     const f = state.length < 200 ? byState.get(state) : null;
-    if (!live(f) || f.provider !== p || !f.launched) return redirect(res, '/signin.html#oauth_error=expired');
+    if (!live(f) || f.provider !== p || !f.launched || f.broker) return redirect(res, '/signin.html#oauth_error=expired');
     if (f.used) { drop(f); return redirect(res, oops(f, 'expired')); }   // a replayed callback kills the flow
     f.used = true;
     const nonce = cookieOf(req, 'tc_oauth');
@@ -218,7 +233,7 @@ module.exports = function makeOAuth({ store, getMembers, saveMembers, publicMemb
     const code = String(url.searchParams.get('code') || '');
     if (!code || code.length > 2000) { drop(f); return redirect(res, oops(f, 'provider'), clear); }
     const P = PROVIDERS[p], c = conf()[p];
-    if (!isOn(p)) { drop(f); return redirect(res, oops(f, 'off'), clear); }
+    if (!hostOn(p)) { drop(f); return redirect(res, oops(f, 'off'), clear); }
     try {
       const tok = await call(P.token(baseOf(p), mocked(p)), { form: { grant_type: 'authorization_code', code, redirect_uri: f.redirectUri, client_id: c.clientId, client_secret: c.clientSecret, code_verifier: f.verifier } });
       const at = tok.data && tok.data.access_token;
@@ -237,6 +252,10 @@ module.exports = function makeOAuth({ store, getMembers, saveMembers, publicMemb
       log(`Sign in with ${P.name}: ${e.message}`); drop(f);
       return redirect(res, oops(f, 'provider'), clear);
     }
+    return land(f, res, clear);
+  }
+  // The provider has said who this is (f.profile): hand the page its one-time result code, or the desktop app its handoff.
+  function land(f, res, clear) {
     f.verifier = null;
     if (f.desktop) {   // feat/auth2: a one-time handoff code for the desktop app, never the session itself
       const hc = rnd(32); let short = ''; for (let i = 0; i < 6; i++) short += SHORT_ABC[crypto.randomInt(SHORT_ABC.length)];
@@ -247,6 +266,34 @@ module.exports = function makeOAuth({ store, getMembers, saveMembers, publicMemb
     }
     f.rc = rnd(32); byResult.set(f.rc, f);
     return redirect(res, `${landing(f)}#oauth=${f.rc}`, clear);
+  }
+
+  // GitHub with no setup: the browser is back from the relay's broker with a ticket. The same checks as callback()
+  // (a live flow, used once, the cookie from /go), then this server asks the broker who the ticket is for.
+  async function brokerDone(req, res, url) {
+    const q = url.searchParams, state = String(q.get('f') || '');
+    const f = state.length < 200 ? byState.get(state) : null;
+    if (!live(f) || f.provider !== 'github' || !f.launched || !f.broker) return redirect(res, '/signin.html#oauth_error=expired');
+    if (f.used) { drop(f); return redirect(res, oops(f, 'expired')); }
+    f.used = true;
+    const nonce = cookieOf(req, 'tc_oauth'), clear = cookieFor(f, '', 0);
+    if (!nonce || !same(sha(nonce), f.nonceHash)) { drop(f); return redirect(res, oops(f, 'mismatch'), clear); }
+    if (q.get('err')) { drop(f); return redirect(res, oops(f, q.get('err') === 'denied' ? 'denied' : 'provider'), clear); }
+    const ticket = String(q.get('t') || '');
+    if (!/^[A-Za-z0-9_-]{40,6000}$/.test(ticket)) { drop(f); return redirect(res, oops(f, 'provider'), clear); }
+    if (viaBroker('github') === null || viaBroker('github').url !== f.broker) { drop(f); return redirect(res, oops(f, 'off'), clear); }
+    try {
+      const r = await call(f.broker + '/gh/id/redeem', { json: { ticket, f: f.state } }), d = r.data || {};
+      if (r.status !== 200) throw new Error(`broker HTTP ${r.status}`);
+      if (d.r !== `${f.base}/api/oauth/github/done`) throw new Error('the ticket is for another address');
+      const raw = PROVIDERS.github.profile(d), pid = String(raw.id == null ? '' : raw.id);
+      if (!/^[0-9]{1,20}$/.test(pid)) throw new Error('profile has no usable id');
+      f.profile = { id: pid, name: cleanName(raw.name), avatar: cleanAvatar('github', raw.avatar), email: '', emailVerified: false };
+    } catch (e) {
+      log(`Sign in with GitHub (built in): ${e.message}`); drop(f);
+      return redirect(res, oops(f, 'provider'), clear);
+    }
+    return land(f, res, clear);
   }
 
   // The page trades its one-time result code for the outcome (and, for join/signin, a key).
@@ -327,7 +374,8 @@ module.exports = function makeOAuth({ store, getMembers, saveMembers, publicMemb
     const c = conf();
     return Object.entries(PROVIDERS).map(([id, P]) => {
       const x = c[id] || {};
-      return { id, name: P.name, enabled: !!x.enabled, on: isOn(id), clientId: x.clientId || '', hasSecret: !!x.clientSecret, redirectUri: redirectUri(req, id), register: P.register, where: P.where };
+      return { id, name: P.name, enabled: !!x.enabled, on: isOn(id), clientId: x.clientId || '', hasSecret: !!x.clientSecret, redirectUri: redirectUri(req, id), register: P.register, where: P.where,
+        ...(id === 'github' ? { builtIn: !!viaBroker(id), builtInOff: x.builtin === false } : {}) };   // docs/SIGN-IN-PLAIN.md: on with no setup, through the relay
     });
   }
 
@@ -335,6 +383,7 @@ module.exports = function makeOAuth({ store, getMembers, saveMembers, publicMemb
   const tooMany = (req, what, n) => limited(req, n, 60_000, `oauth-${what}`);   // feat/auth2: per client (the tunnel's client address too), per endpoint
   async function route(req, res, { m, b, c, me, url, readBody, send, fail }) {
     try {
+      if (b === 'providers' || b === 'config' || b === 'me' || c === 'start') { try { await ghBrokerNow(); } catch {} }   // the first question waits for the broker's answer (1.5 s at most)
       if (b === 'providers' && m === 'GET') {
         if (tooMany(req, 'providers', 60)) return fail(res, 429, 'slow down');
         return send(res, 200, { providers: onList() });
@@ -343,8 +392,9 @@ module.exports = function makeOAuth({ store, getMembers, saveMembers, publicMemb
         if (!me || me.role !== 'host') return fail(res, 403, 'only the host sets up sign-in');
         if (m === 'GET' && !c) return send(res, 200, { providers: viewConfig(req), canEdit: isLocal(req), public: !!publicBase() });
         if ((m === 'PUT' || m === 'POST') && PROVIDERS[c]) {
-          if (!isLocal(req)) return fail(res, 403, 'change sign-in providers on the host computer');
           const body = await readBody(req), all = conf(), x = { ...(all[c] || {}) };
+          const onlyBuiltIn = c === 'github' && Object.keys(body || {}).length === 1 && body.builtin !== undefined;   // no secret involved: the host may flip it from anywhere (a cloud tribe has no host computer)
+          if (!isLocal(req) && !onlyBuiltIn) return fail(res, 403, 'change sign-in providers on the host computer');
           if (body.clientId !== undefined) {
             const v = str(body.clientId, 200);
             if (v && !CID_RE.test(v)) return fail(res, 400, 'that does not look like a client id');
@@ -359,10 +409,11 @@ module.exports = function makeOAuth({ store, getMembers, saveMembers, publicMemb
             if (body.enabled && !(x.clientId && x.clientSecret)) return fail(res, 400, 'paste the client id and secret first');
             x.enabled = !!body.enabled;
           }
-          all[c] = x; if (!x.clientId && !x.clientSecret) delete all[c];
+          if (c === 'github' && body.builtin !== undefined) { if (body.builtin === false) x.builtin = false; else delete x.builtin; }   // GitHub with no setup, on unless the host says no
+          all[c] = x; if (!x.clientId && !x.clientSecret && x.builtin !== false) delete all[c];
           writeConf(all);
           log(`Sign in with ${PROVIDERS[c].name}: ${x.enabled ? 'on' : 'off'}`);
-          return send(res, 200, { providers: viewConfig(req), canEdit: true });
+          return send(res, 200, { providers: viewConfig(req), canEdit: isLocal(req) });
         }
         return fail(res, 404, 'not found');
       }
@@ -394,6 +445,10 @@ module.exports = function makeOAuth({ store, getMembers, saveMembers, publicMemb
       if (PROVIDERS[b] && c === 'start' && m === 'POST') {
         if (tooMany(req, 'start', 20)) return fail(res, 429, 'slow down');
         return send(res, 200, start(req, b, await readBody(req), me));
+      }
+      if (b === 'github' && c === 'done' && m === 'GET') {
+        if (tooMany(req, 'callback', 30)) return redirect(res, '/signin.html#oauth_error=busy');
+        return await brokerDone(req, res, url);
       }
       if (PROVIDERS[b] && c === 'callback' && m === 'GET') {
         if (tooMany(req, 'callback', 30)) return redirect(res, '/signin.html#oauth_error=busy');

@@ -13,6 +13,15 @@
 //   broker        POST /gh/refresh {refresh_token}  GitHub App tokens expire after 8 hours: a new pair, same secret.
 //   broker        GET  /gh/health          { ok, clientId, app }  so a tribe uses the broker only once it is really there.
 //
+// Sign-in (docs/SIGN-IN-PLAIN.md part B): the same app can say WHO someone is on GitHub, so "Continue with GitHub"
+// works on a tribe with no setup. The tribe never sees a GitHub token for this:
+//   broker        GET  /gh/id/start?r&f      r = the tribe's /api/oauth/github/done, f = the tribe's flow id -> github.com
+//   broker        GET  /gh/callback          reads the person's GitHub id, name and picture, drops the token, and sends
+//                                            the browser to r?f=<flow>&t=<ticket>. A ticket is that identity encrypted
+//                                            with a key only this broker has (from GH_STATE_KEY): 2 minutes, one flow id.
+//   broker        POST /gh/id/redeem {ticket, f}  the tribe server asks, over TLS: { id, login, name, avatar_url, r }.
+// A browser cannot make or change a ticket, and the tribe takes the identity from the broker, not from the browser.
+//
 // The broker keeps nothing: no tokens, no list of tribes. A tribe on an address outside <ROOT_DOMAIN> and this computer
 // gets one "Continue to GitHub for <address>?" page first, so a link someone else made can't quietly send your sign-in
 // to their server.
@@ -37,12 +46,12 @@ async function hmac(env, text) {
 async function challenge(verifier) { return b64u(await crypto.subtle.digest('SHA-256', enc.encode(verifier))); }
 
 // where a tribe may ask for the sign-in to be sent: https anywhere, http only on this computer
-export function returnOk(r) {
+export function returnOk(r, id = false) {
   let u; try { u = new URL(r); } catch { return null; }
   if (String(r).length > 400 || u.username || u.password || u.hash) return null;
   const loop = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])$/.test(u.hostname) || u.hostname.endsWith('.localhost');
   if (u.protocol !== 'https:' && !(u.protocol === 'http:' && loop)) return null;
-  if (!/\/api\/github\/web\/done$/.test(u.pathname)) return null;
+  if (!(id ? /\/api\/oauth\/github\/done$/ : /\/api\/github\/web\/done$/).test(u.pathname)) return null;
   return { url: u, loop };
 }
 const trusted = (u, loop, env) => loop || (env.ROOT_DOMAIN && (u.hostname === env.ROOT_DOMAIN || u.hostname.endsWith('.' + env.ROOT_DOMAIN)));
@@ -60,6 +69,27 @@ export async function seal(pubB64u, obj) {
   return b64u(out);
 }
 
+// ---------- sign-in tickets (docs/SIGN-IN-PLAIN.md): AES-GCM under a key derived from GH_STATE_KEY ----------
+const TICKET_AGE = 2 * 60_000;
+async function ticketKey(env) {
+  const k = await crypto.subtle.importKey('raw', enc.encode(String(env.GH_STATE_KEY || '')), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return crypto.subtle.importKey('raw', await crypto.subtle.sign('HMAC', k, enc.encode('id-ticket-key-v1')), 'AES-GCM', false, ['encrypt', 'decrypt']);
+}
+export async function mintTicket(env, obj) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await ticketKey(env), enc.encode(JSON.stringify(obj))));
+  const out = new Uint8Array(12 + ct.length); out.set(iv, 0); out.set(ct, 12);
+  return b64u(out);
+}
+export async function openTicket(env, ticket) {
+  try {
+    const buf = unb64u(ticket); if (buf.length < 12 + 17 || buf.length > 4096) return null;
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.subarray(0, 12) }, await ticketKey(env), buf.subarray(12));
+    return JSON.parse(dec.decode(pt));
+  } catch { return null; }
+}
+const api = env => String(env.GH_API || 'https://api.github.com').replace(/\/+$/, '');
+
 function page(title, body, status = 200) {
   return new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} · TribeCode</title>`
     + `<body style="font:16px system-ui;background:#12151A;color:#E6E9EE;display:grid;place-items:center;min-height:90vh;margin:0;padding:24px;text-align:center"><div style="max-width:30em">${body}</div>`,
@@ -70,26 +100,27 @@ const back = (r, f, extra) => Response.redirect(`${r}${r.includes('?') ? '&' : '
 export async function ghAuth(req, env) {
   const url = new URL(req.url), p = url.pathname;
   const ready = !!(env.GH_CLIENT_ID && env.GH_CLIENT_SECRET && String(env.GH_STATE_KEY || '').length >= 16);
-  if (p === '/gh/health') return Response.json({ ok: ready, clientId: ready ? env.GH_CLIENT_ID : null, app: isApp(env.GH_CLIENT_ID) }, { headers: { ...noStore, 'Access-Control-Allow-Origin': '*' } });
+  if (p === '/gh/health') return Response.json({ ok: ready, clientId: ready ? env.GH_CLIENT_ID : null, app: isApp(env.GH_CLIENT_ID), signin: ready }, { headers: { ...noStore, 'Access-Control-Allow-Origin': '*' } });
   if (!ready) return page('GitHub sign-in', '<p>GitHub sign-in isn’t set up on this relay yet. Go back and use the code instead.</p>', 503);
   const callback = env.GH_CALLBACK || `${url.origin}/gh/callback`;
 
-  if (p === '/gh/start' && req.method === 'GET') {
-    const r = url.searchParams.get('r') || '', k = url.searchParams.get('k') || '', f = url.searchParams.get('f') || '';
-    const ok = returnOk(r);
-    if (!ok || !KEY.test(k) || !FLOW.test(f)) return page('GitHub sign-in', '<p>That sign-in link isn’t complete. Go back to your tribe and press Connect GitHub again.</p>', 400);
+  if ((p === '/gh/start' || p === '/gh/id/start') && req.method === 'GET') {
+    const id = p === '/gh/id/start';   // sign-in: who you are, no token for the tribe
+    const r = url.searchParams.get('r') || '', k = id ? '' : url.searchParams.get('k') || '', f = url.searchParams.get('f') || '';
+    const ok = returnOk(r, id);
+    if (!ok || (!id && !KEY.test(k)) || !FLOW.test(f)) return page('GitHub sign-in', `<p>That sign-in link isn’t complete. Go back to your tribe and ${id ? 'try again' : 'press Connect GitHub again'}.</p>`, 400);
     if (!trusted(ok.url, ok.loop, env) && url.searchParams.get('go') !== '1') {
       const next = new URL(url); next.searchParams.set('go', '1');
-      return page('Connect GitHub', `<p style="font-size:20px;margin:0 0 8px">Connect GitHub to your tribe at</p><p style="font:600 18px ui-monospace,monospace;margin:0 0 16px;word-break:break-all">${esc(ok.url.host)}</p>`
+      return page(id ? 'Sign in with GitHub' : 'Connect GitHub', `<p style="font-size:20px;margin:0 0 8px">${id ? 'Sign in with GitHub to the tribe at' : 'Connect GitHub to your tribe at'}</p><p style="font:600 18px ui-monospace,monospace;margin:0 0 16px;word-break:break-all">${esc(ok.url.host)}</p>`
         + `<p style="color:#A9B1BC">Continue only if that is the tribe you just opened.</p><p><a href="${esc(next.href)}" style="display:inline-block;padding:12px 20px;border:1px solid #3A414C;border-radius:10px;color:#E6E9EE;text-decoration:none">Continue to GitHub</a></p>`);
     }
     const n = b64u(crypto.getRandomValues(new Uint8Array(18)));
-    const body = b64u(enc.encode(JSON.stringify({ r, k, f, n, t: Date.now() })));
+    const body = b64u(enc.encode(JSON.stringify(id ? { r, f, n, t: Date.now(), m: 'id' } : { r, k, f, n, t: Date.now() })));
     const state = `${body}.${await hmac(env, 'state:' + body)}`;
     const a = new URL(web(env) + '/login/oauth/authorize');
     a.searchParams.set('client_id', env.GH_CLIENT_ID); a.searchParams.set('redirect_uri', callback); a.searchParams.set('state', state);
     a.searchParams.set('code_challenge', await challenge(await hmac(env, 'pkce:' + n))); a.searchParams.set('code_challenge_method', 'S256');
-    if (!isApp(env.GH_CLIENT_ID)) a.searchParams.set('scope', env.GH_SCOPE || 'repo');
+    if (!isApp(env.GH_CLIENT_ID)) a.searchParams.set('scope', id ? 'read:user' : env.GH_SCOPE || 'repo');   // sign-in asks only who you are
     return new Response(null, { status: 302, headers: { Location: a.href, ...noStore } });
   }
 
@@ -97,17 +128,31 @@ export async function ghAuth(req, env) {
     const [body, sig] = String(url.searchParams.get('state') || '').split('.');
     if (!body || !sig || sig !== await hmac(env, 'state:' + body)) return page('GitHub sign-in', '<p>That sign-in came back changed or too late. Go back to your tribe and try again.</p>', 400);
     let s; try { s = JSON.parse(dec.decode(unb64u(body))); } catch { s = null; }
-    if (!s || Date.now() - s.t > MAX_AGE || !returnOk(s.r)) return page('GitHub sign-in', '<p>That sign-in took too long. Go back to your tribe and try again.</p>', 400);
+    if (!s || Date.now() - s.t > MAX_AGE || !returnOk(s.r, s.m === 'id')) return page('GitHub sign-in', '<p>That sign-in took too long. Go back to your tribe and try again.</p>', 400);
     if (url.searchParams.get('error')) return back(s.r, s.f, 'err=' + (url.searchParams.get('error') === 'access_denied' ? 'denied' : 'error'));
     const code = url.searchParams.get('code'); if (!code) return back(s.r, s.f, 'err=error');
     const res = await fetch(web(env) + '/login/oauth/access_token', { method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'TribeCode relay' },
       body: new URLSearchParams({ client_id: env.GH_CLIENT_ID, client_secret: env.GH_CLIENT_SECRET, code, redirect_uri: callback, code_verifier: await hmac(env, 'pkce:' + s.n) }) });
     const t = await res.json().catch(() => ({}));
     if (!t.access_token) return back(s.r, s.f, 'err=error');
+    if (s.m === 'id') {   // sign-in: read who it is, drop the token, hand the browser a ticket only this broker can open
+      const gh = { Accept: 'application/vnd.github+json', 'User-Agent': 'TribeCode relay' };
+      const me = await fetch(api(env) + '/user', { headers: { ...gh, Authorization: 'Bearer ' + t.access_token } }).then(x => (x.ok ? x.json() : null)).catch(() => null);
+      // best effort: the token was only needed for that one question
+      await fetch(`${api(env)}/applications/${env.GH_CLIENT_ID}/token`, { method: 'DELETE', headers: { ...gh, 'Content-Type': 'application/json', Authorization: 'Basic ' + btoa(env.GH_CLIENT_ID + ':' + env.GH_CLIENT_SECRET) }, body: JSON.stringify({ access_token: t.access_token }) }).catch(() => null);
+      if (!me || me.id == null || !/^[0-9]{1,20}$/.test(String(me.id))) return back(s.r, s.f, 'err=error');
+      const u = { id: String(me.id), login: String(me.login || '').slice(0, 60), name: String(me.name || '').slice(0, 80), avatar_url: String(me.avatar_url || '').slice(0, 300) };
+      return back(s.r, s.f, 't=' + await mintTicket(env, { f: s.f, r: s.r, t: Date.now(), u }));
+    }
     const keep = { access_token: t.access_token, refresh_token: t.refresh_token || null, expires_in: Number(t.expires_in) || null, refresh_token_expires_in: Number(t.refresh_token_expires_in) || null, scope: t.scope || '' };
     return back(s.r, s.f, 'gh=' + await seal(s.k, keep));
   }
 
+  if (p === '/gh/id/redeem' && req.method === 'POST') {   // a tribe server asks who a ticket is for
+    const b = await req.json().catch(() => ({})), x = await openTicket(env, String(b.ticket || ''));
+    if (!x || !x.u || x.f !== String(b.f || '') || !FLOW.test(x.f) || Date.now() - x.t > TICKET_AGE || !returnOk(x.r, true)) return Response.json({ error: 'that sign-in is not valid any more' }, { status: 400, headers: noStore });
+    return Response.json({ ...x.u, r: x.r }, { headers: noStore });
+  }
   if (p === '/gh/refresh' && req.method === 'POST') {
     const b = await req.json().catch(() => ({})), rt = String(b.refresh_token || '');
     if (!/^[\w-]{20,400}$/.test(rt)) return Response.json({ error: 'bad refresh token' }, { status: 400, headers: noStore });

@@ -14,6 +14,6 @@ async function start(port, env) {
 module.exports = { start };
 if (require.main === module) {
   const [port, gh, cid] = process.argv.slice(2);
-  start(Number(port) || 0, { GH_CLIENT_ID: cid || 'Iv23liTestApp0001', GH_CLIENT_SECRET: 's3cret-for-tests', GH_STATE_KEY: 'k'.repeat(40), GH_WEB: gh, ROOT_DOMAIN: 'tribecode.test' })
+  start(Number(port) || 0, { GH_CLIENT_ID: cid || 'Iv23liTestApp0001', GH_CLIENT_SECRET: 's3cret-for-tests', GH_STATE_KEY: 'k'.repeat(40), GH_WEB: gh, GH_API: gh, ROOT_DOMAIN: 'tribecode.test' })
     .then(s => console.log('broker on ' + s.address().port));
 }

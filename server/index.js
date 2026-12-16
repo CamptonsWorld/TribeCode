@@ -612,7 +612,8 @@ const accounts = require('./accounts')({ store: baseStore, getMembers: () => mem
   publicBase: () => args['public-url'] || process.env.TRIBE_PUBLIC_URL || share.publicUrl(), lanOrigins: () => lanUrls().map(u => u.url), port: PORT,
   });   // feat/nav-accounts: accounts scaffold, off unless TRIBE_ACCOUNTS=1 (docs/ACCOUNTS.md)
 const oauth = require('./oauth')({ store: baseStore, getMembers: () => members, saveMembers, publicMember, isLocal, str, limited, devices, tribe,
-  publicBase: () => args['public-url'] || process.env.TRIBE_PUBLIC_URL || share.publicUrl(), findInvite, joinByInvite, addToProject, accounts, log: m => console.log('  ' + m) });
+  publicBase: () => args['public-url'] || process.env.TRIBE_PUBLIC_URL || share.publicUrl(), findInvite, joinByInvite, addToProject, accounts, log: m => console.log('  ' + m),
+  ghBroker: () => githubAuth.signinBroker(), ghBrokerNow: () => githubAuth.signinBrokerNow() });   // docs/SIGN-IN-PLAIN.md: GitHub sign-in with no setup, through the relay
 let ghCollab = null;   // instant GitHub collaboration (server/ghcollab.js, docs/GITHUB-COLLAB.md)
 const githubAuth = require('./github-auth')({ W, store: baseStore, getMembers: () => members, isLocal, str, log: m => console.log('  ' + m), collab: () => ghCollab });
 ghCollab = require('./ghcollab')({ W, store: baseStore, getMembers: () => members, broadcast: x => broadcast(x), log: m => console.log('  ' + m),

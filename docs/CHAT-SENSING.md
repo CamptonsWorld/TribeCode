@@ -1,6 +1,6 @@
 # Chat sensing: suggestion chips under messages
 
-Sometimes a message implies an action, like "the jump is broken" or "let's finish by Friday". Chat then shows one quiet row of chips under that message for the people who can act on it. Nothing posts or acts until someone taps a chip. Chat sensing works with no AI, and the tribe's AI makes it better when it is on. The research behind the rules is in [CHAT-SENSING-RESEARCH.md](CHAT-SENSING-RESEARCH.md).
+Sometimes a message implies an action, like "the jump is broken" or "let's finish by Friday". Chat then shows one quiet row of chips under that message for the people who can act on it. Nothing posts or acts until someone taps a chip. Chat sensing works with no AI, and the tribe's AI makes it better when it is on. The research behind the rules is in [CHAT-SENSING-RESEARCH.md](archive/CHAT-SENSING-RESEARCH.md).
 
 ## What it notices
 

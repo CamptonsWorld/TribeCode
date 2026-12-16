@@ -91,6 +91,6 @@ Commit messages end with a `Co-Authored-By` line for the model and a `Claude-Ses
 - `docs/CONTEXT.md`: one line per release.
 - `CHANGELOG.md`: what each release contains, in user terms.
 - `docs/LAUNCH.md` and `docs/ONE-PAGER.md`: what must be true before launch.
-- `docs/APP-AUDIT-2026-11-13.md`, `docs/PASS3-AUDIT.md`, `docs/PASS4-POLISH.md`: holes found and fixed, and features suggested.
+- `docs/APP-AUDIT-2026-11-13.md`, `docs/archive/PASS3-AUDIT.md`, `docs/archive/PASS4-POLISH.md`: holes found and fixed, and features suggested.
 - `docs/REAL-DEVICE-CHECK.md` and `docs/CLAIMS.md`: what still needs real hardware.
 - Feature docs: `APP-CREATOR.md`, `MOTION-STUDIO.md`, `LAUNCH-KIT.md`, `SITE-CREATOR.md`, `LESSONS.md`, `ROLES-AND-PERMISSIONS.md`, `PUBLISH.md`, `HOMESCREEN-PATH.md`, `SUGGESTIONS.md`, `ASSET-LIBRARY.md`, `ANY-LLM.md` (agents), `ACCOUNTS.md`, `PREMIUM.md`, `LIGHT-HOSTING.md` (folders and sync), `WEBSITE.md`, `COMPANY.md`, `WORK-BACKEND.md`, `FLINT-TIERS.md`, `FLINT-RESEARCH.md`, `MOBILE-COMPLETE.md`.

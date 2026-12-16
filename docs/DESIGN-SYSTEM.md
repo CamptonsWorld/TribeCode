@@ -171,4 +171,4 @@ Checklist for a new feature:
 
 Code: `app/ui/aibasics.js` (the ✦ and its card), `app/ui/aibasics-core.js` (the rules, shared with the server), `app/ui/localdoc.js` (summaries, key points, titles, tags, reading time and the glossary, no model),
 `server/aibasics.js` (`POST /api/ai/refine`). The map from Grok's abilities to TribeCode's basics is in
-[GROK-SCOPE.md](GROK-SCOPE.md).
+[GROK-SCOPE.md](archive/GROK-SCOPE.md).

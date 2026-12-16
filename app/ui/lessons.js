@@ -128,6 +128,11 @@
     home: () => { closeSite(); closeApp(); call('TribeShell', 'go', 'home'); },
     where: () => { closeSite(); closeApp(); call('TribeWhere', 'open'); },
     github: () => { closeSite(); closeApp(); call('TribeGitHubConnect', 'open', {}); },   // docs/GITHUB-PLAIN-WORDS.md: Backup on GitHub
+    // "Your AI in the tribe" (docs/AI-HELPERS-AND-OVERSIGHT.md, wave 9): the invite sheet, a helper made here, AI helpers, Changes
+    ai: () => { closeSite(); closeApp(); call('TribeInviteAgent', 'open', {}); },
+    helper: () => { closeSite(); closeApp(); call('TribeSession', 'helper'); },
+    aihelpers: () => { closeSite(); closeApp(); if (W.TribeCoord && W.TribeCoord.open) call('TribeCoord', 'open', 'agents'); else call('TribeShell', 'go', 'ws-agents'); },
+    aichanges: () => { closeSite(); closeApp(); call('TribeAIChanges', 'open', {}); },
   };
   function leave() { try { if (W.TribeMarket && W.TribeMarket.unpage) W.TribeMarket.unpage(); if (Q() && Q().close) Q().close(); if (W.TribeGuide && W.TribeGuide.isOpen && W.TribeGuide.isOpen()) W.TribeGuide.close(); if (W.TribeHelp && W.TribeHelp.close) W.TribeHelp.close(); } catch {} }
   // Show me: open the place, then ring the real control. Answers whether something was ringed.

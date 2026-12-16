@@ -2,8 +2,8 @@
 
 Researched November 10, 2026. "Grok bot" here means xAI's Grok and its building side: **Build Mode** (prompt to app in
 the Grok apps), the **Grok Build** coding agent, and **Grok Bot** (always-on agents). It does not mean Groq, the
-inference company. The design comparison with Figma and Make is in [EDITOR-PARITY.md](EDITOR-PARITY.md); this page maps
-abilities to TribeCode's principle, **basic features, supercharged by AI** ([DESIGN-SYSTEM.md §11](DESIGN-SYSTEM.md#11-basic-features-supercharged-by-ai)).
+inference company. The design comparison with Figma and Make is in [EDITOR-PARITY.md](../EDITOR-PARITY.md); this page maps
+abilities to TribeCode's principle, **basic features, supercharged by AI** ([DESIGN-SYSTEM.md §11](../DESIGN-SYSTEM.md#11-basic-features-supercharged-by-ai)).
 
 ## What Grok can do today (paraphrased)
 
@@ -60,7 +60,7 @@ Each answers at once from rules and says "Basic · no AI"; with an AI on, the sa
 
 - Free and self-hosted: no usage pool, the host's machine does the work, and nothing needs a subscription to start.
 - Friends, not a solo chat: every friend brings their own AI, and humans approve with one tap.
-- Honest tiers: Flint says what he did with rules and what an AI added ([FLINT-TIERS.md](FLINT-TIERS.md)).
+- Honest tiers: Flint says what he did with rules and what an AI added ([FLINT-TIERS.md](../FLINT-TIERS.md)).
 - Licenses respected: the inspiration board keeps a copy of each thumbnail with its license, creator and source.
 
 ## Sources

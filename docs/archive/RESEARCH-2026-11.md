@@ -1,6 +1,6 @@
 # Research: the vibe-coding landscape, November 2026
 
-What the market looks like, what people love and hate, and where a self-hosted, multiplayer, bring-your-own-Claude app can win. It feeds [VISION.md](VISION.md). Every claim links its source. Many sources are vendors or blogs selling something nearby, and the notes say so where it matters. Numbers are as reported, not audited.
+What the market looks like, what people love and hate, and where a self-hosted, multiplayer, bring-your-own-Claude app can win. It feeds [VISION.md](../VISION.md). Every claim links its source. Many sources are vendors or blogs selling something nearby, and the notes say so where it matters. Numbers are as reported, not audited.
 
 Researched 2026-11-07 with web search and direct fetches. spawn.co was read from its own site.
 

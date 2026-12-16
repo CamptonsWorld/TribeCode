@@ -23,6 +23,8 @@ Building UI:
 
 Changing the website designer, App Creator or Motion Studio (a section, layout, part, kit, look, step or MCP tool): run `node scripts/dev/ai-guides.js` so the guides for AI agents in `docs/ai/` follow, and keep `app/ui/aiguide-core.js` (the steps' examples and the design rules) true.
 
+After adding, moving or retiring a doc: give it a line in `docs/docs-map.json` and run `node scripts/dev/docs-index.js` (it writes `docs/DOCS-INDEX.md`; a doc with no line still shows, under "New, not sorted yet").
+
 After changing a token in `app/ui/styles.css` or `app/ui/motion.css`, run `node scripts/dev/design-tokens.js`.
 
 Launch week testing (docs/BATCH-TESTING.md):

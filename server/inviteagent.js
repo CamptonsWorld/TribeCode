@@ -98,7 +98,7 @@ const READ_TOOL = /^(list_|read_|check_|checks_status|search_|get_|tribe_overvie
 
 module.exports = function inviteAgent({ pendingBy = () => false, P, getMembers, saveMembers, pushPresence, perms, hash, id, slug, str, endpoints, agentsHub, publicBase = () => null,
   postChat, sendTo, agentSeen, idleMs, publicMember, docs, store, chans, nameOf, rate = Number(process.env.TRIBE_CLAUDE_RATE) || 120, now = () => Date.now(),
-  auth = () => null, staleMs = 24 * 3600_000 }) {
+  auth = () => null, staleMs = 24 * 3600_000, isLocal = () => false, aiConnect = require('./aiconnect')() }) {
   const member = mid => getMembers().find(m => m.id === mid) || null;
   // Which kind an agent is: an invited one says so (none recorded = a Claude from before kinds); a Connect-your-AI key goes by its tool.
   const kindOf = ag => (ag && ag.invited ? (AGENT_KINDS[ag.agentKind] ? ag.agentKind : 'claude') : agentKindOf((ag && ag.kind) || 'claude-code'));
@@ -360,6 +360,8 @@ module.exports = function inviteAgent({ pendingBy = () => false, P, getMembers, 
       preview: setup(req, MASK, names),
       presets: PRESETS.map(p => ({ ...p })), colors: COLORS.slice(), intro: INTRO,   // feat/agentyoke: the prompt a person pastes into any AI
       all: SCOPES.map(k => ({ id: k, label: LABEL[k] })), canAdmin: ownerRole === 'host' || ownerRole === 'admin', public: !!publicBase() || !!endpoints(req, null).public, rate,
+      // wave 2 (docs/AI-HELPERS-AND-OVERSIGHT.md): can TribeCode set Claude Code up itself (this computer, and it is installed here)
+      forMe: { here: !!isLocal(req), claude: !!isLocal(req) && !!aiConnect.findClaude() },
     };
   }
   // The person's one agent of a kind, made if there is none yet (no key: a sign-in is about to give it its access).
@@ -408,6 +410,34 @@ module.exports = function inviteAgent({ pendingBy = () => false, P, getMembers, 
     return n;
   }
 
+  // Makes the person's agent of this kind (or gives the one they have a new key). Returns the key once.
+  function mint(me, { wanted = '', kind = 'claude', rawKind = '', pickId = '', scopes = null } = {}) {
+    const token = id(32);
+    // One of each kind per person: the one they have gets the new key (also a Connect-your-AI one); only without one is a member made.
+    let ag = pick(me, wanted, kind); if (wanted && !ag) return null;
+    const K = ag ? kindOf(ag) : kind;
+    if (ag && !ag.invited) Object.assign(ag, { tokenHash: hash(token), project: P.current() || ag.project });
+    else { ag = make(me, K, pickId || (AGENT_KINDS[rawKind] ? '' : rawKind)); ag.tokenHash = hash(token); }
+    if (scopes) ag.scopes = scopes;
+    if (ag.invited) sync(ag); else if (Array.isArray(me.projects)) ag.projects = [...me.projects]; else delete ag.projects;
+    saveMembers(); pushPresence();
+    perms.audit(me, 'invite-agent', ag, { kind: K });
+    return { ag, token, K };
+  }
+  // Tell your AI: the code is swapped for the key, once. Answers plain text an AI can follow. No sign-in: the code is the proof.
+  function redeem(code) {
+    const p = aiConnect.takeCode(code); if (!p) return null;
+    const me = member(p.by); if (!me || me.role === 'agent' || me.role === 'spectator') return null;
+    if (perms && perms.can && !perms.can(me, 'agents.add', p.project)) return null;
+    const r = P.inProject ? P.inProject(p.project, () => mint(me, p)) : mint(me, p); if (!r) return null;
+    const tool = (PICKS.find(x => x.id === p.pickId) || PICKS.find(x => x.kind === r.K) || {}).tool || 'mcp';
+    const s = tool === 'claude-code' ? { blocks: [{ text: `claude mcp add --scope user --transport http tribecode ${p.url} --header "Authorization: Bearer ${r.token}"` }], steps: [] } : agentsHub.setupFor(tool, p.url, r.token);
+    const b = (s.blocks || [])[0] || { text: '' };
+    return [`TribeCode: you are joining as ${r.ag.name}. This key is yours alone. Never show it, post it or save it in a project file.`, '',
+      tool === 'claude-code' ? 'Run this one command:' : `Set yourself up like this${b.label ? ` (${b.label})` : ''}:`, '', b.text, '',
+      'Then tell your person, in one sentence, that you are connected and that they may need to restart you (or type /mcp) so TribeCode\'s tools load.',
+      'After that, call the tool tribe_overview, then get_guide with name "agents".', `The address of this tribe for an AI: ${p.url}`, ''].join('\n');
+  }
   async function route(req, res, { m, b, c, me, url, readBody, send, fail }) {
     if (!me) return fail(res, 401, 'not a member of this tribe');
     if (me.role === 'agent') return fail(res, 403, 'people only');
@@ -425,19 +455,28 @@ module.exports = function inviteAgent({ pendingBy = () => false, P, getMembers, 
       pushPresence(); perms.audit(me, 'claude-oauth-revoke', primary(me));
       return send(res, 200, view(req, me));
     }
+    // wave 2: no terminal. for-me: this computer's Claude Code is set up by TribeCode. code: a one-time code for "Tell your AI".
+    if (m === 'POST' && (b === 'for-me' || b === 'code')) {
+      if (perms && perms.can && !perms.can(me, 'agents.add', P.current())) return fail(res, 403, 'your role can\u2019t add AI helpers');
+      const pickId = str(body.pick, 24), want = { wanted, kind, rawKind, pickId, scopes: pickScopes(body.scopes) };
+      if (b === 'for-me') {
+        if (!isLocal(req)) return fail(res, 403, 'This only works on the computer that runs the tribe.');
+        if (kind !== 'claude') return fail(res, 400, 'Only Claude Code can be set up this way for now.');
+        if (!aiConnect.findClaude()) return fail(res, 404, 'Claude Code was not found on this computer.');
+        const r = mint(me, { ...want, pickId: 'code' }); if (!r) return fail(res, 404, 'not one of your agents');
+        const done = await aiConnect.addToClaude(endpoints(req, null).urls.here, r.token);
+        return send(res, 200, { ...view(req, me), kind: r.K, forMeDone: done.ok, ...(done.ok ? {} : { forMeWhy: done.why }) });
+      }
+      const ep = endpoints(req, null), c0 = aiConnect.makeCode({ ...want, by: me.id, project: P.current(), url: ep.url });
+      const base = ep.url.replace(/\/mcp$/, '');
+      return send(res, 200, { code: c0.code, minutes: c0.minutes, sentence: `Join my TribeCode tribe. Run this and do what it prints: curl -s -X POST ${base}/join-ai/${c0.code}` });
+    }
     if (b) return fail(res, 404, 'not found');
     if (m === 'POST') {
       if (perms && perms.can && !perms.can(me, 'agents.add', P.current())) return fail(res, 403, 'your role can\u2019t add AI helpers');   // p16: Add AI helpers (the role grid)
-      const token = id(32);
-      // One of each kind per person: the one they have gets the new key (also a Connect-your-AI one); only without one is a member made.
-      let ag = pick(me, wanted, kind); if (wanted && !ag) return fail(res, 404, 'not one of your agents');
-      const K = ag ? kindOf(ag) : kind;
-      if (ag && !ag.invited) Object.assign(ag, { tokenHash: hash(token), project: P.current() || ag.project });
-      else { ag = make(me, K, str(body.pick, 24) || (AGENT_KINDS[rawKind] ? '' : rawKind)); ag.tokenHash = hash(token); }
-      const sc = pickScopes(body.scopes); if (sc) ag.scopes = sc;
-      if (ag.invited) sync(ag); else if (Array.isArray(me.projects)) ag.projects = [...me.projects]; else delete ag.projects;
-      saveMembers(); pushPresence();
-      perms.audit(me, 'invite-agent', ag, { kind: K });
+      const r = mint(me, { wanted, kind, rawKind, pickId: str(body.pick, 24), scopes: pickScopes(body.scopes) });
+      if (!r) return fail(res, 404, 'not one of your agents');
+      const { ag, token, K } = r;
       const v = view(req, me);
       return send(res, 200, { ...v, token, kind: K, ...(K === 'claude' ? {} : { agent: { ...publicMember(ag), invited: !!ag.invited, ownerName: me.name } }), ...setup(req, token, namesFor(me), K) });
     }
@@ -466,7 +505,7 @@ module.exports = function inviteAgent({ pendingBy = () => false, P, getMembers, 
     return fail(res, 405, 'method not allowed');
   }
 
-  return { route, aboutOf, doing, gateTool, gatePath, listable, usable, ensure, sweep, view, claudesOf, agentsOf, kindOf, nameFor, whereFor, seen, inbox, mcpTools, SCOPES, scopeOfTool, scopeOfPath };
+  return { route, redeem, aboutOf, doing, gateTool, gatePath, listable, usable, ensure, sweep, view, claudesOf, agentsOf, kindOf, nameFor, whereFor, seen, inbox, mcpTools, SCOPES, scopeOfTool, scopeOfPath };
 };
 module.exports.SCOPES = SCOPES;
 module.exports.scopeOfTool = scopeOfTool;

@@ -24,10 +24,12 @@ Your person opens **Invite**, then **An AI helper**, picks the app you run in, a
 
 | You run in | How you are connected |
 |---|---|
-| Claude Code | One line your person pastes, or the plugin (`/plugin install tribecode@tribecode`) |
+| Claude Code | **Connect it for me** when the tribe is on the same computer, a line your person pastes, or the plugin (`/plugin install tribecode@tribecode`) |
 | Claude Desktop | A one-file install |
 | Claude on the web, ChatGPT | Added as a connector. A page asks your person to let you in |
 | Cursor, VS Code, Codex, Gemini CLI, others | A small config the sheet shows |
+
+Any AI that can run a command can also join from one sentence your person pastes into your chat: **Tell your AI**. It carries a one-time code. You post the code to `<the tribe's address>/join-ai/<code>` and get your own setup back, once.
 
 Rules for the key: it is shown once, it is yours alone, and it never goes in chat, a doc, a file in the project, a commit, a URL or a command line that others can see. If you see a key anywhere, tell your person so they can remove it.
 

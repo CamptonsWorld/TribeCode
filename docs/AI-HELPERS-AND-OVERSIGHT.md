@@ -1,6 +1,6 @@
 # AI helpers, connected with no terminal, and one board to watch them: study plan
 
-Status: building wave 1   ·   Owner thread: [Connect AI helpers seamlessly with oversight](https://claude.ai/code/project/chan_01J8GBq8kRvazsqEed42GjqY?thread=cmsg_01J8GBq8kRvazsqEed42GjqYPyhvmYcosMKY5nJjd7sqhf)
+Status: building wave 2   ·   Owner thread: [Connect AI helpers seamlessly with oversight](https://claude.ai/code/project/chan_01J8GBq8kRvazsqEed42GjqY?thread=cmsg_01J8GBq8kRvazsqEed42GjqYPyhvmYcosMKY5nJjd7sqhf)
 
 ## The ask
 
@@ -72,8 +72,8 @@ my stuff with Download as zip, and the "say hello" test. This plan builds on tho
 Four ways, best first. The sheet shows the one that fits and keeps the command under "Or do it by hand".
 
 1. **Connect it for me.** When the tribe runs on this computer and Claude Code is installed here, one button. The
-   tribe saves the key in `~/.tribecode/tribe.json` (only this user can read it) and adds itself to Claude Code
-   through the bridge. Only offered to a person sitting at that computer. Undo is "Disconnect", which takes both away.
+   tribe runs the same line the person would have pasted, so the key ends up where Claude Code keeps it. Only
+   offered to a person sitting at that computer. Remove takes the key away.
 2. **Tell your AI.** A sentence to paste into the AI's own chat box, not a terminal: "Join my tribe with code
    KM4-P7Q". The code works once and for ten minutes, so the real key is never pasted anywhere. The AI does the
    setup itself. Works for Claude Code, Codex, Gemini CLI and any AI that can run a command.
@@ -167,7 +167,7 @@ Each wave is one small pull request with its own test.
 
 - [x] 0. This plan (PR 100).
 - [x] 1. `LIVING.md`: `docs/ai/LIVING.md`, its parts list `docs/ai/living-areas.json`, built by `scripts/dev/ai-guides.js`, served by `get_guide("living")`, `<tribe>/living.md` and tribecode.org/living.md. Test: `app/test/living_test.js`. The live part about this tribe was left out: `tribe_overview` already gives it.
-- [ ] 2. Connect it for me, Tell your AI (one-time codes), and a "say hello" test at the end (handed over by the journey thread).
+- [x] 2. Connect it for me and Tell your AI: `server/aiconnect.js`, `POST /api/invite-agent/for-me` and `/code`, `POST /join-ai/<code>`, the two cards above the steps in `app/ui/inviteagent.js`. Tests: `app/test/aiconnect_test.js`, `app/test/e2e_ai_connect.py`. Changed from the plan: Connect it for me runs the same `claude mcp add` line a person would paste (through the bridge would need Node on the person's computer, and the desktop app does not bring one). The "say hello" test was already there: the sheet turns to "joined" on the helper's first call and its first-day list starts with "It said hello".
 - [ ] 3. The double-click file. One-click links for Cursor and VS Code after the doc check.
 - [ ] 4. Flint's default brain.
 - [ ] 5. Make a helper: personality and the tribe's brain first, then the browser brain.
@@ -194,4 +194,5 @@ A release happens only when Campton says so.
 
 Each wave lists its test and what was and was not checked on a real PC.
 
+- Wave 2: `node app/test/aiconnect_test.js` (29 checks) and `python3 app/test/e2e_ai_connect.py` (1400 and 390 wide, screenshots `docs/screenshots/ai-connect-*.png`). Claude Code itself was a stand-in program in both. Not checked: a real Claude Code on Windows, where `claude` may be a `.cmd` file.
 - Wave 1: `node app/test/living_test.js` (220 checks: up to date, every named tool is one a live tribe gives a helper, `/living.md` with no key, `get_guide("living")`). Not checked: tribecode.org/living.md after Pages publishes.

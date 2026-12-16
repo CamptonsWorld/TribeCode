@@ -70,6 +70,11 @@ No app screens change. The only visible change for people is the installer's pub
 
 ## Proof
 
+- 2026-12-15 first runs: (1) the client secret held the Secret ID, not the Value (AADSTS7000215); a new secret fixed it.
+  (2) Signing the server sidecar failed with 0x800700C1: the SEA build copies node.exe, which is already signed, and
+  injecting the blob breaks that signature. `scripts/build-sidecar.js` now runs `signtool remove /s` first, as Node's
+  SEA guide says.
+
 - `node app/test/release_signing_test.js` checks the workflow wiring.
 - Not yet checked: a real signed build. That happens on the next release, which needs Campton's OK.
 

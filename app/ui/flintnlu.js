@@ -389,6 +389,16 @@
   const MYAPP = '(?:my|our|the|this)\\s+(?:app|game|site|website|page|project|web app|pwa)|it|this';
   const MYPHONE = '(?:my|a|the|our)\\s+(?:phone|iphone|android|android phone|mobile|ipad|tablet|cell|cellphone)';
   // pass 4 polish: Where it lives (wherelives.js): the folder a site or app is saved in, and the next step
+  // docs/WHERE-IS-MY-STUFF.md: every copy of your work on one sheet (mystuff.js), and Download as a zip
+  I('stuff.where', 'local', [
+    /^where\s+(?:is|are)\s+(?:all\s+)?(?:my|our)\s+(?:stuff|things|work|everything)(?:\s+(?:saved|stored|kept|backed up))?$/, /^where\s+is\s+everything(?:\s+(?:saved|stored|kept))?$/,
+    /^(?:is|are)\s+(?:my|our|the|this)\s+(?:work|stuff|project|tribe|things|files?)\s+(?:backed up|safe|saved|saved anywhere|saved somewhere)$/, /^am\s+i\s+(?:backed up|safe)$/,
+    /^(?:did|will|can|could)\s+i\s+(?:lose|lost)\s+(?:my|our|all my|all our)\s+(?:work|stuff|project|things)$/, /^what\s+happens\s+if\s+i\s+clear\s+(?:my|this|the)\s+browser(?:\s+data)?$/,
+    /^(?:show|show me|list)\s+(?:my|our|the|all my|all the)\s+(?:copies|backups)$/, /^how\s+many\s+copies\s+(?:do\s+i\s+have|are\s+there)$/,
+    /^(?:back\s?up|make\s+a\s+backup\s+of|keep\s+a\s+copy\s+of)\s+(?:my|our|the|this)\s+(?:work|stuff|project|tribe|things)$/], { p: 0.97, ex: ['where is my stuff', 'is my work backed up', 'am i safe'] });
+  I('stuff.zip', 'local', [
+    /^(?:download|export|get)\s+(?:my|our|the|this)\s+(?:whole\s+)?(?:project|work|stuff|tribe)(?:\s+(?:as|in|to)\s+a\s+zip(?:\s+file)?)?$/,
+    /^(?:download|make|get)\s+(?:a|the)\s+zip\s+(?:of|for)\s+(?:my|our|the|this)\s+(?:project|work|stuff|files)$/, /^zip\s+(?:up\s+)?(?:my|our|the|this)\s+(?:project|work|files)$/], { p: 0.97, ex: ['download this project as a zip', 'download my project'] });
   I('where.open', 'local', [
     /^where\s+(?:is|are|does|do)\s+(?:my|our|the|this)\s+(?:site|website|app|design|designs|project|files?|page|pages|work)\s+(?:saved|stored|kept|live|living|go|going|end up)(?:\s+on\s+(?:my|the|this)\s+(?:computer|pc|mac|laptop|disk))?$/,
     /^where\s+(?:did|does|do)\s+(?:my|our|the|this)\s+(?:site|website|app|design|project|files?|work)\s+(?:get\s+)?(?:save|saved|go)(?:\s+to)?$/,
@@ -1596,7 +1606,7 @@
     'publish': 'publish ship release launch deploy live public go out world put website site game',
     'launch.open': 'launch kit app store play store google stores screenshots icon listing keywords paywall submit submission',
     'phone.path': 'phone iphone android home screen homescreen install installable add icon pwa mobile put my app on',
-    'where.open': 'where saved stored kept lives folder files on my computer open the folder real files',
+    'where.open': 'where saved stored kept lives folder files on my computer open the folder real files', 'stuff.where': 'where stuff work saved backed up safe copies lose backup',
     'phone.ask': 'why cant install iphone safari free cost mac app store instagram tiktok offline android chrome',
     'share.clip': 'share clip video post reel tiktok instagram x twitter youtube shorts social feed promo show off', 'share.timelapse': 'timelapse time lapse progress history grew over time clip video',
     'preview.open': 'preview live look see open result running app', 'preview.device': 'phone mobile tablet device small screen preview check',

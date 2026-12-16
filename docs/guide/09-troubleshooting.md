@@ -45,6 +45,10 @@ TribeCode reloads once by itself. If the card still shows, tap **Reload**. **Sen
 
 They need an https link. Turn on **Share beyond my Wi-Fi**, send a fresh invite, add it to the Home Screen, then tap **Turn on notifications**.
 
+## Where is my stuff?
+
+Ask Flint **where is my stuff?** One sheet lists every copy, when it was last saved, and **Download as a zip**.
+
 ## Something else
 
 Press **Ctrl Shift B** (or **Report a bug** in the chat's **+**). The recent logs go along with it.

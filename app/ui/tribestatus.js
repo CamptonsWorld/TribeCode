@@ -191,6 +191,7 @@
     if (d.key !== 'demo' && d.key !== 'device' && d.key !== 'none' && !o.inLadder) acts.push(['net', T("How we're connected"), false]);   // p13: the one picture (netmap.js)
     if (mine && root.TribeHostPill && root.TribeHostPill.open) links.push(['host', T('Who can reach you')]);
     if (d.key !== 'demo' && d.key !== 'none' && root.TribeHow) links.push(['how', T('How your tribe works')]);
+    if (d.key !== 'demo' && root.TribeMyStuff) links.push(['stuff', T('Where is my stuff?')]);   // docs/WHERE-IS-MY-STUFF.md: every copy on one sheet
     return `<div class="ts-panel" data-ring="${esc(d.ring || '')}"><header><span class="ts-dot" data-tone="${d.tone}" data-ring="${esc(d.ring || '')}" aria-hidden="true"></span><div><span class="eyebrow">${esc(T('Right now'))}</span><b id="ts-label">${esc(d.label)}</b></div></header>
       <p class="ts-sub">${esc(d.sub)}</p>
       ${d.tone !== 'quiet' && d.tone !== 'live' ? `<p class="ts-note">${esc(T('Messages, tasks and edits made offline wait and send by themselves.'))}</p>` : ''}
@@ -229,6 +230,7 @@
     if (k === 'net') return root.TribeNetMap && root.TribeNetMap.open();
     if (k === 'how') return root.TribeHow && root.TribeHow.open();   // feat/flowcreate: the same three lines as when the tribe was made
     if (k === 'host') return root.TribeHostPill && root.TribeHostPill.open();
+    if (k === 'stuff') { if (root.TribeLadder && root.TribeLadder.close) root.TribeLadder.close(); return root.TribeMyStuff && root.TribeMyStuff.open(); }
     if (k === 'server') return root.TribeOwnServer && root.TribeOwnServer.open ? root.TribeOwnServer.open() : root.TribeSettings && root.TribeSettings.open && root.TribeSettings.open('projects');
   }
 

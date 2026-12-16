@@ -255,8 +255,15 @@
     const af = sheet.querySelector('#ac-acct-form');
     af.onsubmit = e => { e.preventDefault(); acctSubmit(af, 'login'); };
     af.querySelector('[data-acf="signup"]').onclick = () => acctSubmit(af, 'signup');
-    const sh = sheet; serverOn(true).then(on => {
+    const sh = sheet; serverOn(true).then(async on => {
       const x = sh.querySelector('#ac-acct'); if (!x || sheet !== sh) return; x.hidden = !on;
+      // fix/desktop-login: on the desktop, say why there is no password or provider sign-in yet instead of showing nothing
+      if (!on && desktopLocal() && !(await localUp()) && sheet === sh && !sh.querySelector('#ac-down')) {
+        const n = document.createElement('p'); n.className = 'ac-fine'; n.id = 'ac-down';
+        n.textContent = "Your tribe on this computer isn't running. Sign in on this computer starts it and signs you in; passwords and Discord, GitHub or Google sign-in work once it runs.";
+        const w = sh.querySelector('#ac-ways'); if (w) w.insertBefore(n, w.querySelector('.ac-way'));
+        const none = sh.querySelector('#ac-oa-none'); if (none) none.hidden = true;
+      }
       if (on && prefill) { sh.querySelector('#ac-user').value = prefill; sh.querySelector('#ac-pass').focus(); }
       if (on && window.TribeAuth2) window.TribeAuth2.config(base()).then(c => { const mx = sheet === sh && sh.querySelector('#ac-mail'); if (mx) mx.hidden = !c.email; });   // feat/auth2: email links when the host set up email
       if (on && window.TribeAuth3) window.TribeAuth3.passkeyButton(sh.querySelector('#ac-passkey'), { base: base(), onDone: async d => {   // feat/auth3: a passkey signs in with no password (and counts as two-step)
@@ -285,15 +292,35 @@
         const el = sheet && sheet.querySelector('#ac-oa'); if (!el) return;
         const ps = d.providers || [];
         if (ps.length) window.TribeOAuth.buttons(el, ps, 'Sign in with', p => { if (desk) { closeSheet(); return AU.desktopSignIn(p); } st.mode = 'signedin'; write(); window.TribeOAuth.begin(p, 'signin').catch(e => toast(e.message)); });
-        else { const n = sheet.querySelector('#ac-oa-none'); if (n) n.hidden = false; }
+        else { const n = sheet.querySelector('#ac-oa-none'); if (n && !sheet.querySelector('#ac-down')) n.hidden = false; }
       }).catch(() => {});
     }
     if (!prefill) setTimeout(() => { const f = sheet && (sheet.querySelector('.ac-row') || sheet.querySelector('#ac-guest')); if (f) f.focus(); }, 30);
   }
+  // fix/desktop-login: the desktop app starts its tribe server only when the saved settings say a tribe is hosted here.
+  // After its data was cleared, or while a project kept on this device (or a demo) stood in for the tribe, nothing runs on
+  // localhost, so every way in (this computer, a password, a provider) met a closed door. On the desktop, Sign in on this
+  // computer starts the tribe in its folder first (app.js hostHere: the host is signed back in), then reloads.
+  const localUp = async () => { const c = new AbortController(), t = setTimeout(() => c.abort(), 1500);
+    try { return (await net(base() + '/api/health', { signal: c.signal, cache: 'no-store', credentials: 'omit' })).ok; } catch { return false; } finally { clearTimeout(t); } };
+  const desktopLocal = () => !!(window.TribeHost && window.TribeHost.isDesktop && window.TribeApp && window.TribeApp.hostHere)
+    && !(/^https?:$/.test(location.protocol) && !/tauri\.localhost$/i.test(location.hostname))   // the bundled page, not one a server serves
+    && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?$/.test(base());
   async function hostSignIn(btn) {
     btn.disabled = true;
     const prev = { mode: st.mode, current: st.current };
     st.mode = 'signedin'; write();
+    if (desktopLocal() && !(await localUp())) {
+      btn.querySelector('small') && (btn.querySelector('small').textContent = 'Starting your tribe on this computer…');
+      if (OFF() && OFF().active && OFF().active() && OFF().end) { try { OFF().end(true); } catch {} }   // a demo or a device-only project gives way to the real tribe
+      if (S.get().server && S.get().server.token) await clearSession(false);
+      const r = await window.TribeApp.hostHere({ silent: true }).catch(e => ({ ok: false, error: String(e && e.message || e) }));
+      if (r && r.ok) { reloadHome('signedin'); return; }
+      st.mode = prev.mode; st.current = prev.current; write(); btn.disabled = false;
+      const sm = btn.querySelector('small'); if (sm) sm.textContent = 'As the host of the tribe that runs here';
+      toast((r && r.error ? r.error.split('\n')[0] + ' ' : '') + 'Your tribe on this computer did not start. Try again, or check Settings › Hosting.');
+      return;
+    }
     const s = S.get();
     if (s.server && s.server.token) { await clearSession(false); }
     const r = await C.ensureMember({ name: s.name, color: s.color, reclaim: true }).catch(() => false);

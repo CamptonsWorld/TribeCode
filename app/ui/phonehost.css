@@ -55,3 +55,7 @@
 .ch-facts li::marker { color: var(--faint); }
 .ch-go { justify-content: flex-start; margin-top: 12px; }
 .ch-go a.btn { text-decoration: none; }
+.ch-link { min-height: 18px; }
+.ch-own { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px; }
+.ch-own > summary { cursor: pointer; color: var(--body); font-size: 13px; }
+.ch-own[open] > summary { margin-bottom: 10px; }

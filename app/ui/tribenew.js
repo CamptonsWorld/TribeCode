@@ -373,10 +373,14 @@
       if (G) st.ghCtl = G.mount($('#tn-gh', box), { name: st.name, repo: st.repo || '', local: !inTribe(), onChange: c => { st.repo = (c && c.repo) || ''; st.ghNew = !!(c && c.create); st.ghTok = (c && c.token) || ''; err(''); } });
     } else if (w === 'cloud') {
       // cloudhome.js: the same fields as every other place that offers Free cloud
-      box.innerHTML = `<div class="tn-cloud">${window.TribeCloudHome.fields('tn', { value: st.cloud || '', code: st.cloudCode || '' })}</div>`;
+      box.innerHTML = `<div class="tn-cloud">${window.TribeCloudHome.fields('tn', { value: st.cloud || '', code: st.cloudCode || '', cloud: st.cloudName || st.name || '' })}</div>`;
       const ca = $('#tn-addr', box), cc = $('#tn-code', box);
       window.TribeCloudHome.wire(box, 'tn');
       ca.oninput = () => { st.cloud = ca.value; err(''); }; cc.oninput = () => { st.cloudCode = cc.value; err(''); };
+      // TribeCode Cloud is the first choice: the tribe's name is its link. "My own Render account" open means the address and code above.
+      const cn = $('#tn-cname', box), own = $('#tn-own', box);
+      if (cn) { st.cloudName = cn.value; cn.oninput = () => { st.cloudName = cn.value; err(''); }; }
+      if (own) { st.cloudOwn = own.open; own.addEventListener('toggle', () => { st.cloudOwn = own.open; err(''); }); }
     } else if (w === 'computer' && !desktop() && staticWeb()) {
       box.innerHTML = `<p class="ph-note tn-note">This page comes from the web, so it needs the TribeCode app on this computer. <a href="${esc((window.TribeWeb && window.TribeWeb.RELEASES) || 'https://github.com/CamptonsWorld/TribeCode/releases/latest')}" target="_blank" rel="noopener">Get the app</a>, or start on this device and move it later.</p>`;
     } else box.innerHTML = '';
@@ -434,7 +438,8 @@
     const w = st.where;
     let repo = '';
     if (w === 'github') { repo = parseRepo(st.repo); if (!repo) { err('Pick where it goes on GitHub first, or type it as owner/name.'); const r = $('#ghc-repo', el); if (r) r.focus(); return; } }
-    if (w === 'cloud' && !String(st.cloud || '').trim()) { err('Set up your free cloud first, then paste its address here.'); const c = $('#tn-addr', el); if (c) c.focus(); return; }
+    if (w === 'cloud' && st.cloudOwn && !String(st.cloud || '').trim()) { err('Set up your free cloud first, then paste its address here.'); const c = $('#tn-addr', el); if (c) c.focus(); return; }
+    if (w === 'cloud' && !st.cloudOwn && !String(st.cloudName || st.name || '').trim()) { err('Give your tribe a name first.'); const c = $('#tn-cname', el); if (c) c.focus(); return; }
     if (w === 'computer' && !desktop() && staticWeb()) { err('This needs the TribeCode app on this computer. Start on this device for now and move it later.'); return; }
     if ((w === 'folder' || w === 'shared') && !folderOk().ok) { err(folderOk().why); return; }
     if (w === 'shared' && !(st.shared && st.shared.path)) { err('Pick the shared folder first.'); return; }
@@ -495,7 +500,7 @@
         } else if (w === 'cloud') {
           running('Reaching your cloud tribe…');
           const me = S().get();
-          const c = await window.TribeCloudHome.connect({ value: st.cloud, code: st.cloudCode, name: me.name, color: me.color });
+          const c = await window.TribeCloudHome.connect(st.cloudOwn ? { value: st.cloud, code: st.cloudCode, name: me.name, color: me.color } : { cloud: st.cloudName || st.name, name: me.name, color: me.color });
           const r = await L().host.importTo(c.server, c.token, { hosting: false, step: running, noReload: true });
           st.created = { where: w, server: c.server, token: c.token, pid: ((r.projects || [])[0] || {}).id, reload: true };
         }

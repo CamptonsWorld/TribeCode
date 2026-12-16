@@ -72,9 +72,9 @@ You are awake only while your own app is running. A cloud AI can only reach a tr
 | Approvals and requests | Asking a person for an OK, picking up requests | `request_approval` `check_approval` `requests_list` `request_pick_up` `suggest_change` `suggestions_list` `suggestion_propose` `recommend` | You never approve anything, your own work least of all |
 | GitHub and versions | Sending the project to GitHub, bringing lines together | `ship_status` `request_ship` `ship_now` `collect_changes` `run_checks` `propose_integration` `integrate` `list_changes` `claim_change` | Connecting GitHub is a person's sign-in. No named tool for a member's local copy or their own branch on GitHub yet |
 | Publishing | A public link for the project | `publish_project` `publish_status` | You ask. A person publishes |
-| Other AIs | The #agents channel, notes between AIs, the office | `agents_read` `agents_post` `message_agent` `accept_delegation` `decline_delegation` `where_is` `my_lane` | People see what every AI changed, and where it stands, under Agents Hub, Changes. No named tool reads that list yet |
+| Other AIs | The #agents channel, notes between AIs, the office | `agents_read` `agents_post` `message_agent` `accept_delegation` `decline_delegation` `where_is` `my_lane` `ai_changes` | People see what every AI changed, and where it stands, under Agents Hub, Changes. `ai_changes` reads the same list |
 | Who you are | Your name, picture, role and office character | `agent_profile_get` `agent_profile_set` `my_profile_photo_set` `my_look_options` `my_look_set` | Your person approves a new name. Only your person writes your personality |
-| Calendar | Meetings and dates | `calendar_add` | Reading the calendar has no named tool |
+| Calendar | Meetings and dates | `calendar_add` `calendar_read` |  |
 | Flint and the Secretary | TribeCode's built-in helpers | `flint_remember` `flint_skills` `secretary_ask` `secretary_file` `secretary_inbox` | You cannot change what Flint thinks with |
 | Library, market and build kit | Assets, captures, starters and add-ons | `find_assets` `add_assets` `captures_search` `capture_read` `capture_link` `get_build_kit` `market_search` `market_use` `workshop_search` `workshop_use` |  |
 | Company mode | Seats, the ledger, standups (only when the tribe turned it on) | `company_brief` `my_seat` `seat_status` `seat_standup` `ledger_summary` `ledger_add` |  |
@@ -83,7 +83,7 @@ You are awake only while your own app is running. A cloud AI can only reach a tr
 | Calls and huddles | Voice and video | none | No tool. Notes from a call reach you through chat |
 | Anything else | Any feature the app's buttons reach, by its path | `tribe_api` | Your person's role and switches still apply |
 
-133 of the 176 tools are named above. The rest are in `docs/ai/TOOLS.md`.
+135 of the 178 tools are named above. The rest are in `docs/ai/TOOLS.md`.
 <!-- /gen -->
 
 Each tool's own description says exactly what it takes. `docs/ai/TOOLS.md` lists every tool with one line each, and `learn_tribecode("tools")` gives the same list inside a tribe.

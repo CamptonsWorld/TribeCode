@@ -69,6 +69,15 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const code = (await call('/api/invites', { token: host, body: {} })).json.invite.code, sam = (await call('/api/join', { body: { code, name: 'Sam' } })).json.token;
     r = await get(sam); ok(r.changes.length === 2 && r.seen === '' && r.agents.find(a => a.id === ag.id).mine === false, 'another member sees the same list, with their own "last looked"');
     ok((await call('/api/ai-changes', { method: 'GET' })).status === 401, 'members only');
+    // wave 8: the helper can read the same list, and the calendar
+    const mine = await tool(key, 'ai_changes', {});
+    ok(/Add notes/.test(mine) && /went in|waiting for an OK/.test(mine) && !/isError":true/.test(mine), 'ai_changes shows the helper its own changes: ' + mine.slice(0, 300));
+    ok(/Add notes/.test(await tool(key, 'ai_changes', { all: true })), 'and every AI\'s with all');
+    ok(/Only an AI helper/.test(await tool(host, 'ai_changes', {})) || /error/.test(await tool(host, 'ai_changes', {})), 'a person uses the Changes view, not the tool');
+    ok(/Nothing is coming up/.test(await tool(key, 'calendar_read', {})), 'calendar_read on an empty calendar');
+    const day = new Date(Date.now() + 2 * 86400000).toISOString();
+    ok(/Added/.test(await tool(key, 'calendar_add', { title: 'Demo day', start: day })), 'an event is added');
+    ok(/Demo day/.test(await tool(key, 'calendar_read', { n: 5 })), 'calendar_read shows it');
     console.log(`aichanges_test: ${n} checks passed`);
   } finally { srv.kill(); try { fs.rmSync(dir, { recursive: true, force: true }); } catch {} }
 })().catch(e => { console.error(e.message); process.exit(1); });

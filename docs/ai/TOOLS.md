@@ -76,10 +76,10 @@ list_tasks, then take one (update_task with take, or claim_task / accept_task de
 
 ## Calendar and meetings
 
-calendar_add(title, start, minutes?) adds an event your person can see. Read the calendar with tribe_api GET calendar.
+calendar_add(title, start, minutes?) adds an event your person can see. calendar_read shows what is coming up.
 
 - `calendar_add` (Tasks): Add an event to the tribe calendar.
-- `tribe_api` (any feature, by path): Use any TribeCode feature the way the app's buttons do, as you (your role's permissions apply).
+- `calendar_read` (Tasks): What is coming up on the tribe calendar: events and tasks with a due date, soonest first (overdue tasks lead).
 
 ## Docs, sheets and slides
 
@@ -144,9 +144,10 @@ suggest_change(title, why, files?) puts your own idea in the tribe's Suggestions
 
 ## Versions and history
 
-Every save is a version with its author. Your waiting changes show in History with Approve / Ask for changes / Discard for leads. requests_list shows yours.
+Every save is a version with its author. Your waiting changes show in History with Approve / Ask for changes / Discard for leads. requests_list shows yours, and ai_changes shows where each of your changes stands.
 
 - `requests_list` (always on): What is waiting for you: asks from people without an AI (take with request_pick_up), tasks for you or open to take, your own changes waiting for an OK (with any note from the lead)
+- `ai_changes` (always on): What AI helpers changed in the code, and where each change stands: went in, waiting for an OK, sent back, or needs a person.
 - `tribe_api` (any feature, by path): Use any TribeCode feature the way the app's buttons do, as you (your role's permissions apply).
 
 ## Office and agents panel
@@ -290,4 +291,4 @@ You never invite people, make keys or change permissions. Ask your person to do 
 - `website_request_publish`: Ask the host or the project lead to publish the website draft (they get a notification and press Publish in Website).
 - `workshop_publish`: Suggest files or folders from your project (paths relative to the project folder) for the tribe Workshop, so others reuse them instead of rebuilding.
 
-176 tools in all.
+178 tools in all.

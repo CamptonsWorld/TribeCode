@@ -1,0 +1,20 @@
+/* A copy on your computer, and your own line (mycopy.js), inside the Backup on GitHub card. Flat matte, tokens only. */
+.myc { min-width: 0; }
+.myc[open] { display: grid; gap: 8px; }
+.myc-sum { display: list-item; padding: 9px 0; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--text); }
+.myc-part { display: grid; gap: 6px; min-width: 0; padding: 10px 12px; border: 1px solid var(--edge); border-radius: var(--r-sm, 8px); background: var(--surface); }
+.myc-part p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--text); }
+.myc-part small { font-size: 12px; line-height: 1.5; }
+.myc-part code { font: 12.5px var(--mono); overflow-wrap: anywhere; }
+.myc-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.myc-acts .btn { min-height: 36px; display: inline-flex; align-items: center; text-decoration: none; }
+.myc-term summary { min-height: 36px; display: flex; align-items: center; cursor: pointer; color: var(--muted); font-size: 12.5px; }
+.myc-cmd { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 8px; border: 1px solid var(--edge); border-radius: var(--r-sm, 8px); background: var(--surface-2); }
+.myc-cmd code { flex: 1; min-width: 0; }
+.myc-cmd .btn { flex: none; min-height: 36px; }
+.myc-msg { margin: 0; min-height: 1em; font-size: 12.5px; }
+.myc-msg:empty { display: none; }
+@media (max-width: 820px) { .myc-acts .btn { min-height: 40px; } }
+.myc a:not(.btn) { color: var(--accent-ink); }
+.myc-part + .myc-part { margin-top: 8px; }
+.myc-sum + .myc-part { margin-top: 2px; }

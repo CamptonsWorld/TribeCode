@@ -10,6 +10,7 @@ Every doc in the repo, one line each, with its status. Updated 2026-11-12 (v0.31
 | [HANDOFF.md](../HANDOFF.md) | How to run, test and ship; map of the code; state and next steps | current |
 | [HANDOFF-2026-12-15.md](HANDOFF-2026-12-15.md) | The latest dated handoff: what shipped since v0.52, the cloud, the Test look for every tribe, open items | current |
 | [TEST-TO-REAL-APP.md](TEST-TO-REAL-APP.md) | The plan in progress: the Test/UCPS version becomes the real app | building |
+| [USER-JOURNEY.md](USER-JOURNEY.md) | The whole journey walked step by step (site, sign-in, your AI, download, tidy projects, local copy, GitHub, Flint with no AI), with a ranked list of fixes | findings, nothing built |
 | [AGENTS.md](../AGENTS.md) | Rules for AI coding agents working on the repo | current |
 | [CHANGELOG.md](../CHANGELOG.md) | Every release | current |
 | [SECURITY.md](../SECURITY.md) | What is protected, how to report a problem | current |

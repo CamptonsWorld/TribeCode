@@ -242,7 +242,7 @@
   // Agents Hub and the invite sheet's "Connect another AI").
   const CLAUDE_TOOLS = ['claude-code', 'claude-desktop', 'claude-ai'];
   async function connectClaude(opts) {
-    if (!C.connected()) return openInvite();
+    if (!C.connected()) return joinOrHost({ why: 'ai' });
     const tool = opts && opts.tool;
     if ((!tool || CLAUDE_TOOLS.includes(tool) || !CAI()) && window.TribeInvite) return window.TribeInvite.open({ who: 'agent', kind: tool || undefined, fresh: !!(opts && opts.fresh && tool), welcome: !!(opts && opts.welcome) });
     if (window.TribeInvite) window.TribeInvite.close();
@@ -449,8 +449,12 @@
     return window.TribeInvite.open(opts && typeof opts === 'object' && !(opts instanceof Event) ? opts : {});
   }
   // No tribe on this device yet: join one with a link, or (the desktop app) host one here.
-  function joinOrHost() {
-    const body = $('#invite-body');
+  // In a browser the box offers all three ways (docs/CLOUD-FRONT-DOOR.md): a free cloud tribe, the desktop app, or a
+  // link. opts.why === 'ai' (Connect your AI with no tribe) says why a tribe comes first.
+  const CLOUD_START = 'https://tribecode.org/start', RELEASES_URL = 'https://github.com/CamptonsWorld/TribeCode/releases/latest';
+  function joinOrHost(opts) {
+    const body = $('#invite-body'), ai = !!(opts && opts.why === 'ai');
+    const T = s => (window.TribeI18n && window.TribeI18n.t ? (window.TribeI18n.t(s, s) || s) : s);
     if (window.TribeInvite) window.TribeInvite.close();
     $('#invite-modal').classList.remove('hidden');
     {
@@ -458,10 +462,14 @@
       body.innerHTML = desktop ? `<h2>${window.__hostError ? 'Your tribe did not start' : 'Starting your tribe…'}</h2>
           ${window.__hostError ? `<pre class="host-err">${esc(window.__hostError)}</pre>` : ''}
           <div class="modal-foot"><button class="btn ghost" id="join-instead">Join a friend instead</button><span style="flex:1"></span><button class="btn" data-close>Close</button><button class="btn primary" id="host-here">${window.__hostError ? 'Try again' : 'Host on this computer'}</button></div>`
-        : `<h2>Join a tribe</h2>
-          <div class="field"><label for="join-link">Invite link</label><div class="folder"><input class="input" id="join-link" placeholder="https://…/join/k7Qx2"><button class="btn primary" id="join-go">Join</button></div></div>
-          <p class="faint" style="font-size:12.5px">To host your own tribe, open the TribeCode desktop app (developers can also run <span class="code" style="display:inline;padding:2px 6px">npm start</span>).</p>
-          <div class="modal-foot"><button class="btn" data-close>Close</button></div>`;
+        : `<h2 id="jh-title">${esc(T(ai ? 'Your AI needs a tribe to join' : 'Start or join a tribe'))}</h2>
+          <p class="jh-lead">${esc(T(ai ? 'An AI helper joins a tribe the way a friend does. Start a tribe first, then bring your AI in. It takes about a minute.' : 'A tribe is where your projects, your friends and your AI helpers live. Pick where yours is kept.'))}</p>
+          <div class="jh-rows">
+            <div class="jh-row"><div><b>${esc(T('In the cloud'))}</b><span>${esc(T('Free, with nothing to install. It stays on when your computer is off.'))}</span></div><a class="btn primary" id="jh-cloud" href="${CLOUD_START}" target="_blank" rel="noopener">${esc(T('Start a free tribe'))}</a></div>
+            <div class="jh-row"><div><b>${esc(T('On this computer'))}</b><span>${esc(T('The desktop app keeps your tribe on your own computer.'))}</span></div><a class="btn" id="jh-desktop" href="${RELEASES_URL}" target="_blank" rel="noopener">${esc(T('Get the desktop app'))}</a></div>
+          </div>
+          <div class="field"><label for="join-link">${esc(T('Have an invite link? Join a tribe'))}</label><div class="folder"><input class="input" id="join-link" placeholder="https://…/join/k7Qx2"><button class="btn" id="join-go">${esc(T('Join'))}</button></div></div>
+          <div class="modal-foot"><button class="btn" data-close>${esc(T('Close'))}</button></div>`;
       if (desktop) { $('#host-here').onclick = hostHere; $('#join-instead').onclick = () => window.TribeSettings.joinPrompt(); }
       else { $('#join-go').onclick = () => joinLink($('#join-link').value); $('#join-link').onkeydown = e => { if (e.key === 'Enter') joinLink($('#join-link').value); }; }
     }

@@ -443,6 +443,8 @@
     if (k === 'pin') { await togglePin(id); PJ().refresh && PJ().refresh(); return; }
     if (k === 'leave') { if (window.TribeMembers) await window.TribeMembers.leaveProject(id); return; }   // p16 members
     if (k === 'delete') return deleteProject(id);
+    if (k === 'archive') return window.TribeTidy && window.TribeTidy.archive(id);   // docs/TIDY-PROJECTS.md: off the list, everything kept
+    if (k === 'tidy') return window.TribeTidy && window.TribeTidy.open();
     if (PJ().current() !== id) await PJ().switchTo(id, k === 'chat' ? 'chat' : 'home');
     if (k === 'open') App().show('home'); else if (k === 'chat') App().show('chat'); else if (k === 'invite') App().openInvite({ who: 'friend', project: id }); else if (k === 'settings') projectSettings(); else if (k === 'versions' && window.TribeVersions) window.TribeVersions.open(); else if (k === 'customize' && window.TribeLook) window.TribeLook.open('project');
   }
@@ -457,10 +459,11 @@
         { label: 'Customize', icon: 'palette', act: () => railAct(id, 'customize') },
         ...(window.TribeReorder ? [{ label: 'Reset order', icon: 'refresh', act: () => railAct(id, 'reset-order') }] : []),
         ...(window.TribeMembers ? [{ label: 'Leave project', icon: 'external', act: () => railAct(id, 'leave') }] : []),
+        ...(window.TribeTidy ? [...(canArchive(railP(id)) ? [{ label: 'Archive project', icon: 'shelf', act: () => railAct(id, 'archive') }] : []), { label: 'Tidy up projects', icon: 'sparkle', act: () => railAct(id, 'tidy') }] : []),
         ...(canDelete(railP(id)) ? [{ label: 'Delete project…', icon: 'delete', danger: true, act: () => railAct(id, 'delete') }] : []) ] });
     }
     const el = pop(b, `<div class="sh-menu"><button data-rc="open">${ico('i-home', 15)}<span>Open dashboard</span></button><button data-rc="chat">${ico('i-chat', 15)}<span>Messages</span></button>
-      <button data-rc="pin">${ico('i-tick', 15)}<span>${pinned ? 'Unpin' : 'Pin to the top'}</span></button><hr><button data-rc="invite">${ico('i-users', 15)}<span>Invite to this project</span></button><button data-rc="settings">${ico('i-gear', 15)}<span>Project settings</span></button>${window.TribeVersions ? `<button data-rc="versions">${ico('i-refresh', 15)}<span>History</span></button>` : ''}${window.TribeReorder ? `<button data-rc="reset-order">${ico('i-refresh', 15)}<span>Reset order</span></button>` : ''}<button data-rc="customize">${ico('i-sparkle', 15)}<span>Customize</span></button>${window.TribeMembers ? `<hr><button data-rc="leave">${ico('i-x', 15)}<span>Leave project</span></button>` : ''}${canDelete(railP(id)) ? `<button data-rc="delete" class="danger">${ico('i-x', 15)}<span>Delete project…</span></button>` : ''}</div>`, { id: 'rail-menu', side: 'right' });
+      <button data-rc="pin">${ico('i-tick', 15)}<span>${pinned ? 'Unpin' : 'Pin to the top'}</span></button><hr><button data-rc="invite">${ico('i-users', 15)}<span>Invite to this project</span></button><button data-rc="settings">${ico('i-gear', 15)}<span>Project settings</span></button>${window.TribeVersions ? `<button data-rc="versions">${ico('i-refresh', 15)}<span>History</span></button>` : ''}${window.TribeReorder ? `<button data-rc="reset-order">${ico('i-refresh', 15)}<span>Reset order</span></button>` : ''}<button data-rc="customize">${ico('i-sparkle', 15)}<span>Customize</span></button>${window.TribeMembers ? `<hr><button data-rc="leave">${ico('i-x', 15)}<span>Leave project</span></button>` : ''}${window.TribeTidy ? `${canArchive(railP(id)) ? `<button data-rc="archive">${ico('i-folder', 15)}<span>Archive project</span></button>` : ''}<button data-rc="tidy">${ico('i-sparkle', 15)}<span>Tidy up projects</span></button>` : ''}${canDelete(railP(id)) ? `<button data-rc="delete" class="danger">${ico('i-x', 15)}<span>Delete project…</span></button>` : ''}</div>`, { id: 'rail-menu', side: 'right' });
     el.querySelectorAll('[data-rc]').forEach(x => x.onclick = () => { closePop(); railAct(id, x.dataset.rc); });
     return el;
   }
@@ -708,6 +711,7 @@
 
   // ---------- project settings (the switcher's Project settings, Ctrl K) ----------
   // Who may delete: the tribe's host or an admin, or whoever made the project (server/rooms.js checks again).
+  const canArchive = p => !!window.TribeTidy && canDelete(p) && (PJ().list() || []).length > 1;   // docs/TIDY-PROJECTS.md
   function canDelete(p) {
     const me = C.state().me || {}; if (!p || me.role === 'agent') return false;
     return me.role === 'host' || me.role === 'admin' || (p.members || []).some(m => m.id === me.id && m.role === 'host');
@@ -719,12 +723,13 @@
     const others = (PJ().list() || []).filter(x => x.id !== id);
     if (!others.length) return toast('This is your only project. Make another one first, then delete this one.');
     const body = $('#invite-body'); $('#invite-modal').classList.remove('hidden');
-    body.innerHTML = `<h2>Delete ${esc(p.name)}?</h2><p class="lead">It leaves everyone’s list. ${p.default ? 'Its chat, docs and tasks stay saved in the tribe folder.' : 'Its chat, docs and tasks move to the tribe’s trash folder (.tribe/trash), where they can be restored.'} The code folder on this computer is not touched.</p>
+    body.innerHTML = `<h2>Delete ${esc(p.name)}?</h2><p class="lead">It leaves everyone’s list. ${p.default ? 'Its chat, docs and tasks stay saved in the tribe folder.' : 'Its chat, docs and tasks are kept, and Tidy up can restore it.'} The code folder on this computer is not touched.</p>
       <div class="field"><label for="ps-confirm">Type <b>${esc(p.name)}</b> to confirm</label><input class="input" id="ps-confirm" autocomplete="off"></div>
-      <div class="modal-foot"><button class="btn" id="ps-keep">Keep it</button><span style="flex:1"></span><button class="btn danger" id="ps-del-go" disabled>Delete project</button></div>`;
+      <div class="modal-foot"><button class="btn" id="ps-keep">Keep it</button>${window.TribeTidy ? '<button class="btn" id="ps-archive" title="It leaves the list and keeps everything. Bring it back any time.">Archive instead</button>' : ''}<span style="flex:1"></span><button class="btn danger" id="ps-del-go" disabled>Delete project</button></div>`;
     const inp = $('#ps-confirm'), go2 = $('#ps-del-go'); inp.focus();
     inp.oninput = () => { go2.disabled = inp.value !== p.name; };
     $('#ps-keep').onclick = () => $('#invite-modal').classList.add('hidden');
+    if ($('#ps-archive')) $('#ps-archive').onclick = async () => { $('#invite-modal').classList.add('hidden'); if (await window.TribeTidy.archive(p.id)) hubOpen('home'); };
     go2.onclick = async () => { go2.disabled = true;
       try {
         await C.api(`/projects/${encodeURIComponent(p.id)}`, { method: 'DELETE', body: { confirm: inp.value } });

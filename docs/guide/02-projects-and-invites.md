@@ -43,6 +43,8 @@ No account, no password, no download needed to join.
 
 Got a link? Tap the **+** under the circles and use **Paste invite link**, or open **Settings** and tap **Join another tribe with a link**.
 
-## Delete a project
+## Put a project away, or delete it
 
-Host only: **Project settings** › **Delete this project…**, then type its name. Its chat, docs and tasks move to the tribe's trash folder. The code folder on your computer is not touched.
+Right-click a project › **Archive project**. It leaves the list and keeps everything. **Tidy up projects** (same menu, or ask Flint to "tidy up my projects") lists what is archived, with **Bring back**.
+
+To delete: **Project settings** › **Delete this project…**, then type its name. It waits under **Recently deleted** in Tidy up, where **Restore** brings back its chat, docs and tasks. The code folder on your computer is not touched.

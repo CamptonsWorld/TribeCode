@@ -419,6 +419,11 @@
       if (id === 'launch.keywords') setTimeout(() => { const k = document.querySelector('#lch-t-keywords'); if (k) { k.focus(); k.scrollIntoView({ block: 'center' }); } }, 600);
       return { text: T('opened', { x: 'Launch kit' }), sum: 'opened the Launch kit' };
     }
+    if (id === 'projects.tidy' || id === 'projects.archive') {   // docs/TIDY-PROJECTS.md: Flint points at the sheet; a person presses the button
+      if (!window.TribeTidy) return null;
+      if (id === 'projects.archive') return { text: 'Archive takes this project off the list and keeps everything in it. You can bring it back from Tidy up any time.', acts: [['Archive this project', 'tidy', 'archive'], ['Tidy up', 'tidy']], sum: 'offered to archive the project' };
+      return { text: 'Tidy up lists your projects, the archived ones and the deleted ones. Archive keeps everything, and a deleted project can be restored there.', acts: [['Tidy up', 'tidy']], sum: 'pointed at Tidy up' };
+    }
     if (id === 'stuff.where' || id === 'stuff.zip') {   // docs/WHERE-IS-MY-STUFF.md
       const M = window.TribeMyStuff; if (!M) return null;
       if (id === 'stuff.zip') return { text: 'One zip with this project’s notes, tasks and files. Sign-ins and private messages are never in it.', acts: [['Download as a zip', 'mystuff', 'zip'], ['Where is my stuff?', 'mystuff']], sum: 'offered the project as a zip' };

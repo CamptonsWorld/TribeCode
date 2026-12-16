@@ -396,6 +396,14 @@
     /^(?:did|will|can|could)\s+i\s+(?:lose|lost)\s+(?:my|our|all my|all our)\s+(?:work|stuff|project|things)$/, /^what\s+happens\s+if\s+i\s+clear\s+(?:my|this|the)\s+browser(?:\s+data)?$/,
     /^(?:show|show me|list)\s+(?:my|our|the|all my|all the)\s+(?:copies|backups)$/, /^how\s+many\s+copies\s+(?:do\s+i\s+have|are\s+there)$/,
     /^(?:back\s?up|make\s+a\s+backup\s+of|keep\s+a\s+copy\s+of)\s+(?:my|our|the|this)\s+(?:work|stuff|project|tribe|things)$/], { p: 0.97, ex: ['where is my stuff', 'is my work backed up', 'am i safe'] });
+  // docs/TIDY-PROJECTS.md: Tidy up (tidy.js) lists your projects, the archived ones and the deleted ones
+  I('projects.tidy', 'local', [
+    /^(?:tidy|tidy up|clean up|cleanup|organi[sz]e|sort out|declutter)\s+(?:my|our|the|all my|all the)\s+projects$/, /^(?:i have|i ve got|there are|we have)?\s*too many projects$/,
+    /^(?:show|show me|see|list|open|find|where are)\s+(?:my|our|the)?\s*(?:archived|deleted|hidden|old)\s+projects?$/, /^(?:recently deleted|archived projects|deleted projects)$/,
+    /^(?:restore|bring back|undelete|recover|get back|unarchive)\s+(?:a|my|our|the|that|this)\s+(?:deleted\s+|archived\s+|old\s+)?project$/, /^(?:how do i|can i)\s+(?:restore|bring back|undelete|recover|get back|unarchive)\s+(?:a|my|the)\s+(?:deleted\s+|archived\s+)?project$/,
+    /^i\s+deleted\s+(?:a|my|the|the wrong)\s+project(?:\s+by\s+(?:mistake|accident))?$/], { p: 0.98, ex: ['tidy up my projects', 'restore a deleted project', 'show archived projects'] });
+  I('projects.archive', 'local', [
+    /^(?:archive|put away|hide|shelve)\s+(?:this|the|my|our)\s+project$/, /^put\s+(?:this|the|my)\s+project\s+away$/, /^how do i\s+(?:archive|hide|put away)\s+(?:a|this|my|the)\s+project$/], { p: 0.98, ex: ['archive this project', 'put this project away'] });
   I('stuff.zip', 'local', [
     /^(?:download|export|get)\s+(?:my|our|the|this)\s+(?:whole\s+)?(?:project|work|stuff|tribe)(?:\s+(?:as|in|to)\s+a\s+zip(?:\s+file)?)?$/,
     /^(?:download|make|get)\s+(?:a|the)\s+zip\s+(?:of|for)\s+(?:my|our|the|this)\s+(?:project|work|stuff|files)$/, /^zip\s+(?:up\s+)?(?:my|our|the|this)\s+(?:project|work|files)$/], { p: 0.97, ex: ['download this project as a zip', 'download my project'] });
@@ -1607,7 +1615,7 @@
     'publish': 'publish ship release launch deploy live public go out world put website site game',
     'launch.open': 'launch kit app store play store google stores screenshots icon listing keywords paywall submit submission',
     'phone.path': 'phone iphone android home screen homescreen install installable add icon pwa mobile put my app on',
-    'where.open': 'where saved stored kept lives folder files on my computer open the folder real files', 'stuff.where': 'where stuff work saved backed up safe copies lose backup',
+    'where.open': 'where saved stored kept lives folder files on my computer open the folder real files', 'stuff.where': 'where stuff work saved backed up safe copies lose backup', 'projects.tidy': 'tidy projects archived deleted restore bring back undelete too many', 'projects.archive': 'archive project put away hide shelve',
     'phone.ask': 'why cant install iphone safari free cost mac app store instagram tiktok offline android chrome',
     'share.clip': 'share clip video post reel tiktok instagram x twitter youtube shorts social feed promo show off', 'share.timelapse': 'timelapse time lapse progress history grew over time clip video',
     'preview.open': 'preview live look see open result running app', 'preview.device': 'phone mobile tablet device small screen preview check',

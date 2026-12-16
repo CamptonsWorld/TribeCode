@@ -17,6 +17,7 @@ Every doc in the repo, one line each, with its status. Updated 2026-11-12 (v0.31
 | [AI-CAN.md](AI-CAN.md) | "What your AI can do here": one card with six plain rows, awake or asleep, on the AI's profile and from Flint (USER-JOURNEY item 5) | built |
 | [WHERE-IS-MY-STUFF.md](WHERE-IS-MY-STUFF.md) | "Where is my stuff?": every copy on one sheet with its last save, Download as a zip, and a note for a project that lives only in a browser (USER-JOURNEY item 6) | built |
 | [GITHUB-PLAIN-WORDS.md](GITHUB-PLAIN-WORDS.md) | The lesson "GitHub in plain words" and the small GitHub word tags on History, Backup and Suggested changes (USER-JOURNEY item 7) | built |
+| [TIDY-PROJECTS.md](TIDY-PROJECTS.md) | Tidy up: Archive (everything kept), Recently deleted with Restore, Flint's suggestions, and the fix for a deleted project's tasks showing in the first project (USER-JOURNEY item 8) | built |
 | [AGENTS.md](../AGENTS.md) | Rules for AI coding agents working on the repo | current |
 | [CHANGELOG.md](../CHANGELOG.md) | Every release | current |
 | [SECURITY.md](../SECURITY.md) | What is protected, how to report a problem | current |

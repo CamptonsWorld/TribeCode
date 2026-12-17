@@ -28,6 +28,16 @@
   const t0 = Date.now();
   const log = line => { logs.push(`${new Date().toISOString().slice(11, 19)} ${String(line).slice(0, 400)}`); if (logs.length > 40) logs.shift(); };
 
+  // ---------- no look flash (fix/version-jump, docs/VERSION-JUMP.md) ----------
+  // The Test look (html.session-tribe) used to switch on only after the tribe said hello, so every launch painted the classic
+  // screen first and then jumped to the new one, which read as "two versions of the app". session.js saves the last answer
+  // per tribe (tribecode.lookStart:<base>); put it on before anything paints. session.js still corrects it on hello.
+  try {
+    const served = /^https?:$/.test(location.protocol) && !/(^|\.)tauri\.localhost$/i.test(location.hostname);
+    const sv = settings().server || {}, base = served ? location.origin : (sv.url || 'http://localhost:4747');
+    if (sv.token && ls.get(`tribecode.lookStart:${base}`) === '1') document.documentElement.classList.add('session-tribe');
+  } catch {}
+
   // ---------- one-time clean-up of old UI state (fix/desk-demo, docs/UI-CLEANUP.md) ----------
   // Keys only old layouts read: left behind, they brought an old view back (the old Docs/Files sort, view and kind, the old
   // nav, the old site builder's level and step). Run once per clean-up version, before any other script reads them.

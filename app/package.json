@@ -1,8 +1,8 @@
 {
   "name": "tribecode-desktop",
   "private": true,
-  "version": "0.54.1",
-  "tribeBuild": "20261216T184804Z-00495ee",
+  "version": "0.55.0",
+  "tribeBuild": "20261217T164214Z-9973f7a",
   "description": "TribeCode desktop app (Tauri wrapper around app/ui)",
   "license": "MIT",
   "scripts": {

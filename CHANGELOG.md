@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.55.0
+- **No more jumping between looks**: the app opens straight in the new look instead of flashing the old screen first. Clicking a tribe right after launch keeps you there instead of pulling you to Messages.
+- **Agents connect with no terminal**: "Connect it for me" sets up your AI agent for you. Flint is the default brain, every member can make their own agent with a personality, and a Changes view on the Agents page shows what each agent did. "Agent" is now the word everywhere.
+- **Your tribe in the cloud**: a clearer front door for TribeCode Cloud, and you can move a tribe from your computer into the cloud.
+- **Sign-in made plain**: one "Who am I" screen and GitHub sign-in that needs no setup.
+- **Easier to find things**: "Where is my stuff" with a zip download, Tidy projects, GitHub's words shown beside ours, and Flint says plainly what it can and can't do.
+- **Fewer, clearer docs**: the docs were merged and trimmed, and the download page has notes on what to expect when you install.
+- **Small fixes**: the welcome Skip button leaves, game ideas get game tasks, and game cards show the right picture.
+- **Phones**: tribes open in the new look from the first frame, with no flash of the old screen.
+
 ## v0.54.1
 - **Log in works on the desktop**: when your tribe isn't running, Log in now says why, and "Sign in on this computer" starts the tribe and signs you back in as the host.
 - **Home from day one**: on the desktop, Home shows your tasks, Messages (direct messages and @mentions first), your helper's room and your tribes as soon as you are in a tribe. A Messages row sits under Home in the sidebar.

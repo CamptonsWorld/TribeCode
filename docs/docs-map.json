@@ -997,6 +997,11 @@
    "start": "docs/DEV-TOOLS.md",
    "docs": [
     {
+     "file": "docs/VERSION-JUMP.md",
+     "what": "Why the app seemed to jump between versions (late Test look, desktop/browser/Cloud at different versions) and the fixes",
+     "status": "current"
+    },
+    {
      "file": "docs/DEV-TOOLS.md",
      "what": "Developer tools: the small scripts for checking, seeding, testing and soaking",
      "status": "current"

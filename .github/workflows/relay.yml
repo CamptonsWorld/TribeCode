@@ -6,7 +6,8 @@ name: Relay
 on:
   push:
     branches: [main]
-    paths: ['relay/**', 'server/relaylink.js', 'server/farm.js', 'Dockerfile', 'app/test/farm_store_test.js', 'app/test/cloud_link_test.js', 'server/cloudlink.js', 'app/test/farm_live_test.js', 'server/github-auth.js', 'app/test/relay_live_test.js', 'app/test/gh_web_signin_test.js', '.github/workflows/relay.yml']
+    # also everything the Cloud image copies (Dockerfile), so Cloud tribes never fall behind main (docs/VERSION-JUMP.md)
+    paths: ['server/**', 'app/ui/**', 'templates/**', 'docs/guide/**', 'package.json', 'app/package.json', 'scripts/mcp-stdio.js', 'scripts/dev/relay-key.js', 'relay/**', 'server/relaylink.js', 'server/farm.js', 'Dockerfile', 'app/test/farm_store_test.js', 'app/test/cloud_link_test.js', 'server/cloudlink.js', 'app/test/farm_live_test.js', 'server/github-auth.js', 'app/test/relay_live_test.js', 'app/test/gh_web_signin_test.js', '.github/workflows/relay.yml']
   pull_request:
     branches: [main]
     paths: ['relay/**', 'server/relaylink.js', 'server/farm.js', 'Dockerfile', 'app/test/farm_store_test.js', 'app/test/cloud_link_test.js', 'server/cloudlink.js', 'app/test/farm_live_test.js', 'server/github-auth.js', 'app/test/relay_live_test.js', 'app/test/gh_web_signin_test.js', '.github/workflows/relay.yml']
@@ -14,7 +15,8 @@ on:
 
 concurrency:
   group: relay-${{ github.ref }}
-  cancel-in-progress: true
+  # on main a deploy is never cut off halfway; a newer one waits and the newest waiting one wins
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   test:
@@ -34,7 +36,7 @@ jobs:
     needs: test
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -55,7 +57,8 @@ jobs:
             echo "::notice::No Cloudflare secrets yet: add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID to deploy the relay."; exit 0
           fi
           npx wrangler r2 bucket create tribecode-tribes >/dev/null 2>&1 || true   # cloud tribes' folders (docs/CLOUD-TRIBES.md); already there is fine
-          npx wrangler deploy
+          # Docker Hub sometimes refuses the runner pulling node:22-alpine (429/401); wait and try again before giving up
+          for i in 1 2 3; do npx wrangler deploy && break; [ "$i" = 3 ] && exit 1; echo "::warning::deploy try $i failed, waiting 5 minutes"; sleep 300; done
           # GitHub web sign-in (docs/GITHUB-WEB-SIGNIN.md): only when all three secrets are there
           if [ -n "$GH_CLIENT_ID" ] && [ -n "$GH_CLIENT_SECRET" ] && [ -n "$GH_STATE_KEY" ]; then
             for k in GH_CLIENT_ID GH_CLIENT_SECRET GH_STATE_KEY; do printf '%s' "${!k}" | npx wrangler secret put "$k"; done

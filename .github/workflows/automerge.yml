@@ -1,7 +1,8 @@
 # Merges a pull request by itself once its CI check passes, so changes don't wait on a person during launch week
 # (docs/MERGE-FLOW.md). Only for branches named claude/* or pc/*, never a draft, never one labelled "hold", and never
 # one that changes the version (app/src-tauri/tauri.conf.json) or the release workflow: releases still need
-# Campton's OK. A merge made here doesn't start push workflows, so it asks Pages to publish when the site changed.
+# Campton's OK. A merge made here doesn't start push workflows, so it asks Pages to publish when the site changed, and the Relay
+# workflow to update TribeCode Cloud when anything the Cloud image holds changed.
 name: Auto-merge
 
 on:
@@ -39,3 +40,6 @@ jobs:
           if grep -qxE 'app/src-tauri/tauri.conf.json|\.github/workflows/release.yml' <<<"$files"; then echo "PR #$pr changes the version or the release: Campton merges it."; exit 0; fi
           gh api -X PUT "repos/$REPO/pulls/$pr/merge" -f merge_method=merge -f sha="$HEAD_SHA" --jq .message
           if grep -qE '^(app/ui/|site/|scripts/pages-compat/)' <<<"$files"; then gh workflow run pages.yml --repo "$REPO" --ref main && echo "Asked Pages to publish."; fi
+          # Campton chose 2026-12-17: TribeCode Cloud updates itself after each merge (docs/VERSION-JUMP.md). The Relay
+          # workflow runs its tests first and deploys only if they pass. Paths = what the Cloud image copies + the relay.
+          if grep -qE '^(server/|app/ui/|templates/|docs/guide/|relay/|package\.json$|app/package\.json$|Dockerfile$|scripts/mcp-stdio\.js$|scripts/dev/relay-key\.js$)' <<<"$files"; then gh workflow run relay.yml --repo "$REPO" --ref main && echo "Asked the Relay workflow to update TribeCode Cloud."; fi

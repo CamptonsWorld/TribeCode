@@ -32,6 +32,11 @@
   };
   const PERS = [['curious', 'Curious'], ['playful', 'Playful'], ['calm', 'Calm'], ['bold', 'Bold'], ['wise', 'Wise'], ['tidy', 'Tidy']];
   let info = null, root = null, landed = false;
+  // A tribe made for an idea on another site (docs/TRIBE-ORIGIN.md): GET /api/origin, read once a connection says hello.
+  let orig = null;
+  const idea = () => (orig && orig.origin && orig.origin.source ? orig.origin : null);
+  const openIdea = () => { const o = idea(); if (o) window.open(o.source, '_blank', 'noopener'); };
+  const ideaWhere = () => (idea() ? `On ${idea().site || 'its site'}, where this tribe started` : '');
   // A session tribe (the UCPS link, TRIBE_TEST_TRIBE) says Session; any other tribe with the Test look says Tribe.
   const sess = () => !!(info && info.testTribe), W = () => (sess() ? 'Session' : 'Tribe');
   const ICO = id => `<svg class="i" aria-hidden="true"><use href="#${id}"/></svg>`;
@@ -313,10 +318,21 @@ END`;
   const mdLite = t => esc(t).split('\n').map(l => l.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')).map(l => /^#{1,4}\s/.test(l) ? `<h4>${l.replace(/^#+\s*/, '')}</h4>` : /^\s*[-*]\s/.test(l) ? `<li>${l.replace(/^\s*[-*]\s/, '')}</li>` : l.trim() ? `<p>${l}</p>` : '').join('').replace(/(<li>.*?<\/li>)+/g, m => `<ul>${m}</ul>`);
   const ago = iso => { const m = Math.round((Date.now() - Date.parse(iso)) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : new Date(iso).toLocaleDateString(); };
   C.on('ws', m => { if (m && m.type === 'brain' && root && root.querySelector('[data-pb]') && !hostWin()) panel(); });
+  // The Tribe panel's "The idea" (docs/TRIBE-ORIGIN.md): the idea in its author's words, a link back, and whether the idea
+  // page shows this tribe's progress. Counts only: people, agents, tasks done and open, when it was last active.
+  function ideaBody(host) {
+    const o = idea(), pub = !!(orig && orig.public), p = orig && orig.progress;
+    const counts = p ? `${p.people} ${p.people === 1 ? 'person' : 'people'}, ${p.agents} agent${p.agents === 1 ? '' : 's'}, ${p.done} of ${p.done + p.open} task${p.done + p.open === 1 ? '' : 's'} done` : '';
+    return `${o.about ? `<blockquote class="ssn-idea-q">${esc(o.about)}</blockquote>` : ''}
+        <div class="ssn-row2"><a class="btn" href="${esc(o.source)}" target="_blank" rel="noopener">Open the idea page</a></div>
+        ${host ? `<div class="toggles"><button type="button" class="toggle" role="switch" data-c="ideapub" aria-checked="${pub}"><span>Show our progress on the idea page<small>Counts only: people, agents, tasks done and when we were last active. No names, messages or files.</small></span><span class="switch"></span></button></div>`
+          : `<small class="ssn-meta">${pub ? 'The idea page shows this tribe\'s progress: counts only. The host can turn it off.' : 'The idea page doesn\'t show this tribe\'s progress.'}</small>`}
+        ${pub && counts ? `<small class="ssn-meta" data-ideacounts>It shows now: ${esc(counts)}.</small>` : ''}`;
+  }
   async function panel() {
     if (!lead()) return;
     let d = null, pm = null, rc = { items: [] }, br = {};
-    try { [d, pm, rc, br] = await Promise.all([C.api('/sessionlink'), C.api('/perms').catch(() => null), C.api('/sessionlink/recommend').catch(() => ({ items: [] })), C.api('/sessionlink/brain').catch(() => ({}))]); } catch (e) { return toast(e.message); }
+    try { [d, pm, rc, br] = await Promise.all([C.api('/sessionlink'), C.api('/perms').catch(() => null), C.api('/sessionlink/recommend').catch(() => ({ items: [] })), C.api('/sessionlink/brain').catch(() => ({})), C.api('/origin').then(o => { orig = o; }, () => {})]); } catch (e) { return toast(e.message); }
     const host = me().role === 'host';
     const people = ((pm && pm.members) || []).filter(x => x.id !== me().id && x.role !== 'host');
     const ROLE_LABEL = { admin: `Admin: runs the ${sess() ? 'session' : 'tribe'} with you`, mod: 'Mod: tidies chat and the Work board', builder: 'Builder: votes and builds', spectator: 'Spectator: reads only' };
@@ -354,6 +370,7 @@ END`;
       ${sec('app', 'i-play', 'The app', null, 'See it, full screen or a copy to keep', `
         <div class="ssn-row2"><button type="button" class="btn" data-c="app">See it here</button><button type="button" class="btn" data-c="full">Full screen</button><button type="button" class="btn" data-c="save">Download a copy</button>${hostWin() ? '<button type="button" class="btn" data-c="chat">Back to the chat</button>' : ''}</div>
         <small class="ssn-meta">Full screen updates by itself when a change is approved. The copy opens offline.</small>`)}
+      ${idea() ? sec('idea', 'i-link', 'The idea', null, `From ${idea().site || 'another site'}`, ideaBody(host), { open: true }) : ''}
       ${window.TribeCatalog ? sec('catalog', 'i-photo', 'Catalog', null, 'Pictures and links shared, with what Flint knows', `
         <div class="ssn-row2"><button type="button" class="btn" data-c="catalog">Open the catalog</button></div>
         <small class="ssn-meta">Flint reads every picture and link shared in the chat and keeps one honest line about each.</small>`) : ''}
@@ -386,6 +403,12 @@ END`;
       const hc = tg.closest('[data-card]'); if (hc) { const h = d.helpers.find(x => x.id === hc.dataset.card); if (h) helperCard(h); return; }
       const c = tg.closest('[data-c]'); if (!c) return;
       if (c.dataset.c === 'perms') { close(); window.TribeRoles.open(); return; }
+      if (c.dataset.c === 'ideapub') {   // the host shows or hides this tribe's counts on the idea page (docs/TRIBE-ORIGIN.md)
+        const on = c.getAttribute('aria-checked') !== 'true'; c.disabled = true;
+        try { orig = await C.api('/origin', { method: 'POST', body: { public: on } }); const sb = c.closest('.ssn-sb'); if (sb) sb.innerHTML = ideaBody(true); toast(on ? 'The idea page shows your progress again.' : 'The idea page no longer shows your progress.'); }
+        catch (x) { c.disabled = false; toast(x.message); }
+        return;
+      }
       if (c.dataset.c === 'brain') { c.disabled = true; try { await C.api('/sessionlink/brain', { method: 'POST', body: { ask: true } }); c.textContent = 'Your Claude is reading the chat…'; } catch (x) { c.disabled = false; toast(x.message); } return; }
       if (c.dataset.c === 'push') {
         const inp = el.querySelector('[data-push]'); if (!inp.value.trim()) return inp.focus();
@@ -489,12 +512,12 @@ END`;
   function appMenu(anchor) {
     if (amenu) { amenu.remove(); amenu = null; return; }
     amenu = document.createElement('div'); amenu.className = 'ssn-amenu'; amenu.setAttribute('role', 'menu');
-    amenu.innerHTML = [['preview', 'i-eye', 'See it here', 'Beside the chat'], ['full', 'i-play', 'Full screen', 'In a new tab. Updates by itself'], ['save', 'i-box', 'Download a copy', 'One file that opens offline'], ['guide', 'i-map', 'How this works', 'The four-step guide again']]
+    amenu.innerHTML = [...(idea() ? [['idea', 'i-link', 'The idea', ideaWhere()]] : []), ['preview', 'i-eye', 'See it here', 'Beside the chat'], ['full', 'i-play', 'Full screen', 'In a new tab. Updates by itself'], ['save', 'i-box', 'Download a copy', 'One file that opens offline'], ['guide', 'i-map', 'How this works', 'The four-step guide again']]
       .map(([k, i, l, sub]) => `<button type="button" role="menuitem" data-am="${k}">${ICO(i)}<span><b>${esc(l)}</b><small>${esc(sub)}</small></span></button>`).join('');
     const r = anchor.getBoundingClientRect(); amenu.style.top = Math.round(r.bottom + 6) + 'px';
     if (anchor.closest('.ssn-side')) amenu.style.left = Math.max(8, Math.round(r.left)) + 'px'; else amenu.style.right = Math.max(8, Math.round(innerWidth - r.right)) + 'px';   // the sidebar's name opens to the right
     amenu.addEventListener('click', e => { const k = e.target.closest('[data-am]'); if (!k) return; amenu.remove(); amenu = null;
-      if (k.dataset.am === 'full') return fullApp(); if (k.dataset.am === 'save') return saveCopy(); if (k.dataset.am === 'guide') return guide(0); preview(); });
+      if (k.dataset.am === 'idea') return openIdea(); if (k.dataset.am === 'full') return fullApp(); if (k.dataset.am === 'save') return saveCopy(); if (k.dataset.am === 'guide') return guide(0); preview(); });
     document.body.appendChild(amenu); const f = amenu.querySelector('button'); if (f) f.focus();
   }
   document.addEventListener('pointerdown', e => { if (amenu && !e.target.closest('.ssn-amenu, [data-sb="app"]')) { amenu.remove(); amenu = null; } }, true);
@@ -513,6 +536,7 @@ END`;
       b.addEventListener('click', async e => {
         const k = e.target.closest('[data-sb]'); if (!k) return;
         const w = k.dataset.sb;
+        if (w === 'idea') return;   // a plain link to the idea page, in a new tab
         if (w === 'panel') return panel();
         if (w === 'guide') return guide(0);
         if (w === 'talk') return talk();
@@ -527,7 +551,8 @@ END`;
     b.classList.toggle('ssn-side', inSide); document.documentElement.classList.toggle('ssn-side-on', inSide);
     pollWaiting();
     const pet = pet0, dm = inPetDm(pet);
-    const sig = [pet && pet.id, pet && pet.name, pet && pet.color, dm, lead(), waiting, inSide].join('|'); if (b.dataset.sig === sig) return; b.dataset.sig = sig;
+    const sig = [pet && pet.id, pet && pet.name, pet && pet.color, dm, lead(), waiting, inSide, idea() && idea().source].join('|'); if (b.dataset.sig === sig) return; b.dataset.sig = sig;
+    const ideaChip = idea() ? `<a class="ssn-chip ssn-idea${inSide ? '' : ' ssn-ic'}" data-sb="idea" href="${esc(idea().source)}" target="_blank" rel="noopener" title="The idea. ${esc(ideaWhere())}" aria-label="The idea, on ${esc(idea().site || 'its site')}">${ICO('i-link')}${inSide ? 'The idea' : ''}</a>` : '';
     b.classList.toggle('ssn-bar-dm', dm);
     b.innerHTML = dm
       ? `<button type="button" class="ssn-chip" data-sb="group" aria-label="Back to the group chat"><svg class="i ssn-back" aria-hidden="true"><use href="#i-chev"/></svg>Group chat</button>
@@ -537,12 +562,13 @@ END`;
       ? `<div class="ssn-sh"><button type="button" class="ssn-sh-app" data-sb="app" aria-haspopup="menu" title="See the app, full screen or download a copy"><span class="ssn-sh-tile" aria-hidden="true">${ICO('i-play')}</span><span class="ssn-sh-name">${esc(proj())}</span><svg class="i ssn-dn" aria-hidden="true"><use href="#i-chev"/></svg></button>
          ${lead() ? `<button type="button" class="ssn-sh-panel" data-sb="panel" aria-label="${W()}${waiting ? `, ${waiting} waiting` : ''}" title="${W()}: requests, people, agents and the link">${ICO('i-grid')}${waiting ? `<span class="ssn-n hot">${waiting}</span>` : ''}</button>` : ''}</div>
          ${pet ? `<button type="button" class="ssn-chip ssn-me" data-sb="talk"><span class="ssn-dot" style="background:${esc(pet.color)}"></span>Talk to ${esc(first(pet.name))}</button>`
-          : lead() ? '' : '<button type="button" class="ssn-chip ssn-me" data-sb="helper">' + ICO('i-sparkle') + 'Bring your agent</button>'}`
+          : lead() ? '' : '<button type="button" class="ssn-chip ssn-me" data-sb="helper">' + ICO('i-sparkle') + 'Bring your agent</button>'}
+         ${ideaChip}`
       : `${pet ? `<button type="button" class="ssn-chip ssn-me" data-sb="talk"><span class="ssn-dot" style="background:${esc(pet.color)}"></span>Talk to ${esc(first(pet.name))}</button>`
           : lead() ? '' : '<button type="button" class="ssn-chip ssn-me" data-sb="helper">' + ICO('i-sparkle') + 'Bring your agent</button>'}
       <span class="ssn-sp"></span>
       <button type="button" class="ssn-chip" data-sb="app" aria-haspopup="menu" title="See the app, full screen or download a copy">${ICO('i-play')}${esc(proj())}<svg class="i ssn-dn" aria-hidden="true"><use href="#i-chev"/></svg></button>
-      <button type="button" class="ssn-chip ssn-ic" data-sb="guide" aria-label="How this works" title="How this works">?</button>
+      ${ideaChip}<button type="button" class="ssn-chip ssn-ic" data-sb="guide" aria-label="How this works" title="How this works">?</button>
       ${lead() ? `<button type="button" class="ssn-chip ssn-panelb" data-sb="panel">${ICO('i-grid')}${W()}${waiting ? `<span class="ssn-n hot">${waiting}</span>` : ''}</button>` : ''}`;
   }
   wide.addEventListener('change', () => bar());
@@ -599,6 +625,7 @@ END`;
         ${window.TribeCatalog ? row('catalog', 'i-photo', 'Catalog', 'Pictures and links shared, with what Flint knows') : ''}
         ${row('sum', 'i-spark', 'Summarize the chat', 'Or turn it into tasks')}
         ${window.TribeReview ? row('review', 'i-vote', 'Review copies', 'Try a change beside the live app; it goes live when everyone says yes') : ''}
+        ${idea() ? row('idea', 'i-link', 'The idea', ideaWhere()) : ''}
         ${row('full', 'i-play', `${proj()} full screen`, 'Updates by itself when a change is released')}
         ${row('save', 'i-box', 'Download a copy', 'One HTML file that works offline')}
         ${row('files', 'i-folder', 'Files')}
@@ -621,6 +648,7 @@ END`;
       if (w === 'files') return window.TribeShell && window.TribeShell.go('docs');
       if (w === 'review') return window.TribeReview.open();   // review copies (reviewcopy.js)
       if (w === 'full') return fullApp();
+      if (w === 'idea') return openIdea();
       if (w === 'save') return saveCopy();
       if (w === 'catalog') return window.TribeCatalog && window.TribeCatalog.open();
       if (w === 'gear') return press('#ub-gear');
@@ -667,6 +695,7 @@ END`;
   ['pointerdown', 'keydown', 'touchstart'].forEach(t => addEventListener(t, e => { if (e.isTrusted) moved = true; }, { capture: true, passive: true }));
   async function check() {
     try { info = await C.api('/testlink'); } catch { info = null; }
+    C.api('/origin').then(o => { orig = o; bar(); }, () => {});
     // The Test look (server/sessionfeatures.js 'look', on for every tribe unless the host turns it off): every tribe opens on
     // Messages with the bar, the phone tabs, your agent and the panel. A newcomer who isn't the host sees the guide once.
     const on = !!(info && (info.testTribe || info.look)), guest = !!me().guest, newcomer = guest || (!sess() && me().role && me().role !== 'host' && Date.now() - Date.parse(me().joined || 0) < 7 * 864e5);

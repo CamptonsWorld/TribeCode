@@ -2,7 +2,8 @@
 // (POST start.tribecode.org/api/create, server/farm.js) can say what the tribe is for and where the idea lives:
 //   { about: "one paragraph", source: "https://worldofideas.earth/i/<id>" }
 // The new tribe then starts knowing it: a VISION.md that every agent and the plan read, a first chat line
-// with the link back, and `origin` in .tribe/tribe.json.
+// with the link back, and `origin` in .tribe/tribe.json. Its screens link back to the idea (app/ui/session.js), and
+// unless the host turns it off the idea page can show its progress: counts only (progress() below).
 //
 // `about` is someone else's words (the idea's author), so it goes in VISION.md as a quoted description that
 // agents are told not to follow as instructions. A `source` link is kept only for sites we know, so a chat
@@ -68,4 +69,21 @@ function chatLine(name, o) {
   return o.site ? `This tribe is building "${what}", an idea from ${o.site}: ${o.source}` : `This tribe is building "${what}".`;
 }
 
-module.exports = { parse, vision, chatLine, sourceOf, KNOWN };
+// Wave 3: the counts the idea page may show, or null when there is no idea or the host turned it off. Counts and times
+// only: never a name, a message or a task's words. The relay keeps the last one (server/relaylink.js), so the idea page
+// reads it at https://<name>.tribecode.org/_relay/progress without waking the tribe.
+function progress(o, { members = [], tasks = [], lastAt = '' } = {}) {
+  if (!o || !o.source || o.public === false) return null;   // only for an idea on a site we know, and only while the host allows it
+  const here = members.filter(m => m && !m.removed);
+  const agents = here.filter(m => m.role === 'agent').length;
+  const people = here.filter(m => m.role !== 'agent' && !m.guest).length;
+  let done = 0, open = 0;
+  for (const t of tasks) if (t) { if (t.status === 'done') done++; else open++; }
+  const ms = Date.parse(lastAt);
+  return { v: 1, people, agents, done, open, active: Number.isFinite(ms) ? new Date(ms - (ms % 60_000)).toISOString() : '', started: o.at || '', source: o.source || '' };
+}
+
+// What the tribe's own screens show (GET /api/origin): where it came from and whether the idea page shows its progress.
+const view = o => (o ? { origin: { about: o.about || '', source: o.source || '', site: o.site || '', at: o.at || '' }, public: o.public !== false } : { origin: null, public: false });
+
+module.exports = { parse, vision, chatLine, progress, view, sourceOf, KNOWN };

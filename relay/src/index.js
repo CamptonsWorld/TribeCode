@@ -3,13 +3,15 @@
 // The host's tribe server dials OUT to its tribe's Durable Object over one WebSocket (server/relaylink.js). Friends'
 // requests to <name>.<ROOT_DOMAIN> reach that Durable Object, which sends them down the host's socket and streams the
 // answers back. Friends' own WebSockets (/ws) are carried over the same socket. The relay keeps no tribe data: only the
-// name, the host's public key and, while a request is in flight, its bytes.
+// name, the host's public key, while a request is in flight its bytes, and for a tribe made from an idea the public
+// counts its host shares (people, agents, tasks done and open, when it was last active).
 //
 // Frames on the host socket (JSON text):
 //   relay -> host  hello {nonce}            host -> relay  auth {key, sig}   (Ed25519 over "tribecode-relay:<name>:<nonce>")
 //   relay -> host  ready {name, url}
 //   relay -> host  req {id, m, u, h, b}     host -> relay  head {id, s, h}, chunk {id, b}, end {id}  (b = base64)
 //   relay -> host  open {id, u, h}          both ways      msg {id, d}, close {id, code}
+//                                           host -> relay  pub {s}   (a tribe's public counts, or null: docs/TRIBE-ORIGIN.md)
 // The first host to authenticate claims the name; after that only the same key can be the host.
 //
 // Not a general proxy: only the tribe's own host is ever behind a name, and requests go nowhere else.
@@ -105,6 +107,12 @@ export class TribeRelay {
       const key = await this.state.storage.get('key');
       return Response.json({ name, claimed: !!key, online: !!this.host() }, { headers: { 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' } });
     }
+    // A tribe made for an idea (docs/TRIBE-ORIGIN.md wave 3): its last counts, for the idea page. Answered here, so reading
+    // it never wakes the tribe or the farm. 404 when the tribe has none or its host turned it off.
+    if (url.pathname === '/_relay/progress') {
+      const pub = await this.state.storage.get('pub'), h = { 'Cache-Control': 'public, max-age=60', 'Access-Control-Allow-Origin': '*' };
+      return pub ? Response.json({ name, ...pub }, { headers: h }) : Response.json({ error: 'no progress', name }, { status: 404, headers: h });
+    }
     let host = this.host();
     const cloud = await this.isCloud(name);
     // A friend's live socket never wakes the farm by itself (an open tab would keep it awake forever); their next request does.
@@ -184,6 +192,15 @@ export class TribeRelay {
     if (m.t === 'end') { const w = this.waiting.get(m.id); if (w) { this.waiting.delete(m.id); if (w.writer) w.writer.close().catch(() => {}); else { clearTimeout(w.timer); w.resolve(null); } } return; }
     if (m.t === 'msg') { const f = this.state.getWebSockets('f:' + m.id)[0]; if (f) { try { f.send(m.bin ? unb64(m.d) : m.d); } catch {} } return; }
     if (m.t === 'close') { const f = this.state.getWebSockets('f:' + m.id)[0]; if (f) { try { f.close(m.code || 1000, 'closed by the tribe'); } catch {} } return; }
+    if (m.t === 'pub') return this.pub(m.s);
+  }
+  // The host's public counts (server/relaylink.js): only these fields, whole numbers, times and an https link; null clears.
+  async pub(s) {
+    if (!s || typeof s !== 'object') return this.state.storage.delete('pub');
+    const n = v => Math.max(0, Math.min(1e6, Math.floor(Number(v)) || 0));
+    const t = v => { const ms = Date.parse(String(v || '')); return Number.isFinite(ms) ? new Date(ms).toISOString() : ''; };
+    let source = ''; try { const u = new URL(String(s.source || '')); if (u.protocol === 'https:' && !u.username && !u.password && u.href.length <= 300) source = u.href; } catch {}
+    await this.state.storage.put('pub', { people: n(s.people), agents: n(s.agents), done: n(s.done), open: n(s.open), active: t(s.active), started: t(s.started), source, at: new Date().toISOString() });
   }
   cancel(ws, id) { this.waiting.delete(id); this.send(ws, { t: 'cancel', id }); }
 

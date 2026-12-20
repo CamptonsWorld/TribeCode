@@ -411,7 +411,7 @@
     },
     {
      "file": "docs/TRIBE-ORIGIN.md",
-     "what": "A tribe that starts knowing its idea: a site that makes a cloud tribe (World of Ideas) sends the idea's summary and link, and the tribe starts with VISION.md, a chat line and a link back",
+     "what": "A tribe that starts knowing its idea: a site that makes a cloud tribe (World of Ideas) sends the idea's summary and link; the tribe starts with VISION.md and a chat line, links back to the idea, and shares counts-only progress the idea page reads through the relay",
      "status": "done"
     },
     {

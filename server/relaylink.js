@@ -131,7 +131,7 @@ module.exports = function relayLink({ store, port, log = () => {}, onChange = ()
       const sig = crypto.sign(null, Buffer.from(`tribecode-relay:${cfg.name}:${m.nonce}`), cfg.privateKey);
       return me.send(JSON.stringify({ t: 'auth', key: cfg.publicKey, sig: b64u(sig), ...(farm ? { farm: true } : {}) }));   // farm: a cloud tribe the relay may wake (docs/CLOUD-TRIBES.md)
     }
-    if (m.t === 'ready') { retry = 0; state = { ...state, online: true, url: m.url, error: '' }; cfg.url = m.url; save(); log('relay: online at ' + m.url); onChange(); return; }
+    if (m.t === 'ready') { retry = 0; state = { ...state, online: true, url: m.url, error: '' }; cfg.url = m.url; save(); log('relay: online at ' + m.url); onChange(); pubSent = undefined; pubSoon(); return; }
     if (m.t === 'req') return request(me, m);
     if (m.t === 'open') return openLocal(me, m);
     if (m.t === 'msg') { lastUse = Date.now(); const s = local.get(m.id); if (s && s.sendText) s.sendText(m.bin ? Buffer.from(m.d, 'base64') : m.d); return; }
@@ -178,6 +178,33 @@ module.exports = function relayLink({ store, port, log = () => {}, onChange = ()
   }
   function status() { return { on: !!cfg.on, online: state.online, name: cfg.name || '', url: state.url || cfg.url || '', error: state.error || '', relay }; }
 
+  // Public progress (docs/TRIBE-ORIGIN.md wave 3): a tribe made for an idea tells the relay its counts (GET
+  // /api/origin/progress on this computer), and the relay keeps the last ones for the idea page, so reading them never
+  // wakes the tribe. Only while the tribe is awake, and only when they changed; a 404 (no idea, or the host turned it
+  // off) clears them. A relay from before this ignores the frame.
+  const PUB_MS = Number(process.env.TRIBE_PUB_MS) || 5 * 60_000;
+  let pubSent, pubTimer = null, pubBusy = false;
+  const pubSoon = () => { clearTimeout(pubTimer); pubTimer = setTimeout(pubCheck, Math.min(PUB_MS, 3000)); if (pubTimer.unref) pubTimer.unref(); };
+  const readLocal = p => new Promise(resolve => {
+    const r = http.get({ host: '127.0.0.1', port: p, path: '/api/origin/progress', headers: { 'x-tribe-ping': '1' }, timeout: 5000 }, res => {
+      const parts = []; res.on('data', d => parts.push(d));
+      res.on('end', () => { if (res.statusCode === 404) return resolve(null); if (res.statusCode !== 200) return resolve(undefined); try { resolve(JSON.parse(Buffer.concat(parts).toString())); } catch { resolve(undefined); } });
+    });
+    r.on('error', () => resolve(undefined)); r.on('timeout', () => { r.destroy(); resolve(undefined); });
+  });
+  async function pubCheck() {
+    const me = ws;
+    if (!me || !state.online || pubBusy || (awake && !awake())) return;
+    pubBusy = true;
+    try {
+      const s = await readLocal(await portNow());
+      if (s === undefined || me !== ws || !state.online) return;
+      const key = JSON.stringify(s); if (key === pubSent) return;
+      me.send(JSON.stringify({ t: 'pub', s })); pubSent = key;
+    } catch {} finally { pubBusy = false; }
+  }
+  const pubEvery = setInterval(pubCheck, PUB_MS); if (pubEvery.unref) pubEvery.unref();
+
   // An always-on server names its link in its settings: TRIBE_RELAY_NAME=ucps starts it at boot (TRIBE_RELAY=off wins).
   const envName = env ? String(process.env.TRIBE_RELAY_NAME || '').trim().toLowerCase() : '';
   if (process.env.TRIBE_RELAY !== 'off' && NAME.test(envName)) setTimeout(() => { try { start(envName); } catch (e) { log('relay: ' + e.message); } }, 0);
@@ -186,6 +213,6 @@ module.exports = function relayLink({ store, port, log = () => {}, onChange = ()
   async function whenOnline(ms = 8000) { const f0 = fails; for (let t = 0; t < ms && cfg.on && !state.online && fails === f0; t += 100) await new Promise(r => setTimeout(r, 100)); return state.online; }
   // For the farm: when this tribe was last used, and whether a friend's live socket is open now.
   const idleFor = () => (local.size ? 0 : Date.now() - lastUse);
-  return { start, stop, status, whenOnline, idleFor, publicUrl: () => (state.online ? state.url : '') };
+  return { start, stop, status, whenOnline, idleFor, publicUrl: () => (state.online ? state.url : ''), pubNow: pubSoon };
 };
 module.exports.connect = connect;

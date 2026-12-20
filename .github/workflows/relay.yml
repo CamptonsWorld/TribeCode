@@ -7,10 +7,10 @@ on:
   push:
     branches: [main]
     # also everything the Cloud image copies (Dockerfile), so Cloud tribes never fall behind main (docs/VERSION-JUMP.md)
-    paths: ['server/**', 'app/ui/**', 'templates/**', 'docs/guide/**', 'package.json', 'app/package.json', 'scripts/mcp-stdio.js', 'scripts/dev/relay-key.js', 'relay/**', 'server/relaylink.js', 'server/farm.js', 'Dockerfile', 'app/test/farm_store_test.js', 'app/test/cloud_link_test.js', 'server/cloudlink.js', 'app/test/farm_live_test.js', 'server/github-auth.js', 'app/test/relay_live_test.js', 'app/test/gh_web_signin_test.js', '.github/workflows/relay.yml']
+    paths: ['server/**', 'app/ui/**', 'templates/**', 'docs/guide/**', 'package.json', 'app/package.json', 'scripts/mcp-stdio.js', 'scripts/dev/relay-key.js', 'relay/**', 'server/relaylink.js', 'server/farm.js', 'Dockerfile', 'app/test/farm_store_test.js', 'app/test/cloud_link_test.js', 'server/cloudlink.js', 'app/test/farm_live_test.js', 'server/github-auth.js', 'app/test/relay_live_test.js', 'app/test/tribe_progress_relay_test.js', 'app/test/gh_web_signin_test.js', '.github/workflows/relay.yml']
   pull_request:
     branches: [main]
-    paths: ['relay/**', 'server/relaylink.js', 'server/farm.js', 'Dockerfile', 'app/test/farm_store_test.js', 'app/test/cloud_link_test.js', 'server/cloudlink.js', 'app/test/farm_live_test.js', 'server/github-auth.js', 'app/test/relay_live_test.js', 'app/test/gh_web_signin_test.js', '.github/workflows/relay.yml']
+    paths: ['relay/**', 'server/relaylink.js', 'server/farm.js', 'Dockerfile', 'app/test/farm_store_test.js', 'app/test/cloud_link_test.js', 'server/cloudlink.js', 'app/test/farm_live_test.js', 'server/github-auth.js', 'app/test/relay_live_test.js', 'app/test/tribe_progress_relay_test.js', 'app/test/gh_web_signin_test.js', '.github/workflows/relay.yml']
   workflow_dispatch:
 
 concurrency:
@@ -30,7 +30,7 @@ jobs:
         working-directory: relay
       - name: Relay end to end
         env: { TRIBE_NO_DOWNLOAD: '1', TRIBE_TEST: '1', WRANGLER_SEND_METRICS: 'false' }
-        run: node app/test/farm_store_test.js && node app/test/cloud_link_test.js && node app/test/relay_live_test.js && node app/test/farm_live_test.js && node app/test/gh_web_signin_test.js
+        run: node app/test/farm_store_test.js && node app/test/cloud_link_test.js && node app/test/relay_live_test.js && node app/test/tribe_progress_relay_test.js && node app/test/farm_live_test.js && node app/test/gh_web_signin_test.js
 
   deploy:
     needs: test

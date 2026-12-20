@@ -558,6 +558,17 @@ const flint = makeFlint({ brain, str, llm });   // feat/flint
 brain.refresh().then(st => console.log(st.online ? `  Brain:    ${st.model} ${st.cloud ? "(the host's key)" : "via Ollama"}` : `  Brain:    off (${st.error})`));
 const readVision = () => { try { return fs.readFileSync(store.p('VISION.md'), 'utf8'); } catch { return ''; } };
 const tribeOrigin = require('./origin');   // docs/TRIBE-ORIGIN.md: a tribe made for an idea elsewhere starts knowing it
+// Its public progress for the idea page (counts only, null when the host turned it off): every project's tasks and the
+// newest message in its room.
+function originProgress() {
+  if (!tribe.origin || !tribe.origin.source || tribe.origin.public === false) return null;
+  const tasks = []; let lastAt = '';
+  for (const p of P.all()) {
+    if (!p || p.deleted || p.trashed) continue;
+    try { P.inProject(p.id, () => { tasks.push(...loadTasks()); const m = store.readJSONL(`chat/${P.channelOf(p.id)}.jsonl`, 1)[0]; if (m && String(m.at) > lastAt) lastAt = String(m.at); }); } catch {}
+  }
+  return tribeOrigin.progress(tribe.origin, { members, tasks, lastAt });
+}
 const projectRepo = () => (P.get(P.current() || P.defaultId()) || {}).repo || null;
 const board = makeBoard({ store, id, slug, str, getMembers: () => members, broadcast, postChat, createTask: (o) => createTask(o), repo: projectRepo, brain, readVision, can: (me, cap) => perms.can(me, cap), counting: () => perms.counting(), passMark: perms.passMark });
 const docs = makeDocs({ store, slug, str, broadcast, brain, postChat, onWrite: (d, prev) => docsx.onWrite(d, prev) });
@@ -1702,7 +1713,17 @@ async function apiInProject(req, res, url) {
   if (a === 'tribe' && b === 'desktop' && ['save-copy', 'save-files', 'changes', 'sent'].includes(c)) return tribeFolder.route(req, res, { ...ctx(), isLocal });   // p13: a friend's copy as a folder on their own Desktop (this computer only)   // feat/folder-sync: the folder picker (host computer only, server/folderhome.js)
   if (a === 'work' && b === 'feed.json' && m === 'GET' && !me) return workFeed.route(req, res, ctx());   // feat/build-feeds: the gig feed, readable without sign-in only when the host published it openly
   if (a === 'testlink') return testLinks.route(req, res, { m, b, me, readBody, send, fail });   // feat/test-link (server/testlink.js)
+  if (a === 'origin' && b === 'progress' && m === 'GET') { const pr = originProgress(); return pr ? send(res, 200, pr) : fail(res, 404, 'no public progress'); }   // docs/TRIBE-ORIGIN.md wave 3: counts only, open to anyone
   if (!need()) return;
+  if (a === 'origin' && !b) {   // docs/TRIBE-ORIGIN.md: where this tribe came from; the host decides whether the idea page shows its progress
+    if (m === 'POST') {
+      if (me.role !== 'host') return fail(res, 403, 'only the host can change this');
+      if (!tribe.origin) return fail(res, 404, 'this tribe was not made from an idea');
+      const body = await readBody(req);
+      if (typeof body.public === 'boolean') { tribe.origin.public = body.public; baseStore.writeJSON('.tribe/tribe.json', tribe); if (relay.pubNow) relay.pubNow(); }
+    } else if (m !== 'GET') return fail(res, 405, 'GET or POST');
+    return send(res, 200, { ...tribeOrigin.view(tribe.origin), progress: originProgress() });
+  }
   if (a === 'projects' && c === 'sync') return syncHub.route(req, res, ctx());   // feat/folder-sync: GitHub sync (server/sync.js)
   if (a === 'projects' && c === 'folder') return folderHome.route(req, res, ctx());
   if (a === 'projects' && c === 'versions') return versionsHub.route(req, res, ctx());

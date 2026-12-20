@@ -59,6 +59,8 @@ account. TribeCode Cloud is now the first choice there:
   Making a tribe needs no sign-in and sends no cookie, so any origin may ask; the limits per address are unchanged.
   Merging this redeploys TribeCode Cloud (`relay.yml`); tribes are saved before a restart, as on every deploy.
 - A taken name, a too-short name and a cloud that can't be reached each say so in one sentence under the field.
+- A site that makes a tribe for an idea (World of Ideas) can also send `about` and `source` with the create call;
+  the tribe then starts with a VISION.md, a chat line and a link back to the idea (docs/TRIBE-ORIGIN.md).
 
 Tests: `app/test/e2e_cloud_home.py` (a stand-in farm and a third tribe server: name it, the project moves in, the
 person is its host; taken and empty names; the Render path under its own line; the create flow; 390px),

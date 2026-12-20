@@ -410,6 +410,11 @@
      "status": "done"
     },
     {
+     "file": "docs/TRIBE-ORIGIN.md",
+     "what": "A tribe that starts knowing its idea: a site that makes a cloud tribe (World of Ideas) sends the idea's summary and link, and the tribe starts with VISION.md, a chat line and a link back",
+     "status": "done"
+    },
+    {
      "file": "docs/ONE-LINK-TRIBE.md",
      "what": "One link and the tribe is live: stable links, the app from the CDN, first run (study plan, waves 0 to 2 live)",
      "status": "plan"

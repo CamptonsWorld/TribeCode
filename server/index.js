@@ -557,6 +557,7 @@ const llm = require('./llm')({ brain, store: baseStore, credits: premium, log: m
 const flint = makeFlint({ brain, str, llm });   // feat/flint
 brain.refresh().then(st => console.log(st.online ? `  Brain:    ${st.model} ${st.cloud ? "(the host's key)" : "via Ollama"}` : `  Brain:    off (${st.error})`));
 const readVision = () => { try { return fs.readFileSync(store.p('VISION.md'), 'utf8'); } catch { return ''; } };
+const tribeOrigin = require('./origin');   // docs/TRIBE-ORIGIN.md: a tribe made for an idea elsewhere starts knowing it
 const projectRepo = () => (P.get(P.current() || P.defaultId()) || {}).repo || null;
 const board = makeBoard({ store, id, slug, str, getMembers: () => members, broadcast, postChat, createTask: (o) => createTask(o), repo: projectRepo, brain, readVision, can: (me, cap) => perms.can(me, cap), counting: () => perms.counting(), passMark: perms.passMark });
 const docs = makeDocs({ store, slug, str, broadcast, brain, postChat, onWrite: (d, prev) => docsx.onWrite(d, prev) });
@@ -1518,8 +1519,14 @@ async function apiInProject(req, res, url) {
     const name = str(body.name, 32);
     if (!name) return fail(res, 400, 'name required');
     if (body.tribe) { tribe.name = str(body.tribe, 48) || tribe.name; store.writeJSON('.tribe/tribe.json', tribe); }
+    const from = tribeOrigin.parse(body);   // made for an idea elsewhere, e.g. World of Ideas (server/origin.js, docs/TRIBE-ORIGIN.md)
+    if (from) { tribe.origin = from; store.writeJSON('.tribe/tribe.json', tribe); }
     const out = newMember({ name, color: body.color, role: 'host' });
     postChat('general', 'tribecode', `${name} started the tribe`, { icon: 'flame' });
+    if (from) {
+      try { const v = readVision(); if (!v.replace(/^#.*$/gm, '').trim() || /Replace these lines together/.test(v)) { fs.mkdirSync(path.dirname(store.p('VISION.md')), { recursive: true }); fs.writeFileSync(store.p('VISION.md'), tribeOrigin.vision(tribe.name, from)); } } catch {}
+      postChat('general', 'tribecode', tribeOrigin.chatLine(tribe.name, from), { icon: 'sparkle' });
+    }
     tribeFolder.onTribeMade();   // p13: its folder on the Desktop (server/tribefolder.js)
     return send(res, 200, { member: publicMember(out.member), token: out.token, tribe });
   }

@@ -232,7 +232,7 @@ async function create(req, res) {
     l.start(name);
     if (!(await l.whenOnline(10_000))) throw new Error(l.status().error || 'The relay can’t be reached right now. Try again in a minute.');
     const port = await wake(name);
-    const boot = await local(port, '/bootstrap', 'POST', { name: who, tribe: title });
+    const boot = await local(port, '/bootstrap', 'POST', { name: who, tribe: title, about: b.about, source: b.source });   // docs/TRIBE-ORIGIN.md: the site's idea, checked by the tribe
     const dev = await local(port, '/device-link', 'POST', { label: 'First device' }, boot.token);
     const url = `https://${name}.${ROOT_DOMAIN}`;
     log(`${name}: created by ${who}`);

@@ -8,6 +8,7 @@ Every project has the same places in the sidebar: **Dashboard**, **Design Studio
 
 - The **+** has everything you can add: a photo or file, **Propose to the tribe**, **Quick poll**, **Send later**, **Task**, **Ask an agent**, **Schedule a meeting**, **Reminder or event** and more. Or type **/** for commands like `/task`, `/poll`, `/remind` and `/away`.
 - **Ask for a change** by writing it: "make the title gold". It becomes a card the tribe decides on.
+- **Replies** keep a question and its answers together: press "2 replies" under a message. **Copy link** in a message's menu makes a link that opens the tribe right there.
 - Tap the mic to dictate, hold it for a voice note.
 - **✦** sums up what you missed, or turns it into tasks.
 

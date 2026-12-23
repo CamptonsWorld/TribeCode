@@ -16,8 +16,8 @@ The doc has two parts:
 3. Share any file in chat: PDFs, zips and big photos were silently turned into empty stub docs.
 4. Composer drafts survive reloads: phones reload PWAs all the time, and a half-written message vanished.
 5. Unread count in the tab/window title: you can tell from the taskbar that friends are talking.
-6. Threads (reply chains collapse under the first message): busy build chats bury questions.
-7. Message permalinks ("Copy link" → jumps and highlights): you can point a friend or an agent at one message.
+6. (Built, docs/REPLY-THREADS.md) Threads (reply chains collapse under the first message): busy build chats bury questions.
+7. (Built, docs/REPLY-THREADS.md) Message permalinks ("Copy link" → jumps and highlights): you can point a friend or an agent at one message.
 8. Scheduled messages / "post at 9am": coordinate across time zones.
 9. Slash-command autocomplete (/task, /vote, /decide, @brain, @secretary): commands exist but nobody can discover them.
 10. Edit your last message with ↑: chat muscle memory from Slack and Discord.

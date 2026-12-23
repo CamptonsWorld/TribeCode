@@ -446,6 +446,11 @@
      "status": "done"
     },
     {
+     "file": "docs/REPLY-THREADS.md",
+     "what": "Reply threads and links to a message: what they do, what was left out on purpose, how they work",
+     "status": "done"
+    },
+    {
      "file": "docs/ONE-LINK-TRIBE.md",
      "what": "One link and the tribe is live: stable links, the app from the CDN, first run (study plan, waves 0 to 2 live)",
      "status": "plan"

@@ -69,6 +69,11 @@ const direct = async (p, m = 'GET', body, token) => { const r = await fetch(T + 
     assert.ok(JSON.stringify(got).includes('hello through the relay'), 'a chat message arrives live');
     sock.close();
 
+    // a file as big as the app allows (8 MB, a third more once it is base64) goes through; much more is refused
+    r = await via('/api/chat/general/file', { method: 'POST', body: { data: Buffer.alloc(8 << 20, 7).toString('base64'), name: 'big.bin', mime: 'application/octet-stream' }, headers: { authorization: 'Bearer ' + jen } });
+    assert.equal(r.s, 200, 'an 8 MB file: ' + r.s + ' ' + r.t.slice(0, 200));
+    r = await via('/api/chat/general/file', { method: 'POST', body: { data: 'A'.repeat(13 << 20), name: 'x.bin' }, headers: { authorization: 'Bearer ' + jen } }).catch(() => ({ s: 413 })); assert.equal(r.s, 413);
+
     // another tribe can't take the name
     const other = require(ROOT + '/server/relaylink.js')({ store: { readJSON: () => null, writeJSON: () => {} }, port: TP, relay: 'tribecode.org', dev: R });
     other.start(NAME);

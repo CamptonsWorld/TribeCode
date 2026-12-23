@@ -2,7 +2,8 @@
 // TribeCode Cloud without a rented server (docs/CLOUD-TRIBES.md): the farm keeps tribe folders in a store while it sleeps.
 // Against a fake store on this computer: a tribe wakes, is saved when it goes to sleep, its folder is wiped (as a
 // container's disk is), and the next wake brings it back from the store with its data. Also: farm.json survives a wipe,
-// and a store that can't be read stops the farm instead of starting empty.
+// a full farm makes room by putting the quietest tribe to sleep, open tabs or not, but never one people are using, and
+// not for a tab that only reconnects; and a store that can't be read stops the farm instead of starting empty.
 'use strict';
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), http = require('node:http'), { spawn } = require('node:child_process');
 const ROOT = path.join(__dirname, '..', '..');
@@ -21,7 +22,7 @@ const ok = (cond, what) => { console.log((cond ? '  ok   ' : '  FAIL ') + what);
 
 store.listen(0, '127.0.0.1', async () => {
   const STORE = `http://127.0.0.1:${store.address().port}`;
-  Object.assign(process.env, { FARM_DIR: dir, FARM_STORE: STORE, TRIBE_RELAY_DEV: 'http://127.0.0.1:9', TRIBE_TEST: '1', TRIBE_NO_GH: '1', TRIBE_NO_DOWNLOAD: '1', HOME: dir, USERPROFILE: dir, FARM_PORT_BASE: String(20000 + Math.floor(Math.random() * 20000)) });
+  Object.assign(process.env, { FARM_DIR: dir, FARM_STORE: STORE, TRIBE_RELAY_DEV: 'http://127.0.0.1:9', FARM_MAX_AWAKE: '2', FARM_QUIET_MS: '5000', TRIBE_TEST: '1', TRIBE_NO_GH: '1', TRIBE_NO_DOWNLOAD: '1', HOME: dir, USERPROFILE: dir, FARM_PORT_BASE: String(20000 + Math.floor(Math.random() * 20000)) });
   const farm = require(path.join(ROOT, 'server', 'farm.js'));
   const tribeDir = path.join(dir, 'tribes', 'campfire');
   try {
@@ -38,6 +39,19 @@ store.listen(0, '127.0.0.1', async () => {
     ok((await fetch(`http://127.0.0.1:${port2}/api/health`)).ok, 'and the restored tribe runs');
     await farm.flush();
     ok(!farm.running.size, 'flush puts every tribe to sleep');
+
+    // full (two at once here): who makes room
+    const use = (name, idle, quiet) => farm.links.set(name, { idleFor: () => idle, quietFor: () => quiet });
+    const full = async (name, tab) => { try { await farm.wake(name, tab); return ''; } catch (e) { return e.message; } };
+    await Promise.all([farm.wake('alpha'), farm.wake('bravo')]);
+    use('alpha', 0, 1000); use('bravo', 0, 2000);   // both open, both in use
+    ok(/full/.test(await full('charlie')) && farm.running.has('alpha') && farm.running.has('bravo'), 'full and everyone is busy: the next one waits, nobody is cut off');
+    use('bravo', 0, 60_000);   // still open in a tab, but nobody has done anything for a while
+    ok(/full/.test(await full('charlie', true)) && farm.running.has('bravo'), 'a tab that only reconnects makes nobody sleep');
+    ok(await full('charlie') === '' && farm.running.has('alpha') && !farm.running.has('bravo') && farm.running.has('charlie'), 'a person gets in: the tribe with only a still tab sleeps');
+    use('charlie', 120_000, 120_000); use('alpha', 0, 500_000);
+    ok(await full('delta') === '' && farm.running.has('alpha') && !farm.running.has('charlie'), 'a tribe nobody has open goes first');
+    farm.links.clear(); await farm.flush();
 
     // farm.json and the relay keys: saved, wiped, restored by a new farm process
     fs.writeFileSync(path.join(dir, 'farm.json'), JSON.stringify({ tribes: { campfire: { title: 'Campfire', created: new Date().toISOString(), code: 'x' } } }));

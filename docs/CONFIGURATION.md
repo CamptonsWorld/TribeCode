@@ -191,7 +191,8 @@ Good to know:
 | `FARM_DIR` | `/data` | Where tribes, keys and the list of tribes are kept. |
 | `FARM_START_NAME` | `start` | The name of the page that makes tribes: `start.tribecode.org`. |
 | `FARM_IDLE_MIN` | `20` | Minutes of quiet before a tribe sleeps. `FARM_IDLE_MS` is the same in milliseconds. |
-| `FARM_MAX_AWAKE` | `60` | How many tribes can be awake at once. The live one uses 15 (`relay/wrangler.toml`). |
+| `FARM_MAX_AWAKE` | `60` | How many tribes can be awake at once. The live one uses 22 (`relay/wrangler.toml`). |
+| `FARM_QUIET_MS` | `600000` | When the farm is full, a tribe that is only open in tabs nobody has used for this long can be put to sleep to make room. |
 | `FARM_MAX_TRIBES` | `5000` | How many tribes there can be. |
 | `FARM_CREATE_PER_HOUR` | `5` | How many tribes one address can make in an hour. |
 | `FARM_PORT_BASE` | `6000` | The first port for the tribes' own servers. |

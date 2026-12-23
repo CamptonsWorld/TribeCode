@@ -4,6 +4,8 @@ GitHub is a stand-in (app/test/fakegithub.js): nothing reaches the real GitHub.
      the sign-in right there, a "Make one free" sign-up link and Skip. Linking (a token here; the code flow is
      e2e_github_tap.py) adds her to the repo and accepts the invite at once: the card says "you're in".
   B. Reloading never shows it again. Sam skips it; it never comes back for him either, and Skip closes it.
+  D. A new tribe with no code on GitHub: the reminder is never due. With code, it waits behind an open first screen
+     (Make it yours) and comes once that closes. A person who came by a sign-in link isn't asked for their name again.
   C. The owner sees Settings > GitHub > Team code with the repo and who is on it. Phone 390: a bottom sheet. No page errors.
 Usage: python app/test/e2e_gh_nudge.py"""
 import json, os, subprocess, sys, tempfile, time, urllib.request, urllib.error
@@ -42,10 +44,11 @@ def main():
     try:
         wait(BASE + "/api/health"); time.sleep(0.5)
         camp = api("/bootstrap", "POST", {"name": "Camp"})[1]["token"]
+        assert api("/github", token=camp)[1]["github"]["nudge"] is False, "nothing on GitHub yet: nobody is asked"
         assert api("/github/token", "POST", {"token": "ghp_CamptonsWorld_" + "x" * 24}, token=camp)[0] == 200
         assert api("/github/collab", "PUT", {"repos": ["CamptonsWorld/UCPS-Theater"]}, token=camp)[0] == 200
         def join(name): return api("/join", "POST", {"code": api("/invites", "POST", {"hours": 1, "maxUses": 1}, token=camp)[1]["invite"]["code"], "name": name})[1]["token"]
-        dani, sam = join("Dani"), join("Sam")
+        dani, sam, kit = join("Dani"), join("Sam"), join("Kit")
 
         with sync_playwright() as pw:
             b = pw.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-proxy-server"])
@@ -57,9 +60,18 @@ def main():
                 pg.wait_for_function("window.TribeClient && TribeClient.connected() && window.TribeGhNudge", timeout=30000)
                 return pg
 
+            def newcomer(pg):   # the four-page guide comes first; its last page can be left without bringing an agent
+                pg.wait_for_selector(".ssn-guide", timeout=20000); pg.wait_for_timeout(4000)
+                assert pg.locator("#ghn").count() == 0, "never on top of the guide"
+                for _ in range(3): pg.click(".ssn-guide [data-g='next']")
+                last = pg.locator(".ssn-guide .ssn-acts button"); w = pg.viewport_size["width"]
+                assert last.all_inner_texts() == ["Back", "Not now", "Bring my agent"], last.all_inner_texts()
+                assert all(x["x"] >= 0 and x["x"] + x["width"] <= w for x in [last.nth(i).bounding_box() for i in range(3)]), "all three fit"
+                pg.click(".ssn-guide [data-g='skip']"); pg.wait_for_selector(".ssn-veil", state="detached", timeout=5000)
+
             # ---------- A. shown once, link right there, on the code at once ----------
             pg = page(dani, "Dani")
-            pg.wait_for_selector("#ghn", timeout=25000)
+            newcomer(pg); pg.wait_for_selector("#ghn", timeout=25000)
             t = pg.inner_text("#ghn")
             assert "Link your GitHub" in t and "right away" in t and "Skip" in t, t
             assert pg.get_attribute("#ghn a[href='https://github.com/signup']", "target") == "_blank", "sign-up link"
@@ -76,7 +88,7 @@ def main():
             # ---------- B. never again; Skip closes it for good ----------
             pg.reload(); pg.wait_for_function("window.TribeClient && TribeClient.connected()", timeout=30000); pg.wait_for_timeout(5000)
             assert pg.locator("#ghn").count() == 0, "linked: no reminder"
-            ps = page(sam, "Sam", 390, 844); ps.wait_for_selector("#ghn", timeout=25000)
+            ps = page(sam, "Sam", 390, 844); newcomer(ps); ps.wait_for_selector("#ghn", timeout=25000)
             box = ps.locator("#ghn").bounding_box(); assert box["x"] <= 1 and abs(box["x"] + box["width"] - 390) <= 1, ("a bottom sheet on a phone", box)
             ps.click("#ghn .ghn-acts [data-ghn='skip']"); assert ps.locator("#ghn").count() == 0
             ps.reload(); ps.wait_for_function("window.TribeClient && TribeClient.connected()", timeout=30000); ps.wait_for_timeout(5000)
@@ -88,6 +100,16 @@ def main():
             assert pc.input_value("#ghn-repos") == "CamptonsWorld/UCPS-Theater"
             pc.wait_for_function("document.querySelector('#set-ghteam').innerText.includes('@DaniDownloads')", timeout=10000)
             assert "on the code" in pc.inner_text("#set-ghteam")
+
+            # ---------- D. one thing at a time ----------
+            pk = page(kit, "Kit"); newcomer(pk); pk.evaluate("TribePersonalize.open(0)"); pk.wait_for_selector("#pz")
+            pk.wait_for_timeout(7000); assert pk.locator("#ghn").count() == 0, "waits behind the first screen"
+            assert api("/github", token=kit)[1]["github"]["nudge"] is True, "not used up while waiting"
+            pk.click("#pz-skip"); pk.wait_for_selector("#ghn", timeout=15000)
+            link = api("/device-link", "POST", {"label": "Laptop"}, token=camp)[1]["path"]
+            pm = b.new_context(viewport={"width": 1280, "height": 860}).new_page(); pm.on("pageerror", lambda e: errors.append(str(e)))
+            pm.goto(BASE + link, wait_until="domcontentloaded"); pm.wait_for_function("window.TribeClient && TribeClient.connected() && window.TribePersonalize", timeout=30000)
+            assert pm.evaluate("localStorage.getItem('tribecode.personalized')") == "link", "a sign-in link: the name is known"
             b.close()
         assert not errors, errors
         print("e2e_gh_nudge: passed")

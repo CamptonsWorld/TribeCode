@@ -5,7 +5,7 @@
 //   3. Touches — language and text size
 // A small live preview of the app sits beside the card and repaints with every choice. Skip / Esc leaves at any point
 // and keeps what you picked; the defaults are good. Shown once (localStorage), on a fresh tribe, to the host only.
-// Never with ?skipIntro / ?demo= / ?welcome / ?tour=, in the offline demo, on a phone device link, or under automation
+// Never with ?skipIntro / ?demo= / ?welcome / ?tour=, in the offline demo, after a sign-in link (/m/…), or under automation
 // unless ?personalize=1 (or the test flag). Reopen any time: Settings › Personalize, or the profile menu.
 // The focused first run (firstrun.js) waits for this to finish, so only one onboarding thing shows at a time.
 //   window.TribePersonalize = { open(step), afterSignup(), close(), pending(), isOpen(), then(fn), localMember() }
@@ -248,6 +248,9 @@
   // first launch: open once the tribe says hello (firstrun.js waits for us)
   let booted = false;
   function boot() { if (booted) return; booted = true; setTimeout(() => { if (eligible()) open(0, 'first'); }, 200); }
+  // A sign-in link (TribeCode Cloud's "Start my tribe", or your own second device): you gave your name to get here, so it
+  // doesn't ask again on the next visit either. Settings › Personalize still opens it.
+  if (/^\/m\//.test(location.pathname) && !forced() && !lsGet(DONE)) lsSet(DONE, 'link');
   if (C.on) C.on('hello', boot);
   window.addEventListener('tribe-fresh', boot);
   // what you picked before you had a tribe becomes your profile on the first hello

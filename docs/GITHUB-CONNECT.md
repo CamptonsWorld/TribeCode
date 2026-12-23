@@ -134,14 +134,16 @@ Link GitHub once and you are on the tribe's code at once. No invite emails, no w
 
 ### The one reminder
 
-A person who hasn't linked GitHub sees one calm card after opening the tribe (`app/ui/ghnudge.js`): what linking does,
+In a tribe that has code on GitHub (team code, or a project backed up there), a person who hasn't linked GitHub sees one
+calm card (`app/ui/ghnudge.js`). It waits until no first screen, guide or sheet is open, and a tribe with nothing on
+GitHub never shows it. The card has what linking does,
 the sign-in right there, "No GitHub account? Make one free" (github.com/signup) and Skip. Showing it tells the host
 (`POST /api/github/nudge`), so it never comes back, on any device. It needs a GitHub client id. Automated browsers see it
 only with `?ghnudge=1`.
 
 ### API
 
-- `GET /api/github` has `nudge: true` while the reminder is due.
+- `GET /api/github` has `nudge: true` while the reminder is due (never in a tribe with no code on GitHub).
 - `GET /api/github/collab` → `{ repos, teamRepos, auto, permission, owner: { ready, via }, me, members? }` (members: owner only).
 - `PUT /api/github/collab` `{ repos?, auto? }` owner only, then a sweep. `POST /api/github/collab`: sweep now.
 - `POST /api/github/nudge`: the reminder was shown.

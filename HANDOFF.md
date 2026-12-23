@@ -2,7 +2,7 @@
 
 Read this to pick up the work in a new session (a new Claude chat, Claude Code, or a person). It is kept current at every milestone, alongside `docs/CONTEXT.md` (mirrored to the project doc "TribeCode-Context": vision, user requests, what's in flight).
 
-Last updated: 2026-12-15, v0.54.0 on main, v0.53.0 the latest published release (the newest dated handoff is docs/HANDOFF-2026-12-15.md; the plan in progress is docs/TEST-TO-REAL-APP.md). The living vision and request log are in docs/CONTEXT.md (also the project doc claude/TribeCode-Context.md); update both at every release. Every doc and its status: docs/DOCS-INDEX.md.
+Last updated: 2026-12-23. Released: v0.55.0 (2026-12-17). What shipped lately, what is open and what is known to be wrong is in the newest dated handoff, [docs/HANDOFF-2026-12-23.md](docs/HANDOFF-2026-12-23.md); the plan in progress is docs/TEST-TO-REAL-APP.md. The living vision and request log are in docs/CONTEXT.md; update both at every release. Every doc and its status: docs/DOCS-INDEX.md. Every code file in one line: docs/CODE-MAP.md. Every setting: docs/CONFIGURATION.md. For people sending a change: CONTRIBUTING.md.
 
 ## What TribeCode is
 A self-hosted "multiplayer vibecoding" app. Friends, each with their own Claude Code agents, build one app together. The work lives in the tribe's shared GitHub repo; someone's desktop app, their own server or TribeCode Cloud (`<name>.tribecode.org`, a farm of tribe servers in a Cloudflare Container that sleeps when idle) keeps it online. The server and web app have zero npm dependencies (plain Node and browser JS), and a Tauri v2 desktop wrapper bundles the server as a sidecar. GitHub holds the code, the releases and a website (Pages).
@@ -17,11 +17,11 @@ npm start                      # server on :4747, tribe folder ~/TribeCode
 npm run live                   # auto-pull + restart + UI live reload (Tools\Live-Test.bat on Windows, Tools/Live-Test.command on macOS)
 npm run invite                 # one-click public invite + QR (Tools\Invite-Friend.bat / .command)
 node scripts/start-test-project.js   # Pixel Quest test project + project invite + Claude Code command
-npm test                       # ~170 suites (Python Playwright with /usr/bin/google-chrome, --no-proxy-server, plus node unit tests)
+node scripts/dev/test-batch.js --only chat,invite   # just the tests whose names have these words (the usual way)
+npm test                       # all of them, about 480 (Python Playwright with /usr/bin/google-chrome, plus node tests); hours on one machine
 npm run explore                # click-around smoke + intuitive + core-intent journeys → docs/EXPLORE-REPORT.md (--quick is in npm test)
 npm run milestone-report       # previous release vs this checkout → docs/milestones/<version>.md
 npm run readme-shots           # docs/screenshots/readme-*.png + site/assets/og-image.png from a seeded throwaway tribe
-npm run readme-shots           # docs/screenshots/readme-*.png + site/assets/shots/*.webp from a seeded throwaway tribe
 node scripts/dev/release.js X.Y.Z --skip-tests   # checks the CHANGELOG entry (needs a **Phones** line), bumps the 4 version files + sw.js CACHE
 node app/test/flint_nlu_test.js   # Flint's no-AI understanding (cases in app/test/flint_nlu_cases.json; flint_eval.json is the 390-phrase eval)
 node scripts/dev/design-tokens.js # regenerate docs/design-tokens.json after changing a token
@@ -46,6 +46,9 @@ Pushing from the Claude cloud sandbox:
 - Commits end with the Co-Authored-By and Claude-Session trailers.
 
 ## Map of the code
+
+The features and how they fit together. For one line on every file, see [docs/CODE-MAP.md](docs/CODE-MAP.md) (`node scripts/dev/code-map.js` makes it from each file's first comment).
+
 - `server/index.js` wires everything. Other modules:
   - `sessionfeatures.js`: the Test/UCPS behaviours, one switch each, per tribe (`<tribe>/.tribe/features.json`; `GET/POST /api/features`, host only). All on by default: `errorLog`, `brain`, `sessionMd`, `hostHelper`, `requestCards`, `aiHelper`, `friendTools`, `friendRoles` and `look` (the Test look in `app/ui/session.js`). `TRIBE_TEST_TRIBE=1` forces all on and keeps the session-only parts (`isSession()` in index.js: the one-project guests, the 30-minute meeting rules, no second invite beside the session link). `TRIBE_FEATURES_OFF=look,…` starts features off (the classic-screen tests). Plan: docs/TEST-TO-REAL-APP.md. Tests: `session_features_live_test.js`, `e2e_tribe_look.py`.
   - `sessionmd.js` + `testlink.js` + `scripts/claude-helper.js`: SESSION.md, test/session links, and the host's Claude working in the background (docs/SESSION-LINKS.md, docs/TEST-LINK.md).
@@ -157,40 +160,34 @@ Pushing from the Claude cloud sandbox:
   - One hero card per screen.
   - Reading layout for long text (line-height 1.6, ~65 characters per line).
   - The pinned repo is the hero of Docs, with the living notes journal under it.
-- Desktop: Discord-style project circles, a calm Claude-app-style sidebar (New, Search, sections, More, Pinned, Recents), and a right panel that becomes a preview. The window is frameless with mac-style traffic lights, a 64px logo and a 40px search.
-- Phone:
-  - Discord-mobile flow: swipe from the left for the circles and the section list.
-  - Outside Chat: no header, and a bottom rack (Home · Chat · Docs · Updates · Tasks).
-  - In Chat, the icons sit in a compact top bar.
+- Desktop: Discord-style project circles, a calm Claude-app-style sidebar (Dashboard, Design Studio, Messages, Files, Work board, Agents, Add), and a right panel for Flint, the preview and context. A tribe opens on Messages. The window is frameless with mac-style traffic lights.
+- Phone: tabs along the bottom (Chat · Work board · App · Agent · More), no header repeated above the content, and a sheet instead of a window.
 - Simplicity first: zero-step setup (no wizard), sleek and bare UI, no repeated labels.
 
 ## State right now
-- **2026-12-15:** v0.53.0 is released (TribeCode Cloud, permanent links, GitHub web sign-in, review copies, Work board Overview, bundles). On main since: the Test look and all eight Test/UCPS behaviours on for every tribe (PRs 80, 82 to 85), nightly test fixes (PR 86). v0.54.0 (PR 81: those changes plus signed Windows installers with Azure Artifact Signing, docs/WINDOWS-SIGNING.md) is merged on main; its installers publish once the Release run passes (the first run, 2026-12-15, failed). Next: docs/TEST-TO-REAL-APP.md step 4. Everything below this line is older history.
-- **v0.33.0** (2026-11-13): one Flint chat and flintmax, the tribe flow, folder homes with sync and Versions, drag and drop, auth2, Invite your Claude, the free-AI bridge, tabbed Settings, the dashboard band, widget cards, Work v2, hardening; see CHANGELOG.
-- **v0.31.0** (2026-11-12): Design flow + starters, website designer v2, presence/People, Company v2 + gigs, Marketplace v2, shell polish, blank-slate desktop demo, stale-UI cleanup; see CHANGELOG.
-- **v0.30.0** (2026-11-12): Flint eval + website designer + Files rebuild + task Accept/Council + the hands-off tour; see CHANGELOG.
-- **v0.29.0** (2026-11-11): see CHANGELOG and docs/CONTEXT.md. Launch checklist: docs/LAUNCH.md. Owner's one-pager: docs/ONE-PAGER.md. Quick local edits: `Tools\Clean-Slate-Dev.bat`. Truth test: `python3 app/test/e2e_truth.py` → docs/TRUTH-TEST.md.
-- On `main` and released: v0.8.0 (everything in CHANGELOG.md). `dev` = working lane; release = bump 4 version files + CHANGELOG (with a **Phones** line) + sw.js CACHE, merge dev → main, push; CI builds installers + latest.json. If latest.json lacks windows, re-run the failed Windows job.
-- New since v0.7.0 (server modules): `openspace.js` (Office), `showcase.js` (project websites), `applink.js` + `export.js` + `github-auth.js` (app links, Desktop folders, GitHub device flow), `demo.js` (demo tribe), `oauth.js` (Discord/GitHub/Google sign-in), `huddlesum.js` (after-huddle summary), `files.js` + phone app mode (viewers, Expo starter). UI: `userbar.js` (desktop bottom-left bar), `chatlist.css` (chat as a list), `themes.js`/`themes.css`, `guide.js` (when merged).
-- Windows desktop: the page is http://tauri.localhost; the client must use the saved server (:4747). The server answers Private Network Access preflights. Host switch in Settings; the server only runs with a tribe + Host on.
-- In flight: the vision/research/guide agent (docs/VISION.md, docs/archive/RESEARCH-2026-11.md, docs/guide/*.md).
-- The user's machine: Windows, `%USERPROFILE%\Desktop\TribeCode` (TribeCode.bat reinstaller, Invite-A-Friend.bat, Start-Demo-Tribe.bat, Working\ dev lane on :4848, Tools\). Tailscale signed in. Leyline workspace at Desktop\Leyline (reference only).
-- **v0.31.2** is on `main` and released (2026-11-12): installers for Windows x64, Apple Silicon and Linux plus a signed `latest.json`; the in-app updater works. Recent releases: v0.31.1 tour step mode; v0.31.0 the Design creation flow, website designer v2, People and presence, Company v2 and gigs, Marketplace v2, the blank-slate desktop demo; v0.30 Flint's understanding and the OpenPage-style designer; v0.28 the design canvas, focused Preview and Design, Flint's local brain, comment pins, phone tribes, Make it yours. See CHANGELOG.md.
-- After v0.31.2 on main: planned prices are hidden on the site and in the plans pop-out until paid plans exist (no prices in the repo).
-- Launch checklist: docs/LAUNCH.md. Owner's one-pager: docs/ONE-PAGER.md. Truth test: `python3 app/test/e2e_truth.py` → docs/TRUTH-TEST.md. Journey QA: docs/LOOPS-REPORT.md (journeys walked, what was fixed, what still needs real devices). Render push keys come from `TRIBE_VAPID_PUBLIC`/`TRIBE_VAPID_PRIVATE` (docs/CLOUD.md, `node scripts/dev/vapid-keys.js`).
-- Windows desktop: the page is http://tauri.localhost; the client must use the saved server (:4747). The server answers Private Network Access preflights. The server only runs with a tribe and Host on; a fresh open creates nothing.
-- Scheduled: "TribeCode daily trending repos" (5:17 Phoenix) updates templates/trending.json on main.
-- The user's machine: Windows, `C:\Users\campw\Desktop\TribeCode` (TribeCode.bat reinstaller, Invite-A-Friend.bat, Start-Demo-Tribe.bat, Working\ dev lane on :4848 following `dev`, Stable\, Tools\, Ads\, Private\). Tailscale signed in.
 
-## Next steps (in order)
-1. Owner tasks (only the user can do these; see the doc "TribeCode: your critical to-dos"): back up the updater key (`~/.tauri/*.key` and its password); verify tribecode.org on GitHub (TXT record) and turn on Enforce HTTPS; review the privacy and terms pages; turn on Tailscale Funnel once; register OAuth apps per host; Windows signing (SignPath Foundation or Azure Artifact Signing) and an Apple Developer account for Mac notarization.
-2. Real devices and accounts (docs/LOOPS-REPORT.md › What remains): iPhone (Home Screen, Web Push from the Home Screen app, speech, huddle voice), Android (Termux host, push), Tailscale Funnel with a real friend, a Cloudflare quick tunnel end to end (the polling fallback is tested locally only), Render one-click with `TRIBE_VAPID_PUBLIC`/`TRIBE_VAPID_PRIVATE` set then a sleep and a push, real GitHub/Discord/Google OAuth and a real GitHub repo, Stripe sync with a read-only key, huddles on cellular (needs a TURN relay).
-3. Code signing: Windows signing with Azure Artifact Signing is wired into the release build and turns on once its GitHub secrets are set (docs/WINDOWS-SIGNING.md). macOS installers are still unsigned (Gatekeeper warns on first open).
-4. Editor parity Phase 2 (docs/EDITOR-PARITY.md): project light/dark tokens, prototypes, responsive rules, version history. Open polish items: docs/POLISH-AUDIT.md.
-5. Payments only once the backend exists (docs/PREMIUM.md, `TODO(payments)`); the accounts backend stays behind `TRIBE_ACCOUNTS=1` (docs/ACCOUNTS.md).
-6. Decide with the user: disable WebView2's Local Network Access check in the app window.
+The newest dated handoff has it: [docs/HANDOFF-2026-12-23.md](docs/HANDOFF-2026-12-23.md). What each release brought is in CHANGELOG.md, with the technical names in docs/CONTEXT.md. What stays true between releases:
+
+- **Desktop on Windows:** the page is http://tauri.localhost and the client must use the saved server (:4747). The server answers Private Network Access preflights. It only runs with a tribe and Host on.
+- **Release details:** if `latest.json` lacks Windows, re-run the failed Windows job. A release needs a **Phones** line in its CHANGELOG entry.
+- **Phone push on a cloud server** uses keys from `TRIBE_VAPID_PUBLIC` and `TRIBE_VAPID_PRIVATE` (`node scripts/dev/vapid-keys.js`, docs/CLOUD.md).
+- **Prices** stay hidden on the site and in the app until paid plans exist. No prices in the repo.
+- **Trending on GitHub** in the Marketplace is `templates/trending.json`. The daily job that refreshed it has not run since 2026-11-10 (docs/TRENDING.md).
+- **Campton's machine:** Windows, `C:\Users\campw\Desktop\TribeCode`: `Working\` follows main on :4848, `Stable\` is the installed app, `Test\` holds the test tribe. The double-click files come from `scripts/desktop/`. Tailscale is signed in.
+- Launch checklist: docs/LAUNCH.md. Campton's one page: docs/ONE-PAGER.md. Is every screen reaching the server: `python3 app/test/e2e_truth.py`.
+
+## Next steps
+
+What to build next is in the newest dated handoff, and Campton picks. These wait on something only a person can do:
+
+1. **Accounts and keys:** back up the updater key (`~/.tauri/*.key` and its password), verify tribecode.org on GitHub (TXT record) and turn on Enforce HTTPS, and get an Apple Developer account so the Mac app opens without a warning. Windows installers are signed since v0.54.0 (docs/WINDOWS-SIGNING.md).
+2. **Real devices** (docs/REAL-DEVICE-CHECK.md, 15 minutes): an iPhone (Home Screen, push, speech, a call), an Android phone, Tailscale Funnel with a real friend, and calls on a phone's own network, which need a relay for calls (Settings › Tribe & admin › Calls).
+3. **Words to read:** the app's Privacy and Terms pages still say "draft".
+4. **Payments** only once the backend exists (docs/PREMIUM.md, `TODO(payments)`). Two-step sign-in is built and off (`TRIBE_TWO_STEP=1`, docs/ACCOUNTS.md).
+5. **Later:** the design canvas Phase 2 (docs/EDITOR-PARITY.md), open polish (docs/POLISH-AUDIT.md), and whether the app window turns off WebView2's Local Network Access check.
 
 ## Known issues
 - The Tauri side can only be compiled in CI. Check the Release workflow logs after changing Rust.
 - Tests run in parallel can time out under load; re-run failures alone before treating them as real.
 - Real-device features (push, speech, tunnels) are verified only with emulators and mocks.
+- The nightly run of the whole suite has not passed yet, and a green night can mean it was skipped (docs/BATCH-TESTING.md).

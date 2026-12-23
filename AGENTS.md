@@ -3,10 +3,10 @@
 Read these before you change code:
 
 - `CAMPTON_PHILOSOPHY.md`: how Campton makes products across Lens, Tribe Code and ThumbDesk (beliefs, look, AI tiers, architecture, workflow). The same file lives in the Lens repo. Every feature Campton suggests gets a study plan `.md` in `docs/` before it is built (its §12).
-- `docs/HANDOFF-2026-12-15.md`: the latest handoff (where the code is, what shipped since v0.52, the cloud, the Test look for every tribe, open items). The one before it is `docs/HANDOFF-2026-12-06.md`.
+- `docs/HANDOFF-2026-12-23.md`: the latest handoff (where the code is, what shipped since v0.54, the plan in progress, known problems, things that mislead). The one before it is `docs/HANDOFF-2026-12-15.md`.
 - `docs/TEST-TO-REAL-APP.md`: the plan being worked through now (the Test/UCPS version becomes the real app), with what each step did.
-- `HANDOFF.md`: what TribeCode is, how to run, test and ship, and a map of the code.
-- `docs/SESSION-HANDOFF.md`: the current state, work in flight, how releases are done, and how two sessions share this repo.
+- `HANDOFF.md`: what TribeCode is, how to run, test and ship, and a map of the code. `docs/CODE-MAP.md` has every file in one line, `docs/CONFIGURATION.md` every setting the server reads.
+- `docs/SESSION-HANDOFF.md`: how releases are done, how two sessions share this repo, and what the owner wants every time.
 - `docs/DESIGN-PHILOSOPHY.md`: TribeCode's look, feel, words and rules on one page. Read it and follow it on every change, and run its check (§14) before you finish.
 - `docs/DESIGN-SYSTEM.md`: the exact design values behind it. `docs/design-tokens.json` is the same system in machine-readable form (colors with dark and light values, radii, fonts, motion, and the core rules).
 
@@ -24,6 +24,8 @@ Building UI:
 Changing the website designer, App Creator or Motion Studio (a section, layout, part, kit, look, step or MCP tool): run `node scripts/dev/ai-guides.js` so the guides for AI agents in `docs/ai/` follow, and keep `app/ui/aiguide-core.js` (the steps' examples and the design rules) true.
 
 After adding, moving or retiring a doc: give it a line in `docs/docs-map.json` and run `node scripts/dev/docs-index.js` (it writes `docs/DOCS-INDEX.md`; a doc with no line still shows, under "New, not sorted yet").
+
+After adding or renaming a code file: say what it is for in a comment on its first line and run `node scripts/dev/code-map.js`. After adding a setting the server reads (`process.env.TRIBE_…`): give it a line in `docs/CONFIGURATION.md` (`config_doc_test.js` checks both ways). A screen that changes also changes its Guide page (`docs/guide/`), its quick guide (`templates/quickguides.json`) and the README if they name it; `CONTRIBUTING.md` has the table of which script makes what.
 
 After changing a token in `app/ui/styles.css` or `app/ui/motion.css`, run `node scripts/dev/design-tokens.js`.
 

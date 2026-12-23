@@ -1,7 +1,8 @@
 // Tribe ID (docs/DM-WINDOW-PLAN.md): your own cryptographic ID, made and kept on this device.
 //
 //   Key       an Ed25519 pair made by WebCrypto, kept in this browser's IndexedDB ("tribecode-id"). The private half is
-//             never sent anywhere: not to the tribe's computer, not into a copy, an export or a link.
+//             never readable to anyone else: not in the tribe's computer, a copy, an export or a log. It leaves this device
+//             only when you move it: in a backup you lock, or sealed inside Sign in on another device (carry/take below).
 //   ID        "tc:z" + base58btc(0xED 0x01 + public key): the did:key form with a "tc:" prefix (server/identity.js).
 //   Publish   the device proves it holds the key (a signature over "tribecode-id-v1|<member id>|<time>") and the tribe
 //             links the public ID to you, so friends can add you by ID and check your messages.
@@ -14,13 +15,15 @@
 //   Backup    backup(passphrase) -> a small file locked with your passphrase (PBKDF2-SHA256 600k -> AES-GCM). It is
 //             handed to you as a download and never sent anywhere. restore(text, passphrase) brings the same ID back
 //             on this or another device. Not a cookie on purpose: a cookie goes to the server with every request.
+//   Move      carry() -> { id, d, x } for devlink.js, which seals it with a secret only the QR picture holds. take(it) on the
+//             new device keeps it. peek() -> the ID this browser already has, without making one.
 //   GitHub    optional. githubStatement(login) signs "tribecode-github-v1|<login>|<ID>|<at>" into a short text the person
 //             posts as a public gist; linkGithub(gistUrl) checks that gist from this browser and tells the tribe. Anyone
 //             can checkGithub(memberId) from their own browser. GitHub is only called when the person clicks.
 //
 // A browser without WebCrypto Ed25519, or a page on a plain http:// address, cannot make an ID. Everything else works.
 //   window.TribeID = { supported, ready, id, short, publish, ids, idOf, refresh, signBody, verify, add, contacts, forget, on,
-//                      saved, lost, backup, restore, persist, githubStatement, linkGithub, unlinkGithub, githubOf, checkGithub }
+//                      saved, lost, backup, restore, carry, take, peek, persist, githubStatement, linkGithub, unlinkGithub, githubOf, checkGithub }
 (function () {
   'use strict';
   const C = () => window.TribeClient;
@@ -56,6 +59,7 @@
     if (!supported) return Promise.resolve(null);
     if (mine) return Promise.resolve(mine);
     if (making) return making;
+    if (window.__tribeSigningIn) return Promise.resolve(null);   // the other device's ID may be on its way (devlink.js): don't make one first
     making = (async () => {
       let rec = await idb('readonly', s => s.get('me')).catch(() => null);
       if (!rec || !rec.priv || !rec.id) {
@@ -119,20 +123,36 @@
       const key = await lockKey(String(pass || ''), unb64(f.kdf.salt), iter);
       inner = JSON.parse(new TextDecoder().decode(await subtle.decrypt({ name: 'AES-GCM', iv: unb64(f.iv) }, key, unb64(f.ct))));
     } catch { throw new Error('wrong-pass'); }
-    if (!inner || inner.id !== f.id || idFromX(inner.x) !== inner.id) throw new Error('bad-file');
+    if (!inner || inner.id !== f.id) throw new Error('bad-file');
+    return adopt(inner, true);
+  }
+  // Keep this key as this device's own ID, after checking that it is really the key of that ID.
+  async function adopt(inner, backedUp) {
+    if (!inner || !ID_RE.test(String(inner.id || '')) || typeof inner.d !== 'string' || typeof inner.x !== 'string' || idFromX(inner.x) !== inner.id) throw new Error('bad-file');
     const priv = await subtle.importKey('jwk', { kty: 'OKP', crv: 'Ed25519', d: inner.d, x: inner.x, ext: true }, { name: 'Ed25519' }, true, ['sign']);
     const test = TE.encode('tribecode-id-restore'), pubKey = await subtle.importKey('raw', unb64(inner.x), { name: 'Ed25519' }, false, ['verify']);
     if (!(await subtle.verify({ name: 'Ed25519' }, pubKey, await subtle.sign({ name: 'Ed25519' }, priv, test), test))) throw new Error('bad-file');
-    if (making) await making.catch(() => null);
-    const old = mine && mine.id;
-    await idb('readwrite', s => s.put({ id: inner.id, priv, at: Date.now() }, 'me'));
-    mine = { id: inner.id, priv }; failed = false; published = '';
+    while (making) await making.catch(() => null);
+    let old = '';
+    making = (async () => {   // ready() waits for this one instead of making its own
+      old = await peek();
+      await idb('readwrite', s => s.put({ id: inner.id, priv, at: Date.now() }, 'me'));
+      return (mine = { id: inner.id, priv });
+    })().finally(() => { making = null; });
+    await making; failed = false; published = '';
     const was = remembered(), prev = [old, ...(was.previous || [])].filter(x => x && x !== inner.id);
-    remember({ id: inner.id, at: new Date().toISOString(), backedUp: was.backedUp && old === inner.id ? was.backedUp : new Date().toISOString(), lost: null, previous: prev.slice(0, 5) });
+    remember({ id: inner.id, at: new Date().toISOString(), backedUp: was.backedUp && old === inner.id ? was.backedUp : backedUp ? new Date().toISOString() : null, lost: null, previous: prev.slice(0, 5) });
     persist(); emit();
     publish().then(refresh);
     return { id: inner.id };
   }
+  // ---------- moving to another device (devlink.js seals it; docs/TRIBE-ID-SAVED.md) ----------
+  async function carry() {
+    const d = await ready(); if (!d) return null;
+    const jwk = await subtle.exportKey('jwk', d.priv); return { id: d.id, d: jwk.d, x: jwk.x };
+  }
+  const peek = async () => { if (mine) return mine.id; if (!supported) return ''; const r = await idb('readonly', s => s.get('me')).catch(() => null); return (r && r.priv && r.id) || ''; };
+  async function take(it) { if (!supported) throw new Error('unsupported'); return adopt(it, false); }
   // saved() -> what this device keeps, for the Friends card: { id, persisted, backedUp, lost }
   const saved = () => { const r = remembered(); return { id: r.id || '', persisted: !!r.persisted, backedUp: r.backedUp || '', lost: r.lost && r.lost !== (mine && mine.id) ? r.lost : '' }; };
 
@@ -145,7 +165,7 @@
     login = String(login || '').trim().replace(/^@/, ''); if (!LOGIN_RE.test(login)) throw new Error('login');
     const d = await ready(); if (!d) throw new Error('no-id');
     const at = new Date().toISOString(), sig = await sign(ghText(login, d.id, at));
-    const text = `I link my GitHub account to my TribeCode Tribe ID.\n\nGitHub: @${login}\nTribe ID: ${d.id}\nDate: ${at}\nSignature: ${sig}\n\nAnyone can check this in TribeCode (Messages, Friends). The signature is made by the Tribe ID's key, which never leaves its device.\n`;
+    const text = `I link my GitHub account to my TribeCode Tribe ID.\n\nGitHub: @${login}\nTribe ID: ${d.id}\nDate: ${at}\nSignature: ${sig}\n\nAnyone can check this in TribeCode (Messages, Friends). The signature is made by the Tribe ID's key, which only its owner has.\n`;
     return { text, login, at, sig };
   }
   // parse a statement back: { login, id, at, sig } or null
@@ -263,5 +283,5 @@
 
   window.TribeID = { supported, ready, id: () => (mine ? mine.id : ''), failed: () => failed || !supported, short, clean, keyOf, publish, refresh, ids: () => ids, idOf: mid => ids[mid] || '',
     signBody, verify, add, contacts, forget, on: f => { subs.add(f); return () => subs.delete(f); },
-    saved, lost: () => saved().lost, backup, restore, persist, githubStatement, linkGithub, unlinkGithub, githubOf, checkGithub };
+    saved, lost: () => saved().lost, backup, restore, carry, take, peek, persist, githubStatement, linkGithub, unlinkGithub, githubOf, checkGithub };
 })();

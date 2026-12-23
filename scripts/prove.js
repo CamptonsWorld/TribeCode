@@ -22,8 +22,8 @@ const PROMISES = [
 const NOT_YET = [
   'Listening only on this computer until you turn sharing on. Today the host also answers on your home network from the start.',
   'A returning guest on a test link proves who they are. Today they are remembered by name; a come-back code is planned.',
-  'Signed installers for Windows and Mac. Today the first open shows a system warning.',
-  'True computer-to-computer connections. Today friends connect to the host\'s computer (never to ours); a quick link passes through Cloudflare.',
+  'A signed Mac app. Today a Mac asks you to allow TribeCode the first time you open it. The Windows installer is signed.',
+  'Friends connect straight to your computer. Today that is true at home and with Tailscale; a permanent link goes through our relay, which passes everything on and keeps no copy.',
 ];
 
 const json = process.argv.includes('--json');

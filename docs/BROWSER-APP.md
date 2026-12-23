@@ -23,8 +23,8 @@ app looks until it is used.
 | Badging | `pwa.js` `badge()` | The app icon shows unread notifications + unread direct messages (`navigator.setAppBadge`), cleared at zero. Push messages may also carry `badge: n` (`sw.js`) |
 | Web Share | `pwa.js` `share()` | **Share…** in a chat message's "…" menu; falls back to copying. Invite sharing already used it (`flow.js`, `mobile2.js`) |
 | Wake lock | `pwa.js` `wake()` | The screen stays on while you're in a huddle; released when you leave or switch away, re-taken when you come back |
-| Storage | `pwa.js` `mountStorage()` | Settings › **This device** (under Storage & sync): space used of the quota, whether the browser keeps it, and **Keep it on this device** (`navigator.storage.persist()`) |
-| Safety | `moderation.js` | Report / Block in chat and profiles, Settings › Privacy & safety, Delete my account. Built for the app stores, live in the browser app too (APP-STORE.md) |
+| Storage | `pwa.js` `mountStorage()` | Settings › Storage & data › **This device**: space used of the quota, whether the browser keeps it, and **Keep it on this device** (`navigator.storage.persist()`) |
+| Safety | `moderation.js` | Report / Block in chat and profiles, Settings › Privacy & presence › Privacy & safety, Delete my account. Built for the app stores, live in the browser app too (APP-STORE.md) |
 | Legal drafts | `privacy.html`, `terms.html` | Linked from Privacy & safety. Marked "draft, not legal advice" |
 
 ## Caching (sw.js)
@@ -82,13 +82,13 @@ and should be checked on real devices before relying on them.
 | Web Push | Yes | Yes | Home Screen apps only (iOS 16.4+) | Yes |
 
 Where a piece is missing nothing breaks: the outbox still sends when the app is open, the badge is just absent, the
-share sheet is the phone's own, and Settings › This device says the browser doesn't report its storage.
+share sheet is the phone's own, and Settings › Storage & data says the browser doesn't report its storage.
 
 ## Tests
 
 - `app/test/e2e_pwa.py`: the manifest as served, the audit, the service worker controlling the page, shortcuts and
   `web+tribecode:` links, the share target through the worker (text + two files → incoming sheet → Send to chat) and
-  through the server, the file-handler sheet, the Badging API and wake lock (stubbed), Settings › This device, the
+  through the server, the file-handler sheet, the Badging API and wake lock (stubbed), Settings › Storage & data, the
   updater pill on a new shell, Share… in the message menu, and offline navigation with the server gone. Screenshots:
   `docs/screenshots/pwa-install.png`, `docs/screenshots/offline-page.png`.
 - `app/test/e2e_moderation.py`: report, block and the rest of the safety pieces (APP-STORE.md).

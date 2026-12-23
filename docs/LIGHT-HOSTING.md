@@ -173,7 +173,7 @@ version: the diff, restore a file, restore the whole project (always as a new ve
   conflicts, undo, triggers, shared folders, MCP), `server/versions.js`. Routes: `/api/folders/*`,
   `/api/projects/:id/folder*`, `/api/projects/:id/sync*`, `/api/projects/:id/versions*`.
 - UI: `app/ui/livingrepo.js` (`window.TribeHome`: the pill, folder/GitHub/shared/sync/ship/share sheets; Settings ›
-  Projects & sync through `TribeSettings.addSection('projects', …)` when it exists), `app/ui/versions.js`
+  Projects and backup through `TribeSettings.addSection('projects', …)` when it exists), `app/ui/versions.js`
   (`window.TribeVersions`), `app/ui/tribenew.js` (the homes).
 - Tests: `e2e_folder_home.py`, `e2e_ship_sync.py` (a bare repo plays GitHub and a temp dir plays Dropbox),
   `e2e_versions.py`, `security4_test.py` (H). Test hooks: `TRIBE_GITHUB_GIT`, `TRIBE_GITHUB_API`, `TRIBE_SYNC_TICK_MS`,

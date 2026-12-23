@@ -10,7 +10,7 @@ GitHub is optional. What it does, in the words the app uses:
 - history with everyone's name on their changes,
 - friends can get the latest even when your computer is off.
 
-**Connect GitHub** (the Backup on GitHub card, Settings › GitHub, or Ctrl K) opens one sheet with those three
+**Connect GitHub** (the Backup on GitHub card, Settings › Projects and backup, or Ctrl K) opens one sheet with those three
 lines and the one way in that fits this computer:
 
 1. **Use my GitHub login on this computer.** Shown first when the GitHub CLI (`gh`) is installed and signed in
@@ -52,8 +52,8 @@ To register it (about 2 minutes):
 3. **Register application**, then tick **Enable Device Flow** and **Update application**.
 4. Copy the **Client ID** (`Ov23li…`) into `config/github-client-id` and commit.
 
-Order of precedence: `TRIBE_GITHUB_CLIENT_ID` (environment), then a tribe's own id (Settings › GitHub ›
-Advanced, stored in `.tribe/github.json`), then `config/github-client-id`, then `BUILTIN_CLIENT_ID` in
+Order of precedence: `TRIBE_GITHUB_CLIENT_ID` (environment), then a tribe's own id (Settings › Projects and
+backup › GitHub › Advanced, stored in `.tribe/github.json`), then `config/github-client-id`, then `BUILTIN_CLIENT_ID` in
 `server/github-auth.js` (left empty). Everyone in the tribe signs in with the same app, each with their own
 GitHub account.
 

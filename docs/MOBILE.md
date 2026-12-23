@@ -102,7 +102,7 @@ Today an invite link is the host's address. If hosting moves, links break.
 - Phones remember the stable address, not the host's, so they follow a move without a new invite.
 
 ### Phase 3: move hosting in one tap
-- **Settings › Hosting › Move to another computer**: the owner picks a member who has the desktop app.
+- **Move to another computer** (a row planned for Settings › Tribe & admin › Hosting): the owner picks a member who has the desktop app.
 - The current host makes a backup (the existing Download backup: members, projects, chat, docs, tasks), sends it
   to the new host over the tribe connection, the new host restores and starts, and publishes its address (phase 2).
 - Repos move by git (they're already on GitHub with autopilot); local-only repos are included in the backup.

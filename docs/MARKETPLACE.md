@@ -27,10 +27,11 @@ Good modules for a first marketplace:
 
 ## Publishing
 
-1. In a project, open **Files › Workshop › Publish** and pick the files (or let your Claude call `workshop_publish`).
-2. Choose **Module** as the kind, add a title, a summary, tags and a license. Only permissive licenses
-   (MIT, Apache-2.0, BSD, ISC, CC0, CC-BY) can go on the community shelf.
-3. Your tribe sees it right away. To share it with everyone, press **Donate**: TribeCode prepares the bundle and, with
+1. Open the **Workshop**, then **Tribe library** and **Add from a project**. Pick the files, or upload them (your agent can call
+   `workshop_publish` instead).
+2. Choose **Module** as the kind, add a title, a summary, tags and a license. The licenses are the
+   ones that let others use it: MIT, Apache 2.0, CC BY 4.0 and CC0.
+3. Your tribe sees it right away. To share it with everyone, press **Donate to community**: TribeCode prepares the bundle and, with
    your GitHub sign-in, opens a pull request to the community shelf repository.
 
 An agent's publish is a suggestion until a person approves it. Every file is checked by sha256 when it's published,

@@ -80,7 +80,8 @@ friend ──https──▶ <name>.tribecode.org ──▶ TribeRelay DO "<name>
    `farm.tar.gz` (farm.json and the relay keys) after every new tribe. Worst case after a crash: the last 5 minutes.
 5. **Restoring.** On start the farm pulls `farm.tar.gz`, then links every tribe. A tribe's folder is pulled the first
    time it wakes.
-6. **Size.** `basic` (1 GiB) holds about 5 awake tribes (`FARM_MAX_AWAKE=5`); raise `instance_type` when that is tight.
+6. **Size.** It runs on `standard-1` (1/2 vCPU, 4 GiB) since 2026-12-14, because `basic` was too slow to start a tribe. `FARM_MAX_AWAKE`
+   (15) caps how many tribes are awake at once. Both are in `relay/wrangler.toml`; raise `FARM_INSTANCE` when that is tight.
 
 ### Optimistic frontend
 
@@ -116,7 +117,7 @@ container is killed without warning, up to 5 minutes of a tribe's changes can be
 
 - 2026-12-14: ORION declined a rented server (Hetzner CPX22 $20.09/month, CPX32 $36.09). Nothing was bought.
 - 2026-12-14: Cloudflare Containers + R2 instead of rewriting the server inside Durable Objects: no second server to
-  keep in step. Needs Workers Paid ($5/month). **Open:** ORION's OK on the $5/month base.
+  keep in step. Needs Workers Paid ($5/month), bought the same day.
 - 2026-12-14: Save to R2 ourselves, not container snapshots (snapshots are tied to the image version and expire in 30 days).
 - 2026-12-14: ORION bought Workers Paid and turned on R2; PR 62 deployed. First live check: the farm woke in 8 s, but
   on `basic` (1/4 vCPU) one tribe's server took over 30 s to start, so the first tribe failed. Moved to `standard-1`
@@ -178,7 +179,8 @@ CAMPTOP (when on): scripts/cloud-link.js ───quiet calls──┘   runs cl
 6. **Moving people's sign-ins** (index.js). The old server, started with `TRIBE_MOVED_TO=https://ucps.tribecode.org`,
    answers every page with a hop: a member who has the sign-in cookie goes to `…/moved#k=<their key>` (a fragment: never
    sent to a server or logged), where `POST /api/moved` checks the key against the copied members and devices and sets
-   the cookie on the new address. Everyone else goes to the new address and joins as usual. On the PC this is`n   `scripts/moved-server.js --to <new address>`: it reads no tribe data and runs none of the tribe's own work (Telegram,
+   the cookie on the new address. Everyone else goes to the new address and joins as usual. On the PC this is
+   `scripts/moved-server.js --to <new address>`: it reads no tribe data and runs none of the tribe's own work (Telegram,
    reminders, the AI), so nothing happens twice. It stays behind the Funnel for a few weeks, so old links and installed
    apps keep working.
 7. **Cut-over** (at a quiet time, ORION's OK on the time). Pack, upload, import, check ucps.tribecode.org shows the

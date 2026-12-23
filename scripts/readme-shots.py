@@ -5,7 +5,8 @@ Milo (the host), Maya and Jay, two agents (Milo's Claude and Maya's Claude), Pix
 filled from templates/starter-game, Lantern Run from templates/lantern-run, chat with replies, reactions, an image,
 a voice note, an agent gist and a vote Claude suggested, a "Proposal to the tribe", tasks, docs, files, the vision,
 Workshop items and the Secretary. Then it captures desktop (1440x900 @2x) and phone (390x844 @3x) screens, plus the
-offline demo tribe, and the website's social card from the Dashboard shot.
+offline demo tribe, and the website's social card from the Dashboard shot. Every tribe has the Test look by default
+(app/ui/session.js), so the screens are Messages, the Tribe panel, the office and the phone tabs as people meet them.
 
 Output: docs/screenshots/readme-*.png (256-colour PNGs, 1600px wide for desktop, 780px for phones) and
 site/assets/og-image.png (1200x630).
@@ -97,7 +98,8 @@ def compress(src, dst_png, width):
 
 def settings_js(name, color, tok, pid):
     return (f"try {{ if (location.port === '{PORT}') {{ localStorage.setItem('tribecode.settings.v1', JSON.stringify({{name:'{name}', color:'{color}', onboarded:true, theme:'campfire', themeDark:'campfire', "
-            f"server:{{url:'{BASE}', token:'{tok}'}}, checklist:{{setup:true, tour:true}}, tour:{{done:true}}, hintDismissed:true}})); localStorage.setItem('tribecode.project:{BASE}', '{pid}'); localStorage.setItem('tribecode.iosHint', '1'); }} }} catch (e) {{}}")
+            f"server:{{url:'{BASE}', token:'{tok}'}}, checklist:{{setup:true, tour:true}}, tour:{{done:true}}, hintDismissed:true}})); localStorage.setItem('tribecode.project:{BASE}', '{pid}'); localStorage.setItem('tribecode.iosHint', '1'); "
+            f"localStorage.setItem('tribecode.session.guide:{BASE}', '1'); }} }} catch (e) {{}}")   # the newcomer guide has been seen; the phone-guide shot opens it on purpose
 
 def wait_text(page, sel, text, timeout=15000):
     page.wait_for_function("([s, t]) => { const e = document.querySelector(s); return e && e.innerText.includes(t); }", arg=[sel, text], timeout=timeout)
@@ -314,7 +316,9 @@ def run(srv_dir, work):
     start_server(srv_dir)
 
     with sync_playwright() as p:
-        b = p.chromium.launch(executable_path=CHROME, args=["--no-proxy-server", *CHROME_ARGS])
+        # IsolateSandboxedIframes off: with it on, a page at an emulated 2x or 3x screen lays the app preview (a sandboxed
+        # frame of its own) out at half its size. Only the emulation does that; real high-resolution screens are fine.
+        b = p.chromium.launch(executable_path=CHROME, args=["--no-proxy-server", "--disable-features=IsolateSandboxedIframes", *CHROME_ARGS])
         def open_as(name, color, tok, mobile=False, project=None):
             if mobile: ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=PHONE_SCALE, is_mobile=True, has_touch=True, user_agent=IPHONE_UA, timezone_id="UTC", locale="en-US")
             else: ctx = b.new_context(viewport={"width": 1440, "height": 900}, device_scale_factor=2, timezone_id="UTC", locale="en-US")
@@ -331,7 +335,7 @@ def run(srv_dir, work):
         friend = open_as("Maya", "#6C7CFF", M)   # keeps Maya online
         jay = open_as("Jay", "#38C6B1", J)        # and Jay
 
-        # ---------- Create project dialog + the getting-started card ----------
+        # ---------- Create project dialog ----------
         def prep_create():
             # the new-project dialog (tribenew.js): a name and an icon, then friends
             for _ in range(3):   # the first click after loading can go to closing the helper panel's guide
@@ -345,31 +349,6 @@ def run(srv_dir, work):
         try: host.click("#tn-cancel", timeout=2000)
         except Exception: close_overlays(host)
         host.wait_for_selector("#tn-name", state="detached", timeout=5000)
-        def prep_kickoff():   # the card can take a moment after the dialog closes; reload once if it doesn't show
-            def open_card():   # the card starts folded to a slim "Getting started" bar; Open shows it
-                chat(host)
-                if not host.locator("#flow-kick").is_visible(): host.click("#flow-expand", timeout=15000)
-                host.wait_for_selector("#flow-kick .fk-notechip", timeout=15000)
-            try: open_card()
-            except Exception: host.reload(); wait_text(host, "#sync-status", "connected"); open_card()
-            host.evaluate("document.querySelector('#flow-kick').scrollIntoView({block: 'start'})")
-        shoot(host, "kickoff", prep_kickoff)
-        try: host.click("#flow-min", timeout=2000)   # fold it again so the chat is the hero in later screens
-        except Exception: pass
-
-        # ---------- the vision assistant (before the vision exists) ----------
-        def prep_vision():
-            host.evaluate("TribeApp.show('home')"); host.wait_for_selector("#pj-check [data-ck=vision]", timeout=15000)
-            # the vision dialog (assist.js): pick what it is, say the gist, and the vision fills in by itself
-            if not host.locator("#av-gist").is_visible(): host.click("#pj-check [data-ck=vision]")
-            host.wait_for_selector("#av-gist")
-            host.fill("#av-gist", "A tiny co-op platformer you can finish in ten minutes, for friends on a couch or on their phones.")
-            host.evaluate("document.querySelector('#av-gist').dispatchEvent(new Event('input', {bubbles: true}))")
-            host.wait_for_function("document.querySelector('#pj-vtext').value.includes('Done for v1')", timeout=20000); host.wait_for_timeout(600)
-        shoot(host, "vision", prep_vision)
-        close_overlays(host)
-        try: host.click(".av-wrap [data-close]", timeout=1500)
-        except Exception: pass
         api("/vision", "PUT", {"text": "# Pixel Quest\n\nA tiny co-op platformer three friends build together over a weekend.\n\n## Who it's for\nFriends on a couch or on their phones. No tutorial: the first level teaches by itself.\n\n"
                                        "## Done for v1\n- Three short levels: cave, forest, sky\n- Double jump and checkpoints\n- A title screen and a win screen\n- Plays on a phone\n\n## Out of scope\n- Online multiplayer, a level editor"}, O, pid)
         api(f"/projects/{pid}", "PATCH", {"bio": "A cozy co-op platformer, made by three friends and their Claudes"}, O)
@@ -459,6 +438,10 @@ def run(srv_dir, work):
         shoot(host, "plus", prep_plus)
         close_overlays(host)
         shoot(host, "proposal", lambda: bottom(host))
+        def prep_panel():   # the Tribe panel (app/ui/session.js): what waits, people, agents, the app, the catalog
+            bottom(host); host.evaluate("TribeSession.panel()"); host.wait_for_selector(".ssn-panel", timeout=15000); host.wait_for_timeout(900)
+        shoot(host, "panel", prep_panel)
+        close_overlays(host)
 
         # ---------- profile menu, person panel, tasks, files, the doc editor, plan ----------
         def prep_profile():
@@ -525,10 +508,19 @@ def run(srv_dir, work):
         def prep_phone_dashboard():
             ph.evaluate("TribeApp.show('home')"); ph.wait_for_selector("#db-crit, #pj-check, #pj-share-slot", state="attached", timeout=15000); ph.wait_for_timeout(1200); top(ph)
         shoot(ph, "phone-dashboard", prep_phone_dashboard)
-        def prep_phone_panel():
-            ph.evaluate("TribeApp.show('home')"); ph.wait_for_timeout(300); ph.click("#menu-btn"); ph.wait_for_function("document.body.classList.contains('drawer-open')")
-        shoot(ph, "phone-panel", prep_phone_panel)
-        close_overlays(ph); ph.evaluate("document.body.classList.remove('drawer-open')")
+        def tab(name): ph.click(f"#ssn-tabs button:has-text('{name}')", timeout=8000); ph.wait_for_timeout(900)
+        def prep_phone_board():
+            chat(ph); tab("Work board"); ph.wait_for_selector("#view-tasks:not(.hidden), #view-ws:not(.hidden)", timeout=15000); ph.wait_for_timeout(900); top(ph)
+        shoot(ph, "phone-board", prep_phone_board)
+        def prep_phone_more():
+            chat(ph); tab("More"); ph.wait_for_selector(".ssn-more", timeout=10000); ph.wait_for_timeout(400)
+        shoot(ph, "phone-more", prep_phone_more)
+        close_overlays(ph)
+        def prep_phone_guide():   # what a newcomer sees first (four panels)
+            chat(ph); ph.evaluate("TribeSession.guide(0)"); ph.wait_for_selector(".ssn-guide", timeout=10000); ph.wait_for_timeout(500)
+        shoot(ph, "phone-guide", prep_phone_guide)
+        try: ph.click(".ssn-guide button:has-text('Skip')", timeout=2000)
+        except Exception: close_overlays(ph)
         def prep_phone_files():
             ph.evaluate("TribeHub.open('docs')"); ph.wait_for_selector("#hub-docs [data-mynote], #hub-docs .hub-li, #hub-docs [data-up]", timeout=15000); ph.wait_for_timeout(1500); top(ph)
         shoot(ph, "phone-files", prep_phone_files)
@@ -541,10 +533,6 @@ def run(srv_dir, work):
         shoot(ph, "phone-doc", prep_phone_doc)
         try: ph.click("#note-done", timeout=2000)
         except Exception: close_overlays(ph)
-        def prep_phone_messages():
-            ph.evaluate("TribeHub.open('home')"); ph.wait_for_selector("#m2-homebar [data-hb=msgs]", timeout=10000); ph.wait_for_timeout(400)
-            ph.click("#m2-homebar [data-hb=msgs]"); ph.wait_for_timeout(900)
-        shoot(ph, "phone-messages", prep_phone_messages)
         ph.context.close()
 
         # ---------- Workshop ----------
@@ -561,7 +549,7 @@ def run(srv_dir, work):
         shoot(host, "workshop", prep_ws)
         host.evaluate("TribeWorkshop.close()")
 
-        # ---------- Agents Hub + Secretary ----------
+        # ---------- Agents, your AI tools, the Secretary ----------
         api("/agents", "POST", {"kind": "claude-desktop", "label": "Claude Desktop"}, O, pid)
         api("/agents", "POST", {"kind": "mcp", "label": "Codex"}, J, pid)
         api("/secretary/config", "PUT", {"enabled": True, "model": "qwen3:8b"}, O, pid)
@@ -571,19 +559,22 @@ def run(srv_dir, work):
         rq = api("/secretary/requests", "POST", {"question": "What is a good way to save game state in the browser?"}, O, pid)["request"]
         mcp(ma, "secretary_file", {"request_id": rq["id"], "findings": ["localStorage holds about 5 MB: fine for save slots", "IndexedDB for bigger worlds"], "sources": ["https://developer.mozilla.org/docs/Web/API/IndexedDB_API"]})
         api("/secretary/tick", "POST", {}, O, pid)
-        def prep_agents():
-            host.evaluate("TribeAgentsHub.open()"); host.wait_for_selector("#view-agents-hub:not(.hidden) .ah-card"); host.wait_for_timeout(600); top(host)
+        def prep_agents():   # the Agents page: the office, everyone at a desk, and what they are working on
+            host.evaluate("TribeShell.go('ws-agents')"); host.wait_for_selector("#view-ws:not(.hidden), .ofl, .of-floor", state="attached", timeout=15000); host.wait_for_timeout(2600)
         shoot(host, "agents", prep_agents)
+        def prep_ai_tools():
+            host.evaluate("TribeAgentsHub.open()"); host.wait_for_selector("#view-agents-hub:not(.hidden) .ah-card"); host.wait_for_timeout(600); top(host)
+        shoot(host, "ai-tools", prep_ai_tools)
         def prep_sec():
             host.evaluate("TribeSecretary.open()"); host.wait_for_selector("#view-secretary:not(.hidden) .sy-digest li", timeout=15000); top(host)
         shoot(host, "secretary", prep_sec)
         try: host.evaluate("TribeSecretary.close && TribeSecretary.close()")
         except Exception: pass
 
-        # ---------- Home (your command center across projects) ----------
+        # ---------- Your dashboard (the flame at the top of the rail: everything of yours, across projects) ----------
         def prep_home():
-            host.evaluate("TribeHub.open('home')"); host.wait_for_selector("#view-hub:not(.hidden) #hub-hero", timeout=15000)
-            host.wait_for_timeout(800); top(host)
+            host.evaluate("TribeHub.open('home')"); host.wait_for_selector("#view-hub:not(.hidden) #dash-root > *", timeout=15000)
+            host.wait_for_timeout(1200); top(host)
         shoot(host, "home", prep_home)
 
         # ---------- the offline demo tribe (a fresh browser, no server involved once it starts) ----------

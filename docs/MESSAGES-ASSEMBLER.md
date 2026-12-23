@@ -1,6 +1,6 @@
 # Messages assembler: study plan
 
-Status: building wave 1   ·   Owner thread: [Ship v0.52.0 and build messages assembler](https://claude.ai/code/project/chan_01J8GBq8kRvazsqEed42GjqY?thread=cmsg_01J8GBq8kRvazsqEed42GjqYJ1zGETedYjUzyKnMkCQnYR)
+Status: built, released in v0.52.1   ·   Owner thread: [Ship v0.52.0 and build messages assembler](https://claude.ai/code/project/chan_01J8GBq8kRvazsqEed42GjqY?thread=cmsg_01J8GBq8kRvazsqEed42GjqYJ1zGETedYjUzyKnMkCQnYR)
 
 ## The ask
 Campton, 2026-12-06: "The next one is a messages assembler: a script plus a .bat that writes UCPS Session\All messages.md

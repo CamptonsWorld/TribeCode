@@ -4,43 +4,50 @@
 
 Friends can join a tribe from an invite with **Continue with Discord / GitHub / Google** instead of typing a name, and
 later sign back in on a new phone or laptop with **Sign in with …** at `/signin.html`, with no fresh invite.
-Picking a name still works the same as before. Every provider stays off until the host sets it up.
+Picking a name still works the same as before.
 
-Code: `server/oauth.js` (flow + API), `app/ui/oauth.js` + `oauth.css` (buttons, Settings › Sign-in),
+**GitHub works with no setup.** TribeCode's own GitHub app does it, through `auth.tribecode.org`, and the tribe never sees a
+GitHub token for it ([SIGN-IN-PLAIN.md](SIGN-IN-PLAIN.md)). Discord and Google stay off until the host sets them up.
+
+Code: `server/oauth.js` (flow + API), `app/ui/oauth.js` + `oauth.css` (buttons, Settings › Account & sign-in),
 `app/ui/join.html`, `app/ui/signin.html`. Test: `app/test/e2e_oauth.py`.
 
 ## Before you start: pick the address friends use
 
-The provider sends people back to a **redirect URI** that must match exactly what you register:
+This part is for Discord, Google, or a GitHub app of your own. The provider sends people back to a **redirect URI** that must match exactly what you register:
 
 ```
 <public base>/api/oauth/<provider>/callback
 ```
 
-The public base is the tribe's public https link when sharing is on (Invite › Share beyond my Wi-Fi), otherwise the address
-the page was opened on. **Turn the public link on first** and use **Tailscale Funnel**: its `https://<machine>.<tailnet>.ts.net`
-address never changes. A Cloudflare quick tunnel gets a new random address every start, so you would have to update the
-redirect URI at the provider each time. `TRIBE_PUBLIC_URL` / `--public-url` pins it by hand.
+The public base is the tribe's public https link when sharing is on, otherwise the address the page was opened on. **Turn
+the public link on first.** The permanent link (`https://<name>.tribecode.org`) and a Tailscale Funnel address
+(`https://<machine>.<tailnet>.ts.net`) never change. A Cloudflare quick tunnel gets a new random address every start, so
+you would have to update the redirect URI at the provider each time. `TRIBE_PUBLIC_URL` / `--public-url` pins it by hand.
 
-Settings › Sign-in shows the exact redirect URI for each provider, with a Copy button. Copy it from there.
+Settings › Account & sign-in shows the exact redirect URI for each provider, with a Copy button. Copy it from there.
 
 ## Discord (2 minutes)
 
 1. Open https://discord.com/developers/applications and click **New Application**. Name it after your tribe.
-2. Go to **OAuth2**. Under **Redirects**, click **Add Redirect** and paste the Discord redirect URI from Settings › Sign-in. Save.
+2. Go to **OAuth2**. Under **Redirects**, click **Add Redirect** and paste the Discord redirect URI from Settings › Account & sign-in. Save.
 3. Copy the **Client ID**. Click **Reset Secret** and copy the **Client Secret**.
-4. In TribeCode, on the host computer: Settings › Sign-in › Discord. Paste both and click **Save**. The badge turns **On**.
+4. In TribeCode, on the host computer: Settings › Account & sign-in › Discord. Paste both and click **Save**. The badge turns **On**.
 
 Scope used: `identify` (user id, display name, avatar; no email).
 
-## GitHub (2 minutes)
+## GitHub
+
+There is nothing to set up: Settings › Account & sign-in › GitHub says **On · built in**, with a switch to turn it off.
+
+To use a GitHub app of your own instead (2 minutes):
 
 1. Open https://github.com/settings/developers › **OAuth Apps** › **New OAuth App**.
-2. Homepage URL: your tribe's public link. **Authorization callback URL**: paste the GitHub redirect URI from Settings › Sign-in.
+2. Homepage URL: your tribe's public link. **Authorization callback URL**: paste the GitHub redirect URI from Settings › Account & sign-in.
 3. Click **Register application**, copy the **Client ID**, then **Generate a new client secret** and copy it.
-4. Settings › Sign-in › GitHub: paste both and click **Save**.
+4. Settings › Account & sign-in › GitHub: paste both and click **Save**.
 
-Scope used: `read:user` (id, login, name, avatar). This is a different OAuth App from the one in Settings › GitHub (which uses
+Scope used: `read:user` (id, login, name, avatar). This is a different OAuth App from the one in Settings › Projects and backup › GitHub (which uses
 the device flow to push code). You can use the same app for both: add the callback URL and generate a secret.
 
 ## Google (2 minutes)
@@ -49,8 +56,8 @@ the device flow to push code). You can use the same app for both: add the callba
 2. If asked, set up the **OAuth consent screen**: External, an app name, your email. While it is in "Testing", add your friends'
    Google accounts as test users, or click **Publish app**: `openid profile` needs no Google review.
 3. **Create credentials › OAuth client ID › Application type: Web application**.
-4. Under **Authorized redirect URIs**, paste the Google redirect URI from Settings › Sign-in. Click **Create**.
-5. Copy the **Client ID** and **Client secret** into Settings › Sign-in › Google and click **Save**.
+4. Under **Authorized redirect URIs**, paste the Google redirect URI from Settings › Account & sign-in. Click **Create**.
+5. Copy the **Client ID** and **Client secret** into Settings › Account & sign-in › Google and click **Save**.
 
 Scopes used: `openid profile` (id, name, picture; no email).
 
@@ -63,7 +70,7 @@ Scopes used: `openid profile` (id, name, picture; no email).
 - **Sign back in**: `/signin.html` (linked from the join page) issues a **new device token** for the member whose identity matches.
   It does not rotate their existing key. The new sign-in is a device (`server/devices.js`): other devices stay signed in, and it
   shows up in the member's device list where it can be revoked on its own. Rotating would silently sign every other device out.
-- **Link / Unlink**: Settings › Sign-in › Linked accounts (in a browser; the desktop app says to use the browser).
+- **Link / Unlink**: Settings › Account & sign-in › Linked accounts (in a browser; the desktop app says to use the browser).
 
 Security:
 
@@ -85,7 +92,7 @@ Test hooks: `TRIBE_OAUTH_DISCORD_BASE`, `TRIBE_OAUTH_GITHUB_BASE`, `TRIBE_OAUTH_
 ## Sign in with Apple (config-gated)
 
 Apple is off and hidden until the host sets an **Apple Services ID** (the client id) and a client secret in Settings ›
-Sign-in (or `TRIBE_OAUTH_APPLE_ID` / `TRIBE_OAUTH_APPLE_SECRET`). The flow follows the same code + PKCE pattern as the
+Account & sign-in (or `TRIBE_OAUTH_APPLE_ID` / `TRIBE_OAUTH_APPLE_SECRET`). The flow follows the same code + PKCE pattern as the
 others; Apple has no profile endpoint, so the stable user id comes from the token answer's `id_token` (`sub`).
 
 In the iPhone app (the Tauri iOS build, or `?platform=ios` in a browser to try it), Discord and Google sign-in are hidden
@@ -105,7 +112,7 @@ Code: `server/signin.js` (the flow), `server/lanfind.js` (finding a tribe on the
 
 ### What people see
 
-- **On the signed-in device:** the profile menu, Settings › Devices and Ctrl K all open the same sheet, **Sign in on another device**. It has:
+- **On the signed-in device:** the profile menu, Settings › Account & sign-in and Ctrl K all open the same sheet, **Sign in on another device**. It has:
   - a QR code,
   - an 8-character code shown as `K7FM-2QDA`, with a live countdown and **New code**,
   - a **Moves all your tribes** switch, on by default when this device is in more than one tribe,

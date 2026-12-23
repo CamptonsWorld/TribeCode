@@ -5,9 +5,9 @@ One link brings a friend into your project. They can join from a phone or a comp
 ## The short version
 
 1. **Invite.** Open your project and press **Invite**. Send the link or show the QR code.
-2. **They join.** They tap the link, type a name and tap Join. On a phone they can add it to the Home Screen.
+2. **They join.** They tap the link, type a name and tap **Join the tribe**. On a phone they can add it to the Home Screen.
 3. **Talk.** Use chat for quick notes and a call when you need to decide something.
-4. **Plan.** Put work on the **Task Board**. Each task has one owner and one clear next button.
+4. **Plan.** Put work on the **Work board**. Each task has one owner and one clear next button.
 5. **Build together.** Edit docs and designs at the same time and see each other's changes live.
 6. **Decide.** When something needs a yes or no, it shows as an approval you can answer with one tap.
 
@@ -23,7 +23,7 @@ Nothing but the link. They do not need their own agent, and they do not need to 
 
 ## Where things live
 
-Everything stays on the computer of the person who started the tribe. See **Projects and invites** and **Phones** in the Guide's pages for the details.
+On the computer of the person who started the tribe, or on TribeCode Cloud if they chose that. See **Make a project and invite friends** and **The tribe's computer and sharing** in the Guide's pages for the details.
 
 ## If you get lost
 

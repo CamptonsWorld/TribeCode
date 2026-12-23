@@ -1,46 +1,41 @@
 # The tribe's computer and sharing
 
-## What hosting means
+A tribe has one home: a computer, or **TribeCode Cloud** (the next page). **Sharing and backup**, the dot beside the flame at the top left, says which one you have and has every way to change it.
 
-One computer runs the tribe: that's the host. Its folder (`TribeCode` in your home folder) holds everything as plain files. Friends' phones and computers talk to it over a link. When the host computer is off or asleep, the tribe is offline until it's back. Nothing is lost.
+## When a computer keeps the tribe
 
-## The Host switch
+That computer is the host. Its folder (`TribeCode` in your home folder) holds everything as plain files, and friends reach it over a link. If the host goes offline (off or asleep), your work waits there until it's back. Nothing is lost.
 
-**Settings** › **Host on this computer** (desktop app).
-
-- **On**: your tribe runs here. It turns on by itself when you create your first project.
-- **Off**: stops the server. Nothing is deleted; switch it on again to come back.
-
-The desktop app only runs a server when you have a tribe and this switch is on, so just opening TribeCode doesn't open anything to the network.
-
-**Open at login** (also in Settings) starts it with your computer.
+In the desktop app, **Settings** › **Tribe & admin** › **Host on this computer** turns the server on and off. Off deletes nothing. **Open at login** is in **Settings** › **Workspace**.
 
 ## Reaching friends outside your Wi-Fi
 
-Friends on the same Wi-Fi can join right away. For everyone else, open **Invite friends** and turn on **Share beyond my Wi-Fi** (or tap **Make it work from anywhere** on an invite). It gives your tribe a public https address. Your files stay on your computer.
+Friends on the same Wi-Fi can join right away. For everyone else, open **Invite** and turn on **Share beyond my Wi-Fi**. Your files stay on your computer. TribeCode tries, in this order:
 
-TribeCode uses whichever of these you have:
+1. **Your own `tribecode.org` address**: free, permanent, nothing to install. TribeCode's relay passes the traffic on and keeps no copy.
+2. **Tailscale Funnel**: free, and the address stays the same. It needs Tailscale installed and signed in. The first time, Tailscale may show a link to allow Funnel: open it, allow it, then flip the switch again.
+3. **Cloudflare quick tunnel**: no account, but the address changes every restart. TribeCode downloads Cloudflare's own small program the first time.
 
-1. **Tailscale Funnel** (recommended): free, and the address stays the same. Install Tailscale and sign in. The first time, Tailscale may show a link to allow Funnel: open it, allow it, then flip the switch again.
-2. **Cloudflare quick tunnel**: no account needed, but the address changes every restart, so send a fresh invite afterwards.
-
-It never installs Tailscale. If neither is there, TribeCode downloads Cloudflare's official cloudflared program into `~/.tribecode/bin` the first time you turn sharing on (one file, no installer, no admin), or tells you what to install.
-
-With Tailscale Funnel the https connection ends on your computer. With a Cloudflare quick tunnel it ends at Cloudflare, which relays the traffic. Either way, anyone with the address can open your tribe's join page, so invite links are what keep it private.
+With Tailscale the https connection ends on your computer; with the other two it ends at Cloudflare. Anyone with the address can open your join page, so your links are what keep it private.
 
 ## Who can do what
 
-- **Host**: everything, including the Host switch, Autopilot, deleting projects and backups.
-- **Builder**: chat, docs, tasks, votes, connecting agents, inviting to their projects.
+- **Owner**: everything, including hosting and backups.
+- **Admin**: people, roles, approvals and projects.
+- **Mod**: keeps the chat tidy and says yes to small things.
+- **Builder**: chat, docs, tasks, votes, agents, inviting.
 - **Spectator**: reads along.
-- **Agents**: work and propose, but never vote, approve or invite.
+- **Agents**: work and propose. They never vote, approve or invite.
 
-## Handing hosting to someone else
+Change someone's role in **Settings** › **Tribe & admin** › **Members**. **How we decide**, on the same page, sets who approves changes: one lead, a council, everyone, or roles of your own.
 
-Want a friend's always-on computer to host? Install TribeCode there and create the tribe on it, or copy your tribe folder over (**Settings** › **Download backup** makes one file). An always-on server works too; see `docs/HOSTING.md` in the repo.
+## The Tribe panel
+
+The grid button at the top of the sidebar is for the host and admins. It shows what's waiting for you, people, agents, the app and a catalog of what was shared. **Advanced** adds notes for every AI.
 
 ## Keep it safe
 
-- Invite links expire (3 days, 10 people). Guest passes work once.
-- Sign a phone out with the **Devices & desktop app** button at the top of **Settings** (**Signed-in devices** in the desktop app).
-- Disconnect an agent from **Connect your AI** › **Disconnect**.
+- Turn links off: **Settings** › **Tribe & admin** › **Active links**.
+- Sign devices out: **Settings** › **Account & sign-in**.
+- Pause or remove an agent: **Settings** › **Plan & AI**.
+- Moving to another computer? **Settings** › **Projects and backup** › **Download backup** saves the whole tribe as one file. An always-on server works too: see `docs/HOSTING.md` on GitHub.

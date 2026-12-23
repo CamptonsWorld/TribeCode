@@ -70,12 +70,12 @@ A paraphrase counts as right when Flint does the right thing directly or the rig
 <!-- numbers:start -->
 | Set | no table | built-in | stand-in |
 |---|---|---|---|
-| tuning sets · paraphrases | 96/114 (84%), 3 wrong actions | 107/114 (94%), 3 wrong actions, single chip right 15 of 15 | 103/114 (90%), 3 wrong actions, single chip right 18 of 18 |
-| tuning sets · help | 18/26 (69%) | 20/26 (77%) | 20/26 (77%) |
+| tuning sets · paraphrases | 96/114 (84%), 3 wrong actions | 107/114 (94%), 3 wrong actions, single chip right 15 of 15 | 103/114 (90%), 3 wrong actions, single chip right 17 of 17 |
+| tuning sets · help | 16/26 (62%) | 19/26 (73%) | 18/26 (69%) |
 | tuning sets · search | 21/50 (42%), top 3: 30 | 26/50 (52%), top 3: 36 | 25/50 (50%), top 3: 36 |
-| batch 9 (held out) · paraphrases | 83/140 (59%), 14 wrong actions | 96/140 (69%), 14 wrong actions, single chip right 15 of 20 | 90/140 (64%), 14 wrong actions, single chip right 13 of 18 |
-| batch 9 (held out) · help | 6/12 (50%) | 6/12 (50%) | 6/12 (50%) |
-| batch 9 (held out) · search | 18/66 (27%), top 3: 31 | 27/66 (41%), top 3: 46 | 30/66 (45%), top 3: 41 |
+| batch 9 (held out) · paraphrases | 82/140 (59%), 13 wrong actions | 95/140 (68%), 13 wrong actions, single chip right 14 of 20 | 90/140 (64%), 13 wrong actions, single chip right 11 of 17 |
+| batch 9 (held out) · help | 4/12 (33%) | 4/12 (33%) | 4/12 (33%) |
+| batch 9 (held out) · search | 18/66 (27%), top 3: 31 | 27/66 (41%), top 3: 46 | 30/66 (45%), top 3: 42 |
 <!-- numbers:end -->
 
 ## Limits

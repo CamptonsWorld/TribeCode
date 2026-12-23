@@ -77,7 +77,7 @@ What the ask didn't say but the feature needs:
 ## Waves
 
 **Wave 1: agents arrive and work (no UI redesign).** Built 2026-12-03, branch `claude/project-thread-lm5rhi`.
-- `docs/ai/TRIBECODE-AGENTS.md`: the one guide (connect, name, character, chat, message → task, change → preview, peers, sharing tasks, permissions, what's always a person's). Served as `learn_tribecode("agents")`, `get_guide("agents")`, resource `tribecode://guide/agents`, and pointed to by the MCP `initialize` instructions and `tribe_overview`. Linked as "start here" from `docs/ai/README.md`.
+- `docs/ai/AGENTS.md`: the one guide (connect, name, character, chat, message → task, change → preview, peers, sharing tasks, permissions, what's always a person's). Served as `learn_tribecode("agents")`, `get_guide("agents")`, resource `tribecode://guide/agents`, and pointed to by the MCP `initialize` instructions and `tribe_overview`. Linked as "start here" from `docs/ai/README.md`.
 - MCP `my_look_set` (agent designs its own office look within the look schema; owner can undo) and `my_look_options` (what parts exist).
 - MCP `task_from_message` (message id → task linked back to the message; suggestion if the preset doesn't allow tasks).
 - MCP `next_step`: one call that returns the single most useful thing to do (owner message, mention, assigned task, review asked), wrapping the four inbox readers.

@@ -224,8 +224,7 @@ Watch Flint build, Flint's own free commands, the templates) into `site/assets/s
 Each card's **Make this** opens the app ready to make it:
 
 - `app/?ask=<sentence>`: Flint opens with that sentence typed in (never sent for you), e.g. `make a cafe website`.
-  The build sentences are Flint's free recipes; `app/test/e2e_site_gallery.py` checks each one with
-  `flintfree.classify`.
+  The build sentences are Flint's free recipes (`classify` in `server/flintfree.js`).
 - `app/?make=doc:<id>`: Work › Templates opens that company template (works with no tribe).
 - `app/?flintrun=1` (Watch Flint build), `app/#/hub/work` (Work), `app/?demo=showcase` (the demo tribe).
 

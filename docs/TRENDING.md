@@ -16,6 +16,8 @@ three.js and 3D games, and app building in general.
 
 ## The daily job
 
+*Checked 2026-12-23: the job has not run since 2026-11-10, so the shelf shows that day's list (and says so in its heading). It was a scheduled Claude task; it needs setting up again for this repository.*
+
 1. Find candidates with web search only: public trend lists (Trendshift, GitTrend), articles, and public posts on social sites. No scraping, no logins.
 2. For each repo, confirm it exists and read its LICENSE file (for example `git clone --depth 1 --filter=blob:none --no-checkout`, then `git show HEAD:LICENSE`).
 3. Keep permissive licenses only: MIT, Apache-2.0, BSD, ISC, MPL-2.0, CC0, Unlicense, Zlib, 0BSD. A dual license like "MIT OR Apache-2.0" is fine. Leave out GPL, AGPL, LGPL, share-alike, source-available (BSL, FSL, custom company licenses) and repos with no license.

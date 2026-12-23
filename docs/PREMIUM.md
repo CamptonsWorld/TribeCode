@@ -19,7 +19,7 @@ own work.
 
 | | Why it costs something |
 | --- | --- |
-| **Hosted relay and cloud**: the tribe stays online without anyone's computer | Servers, storage and bandwidth |
+| **Hosted relay and cloud**: the tribe stays online without anyone's computer. TribeCode Cloud does this free while it is new ([CLOUD-TRIBES.md](CLOUD-TRIBES.md)) | Servers, storage and bandwidth |
 | **AI credits** on our account, for members with no AI of their own | Model usage is billed per token |
 | **Bigger teams**: more company seats and members, with roles | Support and the hosted side scale with people |
 | **Premium templates** (board meeting pack, fundraising data room) | Written and kept current by people |

@@ -1,6 +1,6 @@
 # Windows code signing: study plan
 
-Status: wave 2, first signed release v0.54.0   ·   Owner thread: [Sign Windows installers with Azure](https://claude.ai/code/project/chan_01J8GBq8kRvazsqEed42GjqY?thread=cmsg_01J8GBq8kRvazsqEed42GjqY26uW9bCCmvcfCp4WrA13As)
+Status: live, every Windows installer since v0.54.0 is signed   ·   Owner thread: [Sign Windows installers with Azure](https://claude.ai/code/project/chan_01J8GBq8kRvazsqEed42GjqY?thread=cmsg_01J8GBq8kRvazsqEed42GjqY26uW9bCCmvcfCp4WrA13As)
 
 ## The ask
 

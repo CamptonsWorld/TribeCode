@@ -12,7 +12,7 @@ A server is a computer that stays on and answers when someone opens a link. The 
 
 ## What is a tunnel? What is a public link?
 
-A tunnel gives a computer in your home an address the whole internet can reach, safely, without touching your router. In TribeCode it is **Work with friends anywhere**. A tribe in TribeCode Cloud already has a public link.
+A tunnel gives a computer in your home an address the whole internet can reach, safely, without touching your router. In TribeCode it is **Share beyond my Wi-Fi**, in **Invite**. A tribe in TribeCode Cloud already has a public link.
 
 ## What is a terminal?
 

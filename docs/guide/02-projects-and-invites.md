@@ -2,49 +2,50 @@
 
 ## Make a project
 
-Tap **Create a project** on Home, or the **+** under the project circles. Then pick one:
+1. Tap the **+** under the project circles, on the far left.
+2. **Name it and pick an icon.** One sentence about what you're making helps, but you can skip it.
+3. Tap **Create**. Next you can invite friends.
 
-- **Create my own**: a blank project.
-- **A template**: Game, Website, App, Tool or Notes & research.
-- **Bring my code** (host): a folder on this computer or a project on GitHub.
+Also on that sheet:
 
-Give it a name (and a picture or a one-line bio if you like) and tap **Create**. The invite sheet opens next.
+- **Customize**: a color, who it's for, what it does and what done looks like.
+- **More options**: where the project lives.
+- **Start from an idea, a template or my code**: a ready-made start, or a folder or GitHub project you already have.
 
-In a hurry? **Invite a friend** on Home makes a fresh project and copies a link in one go.
-
-Each project gets its own chat, files, tasks and code. Change its name, emoji, color or picture in **Project settings** (Ctrl K, or the project menu at the top of the sidebar).
+Each project gets its own chat, files, Work board and preview. Right-click it later for **Customize**, **Mute project**, **History** and the rest.
 
 ## Invite someone
 
-Use **Invite friends** at the bottom of the sidebar, **Invite a friend** on a project's Dashboard, or the people button next to the bell.
+To add someone to your project, or a new person to your tribe, send them a link. **Invite**, at the bottom of the sidebar, opens **Invite people and agents**:
 
-The invite sheet shows:
+- **Your tribe link** ends in your tribe's name. Send it anywhere. It works for a year. **Rename, renew or turn off** is right below it.
+- **A one-time link instead**: for 1, 5 or 20 people, for an hour, a day or a week. You choose whether they can build or only watch.
+- **Just this project**: they see this project and nothing else.
+- **A guest pass for one day**, for a quick look.
+- **Active links**: every link you made and how often it was used. Turn any of them off.
 
-- The link, already copied. Tap **Copy** again if you need to.
-- **Share…** (on phones) and **QR code** for someone sitting next to you.
-- **Connect my AI**, so your own agent joins too.
+The same link works for an agent: paste it into an AI and it joins once you say yes.
 
-A link is good for 3 days and up to 10 people. A one-time guest pass works once and stops after a day.
-
-## Make the link work from anywhere
-
-Under the link it says where it works: **Works from anywhere**, **Same Wi-Fi only** or **This computer only**. If it isn't "anywhere", tap **Make it work from anywhere**. That turns on a public https address for your computer (see **The tribe's computer and sharing**).
+Friend not on your Wi-Fi? Turn on **Share beyond my Wi-Fi** in the same sheet (see **The tribe's computer and sharing**). A tribe in TribeCode Cloud works from anywhere already.
 
 ## What your friend does
 
-1. Taps the link.
-2. Types a name under **Your name** and taps **Join the tribe**.
-3. On a phone: taps **Share**, then **Add to Home Screen**, so it opens like an app. (**Not now** skips it.)
-4. On a computer: the app shows how to connect their own AI.
+1. Opens the link, on a phone or a computer.
+2. Types a name, and adds a picture if they like.
+3. Taps **Join the tribe**. A short guide shows them around.
 
-No account, no password, no download needed to join.
+No account, no password, no download.
 
 ## Join someone else's tribe
 
-Got a link? Tap the **+** under the circles and use **Paste invite link**, or open **Settings** and tap **Join another tribe with a link**.
+Open the link they sent. Or tap the **+** under the circles › **Join a friend's tribe instead**, or **Settings** › **Account & sign-in** › **Join with a link**.
 
 ## Put a project away, or delete it
 
-Right-click a project › **Archive project**. It leaves the list and keeps everything. **Tidy up projects** (same menu, or ask Flint to "tidy up my projects") lists what is archived, with **Bring back**.
+Right-click a project › **Archive project**. It leaves the list and keeps everything. **Tidy up projects** (same menu, or tell Flint "tidy up my projects") lists what is archived, with **Bring back**.
 
-To delete: **Project settings** › **Delete this project…**, then type its name. It waits under **Recently deleted** in Tidy up, where **Restore** brings back its chat, docs and tasks. The code folder on your computer is not touched.
+**Delete project…** is in the same menu and asks you to type the project's name. It waits under **Recently deleted** in Tidy up, where **Restore** brings back its chat, docs and tasks. The code folder on your computer is not touched.
+
+## Leave a tribe
+
+**Settings** › **Account & sign-in** › **Leave the tribe**. If you own it, hand it to someone else first.

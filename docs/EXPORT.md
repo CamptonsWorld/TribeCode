@@ -18,4 +18,4 @@ Every doc, sheet and deck in Files exports from its own menu (app/ui/exporter.js
 
 ## Planned: Google Drive
 
-Link a Google account (the Google sign-in already in Settings › Sign-in) with the `drive.file` scope, which only touches files TribeCode creates. Then: Save to Drive as a Google Doc, Sheet or Slides (converted on upload), and keep a linked copy that updates when the project's file changes. Needs a Google Cloud OAuth client and Google's app verification before public launch.
+Link a Google account (the Google sign-in already in Settings › Account & sign-in) with the `drive.file` scope, which only touches files TribeCode creates. Then: Save to Drive as a Google Doc, Sheet or Slides (converted on upload), and keep a linked copy that updates when the project's file changes. Needs a Google Cloud OAuth client and Google's app verification before public launch.

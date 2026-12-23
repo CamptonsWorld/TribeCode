@@ -6,7 +6,7 @@ TribeCode has always signed people in with a per-tribe member key (an invite lin
 
 ## On this device (app/ui/accounts.js)
 
-- **Log out**: in the profile menu (user bar) and in Settings › Account. It clears this device's session: the tribe key, the HttpOnly sign-in cookie (`DELETE /api/session`), device-link and media keys and the tab's place. **Also forget this device's tribes** also drops the saved tribe address and this device's copies of chat, pins, recents, drafts and the unsent outbox. Nothing is deleted from the tribe itself. You land on a signed-out Home with **Log in** and **Continue as guest**.
+- **Log out**: in the profile menu (user bar) and in Settings › Account & sign-in. It clears this device's session: the tribe key, the HttpOnly sign-in cookie (`DELETE /api/session`), device-link and media keys and the tab's place. **Also forget this device's tribes** also drops the saved tribe address and this device's copies of chat, pins, recents, drafts and the unsent outbox. Nothing is deleted from the tribe itself. You land on a signed-out Home with **Log in** and **Continue as guest**.
 - **Log in**: a sheet with the accounts saved on this device (one click), the existing providers (`oauth.js`, only where the host turned them on), **Sign in on this computer** (the host reclaim, on the host machine only), **Join with an invite link**, and **Continue as guest**.
 - **Account switcher**: the profile menu lists the other accounts on this device, plus **Add account**. Switching keeps each account's key, so switching back needs no new sign-in.
 - **Modes** (`localStorage['tribecode.accounts.v1'].mode`): `signedin`, `signedout`, `guest`, `test`. Anything but `signedin` stops the automatic sign-ins (`tribe.js ensureMember`: the boot's auto-claim, the sign-in cookie and the host reclaim). A person's own click (Start your first project, Log in) still signs in. Until someone logs out, picks guest or turns on test accounts, there is no mode and the app behaves exactly as before.
@@ -34,12 +34,12 @@ With the flag off, *Create an account* says accounts aren't on for this TribeCod
 - **Recent accounts**: Log in lists the six most recent on this device. A signed-out account fills in its username and
   focuses the password.
 - **Forgot password** (Log in, under the password): asks with `POST reset/request`. The host sees it in **Settings ›
-  Account › Password resets**, clicks **Make reset code** and gives the one-time code over. The person types it with a new
+  Tribe & admin › Password resets**, clicks **Make reset code** and gives the one-time code over. The person types it with a new
   password (`reset/complete`) and is signed in. Every other session ends.
 
 ## TEST accounts
 
-Settings › More settings › **Test accounts**, or open the app with `?accounts=test`. Four local guest accounts are mounted: **Milo** (Pixel Quest crew, Bake Sale Club), **Maya** (Pixel Quest crew), **Jay** (Lantern Run) and **Guest** (no tribes). Each is labelled **TEST** in the user bar, the menu, Log in, Settings and on Home. Signing in to one sets the name, color and avatar the whole UI shows; its tribes are listed on Home and in the switcher. They live only in this browser and never reach a server. Turning the switch off removes them (and signs out if one was active).
+Settings › Account & sign-in › **Test accounts**, or open the app with `?accounts=test`. Four local guest accounts are mounted: **Milo** (Pixel Quest crew, Bake Sale Club), **Maya** (Pixel Quest crew), **Jay** (Lantern Run) and **Guest** (no tribes). Each is labelled **TEST** in the user bar, the menu, Log in, Settings and on Home. Signing in to one sets the name, color and avatar the whole UI shows; its tribes are listed on Home and in the switcher. They live only in this browser and never reach a server. Turning the switch off removes them (and signs out if one was active).
 
 ## Server scaffold (server/accounts.js)
 
@@ -181,11 +181,11 @@ One-shot and idempotent. It normalizes names and usernames (trim, collapse space
 ## TODO for launch
 
 1. **Passwords required** on the API for non-guest accounts (the sheet already requires one and checks strength); keep
-   scrypt and raise N as hardware allows. ~~Reset flow~~ (done, host-completed: `reset/*`, Settings › Account).
+   scrypt and raise N as hardware allows. ~~Reset flow~~ (done, host-completed: `reset/*`, Settings › Tribe & admin).
 2. ~~Email verification and sending~~ (done, feat/auth2, when the host sets up SMTP): confirm links, sign-in links, reset links.
    Without SMTP nothing is sent and the host's code path stays.
-3. ~~OAuth linking~~ (done, feat/auth2): providers make, sign in to and link to accounts (Settings › Account › Sign-in
-   methods). Member-level links (`identities` on members) still work for tribes without accounts.
+3. ~~OAuth linking~~ (done, feat/auth2): providers make, sign in to and link to accounts (Settings › Account & sign-in ›
+   Sign-in methods). Member-level links (`identities` on members) still work for tribes without accounts.
 4. ~~Account deletion~~ (done: `DELETE /api/account`) and **export** (a JSON of the account, its sessions and its member records).
 5. ~~Remote access~~ (done, feat/auth2): sign-up and sign-in answer remote browsers, admin routes stay local, same-origin
    JSON only, per-client limits and the per-username lockout. With a public https URL set, remote account routes over plain
@@ -195,6 +195,6 @@ One-shot and idempotent. It normalizes names and usernames (trim, collapse space
 6. ~~Front end~~ (done): with `GET /api/accounts/me` answering 401 (on) instead of 404 (off), the Log in sheet has a
    username + password form (Log in, Create account), Log out ends the account session, and Delete my account uses
    `/api/account`. With the flag off nothing changes: TEST accounts and the local behaviour stay.
-7. ~~Session management UI~~ (done): Settings › Account › Signed in on, from `/api/accounts/sessions`, with End.
+7. ~~Session management UI~~ (done): Settings › Account & sign-in › Signed in on, from `/api/accounts/sessions`, with End.
 
 *An earlier plan on this, `AUTH-PLAN.md`, is kept in [archive/AUTH-PLAN.md](archive/AUTH-PLAN.md).*

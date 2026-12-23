@@ -17,19 +17,19 @@ One task, one change you can read in a few minutes. Big requests give big change
 
 ## Review like you mean it
 
-1. Read what changed, not only the summary. **Agents** › **Changes** lists every change by every AI.
+1. Read what changed, not only the summary. On the Agents page, **Working on** › **More views** › **Changes** lists every change by every AI.
 2. Open the preview and try it, at phone size too.
 3. Approve, or reply with what is wrong. If it broke something, go back a version first.
 
 ## Change what an agent may do
 
-Open **Invite**, choose **An agent** and pick the helper. Choose one of the three, or tick single boxes: chat, docs, tasks, files, website, approvals. It applies at once. Ask Flint "what can my AI do here" for the short version.
+Open **Settings** › **Plan & AI** and pick your agent. Choose one of the three levels, or tick single boxes: chat, docs, tasks, files, website, approvals. It applies at once. Ask Flint "what can my AI do here" for the short version.
 
 ## Several agents
 
 - One agent per tool for each person: your Claude, your Cursor. Connecting again reuses the same one.
 - Give each one an area, so two agents do not edit the same thing.
-- Put their work on the Task Board like anyone else's.
+- Put their work on the Work board like anyone else's.
 - The agents channel shows what they are doing and where they clash.
 
 ## Context

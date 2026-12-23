@@ -27,13 +27,13 @@ Last updated: 2026-11-12 (v0.31.2; journeys closed in docs/LOOPS-REPORT.md, pric
 | Invite a person: one clear way | **open** *audit*: eight ways today (audit › Holes 3, build plan wave 1) | |
 | One Claude per person | **open** *audit*: Connect your AI and Invite your Claude each make one (wave 1) | |
 
-Gate: `npm test` green on `dev`, `e2e_truth` green, and a manual click-through on Windows + an iPhone. *audit*: `e2e_truth` and `e2e_work_v2` were failing on `integ6` and pass again (a sheet that ignored Esc; a late answer that pulled people back to Home). The full `npm test` has not been run on the merged branch yet. Add to the click-through: Sign out other devices with two browsers open, a folder dropped on the desktop app, and opening Work straight after a slow start.
+Gate: the nightly run of every test green on `main` (it has not been yet, `docs/BATCH-TESTING.md`), `e2e_truth` green, and a manual click-through on Windows + an iPhone. *audit*: `e2e_truth` and `e2e_work_v2` were failing on `integ6` and pass again (a sheet that ignored Esc; a late answer that pulled people back to Home). The full `npm test` has not been run on the merged branch yet. Add to the click-through: Sign out other devices with two browsers open, a folder dropped on the desktop app, and opening Work straight after a slow start.
 
 ## 2. The backend is real and safe
 
 - **Accounts** (`server/accounts.js`, `docs/ACCOUNTS.md`): turn on `TRIBE_ACCOUNTS=1` for launch. Before that: email verification, password reset, OAuth linking, and a data export. Delete is built (`GET/DELETE /api/account`, flag-gated); `GET /api/account` does not export anything yet. Accounts with no password log in with the username alone (local-only today): require a password or a provider before turning the flag on (docs/REVIEW-2026-11-11.md). *agents*
 - **Clean data**: run `node scripts/dev/clean-accounts.js --dry-run`, then for real, on every tribe you keep. It backs up first. *you, one command*
-- **Hosting**: local-first. The tribe lives on a member's computer or a free cloud, GitHub is the shared truth (`docs/LIGHT-HOSTING.md`). For a public relay, pick a host (Render free tier is documented in `docs/CLOUD.md`). *you*
+- **Hosting**: local-first. The tribe lives on a member's computer or a free cloud, GitHub is the shared truth (`docs/LIGHT-HOSTING.md`). Always-on tribes run in TribeCode Cloud since v0.53.0 (`docs/CLOUD-TRIBES.md`). *done*
 - **Security**: `SECURITY.md` and the six security suites pass (*audit*: re-run 2026-11-13, all six). *audit* fixed: Sign out other devices now ends every other live connection (another browser on the same key used to stay connected); Flint's help answers no longer index internal documents. Passkeys are on. Two-step sign-in (TOTP, recovery codes, required for admins) is built but **off by default**: turn it on with `TRIBE_TWO_STEP=1` when you want it (`e2e_auth3`, `security8_test`; docs/ACCOUNTS.md › feat/auth3). Still open before charging: OAuth for the claude.ai connector (the key is in the URL today), the desktop loopback fallback. Do a fresh outside review before charging money. *you, optionally a paid reviewer*
 - **AI**: works with no AI. Cloud AI asks for consent once per provider. Keys stay on the host. *done* (`app/ui/aiconsent.js`)
 
@@ -62,14 +62,13 @@ For TribeCode's own listing, the built-in **Launch kit** (`docs/LAUNCH-KIT.md`, 
 
 ## 5. Website and launch moment
 
-- tribecode.org deploys with every main release. The demo and the "Watch Flint build" run-through are the best things to show.
+- tribecode.org deploys with every merge to `main`. The demo and the "Watch Flint build" run-through are the best things to show.
 - **Launch kit**: record the run-through, take store screenshots with `scripts/dev/shots.py`, and use the ad playbook in `docs/AD-PLAYBOOK.md`. *you + agents*
 
-## 6. How a change ships (unchanged)
+## 6. How a change ships
 
-1. Feature branches → `dev`.
-2. Test on your PC with `Start-Working.bat`.
-3. Merge to `main` with a version bump in the four version files.
-4. The release, the installers, auto-update and the website all go out together.
+1. A branch and a pull request into `main`. The checks run by themselves, and a `claude/*` or `pc/*` branch merges when they pass (`docs/MERGE-FLOW.md`).
+2. The website and TribeCode Cloud follow `main` within minutes. Try it on your PC with `Start-Working.bat`, which follows `main` too.
+3. You say "release": the version goes up in the four version files, you merge that one yourself, and the installers and the in-app update go out.
 
 For quick local edits before a release: `Tools\Clean-Slate-Dev.bat` (a guest, all local, wiped each run).

@@ -1,24 +1,26 @@
 # Work: gigs, hiring, time and compute
 
-**Work** (in the sidebar on Home, and in Ctrl K) is where people find vibecoding work, hire into the tribe, trade time and share spare AI. Everything stays inside your tribe unless you choose to share a gig publicly.
+**Work** (on Your dashboard, and in Ctrl K) is where people find help, offer help, trade time and share spare AI. It opens with three buttons: **Get help**, **Offer help** and **Find people**. Everything stays inside your tribe unless you choose to share a gig publicly.
 
-## Your work profile
+## Your abilities
 
-Open your profile and press **Edit work profile**: skills, the seats you can fill, hours a week, how you like to be paid (*free*, *time exchange* or *paid*, in your own words), timezone, links, and **Open to work**.
+**Add abilities** says what you can do: skills, the roles you can fill, hours a week, how you like to be paid (*free*, *time exchange* or *paid*, in your own words), timezone and links. Friends find you by it under **Find people**.
 
 ## Gigs
 
-1. **Post a gig**: a seat, a task or a bounty, with skills, hours and pay type.
-2. People tap **I'm interested** and add a note.
-3. Press **Hire**. A member goes straight into the seat; someone from outside gets an invite link and takes the seat when they join.
+A **gig** is one piece of help: say what you need and roughly how long it takes.
 
-An empty company seat has **Hire someone for this seat**, which fills the gig in for you. Agents can draft gigs, but a person approves them first.
+1. **Get help** posts it, with skills, hours and pay type.
+2. Friends and agents say they are interested and add a note.
+3. Pick one, and it becomes their task. Someone from outside gets an invite link and starts when they join.
 
-**Hot** and **New** sort the list; **Filters** narrows by skill, seat, pay type and hours.
+An empty company role has **Find someone**, which fills the gig in for you. Agents can draft gigs, but a person approves them first.
 
-## Time bank
+**Hot** and **New** sort the list; **Filters** narrows by skill, role, pay type and hours. **My offers** has your own.
 
-Help someone for two hours, log it, and they confirm. Both sides must agree before hours count. Your balance shows hours given and received. No money changes hands.
+## Trade time
+
+Under **Trade**, help someone for two hours, log it, and they confirm. Both sides must agree before hours count. Your balance shows hours given and received. No money changes hands.
 
 ## Compute
 

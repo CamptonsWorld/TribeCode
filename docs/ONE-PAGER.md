@@ -14,13 +14,13 @@
 
    Tell me anything that feels off. A screenshot plus one sentence is enough.
 2. **Edit small things safely.** Use `Tools\Clean-Slate-Dev.bat`. It runs a separate copy as a guest, everything stays local and it's wiped on each run.
-3. **Pick one public host** for the always-on relay. The Render free tier is the easy start (`docs/CLOUD.md`). Say "go" and an agent wires it.
+3. **An always-on home for tribes** is done: TribeCode Cloud (tribecode.org/start). Open it once from your phone and make a tribe, the way a stranger would.
 
 ## Before you share it
 - **Back up the updater key**: `C:\Users\campw\.tauri\*.key` and its password, in a password manager and on a USB stick. Lose it and installed copies can never auto-update.
 - **Verify tribecode.org on GitHub** (Settings › Pages › Add a domain, then the TXT record at Squarespace) and tick **Enforce HTTPS**.
-- **Turn on Tailscale Funnel once** from the link `Invite-A-Friend.bat` prints.
-- **Tell friends how to open the unsigned installers** (Windows: More info › Run anyway; Mac: Privacy & Security › Open Anyway) until signing is set up (SignPath Foundation or Azure Artifact Signing for Windows, an Apple Developer account for Mac).
+- **Links for friends** need nothing from you any more: a tribe gets its own `<name>.tribecode.org` address when you share it. Tailscale Funnel is only the spare way.
+- **The Windows installer is signed** since v0.54.0. The Mac one is not, so tell Mac friends: Privacy & Security › Open Anyway. An Apple Developer account fixes that.
 
 ## Before you charge money
 4. **Set up a support mailbox.** `support@tribecode.org` is the placeholder. Create it, or tell me the address you'd rather use.
@@ -32,7 +32,7 @@
 8. **Apple.** Get the developer account ($99/yr) and a Services ID for Sign in with Apple. The iPhone build needs a Mac. `mobile/ios/README.md` has the steps.
 
 ## What the agents keep doing
-- Every change is tested (about 170 test suites). The truth test checks that every screen talks to the backend and that chat stays light.
+- Every change is tested (about 480 tests, the whole set at night). The truth test checks that every screen talks to the backend and that chat stays light.
 - Each release refreshes the README, `HANDOFF.md`, `docs/CONTEXT.md`, this page and `docs/LAUNCH.md`.
 - Next on their list:
   - turn the accounts backend on for real (email verification, reset, delete);

@@ -121,8 +121,8 @@ Never put a key, a token or a password in a file you save. Never rewrite history
 
 ## 8. What is new
 
+- **v0.55.0**: No more jumping between looks · Agents connect with no terminal · Your tribe in the cloud · Sign-in made plain · Easier to find things · Fewer, clearer docs
 - **v0.54.1**: Log in works on the desktop · Home from day one · The tribe starts by itself · Tidy corner · Fresher dashboards and Flint's pane
 - **v0.54.0**: Every tribe gets the Test look · Helpers for everyone · Kept on by default · Signed Windows installer
-- **v0.53.0**: TribeCode Cloud · Permanent links · GitHub, simpler · Keep your Tribe ID with no account · Review copies for every tribe · Flint in Telegram
 
 `tribe_overview` also says what changed since you last looked.

@@ -17,9 +17,24 @@
      "status": "current"
     },
     {
+     "file": "CONTRIBUTING.md",
+     "what": "How to help, with and without code: run it, test it, which script makes which file, sending a change",
+     "status": "current"
+    },
+    {
      "file": "HANDOFF.md",
      "what": "How to run, test and ship; map of the code; state and next steps",
      "status": "current"
+    },
+    {
+     "file": "docs/CONFIGURATION.md",
+     "what": "Every setting for running a tribe: start options, environment variables, per-tribe switches, an always-on Claude",
+     "status": "current"
+    },
+    {
+     "file": "docs/CODE-MAP.md",
+     "what": "Every code file in one line, made from the comment at the top of each",
+     "status": "generated"
     },
     {
      "file": "AGENTS.md",
@@ -47,18 +62,23 @@
      "status": "current"
     },
     {
-     "file": "docs/HANDOFF-2026-12-15.md",
-     "what": "The latest dated handoff: what shipped since v0.52, the cloud, the Test look for every tribe, open items",
+     "file": "docs/HANDOFF-2026-12-23.md",
+     "what": "The latest dated handoff: what shipped since v0.54, the plan in progress, known problems, things that mislead",
      "status": "current"
     },
     {
+     "file": "docs/HANDOFF-2026-12-15.md",
+     "what": "The dated handoff before the latest one: v0.53, the cloud, the Test look for every tribe",
+     "status": "done"
+    },
+    {
      "file": "docs/HANDOFF-2026-12-06.md",
-     "what": "The dated handoff before the latest one",
+     "what": "An older dated handoff: the test and session links, v0.52",
      "status": "done"
     },
     {
      "file": "docs/SESSION-HANDOFF.md",
-     "what": "The current state, work in flight, how releases are done, and how two sessions share the repo",
+     "what": "What the owner wants every time, how releases are done, and how two sessions share the repo",
      "status": "current"
     },
     {
@@ -100,6 +120,12 @@
      "file": "docs/FEATURES-NEXT.md",
      "what": "Features wanted next, written during the v0.4 audit (2026-11-06)",
      "status": "report"
+    },
+    {
+     "file": "docs/archive/SESSION-HANDOFF-2026-12-15.md",
+     "what": "the session handoff before 2026-12-23, with its notes on v0.46 to v0.53",
+     "status": "done",
+     "archived": true
     }
    ]
   },
@@ -333,7 +359,7 @@
     {
      "file": "docs/HOME-AND-FLINT-PANE.md",
      "what": "Home, tribe dashboards and Flint's pane: study plan",
-     "status": "plan"
+     "status": "done"
     },
     {
      "file": "docs/TELEGRAM.md",
@@ -375,12 +401,17 @@
     },
     {
      "file": "docs/CLOUD.md",
-     "what": "A tribe server on a free cloud host, so friends can join when your computer is off",
+     "what": "A tribe in the cloud: TribeCode Cloud with nothing to set up, or your own free server on Render",
      "status": "current"
     },
     {
      "file": "docs/CLOUD-TRIBES.md",
      "what": "Cloud tribes that sleep: TribeCode Cloud on Cloudflare, no rented server",
+     "status": "current"
+    },
+    {
+     "file": "relay/README.md",
+     "what": "The relay at Cloudflare: permanent links, GitHub sign-in and TribeCode Cloud, how to try it and how it goes live",
      "status": "current"
     },
     {
@@ -484,12 +515,12 @@
     {
      "file": "docs/WINDOWS-SIGNING.md",
      "what": "Signing the Windows installer with Azure Artifact Signing",
-     "status": "plan"
+     "status": "done"
     },
     {
      "file": "docs/DESKTOP-HOME-EASY-START.md",
      "what": "Desktop Home and an easy start: study plan",
-     "status": "plan"
+     "status": "done"
     },
     {
      "file": "docs/DEMO-TRIBE.md",
@@ -608,7 +639,7 @@
     {
      "file": "docs/TRIBE-ID-SAVED.md",
      "what": "Keep your Tribe ID with no account: kept in the browser, a locked backup file, restore",
-     "status": "plan"
+     "status": "done"
     },
     {
      "file": "docs/ROLES-AND-PERMISSIONS.md",
@@ -806,7 +837,7 @@
     {
      "file": "docs/EDITOR-UPGRADE.md",
      "what": "Study plan: what VS Code, Cursor, Zed, Sublime and JetBrains do best, the MIT projects checked, the editor keys and palette matching built in wave 1",
-     "status": "plan"
+     "status": "done"
     },
     {
      "file": "docs/archive/CREATORS-VS-RIVALS.md",

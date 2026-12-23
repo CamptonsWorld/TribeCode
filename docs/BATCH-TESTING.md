@@ -1,6 +1,6 @@
 # Batch testing: study plan
 
-Status: building wave 1   ·   Owner thread: [Ship v0.52.0 and build messages assembler](https://claude.ai/code/project/chan_01J8GBq8kRvazsqEed42GjqY?thread=cmsg_01J8GBq8kRvazsqEed42GjqYJ1zGETedYjUzyKnMkCQnYR)
+Status: wave 1 live since 2026-12-06 (`ci.yml` on every change, `nightly.yml` at night); wave 2 is open, the full suite has not passed at night yet   ·   Owner thread: [Ship v0.52.0 and build messages assembler](https://claude.ai/code/project/chan_01J8GBq8kRvazsqEed42GjqY?thread=cmsg_01J8GBq8kRvazsqEed42GjqYJ1zGETedYjUzyKnMkCQnYR)
 
 ## The ask
 Campton, 2026-12-06: "let's batch all of our testing so that we don't have to build an exe every time. So let's do that
@@ -45,7 +45,8 @@ wants the slow work done once a night, with a test build he can try, and release
 
 ## Waves
 - [x] Wave 1: test-batch.js, ci.yml on PRs and main, nightly.yml, AGENTS.md "Launch week" section.
-- [ ] Wave 2: fix whatever the first nightly shows failing (expected: `e2e_nav.py` sidebar order, known).
+- [ ] Wave 2: fix whatever the nightly shows failing. On 2026-12-21 that was 182 of 478, mostly tests that still expect the
+  classic look: give those `TRIBE_FEATURES_OFF=look`. A night when main did not change is skipped and still shows green.
 - [ ] Wave 3 (if wanted): post the nightly result to the project, or a Mac build on demand.
 
 ## Decisions

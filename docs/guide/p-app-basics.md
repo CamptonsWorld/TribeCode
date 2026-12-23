@@ -5,7 +5,7 @@ An app here is a small web app: it opens from a link and works on a phone like a
 ## The short version
 
 1. **Say who it is for and the one job it does.** "A tip splitter for friends at dinner." Put that in the project's vision.
-2. **Lay out the screens.** Open **Design › App** and pick one of the designed apps, or start blank. Click anything to change it, link the buttons, and press **Play** to tap through it.
+2. **Lay out the screens.** Open **Design Studio** › **App** and pick one of the designed apps, or start blank. Click anything to change it, link the buttons, and press **Play** to tap through it.
 3. **Build a first version.** Ask Flint or your agent: "build the first screen", then the next. With no AI, start from a starter and edit its files.
 4. **Try it at phone size.** Open the preview, switch to phone size, and do the main job from start to finish.
 5. **Publish.** Press **Publish** for a play link and a QR code. Under **Where it goes**, **A link that stays up** keeps it open when your computer is off, and **Install on phones** lets people add it to their Home Screen.

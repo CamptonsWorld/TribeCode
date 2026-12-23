@@ -4,7 +4,7 @@ You have something playable. This is how to grow it without losing the fun.
 
 ## The loop
 
-Work in short rounds: **pick one change, build it, play it, keep or undo.** Put each change on the Task Board as one task with one owner.
+Work in short rounds: **pick one change, build it, play it, keep or undo.** Put each change on the Work board as one task with one owner.
 
 ## What to build next, in order
 

@@ -1,6 +1,6 @@
 # Motion graphics
 
-**Motion Studio** makes short animations that loop perfectly: a UI reel for your app, a logo reveal, a launch clip for X, TikTok or Instagram, captions, lower thirds and end cards. Open it from **Design › Motion graphic**, or tell Flint "make a motion graphic".
+**Motion Studio** makes short animations that loop perfectly: a UI reel for your app, a logo reveal, a launch clip for X, TikTok or Instagram, captions, lower thirds and end cards. Open **Design Studio** and choose **Motion graphic**, or tell Flint "make a motion graphic".
 
 ## How it works
 
@@ -10,9 +10,9 @@ States sit on a **beat grid**. Something happens on every beat, so the timing fe
 
 ## Make one
 
-1. Pick a template. There are more than 50, grouped as UI reels, app promos, logo reveals, kinetic type, stats, charts, social posts, product tours, end cards, transitions, lower thirds and captions.
+1. Pick a template. There are 128, grouped as UI reels, app promos, logo reveals, kinetic type, stats, charts, 69 social posts, product tours, end cards, transitions, lower thirds and captions.
 2. Click a state on the timeline to change its words, size, colour or where the cursor clicks. Drag it along the timeline to move it to another beat.
-3. Open **Feel** and pick one of more than 50 presets, like Crisp, Calm or Cinematic.
+3. Open **Feel** and pick one of 54 presets, like Crisp, Calm or Cinematic.
 4. Open **Sound** to add a song you have the rights to. The studio finds its beat and snaps every state to it.
 5. Open **Export** and choose MP4, WebM, GIF, a PNG frame, a web page, or **Put it on my website**.
 

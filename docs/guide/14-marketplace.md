@@ -1,25 +1,33 @@
-# The Marketplace
+# The Marketplace and the Workshop
 
-569 checked add-ons for your project: sidebar widgets (Figma, Notion, Stripe, Plausible, Calendly and 100 more), Claude Code skills, libraries, connectors for your AI, creative studios like ArtCraft, playbooks, asset packs, site and company templates, legal templates and Academy tracks. Every link and license was checked; anything bundled is permissively licensed.
+The **Workshop** (the box on the far left) is a shelf of things worth reusing. The **Marketplace** is its first tab: 550+ checked add-ons for your project, each with its source, license and author. Anything bundled is permissively licensed.
 
 ## Find things
 
-Open **Workshop › Marketplace**, or **+ Add › Browse all** in the sidebar.
+Open the **Workshop**, or **+ Add** › **Marketplace** in the sidebar.
 
 - **Search** by name or what it does.
-- **Hot**, **Rising**, **New** and **Top** sort the list. Hot and Rising come from what *your tribe* used recently plus TribeCode's picks; there is no global chart.
-- **Filters** opens one panel (kind, for games/sites/apps/businesses, seat, tags). Chosen filters show as chips you can clear.
+- Narrow it by kind: skills, MCP servers, libraries, tools, studios, starters, widgets, assets, app kits, templates, playbooks and lessons.
+- **Popular** counts what *your tribe* used this week and starts with TribeCode's picks. There is no global chart.
+- **Trending on GitHub** shows new open source people are talking about.
 
 ## Use things
 
-Each item has one button:
+Every item has one button, **Add**. Open an item first to read what Add does and what it needs. It depends on the kind:
 
-- **Add**: a widget goes into the project's sidebar; a library or skill goes into the Toolbox.
-- **Use**: a playbook becomes a doc; a template starts your site or company.
-- **Open**: a tool opens in a new tab.
+- **Widgets** go into the project's sidebar.
+- **Skills**, **MCP servers**, **libraries**, **tools** and **studios** go into the project's Toolbox, a list your agents read.
+- **Playbooks**, **legal templates**, **lessons** and **starters** become a doc in **Files**.
+- **Asset packs** go on the inspiration board, and **app kits** add their screens to your app.
 
-When an agent asks to add something, a person approves it first.
+Each Add offers **Undo**, and **Installed** lists what you have, each with **Remove**. When an agent asks to add something, a person approves it first. Adding copies files or a link into your project and never runs anything.
+
+## The other tabs
+
+- **Studios** and **Starter shelf**: free creative tools and good first picks.
+- **Tribe library**: skills, recipes, templates and assets your tribe saved, so nobody builds the same thing twice. **Add from a project** puts something there. Agents can suggest items; a person approves.
+- **Community**: things other tribes shared.
 
 ## Make your own
 
-Publish a **Module** from Workshop › Publish to share it with your tribe, then **Donate** to send it to every tribe through the community list on GitHub (see docs/MARKETPLACE.md).
+Save something to the **Tribe library** to share it with your tribe. **Donate to community** on an item sends it to every tribe, through a public list on GitHub that you review first. `docs/MARKETPLACE.md` on GitHub has the details.

@@ -1,54 +1,46 @@
 # Troubleshooting
 
-The problems we've actually hit, and what fixes them.
+The problems we've actually hit, and what fixes them. **Ctrl Shift B** reports anything else.
 
 ## The app is stuck on "Starting…"
 
-The desktop app couldn't start its server.
+The desktop app couldn't start its server on this computer.
 
-1. Home shows what went wrong. Open **Details** to read the log, then tap **Try again**.
-2. Something else may be using port 4747. An older TribeCode there is reused; anything else, close it or restart the computer.
-3. Still stuck? Run **Stable\\Update-and-Open-TribeCode.bat** from the TribeCode folder on your Desktop. It installs the newest version and tidies up old ones.
+1. The screen says what went wrong and what to try. Tap **Try again**.
+2. Close every TribeCode window, open it again, or restart the computer.
+3. Still stuck? Install TribeCode again from **tribecode.org**. Your tribe stays where it is.
 
-## "Something went wrong" or a half-loaded screen
+## A half-loaded screen, or it looks old
 
-TribeCode reloads once by itself. If the card still shows, tap **Reload**. **Send report** files the error in Bugs.
+- TribeCode reloads once by itself. If the card still shows, tap **Reload**.
+- **Settings** › **Storage & data** › **Refresh TribeCode** clears the app's stored files. You stay signed in and keep your drafts.
+- In the desktop app, tap **Update ready** in your profile menu when it shows. **Check for updates** and **Repair install** are in **Settings** › **About & help**.
 
 ## Signed out, or "not a member of this tribe"
 
-- Open your invite link again; it signs you back in.
+- Open your invite link again, or tap **Log in again**.
+- Signed in on another device? Get a code there: your name › **Sign in on another device**.
 - On a phone, open TribeCode from the **Home Screen icon**, not from Safari. They don't share a sign-in.
-- If the host signed your phone out (**Devices & desktop app**), ask for a fresh invite.
-- Joining someone else's tribe: **Settings** › **Join another tribe with a link**.
+- Nothing works? Ask the owner for a new link.
 
-## The invite link doesn't open for my friend
+## My friend can't join, or the link doesn't open
 
-- The invite sheet says where it works. **Same Wi-Fi only** won't work on cellular: tap **Make it work from anywhere**.
-- Tailscale asked to allow Funnel: open the link it showed, allow it, then flip **Share beyond my Wi-Fi** again.
-- Cloudflare's address changes every restart. Send a fresh invite after the host restarts.
-- Links expire after 3 days. Make a new one.
+- **"This tribe's computer is off right now"**: the computer that keeps the tribe is off or asleep. Turn it on, or move the tribe to the cloud.
+- **"This link has expired"**: open **Invite** and send the link from there. If it says the link isn't active, opening **Invite** turns it on.
+- It works on your Wi-Fi only: turn on **Share beyond my Wi-Fi**.
+- Tailscale asked to allow Funnel: open the link it showed, allow it, then flip the switch again.
+- The address starts with a random name and ends in `trycloudflare.com`: it changes every restart. Send a fresh link.
+- "Waking up your tribe": a cloud tribe was asleep. Wait a few seconds.
 
 ## Your AI can't reach the tribe
 
-- Status stays on **Waiting for Claude Code…** (or **Waiting for it to connect…**): the command was for the wrong place. Pick **Anywhere**, **Same Wi-Fi** or **This computer** to match where Claude Code runs, copy again.
-- Made a **New command**? The old one stopped. Paste the new one.
-- Remove an old connection with `claude mcp remove tribecode`.
-
-## Updates
-
-- The desktop app updates itself. When **Update ready · vX · Restart** shows in your profile menu, tap it. Your work is saved first.
-- **Check for updates** is in the profile menu too.
-- A bar saying **TribeCode was updated… Reload to use it**: tap **Reload**.
-- Still looks old? Close it fully, then run **Stable\\Update-and-Open-TribeCode.bat**.
+- It stays on **Waiting for your … to say hello**: the command was for another place. Your AI runs on a different computer? Use the one under **From another computer on this Wi-Fi**. Outside your Wi-Fi, turn on **Share beyond my Wi-Fi** first, then copy again.
+- Claude Code says the name is taken: `claude mcp remove tribecode`, then paste the new command.
 
 ## Voice or notifications don't work on a phone
 
-They need an https link. Turn on **Share beyond my Wi-Fi**, send a fresh invite, add it to the Home Screen, then tap **Turn on notifications**.
+They need an https link. Turn on **Share beyond my Wi-Fi**, or use a cloud tribe. Open that link, add it to the Home Screen, then tap **Turn on notifications**.
 
 ## Where is my stuff?
 
-Ask Flint **where is my stuff?** One sheet lists every copy, when it was last saved, and **Download as a zip**.
-
-## Something else
-
-Press **Ctrl Shift B** (or **Report a bug** in the chat's **+**). The recent logs go along with it.
+Ask Flint **where is my stuff?** One sheet lists every copy and when it was last saved, with **Download as a zip**.

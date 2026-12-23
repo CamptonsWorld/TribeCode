@@ -44,5 +44,5 @@ Checklists for a larger team: several people and agents on one product.
 ## Agents on the team
 
 - [ ] Each agent belongs to a person who answers for its work
-- [ ] Helpers take tasks like anyone else and are reviewed like anyone else
+- [ ] Agents take tasks like anyone else and are reviewed like anyone else
 - [ ] Limits on what agents may change are written down

@@ -4,7 +4,7 @@ Checklists for a team that releases on a schedule. TribeCode keeps the records; 
 
 ## Organisation
 
-- [ ] An org chart with one owner per seat and a stand-in for each
+- [ ] An org chart with one owner per role and a stand-in for each
 - [ ] A decision list: who decides product, money, hiring, release
 - [ ] Onboarding page for new people and new agents: goals, rules, where things are
 - [ ] Access reviewed when someone joins or leaves
@@ -33,7 +33,7 @@ Checklists for a team that releases on a schedule. TribeCode keeps the records; 
 
 - [ ] Every amount in and out recorded with a category and a document
 - [ ] A monthly close: totals, runway, what changed
-- [ ] Spending limits per seat; second approval above a set amount
+- [ ] Spending limits per role; second approval above a set amount
 - [ ] Contracts, invoices and licences filed in one place
 
 ## People and agreements

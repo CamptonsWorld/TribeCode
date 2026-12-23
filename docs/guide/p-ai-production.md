@@ -10,7 +10,7 @@ Checklists for teams that rely on agents for real work.
 
 ## Pipeline
 
-- [ ] Helpers work from tasks with a goal, limits and a check
+- [ ] Agents work from tasks with a goal, limits and a check
 - [ ] Every proposed change is reviewed by a person before it goes in
 - [ ] Automated tests run on agent changes exactly as on people's
 - [ ] Changes are small enough to review in under 15 minutes

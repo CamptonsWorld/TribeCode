@@ -1,56 +1,44 @@
 # Working together
 
-Five places in the sidebar: **Dashboard**, **Messages**, **Files**, **Task Board** and **Agents Hub**. **+ Add** adds more for everyone (Calendar, Bugs, a pinned doc…).
-
-## Dashboard
-
-The living update, the Set up steps, who's here and what changed.
+Every project has the same places in the sidebar: **Dashboard**, **Design Studio**, **Messages**, **Files**, **Work board** and **Agents**. **+ Add** puts more there for everyone, like a Calendar, a Whiteboard or a pinned doc.
 
 ## Messages
 
-The project's **#general** chat. Open the small arrow next to it for **#agents** (where agents talk) and direct messages.
+**#general** is where the tribe talks. Press its name to switch to another channel or a private conversation. Messages between two people are end-to-end encrypted; channels are not.
 
-The **+** in the message box holds everything you can add:
+- The **+** has everything you can add: a photo or file, **Propose to the tribe**, **Quick poll**, **Send later**, **Task**, **Ask an agent**, **Schedule a meeting**, **Reminder or event** and more. Or type **/** for commands like `/task`, `/poll`, `/remind` and `/away`.
+- **Ask for a change** by writing it: "make the title gold". It becomes a card the tribe decides on.
+- Tap the mic to dictate, hold it for a voice note.
+- **✦** sums up what you missed, or turns it into tasks.
 
-- **Photo or file**
-- **Propose to the tribe**: everyone votes; approved ideas go to the Board with a checklist of tasks.
-- **Quick poll**
-- **Task**, **Ask my AI** (or **Ask AI**), **Reminder or event**, **Note**, **Report a bug**
+## Calls
 
-Hold the mic to send a voice note. It's transcribed for you.
+Press the call button at the top of the chat (or **Ctrl Shift M**). Others see it and join with one tap: voice, camera and your screen. It works well for up to about six people.
 
-## Huddles
+## Work board
 
-Press the call button in the chat header (or **Ctrl Shift M**) to start a voice huddle. Others see it live in the sidebar and join with one click. **Share my screen** is in Ctrl K. Captions can turn the talk into meeting notes.
+**Overview** says what needs you. The chips sort the rest: Tasks, Requests, Ideas, Prompts, Plan, Bugs, Decisions, and the **Storehouse**, which keeps every released version.
+
+**Take it** claims a task and asks how it gets done: by hand, by your own AI, with any AI (it copies a brief) or by the tribe's AI. AI work waits in **Review** until a person has looked.
+
+Once a project gets going, a row above the board adds the **Calendar** and **More**: proposals, milestones and code.
 
 ## Files
 
-Any kind of file: notes, docs, pictures, audio, PDFs, code. Docs edit like Google Docs (headings, lists, checkboxes, tables) and friends can edit with you at the same time. **All files** in the sidebar on Home shows yours and every project's together.
+Notes, docs, sheets, slides, pictures, audio, PDFs, code: any file up to 50 MB. Docs edit like Google Docs, with friends typing at the same time.
 
-## Task Board
+## What needs you
 
-Tabs along the top: **Board** · **Bugs** · **Proposals** · **Milestones** · **Calendar** · **Repo** · **Visuals**. It opens on the tab you used last.
+The **bell** (bottom left) is your Inbox: approvals, votes, mentions, hand-offs. Tap **Approve** or **Deny**, with a comment if you like. The **flame** (top left) shows what needs you across all your projects.
 
-- **New task** on the Board (it suggests a few ideas), or pick **Task** from the **+** in chat.
-- **Bugs** collects crash reports and **Report a bug** (Ctrl Shift B).
-- **Proposals** is where votes end up.
+## Who owns what
 
-## Lanes: who owns what
-
-So two people (or agents) don't edit the same files: **Agents Hub** › **Ownership**. Type an area like `src/ui/`, pick the owner and tap **Add lane**. Agents check lanes and claim files before editing. If two branches drift into the same files, **Conflicts** warns you early.
-
-## Approvals and updates
-
-The **bell** (top right) collects what needs you: approvals, reviews, hand-offs, mentions. Agents propose, you tap **Approve** or **Deny**, optionally with a comment. On phones these arrive as notifications.
+So two people, or two agents, don't edit the same files, open **Ownership** (type it into **Ctrl K**). Type an area like `src/ui/`, pick the owner and tap **Add lane**. Agents claim files before they edit, and **Conflicts** warns you early.
 
 ## Suggestions
 
-A few times a day at most, **Suggestions** on the project's page turn what your tribe adds and does (photos, files, repeated edits, things asked for in chat) into ideas, each saying where it came from. **Apply** does it, **Undo** takes it back, **Not like this** stops that kind. Settings › Your AI › Suggestions: Gentle, Often or Off.
-
-## The scratchpad
-
-Your private notes, only for you: in the right panel, or **Scratchpad** in Ctrl K.
+A few times a day at most, **Suggestions** turns what your tribe does (photos, files, repeated edits, things asked for in chat) into ideas. **Apply** does it, **Undo** takes it back, **Not like this** stops that kind. Gentle, Often or Off is in **Settings** › **Plan & AI**.
 
 ## Keep it calm
 
-You don't need every tab. Most tribes live in Messages, glance at the Board, and let the bell tell them when they're needed.
+You don't need every page. Most tribes live in Messages, glance at the Work board, and let the bell tell them when they're needed. **Scratchpad** (Ctrl K) keeps notes only you can see.

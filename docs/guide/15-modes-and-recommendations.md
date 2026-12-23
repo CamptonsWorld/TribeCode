@@ -1,6 +1,6 @@
 # Your experience: modes and the Next step
 
-TribeCode grows with you. Your **experience mode** decides how much is on screen (your role still decides what you can do). Change it any time in **Settings › Experience**.
+TribeCode grows with you. Your **experience mode** decides how much is on screen (your role still decides what you can do). Change it any time in **Settings** › **Workspace** › **Experience**.
 
 | Mode | What you see |
 |---|---|

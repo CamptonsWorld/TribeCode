@@ -13,9 +13,9 @@ How TribeCode updates itself, for people using it and for whoever maintains it.
 - **Want the details first?** Right-click the pill for what's new, hand-offs (give your file claims to a friend) and **Later** (in 1 hour, tonight, next launch). The profile menu has the same one-click restart.
 - **Check now:** Ctrl K, then "Check for updates", or the profile menu.
 
-### The Windows helper (TribeCode.bat)
+### The Windows helper (Update-and-Open-TribeCode.bat)
 
-`Desktop\TribeCode\TribeCode.bat` installs TribeCode the first time and updates it on every start. It prints one calm line per step and ends with `TribeCode is up to date (vX)`:
+`Desktop\TribeCode\Stable\Update-and-Open-TribeCode.bat` installs TribeCode the first time and updates it on every start. It prints one calm line per step and ends with `TribeCode is up to date (vX)`:
 
 ```
   TribeCode
@@ -44,7 +44,7 @@ The installer runs silently (`/S`): no wizard. `Tools\Turn-On-Auto-Update.bat` r
 | In-app logic | `app/ui/updater.js` | Check, background download, the pill, restart, install on close |
 | Setting | `startup.autoUpdate` in `app/ui/store.js` | "Download updates in the background" (Settings) |
 | Server stop | `host_stop`, `host_shutdown` and `host_kill_stale` in `app/src-tauri/src/main.rs` | A running `tribecode-server.exe` is locked on Windows, so it's stopped (and its port waited for) before installing. |
-| Windows helper | `scripts/desktop/Tools/tribecode-update.ps1`, `scripts/desktop/TribeCode.bat` | Install, update, tidy up, launch |
+| Windows helper | `scripts/desktop/Tools/tribecode-update.ps1`, `scripts/desktop/Stable/Update-and-Open-TribeCode.bat` | Install, update, tidy up, launch |
 
 ### Keeping updates clean (v0.17.5)
 
@@ -171,7 +171,7 @@ and removes it on exit.
 
 ### Diagnosing
 
-- **Settings › About › This install** shows app version, server version, build, screens build and whether they match.
+- **Settings › About & help › This install** shows app version, server version, build, screens build and whether they match.
   **Repair install** drops the stored files and service worker, restarts this computer's server (the desktop app
   restarts itself with its web cache emptied) and reloads. Sign-in, settings, drafts and unsent messages stay.
 - `curl http://localhost:4747/api/health` → `version`, `build`, `uiBuild`. `build` ≠ `uiBuild`: the files were updated

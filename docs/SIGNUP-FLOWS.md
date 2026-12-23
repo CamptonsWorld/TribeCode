@@ -1,7 +1,7 @@
 # Sign-up flows: every way in, and what happens when it fails
 
 This is the map of every path into TribeCode after the tour with Flint, and how each one ends. Each path ends with a next step and never at a dead end.
-The code is in `app/ui/signupnudge.js` (the pop-up after the tour), `app/ui/signup.js` (the sign-up sheet), `app/ui/accounts.js` (Log in, guest, switcher), `app/ui/oauth.js` + `app/ui/signin.html` (providers), `app/ui/auth2.js` (the steps after a provider or an email link, the desktop sign-in, Settings › Account › Sign-in methods), `server/accounts.js`, `server/oauth.js` and `server/smtp.js`.
+The code is in `app/ui/signupnudge.js` (the pop-up after the tour), `app/ui/signup.js` (the sign-up sheet), `app/ui/accounts.js` (Log in, guest, switcher), `app/ui/oauth.js` + `app/ui/signin.html` (providers), `app/ui/auth2.js` (the steps after a provider or an email link, the desktop sign-in, Settings › Account & sign-in › Sign-in methods), `server/accounts.js`, `server/oauth.js` and `server/smtp.js`.
 Two-step sign-in and passkeys: `app/ui/auth3.js`, `server/auth3.js`.
 Tests: `e2e_signup_nudge.py`, `e2e_signup.py`, `e2e_accounts.py`, `e2e_oauth.py`, `e2e_auth2.py`, `e2e_auth3.py`, `security5_test.py`, `security8_test.py`, `e2e_demo_intro.py`.
 
@@ -11,10 +11,10 @@ Tests: `e2e_signup_nudge.py`, `e2e_signup.py`, `e2e_accounts.py`, `e2e_oauth.py`
 | --- | --- | --- |
 | Continue as guest | always | Local to this device (`accounts.js guest()`). |
 | Create an account (username + password, optional email) | `TRIBE_ACCOUNTS=1` | From any browser that reaches the host (a tunnel, the cloud). The admin routes stay on the host computer. With email on, the address gets a confirm link; without it, it is kept as "verify later". |
-| Open sign-up | Settings › Account › **Who can sign up** (default on; `TRIBE_OPEN_SIGNUP=0` makes the default off) | Off: a new person needs an invite code (the sign-up form, the provider step and email sign-up all ask for it). The host computer can always make accounts. |
+| Open sign-up | Settings › Tribe & admin › **Who can sign up** (default on; `TRIBE_OPEN_SIGNUP=0` makes the default off) | Off: a new person needs an invite code (the sign-up form, the provider step and email sign-up all ask for it). The host computer can always make accounts. |
 | Discord, GitHub, Google | the host pastes a client id and secret in Settings › Sign-in, or sets `TRIBE_OAUTH_<P>_ID/SECRET` | They join a tribe from an invite, sign a linked member back in, link to a member and, with accounts on, make or sign in to an **account**. |
 | Apple | the same, plus a Services ID | Hidden until it's configured. On iPhone builds, Discord and Google hide until Apple is on (App Store 4.8). |
-| Email links (sign in, sign up, reset, confirm) | Settings › Account › **Email**: an SMTP server (host, port, STARTTLS/TLS, user, password, from) and **Send test email** | Off (the default): TribeCode sends no email, and says so. Password resets use the one-time code the host makes. |
+| Email links (sign in, sign up, reset, confirm) | Settings › Tribe & admin › **Email**: an SMTP server (host, port, STARTTLS/TLS, user, password, from) and **Send test email** | Off (the default): TribeCode sends no email, and says so. Password resets use the one-time code the host makes. |
 
 ## After the tour: "Ready to make your own?"
 
@@ -69,13 +69,13 @@ A project that lives only on this device (solo) counts as a guest. The pop-up an
 
 Sign-up, sign-in, sign-in links, resets and the provider steps answer every browser that reaches the host when accounts are on. The host's routes (`/api/accounts/admin/*`, `/api/accounts/resets`) answer only the host on the host computer. Every account POST must be same-origin JSON (CSRF): a body that isn't `application/json`, an `Origin` that isn't this server's own address, its public URL or the desktop app, or a cross-site fetch is refused with "open TribeCode itself and try again". Rate limits key on the client address a tunnel reports (`CF-Connecting-IP`, the last `X-Forwarded-For` hop). Mail links only ever point at an allowed address (the public URL, this computer, the home network), whatever `Host` a request carried.
 
-## Settings › Account
+## Settings › Account & sign-in, and Tribe & admin
 
 - **Passkeys** (everyone with an account): Add a passkey, Rename, Remove. With two-step turned on for this TribeCode (off by default, docs/ACCOUNTS.md › feat/auth3) the section is **Two-step sign-in and passkeys** and also has: Turn on two-step sign-in (a QR and a key for the authenticator app, one code to confirm, ten recovery codes to copy or download), New recovery codes, Forget trusted devices, Turn off (needs a current code); Passkeys: Add a passkey, Rename, Remove. Details: docs/ACCOUNTS.md › feat/auth3.
 - **Sign-in rules** (the host, on the host computer, in Tribe & admin; only with two-step turned on): Require two-step for admins.
 - **Sign-in methods** (everyone with an account): password, email link (a verified address), each linked provider, each passkey. Link Discord/GitHub/Google, Set a password, Remove/Unlink. The last way in can't be removed (`409 last`, and the button is disabled).
-- **Who can sign up** (the host, on the host computer): the Open sign-up switch.
-- **Email** (the host, on the host computer): SMTP server, port, security (STARTTLS, TLS, or none for a relay on this computer), username, password (stored in `.tribe/auth.json`, 0600, never sent back), From, Save, Turn off, **Send test email**.
+- **Who can sign up** (the host, on the host computer, in Tribe & admin): the Open sign-up switch.
+- **Email** (the host, on the host computer, in Tribe & admin): SMTP server, port, security (STARTTLS, TLS, or none for a relay on this computer), username, password (stored in `.tribe/auth.json`, 0600, never sent back), From, Save, Turn off, **Send test email**.
 
 ## Still open
 

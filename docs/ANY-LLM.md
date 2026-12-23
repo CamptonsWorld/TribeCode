@@ -26,7 +26,7 @@ Formats checked on 2026-11-07:
 
 `#/mcp` (`app/ui/mcpdir.js`) is the calm directory of everything above, like Notion's "Notion MCP" page. It opens from
 Agents Hub (the **MCP** tab and "Claude.ai, ChatGPT, VS Code and more →"), the Connect your AI sheet's **See all** chip,
-Settings › TribeCode MCP, and the palette. One hero ("Use your agent to drive TribeCode", Connect opens the sheet for the
+Settings › Plan & AI › TribeCode MCP, and the palette. One hero ("Use your agent to drive TribeCode", Connect opens the sheet for the
 tool you used last), two tabs: **Discover clients** (searchable grid, 2 columns, 1 on phones) and **Connected** (your keys
 from `GET /api/agents/mine`, live/idle, Remove = `DELETE /api/agents/mine?id=`). Every Connect reuses the sheet
 (`TribeApp.connectClaude({ tool })`), so each client gets its own key and its exact setup. Up to 8 keys per person.
@@ -106,7 +106,7 @@ with `ask: true`. Connected agents get a note; any agent sees it in `my_lane` an
 ### Chat is for people
 
 A channel shows three things: what people type, an agent's reply when someone @mentioned it, and one-line AI update
-cards of the kinds a lead picks (Settings › Agents in chat; **finished**, **needs an OK** and **build failed** by default,
+cards of the kinds a lead picks (Settings › Plan & AI › Agents in chat; **finished**, **needs an OK** and **build failed** by default,
 **started** optional).
 
 - **Instructions for an AI never post in a channel.** A brief from Design, the Preview's Flint panel, the first run or

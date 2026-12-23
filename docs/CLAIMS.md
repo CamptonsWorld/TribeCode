@@ -2,8 +2,8 @@
 
 Every factual or capability claim the website, the README and the first-run text make, with the evidence for it.
 Checked 2026-11-14 on the v0.38 work (branch `integ7`); every test named here was run again on 2026-12-06 for v0.52
-(see "Recheck for v0.52" at the end), and the new wording after v0.53 on 2026-12-15 ("Recheck for v0.53"). Tests named here were run that day, one at a time, and passed
-unless the row says otherwise.
+(see "Recheck for v0.52" at the end), the new wording after v0.53 on 2026-12-15 ("Recheck for v0.53"), and the new wording after v0.55 on 2026-12-23
+("Recheck for v0.55"). Tests named here were run on those days and passed unless the row says otherwise.
 
 - **Proven**: a test or a count in this repository shows it.
 - **Partly**: true with a limit; the limit is stated on the site.
@@ -209,3 +209,28 @@ and the Test look for every tribe (PRs 80, 82 to 85). Each test was run one at a
 | Every tribe opens on Messages with the Tribe panel, the newcomer guide and phone tabs, and the host can turn it off | README | `e2e_tribe_look` | Proven |
 | Each Test/UCPS behaviour is a per-tribe switch, on by default | README, HANDOFF | `session_features_live_test` | Proven |
 | Signed Windows installers | README roadmap, proof "Not yet" | Not claimed as done until the v0.54.0 release (PR 81) ships a signed build | Unproven |
+
+## Recheck for v0.55 (docs pass, 2026-12-23)
+
+New or changed wording in README.md, docs/FEATURES.md, the Guide, relay/README.md, site/docs.html and site/proof.html.
+Each test here ran on 2026-12-23 and passed. The relay ones ran against the relay's real code in `wrangler dev` on this
+computer (`cd relay && npm install` first, or they skip), never against the live service.
+
+| Claim | Where | Evidence | Status |
+| --- | --- | --- | --- |
+| The Windows installer is signed (settles the last row of the v0.53 list) | proof, docs | `TribeCode_0.55.0_x64-setup.exe`, downloaded from the release page, carries a certificate from Microsoft's code-signing service; `release_signing_test` keeps the step in the build | Proven |
+| **Share beyond my Wi-Fi** tries the tribe's own `tribecode.org` link first, then Tailscale Funnel, then a Cloudflare quick tunnel | README, docs, proof, Guide | `/api/share/public` in `server/index.js`, then `server/share.js`; `relay_live_test`. Limit: no test runs the real Tailscale or Cloudflare | Partly |
+| A cloud tribe sleeps after 20 quiet minutes, is saved when it goes to sleep and every 5 minutes while awake | README, FEATURES, Guide, docs | `IDLE_MS` and `SAVE_MS` in `server/farm.js`; `farm_store_test`, `farm_live_test`. Limit: a save that fails is still reported as done ([known problem 4](HANDOFF-2026-12-23.md#known-problems-found-on-2026-12-23)) | Partly |
+| Moving a tribe from a computer to the cloud brings projects, designs, docs, tasks and chat; uploaded files, code and direct messages stay behind | FEATURES, Guide, docs | `e2e_tribe_copies`, `cloud_link_test`. Limit: only **Agents › ⋯ › Where your tribe runs** does it (known problem 3) | Partly |
+| A project started in the browser brings its chat, tasks and docs along when it moves (replaces "everything comes along") | README, FEATURES | `server/soloimport.js`; `e2e_setup_local`. Limit: a game made first isn't kept (known problem 2) | Partly |
+| Signing in with GitHub hands the tribe your GitHub id, name and picture, and the relay keeps nothing | README, proof | `gh_signin_broker_test`, `gh_web_signin_test`, against a pretend GitHub. Limit: not checked on the live service | Partly |
+| A tribe made from an idea on World of Ideas shares counts only | README, FEATURES, proof | `tribe_origin_test`, `tribe_progress_relay_test` | Proven |
+| **Where is my stuff?** lists every copy with its last save | README, Guide, docs | `e2e_my_stuff` | Proven |
+| A review copy goes live only when everyone gives it a thumbs-up | README, FEATURES, Guide | `review_copies_live_test`, `review_copies_ui_test` | Proven |
+| A test link ends by itself, and its guests can't invite anyone or change roles | FEATURES, Guide, docs | `testlink_live_test`, `test_link_ui_test` | Proven |
+| A device code works once, for 10 minutes | Guide, docs | `signin_test`, `e2e_signin_device` | Proven |
+| An agent joins from the tribe's own link, or from the picker, with its owner's access and never more | README, Guide, docs | `invite_note_test` (the link's plain-text page for an AI), `e2e_invite_agent` | Proven |
+| Every setting the server reads is in docs/CONFIGURATION.md | CONTRIBUTING, CONFIGURATION | `config_doc_test` | Proven |
+| The Docs page says the same thing in all 8 languages | docs | `e2e_site_i18n` | Proven |
+
+The promise tests (`npm run prove`) passed 5 of 5 on the same day.

@@ -1,6 +1,6 @@
 # Home, tribe dashboards and Flint's pane: study plan
 
-Status: wave 1 shipped (PR 92), waves 2 and 3 in review   ·   Owner thread: TribeCode project, "Refresh TribeCode dashboards and Flint pane"
+Status: built, released in v0.54.1   ·   Owner thread: TribeCode project, "Refresh TribeCode dashboards and Flint pane"
 
 ## The ask
 

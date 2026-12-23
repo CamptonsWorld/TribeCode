@@ -1,6 +1,6 @@
 # Messages window, Tribe ID and flat emoji: study plan
 
-Status: building wave 1 (branch `feat/dm-window`, local commits, not released)   ·   Follows [`DESIGN-PHILOSOPHY.md`](DESIGN-PHILOSOPHY.md)
+Status: built, released in v0.52.0   ·   Follows [`DESIGN-PHILOSOPHY.md`](DESIGN-PHILOSOPHY.md)
 
 ## The ask
 

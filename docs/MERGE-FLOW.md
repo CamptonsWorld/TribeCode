@@ -1,6 +1,6 @@
 # Merge and upload flow: study plan
 
-Status: building wave 1   ·   Owner thread: [Ship v0.52.0 and build messages assembler](https://claude.ai/code/project/chan_01J8GBq8kRvazsqEed42GjqY?thread=cmsg_01J8GBq8kRvazsqEed42GjqYJ1zGETedYjUzyKnMkCQnYR)
+Status: wave 1 live since 2026-12-06; wave 2 is only if wanted   ·   Owner thread: [Ship v0.52.0 and build messages assembler](https://claude.ai/code/project/chan_01J8GBq8kRvazsqEed42GjqY?thread=cmsg_01J8GBq8kRvazsqEed42GjqYJ1zGETedYjUzyKnMkCQnYR)
 
 ## The ask
 Campton, 2026-12-06: "Merge all that you recommend and streamline our merging process / upload process."

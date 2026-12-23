@@ -1,6 +1,6 @@
 # Desktop Home and an easy start: study plan
 
-Status: parts 1 and 2 in review (one PR) · Owner thread: TribeCode project, "Simplify desktop Home and tribe startup"
+Status: built, released in v0.54.1 · Owner thread: TribeCode project, "Simplify desktop Home and tribe startup"
 
 ## The ask
 

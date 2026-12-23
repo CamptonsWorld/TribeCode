@@ -1,6 +1,6 @@
 # The whole journey, from the site to a linked AI: study plan
 
-Status: findings only, nothing built. Waiting for Campton's pick from the ranked list   ·   Owner thread: TribeCode project, "Map the TribeCode user journey and gaps"
+Status: done. Campton picked the whole list, and all of it was released by v0.55.0 (2026-12-17); what follows is how things were before   ·   Owner thread: TribeCode project, "Map the TribeCode user journey and gaps"
 
 ## The ask
 

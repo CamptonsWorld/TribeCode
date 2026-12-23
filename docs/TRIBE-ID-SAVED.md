@@ -1,6 +1,6 @@
 # Saved Tribe ID, accounts optional: study plan
 
-Status: building waves 1 and 3   ·   Owner thread: [Make accounts optional with saved Tribe ID](https://claude.ai/code/project/chan_018boJ48PonboF7LtxzYDjrn?thread=cmsg_018boJ48PonboF7LtxzYDjrnVZaXGGkYGZoLhvByLkv2GP)
+Status: waves 1 and 3 released in v0.53.0; wave 2 (an account remembers your public ID) is open   ·   Owner thread: [Make accounts optional with saved Tribe ID](https://claude.ai/code/project/chan_018boJ48PonboF7LtxzYDjrn?thread=cmsg_018boJ48PonboF7LtxzYDjrnVZaXGGkYGZoLhvByLkv2GP)
 
 ## The ask
 

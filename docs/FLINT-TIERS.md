@@ -317,8 +317,8 @@ runs 45 commands end to end in the designer, the canvas, the preview and the mai
 
 **v0.31 features (feat/flint-cleanup, 2026-11-12).** The set is now 885 phrasings: 875/885 (98.9%).
 
-- **Batch 4 (`scripts/dev/flint-held4.js`, 163 phrasings).** Covers task offers, Design flow kinds, people and presence, abilities and gigs, the Marketplace's Installed tab, Files by kind, the demo, plans, settings and the sidebar order. It scored 95/163 (58.3%) on its first run, before any tuning. It was then tuned against: 162/163 (99.4%).
-- **Fresh held-out batch 5 (`scripts/dev/flint-held5.js`, 48 phrasings).** Written after that tuning and never tuned against: 45/48 (93.8%). This is the honest number for new wording.
+- **Batch 4 (`scripts/dev/flint-eval/held4.js`, 163 phrasings).** Covers task offers, Design flow kinds, people and presence, abilities and gigs, the Marketplace's Installed tab, Files by kind, the demo, plans, settings and the sidebar order. It scored 95/163 (58.3%) on its first run, before any tuning. It was then tuned against: 162/163 (99.4%).
+- **Fresh held-out batch 5 (`scripts/dev/flint-eval/held5.js`, 48 phrasings).** Written after that tuning and never tuned against: 45/48 (93.8%). This is the honest number for new wording.
 
 What Flint now does locally:
 

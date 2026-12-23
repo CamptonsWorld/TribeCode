@@ -2,9 +2,13 @@
 
 The one document that remembers the greater vision and everything in flight. Updated at every milestone and whenever the user gives new direction. HANDOFF.md says *how* to run, test and ship; this says *what and why*.
 
-Last updated: 2026-11-12 (v0.31.2)
+Last updated: 2026-12-23 (v0.55.0). Where things stand today: [HANDOFF-2026-12-23.md](HANDOFF-2026-12-23.md).
 
-Latest: **v0.53.0** (2026-12-15): TribeCode Cloud (server/farm.js in a Cloudflare Container that sleeps, tribes saved to R2; relay/ and server/relaylink.js for permanent `<name>.tribecode.org` links; tribecode.org/start), UCPS moved to ucps.tribecode.org, GitHub web sign-in and instant collaboration (ghcollab.js), Tribe ID kept with no account, review copies, Flint in Telegram, Work board Overview and Take it, app shell bundles. After it on main: the Test look and the eight Test/UCPS behaviours on for every tribe (server/sessionfeatures.js; docs/TEST-TO-REAL-APP.md steps 2 and 3, PRs 80, 82 to 85). v0.54.0 (PR 81, merged 2026-12-15) ships those with the signed Windows installer once its Release run passes.
+Latest: **v0.55.0** (2026-12-17): agents with no terminal (server/aiconnect.js, app/ui/inviteagent.js), made helpers with a personality, Changes (server/aichanges.js), a member's own copy (server/mycopy.js), the cloud front door and moving a tribe in (app/ui/cloudhome.js, tribecopy.js), Where is my stuff (mystuff.js), Tidy projects, Who am I here and GitHub sign-in with no setup (whoami.js, relay/src/ghauth.mjs), no flash of the old look (selfheal.js), "agent" as the one word, docs/ai/LIVING.md, the Guide split into short pages. After it on main: TribeCode Cloud updates itself after a merge, and a tribe can start from an idea elsewhere and link back to it (server/origin.js, docs/TRIBE-ORIGIN.md).
+
+Earlier: **v0.54.1** (2026-12-16): Home from day one on the desktop, log in on the desktop, the tribe starts by itself, Flint as the right pane. **v0.54.0** (2026-12-15): the Test look and its eight behaviours in every tribe (server/sessionfeatures.js), signed Windows installers.
+
+Earlier: **v0.53.0** (2026-12-15): TribeCode Cloud (server/farm.js in a Cloudflare Container that sleeps, tribes saved to R2; relay/ and server/relaylink.js for permanent `<name>.tribecode.org` links; tribecode.org/start), UCPS moved to ucps.tribecode.org, GitHub web sign-in and instant collaboration (ghcollab.js), Tribe ID kept with no account, review copies, Flint in Telegram, Work board Overview and Take it, app shell bundles. After it on main: the Test look and the eight Test/UCPS behaviours on for every tribe (server/sessionfeatures.js; docs/TEST-TO-REAL-APP.md steps 2 and 3, PRs 80, 82 to 85). v0.54.0 (PR 81, merged 2026-12-15) ships those with the signed Windows installer once its Release run passes.
 
 Earlier: **v0.52.1** (2026-12-07): nothing leaves the computer at start-up, the Proof page and `npm run prove`, the Claude Code plugin. **v0.52.0** (2026-12-06): Messages window, Tribe ID, desk pets, session bar and panel.
 
@@ -56,7 +60,10 @@ Sketch (not started; the gists and plan work now lays the groundwork):
 4. **Shared compute.** Friends opt in to lend their machine as a worker for builds, asset compiling, test runs, analysis, bug repro and local-model jobs. A job queue on the host hands out work, results come back with hashes and are cross-checked. Jobs run sandboxed and only from the tribe's own repo. Workers show up in the person view.
 5. **Later.** An opt-in public recipe exchange between tribes (the "database for TribeCode").
 
-## How we work (decided 2026-11-06, refreshed 20:45)
+## How we work
+
+*Since 2026-12-06: every change is a pull request into `main`; `claude/*` and `pc/*` branches merge themselves when their checks pass (docs/MERGE-FLOW.md), a release waits for Campton's word, and there is no working `dev` lane any more. `Working\Start-Working.bat` follows `main`. The list below is how it was decided on 2026-11-06, kept for the reasons behind it.*
+
 - **Test from source, not the exe.** The user tests new work with Desktop\TribeCode\Working\Start-Working.bat (dev, :4848, opens in an app window, pulls every 20 s, live reload, own test tribe). The exe is only for release checks. Reset-Old-TribeCode.bat cleans out old installs, settings and the old v0.1 code copy.
 - **One release updates everything together:** merging dev → main with a version bump publishes the GitHub release (desktop installers + Restart to update) and redeploys the website and demo (Pages) from the same commit.
 - **No shell on the user's PC** (the device command workspace doesn't start, and screen control was declined): changes on the PC are delivered as files the user double-clicks.
@@ -74,7 +81,7 @@ Restraint: numbers only where they answer a question; few sidebar rows (4 pillar
 Flat matte, 1px borders, depth from luminance only, no glows/blur/gradients. Ember #F26B1D, Teal #38C6B1, Indigo #6C7CFF, canvas #12151A, surface #1B2028, raised #1E242D, border #2A313C, approve #3BD16F, deny #FF6F8E. Section clarity (mono eyebrow + clear title, one hero card per screen, reading layout). Phone: Discord-mobile flow, no header outside Chat, bottom rack, top bar in Chat. Simplicity first: zero-step setup, no repeated labels.
 
 ## State
-Now: v0.31.2 released (see the top of this file and HANDOFF.md › State right now). The table below is the v0.8.0 snapshot, kept for history.
+Now: see the top of this file and [HANDOFF-2026-12-23.md](HANDOFF-2026-12-23.md). The table below is the v0.8.0 snapshot, kept for history.
 
 ### State at v0.8.0
 Released: everything in CHANGELOG.md through v0.6.0. Every milestone now runs `npm run explore` (fix criticals), `npm run milestone-report` (before/after against the last release, docs/milestones/), `npm run readme-shots`, then the release.

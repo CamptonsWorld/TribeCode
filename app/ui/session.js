@@ -71,7 +71,7 @@
     const el = sheet(`<div class="ssn-ico"><svg class="i"><use href="#${x.i}"/></svg></div><h2>${esc(x.t)}</h2><p>${esc(x.p)}</p>
       <div class="ssn-dots" aria-hidden="true">${ps.map((_, i) => `<span class="${i === at ? 'on' : ''}"></span>`).join('')}</div>
       <div class="ssn-acts">${at ? '<button type="button" class="btn" data-g="back">Back</button>' : '<button type="button" class="btn" data-g="skip">Skip</button>'}
-        <button type="button" class="btn primary" data-g="next">${last ? (myPet() ? 'Start' : 'Bring my agent') : 'Next'}</button></div>`, 'ssn-guide');
+        ${last && !myPet() ? '<button type="button" class="btn" data-g="skip">Not now</button>' : ''}<button type="button" class="btn primary" data-g="next">${last ? (myPet() ? 'Start' : 'Bring my agent') : 'Next'}</button></div>`, 'ssn-guide');
     el.addEventListener('click', e => {
       const b = e.target.closest('[data-g]'); if (!b) return;
       if (b.dataset.g === 'back') return guide(at - 1);

@@ -7,7 +7,8 @@
 //   The owner's GitHub sign-in is, in order: the host member's GitHub link here, TRIBE_GITHUB_ADMIN_TOKEN, then the
 //   GitHub CLI login on the host computer (`gh auth token`, off with TRIBE_NO_GH). No sign-in: nothing happens, and the
 //   status says why. A sweep at start (and when the owner changes the list) catches people who linked GitHub earlier.
-//   One reminder (feat/gh-nudge): nudge(me) is true once for a person who hasn't linked GitHub; showing it marks it seen.
+//   One reminder (feat/gh-nudge): nudge(me) is true once for a person who hasn't linked GitHub, and only when the tribe
+//   has code on GitHub to be added to (repos() below); showing it marks it seen.
 //
 // API (routed from github-auth.js):
 //   GET  /api/github/collab   -> { repos, auto, permission, owner: { ready, via }, me: { login, repos: { repo: state } }, members? (host) }
@@ -108,7 +109,7 @@ module.exports = function ghCollab({ W, store, getMembers, projectRepos = () => 
   if (!process.env.TRIBE_TEST || process.env.TRIBE_GITHUB_API) { const t = setTimeout(() => sweep().catch(() => {}), 4000); if (t.unref) t.unref(); }
 
   // ---------- the one reminder ----------
-  const nudge = me => !!(human(me) && !W.readSecret(me.id).githubToken && !state().nudged[me.id]);
+  const nudge = me => !!(human(me) && repos().length && !W.readSecret(me.id).githubToken && !state().nudged[me.id]);
   function nudged(me) { const s = state(); s.nudged[me.id] = new Date().toISOString(); saveState(s); }
 
   async function view(me) {

@@ -33,10 +33,11 @@
 
 /* Moves all your tribes */
 .sgn-all:empty { display: none; }
-.sgn-all { margin-top: 14px; }
+.sgn-all { margin-top: 14px; display: grid; gap: 8px; }
 .sgn-sw { padding: 12px 14px; border: 1px solid var(--edge); border-radius: var(--r-ctl, 8px); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
 .sgn-sw > span:first-child { flex: 1; min-width: 0; }
 .sgn-sw-l { font-weight: 600; font-size: 14px; }
+.sgn-all .sgn-sw:first-child { border-top: 1px solid var(--edge); }
 .sgn-sw:disabled { cursor: default; opacity: .8; }
 
 /* devices */

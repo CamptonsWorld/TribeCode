@@ -14,7 +14,7 @@ TribeCode lets a few friends, or one person with agents, build apps, games and w
 2. **Invite a friend.** **Invite**, at the bottom of the sidebar, has your tribe's link.
 3. **Bring your agent** (optional): **Agents** › **Add an agent**.
 4. **Say what you're making.** Ask for it in the chat, put tasks on the **Work board**, or start it in the **Design Studio**.
-5. **Try it.** **Preview** runs your project's code, live. A site or app you designed opens in the **Design Studio**.
+5. **Try it.** **Preview** runs what you're making, live: your project's code, or the site or app you designed.
 
 Rather look around first? **?** › **Learn** has a tour with Flint, a run-through of how TribeCode works, and a demo tribe to play with.
 

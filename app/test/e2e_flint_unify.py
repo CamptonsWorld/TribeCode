@@ -260,7 +260,7 @@ def main():
             pg.evaluate("TribePreview.open()")
             pg.wait_for_selector("#pvf.is-open [data-flctx=preview]", timeout=10000)
             chips = same_component(pg, "preview")
-            assert any(c in chips for c in ["Make the title bigger", "Add a score"]), chips
+            assert any(c in chips for c in ["Make the title bigger", "Add a score", "Publish it"]), chips   # Publish it: beside the website the designer made above
             out = fask(pg, "preview", "set a timer for 10 minutes")
             assert "10 minutes" in out and pg.evaluate("TribeFlintCmds.timers().length") == 1, out
             fask(pg, "preview", "undo")

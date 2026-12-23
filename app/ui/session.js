@@ -482,9 +482,19 @@ END`;
       const base = new URL(u, location.href), get = async x => { const r = await fetch(x, { credentials: 'include' }); if (!r.ok) throw new Error('Could not read ' + x.pathname.split('/').pop()); return r.text(); };
       const doc = new DOMParser().parseFromString(await get(base), 'text/html');
       const local = h => { try { const x = new URL(h, base); return x.origin === base.origin ? x : null; } catch { return null; } };
+      // the page's own fonts go inside too, so the copy looks the same with no internet
+      const fonts = async (css, at) => {
+        for (const [whole, , f] of css.matchAll(/url\((['"]?)([^'")]+\.woff2?)\1\)/gi)) try {
+          const x = new URL(f, at), r = x.origin === base.origin && await fetch(x, { credentials: 'include' }); if (!r || !r.ok) continue;
+          const b = await r.blob(), d = await new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.readAsDataURL(b); });
+          css = css.split(whole).join(`url(${d})`);
+        } catch {}
+        return css;
+      };
+      for (const st of doc.querySelectorAll('style')) st.textContent = await fonts(st.textContent, base);
       for (const l of [...doc.querySelectorAll('link[rel~="stylesheet"][href]')]) {
         const x = local(l.getAttribute('href')); if (!x) continue;
-        const st = doc.createElement('style'); st.textContent = await get(x); l.replaceWith(st);
+        const st = doc.createElement('style'); st.textContent = await fonts(await get(x), x); l.replaceWith(st);
       }
       for (const sc of [...doc.querySelectorAll('script[src]')]) {
         const x = local(sc.getAttribute('src')); if (!x) continue;

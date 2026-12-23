@@ -4,7 +4,7 @@
 
 Your app is at the top of the sidebar. Its menu has **See it here** (beside the chat), **Full screen**, and **Download a copy**: one file that opens offline. **Preview**, at the bottom of the sidebar, opens it full size with Flint beside it.
 
-Both run the files in the project's code. A website or an app you designed opens in the **Design Studio**, which has its own preview.
+Both run the files in the project's code. Until the code has a page, they show the app or website you designed. You change that one in the **Design Studio**, and it updates here.
 
 In Preview you can:
 

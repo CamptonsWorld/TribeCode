@@ -33,9 +33,15 @@
   const project = () => (ctx && ctx.project && ctx.project()) || C.project();
 
   const isSite = () => !!(ctx && ctx.source && ctx.source() === 'site');
+  // the website designer's site or App Creator's app shows here but changes there: no edits on the page, a way in instead
+  const madeIn = () => (ctx && ctx.made && ctx.made()) || '';
+  const madeCard = (kind, key) => feed({ k: 'flint', key, text: kind === 'site' ? 'This website was made in the website designer. Change it there and it updates here.' : 'This app was made in App Creator. Change it there and it updates here.',
+    acts: [{ label: kind === 'site' ? 'Open the designer' : 'Open App Creator', fn: () => { const E = kind === 'site' ? window.TribeSiteDesigner : window.TribeAppCreator; if (E) E.open({ pid: project() }); } }] });
   // the website's chips: a "…" chip fills the box so you finish the sentence; the others run at once
   const SITE_CHIPS = ['Make the headline say …', 'Change the accent to teal', 'Add a pricing section', 'Swap to the Studio template', 'Add my logo', 'Remove the FAQ'];
+  const MADE_CHIPS = ['Invite a friend', 'Publish it'];   // nothing to edit here: the next steps instead
   function chips() {
+    if (madeIn()) return MADE_CHIPS;
     if (isSite()) return SITE_CHIPS;
     const kind = (ctx && ctx.kind && ctx.kind()) || '';
     if (/game/.test(kind)) return ['Add a score', 'Make it harder', 'Add a jump sound', 'Make the title bigger'];
@@ -169,10 +175,18 @@
     paintFeed();
   }
 
+  // feat/flint-unify: Flint's everyday commands (a timer, a task, a message, the theme…) run here with no AI
+  function everyday(text, pickNow) {
+    const NL = window.TribeNLU; const P = NL && NL.parse(text, { view: 'preview', picked: pickNow }); const st = P && P.steps && P.steps.length === 1 && P.steps[0];
+    // "Make it dark" here means the app in the preview; only "dark mode", "the app's theme" and the like switch TribeCode's own theme
+    const ownTheme = st && /^theme\./.test(st.intent) && !/\b(theme|mode|tribecode|the app|app's|everything)\b/i.test(text);
+    return !!(st && st.intent && st.conf >= 0.6 && !ownTheme && !/^(edit\.|build\.|site\.|canvas\.|help\.kb|find$|asset\.)/.test(st.intent) && !(pickNow && LOOK.test(text)));
+  }
   async function send(text, pickArg) {
     const pickNow = pickArg !== undefined ? pickArg : picked;
     if (isSite()) return siteSend(text, pickNow);
     feed({ k: 'you', who: 'You', text });
+    if (madeIn() && everyday(text) && !LOOK.test(text)) return askFlint(text);
     // a session tribe (the UCPS link): a friend's change from the preview, on a phone or a computer, is a card the group
     // votes on, and the host's Claude builds it once it passes. Questions still go to Flint.
     if (document.documentElement.classList.contains('session-tribe') && ((C.state() || {}).me || {}).role !== 'host' && !QUESTION.test(text)) {
@@ -181,17 +195,14 @@
       catch (e) { return feed({ k: 'flint', text: e.message || String(e) }); }
     }
     try {
-      // feat/flint-unify: Flint's everyday commands (a timer, a task, a message, the theme…) run here with no AI
-      { const NL = window.TribeNLU; const P = NL && NL.parse(text, { view: 'preview', picked: pickNow }); const st = P && P.steps && P.steps.length === 1 && P.steps[0];
-        // "Make it dark" here means the app in the preview; only "dark mode", "the app's theme" and the like switch TribeCode's own theme
-        const ownTheme = st && /^theme\./.test(st.intent) && !/\b(theme|mode|tribecode|the app|app's|everything)\b/i.test(text);
-        if (st && st.intent && st.conf >= 0.6 && !ownTheme && !/^(edit\.|build\.|site\.|canvas\.|help\.kb|find$|asset\.)/.test(st.intent) && !(pickNow && LOOK.test(text))) return askFlint(text); }
+      if (everyday(text, pickNow)) return askFlint(text);
       // Flint's free tier: a recipe build, or an honest "this needs a stronger AI" (server/flintfree.js)
       let tier = null;
       if (!(pickNow && LOOK.test(text)) && !QUESTION.test(text)) { try { tier = await C.api('/flint/tier', { method: 'POST', body: { ask: text, picked: !!pickNow } }); } catch {} }
       if (tier && tier.tier === 'recipe' && !pickNow) return freeBuild(text);
       if (tier && tier.tier === 'agent') return tierCard(text, tier, pickNow);
       if (LOOK.test(text) || (pickNow && !ASSET.test(text) && !QUESTION.test(text))) {
+        if (madeIn()) return madeCard(madeIn());
         const FF = window.TribeFlintFly, fr = document.querySelector('#pvw-frame iframe'), tgt = pickNow && pickNow.rect && fr ? { frame: fr, rect: pickNow.rect } : (document.querySelector('#pvw-frame') || document.querySelector('#pvw'));
         if (FF) FF.work(tgt, 'Editing');
         try {
@@ -208,6 +219,7 @@
   const viaTag = v => (v === 'rules' ? '<span class="pvf-via">Basic · no AI</span>' : `<span class="pvf-via is-ai">✦ via ${esc(v)}</span>`);
   async function siteSend(text, pickNow, extra, quiet) {
     if (!quiet) feed({ k: 'you', who: 'You', text });
+    if (madeIn()) return !LOOK.test(text) && (everyday(text) || QUESTION.test(text)) ? askFlint(text) : madeCard('site');
     const pid = project(), FF = window.TribeFlintFly, fr = document.querySelector('#pvw-frame iframe'), tgt = pickNow && pickNow.rect && fr ? { frame: fr, rect: pickNow.rect } : (document.querySelector('#pvw-frame') || document.querySelector('#pvw'));
     if (FF) FF.work(tgt, 'Editing');
     let r;
@@ -230,7 +242,8 @@
     const pane = el.closest('.pvw'); if (pane) pane.classList.toggle('src-site', s === 'site');
     picked = null; paintPick(); paintChips(); paintTier();
     if (s === 'site' && items.length === 1 && /^I’m watching/.test(items[0].text || '')) items = [];
-    if (s === 'site' && !items.some(x => x.key === 'site-hello')) feed({ k: 'flint', key: 'site-hello', text: 'This is your website. Click anything on it, then say what to change, or tap one of these. Every change can be undone, and it all works without an AI.' });
+    if (madeIn()) madeCard(madeIn(), 'made-' + madeIn());
+    else if (s === 'site' && !items.some(x => x.key === 'site-hello')) feed({ k: 'flint', key: 'site-hello', text: 'This is your website. Click anything on it, then say what to change, or tap one of these. Every change can be undone, and it all works without an AI.' });
     const h = el.querySelector('[data-pvf="history"]'); if (h) h.textContent = s === 'site' ? 'Saved designs' : 'History';
   }
   async function freeBuild(text) {

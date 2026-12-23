@@ -68,29 +68,48 @@
   const absUrl = p => (/^https?:/.test(p) ? p : C.base() + p);
   async function token(force) {
     const fresh = info && Date.parse(info.expires) - Date.now() > 10 * 60_000 && info.project === C.project() && (info.line || '') === who;
+    if (!force && fresh && stale) { await status(); return info; }
     if (!force && fresh && Date.now() - infoAt < 60_000) return info;
     if (!force && fresh) { status().catch(() => {}); return info; }
     try { info = await C.api('/preview/token', { method: 'POST', body: who ? { line: who } : {} }); }
     catch (e) { if (!who) throw e; who = ''; info = await C.api('/preview/token', { method: 'POST', body: {} }); }   // that version was approved or dropped: back to everyone's
-    info.line = who; infoAt = Date.now();
+    info.line = who; infoAt = Date.now(); stale = false;
     return info;
   }
-  async function status() { const r = await C.api('/preview'); if (info) Object.assign(info, r.preview); return r.preview; }
+  let stale = false;   // the page changed while Preview was closed: ask again before showing it
+  async function status() {
+    const live = siteLive(), r = await C.api('/preview'); if (info) Object.assign(info, r.preview); stale = false;
+    if (pane && frame && src === 'site' && live !== siteLive()) { frame = null; render(); }   // the project's link serves something else now
+    return r.preview;
+  }
   const appUrl = () => (info ? absUrl(info.path) : null);
-  const url = () => (src === 'site' ? (site && site.draftUrl ? absUrl(site.draftUrl) : null) : appUrl());
+  // something to run on the App side: a page in the code (or the dev server), else the app the tribe made in App Creator
+  const runs = () => !!info && (!!(info.hasRepo && info.hasIndex) || info.made === 'app');
+  const url = () => (src === 'site' && !siteLive() ? (site && site.draftUrl ? absUrl(site.draftUrl) : null) : appUrl());
   // ---------- the project website (server/showcase.js draft; Flint edits it locally, server/siteflint.js) ----------
   const srcKey = () => 'tribecode.preview.src:' + (C.project() || '');
   async function loadSite() {
     const pid = C.project(); if (!pid) return null;
     try {
-      const w = (await C.api(`/projects/${encodeURIComponent(pid)}/website`)).website || {}, g = w.gen || {};
-      // feat/tasks-company: a website the team already started counts: the draft, else the built page (shown as it is)
-      const built = !(g.draft && g.draftUrl) && w.previewUrl && w.started && w.started.kind === 'built' ? w.previewUrl : null;
-      site = { pid, has: !!(g.draft && g.draftUrl) || !!built, built: !!built, started: w.started || null, draftUrl: g.draftUrl ? g.draftUrl + '&edit=1' : built, updated: (g.draft && g.draft.updated) || (w.started && w.started.at) || '', canDraft: g.canDraft !== false, canPublish: !!g.canPublish, unpublished: !!g.unpublished };
+      const w = (await C.api(`/projects/${encodeURIComponent(pid)}/website`)).website || {}, g = w.gen || {}, kind = (w.started && w.started.kind) || '';
+      // the website designer's site comes first. feat/tasks-company: a website the team already started counts: the draft, else the built page (it and the designer's are shown as they are)
+      const designed = kind === 'designer' && !!w.previewUrl, built = designed || (!(g.draft && g.draftUrl) && w.previewUrl && kind === 'built') ? w.previewUrl : null;
+      site = { pid, has: !!(g.draft && g.draftUrl) || !!built, built: !!built, designed, started: w.started || null, draftUrl: g.draftUrl && !designed ? g.draftUrl + '&edit=1' : built, updated: (!designed && g.draft && g.draft.updated) || (w.started && w.started.at) || '', canDraft: g.canDraft !== false, canPublish: !!g.canPublish, unpublished: !!g.unpublished };
     } catch { site = { pid, has: false, draftUrl: null, updated: '', canDraft: false }; }
     return site;
   }
-  const siteSrc = () => (site && site.draftUrl ? absUrl(site.draftUrl) + '&v=' + encodeURIComponent(site.updated || Date.now()) : null);
+  // made in the website designer or App Creator: it is changed there, not on the page. '' = a page in the code, or the old draft
+  const madeIn = () => (src === 'site' ? (site && site.designed ? 'site' : '') : info && info.made === 'app' ? 'app' : '');
+  // the project's own link serves the website itself (there is nothing else to run): show that one, so comments, pictures and links between its pages work
+  const siteLive = () => src === 'site' && !!(site && site.built && info && info.made === 'site');
+  // the designer's page beside an app or code: it changes with a 'website' message, not when the code does
+  const siteApart = () => src === 'site' && !!(site && site.designed) && !siteLive();
+  const siteSrc = () => (siteLive() ? appUrl() : site && site.draftUrl ? absUrl(site.draftUrl) + '&v=' + encodeURIComponent(site.updated || Date.now()) : null);
+  // the website beside an app: that page is only looked at, so Comment (pins.js) goes to the designer's own
+  function commentInDesigner() {
+    if (!siteApart() || !window.TribeSiteDesigner) return false;
+    window.TribeSiteDesigner.open({ pid: C.project(), comment: true }); return true;
+  }
   function setSource(s, quiet) {
     if (s !== 'app' && s !== 'site') return;
     if (s === src && !quiet) return;
@@ -329,7 +348,7 @@
     if (!pane || !pane.isConnected) {
       pane = shell(); mount(pane);
       // v0.27: Flint stays open beside the preview (app/ui/previewflint.js)
-      if (window.TribePreviewFlint) window.TribePreviewFlint.mount(pane, { project: () => (info && info.project) || C.project(), href: () => lastHref, relayout: () => layout(), kind: () => (window.TribeSense && window.TribeSense.kind && window.TribeSense.kind()) || '', source: () => src, onPhoneOpen: on => paintPh(on ? 'edit' : 'page') });
+      if (window.TribePreviewFlint) window.TribePreviewFlint.mount(pane, { project: () => (info && info.project) || C.project(), href: () => lastHref, relayout: () => layout(), kind: () => (window.TribeSense && window.TribeSense.kind && window.TribeSense.kind()) || '', source: () => src, made: madeIn, onPhoneOpen: on => paintPh(on ? 'edit' : 'page') });
       phoneGestures();
       afterMount();
     }
@@ -340,7 +359,7 @@
     if (pane !== mine) return;   // closed while the token was on its way (the user went somewhere else)
     // which one to show: what you picked last time in this project, else the app when it runs, else the website draft
     const saved = lsGet(srcKey(), '');
-    src = saved === 'site' || saved === 'app' ? saved : (info.hasRepo && info.hasIndex) ? 'app' : site && site.has ? 'site' : 'app';
+    src = saved === 'site' || saved === 'app' ? saved : runs() ? 'app' : site && site.has ? 'site' : 'app';
     if (window.TribePreviewFlint && window.TribePreviewFlint.source) window.TribePreviewFlint.source(src);
     render();
   }
@@ -362,16 +381,18 @@
     pane.querySelectorAll('[data-dev]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.dev === (phone ? pdev : device))));
     pane.querySelector('[data-act="gear"]').classList.toggle('hidden', !info.canConfigure);
     const meta = pane.querySelector('#pvw-meta');
-    meta.textContent = info.mode === 'dev' ? `dev :${info.port}` : info.root ? (info.root === '.' ? 'top folder of the code' : info.root + '/') : '';
-    meta.title = info.mode === 'dev' ? `Proxying the dev server on localhost:${info.port} on the host` : 'Serving index.html from the code repository';
-    const empty = !info.hasRepo || !info.hasIndex;
+    meta.textContent = info.mode === 'dev' ? `dev :${info.port}` : info.root ? (info.root === '.' ? 'top folder of the code' : info.root + '/') : info.made === 'app' ? 'from App Creator' : '';
+    meta.title = info.mode === 'dev' ? `Proxying the dev server on localhost:${info.port} on the host` : info.made === 'app' ? 'The app as it was last saved in App Creator' : 'Serving index.html from the code repository';
+    const empty = !runs();
     pane.classList.toggle('is-empty', empty);
     pane.querySelector('#pvw-path').classList.remove('hidden');
     if (window.TribePhoneApp) window.TribePhoneApp.preview(pane, { empty });   // phone app mode: open it on a device (app/ui/phoneapp.js)
     pane.querySelectorAll('[data-act="tab"],[data-act="share"],[data-act="shot"],[data-act="reload"]').forEach(b => { b.disabled = empty; });
+    pane.querySelector('.pvw-edit').disabled = !!madeIn();
     const holder = pane.querySelector('#pvw-frame');
     if (empty) {
       frame = null; helperAlive = false;
+      const old = holder.querySelector('#pvw-bprompt'), typed = old ? old.value : '', at = old && old === document.activeElement ? old.selectionStart : -1;   // half-typed words stay when this is drawn again
       // v0.26: an AI Studio style start screen: say what to make, it gets a runnable first version right away (the
       // starter, when you're the host) and your agents and Flint build it out from there, live, in this pane.
       holder.innerHTML = `<div class="pvw-empty pvw-build"><span class="eyebrow">Preview · nothing to run yet</span><h3>What should it be?</h3>
@@ -381,8 +402,9 @@
         <div class="pvw-brow"><button class="btn primary" id="pvw-bgo">${ico(I.play)} Build it</button>${info.hasRepo ? '' : '<button type="button" class="btn" data-act="repo">Set up the code repository</button>'}</div>
         <p class="pvw-bstat faint" id="pvw-bstat" aria-live="polite"></p></form>
         ${site && site.has ? `<p class="pvw-alt">The website is ready to look at. <button type="button" class="btn sm" data-act="tosite">${ico(I.site)} Show the website</button></p>` : ''}
-        <details class="pvw-what"><summary>What does the preview run?</summary><p>A file called <code>index.html</code> in the code repository (or in <code>public/</code>, <code>dist/</code>, <code>build/</code>, <code>app/</code> or <code>web/</code>), or the dev server the host points it at.</p></details></div>`;
+        <details class="pvw-what"><summary>What does the preview run?</summary><p>A file called <code>index.html</code> in the code repository (or in <code>public/</code>, <code>dist/</code>, <code>build/</code>, <code>app/</code> or <code>web/</code>), or the dev server the host points it at. With no such file, the app from App Creator or the website from the website designer.</p></details></div>`;
       const fm = holder.querySelector('#pvw-bform'), ta = holder.querySelector('#pvw-bprompt');
+      ta.value = typed; if (at >= 0) { ta.focus(); ta.setSelectionRange(at, at); }
       holder.querySelectorAll('[data-bchip]').forEach(c => c.onclick = () => { ta.value = c.dataset.bchip; ta.focus(); });
       ta.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) fm.requestSubmit(); });
       fm.onsubmit = e => { e.preventDefault(); buildFrom(ta.value.trim()); };
@@ -407,10 +429,10 @@
   function renderSite() {
     const holder = pane.querySelector('#pvw-frame');
     pane.querySelector('#pvw-path').classList.add('hidden');
-    const meta = pane.querySelector('#pvw-meta'); meta.textContent = site && site.built ? `the team's page · ${site.started.path}` : site && site.unpublished ? 'draft · not published yet' : site && site.has ? 'draft' : ''; meta.title = 'Only the tribe sees the draft. The host or the project lead publishes it from Files › Website.';
+    const meta = pane.querySelector('#pvw-meta'); meta.textContent = site && site.designed ? 'from the website designer' : site && site.built ? `the team's page · ${site.started.path}` : site && site.unpublished ? 'draft · not published yet' : site && site.has ? 'draft' : ''; meta.title = 'Only the tribe sees the draft. The host or the project lead publishes it from Files › Website.';
     const empty = !(site && site.has);
     pane.classList.toggle('is-empty', empty);
-    pane.querySelectorAll('[data-act="tab"],[data-act="share"],[data-act="shot"],[data-act="reload"],[data-act="edit"],[data-act="shelf"]').forEach(b => { b.disabled = empty; });
+    pane.querySelectorAll('[data-act="tab"],[data-act="share"],[data-act="shot"],[data-act="reload"],[data-act="edit"],[data-act="shelf"]').forEach(b => { b.disabled = empty || (site.built && (b.dataset.act === 'edit' || (b.dataset.act === 'shot' && !siteLive()))); });   // shown as it is: nothing to pick, and a picture only from the project's own link
     if (window.TribePhoneApp) window.TribePhoneApp.preview(pane, { empty: true });
     if (empty) {
       frame = null; helperAlive = false;
@@ -454,8 +476,14 @@
       const had = site && site.has; await loadSite();
       if (!pane || src !== 'site') return;
       if (!site.has || !had || !frame) { frame = null; render(); return; }
+      if (siteLive() && helperAlive) return;   // the page reloads itself
       softReload();
     }, 120);
+  }
+  // nothing to look at yet, and the tribe just made something: show it, as opening Preview now would. With half-typed words, offer it under them
+  function appeared() {
+    const t = pane.querySelector('#pvw-bprompt'); if (!t || !t.value.trim()) { info = null; return open(); }
+    return loadSite().then(() => { if (pane && pane.classList.contains('is-empty')) render(); });
   }
   // A change that lands while the page is still loading waits for that load to finish (restarting the load on
   // every save kept a busy page from ever showing up); the page's own live reload (SSE) covers the rest.
@@ -493,7 +521,7 @@
     if (!pane) return;
     if (src === 'site') { if (manual) await loadSite(); if (!site || !site.has) return render(); if (!frame) return render(); return load(siteSrc()); }
     try { await token(); } catch (e) { return toast(e.message); }
-    if (!info.hasIndex || !info.hasRepo) return render();
+    if (!runs()) return render();
     const base = url(), sub = lastHref && info && lastHref.startsWith(info.path) ? lastHref.slice(info.path.length) : '';
     if (!frame) return render();
     load(base + (manual ? sub : sub));
@@ -504,9 +532,9 @@
     const w = window.open('about:blank', '_blank');
     if (w) try { w.opener = null; } catch {}
     token().then(() => {
-      if (src === 'site') { const u = url(); if (!u) { if (w) w.close(); return toast('Make the website first.'); } if (w) w.location.href = u.replace('&edit=1', ''); else window.open(u.replace('&edit=1', ''), '_blank', 'noopener'); return; }
-      if (!info.hasIndex) toast('There is no index.html yet: the tab shows an empty page until there is one.');
-      if (w) w.location.href = url(); else window.open(url(), '_blank', 'noopener');
+      if (src === 'site' && !siteLive()) { const u = url(); if (!u) { if (w) w.close(); return toast('Make the website first.'); } if (w) w.location.href = u.replace('&edit=1', ''); else window.open(u.replace('&edit=1', ''), '_blank', 'noopener'); return; }
+      if (!info.hasIndex && !info.made) toast('There is no index.html yet: the tab shows an empty page until there is one.');
+      if (w) w.location.href = appUrl(); else window.open(appUrl(), '_blank', 'noopener');
     }).catch(e => { if (w) w.close(); toast(e.message); });
   }
   async function copy(text) {
@@ -516,11 +544,11 @@
   }
   async function copyShare() {
     try { await token(); } catch (e) { return toast(e.message); }
-    const link = src === 'site' ? (url() || '').replace('&edit=1', '') : info.share || url();
+    const draft = src === 'site' && !siteLive(), link = draft ? (url() || '').replace('&edit=1', '') : info.share || appUrl();
     if (!link) return toast('Make the website first.');
     pane && (pane.dataset.share = link);
     const ok = await copy(link);
-    const what = src === 'site' ? 'Draft link copied: friends in the tribe can open it for the next 2 hours. Publish to give everyone the real page.' : info.shareKind === 'public' ? 'Public link copied: it opens on any phone for the next 2 hours.'
+    const what = draft ? 'Draft link copied: friends in the tribe can open it for the next 2 hours. Publish to give everyone the real page.' : info.shareKind === 'public' ? 'Public link copied: it opens on any phone for the next 2 hours.'
       : info.shareKind === 'wifi' ? 'Wi-Fi link copied: it works on this network. Turn on the public link in Settings to share it anywhere.'
       : 'Link copied: it works on this computer.';
     toast(ok ? what : link);
@@ -666,23 +694,24 @@
 
   // ---------- live updates ----------
   C.on('ws', m => {
-    if (m && m.type === 'website' && pane && pane.isConnected && m.project === C.project()) { if (src === 'site') siteChanged(); }
+    if (m && m.type === 'website' && pane && pane.isConnected && m.project === C.project()) { if (src === 'site') siteChanged(); else if (pane.classList.contains('is-empty')) appeared(); }
     if (m && m.type === 'living' && pane && pane.isConnected && m.project === C.project()) paintWho(true);
     if (!m || !info || m.project && m.project !== info.project) return;
     if (m.type === 'preview') {
-      if (!pane) return;
+      if (!pane) { stale = true; return; }
       if (pane.classList.contains('is-empty') || !(m.files || []).length) {
         const was = `${info.mode}|${info.port}|${info.root}`;
         return status().then(() => {
-          if (`${info.mode}|${info.port}|${info.root}` !== was && info.hasIndex && info.hasRepo) { frame = null; render(); return; }   // dev server / web root changed
-          if (info.hasIndex && info.hasRepo && !frame) render(); else if (!info.hasIndex) render();
+          if (`${info.mode}|${info.port}|${info.root}` !== was && runs()) { frame = null; render(); return; }   // dev server / web root changed
+          if (!runs() || !frame) render();
           else if (frame && !helperAlive) softReload();
         }).catch(() => {});
       }
-      if (!helperAlive) softReload();   // the page reloads itself through SSE when the helper runs
-      if ((m.files || []).some(f => /(^|\/)index\.html?$/i.test(f))) status().then(() => { if (!info.hasIndex) render(); }).catch(() => {});   // index.html deleted or moved: back to the start screen
+      if (!helperAlive && !siteApart()) softReload();   // the page reloads itself through SSE when the helper runs
+      if ((m.files || []).some(f => /(^|\/)index\.html?$/i.test(f))) status().then(() => { if (!runs()) render(); }).catch(() => {});   // index.html deleted or moved: back to the start screen
       if (window.TribePreviewFlint && (m.files || []).length) window.TribePreviewFlint.reloaded(m.files);
     }
+    if (m.type === 'repo' && pane && !info.root && info.mode !== 'dev') status().then(() => { if (pane && info.root && src === 'app') { frame = null; render(); } }).catch(() => {});   // the code's first page: it comes before what was made
     if (m.type === 'repo' && m.status && pane) {   // a commit landed (pull, merge): show it
       const sha = ((m.status.commits || [])[0] || {}).sha;
       if (sha && pane.dataset.head && pane.dataset.head !== sha && !helperAlive) softReload();
@@ -782,5 +811,5 @@
     want = sub ? { sub, until: Date.now() + 5000 } : null;
     lastHref = info.path + sub; load(url() + sub);
   }
-  window.TribePreview = { open, openTab, refresh, close, url, show, repick: p => repick(p), info: () => info, source: () => src, setSource, site: () => site, shelf: on => toggleShelf(on), phoneTab };
+  window.TribePreview = { open, openTab, refresh, close, url, show, repick: p => repick(p), info: () => info, source: () => src, made: madeIn, commentInDesigner, setSource, site: () => site, shelf: on => toggleShelf(on), phoneTab };
 })();

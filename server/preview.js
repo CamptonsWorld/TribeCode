@@ -5,6 +5,9 @@
 //
 // Static mode (default): files from the project's repo folder. The web root is the repo root when it has
 // index.html, else the first of public/ dist/ build/ app/ web/ app-web/ that has one (the host can pin another).
+// No page in the code, or no code folder at all: the app or website the tribe made in App Creator or the website
+// designer (server/designfiles.js writes it as files), so it shows to everyone who opens or joins the project.
+// Those files are written from the design, so they aren't edited here: they change in the editor that made them.
 // Dev-server mode (host only): proxy to the project's own dev server on 127.0.0.1:<port> (http, that port
 // only, no redirects to other hosts, websocket upgrades proxied for HMR).
 //
@@ -21,7 +24,8 @@
 //    Server-Sent Event on /preview/<id>/<pt>/__tribe/live (works in plain tabs and on friends' phones).
 //
 // API (members of the project):
-//   GET  /api/preview            -> { mode, root, candidates, hasIndex, port, canConfigure }
+//   GET  /api/preview            -> { mode, root, candidates, hasRepo, hasIndex, made, port, canConfigure }   hasIndex: the code has a page;
+//                                   made: 'app' | 'site' when it has none and what the tribe made is shown instead
 //   POST /api/preview/token      { line? } -> { url, path, share, shareKind, expires, mode, hasIndex }   line: a person's
 //                                   waiting version (people/<line>, server/living.js), served from its own files
 //   PUT  /api/preview/settings   { root?: 'auto'|'<subfolder>', port?: number|null }   (host only)
@@ -113,7 +117,7 @@ window.addEventListener('scroll',sc,{passive:true});window.addEventListener('res
 window.addEventListener('message',function(e){if(!up||e.source!==up||!e.data)return;var d=e.data;if(d.tc==='pins')pinOn(!!d.on);else if(d.tc==='pinpos')say({tc:'pinpos',items:where(d.items)});else if(d.tc==='repick'){var t=null,cur=window.__tcPicked;try{if(d.path)t=document.querySelector(d.path)}catch(_){}if(!t&&!d.path&&cur&&cur.isConnected&&(!d.tag||cur.tagName.toLowerCase()===d.tag))t=cur;if(t&&d.tag&&t.tagName.toLowerCase()!==d.tag)t=null;if(!t){var all=document.getElementsByTagName(d.tag||'*'),want=String(d.text||'').trim().slice(0,80);for(var i=0;i<all.length;i++){if(want&&all[i].textContent.trim().slice(0,80)===want){t=all[i];break}}}if(t)rePick(t);else say({tc:'pick',none:true,re:true})}else if(d.tc==='scrollto'){try{window.scrollTo({top:(+d.fy||0)*Math.max(0,document.documentElement.scrollHeight-window.innerHeight),behavior:d.instant?'auto':'smooth'})}catch(_){}}});
 })();</script>`;
 
-module.exports = function preview({ P, store, getMembers, broadcast, share, lanUrls = () => [], port: tribePort, log = () => {}, llm = null, lines = () => null }) {
+module.exports = function preview({ P, store, getMembers, broadcast, share, lanUrls = () => [], port: tribePort, log = () => {}, llm = null, lines = () => null, made = () => null }) {
   // ---------- per-tribe secret + per-project settings (kept apart from projects.js) ----------
   const SECRET_FILE = '.tribe/preview-secret';
   let key = null;
@@ -167,7 +171,7 @@ module.exports = function preview({ P, store, getMembers, broadcast, share, lanU
   }
   const lineCache = new Map();   // `${pid}/${key}` -> { sha, dir }
   function lineRootOf(pid, key) {
-    const main = rootOf(pid); if (!main.repo) return { repo: null, root: null };
+    const main = shownOf(pid); if (!main.repo) return { repo: null, root: null };
     const { execFileSync } = require('node:child_process');
     let sha = ''; try { sha = execFileSync('git', ['rev-parse', '--verify', '--quiet', `refs/heads/${key.startsWith('mine/') ? key : 'people/' + key}^{commit}`], { cwd: main.repo, windowsHide: true }).toString().trim(); } catch { return { repo: null, root: null }; }
     const base = store.p(path.join('.tribe', 'previews', String(pid).replace(/[^\w-]/g, ''))), dir = path.join(base, `${key.replace(/\//g, '__')}-${sha.slice(0, 12)}`);
@@ -181,9 +185,9 @@ module.exports = function preview({ P, store, getMembers, broadcast, share, lanU
     lineCache.set(`${pid}/${key}`, { sha, dir, at: Date.now() });
     const mine = [...lineCache.entries()].filter(([k]) => k.startsWith(pid + '/')).sort((a, b) => b[1].at - a[1].at);
     for (const [k, v] of mine.slice(6)) { try { fs.rmSync(v.dir, { recursive: true, force: true }); } catch {} lineCache.delete(k); }
-    const sub = main.sub || '';
-    const root = path.resolve(dir, sub || '.');
-    return { repo: dir, root: hasIndex(root) ? root : (hasIndex(dir) ? dir : root), sub, sha };
+    const sub = main.made ? path.relative(main.base, main.root) : main.sub || '';   // the copy of a made website or app is in the same folder; a page of the copy's own comes first
+    const root = path.resolve(dir, sub || '.'), tries = main.made ? [dir, root] : [root, dir];
+    return { repo: dir, root: tries.find(hasIndex) || root, sub, sha };
   }
 
   // ---------- web root ----------
@@ -201,11 +205,17 @@ module.exports = function preview({ P, store, getMembers, broadcast, share, lanU
     if (root && !(root === path.resolve(repo) || root.startsWith(path.resolve(repo) + path.sep))) return { repo, root: null, sub: null, candidates };
     return { repo, root, sub, candidates };
   }
+  // what the preview shows: the code's page, else the app the tribe made, else its website
+  function shownOf(pid) {
+    const r = rootOf(pid); if (r.root || modeOf(pid) === 'dev') return r;
+    let m = null; try { m = made(pid); } catch {}
+    return m ? { ...r, root: m.dir, base: m.base, made: m.kind } : r;
+  }
   const modeOf = pid => (settingsOf(pid).port ? 'dev' : 'static');
   function status(pid, me) {
     const r = rootOf(pid), s = settingsOf(pid), mode = modeOf(pid);
     return { project: pid, mode, port: s.port || null, root: r.sub === null ? null : r.sub || '.', pinned: s.root || 'auto', candidates: r.candidates.map(c => c || '.'),
-      hasRepo: !!r.repo, hasIndex: mode === 'dev' ? true : !!(r.root && hasIndex(r.root)), canConfigure: canConfigure(me, pid) };
+      hasRepo: !!r.repo, hasIndex: mode === 'dev' ? true : !!(r.root && hasIndex(r.root)), made: shownOf(pid).made || null, canConfigure: canConfigure(me, pid) };
   }
   const canConfigure = (me, pid) => !!me && me.role !== 'agent' && (me.role === 'host' || ((P.get(pid) || {}).members || {})[me.id] === 'host');
 
@@ -235,6 +245,7 @@ module.exports = function preview({ P, store, getMembers, broadcast, share, lanU
     };
     entry.w = watchTree(dir, fire, !(r.root || modeOf(pid) === 'dev'));
     if (!entry.w) return;
+    entry.fire = fire;
     watchers.set(pid, entry);
   }
   // Recursive where cheap. A folder with node_modules (or no web root yet) gets the top level plus each
@@ -250,6 +261,13 @@ module.exports = function preview({ P, store, getMembers, broadcast, share, lanU
       for (const e of subs.slice(0, 40)) add(path.join(dir, e.name), !shallow, e.name + '/');
     }
     return { close: () => list.forEach(w => { try { w.close(); } catch {} }) };
+  }
+  // a design was just saved as files (server/designfiles.js) and it is what shows: open previews reload. Files in the code
+  // folder are watched as well: both signs go through the watcher's short wait, so the page reloads once.
+  function designed(pid, kind) {
+    const s = shownOf(pid); if (s.made !== kind) return;
+    const f = path.basename(s.root) + '/index.html', w = watchers.get(pid);
+    if (w) w.fire(f); else changed(pid, [f]);
   }
   const gen = new Map();   // pid -> how many changes so far (pages compare it when their live stream connects)
   function changed(pid, files = []) {
@@ -347,14 +365,14 @@ h1{margin:4px 0 8px;font-size:18px;color:#F8FAFC}code{font:12.5px ui-monospace,m
   }
 
   function serveFile(req, res, url, q) {
-    let r; try { r = q.line ? lineRootOf(q.pid, q.line) : rootOf(q.pid); } catch (e) { log('preview line: ' + e.message); return deny(res, 404, 'That version could not be opened.'); }
+    let r; try { r = q.line ? lineRootOf(q.pid, q.line) : shownOf(q.pid); } catch (e) { log('preview line: ' + e.message); return deny(res, 404, 'That version could not be opened.'); }
     if (!r.root || !hasIndex(r.root)) { watch(q.pid); return page(res, 404, 'No index.html yet', 'This project has no web page to show yet. Ask your Claude to start one: an <code>index.html</code> at the repo root (or in <code>public/</code>). This page shows it by itself the moment it exists.', {}, q.prefix, q.pid); }
     let rel; try { rel = decodeURIComponent(q.rest || ''); } catch { return deny(res, 400, 'Bad path.'); }
     if (rel.includes('\0')) return deny(res, 400, 'Bad path.');
     const segs = rel.split(/[\\/]+/).filter(Boolean);
     if (segs.some(s => s === '..')) return deny(res, 403, 'That path leaves the app folder.');
     if (segs.some(s => s.startsWith('.') || s === 'node_modules' || s === RESERVED) || (segs.length && SECRET.test(segs[segs.length - 1]))) return deny(res, 404, 'Not found.');
-    let realRoot, realRepo; try { realRoot = fs.realpathSync(r.root); realRepo = fs.realpathSync(r.repo); } catch { return deny(res, 404, 'Not found.'); }
+    let realRoot, realRepo; try { realRoot = fs.realpathSync(r.root); realRepo = fs.realpathSync(r.base || r.repo); } catch { return deny(res, 404, 'Not found.'); }
     if (realRoot !== realRepo && !realRoot.startsWith(realRepo + path.sep)) return deny(res, 403, 'The web root points outside the repo.');   // a symlinked public/ → elsewhere
     let file = path.resolve(realRoot, ...segs);
     const inside = f => f === realRoot || f.startsWith(realRoot + path.sep);
@@ -507,7 +525,8 @@ h1{margin:4px 0 8px;font-size:18px;color:#F8FAFC}code{font:12.5px ui-monospace,m
   }
   // the source file behind a preview page (its pathname), inside the web root, html only
   function pageFile(pid, href) {
-    const r = rootOf(pid); if (!r.root) return { status: 404, error: 'no web page in this project yet' };
+    const r = shownOf(pid); if (!r.root) return { status: 404, error: 'no web page in this project yet' };
+    if (r.made) return { status: 409, error: r.made === 'app' ? 'This app was made in App Creator. Change it there and it updates here.' : 'This website was made in the website designer. Change it there and it updates here.' };
     let rel = String(href || '').replace(/^\/preview\/[^/]+\/pv1\.[^/]+\/?/, '');
     try { rel = decodeURIComponent(rel); } catch { return { status: 400, error: 'bad page address' }; }
     if (!rel || rel.endsWith('/')) rel += 'index.html';
@@ -667,6 +686,6 @@ h1{margin:4px 0 8px;font-size:18px;color:#F8FAFC}code{font:12.5px ui-monospace,m
     return { changed: j.edits.length, say: String(j.say || 'Done.').slice(0, 200), via: (r && r.via) || 'brain' };
   }
 
-  return { match, serve, upgrade, route, mint, verify, rootOf, status, changed, links, watch, CANDIDATES, okSub, HELPER_SRC };
+  return { match, serve, upgrade, route, mint, verify, rootOf, status, changed, designed, links, watch, CANDIDATES, okSub, HELPER_SRC };
 };
 module.exports.CSP = CSP;

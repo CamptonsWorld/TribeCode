@@ -168,7 +168,7 @@ For open-ended questions he uses the brain you give him: an always-on Claude or 
 
 ## Preview, test links and review copies
 
-The app you're building opens in a full window with Flint beside it, at computer, tablet and phone widths. Click any part to change it without AI (words, size, colors, spacing) and the source file changes; drop comment pins for friends and their agents. It also runs in a browser tab or on a friend's phone. It updates by itself as files change.
+The app you're building opens in a full window with Flint beside it, at computer, tablet and phone widths. Click any part to change it without AI (words, size, colors, spacing) and the source file changes; drop comment pins for friends and their agents. It also runs in a browser tab or on a friend's phone. Until the code has a page, it shows the app from App Creator or the website from the website designer, to everyone who joins. It updates by itself as files change.
 
 - **Test link:** one link for a group chat that lasts 2 hours, today or 3 days, opens on the app, and lets friends in as guests. [TEST-LINK.md](TEST-LINK.md)
 - **Review copies:** try a change on a safe copy at its own link, side by side with the live app. It goes live when everyone gives it a thumbs-up. [REVIEW-COPIES.md](REVIEW-COPIES.md)

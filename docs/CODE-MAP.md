@@ -6,7 +6,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 
 ## The tribe server
 
-`server/`, 219 files. Plain Node, no packages. `index.js` starts everything and answers `/api`; each other file is one feature or one shared piece. Most features have a screen of the same name in `app/ui`.
+`server/`, 220 files. Plain Node, no packages. `index.js` starts everything and answers `/api`; each other file is one feature or one shared piece. Most features have a screen of the same name in `app/ui`.
 
 | File | What it does | Doc |
 | --- | --- | --- |
@@ -94,6 +94,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [flintrun.js](../server/flintrun.js) | Flint's run-through and proof of work | [FLINT-TIERS](FLINT-TIERS.md) [FLINT-CREATORS](FLINT-CREATORS.md) |
 | [flow.js](../server/flow.js) | The one-click project flow: Create project -&gt; this computer hosts the room -&gt; invite link (+ public https when share.js can) -&gt; chat opens with a… |  |
 | [folderhome.js](../server/folderhome.js) | A folder on this computer as a project's home |  |
+| [ghcards.js](../server/ghcards.js) | GitHub links in chat: turns a link to a pull request, an issue or a repository into what its card shows (title, state, who, size) | [GITHUB-CARDS](GITHUB-CARDS.md) |
 | [ghcollab.js](../server/ghcollab.js) | Instant GitHub collaboration: link GitHub once, and you are on the tribe's code at once | [GITHUB-CONNECT](GITHUB-CONNECT.md) |
 | [ghmailbox.js](../server/ghmailbox.js) | Keep the tribe going on GitHub when everyone's offline | [GITHUB-MAILBOX](GITHUB-MAILBOX.md) |
 | [gifs.js](../server/gifs.js) | GIFs for the chat composer |  |
@@ -788,4 +789,4 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [trending-check.js](../scripts/dev/trending-check.js) | Validates templates/trending.json (the "Trending on GitHub" feed) before a daily job commits it |  |
 | [vapid-keys.js](../scripts/dev/vapid-keys.js) | Prints a fresh Web Push (VAPID) key pair as environment variables for hosts whose files get wiped (Render's free plan): set both on the service and… |  |
 
-714 files.
+715 files.

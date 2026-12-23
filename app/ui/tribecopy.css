@@ -15,6 +15,7 @@
 .tcp-step { display: grid; grid-template-columns: 28px 1fr; gap: 12px; padding: 12px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-2); }
 .tcp-step p { margin: 4px 0 0; }
 .tcp-n { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--border); border-radius: 50%; font-family: var(--mono); font-size: 13px; color: var(--ember); }
-.tcp-moved { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 90; display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 32px); padding: 10px 12px 10px 16px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-2); color: var(--text); }
+/* a notice that stays until it is dealt with: above the message box, never over it */
+.tcp-moved { position: fixed; left: 50%; bottom: 92px; box-sizing: border-box; transform: translateX(-50%); z-index: 90; display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 32px); padding: 10px 12px 10px 16px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-2); color: var(--text); }
 .ao-keep { margin-top: 12px; }
-@media (max-width: 640px) { .tcp-row .btn { flex: 1 1 auto; } .tcp-moved { bottom: 76px; } }
+@media (max-width: 640px) { .tcp-row .btn { flex: 1 1 auto; } .tcp-moved { bottom: calc(136px + env(safe-area-inset-bottom)); flex-wrap: wrap; width: calc(100vw - 32px); } .tcp-moved > span { flex: 1 1 100%; } .tcp-moved .ui-x { margin-left: auto; } }

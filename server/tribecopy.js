@@ -1,5 +1,6 @@
 // A copy of the tribe in one file (fix/p12-copies): "Save on this computer", "Send a copy" and "Move to the cloud".
-//   GET  /api/tribe/folder               -> { path, canOpen } where this tribe is kept (canOpen: asked on that computer)
+//   GET  /api/tribe/folder               -> { path, canOpen, movedTo, unsavedSince } where this tribe is kept (canOpen: asked on
+//                                          that computer), where it went, and since when TribeCode Cloud can't save it
 //   POST /api/tribe/folder/open          host, on that computer: opens the folder in Explorer / Finder
 //   PUT  /api/tribe/moved {url}          host: this tribe moved to url (https); everyone who opens it here sees a banner
 //   GET /api/tribe/copy[?one=<project id>]  -> a .tribe file (JSON): the projects this person can see, with their tasks, docs,
@@ -38,7 +39,7 @@ const KEYFILE = /^(id_(rsa|dsa|ecdsa|ed25519)(\.pub)?|.*\.(pem|key|p12|pfx|keyst
 const plainPath = f => f === '.gitignore' || (f.length <= 240 && f.split('/').every(x => !x.startsWith('.') && x !== 'node_modules') && !KEYFILE.test(path.posix.basename(f)));
 const real = d => { try { return fs.realpathSync(d); } catch { return path.resolve(d); } };
 
-module.exports = function tribeCopy({ P, W = null, store, docs, loadTasks, siteDesign, appCreator, motionStudio, tribe, nameOf, slug, root = '', isLocal = () => false, saveTribe = () => {}, broadcast = () => {} }) {
+module.exports = function tribeCopy({ P, W = null, store, docs, loadTasks, siteDesign, appCreator, motionStudio, tribe, nameOf, slug, root = '', isLocal = () => false, saveTribe = () => {}, broadcast = () => {}, unsavedSince = () => 0 }) {
   const display = d => { const h = os.homedir(); return h && d.startsWith(h) ? '~' + d.slice(h.length) : d; };
   function reveal(dir) {
     if (process.env.TRIBE_NO_REVEAL) return false;
@@ -99,7 +100,7 @@ module.exports = function tribeCopy({ P, W = null, store, docs, loadTasks, siteD
     if (c === 'folder' || c === 'folder/open') {
       if (!me || me.role === 'guest') return fail(res, 403, 'join the tribe first');
       const local = !!(req && isLocal(req));
-      if (m === 'GET') return send(res, 200, { path: display(root), canOpen: local && me.role === 'host', name: tribe().name, movedTo: tribe().movedTo || '' });
+      if (m === 'GET') return send(res, 200, { path: display(root), canOpen: local && me.role === 'host', name: tribe().name, movedTo: tribe().movedTo || '', unsavedSince: unsavedSince() });
       if (m === 'POST' && c === 'folder/open') { if (!local || me.role !== 'host') return fail(res, 403, 'open the folder on the computer that keeps the tribe'); return send(res, 200, { path: display(root), revealed: reveal(root) }); }
       return fail(res, 405, 'not here');
     }

@@ -75,9 +75,12 @@ friend ──https──▶ <name>.tribecode.org ──▶ TribeRelay DO "<name>
    which the outbox already treats as "try again soon".
 3. **Staying awake.** Each tribe's Durable Object tells `TribeFarm` about activity at most once a minute. `TribeFarm`
    checks every minute; after 20 quiet minutes it asks the farm to save everything (`POST /_farm/flush`), then stops the
-   container.
+   container. If the farm says something isn't saved, it stays on and is asked again every minute, for a day at most.
 4. **Saving.** `tribes/<name>.tar.gz` when a tribe goes to sleep, and every 5 minutes while it is awake;
    `farm.tar.gz` (farm.json and the relay keys) after every new tribe. Worst case after a crash: the last 5 minutes.
+   A save that fails is tried again every minute, an archive over 90 MB goes in parts, and after 10 minutes the people in
+   the tribe are told ([SCAN-FIXES.md](SCAN-FIXES.md), section 4). `start.tribecode.org/api/health` says how many tribes
+   are waiting to be saved (`unsaved`).
 5. **Restoring.** On start the farm pulls `farm.tar.gz`, then links every tribe. A tribe's folder is pulled the first
    time it wakes.
 6. **Size.** It runs on `standard-1` (1/2 vCPU, 4 GiB) since 2026-12-14, because `basic` was too slow to start a tribe.

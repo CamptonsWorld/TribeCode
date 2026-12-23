@@ -4,15 +4,31 @@
 // container's disk is), and the next wake brings it back from the store with its data. Also: farm.json survives a wipe,
 // a full farm makes room by putting the quietest tribe to sleep, open tabs or not, but never one people are using, and
 // not for a tab that only reconnects; and a store that can't be read stops the farm instead of starting empty.
+// A save that fails (docs/SCAN-FIXES.md section 4): it is tried again, the farm says it can't stop yet, nobody is put to
+// sleep for nothing, the people in the tribe hear of it, and the work is in the store once it is back. An archive too big
+// for one request goes in parts. A missing or half saved copy never becomes an empty tribe.
 'use strict';
-const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), http = require('node:http'), { spawn } = require('node:child_process');
+const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), http = require('node:http'), crypto = require('node:crypto'), { spawn, execFileSync } = require('node:child_process');
 const ROOT = path.join(__dirname, '..', '..');
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'farm-store-'));
 const objects = new Map();
-let failGets = false;
+let failGets = false, failPuts = 0, calls = [];   // failPuts: how many writes to refuse from here on
+const uploads = new Map(), LIMIT = 100 * 1048576;   // as Cloudflare does with a request out of a container
 const store = http.createServer((req, res) => {
-  const key = req.url.slice(1);
-  if (req.method === 'PUT') { const parts = []; req.on('data', d => parts.push(d)); req.on('end', () => { objects.set(key, Buffer.concat(parts)); res.writeHead(204); res.end(); }); return; }
+  const u = new URL(req.url, 'http://store'), key = u.pathname.slice(1), id = u.searchParams.get('upload');
+  const answer = (code, o) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(o ? JSON.stringify(o) : undefined); };
+  if (req.method === 'PUT' || req.method === 'POST') {
+    const chunks = []; req.on('data', d => chunks.push(d)); req.on('end', () => {
+      const body = Buffer.concat(chunks); calls.push(`${req.method} ${key}${id ? ' part ' + (u.searchParams.get('part') || 'end') : ''}`);
+      if (failPuts > 0) { failPuts--; return answer(500); }
+      if (body.length > LIMIT) return answer(413);
+      if (u.searchParams.has('parts')) { const n = 'u' + uploads.size; uploads.set(n, new Map()); return answer(200, { upload: n }); }
+      if (id && req.method === 'PUT') { const n = Number(u.searchParams.get('part')); uploads.get(id).set(n, body); return answer(200, { partNumber: n, etag: 'e' + n }); }
+      if (id) { const up = uploads.get(id); objects.set(key, Buffer.concat(JSON.parse(body).map(p => { if (p.etag !== 'e' + p.partNumber) throw new Error('wrong part'); return up.get(p.partNumber); }))); return answer(204); }
+      objects.set(key, body); answer(204);
+    });
+    return;
+  }
   if (failGets) { res.writeHead(500); return res.end('down'); }
   const o = objects.get(key); if (!o) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { 'Content-Type': 'application/gzip' }); res.end(o);
@@ -22,7 +38,7 @@ const ok = (cond, what) => { console.log((cond ? '  ok   ' : '  FAIL ') + what);
 
 store.listen(0, '127.0.0.1', async () => {
   const STORE = `http://127.0.0.1:${store.address().port}`;
-  Object.assign(process.env, { FARM_DIR: dir, FARM_STORE: STORE, TRIBE_RELAY_DEV: 'http://127.0.0.1:9', FARM_MAX_AWAKE: '2', FARM_QUIET_MS: '5000', TRIBE_TEST: '1', TRIBE_NO_GH: '1', TRIBE_NO_DOWNLOAD: '1', HOME: dir, USERPROFILE: dir, FARM_PORT_BASE: String(20000 + Math.floor(Math.random() * 20000)) });
+  Object.assign(process.env, { FARM_DIR: dir, FARM_STORE: STORE, TRIBE_RELAY_DEV: 'http://127.0.0.1:9', FARM_MAX_AWAKE: '2', FARM_QUIET_MS: '5000', FARM_TELL_MS: '1', TRIBE_TEST: '1', TRIBE_NO_GH: '1', TRIBE_NO_DOWNLOAD: '1', HOME: dir, USERPROFILE: dir, FARM_PORT_BASE: String(20000 + Math.floor(Math.random() * 20000)) });
   const farm = require(path.join(ROOT, 'server', 'farm.js'));
   const tribeDir = path.join(dir, 'tribes', 'campfire');
   try {
@@ -62,6 +78,49 @@ store.listen(0, '127.0.0.1', async () => {
     fs.mkdirSync(path.join(dir, 'keys'));
     ok(await farm.restore('farm.tar.gz', dir), 'the farm archive restores');
     ok(JSON.parse(fs.readFileSync(path.join(dir, 'farm.json'), 'utf8')).tribes.campfire && fs.existsSync(path.join(dir, 'keys', 'campfire.json')), 'with the tribe list and its key');
+
+    // ---- a save that fails (docs/SCAN-FIXES.md section 4) ----
+    const inStore = name => { const t = path.join(dir, 'look-' + crypto.randomBytes(3).toString('hex')); fs.mkdirSync(t); fs.writeFileSync(t + '.tgz', objects.get(`tribes/${name}.tar.gz`)); execFileSync('tar', ['-xzf', t + '.tgz', '-C', t]); return path.join(t, name); };
+    const api = async (at, p, o, token) => (await fetch(`http://127.0.0.1:${at}/api${p}`, { method: o ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: o ? JSON.stringify(o) : undefined })).json();
+    farm.reg().tribes.lantern = { title: 'Lantern', created: new Date().toISOString(), code: 'lamp' }; fs.mkdirSync(path.join(dir, 'tribes', 'lantern'), { recursive: true });
+    let at = await farm.wake('lantern');
+    const camp = (await api(at, '/bootstrap', { name: 'Camp', tribe: 'Lantern', setupCode: 'lamp' })).token, note = path.join(dir, 'tribes', 'lantern', 'NOTE.md');
+    fs.writeFileSync(note, 'one'); failPuts = 1; calls = [];
+    ok(await farm.save('lantern') === true && calls.length === 2 && !farm.unsaved.size, 'one refused write is tried again at once');
+    ok((await api(at, '/tribe/folder', null, camp)).unsavedSince === 0, 'and nobody is bothered with it');
+    fs.writeFileSync(note, 'two'); failPuts = Infinity;
+    ok(await farm.save('lantern') === false && farm.unsaved.has('lantern'), 'a save that keeps failing says so');
+    await farm.save('lantern');   // the next try, a minute later on the live farm
+    ok((await api(at, '/tribe/folder', null, camp)).unsavedSince > 0, 'the people in the tribe hear that it can’t be saved');
+    ok(await farm.flush() === false && farm.running.has('lantern'), 'the farm says it can’t stop yet, and nobody is put to sleep for nothing');
+    ok(await farm.sleep('lantern') === false && fs.readFileSync(note, 'utf8') === 'two' && farm.unsaved.has('lantern'), 'a tribe that goes to sleep unsaved keeps its folder and stays on the list');
+    ok(fs.readFileSync(path.join(inStore('lantern'), 'NOTE.md'), 'utf8') === 'one', 'the store still has the copy before it');
+    at = await farm.wake('lantern'); for (let i = 0; i < 40 && !(await api(at, '/tribe/folder', null, camp)).unsavedSince; i++) await new Promise(r => setTimeout(r, 50));
+    ok((await api(at, '/tribe/folder', null, camp)).unsavedSince > 0, 'and when it wakes, its people still hear it');
+    failPuts = 0;
+    ok(await farm.save('lantern') === true && !farm.unsaved.size, 'the store is back: saved');
+    for (let i = 0; i < 40 && (await api(at, '/tribe/folder', null, camp)).unsavedSince; i++) await new Promise(r => setTimeout(r, 50));
+    ok((await api(at, '/tribe/folder', null, camp)).unsavedSince === 0, 'and the notice goes away');
+    ok(await farm.flush() === true && !farm.running.size && fs.readFileSync(path.join(inStore('lantern'), 'NOTE.md'), 'utf8') === 'two', 'now the farm may stop, and the newest work is in the store');
+
+    // too big for one request
+    const big = crypto.randomBytes(LIMIT + 1048576), sum = b => crypto.createHash('sha256').update(b).digest('hex');
+    fs.writeFileSync(path.join(dir, 'tribes', 'lantern', 'film.mp4'), big); calls = [];
+    ok(await farm.save('lantern') === true && calls.length === 9 && calls.at(-1) === 'POST tribes/lantern.tar.gz part end', 'a tribe over 100 MB is saved in parts: ' + calls.length + ' calls');
+    fs.rmSync(path.join(dir, 'tribes', 'lantern'), { recursive: true, force: true });
+    await farm.wake('lantern'); ok(sum(fs.readFileSync(path.join(dir, 'tribes', 'lantern', 'film.mp4'))) === sum(big), 'and comes back whole');
+    fs.rmSync(path.join(dir, 'tribes', 'lantern', 'film.mp4')); await farm.sleep('lantern');
+
+    // a saved copy that is missing, or arrives half
+    const why = async name => { try { await farm.wake(name); return ''; } catch (e) { return e.message; } }, folder = name => fs.existsSync(path.join(dir, 'tribes', name));
+    farm.reg().tribes.ghost = { title: 'Ghost', code: 'x' };
+    ok(/can’t find this tribe’s saved copy/.test(await why('ghost')) && !folder('ghost') && !farm.running.has('ghost'), 'a tribe whose saved copy is gone is not opened as an empty one');
+    farm.reg().tribes.half = { title: 'Half', code: 'x' }; const whole = objects.get('tribes/lantern.tar.gz'); objects.set('tribes/half.tar.gz', whole.subarray(0, whole.length >> 1));
+    ok(/can’t open this tribe’s saved copy/.test(await why('half')) && !folder('half'), 'half a copy is never taken for the tribe’s folder');
+    failGets = true; fs.rmSync(path.join(dir, 'tribes', 'lantern'), { recursive: true, force: true });
+    ok(/can’t open this tribe’s saved copy/.test(await why('lantern')) && !folder('lantern'), 'a store that does not answer: wait, not an empty tribe');
+    failGets = false; ok(await why('lantern') === '' && fs.readFileSync(note, 'utf8') === 'two', 'and it opens when the store answers');
+    await farm.flush();
 
     // a store that can't be read: the farm process refuses to start rather than overwrite the store with nothing
     failGets = true;

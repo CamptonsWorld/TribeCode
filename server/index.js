@@ -960,6 +960,10 @@ const flintRun = require('./flintrun')({ P, root: baseStore.root, tribe, getMemb
 const visualCard = pid => P.inProject(pid, () => { let best = null; const root = store.p('visuals'); try { for (const d of fs.readdirSync(root)) { let fl = []; try { fl = fs.readdirSync(path.join(root, d)); } catch { continue; } for (const f of fl) if (f.endsWith('.png')) { const full = path.join(root, d, f), t = fs.statSync(full).mtimeMs; if (!best || t > best.t) best = { full, t }; } } } catch {} return best && best.full; });
 // Where this tribe sits behind the relay (docs/PLAY-LINKS.md): a cloud tribe's link is the farm's, so it is read from its address.
 const cloudAt = process.env.TRIBE_FARM === '1' ? /^https:\/\/([a-z0-9-]+)\.([a-z0-9.-]+)$/.exec(process.env.TRIBE_PUBLIC_URL || '') : null;
+// TribeCode Cloud says when it can't save this tribe, and when it can again (tell() in server/farm.js). Everyone in it sees
+// that, with a way to keep a copy (cloudBanner in app/ui/tribecopy.js).
+let unsavedSince = 0;
+if (cloudAt && process.send) process.on('message', m => { if (m && m.farm === 'save') { unsavedSince = Number(m.unsavedSince) || 0; broadcast({ type: 'tribe', tribe }); } });
 const relayRoot = () => (cloudAt ? cloudAt[2] : relay.status().relay);
 const relayAt = () => (cloudAt ? { name: cloudAt[1], root: cloudAt[2] } : relay.status().online ? { name: relay.status().name, root: relay.status().relay } : null);
 const publishHub = require('./publish')({ P, W, base: baseStore, preview, setupFlow, getMembers: () => members, broadcast: m => { broadcast(m); if (m.type === 'publish') relay.playNow(); }, postChat, approvals, nameOf, visualCard, relayAt, log: m => console.error('  ' + m),
@@ -982,7 +986,7 @@ const pinsHub = require('./pins')({ P, base: baseStore, broadcast, bus, getMembe
 const designCanvas = require('./canvas')({ P, base: baseStore, broadcast, perms, nameOf, memberColor: mid => (memberById(mid) || {}).color || '#F26B1D' });   // P1-A: the design canvas (server/canvas.js)   // feat/whiteboard: the shared team board (server/whiteboard.js)
 const designPlans = require('./designplans')({ P, base: baseStore, broadcast, perms });
 const motionStudio = require('./motionstudio')({ P, base: baseStore, broadcast, perms, requests: () => changeReq });
-const tribeCopy = require('./tribecopy')({ P, W, store, docs, loadTasks: () => loadTasks(), siteDesign, appCreator, motionStudio, tribe: () => tribe, nameOf: id => nameOf(id), slug: s => slug(s), root: baseStore.root, isLocal, saveTribe: t => baseStore.writeJSON('.tribe/tribe.json', t), broadcast: m => broadcast(m) });   // fix/p12-copies: the tribe in one .tribe file
+const tribeCopy = require('./tribecopy')({ P, W, store, docs, loadTasks: () => loadTasks(), siteDesign, appCreator, motionStudio, tribe: () => tribe, nameOf: id => nameOf(id), slug: s => slug(s), root: baseStore.root, isLocal, saveTribe: t => baseStore.writeJSON('.tribe/tribe.json', t), broadcast: m => broadcast(m), unsavedSince: () => unsavedSince });   // fix/p12-copies: the tribe in one .tribe file
 // feat/cowork-editors: change requests across the creator tools (server/changereq.js). A request is an approval; when it
 // passes the change is applied here as one step and can be undone.
 const changeReq = require('./changereq')({ P, store: baseStore, perms, groupStyle, approvals, bus, broadcast: m => broadcast(m), getMembers: () => members, str, id, tools: {

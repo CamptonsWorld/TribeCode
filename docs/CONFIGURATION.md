@@ -198,6 +198,7 @@ Good to know:
 | `FARM_PORT_BASE` | `6000` | The first port for the tribes' own servers. |
 | `TRIBE_FARM` | set by the farm | Tells a tribe's server that the farm holds its link, so it reads its name from its public address. |
 | `FARM_CONTAINER`, `FARM_HTTP_PORT`, `FARM_TOKEN`, `FARM_STORE`, `FARM_SAVE_MS` | set by the relay | For running inside the relay's container: how the two talk, where tribe folders are saved, and how often (5 minutes). |
+| `FARM_RETRY_MS`, `FARM_TELL_MS` | `60000`, `600000` | When a tribe can't be saved: how often it is tried again, and when the people in it are told. |
 
 ## For people working on TribeCode
 

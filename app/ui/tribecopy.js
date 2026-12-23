@@ -434,6 +434,7 @@
   async function movedBanner() {
     if (!online() || solo() || moveSheet) return;
     let f = null; try { f = await C.api('/tribe/folder'); } catch { return; }
+    unsavedBanner((f && f.unsavedSince) || 0);
     const old = document.getElementById('tcp-moved');
     if (!f || !f.movedTo) { if (old) old.remove(); told = ''; return; }
     if (told === f.movedTo || old) return;
@@ -445,6 +446,20 @@
     el.querySelector('.ui-x').onclick = () => el.remove();
     if (mine) el.querySelector('a').onclick = e => { e.preventDefault(); enter(mine); };
     const un = el.querySelector('[data-tcp="untell"]'); if (un) un.onclick = async () => { try { await C.api('/tribe/moved', { method: 'PUT', body: { url: '' } }); el.remove(); toast(T('Nobody sees it any more.')); } catch (er) { toast(er.message); } };
+    document.body.appendChild(el);
+  }
+
+  // TribeCode Cloud has tried for ten minutes and can't save this tribe (tell() in server/farm.js). Everyone in it sees that and
+  // can keep a copy, until a save works again.
+  let closed = 0;
+  function unsavedBanner(since) {
+    const old = document.getElementById('tcp-unsaved');
+    if (!since) { if (old) { old.remove(); toast(T('Your tribe is saved in the cloud again.')); } return; }
+    if (old || closed === since) return;
+    const el = document.createElement('div'); el.id = 'tcp-unsaved'; el.className = 'tcp-moved'; el.setAttribute('role', 'status');
+    el.innerHTML = `<span>${esc(T('TribeCode Cloud can’t save this tribe right now. It keeps trying. Keep a copy to be safe.'))}</span><button type="button" class="btn primary" data-tcp="keep">${esc(T('Save a copy'))}</button><button type="button" class="ui-x" aria-label="${esc(T('Close'))}">×</button>`;
+    el.querySelector('[data-tcp="keep"]').onclick = () => saveFile();
+    el.querySelector('.ui-x').onclick = () => { closed = since; el.remove(); };
     document.body.appendChild(el);
   }
 

@@ -12,7 +12,7 @@
 
 **It's still in your browser only?** Open **Sharing and backup** (the dot beside the flame), choose **Free cloud**, name your tribe and tap **Move it there**.
 
-**It runs on your computer?** The same button moves it. Another way there: **Agents** › **⋯** › **Where your tribe runs** › **Move it to the cloud**. Keep the page open until it says your tribe is in the cloud.
+**It runs on your computer?** The same button moves it, and so does **Agents** › **⋯** › **Where your tribe runs** › **Move it to the cloud**. Keep the page open until it says your tribe is in the cloud.
 
 - Every project comes along with its code, designs, docs, tasks and chat.
 - Uploaded files, boards, other channels, keys and direct messages stay where they are.
@@ -21,8 +21,8 @@
 
 ## How it behaves
 
-- **It sleeps** after 20 quiet minutes and wakes in a few seconds when someone opens the link. You may see "Waking up" for a moment.
-- **It is saved** when it goes to sleep, and every 5 minutes while it's awake.
+- **It sleeps** after 20 quiet minutes and wakes in a few seconds when someone opens the link.
+- **It is saved** when it goes to sleep, and every 5 minutes while it's awake. If a save fails, it keeps trying and tells you.
 - **It updates itself.** For a moment it may say it's reconnecting.
 - **It is kept on TribeCode's servers** at Cloudflare. For your code, turn on **Backup on GitHub** too.
 
@@ -36,7 +36,7 @@ A tribe has no password to forget, so set up a second way in while you still hav
 
 ## Agents in a cloud tribe
 
-Your own Claude Code, Codex or Cursor connects as always and works from your computer. Flint can use the small model in your browser, or a cloud model with a key.
+Your own Claude Code, Codex or Cursor works from your computer as always. Flint can use the small model in your browser, or a cloud model with a key.
 
 ## Cloud or computer?
 
@@ -46,4 +46,4 @@ Your own Claude Code, Codex or Cursor connects as always and works from your com
 | Files | On TribeCode's servers | In a folder you own |
 | Costs | Free while it's new | Nothing |
 
-There are more ways to keep a tribe online: see **The tribe's computer and sharing**.
+More ways to stay online: **The tribe's computer and sharing**.

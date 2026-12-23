@@ -95,3 +95,36 @@ no link yet, so its address stays closed until they do.
 
 **Tests.** `app/test/e2e_cloud_door.py` (a newcomer, a member, a message link, a closed link, a phone, a pasted link) and
 `app/test/farm_live_test.js` (through the real relay code).
+
+## 4. A cloud save that fails is tried again, and nothing is lost over it (known problem 4)
+
+**Problem.** A cloud tribe's folder is on a disk that is wiped each time the cloud goes to sleep, so it is saved to
+Cloudflare's file store first. When a save failed, only a log line said so. The farm answered "all saved", the machine
+stopped, and the work since the last good save was gone. A new tribe could be promised to its maker without being saved.
+A tribe whose saved copy was missing opened as an empty one.
+
+**Found on the way: big tribes.** One request out of a Cloudflare container may carry 100 MB
+([their limit](https://developers.cloudflare.com/containers/configuration/outbound-traffic/)). A tribe that packs to more
+than that, and a few videos are enough, went in one request, so by that limit none of its saves could work.
+
+**Fix** (`server/farm.js`, `relay/src/index.js`).
+
+- **It tries again.** Three times in a row, then every minute, whether the tribe is awake or asleep.
+- **The machine stays on until everything is saved.** The farm now answers "not yet" and names the tribes. While that
+  lasts, nobody is put to sleep for nothing. After a day of trying it stops anyway: a day costs about $1
+  ([prices](https://developers.cloudflare.com/containers/pricing/)), but a machine that can never stop would cost money
+  for ever, and no update could reach it. A farm that doesn't answer at all gets five minutes, as before.
+- **People hear of it.** After ten minutes everyone in the tribe sees "TribeCode Cloud can't save this tribe right now. It
+  keeps trying. Keep a copy to be safe.", with **Save a copy**. It leaves by itself when a save works again.
+- **Big tribes are saved in parts.** The old copy stays until the last part is in.
+- **A new tribe is saved before its maker hears about it.** If that fails, they are told so, and the name stays free.
+- **Never an empty tribe in place of a real one.** A saved copy that is missing says so. One that arrives half way is
+  thrown away. Before, half a copy could pass for the tribe's folder and be saved over the whole one.
+
+**What can still be lost.** If the machine itself dies without a warning: what was done since the last save, 5 minutes at
+most while saves work.
+
+**Tests.** `app/test/farm_store_test.js` (a store that refuses, a tribe over 100 MB, missing and half copies),
+`app/test/farm_hold_test.js` (when the relay may stop the farm), `app/test/farm_r2_live_test.js` (the real store code, with
+a local R2), `app/test/farm_live_test.js` (a new tribe while the store is down, a wiped disk) and
+`app/test/e2e_cloud_unsaved.py` (the notice, on a computer and a phone).

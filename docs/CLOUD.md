@@ -9,7 +9,7 @@ Keep a tribe online without keeping your own computer on. There are two ways: **
 - **Private code on GitHub:** all its files go over, but the new tribe is not connected to GitHub yet. Sign in to GitHub there to back it up again.
 - **To a server of your own instead:** **Move it by hand instead** has the steps. A saved copy has no code in it, so put the code on GitHub first.
 
-It is free while it is new. A cloud tribe goes to sleep when nobody has been in it for 20 minutes and wakes in a few seconds. It is saved every few minutes while it is awake. Its folder is on TribeCode's servers at Cloudflare, so whoever runs TribeCode Cloud could read it, as with any computer that keeps a tribe. How it works: [CLOUD-TRIBES.md](CLOUD-TRIBES.md).
+It is free while it is new. A cloud tribe goes to sleep when nobody has been in it for 20 minutes and wakes in a few seconds. It is saved every few minutes while it is awake. If a save fails, it keeps trying, stays on until it worked, and tells the people in the tribe. Its folder is on TribeCode's servers at Cloudflare, so whoever runs TribeCode Cloud could read it, as with any computer that keeps a tribe. How it works: [CLOUD-TRIBES.md](CLOUD-TRIBES.md).
 
 ## Your own free server, on Render
 

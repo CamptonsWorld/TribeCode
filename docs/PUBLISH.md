@@ -15,6 +15,9 @@ which looks at the project, runs a check list, and offers the places that fit.
 
 A tribe that lives on a phone alone gets the same sheet: see "From a phone alone" below.
 
+The play link itself: with a `tribecode.org` link the relay keeps the published copy, so it stays online with the
+computer off, and **Remix this** works for people outside the tribe (`docs/PLAY-LINKS.md`).
+
 ## What it reads (pass 4)
 
 Publish no longer needs a code folder. It reads, in this order: the design picked under **What goes online?** (shown

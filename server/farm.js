@@ -16,6 +16,7 @@
 'use strict';
 const fs = require('node:fs'), path = require('node:path'), http = require('node:http'), crypto = require('node:crypto'), { spawn } = require('node:child_process');
 const relayLink = require('./relaylink');
+const { FROM } = require('./playshelf');
 
 const DIR = path.resolve(process.env.FARM_DIR || '/data');
 const START = (process.env.FARM_START_NAME || 'start').toLowerCase();
@@ -231,6 +232,7 @@ async function local(port, p, method, o, token) {
 async function create(req, res) {
   const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
   let b; try { b = await body(req); } catch (e) { return json(res, 400, { error: e.message }); }
+  const remix = FROM.test(String(b.remix || '')) ? String(b.remix) : '';   // a copy of something published in another tribe (docs/PLAY-LINKS.md)
   const title = String(b.tribe || '').trim().slice(0, 48), who = String(b.name || '').trim().slice(0, 32), name = slug(b.link || title);
   if (!title || !who) return json(res, 400, { error: 'Give your tribe a name, and tell us yours.' });
   if (!NAME.test(name) || RESERVED.has(name)) return json(res, 400, { error: 'That link can’t be used. Try letters and numbers, 3 to 40 long.' });
@@ -243,7 +245,7 @@ async function create(req, res) {
     l.start(name);
     if (!(await l.whenOnline(10_000))) throw new Error(l.status().error || 'The relay can’t be reached right now. Try again in a minute.');
     const port = await wake(name);
-    const boot = await local(port, '/bootstrap', 'POST', { name: who, tribe: title, about: b.about, source: b.source });   // docs/TRIBE-ORIGIN.md: the site's idea, checked by the tribe
+    const boot = await local(port, '/bootstrap', 'POST', { name: who, tribe: title, about: b.about, source: b.source, ...(remix ? { remix } : {}) });   // docs/TRIBE-ORIGIN.md: the site's idea, checked by the tribe
     const dev = await local(port, '/device-link', 'POST', { label: 'First device' }, boot.token);
     const url = `https://${name}.${ROOT_DOMAIN}`;
     log(`${name}: created by ${who}`);
@@ -260,22 +262,24 @@ const TOKENS = (() => { try { return fs.readFileSync(path.join(__dirname, '..', 
 const PAGE = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Start a tribe · TribeCode</title><style>${TOKENS}
 body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--canvas);color:var(--white);font:16px/1.5 var(--mono);padding:24px;box-sizing:border-box}
-main{width:100%;max-width:420px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-card);padding:28px}
+main{width:100%;max-width:420px;box-sizing:border-box;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-card);padding:28px}
 h1{font-size:22px;margin:0 0 6px}p{color:var(--body);margin:0 0 20px}label{display:block;font-size:14px;color:var(--body);margin:14px 0 6px}
 input{width:100%;box-sizing:border-box;background:var(--canvas);color:var(--white);border:1px solid var(--border);border-radius:var(--r-ctl);padding:10px 12px;font:inherit}
 input:focus{outline:none;border-color:var(--brand)}.link{font-size:14px;color:var(--body);margin-top:6px;min-height:21px}
 button{margin-top:22px;width:100%;background:var(--brand);color:var(--canvas);border:0;border-radius:var(--r-ctl);padding:12px;font:600 16px var(--mono);cursor:pointer}
 button[disabled]{opacity:.6;cursor:default}.err{color:var(--alert);margin-top:14px;min-height:24px;font-size:14px}</style>
-<main><h1>Start a tribe</h1><p>It runs in the cloud, so nobody’s computer has to stay on. Free while TribeCode Cloud is new.</p>
+<main><h1 id="h">Start a tribe</h1><p id="r" hidden></p><p>It runs in the cloud, so nobody’s computer has to stay on. Free while TribeCode Cloud is new.</p>
 <form id="f"><label for="t">Tribe name</label><input id="t" maxlength="48" required autocomplete="off" placeholder="Campfire Crew">
 <div class="link" id="l"></div><label for="n">Your name</label><input id="n" maxlength="32" required autocomplete="name">
 <button id="b">Start my tribe</button><div class="err" id="e" role="alert"></div></form></main>
 <script>
 var root=${JSON.stringify(ROOT_DOMAIN)},t=document.getElementById('t'),l=document.getElementById('l'),b=document.getElementById('b'),e=document.getElementById('e');
+var remix=(/^[a-z0-9-]{1,40}\\/[a-z0-9-]{1,48}$/.exec(new URLSearchParams(location.search).get('remix')||'')||[''])[0];
+if(remix){document.getElementById('h').textContent='Start your own copy';var r=document.getElementById('r');r.hidden=false;r.textContent='“'+remix.split('/')[1].replace(/-/g,' ')+'” will be waiting in your new tribe, ready to change.'}
 var slug=function(s){return s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)};
 t.oninput=function(){var s=slug(t.value);l.textContent=s?'Your link: '+root+'/t/'+s:''};
 document.getElementById('f').onsubmit=function(ev){ev.preventDefault();e.textContent='';b.disabled=true;b.textContent='Starting your tribe…';
-fetch('api/create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tribe:t.value,name:document.getElementById('n').value})})
+fetch('api/create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tribe:t.value,name:document.getElementById('n').value,remix:remix||undefined})})
 .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Something went wrong. Try again.');return j})})
 .then(function(j){b.textContent='Opening it…';location.href=j.signin})
 .catch(function(x){e.textContent=x.message;b.disabled=false;b.textContent='Start my tribe'})};

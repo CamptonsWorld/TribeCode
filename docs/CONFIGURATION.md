@@ -196,6 +196,7 @@ Good to know:
 | `FARM_MAX_TRIBES` | `5000` | How many tribes there can be. |
 | `FARM_CREATE_PER_HOUR` | `5` | How many tribes one address can make in an hour. |
 | `FARM_PORT_BASE` | `6000` | The first port for the tribes' own servers. |
+| `TRIBE_FARM` | set by the farm | Tells a tribe's server that the farm holds its link, so it reads its name from its public address. |
 | `FARM_CONTAINER`, `FARM_HTTP_PORT`, `FARM_TOKEN`, `FARM_STORE`, `FARM_SAVE_MS` | set by the relay | For running inside the relay's container: how the two talk, where tribe folders are saved, and how often (5 minutes). |
 
 ## For people working on TribeCode

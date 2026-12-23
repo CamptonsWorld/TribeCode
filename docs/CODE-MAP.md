@@ -6,7 +6,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 
 ## The tribe server
 
-`server/`, 218 files. Plain Node, no packages. `index.js` starts everything and answers `/api`; each other file is one feature or one shared piece. Most features have a screen of the same name in `app/ui`.
+`server/`, 219 files. Plain Node, no packages. `index.js` starts everything and answers `/api`; each other file is one feature or one shared piece. Most features have a screen of the same name in `app/ui`.
 
 | File | What it does | Doc |
 | --- | --- | --- |
@@ -157,11 +157,12 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [pins.js](../server/pins.js) | Comment pins: drop a comment on a spot of the live preview, talk it through in a thread, @mention people, resolve it | [EDITOR-PARITY](EDITOR-PARITY.md) |
 | [places.js](../server/places.js) | Where everyone is: each client reports the place it is in (a doc, the website designer, a chat channel, a task, the preview, a design canvas…) as one… |  |
 | [plan.js](../server/plan.js) | Planning: calendar events (calendar/&lt;id&gt;.md), task due dates, and reminders |  |
+| [playshelf.js](../server/playshelf.js) | Play links that stay online, and "Remix this" for anyone. shelf(): what this tribe has published, for the relay to keep, so /play/&lt;slug&gt;/ works with… | [PLAY-LINKS](PLAY-LINKS.md) |
 | [premium.js](../server/premium.js) | Premium and AI credits, checked on the server | [REVIEW-2026-11-12](REVIEW-2026-11-12.md) [PREMIUM](PREMIUM.md) |
 | [preview.js](../server/preview.js) | App preview: the app the tribe is building, live, inside TribeCode and in any browser tab (phones too). /preview/&lt;projectId&gt;/&lt;pt&gt;/&lt;path&gt; the… |  |
 | [profiles.js](../server/profiles.js) | Profiles: how each person shows up in the tribe, Discord/Root style |  |
 | [projects.js](../server/projects.js) | Project rooms: a tribe has projects, and each project is its own room with its own people, chat channel, tasks, docs, proposals, calendar, bugs… |  |
-| [publish.js](../server/publish.js) | Publish (v0.27): one click turns what the preview shows into a public play link, with a safety check first. /play/&lt;slug&gt;/&lt;path&gt; the published… |  |
+| [publish.js](../server/publish.js) | Publish (v0.27): one click turns what the preview shows into a public play link, with a safety check first. /play/&lt;slug&gt;/&lt;path&gt; the published… | [PLAY-LINKS](PLAY-LINKS.md) |
 | [publishreal.js](../server/publishreal.js) | Publish for real: the play link's siblings | [PUBLISH](PUBLISH.md) |
 | [pwa.js](../server/pwa.js) | The share target without a service worker | [BROWSER-APP](BROWSER-APP.md) |
 | [relaylink.js](../server/relaylink.js) | The tribe's permanent link through the TribeCode relay | [ONE-LINK-TRIBE](ONE-LINK-TRIBE.md) |
@@ -492,7 +493,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [projecthome.js](../app/ui/projecthome.js) | The project's home is its preview | [TRIBE-AGENTS-SEAMLESS](TRIBE-AGENTS-SEAMLESS.md) |
 | [projects.js](../app/ui/projects.js) | Project rooms, client side: the Projects cascade in the sidebar (each project unfolds into Overview, Chat, Docs, Tasks, Requests and More ›), the… |  |
 | [pubcore.js](../app/ui/pubcore.js) | Publish for real: the shared core | [PUBLISH](PUBLISH.md) |
-| [publish.js](../app/ui/publish.js) | Publish (v0.27): one click turns what the preview shows into a public link (server/publish.js), worded by what it is: a game's play link, a link to… |  |
+| [publish.js](../app/ui/publish.js) | Publish (v0.27): one click turns what the preview shows into a public link (server/publish.js), worded by what it is: a game's play link, a link to… | [PLAY-LINKS](PLAY-LINKS.md) |
 | [publishphone.js](../app/ui/publishphone.js) | Publish for real from a phone alone | [PUBLISH](PUBLISH.md) |
 | [publishreal.js](../app/ui/publishreal.js) | Publish for real: the "Where it goes" part of the one Publish sheet (publish.js draws the sheet and calls TribePublishReal.mount) | [PUBLISH](PUBLISH.md) |
 | [pwa.js](../app/ui/pwa.js) | The browser app, as far as browsers go | [BROWSER-APP](BROWSER-APP.md) |
@@ -631,12 +632,13 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 
 ## The relay and TribeCode Cloud
 
-`relay/src/`, 2 files. Runs at Cloudflare. How it works: [relay/README.md](../relay/README.md).
+`relay/src/`, 3 files. Runs at Cloudflare. How it works: [relay/README.md](../relay/README.md).
 
 | File | What it does | Doc |
 | --- | --- | --- |
 | [ghauth.mjs](../relay/src/ghauth.mjs) | GitHub sign-in broker: "Connect GitHub" becomes one click on github.com, with no code to type and no "requested from &lt;your city, your IP&gt;" page… | [GITHUB-CONNECT](GITHUB-CONNECT.md) [SIGN-IN-PLAIN](SIGN-IN-PLAIN.md) |
-| [index.js](../relay/src/index.js) | TribeCode relay: every tribe gets https://&lt;name&gt;.&lt;ROOT\_DOMAIN&gt; with nothing to install | [ONE-LINK-TRIBE](ONE-LINK-TRIBE.md) [TRIBE-ORIGIN](TRIBE-ORIGIN.md) |
+| [index.js](../relay/src/index.js) | TribeCode relay: every tribe gets https://&lt;name&gt;.&lt;ROOT\_DOMAIN&gt; with nothing to install | [ONE-LINK-TRIBE](ONE-LINK-TRIBE.md) [PLAY-LINKS](PLAY-LINKS.md) |
+| [play.mjs](../relay/src/play.mjs) | Play links that stay online: the relay keeps what a tribe published and answers /play/&lt;slug&gt;/ itself, so the link works with the tribe's computer off… | [PLAY-LINKS](PLAY-LINKS.md) |
 
 ## The website
 
@@ -785,4 +787,4 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [trending-check.js](../scripts/dev/trending-check.js) | Validates templates/trending.json (the "Trending on GitHub" feed) before a daily job commits it |  |
 | [vapid-keys.js](../scripts/dev/vapid-keys.js) | Prints a fresh Web Push (VAPID) key pair as environment variables for hosts whose files get wiped (Render's free plan): set both on the service and… |  |
 
-711 files.
+713 files.

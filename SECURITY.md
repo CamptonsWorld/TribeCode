@@ -19,7 +19,9 @@ TribeCode is young and moves fast. Security fixes go into the latest release onl
   **TribeCode Cloud** (tribecode.org/start) keeps that folder on TribeCode's servers at Cloudflare and saves it to
   Cloudflare storage (R2) while it sleeps, so whoever runs TribeCode Cloud could read it, as with any computer that keeps
   a tribe. A **permanent `<name>.tribecode.org` link** for a tribe on your own computer sends friends' traffic through
-  TribeCode's relay at Cloudflare, which forwards it to your computer over https and keeps no copy. It is the first way
+  TribeCode's relay at Cloudflare, which forwards it to your computer over https and keeps no copy, except of what you publish with a
+  play link: that is kept there until you unpublish it, so the link works while your computer is off
+  (docs/PLAY-LINKS.md). It is the first way
   TribeCode tries when you turn on sharing beyond your home; Tailscale and a Cloudflare quick link come after it
   (docs/CLOUD-TRIBES.md, docs/ONE-LINK-TRIBE.md).
 - **Who gets in.** Joining needs an invite link. Invites expire and have a use limit; guest passes stop working after

@@ -8,7 +8,7 @@ A phone only offers an icon when the page says the app's name, its icons and how
 
 ## 2. Put it online
 
-Phones need a secure https link. A **GitHub page** is free and stays up when your computer is off; a **play link** is quick to try but stops when this computer sleeps; the **free cloud** keeps the whole tribe online and naps when nobody is there. **Check it** opens the live link and runs the install check on what phones will see. The free limits are listed with the page they come from.
+Phones need a secure https link. A **GitHub page** is free and stays up when your computer is off; a **play link** is the quickest, and with your own `tribecode.org` address it stays online while this computer sleeps; the **free cloud** keeps the whole tribe online and naps when nobody is there. **Check it** opens the live link and runs the install check on what phones will see. The free limits are listed with the page they come from.
 
 ## 3. Open it on your phone
 

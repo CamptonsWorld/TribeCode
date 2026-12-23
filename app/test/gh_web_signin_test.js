@@ -13,9 +13,11 @@ const { spawn } = require('node:child_process'), fs = require('node:fs'), os = r
 const ROOT = path.resolve(__dirname, '..', '..');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const APP_ID = 'Iv23liTestApp0001', OAUTH_ID = 'Ov23liTestOAuth01', SECRET = 's3cret-for-tests';
+// a port nothing else has: up to three tribe servers run here at once, and two random picks could be the same one
+const freePort = () => new Promise((ok, no) => { const p = require('node:net').createServer(); p.once('error', no); p.listen(0, '127.0.0.1', () => { const { port } = p.address(); p.close(() => ok(port)); }); });
 
 async function tribe(env) {
-  const port = 7800 + Math.floor(Math.random() * 150), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ghweb-'));
+  const port = await freePort(), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ghweb-'));
   const s = spawn(process.execPath, [ROOT + '/server/index.js', '--port', String(port), '--dir', dir + '/tribe', '--ollama', 'http://localhost:9'], { env: { ...process.env, HOME: dir, TRIBE_TEST: '1', TRIBE_NO_GH: '1', TRIBE_NO_DOWNLOAD: '1', ...env }, stdio: 'ignore' });
   const B = `http://127.0.0.1:${port}`;
   for (let i = 0; i < 150; i++) { try { await fetch(B + '/api/health'); break; } catch { await sleep(150); } }

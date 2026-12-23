@@ -7,6 +7,7 @@
 // are followed by hand (3 at most) and checked the same way. 3 s timeout, 512 KB cap for pages, 5 MB for pictures.
 // Results are cached for an hour. The host can turn previews off (Settings › Chat).
 //   GET   /api/embeds?url=           -> { preview: { url, title, description, site, image, kind } } or { blocked | off }
+//                                   (kind 'github' has `gh`: a pull request, issue or repository, server/ghcards.js)
 //   GET   /api/embeds/img?u=         -> the picture (png, jpeg, gif, webp, avif only; never svg)
 //   GET   /api/embeds/settings       -> { previews }
 //   PATCH /api/embeds/settings { previews }   host only
@@ -165,6 +166,8 @@ module.exports = function embeds({ store, isHost = me => me && me.role === 'host
     }
   }
 
+  const gh = require('./ghcards')({ safeGet });
+
   async function route(req, res, { m, b, me, url, readBody, send, fail }) {
     if (!me) return fail(res, 401, 'not a member of this tribe');
     if (b === 'settings') {
@@ -183,6 +186,8 @@ module.exports = function embeds({ store, isHost = me => me && me.role === 'host
     if (!b) {
       const raw = String(url.searchParams.get('url') || '');
       try { checkUrl(raw); } catch (e) { return send(res, 200, { preview: { url: raw, kind: 'blocked', reason: e.message } }); }
+      const card = await gh.card(raw);
+      if (card) return send(res, 200, { preview: { url: raw, kind: 'github', site: 'GitHub', title: card.title, gh: card } });
       return send(res, 200, { preview: await preview(raw) });
     }
     if (b === 'img') {

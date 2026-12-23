@@ -129,6 +129,10 @@ body.chat-drop #view-chat .chat-col { outline: 2px dashed var(--edge-pop); outli
 .emb-site { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--faint); }
 .emb-card b { font-size: 14px; font-weight: 650; line-height: 1.35; color: var(--text); overflow-wrap: anywhere; }
 .emb-d { font-size: 13px; line-height: 1.45; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* A GitHub pull request, issue or repository (chatrich.js githubCard) */
+.emb-gm { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 4px; font-size: 13px; color: var(--muted); }
+.emb-gs { padding: 1px 8px; border: 1px solid currentColor; border-radius: 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.emb-gs.open { color: var(--live-ink); } .emb-gs.merged { color: var(--peer-ink); } .emb-gs.closed { color: var(--ember-ink); }
 .emb-im { flex: none; width: 72px; height: 72px; border-radius: 6px; object-fit: cover; background: var(--canvas); }
 .msg.dx .emb-vid { width: min(420px, 100%); border: 1px solid var(--edge); border-radius: 10px; background: var(--surface); overflow: hidden; }
 .emb-play { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border: 0; background: none; color: var(--text); text-align: left; cursor: pointer; }

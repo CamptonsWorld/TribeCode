@@ -48,9 +48,9 @@ The site works. Now make it good for real visitors.
 
 Publish has a **Where it goes** list. It checks the project first, then offers what fits:
 
-- **Play link**: works right away while the tribe's computer is on.
+- **Play link**: works right away. With your own `tribecode.org` address it stays online while the tribe's computer is off.
 - **Download it**: a zip of the finished page, for any web service you already use.
 - **A link that stays up**: a lasting address through your own GitHub sign-in, updated on every publish.
 - **Put it on your phone**: the steps to an icon on a phone's home screen.
 
-The play link is for trying things. Use the lasting link for anything you print or post.
+The play link is for sharing fast. Use the lasting link for anything you print or post.

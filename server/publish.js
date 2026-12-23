@@ -12,6 +12,8 @@
 //   PATCH  /api/publish/<slug>          { title?, desc?, allowRemix? }        (who published it, or the host)
 //   DELETE /api/publish/<slug>          unpublish (who published it, or the host)
 //   POST   /api/publish/remix           { slug } -> { project }   (a new project from a published one that allows remix)
+//   GET    /api/publish/shelf[/<sha256>]   what is published, for the relay to keep (this computer only; server/playshelf.js,
+//                                          docs/PLAY-LINKS.md)
 //
 // Safety: the snapshot is a copy of the web root (the same folder the preview serves) without dotfiles, node_modules or
 // key files. Before it is made, every file is scanned: secrets (API keys, tokens, private keys, .env, .tribe/, secrets/)
@@ -68,7 +70,7 @@ function scanText(rel, text, out) {
   }
 }
 
-module.exports = function publish({ P, W, base, preview, setupFlow, getMembers, broadcast, postChat, approvals, nameOf, baseUrl, visualCard = () => null, log = () => {} }) {
+module.exports = function publish({ P, W, base, preview, setupFlow, getMembers, broadcast, postChat, approvals, nameOf, baseUrl, visualCard = () => null, relayAt = () => null, log = () => {} }) {
   const FILE = '.tribe/publish.json';
   let db = base.readJSON(FILE, { entries: {}, pending: {} });
   db.entries = db.entries || {}; db.pending = db.pending || {};
@@ -202,33 +204,49 @@ module.exports = function publish({ P, W, base, preview, setupFlow, getMembers, 
     save(); broadcast({ type: 'publish', project: e.project, entry: view(e) });
     return { entry: view(e) };
   }
+  // a new project with somebody's published files in it: fill(repo) copies them in and returns how many
+  async function copyInto(me, { name, title, by, url }, fill) {
+    const p = P.create({ name: name.slice(0, 48), by: me.id });
+    try {
+      const { repo } = await setupFlow.ensureRepo(p.id, me);
+      const n = fill(repo);
+      fs.appendFileSync(path.join(repo, 'README.md'), `\n\nRemixed from **${title}** by ${by} (${url}).\n`);
+      await W.git(['add', '-A'], repo);
+      await W.git([...W.identity(member(me.id) || me), 'commit', '-q', '-m', `Remix of ${title} (via TribeCode)`], repo);
+      broadcast({ type: 'projects' });
+      return { project: P.get(p.id), files: n };
+    } catch (x) { P.remove(p.id); throw x; }
+  }
   async function remix(slug, me) {
     const e = db.entries[slug]; if (!e) throw err(404, 'not published');
     if (!e.allowRemix) throw err(403, 'The maker turned remixing off for this one.');
     if (!me || me.role === 'agent' || me.role === 'spectator' || P.scoped(me)) throw err(403, 'join the tribe as a builder to remix');
-    const p = P.create({ name: `${e.title} (remix)`.slice(0, 48), by: me.id });
-    try {
-      const { repo } = await setupFlow.ensureRepo(p.id, me);
-      const src = dirOf(slug); let n = 0;
+    return copyInto(me, { name: `${e.title} (remix)`, title: e.title, by: nameOf(e.by), url: urlOf(e) }, repo => {
+      let n = 0;
       (function copy(dir, rel) {
         for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
           const s = path.join(dir, f.name), d = path.join(repo, rel, f.name);
           if (f.isDirectory()) { fs.mkdirSync(d, { recursive: true }); copy(s, path.join(rel, f.name)); } else if (f.isFile()) { if (!fs.existsSync(d) || f.name !== 'README.md') { fs.copyFileSync(s, d); n++; } }
         }
-      })(src, '');
-      fs.appendFileSync(path.join(repo, 'README.md'), `\n\nRemixed from **${e.title}** by ${nameOf(e.by)} (${urlOf(e)}).\n`);
-      await W.git(['add', '-A'], repo);
-      await W.git([...W.identity(member(me.id) || me), 'commit', '-q', '-m', `Remix of ${e.title} (via TribeCode)`], repo);
-      broadcast({ type: 'projects' });
-      return { project: P.get(p.id), files: n };
-    } catch (x) { P.remove(p.id); throw x; }
+      })(dirOf(slug), '');
+      return n;
+    });
+  }
+  // "Start my own copy" (docs/PLAY-LINKS.md): another tribe's play link, "<tribe>/<slug>", as a project in this tribe
+  async function bring(from, me, at) {
+    const c = await shelf.fetchCopy(from, at);
+    const r = await copyInto(me, { name: c.title, title: c.title, by: c.by, url: c.url }, repo => {
+      for (const [p, buf] of c.files) { if (p === 'README.md') continue; const to = path.join(repo, ...p.split('/')); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.writeFileSync(to, buf); }
+      return c.files.length;
+    });
+    return { ...r, title: c.title, by: c.by, url: c.url };
   }
 
   // ---------- public play pages ----------
   const escA = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const STORAGE = '<script data-tribe-play>(function(){function M(){var d={};return{getItem:function(k){return Object.prototype.hasOwnProperty.call(d,k)?d[k]:null},setItem:function(k,v){d[k]=String(v)},removeItem:function(k){delete d[k]},clear:function(){d={}},key:function(i){return Object.keys(d)[i]||null},get length(){return Object.keys(d).length}}}["localStorage","sessionStorage"].forEach(function(n){try{window[n].getItem("x")}catch(e){try{Object.defineProperty(window,n,{value:M(),configurable:true})}catch(_){}}})})();</script>';
   function badge(e) {
-    const remix = e.allowRemix ? `<a href="/?remixPlay=${encodeURIComponent(e.slug)}" target="_blank" rel="noopener" style="color:#F26B1D;text-decoration:none;font-weight:600">Remix this</a><span style="opacity:.4">·</span>` : '';
+    const remix = e.allowRemix ? `<a href="/play/${encodeURIComponent(e.slug)}/__tribe/remix" target="_blank" rel="noopener" style="color:#F26B1D;text-decoration:none;font-weight:600">Remix this</a><span style="opacity:.4">·</span>` : '';
     return `<div id="tribe-made" role="note" style="position:fixed;left:12px;bottom:12px;z-index:2147483647;display:flex;align-items:center;gap:8px;padding:6px 8px 6px 10px;border-radius:999px;background:#12151A;border:1px solid #2A313C;color:#E6E9EE;font:500 12px/1.2 system-ui,-apple-system,Segoe UI,sans-serif;box-shadow:none">`
       + `<a href="https://tribecode.org/?ref=play" target="_blank" rel="noopener" style="color:#E6E9EE;text-decoration:none">Made with <b style="color:#F26B1D">TribeCode</b></a><span style="opacity:.4">·</span>${remix}`
       + `<button type="button" aria-label="Hide" onclick="this.parentNode.remove()" style="all:unset;cursor:pointer;padding:0 4px;opacity:.6">✕</button></div>`;
@@ -239,6 +257,8 @@ module.exports = function publish({ P, W, base, preview, setupFlow, getMembers, 
       + (card ? `<meta property="og:image" content="${escA(card)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${escA(card)}">` : '<meta name="twitter:card" content="summary">')
       + `<meta name="twitter:title" content="${escA(e.title)}"><meta name="twitter:description" content="${escA(e.desc || 'Made with TribeCode')}">`;
   }
+  const typeOf = p => MIME[path.extname(p).toLowerCase()] || 'application/octet-stream';
+  const shelf = require('./playshelf')({ entries: () => Object.values(db.entries), dirOf, cardOf, typeOf, parts: e => ({ head: STORAGE + og(e), foot: badge(e) }), nameOf, skip: SKIP_FILE, relayAt });
   function inject(html, e) {
     let s = String(html);
     const head = STORAGE + og(e);
@@ -258,6 +278,10 @@ module.exports = function publish({ P, W, base, preview, setupFlow, getMembers, 
     if (rel === '/__tribe/card.png') {
       const f = cardOf(e.slug); if (!fs.existsSync(f)) return notFound();
       res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=300', 'X-Content-Type-Options': 'nosniff' }); return fs.createReadStream(f).pipe(res);
+    }
+    if (rel.startsWith('/__tribe/')) {   // the remix page and what a copy is made from (server/playshelf.js)
+      const x = shelf.extra(e, rel.slice(9)); if (!x) return notFound();
+      res.writeHead(200, { 'Content-Type': x.type, 'Cache-Control': 'no-cache', ...head, ...(rel === '/__tribe/remix' ? { 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'" } : {}) }); return res.end(x.body);
     }
     if (rel.endsWith('/')) rel += 'index.html';
     const root = dirOf(e.slug), file = path.resolve(root, '.' + rel);
@@ -313,6 +337,6 @@ module.exports = function publish({ P, W, base, preview, setupFlow, getMembers, 
     },
   };
 
-  return { useDesign: fn => { designRoot = fn; }, route, match, serve, check, files, canPublish, onApproval, entriesOf: pid => entriesOf(pid).map(view), entry: s => view(db.entries[s]), urlOf, mcpTools };
+  return { shelf, bring, useDesign: fn => { designRoot = fn; }, route, match, serve, check, files, canPublish, onApproval, entriesOf: pid => entriesOf(pid).map(view), entry: s => view(db.entries[s]), urlOf, mcpTools };
 };
 module.exports.CSP = CSP;

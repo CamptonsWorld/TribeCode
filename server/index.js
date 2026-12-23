@@ -946,7 +946,11 @@ const flintFree = require('./flintfree')({ P, W, root: require('./tpldir').root(
 const flintRun = require('./flintrun')({ P, root: baseStore.root, tribe, getMembers: () => members, publicMember, visibleMembers: me => presenceFor(me).map(x => x.id), log: m => console.error('  ' + m) });   // feat/flint-runthrough: proof-of-work ZIPs + the Blender bridge stub (server/flintrun.js)
 // v0.27 breakout: one-click Publish to a public play link (with a safety check) and tribe game jams (server/publish.js, server/jam.js)
 const visualCard = pid => P.inProject(pid, () => { let best = null; const root = store.p('visuals'); try { for (const d of fs.readdirSync(root)) { let fl = []; try { fl = fs.readdirSync(path.join(root, d)); } catch { continue; } for (const f of fl) if (f.endsWith('.png')) { const full = path.join(root, d, f), t = fs.statSync(full).mtimeMs; if (!best || t > best.t) best = { full, t }; } } } catch {} return best && best.full; });
-const publishHub = require('./publish')({ P, W, base: baseStore, preview, setupFlow, getMembers: () => members, broadcast, postChat, approvals, nameOf, visualCard, log: m => console.error('  ' + m),
+// Where this tribe sits behind the relay (docs/PLAY-LINKS.md): a cloud tribe's link is the farm's, so it is read from its address.
+const cloudAt = process.env.TRIBE_FARM === '1' ? /^https:\/\/([a-z0-9-]+)\.([a-z0-9.-]+)$/.exec(process.env.TRIBE_PUBLIC_URL || '') : null;
+const relayRoot = () => (cloudAt ? cloudAt[2] : relay.status().relay);
+const relayAt = () => (cloudAt ? { name: cloudAt[1], root: cloudAt[2] } : relay.status().online ? { name: relay.status().name, root: relay.status().relay } : null);
+const publishHub = require('./publish')({ P, W, base: baseStore, preview, setupFlow, getMembers: () => members, broadcast: m => { broadcast(m); if (m.type === 'publish') relay.playNow(); }, postChat, approvals, nameOf, visualCard, relayAt, log: m => console.error('  ' + m),
   baseUrl: () => { const pub = share.publicUrl && share.publicUrl(), lan = (lanUrls().find(u => u.kind === 'lan') || lanUrls()[0] || {}).url; return (pub || lan || `http://localhost:${PORT}`).replace(/\/+$/, ''); } });
 publishOnApproval = a => publishHub.onApproval(a);
 // feat/publish-real: a zip, a GitHub page, itch.io, an installable app and app wrappers, from the same Publish sheet (server/publishreal.js)
@@ -1539,6 +1543,12 @@ async function apiInProject(req, res, url) {
       try { const v = readVision(); if (!v.replace(/^#.*$/gm, '').trim() || /Replace these lines together/.test(v)) { fs.mkdirSync(path.dirname(store.p('VISION.md')), { recursive: true }); fs.writeFileSync(store.p('VISION.md'), tribeOrigin.vision(tribe.name, from)); } } catch {}
       postChat('general', 'tribecode', tribeOrigin.chatLine(tribe.name, from), { icon: 'sparkle' });
     }
+    if (body.remix) {   // "Start my own copy" of something published in another tribe (docs/PLAY-LINKS.md)
+      try {
+        const g = await publishHub.bring(String(body.remix), out.member, { root: relayRoot(), dev: process.env.TRIBE_RELAY_DEV || '' });
+        postChat('general', 'tribecode', `Your copy of **${g.title}** by ${g.by} is ready. Open the **${g.project.name}** project to change it. The original: ${g.url}`, { icon: 'sparkle' });
+      } catch (e) { console.error('  remix: ' + e.message); postChat('general', 'tribecode', `The copy you asked for could not be made: ${e.message}. Open the play link and press Remix this to try again.`); }
+    }
     tribeFolder.onTribeMade();   // p13: its folder on the Desktop (server/tribefolder.js)
     return send(res, 200, { member: publicMember(out.member), token: out.token, tribe });
   }
@@ -1714,6 +1724,12 @@ async function apiInProject(req, res, url) {
   if (a === 'tribe' && b === 'desktop' && ['save-copy', 'save-files', 'changes', 'sent'].includes(c)) return tribeFolder.route(req, res, { ...ctx(), isLocal });   // p13: a friend's copy as a folder on their own Desktop (this computer only)   // feat/folder-sync: the folder picker (host computer only, server/folderhome.js)
   if (a === 'work' && b === 'feed.json' && m === 'GET' && !me) return workFeed.route(req, res, ctx());   // feat/build-feeds: the gig feed, readable without sign-in only when the host published it openly
   if (a === 'testlink') return testLinks.route(req, res, { m, b, me, readBody, send, fail });   // feat/test-link (server/testlink.js)
+  if (a === 'publish' && b === 'shelf' && m === 'GET') {   // docs/PLAY-LINKS.md: what the relay keeps so play links stay online; only this computer's own relay link asks
+    if (!isLocal(req)) return fail(res, 404, 'not found');
+    if (!c) return send(res, 200, publishHub.shelf.shelf());
+    const f = publishHub.shelf.file(c); if (!f) return fail(res, 404, 'not found');
+    res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store' }); return fs.createReadStream(f).pipe(res);
+  }
   if (a === 'origin' && b === 'progress' && m === 'GET') { const pr = originProgress(); return pr ? send(res, 200, pr) : fail(res, 404, 'no public progress'); }   // docs/TRIBE-ORIGIN.md wave 3: counts only, open to anyone
   if (!need()) return;
   if (a === 'origin' && !b) {   // docs/TRIBE-ORIGIN.md: where this tribe came from; the host decides whether the idea page shows its progress

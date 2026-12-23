@@ -4,7 +4,7 @@
 // task), warnings can be published past. Then: the play link with Copy, a QR code, a share card preview, Remix on/off,
 // Update and Unpublish. Entry points: a 🚀 button in the preview toolbar (added from outside preview.js), a "Share it"
 // card on the project dashboard, Ctrl K, and ?remixPlay=<slug> (from a play page's "Remix this") starts a remix.
-// Public: window.TribePublish = { open(pid?), state(pid?), status(pid?) }. The sheet also holds "Where it goes" (publishreal.js):
+// Public: window.TribePublish = { open(pid?), state(pid?), status(pid?) }. A kept link (docs/PLAY-LINKS.md) says so under it. The sheet also holds "Where it goes" (publishreal.js):
 // a zip, a GitHub page, itch.io, an installable app and app packages.
 (function () {
   const C = window.TribeClient; if (!C) return;
@@ -124,10 +124,20 @@
       <div class="pb-card">${e.card ? `<img src="${esc(e.card)}" alt="">` : `<div class="pb-card__ph" aria-hidden="true">${ROCKET}</div>`}<div class="pb-card__t"><b>${esc(e.title)}</b><span>${esc(e.desc || 'Made with TribeCode')}</span><small>${esc(String(e.url).replace(/^https?:\/\//, ''))}</small></div></div>
       <div class="linkbox pb-link"><code id="pb-url">${esc(e.url)}</code><button class="btn" id="pb-qrb" type="button" aria-label="Show QR code">QR</button><button class="btn" id="pb-open" type="button">Open</button><button class="btn primary" id="pb-copy" type="button">Copy</button></div>
       <div class="qr pb-qr hidden" id="pb-qr"></div>
-      <p class="faint pb-note">${/localhost|127\.0\.0\.1/.test(e.url) ? 'This link works on this computer. Turn on <b>Share beyond my Wi-Fi</b> in Invite friends to send it to anyone.' : /^http:\/\/(10|192\.168|172\.(1[6-9]|2\d|3[01]))\./.test(e.url) ? 'This link works on your Wi-Fi. Turn on <b>Share beyond my Wi-Fi</b> in Invite friends to send it anywhere.' : 'Works for anyone with the link.'}</p></section>`;
+      <p class="faint pb-note">${/localhost|127\.0\.0\.1/.test(e.url) ? 'This link works on this computer. Turn on <b>Share beyond my Wi-Fi</b> in Invite friends to send it to anyone.' : /^http:\/\/(10|192\.168|172\.(1[6-9]|2\d|3[01]))\./.test(e.url) ? 'This link works on your Wi-Fi. Turn on <b>Share beyond my Wi-Fi</b> in Invite friends to send it anywhere.' : `<span data-pb-keep="${esc(e.slug)}">${esc(T('Works for anyone with the link.'))}</span>`}</p></section>`;
+  }
+  // docs/PLAY-LINKS.md: on a tribecode.org link the relay keeps what was published. It takes a few seconds after publishing.
+  async function keepNote(root, e, tries = 0) {
+    const n = root.querySelector('[data-pb-keep]'); if (!n || !n.isConnected || n.dataset.pbKeep !== e.slug || !/^https:/.test(e.url)) return;
+    let k = null; try { k = await (await fetch(new URL('/_relay/play/' + encodeURIComponent(e.slug), e.url))).json(); } catch { return; }   // another kind of link: it says what it always said
+    if (typeof k.kept !== 'boolean' || !n.isConnected) return;
+    if (k.kept && k.version === e.version) { n.textContent = T('Works for anyone with the link, even when nobody’s computer is on.'); n.dataset.kept = '1'; return; }
+    n.textContent = T('Works for anyone with the link while your tribe is online.');
+    if (tries < 6) setTimeout(() => keepNote(root, e, tries + 1), 2000 + tries * 1500);
   }
   function wireLive(root, e) {
     if (!e) return;
+    keepNote(root, e);
     const c = root.querySelector('#pb-copy'); if (c) c.onclick = async () => { try { await navigator.clipboard.writeText(e.url); c.textContent = 'Copied ✓'; setTimeout(() => { c.textContent = 'Copy'; }, 1500); } catch { prompt('Copy this link', e.url); } };
     const o = root.querySelector('#pb-open'); if (o) o.onclick = () => window.open(e.url, '_blank', 'noopener');
     const q = root.querySelector('#pb-qrb'); if (q) q.onclick = () => { const box = root.querySelector('#pb-qr'); if (!box) return; if (window.TribeQR) box.innerHTML = window.TribeQR.svg(e.url); box.classList.toggle('hidden'); };

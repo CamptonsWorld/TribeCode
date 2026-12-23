@@ -65,6 +65,12 @@ class Store {
     if (beforeHint) { end = -1; for (let i = lines.length - 1; i >= 0; i--) if (lines[i].includes(beforeHint)) { end = i; break; } if (end < 0) return []; }
     return lines.slice(Math.max(0, end - limit), end).map(parseLine).filter(Boolean);
   }
+  // Oldest-first, every match, up to `max`: only lines containing `hint` are parsed.
+  filterJSONL(rel, pred, hint, max = 500) {
+    const out = [];
+    for (const l of this._lines(rel)) { if (hint && !l.includes(hint)) continue; const o = parseLine(l); if (o && pred(o)) { out.push(o); if (out.length >= max) break; } }
+    return out;
+  }
   // Newest-first search without parsing the whole file: `hint` is a substring every match contains
   // (e.g. '"id":"abc"'), so only candidate lines are parsed. Returns the first (newest) match or null.
   findJSONL(rel, pred, hint) {

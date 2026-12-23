@@ -214,6 +214,7 @@
   }
   function regroup(list) {
     if (!list) return;
+    if (window.TribeThreads) window.TribeThreads.mark(list);   // "3 replies" under a message that was answered (threads.js)
     const rows = [...list.children].filter(el => el.classList.contains('msg') && el.dataset.at);
     const keep = new Set(), my = me();
     const joins = (a, b) => a && b && !a.classList.contains('sys') && !b.classList.contains('sys') && a.dataset.by === b.dataset.by
@@ -326,7 +327,7 @@
   }
   function jump(id) {
     const el = document.querySelector(`.chat:not(.hidden) .msg[data-id="${CSS.escape(id)}"]`);
-    if (!el) return toast('That message is further back than what is loaded.');
+    if (!el) return window.TribeThreads ? window.TribeThreads.go(cur(), id) : toast('That message is further back than what is loaded.');
     el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1200);
   }
@@ -354,6 +355,7 @@
         ${m.enc ? '' : `<button role="menuitem" data-act="reply">${icon('i-reply')}Reply</button>
         <button role="menuitem" data-act="forward">${icon('i-fwd')}Forward…</button>`}
         ${m.text ? `<button role="menuitem" data-act="copy">${icon('i-copy')}Copy text</button>` : ''}
+        ${window.TribeThreads ? window.TribeThreads.menuItems(m, ch) : ''}
         ${canPin() ? `<button role="menuitem" data-act="pin">${icon('i-pin')}${pinned ? 'Unpin' : 'Pin'}</button>` : ''}
         ${m.text && !m.vote ? `<button role="menuitem" data-act="task">${icon('i-check')}Make task</button>` : ''}
         ${m.text && !m.vote && window.TribeVotes ? `<button role="menuitem" data-act="vote">${icon('i-vote')}Make it a vote</button>` : ''}
@@ -388,6 +390,7 @@
         if (act === 'mod-del' && !armed) { armed = true; b.innerHTML = `${icon('i-trash')}Tap again: delete for everyone`; return; }
         if (act.startsWith('sch-')) { const a = anchor || el; closeMenu(); return window.TribeSched && window.TribeSched.menuAct(act, m, ch, a); }   // p16: Remind me (sched.js)
         if (act.startsWith('lane-')) { closeMenu(); return window.TribeLanes && window.TribeLanes.menuAct(act, m, ch); }   // feat/board: Save to board
+        if (act.startsWith('th-')) { closeMenu(); return window.TribeThreads.menuAct(act, m, ch); }   // replies, copy link (threads.js)
         if (act.startsWith('cap-')) { closeMenu(); return window.TribeCaptures && window.TribeCaptures.menuAct(act, m, ch); }   // feat/captures
         if (act.startsWith('mod-')) { closeMenu(); try { await window.TribeRoles.onMsgAct(b, m, ch); } catch (err) { toast(err.message); } return; }   // feat/roles
         closeMenu();

@@ -35,6 +35,16 @@ module.exports = function chatx({ onUpdate = null, store, id, str, getMembers, p
   const find = (ch, mid) => (mid ? store.findJSONL(file(ch), m => m.id === mid, `"id":${JSON.stringify(mid)}`) : null);
   const hasMedia = (ch, f) => !!store.findJSONL(file(ch), x => (!!x.media && x.media.file === f) || (Array.isArray(x.images) && x.images.some(i => i && i.file === f)), f);
 
+  // The first message of a chain of replies and everything that answers it (docs/REPLY-THREADS.md). A reply always comes
+  // after what it answers, so one pass from the oldest finds answers to answers too.
+  function thread(ch, mid) {
+    let root = find(ch, mid); if (!root) return null;
+    for (let n = 0; n < 200 && root.replyTo; n++) { const up = find(ch, root.replyTo.id); if (!up) break; root = up; }
+    const ids = new Set([root.id]);
+    const replies = store.filterJSONL(file(ch), x => !!x.replyTo && ids.has(x.replyTo.id) && !!ids.add(x.id), '"replyTo"');
+    return { root, replies };
+  }
+
   // Rewrite one message in place (chat files are append-only JSONL; edits are rare).
   function update(ch, mid, fn) {
     const path = store.p(file(ch));
@@ -219,6 +229,7 @@ module.exports = function chatx({ onUpdate = null, store, id, str, getMembers, p
       res.writeHead(200, { 'Content-Type': MIME[ext], 'Content-Length': buf.length, 'Cache-Control': 'private, max-age=86400', 'Access-Control-Allow-Origin': '*', 'X-Content-Type-Options': 'nosniff' });
       return res.end(buf);
     }
+    if (action === 'thread' && m === 'GET') { const t = thread(ch, String(arg || '')); return t ? send(res, 200, t) : fail(res, 404, 'message not found'); }   // docs/REPLY-THREADS.md
     if (action === 'pins' && m === 'GET') return send(res, 200, { pins: pins(ch) });
     if (action === 'search' && m === 'GET') return send(res, 200, { messages: search(ch, url.searchParams.get('q'), Number(url.searchParams.get('limit')) || 30) });
     if (action === 'receipt' && m === 'GET') return send(res, 200, { receipt: receipt(ch) });

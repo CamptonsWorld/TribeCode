@@ -232,7 +232,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 
 ## The app people see
 
-`app/ui/`, 360 files. Plain browser JavaScript, loaded by `index.html`. A file ending in `-core` or `core` has no screen: the browser, the server and the tests share it. The styles are in the `.css` file of the same name.
+`app/ui/`, 361 files. Plain browser JavaScript, loaded by `index.html`. A file ending in `-core` or `core` has no screen: the browser, the server and the tests share it. The styles are in the `.css` file of the same name.
 
 | File | What it does | Doc |
 | --- | --- | --- |
@@ -564,6 +564,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [telegram.js](../app/ui/telegram.js) | Flint in Telegram: Settings › Tribe & admin › Telegram | [TELEGRAM](TELEGRAM.md) |
 | [testlink.js](../app/ui/testlink.js) | Test link: one link for a group chat that lasts a set time, lets friends in as guests, opens on one project, and stops with End test… | [TEST-LINK](TEST-LINK.md) |
 | [themes.js](../app/ui/themes.js) | Themes (Settings › Theme) |  |
+| [threads.js](../app/ui/threads.js) | Reply threads and links to a message | [REPLY-THREADS](REPLY-THREADS.md) |
 | [tidy.js](../app/ui/tidy.js) | Tidy up: one sheet to put projects away and get them back | [TIDY-PROJECTS](TIDY-PROJECTS.md) |
 | [tribe.js](../app/ui/tribe.js) | Connection to the tribe server: REST + WebSocket with auto-reconnect |  |
 | [tribecopy.js](../app/ui/tribecopy.js) | Copies of the tribe: one way to keep, send, show and move a tribe |  |
@@ -787,4 +788,4 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [trending-check.js](../scripts/dev/trending-check.js) | Validates templates/trending.json (the "Trending on GitHub" feed) before a daily job commits it |  |
 | [vapid-keys.js](../scripts/dev/vapid-keys.js) | Prints a fresh Web Push (VAPID) key pair as environment variables for hosts whose files get wiped (Render's free plan): set both on the service and… |  |
 
-713 files.
+714 files.

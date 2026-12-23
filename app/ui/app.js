@@ -482,6 +482,11 @@
     const v = String(raw || '').trim();
     let m = v.match(/^(https?:\/\/[^/\s]+)\/join\/([A-Za-z0-9]{3,16})\/?$/);
     if (m) return { server: m[1], code: m[2] };
+    m = v.match(/^(?:(https?:)\/\/)?([^/\s]+)\/t\/([a-z0-9-]{1,40})\/?$/i);   // a tribe link: its name works as the code. tribecode.org/t/<name> is the cloud tribe at <name>.tribecode.org
+    if (m) {
+      const site = /^(www\.)?tribecode\.org$/i.test(m[2]), code = m[3].toLowerCase();
+      if (m[1] || site) return { server: site ? `https://${code}.tribecode.org` : `${m[1]}//${m[2]}`, code, at: `${m[1] || 'https:'}//${m[2]}/t/${code}` };
+    }
     try {
       const u = new URL(v);
       const sh = /\/j\/?$/.test(u.pathname) && u.hash.match(/^#([a-z0-9][a-z0-9-]{1,61}[a-z0-9])\/([A-Za-z0-9]{3,16})$/);   // short link: tribecode.org/j#<tunnel>/<code>
@@ -501,7 +506,7 @@
   async function joinLink(raw) {
     const inv = parseInvite(raw);
     if (!inv) return toast('Paste the full invite link, e.g. http://host:4747/join/abc12');
-    if (location.protocol.startsWith('http') && !/(^|\.)tauri\.localhost$/i.test(location.hostname) && inv.server !== location.origin) { location.href = `${inv.server}/join/${inv.code}`; return; }
+    if (location.protocol.startsWith('http') && !/(^|\.)tauri\.localhost$/i.test(location.hostname) && (inv.at || inv.server !== location.origin)) { location.href = inv.at || `${inv.server}/join/${inv.code}`; return; }
     const body = $('#invite-body'); $('#invite-modal').classList.remove('hidden');
     body.innerHTML = '<h2>Checking the link…</h2>';
     let info;
@@ -896,7 +901,7 @@
     else {
       const r = await C.ensureMember({ name: st.name, color: st.color, defer: freshOpen && !C.hasToken() });
       if (r === 'fresh') announceFresh();
-      else if (r !== 'host') C.connect();
+      else if (r !== 'host' && r !== 'door') C.connect();
     }
   })();
   window.TribeUpdater.init();

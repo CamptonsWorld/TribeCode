@@ -165,6 +165,7 @@
   }
 
   async function load(skipLanding) {
+    if (code === 'closed') return closed();
     if (!skipLanding && OA.landed()) return oauthBack();
     if (st.server && st.server.token && st.server.url === location.origin && await joinAsMember()) return;
     $('#again').classList.add('hidden');
@@ -217,7 +218,7 @@
       }
       $('#form').classList.remove('hidden'); swatches(); if (!testInfo) oauthButtons();
       if (!mobile && !testInfo) { const oa = $('#open-app'); oa.href = `tribecode://join?server=${encodeURIComponent(location.origin)}&code=${encodeURIComponent(code)}`; oa.classList.remove('hidden'); }
-      $('#name').value = st.name || ''; me();
+      $('#name').value = /^(me|you)$/i.test(st.name || '') ? '' : st.name || ''; me();   // what the app calls somebody who hasn't said their name
       $('#name').addEventListener('input', me);
       $('#me-av').onclick = async () => { const C2 = window.TribeCropper; if (!C2) return; const url = await C2.pick({ size: 256, title: 'Frame your picture' }); if (url) { photo = url; me(); } };
       if (!mobile) $('#name').focus();   // on phones, don't pop the keyboard over the invite
@@ -233,11 +234,24 @@
       else forget();
     }
   }
+  // At a tribe's own address when its link is off or has a name of its own (server/index.js door()): whose tribe it is, and
+  // the two ways in.
+  async function closed() {
+    if (st.server && st.server.token && st.server.url === location.origin) return location.replace('/');
+    const h = await fetch('/api/health', { cache: 'no-store' }).then(r => r.json()).catch(() => ({})), name = h.tribe || 'This tribe';
+    document.title = `${name} · TribeCode`;
+    $('#eyebrow').innerHTML = '<span class="dot"></span>By invite'; $('#title').textContent = name;
+    $('#lead').textContent = 'You need an invite to get in. Ask a friend who is in it: it takes them one tap. Been in it before? Sign in.';
+    $('#for-agents').classList.add('hidden');
+    const b = $('#again'); b.textContent = 'Sign in'; b.classList.remove('hidden'); b.onclick = () => { location.href = '/signin.html'; };
+  }
   let retryT = null, info = null, testInfo = null;
   const PEND = 'tribecode.pendingJoin';
   function remember() { try { localStorage.setItem(PEND, JSON.stringify({ server: location.origin, code, at: Date.now() })); } catch {} }
   function forget() { try { const p = JSON.parse(localStorage.getItem(PEND) || 'null'); if (p && p.code === code) localStorage.removeItem(PEND); } catch {} }
 
+  // Where the app opens: at the message whose link brought you here (docs/REPLY-THREADS.md), else at its start.
+  const inside = () => '/' + (/^#\/msg\/[\w%.~-]+\/[\w%.~-]+\/[\w%.~-]+$/.test(location.hash) ? location.hash : '');
   // Already signed in here: a project invite adds that project to your account, then opens it.
   // p13: you're already in: say so and open it. A key that stopped working falls back to the name step (returns false).
   async function joinAsMember() {
@@ -249,7 +263,7 @@
       $('#eyebrow').innerHTML = '<span class="dot"></span>Already a member';
       $('#title').textContent = `You're already in ${(d.tribe && d.tribe.name) || 'this tribe'}`;
       $('#lead').textContent = 'Opening it…';
-      forget(); setTimeout(() => location.replace('/'), 600);
+      forget(); setTimeout(() => location.replace(inside()), 600);
       return true;
     } catch { return false; }
   }
@@ -338,7 +352,7 @@
       }
       // A computer: open the app with "Connect your Claude Code" ready, so the same link connects their agent too.
       if (!testInfo) try { localStorage.setItem('tribecode.afterJoin', '1'); } catch {}
-      location.replace('/');
+      location.replace(inside());
     } catch (err) {
       const off = err instanceof TypeError;
       $('#err').textContent = off ? "This tribe's computer is off right now. Your name is kept: press Join again when it's back." : /expired|invalid/i.test(err.message || '') ? 'This link has expired. Ask your friend for a new one.' : (err.message || 'Could not join');

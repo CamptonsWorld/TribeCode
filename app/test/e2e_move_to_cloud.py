@@ -57,7 +57,7 @@ def main():
     tmp = Path(tempfile.mkdtemp(prefix="tribe-mv-", dir="/tmp")); errors = []
     env = {**os.environ, "HOME": str(tmp), "TRIBE_NO_GH": "1", "TRIBE_TEST": "1", "TRIBE_NO_DOWNLOAD": "1", "TRIBE_RELAY": "off", "NO_PROXY": "127.0.0.1,localhost"}
     def serve(base, d, e={}): return subprocess.Popen(["node", str(ROOT / "server" / "index.js"), "--port", base.rsplit(":", 1)[1], "--dir", str(tmp / d), "--ollama", "http://localhost:9"], stdout=open(tmp / (d + ".log"), "w"), stderr=subprocess.STDOUT, env={**env, **e})
-    sa, sb = serve(A, "old"), serve(B, "new", {"TRIBE_CLOUD": "1", "TRIBE_PUBLIC_URL": "https://" + HOME})
+    sa, sb = serve(A, "old"), serve(B, "new", {"TRIBE_CLOUD": "1", "TRIBE_FARM": "1", "TRIBE_PUBLIC_URL": "https://" + HOME})
     farm = http.server.ThreadingHTTPServer(("127.0.0.1", 6342 + OFF), Farm); threading.Thread(target=farm.serve_forever, daemon=True).start()
     try:
         for base in (A, B):
@@ -138,7 +138,7 @@ def main():
             assert len(Farm.seen) == 1, "it went on with the tribe it had made"
             came = cp.inner_text("#tcm-came")
             for w in (f"{len(files)} files", "1 design", "70 docs", "320 tasks", "Stayed here: 1 file (server.key)", "Map Room"): assert w in came, f"the receipt says {w!r}: {came}"
-            link = cp.input_value("#tcm-link"); assert link == f"https://{HOME}/t/lantern-crew", link
+            link = cp.input_value("#tcm-link"); assert link == "https://tribecode.org/t/lantern-crew", link   # the address the sheet showed
             if SHOTS: time.sleep(0.4); cp.screenshot(path=str(SHOT_DIR / "cloud-move-done.png"))
             print("ok  3. stopped half way and reloaded, it went on in the same new tribe:", " | ".join(came.split("\n")))
 
@@ -154,14 +154,14 @@ def main():
             assert chat.count("meet at the pier") == 1 and sum("started the tribe" in t for t in chat) == 1 and sum("70 docs and" in t for t in chat) == 1, chat   # Moved … 320 tasks, 70 docs and 4 messages
             assert (api(B, f"/api/projects/{new}/site-config", token=tok, project=new).get("config") or {}).get("tagline") == "A night walk"
             got = tmp / "new" / "workspaces" / new
-            for f in files: assert (got / f).read_bytes() == (code / f).read_bytes(), f"{f} is the same file"
+            for f in files: assert (got / f).exists() and (f in ("TRIBE_CONTEXT.md", "AGENTS.md") or (got / f).read_bytes() == (code / f).read_bytes()), f"{f} is the same file"   # those two each tribe writes for itself
             assert not (got / "server.key").exists() and SECRET not in subprocess.run(["grep", "-r", SECRET, str(tmp / "new")], capture_output=True, text=True).stdout
             assert (code / "index.html").exists() and len(api(A, "/api/tasks", token=camp, project=run)["tasks"]) == 320, "nothing is deleted here"
             print("ok  4. every file, 320 tasks, 70 docs, the website, the picture and the chat are there once; the key is not")
 
             # ---------- 5. a friend who is here sees where it went, and gets in with that address ----------
             mp.wait_for_selector("#tcp-moved"); assert mp.get_attribute("#tcp-moved a", "href") == link and mp.locator("#tcp-moved [data-tcp='untell']").count() == 0
-            jc = b.new_context(); jp = jc.new_page(); jp.goto(f"http://{HOME}:{BPORT}/t/lantern-crew"); jp.wait_for_selector("text=Join Lantern Crew"); jc.close()
+            jc = b.new_context(); jp = jc.new_page(); jp.goto(f"http://{HOME}:{BPORT}/?door=1"); jp.wait_for_selector("text=Join Lantern Crew"); jc.close()   # where the relay sends that address
 
             # ---------- 6. the host opens it, signed in ----------
             cp.click("#tcm-go"); cp.wait_for_url(B + "/**", timeout=30000); cp.wait_for_function("window.TribeClient && TribeClient.connected()", timeout=30000)

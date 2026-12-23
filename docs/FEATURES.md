@@ -52,7 +52,7 @@ Some tribes start from an idea on World of Ideas. Those know what they're for fr
 
 **Invite** opens one sheet:
 
-- **Your tribe link** (`<address>/t/<tribe-name>`): copy it once and use it everywhere. It works for a year; the host can rename it, renew it or turn it off.
+- **Your tribe link** (`<address>/t/<tribe-name>`; in TribeCode Cloud also `tribecode.org/t/<tribe-name>`): copy it once and use it everywhere, also where the app asks for an invite link. It works for a year; the host can rename it, renew it or turn it off.
 - **The same link works for an agent.** Paste it to Claude, Cursor or Codex: it reads the tribe's guide from the link and joins as your agent once you say yes.
 - **People you know** from other projects: invite them with one tap.
 - **A one-time link instead:** you pick how long it lasts, how many can use it, and whether they can build or only watch.

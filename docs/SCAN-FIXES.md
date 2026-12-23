@@ -69,3 +69,29 @@ replaced the first (`createTask` in `server/index.js`, `addTask` in `app/ui/offl
 **Tests.** `app/test/e2e_move_to_cloud.py` (the whole move between two real servers, stopped half way, on a computer and a
 phone), `app/test/move_code_test.js` (what is copied, what never is, who may), `app/test/e2e_cloud_home.py` and
 `app/test/e2e_tribe_copies.py`.
+
+## 3. The cloud link opens the join page (found while testing number 3)
+
+**Problem.** `tribecode.org/t/<name>` is the link the start page, the app and our docs tell people to send. It opened the
+website's welcome tour, a pretend tribe with nothing about the real one. Only the longer link inside **Invite** let a
+friend in. A friend who pasted a tribe link into the app was told to paste "the full invite link".
+
+**Fix.** A cloud tribe's address now has a front door (`door()` in `server/index.js`).
+
+- **Somebody new** gets the join page with the tribe's name, types a name and is in. If a friend sent them a link to a
+  message, they land on that message.
+- **People who are in the tribe** go straight to the app, as before.
+- **The link works from the first minute** of a new cloud tribe, and the screens that make one say who can use it:
+  "Anyone with this link picks a name and they're in."
+- **The host decides.** Turn the tribe link off in **Invite**, or give it another name, and the address shows a page that
+  says whose tribe it is, how to get an invite, and where members sign in. That page never gives out the invite code.
+- **Paste it anywhere.** Where the app asks for an invite link, the tribe link works too: on the website it opens, and the
+  installed app joins there and then.
+- **The tour stays on the website.** A tribe's own address never shows it.
+
+**Know this.** A tribe link was already open to anyone who has it, at `<name>.tribecode.org/t/<name>`. Now the short
+address leads to the same page, for tribes that are in the cloud already too. A tribe whose host never opened **Invite** has
+no link yet, so its address stays closed until they do.
+
+**Tests.** `app/test/e2e_cloud_door.py` (a newcomer, a member, a message link, a closed link, a phone, a pasted link) and
+`app/test/farm_live_test.js` (through the real relay code).

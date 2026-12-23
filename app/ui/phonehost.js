@@ -138,19 +138,7 @@
   }
 
   // ---------- move a phone tribe to a host ----------
-  function parseInvite(raw) {
-    const v = String(raw || '').trim();
-    let m = v.match(/^(https?:\/\/[^/\s]+)\/join\/([A-Za-z0-9]{3,16})\/?$/);
-    if (m) return { server: m[1], code: m[2] };
-    try {
-      const u = new URL(v);
-      if (/\/go\.html$/.test(u.pathname) && u.hash) {
-        const h = new URLSearchParams(u.hash.slice(1)), server = (h.get('s') || '').replace(/\/+$/, ''), code = h.get('c') || '';
-        if (/^https?:\/\/[^/\s]+$/.test(server) && /^[A-Za-z0-9]{3,16}$/.test(code)) return { server, code };
-      }
-    } catch {}
-    return null;
-  }
+  const parseInvite = raw => window.TribeApp.parseInvite(raw);
   function move() {
     const o = OFF(); if (!o || !o.solo || !o.solo()) return open();
     const db = o.state(), counts = db.projects.reduce((a, p) => ({ t: a.t + (db.tasks[p.id] || []).length, d: a.d + (db.docs[p.id] || []).length }), { t: 0, d: 0 });

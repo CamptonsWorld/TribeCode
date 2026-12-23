@@ -222,7 +222,8 @@ how much cost for 10k users".
 
 **The model.** One always-on server, the farm (`server/farm.js`), hosts everyone's tribes. Anyone opens
 `tribecode.org/start`, names a tribe and lands in it signed in as its host. Friends use `tribecode.org/t/<name>`, which
-the relay forwards to `https://<name>.tribecode.org`.
+the relay forwards to the front door of `https://<name>.tribecode.org`: the join page for somebody new, the app for
+people who are in ([SCAN-FIXES.md](SCAN-FIXES.md), section 3).
 - The farm holds one relay link per tribe. Idle links cost almost nothing, because the relay hibernates.
 - Each tribe's server (`server/index.js`, its own folder and process, cloud mode) starts on the first request or live
   socket and stops after 20 quiet minutes. At most `FARM_MAX_AWAKE` (60) run at once; the quietest one sleeps to make room.

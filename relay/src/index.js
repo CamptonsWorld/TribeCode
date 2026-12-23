@@ -73,7 +73,11 @@ export default {
     const root = String(env.ROOT_DOMAIN || 'tribecode.org').toLowerCase();
     if (url.hostname.toLowerCase() === root) {
       const t = /^\/t\/([a-z0-9-]{1,40})(\/.*)?$/i.exec(url.pathname);
-      if (t) return Response.redirect(`https://${t[1].toLowerCase()}.${root}${t[2] || '/'}${url.search}`, 302);
+      if (t) {
+        const to = new URL(`https://${t[1].toLowerCase()}.${root}${t[2] || '/'}${url.search}`);
+        if (to.pathname === '/') to.searchParams.set('door', '1');   // somebody new gets the join page (server/index.js door())
+        return Response.redirect(to.href, 302);
+      }
       if (/^\/start\/?$/.test(url.pathname)) return Response.redirect(`https://start.${root}/`, 302);
     }
     if (!name) {

@@ -320,7 +320,7 @@
       came.push({ ...r, github: (src.code && src.code.github) || '', short: { tasks: src.tasks.length - r.tasks, docs: src.docs.filter(d => d.title || d.body).length - r.docs, chat: src.chat.length - r.chat } });
     }
     say(T('Telling everyone here…'));
-    const l = await there('/tribe-link').catch(() => ({})), link = l.short || l.link || to.share || to.server;   // the tribe's own link: friends type a name and are in
+    const l = await there('/tribe-link').catch(() => ({})), link = (l.on !== false && to.share) || l.short || l.link || to.server;   // the link the sheet showed: friends type a name and are in
     const told = await C.api('/tribe/moved', { method: 'PUT', body: { url: link } }).then(() => true, () => false);   // only an https address can be told
     const shelf = await C.api('/projects/_shelf').catch(() => ({}));
     CH().done(to.server);

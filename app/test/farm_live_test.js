@@ -49,6 +49,10 @@ const via = (name, p, { method = 'GET', body, headers = {} } = {}) => new Promis
     r = await via('start', '/api/create', { method: 'POST', body: { tribe: 'campfire crew', name: 'Mallory' } }); assert.equal(r.s, 409, 'a taken name is refused');
     r = await via('start', '/api/create', { method: 'POST', body: { tribe: 'www', name: 'X' } }); assert.equal(r.s, 400, 'a reserved name is refused');
 
+    // the link the start page showed is live from the start: tribecode.org/t/<name> leads here, and a friend gets the join page
+    r = await via('campfire-crew', '/?door=1'); assert.equal(r.s, 302, r.t); assert.match(r.h.location, /^\/join\/[A-Za-z0-9]+$/); assert.notEqual(r.h.location, '/join/closed');
+    r = await via('campfire-crew', '/api/invites/' + r.h.location.slice(6)); assert.equal(r.s, 200, r.t); assert.equal(r.j.tribe, 'Campfire Crew');
+
     // a friend joins; the tribe is never local to its own server
     r = await via('campfire-crew', '/api/invites', { method: 'POST', body: {}, headers: { authorization: 'Bearer ' + camp } }); assert.equal(r.s, 200, r.t);
     r = await via('campfire-crew', '/api/join', { method: 'POST', body: { code: r.j.invite.code, name: 'Jen' } }); assert.equal(r.s, 200, r.t);
@@ -71,7 +75,7 @@ const via = (name, p, { method = 'GET', body, headers = {} } = {}) => new Promis
 
     // tribecode.org/t/<name> forwards to the tribe
     r = await via(null, '/t/campfire-crew', { headers: { host: 'tribecode.org' } });
-    if (r.s === 302) assert.equal(r.h.location, 'https://campfire-crew.tribecode.org/');
+    if (r.s === 302) assert.equal(r.h.location, 'https://campfire-crew.tribecode.org/?door=1');
     else console.log('  (wrangler dev kept its own host name; /t/<name> forwarding not checked here)');
     console.log('farm_live_test: passed');
   } finally { if (farm) farm.kill('SIGTERM'); wr.kill(); await wait(500); }

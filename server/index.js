@@ -897,6 +897,17 @@ function tribeLinkView() {
   const lasting = !!pub && !tribeAddresses().some(x => x.url === host && x.changes);
   return { slug: t.slug, on: t.on !== false, short: `${host}/t/${t.slug}`, link: l.link, kind: l.kind, lasting, code: t.on !== false ? t.code : null };
 }
+// The way in at the tribe's own address. tribecode.org/t/<name>, the link a cloud tribe tells people to send, leads to
+// <name>.tribecode.org, so somebody new there gets the tribe link's join page (docs/SCAN-FIXES.md section 3). Not when the
+// host turned the tribe link off or gave it a name of its own: then a page says whose tribe it is, and to ask for an invite.
+//   GET /?door=1      that page; the tribe's own people go on to the app
+//   GET /api/health   has door: true or false at such an address, for a visitor who isn't signed in
+function door() {
+  const at = relayAt(), t = at && tribeLink(false);
+  return t && t.on !== false && [at.name, slug(tribe.name)].some(n => n.slice(0, 32) === t.slug) && findInvite(t.code) ? `/join/${t.code}` : '';
+}
+// A tribe link pasted into the app: the app can't follow /t/<name> to the join page, so the name works like a code there.
+const codeNamed = n => { const t = tribeLink(false), at = relayAt(); return t && t.on !== false && (t.slug === n || (at && at.name === n && door())) ? t.code : ''; };
 flow = makeFlow({ P, W, base: baseStore, id, str, slug, broadcast, postChat, bus, getMembers: () => members, nameOf, docs, brain, coord, createTask: o => createTask(o), loadTasks: () => loadTasks(), saveTask: t => saveTask(t),
   rooms, hubFor, resetHub, share, makeInvite, linkFor, isLocal, perms, approvals });   // fix/security-2: perms + approvals for Connect GitHub
 W.onCommit = x => flow.onCommit(x);   // commits through "Commit my changes" become gists
@@ -1197,6 +1208,7 @@ async function apiInProject(req, res, url) {
   if (a === 'site-form' && b && m === 'POST') { if (limited(req, 6)) { res.writeHead(429, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Too many messages just now. Please try again in a while.'); } return siteDesign.form(req, res, b, { send, postInProject: (pid, text) => P.inProject(pid, () => postChat('general', 'tribecode', text)) }); }
   if (a === 'health') return send(res, 200, { ok: true, cloud: CLOUD, cloudSave: cloudsave.enabled, version: VERSION, build: BUILD, uiBuild: uiBuild(), pid: isLocal(req) ? process.pid : undefined, tribe: tribe.name, tribeId: tribe.id, members: members.length, startedAt: new Date(makePeople.STARTED).toISOString(), uptime: Math.round((Date.now() - makePeople.STARTED) / 1000), site: site.url(),
     ...(me || isLocal(req) ? { lan: [...share.lanEntry(), ...lanUrls()], addresses: tribeAddresses() } : {}),   // fix/security-review: home network and Tailscale addresses only for members and this machine
+    ...(me || isLocal(req) || !relayAt() ? {} : { door: !!door() }),
     ...(isLocal(req) ? { user: (() => { try { return os.userInfo().username; } catch { return undefined; } })() } : {}) });   // the OS user name, only for this machine (zero-step setup)
 
   // feat/stablelinks: "are you my tribe?" before a device sends its key to an address it hasn't used yet (app/ui/addrbook.js).
@@ -1623,7 +1635,7 @@ async function apiInProject(req, res, url) {
   }
   if (a === 'invites' && b && m === 'GET') {
     if (limited(req)) return fail(res, 429, 'slow down');
-    const inv = invites.find(i => i.code === b);
+    const inv = invites.find(i => i.code === b) || invites.find(i => i.code === codeNamed(b));
     if (!inv || inv.revoked) return fail(res, 404, 'invite not found');
     if (Date.parse(inv.expires) < Date.now() || inv.uses >= inv.maxUses) return fail(res, 410, 'invite expired');
     const by = members.find(x => x.id === inv.by), proj = inv.project && P.get(inv.project);
@@ -1640,7 +1652,7 @@ async function apiInProject(req, res, url) {
   if (a === 'join' && m === 'POST') {
     if (limited(req, 10)) return fail(res, 429, 'slow down');
     const body = await readBody(req);
-    const inv = findInvite(str(body.code, 16));
+    const inv = findInvite(str(body.code, 16)) || findInvite(codeNamed(str(body.code, 40)));
     if (!inv) return fail(res, 410, 'invite expired or invalid');
     // Already a member (signed in on this device): a project invite adds that project instead of making a second account.
     const already = authed(req);
@@ -2170,6 +2182,10 @@ function serveStatic(req, res, url) {
   if (applink.serve(req, res, url)) return;   // /app/<key>/: a project's app for the Home Screen (server/applink.js)
   if (devices.serveApp(req, res, url, UI)) return;
   let rel; try { rel = decodeURIComponent(url.pathname); } catch { return fail(res, 400, 'bad path'); }
+  if (rel === '/' && url.searchParams.has('door')) {
+    const mine = cookieToken(req), known = !members.length || (mine && authed({ headers: { authorization: 'Bearer ' + mine }, url: '/' }));
+    res.writeHead(302, { Location: known ? '/' : door() || '/join/closed', 'Cache-Control': 'no-store' }); return res.end();
+  }
   if (rel === '/' ) rel = '/index.html';
   // feat/invite-one-step: the same invite link works for agents. An agent asking for text (/join/<code>.md, or
   // Accept: text/markdown on the link itself) gets a short plain guide instead of the join page's script.

@@ -6,7 +6,7 @@
 
 1. Open **tribecode.org/start** in any browser.
 2. Type a tribe name and your name. The name becomes your link, like `tribecode.org/t/campfire-crew`.
-3. Tap **Start my tribe**. You land in it as the owner. Send the link to your friends.
+3. Tap **Start my tribe**. You land in it as the owner. Send friends the link: they type a name and they're in. **Invite** can turn it off.
 
 ## Bring a tribe you already have
 

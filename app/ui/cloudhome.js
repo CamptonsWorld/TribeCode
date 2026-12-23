@@ -55,6 +55,7 @@
       <label class="ph-lab" for="${p}-cname">${tr('Name your tribe')}</label>
       <input class="input" id="${p}-cname" maxlength="48" autocomplete="off" placeholder="Campfire Crew" value="${esc(v.cloud || '')}">
       <p class="ph-note ch-link" id="${p}-clink" aria-live="polite"></p>
+      <p class="ph-note" id="${p}-cany" hidden>${tr("Anyone with this link picks a name and they're in.")}</p>
       <details class="ch-own" id="${p}-own"${own ? ' open' : ''}><summary>${tr('Use my own Render account instead')}</summary>
       <ul class="ch-facts">
         <li>${tr('It naps after 15 minutes with nobody there, and takes about a minute to wake.')}</li>
@@ -73,12 +74,12 @@
   // One main button at a time. TribeCode Cloud: the screen's own Move button. With "my own Render account" open:
   // Set up first; once an address is typed, the Move button takes over.
   function wire(root, p, moveBtn) {
-    const a = root.querySelector(`#${p}-addr`), go = root.querySelector(`#${p}-render`), own = root.querySelector(`#${p}-own`), cn = root.querySelector(`#${p}-cname`), link = root.querySelector(`#${p}-clink`);
+    const a = root.querySelector(`#${p}-addr`), go = root.querySelector(`#${p}-render`), own = root.querySelector(`#${p}-own`), cn = root.querySelector(`#${p}-cname`), link = root.querySelector(`#${p}-clink`), any = root.querySelector(`#${p}-cany`);
     if (!a || !go) return;
     const sync = () => {
       const render = !!(own && own.open) && !a.value.trim();
       go.classList.toggle('primary', render); if (moveBtn) moveBtn.classList.toggle('primary', !render);
-      if (link && cn) { const s = slug(cn.value); link.textContent = s ? `${tr('Your link:')} tribecode.org/t/${s}` : ''; }
+      if (link && cn) { const s = slug(cn.value); link.textContent = s ? `${tr('Your link:')} tribecode.org/t/${s}` : ''; if (any) any.hidden = !s; }
     };
     a.addEventListener('input', sync); if (cn) cn.addEventListener('input', sync); if (own) own.addEventListener('toggle', sync); sync();
   }

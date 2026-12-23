@@ -247,6 +247,7 @@ async function create(req, res) {
     const port = await wake(name);
     const boot = await local(port, '/bootstrap', 'POST', { name: who, tribe: title, about: b.about, source: b.source, ...(remix ? { remix } : {}) });   // docs/TRIBE-ORIGIN.md: the site's idea, checked by the tribe
     const dev = await local(port, '/device-link', 'POST', { label: 'First device' }, boot.token);
+    await local(port, '/tribe-link', 'PUT', { slug: name }, boot.token).catch(e => log(`${name}: no tribe link yet (${e.message})`));   // the link the page showed works from the start: friends open it, pick a name and are in
     const url = `https://${name}.${ROOT_DOMAIN}`;
     log(`${name}: created by ${who}`);
     if (STORE) await Promise.all([saveFarm(), save(name)]);   // a new tribe is in the store before anyone is told it exists
@@ -270,14 +271,14 @@ button{margin-top:22px;width:100%;background:var(--brand);color:var(--canvas);bo
 button[disabled]{opacity:.6;cursor:default}.err{color:var(--alert);margin-top:14px;min-height:24px;font-size:14px}</style>
 <main><h1 id="h">Start a tribe</h1><p id="r" hidden></p><p>It runs in the cloud, so nobody’s computer has to stay on. Free while TribeCode Cloud is new.</p>
 <form id="f"><label for="t">Tribe name</label><input id="t" maxlength="48" required autocomplete="off" placeholder="Campfire Crew">
-<div class="link" id="l"></div><label for="n">Your name</label><input id="n" maxlength="32" required autocomplete="name">
+<div class="link" id="l"></div><div class="link" id="a" hidden>Anyone with this link picks a name and they’re in.</div><label for="n">Your name</label><input id="n" maxlength="32" required autocomplete="name">
 <button id="b">Start my tribe</button><div class="err" id="e" role="alert"></div></form></main>
 <script>
 var root=${JSON.stringify(ROOT_DOMAIN)},t=document.getElementById('t'),l=document.getElementById('l'),b=document.getElementById('b'),e=document.getElementById('e');
 var remix=(/^[a-z0-9-]{1,40}\\/[a-z0-9-]{1,48}$/.exec(new URLSearchParams(location.search).get('remix')||'')||[''])[0];
 if(remix){document.getElementById('h').textContent='Start your own copy';var r=document.getElementById('r');r.hidden=false;r.textContent='“'+remix.split('/')[1].replace(/-/g,' ')+'” will be waiting in your new tribe, ready to change.'}
 var slug=function(s){return s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)};
-t.oninput=function(){var s=slug(t.value);l.textContent=s?'Your link: '+root+'/t/'+s:''};
+t.oninput=function(){var s=slug(t.value);l.textContent=s?'Your link: '+root+'/t/'+s:'';document.getElementById('a').hidden=!s};
 document.getElementById('f').onsubmit=function(ev){ev.preventDefault();e.textContent='';b.disabled=true;b.textContent='Starting your tribe…';
 fetch('api/create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tribe:t.value,name:document.getElementById('n').value,remix:remix||undefined})})
 .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Something went wrong. Try again.');return j})})

@@ -4,7 +4,7 @@ Keep a tribe online without keeping your own computer on. There are two ways: **
 
 ## TribeCode Cloud (nothing to set up)
 
-- **A new tribe:** open [tribecode.org/start](https://tribecode.org/start), type a tribe name and your name, and press **Start my tribe**. You land in it as the owner. Its address is `tribecode.org/t/<name>`, and it never changes.
+- **A new tribe:** open [tribecode.org/start](https://tribecode.org/start), type a tribe name and your name, and press **Start my tribe**. You land in it as the owner. Its address is `tribecode.org/t/<name>`, and it never changes. Send it to your friends: they type a name and are in. To stop that, open **Invite** and turn the tribe link off.
 - **A tribe that already runs on your computer:** press any **Free cloud** button in the app, for example **Agents › ⋯ › Where your tribe runs › Move it to the cloud**. Name the tribe, press **Move it there** and keep the page open. Every project goes over with its code, designs, docs, tasks and chat, and the screen lists what arrived. Uploaded files, boards, other channels, archived projects, keys and direct messages stay. Everyone who opens the old tribe sees the new address and joins again there; your agents connect again too. Nothing is deleted on your computer. If it stops half way, press **Try again**: it goes on in the same new tribe. Only the person who runs the tribe can move it.
 - **Private code on GitHub:** all its files go over, but the new tribe is not connected to GitHub yet. Sign in to GitHub there to back it up again.
 - **To a server of your own instead:** **Move it by hand instead** has the steps. A saved copy has no code in it, so put the code on GitHub first.

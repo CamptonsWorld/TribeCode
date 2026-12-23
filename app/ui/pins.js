@@ -174,6 +174,7 @@
       },
       mark() { if (layer) layer.querySelectorAll('.pin-mk').forEach(el => el.classList.toggle('is-open', el.dataset.pin === openId)); },
       async comment(on) {
+        if (on === undefined && !commenting && prov.elsewhere && prov.elsewhere()) return;
         commenting = on === undefined ? !commenting : !!on;
         if (prov.commenting) prov.commenting(commenting);
         if (!commenting) return;
@@ -211,6 +212,7 @@
   }
   const pvProvider = {
     surface: 'preview',
+    elsewhere: () => { const P = window.TribePreview; return !!(P && P.commentInDesigner && P.commentInDesigner()); },
     key: () => pvHref,
     layer: pvLayer,
     place: list => new Promise(res => {

@@ -110,7 +110,7 @@ The **People** button in the top bar lists this tribe and your friends with wher
 
 ### Preview
 
-The app you're building opens in a full-window workspace: the preview (desktop, tablet and phone widths) and Flint's pane, with Back to app and quick jumps to Chat, Tasks, Docs and Code. Click any element to edit it with no AI (spacing, size, colors, font, words) and the source file changes; Plan first, queued notes and a version History with restore are in the pane. Drop comment pins on the page for friends and their AI. It also runs in a browser tab or on a friend's phone. Links are signed and the page is sandboxed; it reloads when files change, and a dev-server mode proxies your own server.
+The app you're building opens in a full-window workspace: the preview (desktop, tablet and phone widths) and Flint's pane, with Back to app and quick jumps to Chat, Tasks, Docs and Code. Click any element to edit it with no AI (spacing, size, colors, font, words) and the source file changes; Plan first, queued notes and a version History with restore are in the pane. Drop comment pins on the page for friends and their AI. It also runs in a browser tab or on a friend's phone. Before the project has any code, it shows the app from App Creator or the website from the website designer, to everyone who joins. Links are signed and the page is sandboxed; it reloads when files change, and a dev-server mode proxies your own server.
 
 <p align="center"><img src="screenshots/readme-preview.png" alt="Pixel Quest running in the preview panel" width="100%"></p>
 

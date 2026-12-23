@@ -136,6 +136,8 @@ module.exports = function designFiles({ P, base, isLocal = () => false, broadcas
   // the project got a folder (or a code folder) since the last write: the files follow it there
   function follow(pid, kind) { try { const r = man(pid)[kind]; if (r && r.dir && !r.hands && r.dir !== dirOf(pid, kind)) write(pid, kind); } catch (e) { log(`design files: ${e.message}`); } }
   function has(pid, kind) { follow(pid, kind); try { return fs.statSync(path.join(dirOf(pid, kind), 'index.html')).isFile(); } catch { return false; } }
+  // the page to look at when the code has none (server/preview.js): the app, else the website
+  function made(pid) { const kind = ['app', 'site'].find(k => has(pid, k)); return kind ? { kind, dir: dirOf(pid, kind), base: home(pid).dir } : null; }
   function reveal(dir) {
     if (process.env.TRIBE_NO_REVEAL) return false;
     const cmd = process.platform === 'win32' ? 'explorer.exe' : process.platform === 'darwin' ? 'open' : 'xdg-open';
@@ -180,5 +182,5 @@ module.exports = function designFiles({ P, base, isLocal = () => false, broadcas
       return fail(res, 404, 'not found');
     } catch (e) { return fail(res, e.status || 500, e.message); }
   }
-  return { after: fn => { afters.push(fn); }, use: (kind, fn) => { makers[kind] = fn; }, settle, home, dirOf, write, queue, flush, flushAll, adopt, has, status, resolve, route, SUB, DESIGN };
+  return { after: fn => { afters.push(fn); }, use: (kind, fn) => { makers[kind] = fn; }, settle, home, dirOf, write, queue, flush, flushAll, adopt, has, made, status, resolve, route, SUB, DESIGN };
 };

@@ -215,8 +215,8 @@ body.pvw-focus .pvw-wc { display: inline-flex; gap: 6px; margin-left: 6px; paddi
   .pvw { position: relative; overflow: hidden; } .pvw-body { overflow: hidden; }
   .pvw-src { padding: 1px; } .pvw-src button { height: 30px; padding: 0 8px; } .pvw-src button span { display: none; }
   .pvw-seg [data-dev="tablet"] { display: none; }
-  .pvw-bar .pvw-edit span, .pvw-bar .pvw-saved { display: none; }
-  .pvw-bar .pvw-edit { width: 34px; padding: 0; justify-content: center; }
+  .pvw-bar .pvw-edit span, .pvw-bar .pvw-design span, .pvw-bar .pvw-saved, .pvw-bar .pvw-scomment { display: none; }   /* icons only; the designer has its own Comment */
+  .pvw-bar .pvw-edit, .pvw-bar .pvw-design { width: 34px; padding: 0; justify-content: center; }
   .pvw-stage { padding: 0; }
   .pvw[data-device="desktop"] .pvw-stage { padding: 8px; display: flex; justify-content: center; align-items: flex-start; overflow: hidden; }
   .pvw-edge { display: block; position: absolute; top: 0; right: 0; bottom: 0; width: 18px; z-index: 2; touch-action: pan-y; }
@@ -228,6 +228,8 @@ body.pvw-focus .pvw-wc { display: inline-flex; gap: 6px; margin-left: 6px; paddi
 }
 .pvw-fl-short { display: none; }
 @media (min-width: 821px) and (max-width: 1380px) { body .pvw-bar .pvw-flint .pvw-fl-long { display: none; } body .pvw-bar .pvw-flint .pvw-fl-short { display: inline; } }
+/* the Website side has three more buttons: shorter words before a friend's face pushes the last one off the edge */
+@media (min-width: 821px) and (max-width: 1535px) { body .src-site .pvw-bar .pvw-flint .pvw-fl-long, body.pvw-focus .src-site .pvw-saved span { display: none; } body .src-site .pvw-bar .pvw-flint .pvw-fl-short { display: inline; } }
 @media (max-width: 820px) {
   body .pvw-bar .pvw-seg { display: inline-flex; flex: none; padding: 1px; }
   body .pvw-bar .pvw-seg button { height: 30px; padding: 0 7px; }

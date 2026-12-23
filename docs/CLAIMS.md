@@ -232,5 +232,6 @@ computer (`cd relay && npm install` first, or they skip), never against the live
 | An agent joins from the tribe's own link, or from the picker, with its owner's access and never more | README, Guide, docs | `invite_note_test` (the link's plain-text page for an AI), `e2e_invite_agent` | Proven |
 | Every setting the server reads is in docs/CONFIGURATION.md | CONTRIBUTING, CONFIGURATION | `config_doc_test` | Proven |
 | The Docs page says the same thing in all 8 languages | docs | `e2e_site_i18n` | Proven |
+| Until the code has a page, Preview shows the app or website you designed, to friends who join too | FEATURES, Guide | `preview_made_live_test`, `e2e_preview_made` | Proven |
 
 The promise tests (`npm run prove`) passed 5 of 5 on the same day.

@@ -35,7 +35,7 @@ The site works. Now make it good for real visitors.
 
 - Invite a friend with one link and edit together, live.
 - Leave comments on the page itself, so the note sits next to the thing it is about.
-- Put each change on the **Task Board** so nothing is lost: one task, one owner, one next button.
+- Put each change on the **Work board** so nothing is lost: one task, one owner, one next button.
 
 ## Before each publish
 
@@ -51,6 +51,6 @@ Publish has a **Where it goes** list. It checks the project first, then offers w
 - **Play link**: works right away while the tribe's computer is on.
 - **Download it**: a zip of the finished page, for any web service you already use.
 - **A link that stays up**: a lasting address through your own GitHub sign-in, updated on every publish.
-- **Install on phones**: adds an icon and an offline copy, once it has a link that stays up.
+- **Put it on your phone**: the steps to an icon on a phone's home screen.
 
 The play link is for trying things. Use the lasting link for anything you print or post.

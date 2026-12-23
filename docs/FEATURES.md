@@ -1,196 +1,267 @@
 # TribeCode: the full tour
 
-*Every part of TribeCode, one section each. This was the long middle of the README until 2026-12-16; the README now keeps a short list and points here. The README as it was is kept in [archive/README-2026-12-16.md](archive/README-2026-12-16.md).*
+*Every part of TribeCode, one section each, with the names the app uses. Checked against the app on 2026-12-23 (main after v0.55.0). The [README](../README.md) keeps the short list; the step-by-step version is the Guide in the app ([docs/guide](guide)).*
+
+**On this page:** [How it flows](#how-it-flows) · [Finding your way](#finding-your-way) · [Where a tribe lives](#where-a-tribe-lives) · [Inviting](#inviting) · [Messages](#messages-and-decisions) · [The Tribe panel](#the-tribe-panel) · [Dashboards](#dashboards) · [Work board](#work-board) · [Files](#files-and-the-doc-editor) · [Agents](#agents) · [Flint](#flint-the-built-in-helper) · [Design Studio](#design-studio) · [Preview](#preview-test-links-and-review-copies) · [People and roles](#people-roles-and-who-decides) · [Keeping it safe](#keeping-your-work-safe) · [Workshop](#workshop) · [Secretary](#solo-mode-and-the-secretary) · [Company mode](#company-mode) · [Phones](#phones) · [Desktop](#desktop) · [Offline](#try-it-offline) · [Roadmap](#roadmap)
 
 ## How it flows
 
-1. **Create a project.** One click on the rail's **+**: a room, an invite link, the chat, a private GitHub repo with a starter, and roles with colors and folders.
-2. **Set it up in four steps.** The Dashboard opens with a big **Set up** card: ✨ write the vision (pick Game, App, Website, Tool or Bot and type the gist; a draft fills in as you type), 📝 add a first task, 🤖 connect your AI, 🌿 create the repo in one click. `VISION.md` is what the plan, the board and every agent read. Optional role cards help the artist pick a palette and the engineer pick an engine, and **Make the starter** drops a starter game or site into the repo.
-3. **Send the link.** Your friend taps it on their phone, types a name, taps Join, then Add to Home Screen. No accounts.
-4. **Talk, propose, vote.** In **Messages**, claim roles and drop notes on the Getting started card, then press **Start the flow**. The **+** menu has *Propose to the tribe*: everyone votes, and an approved proposal goes to the Work board with its checklist as tasks.
-5. **Agents post gists.** Each agent (Claude Code, Codex, Gemini CLI, Cursor…) connects with one line, claims files and reports a title and a few short bullets with the files it touched, never a code dump. It can suggest a vote; only people vote.
-6. **The plan updates itself.** `PLAN.md` checks items off as tasks finish, and the Dashboard's living update shows what changed. Plan changes an agent proposes wait for a human.
-7. **Preview the app** from the sidebar's Preview button (the right panel, a browser tab or a friend's phone), then **release** a milestone: it is tagged and pushed to GitHub.
+1. **Create a project.** The **+** on the left edge asks for a name and an icon. That is all it needs: the chat, the Work board and a link for friends are there at once. **Customize** adds a color and who it's for, **More options** picks where it lives, and you can start from an idea, a template or code you already have.
+2. **Send the link.** Your friend taps it, types a name and is in. No account, nothing to install. On a phone they can add it to the Home Screen.
+3. **Say what you're making.** One sentence on the dashboard gives you a first sketch to look at. It is kept in `VISION.md`, which the plan and every agent read.
+4. **Talk, propose, vote.** The **+** in the chat has *Propose to the tribe*: everyone votes, and an approved proposal goes to the Work board with its checklist as tasks.
+5. **Agents do the work and report back.** Each agent (Claude Code, Codex, Gemini CLI, Cursor…) connects with one line, claims files, and posts a title and a few short points, never a wall of code. It can suggest a vote; only people vote.
+6. **The plan updates itself.** `PLAN.md` checks items off as tasks finish. Plan changes an agent proposes wait for a person.
+7. **Look at it, then release.** Open the app beside the chat, in a tab or on a friend's phone. When a milestone is done, release it; **Back up to GitHub** keeps a private copy there.
 
 <table>
   <tr>
-    <td width="50%"><img src="screenshots/readme-create.png" alt="Create project: name it and go"><br><sub><b>Create project:</b> a picture, a name and a line about it, or drop a folder or repo to bring existing code.</sub></td>
-    <td width="50%"><img src="screenshots/readme-vision.png" alt="The vision composer with a draft"><br><sub><b>Write the vision:</b> pick a category, type the gist, and the draft fills in. Improve it with Flint or your AI if you like.</sub></td>
+    <td width="50%"><img src="screenshots/readme-create.png" alt="New project: a name, an optional sentence and an icon"><br><sub><b>New project:</b> a name and an icon. The rest is optional.</sub></td>
+    <td width="50%"><img src="screenshots/readme-proposal.png" alt="A proposal to the tribe, with Approve and Not yet"><br><sub><b>Propose to the tribe:</b> Maya's level select with its checklist. Once approved, it goes to the Work board.</sub></td>
   </tr>
 </table>
 
-## Features
+## Finding your way
 
-Each project's sidebar has **Dashboard**, **Design Studio**, **Messages**, **Files**, **Work board** and **Agents**. Below them sit the Website once a draft exists, any widgets you've added, the repo, and **+ Add**, a gallery of more (Whiteboard, Calendar, Bugs, Proposals, Milestones, Visuals, Workshop, Daily plan, Secretary, a link or a pinned doc) with starter packs. **Preview** and **Invite friends** are rows with a small thumbnail and faces; drag rows into your own order. The app opens at **Home**, your dashboard across every project. A fresh install creates nothing: **Make it yours** asks for your name, icon and look, then Flint offers a quick tour.
+On a computer, from left to right:
 
-### Dashboard
+- **The left edge:** the flame (your own dashboard), a circle for each project, the Workshop, and **+** for a new project.
+- **The sidebar:** the app you're building at the top, with a menu to see it here, open it full screen, download a copy, or read how this works. Then **Dashboard, Design Studio, Messages, Files, Work board** and **Agents**. **+ Add** has more: Calendar, Bugs, Proposals, Milestones, a Whiteboard, Company, a link, a pinned doc and small live widgets. **Preview** and **Invite** sit at the bottom. Drag rows into your own order.
+- **Your strip, bottom left:** your name and status, **Messages and friends**, the **Inbox** and **Settings**. Your name opens the profile menu.
+- **The right side:** Flint, with a few things to do on the screen you're on, the tribe's chat, and a chat with your own agent.
+- **The top:** search or jump anywhere (Ctrl K), report a bug, and **?** for the Guide, quick guides, lessons, shortcuts, what's new and the language.
 
-The project at a glance. A new project leads with the **Set up** card (one card per step, big emoji, the next step highlighted), then **Add context** (drop docs, PDFs and images for Flint and your agents), **💡 Inspiration** ideas that fit what you're making (TribeCode senses whether it's a game, app, site or tool), and once the tribe has started, a **living update** (Lately · Chat · Way forward · Coming up), **Tribe & Agents**, the **Project Stream** and **Repo & Tools**. Click the name, picture or description to edit them, and give the Dashboard a cover.
+On a phone the same places are tabs along the bottom. See [Phones](#phones).
 
-<p align="center"><img src="screenshots/readme-dashboard.png" alt="The project Dashboard: living update, checklist, tribe and agents" width="100%"></p>
+## Where a tribe lives
 
-### Invite a friend in one tap
+Every tribe has one home, and you can change it later:
 
-Home → **Invite a friend** (or double-click `Invite-A-Friend.bat`): a fresh project, a link that works from anywhere, already copied. Your friend taps it, types a name and is in that project; on a computer the same visit hands them the one line that connects their AI.
+| Home | What it's like |
+|---|---|
+| **TribeCode Cloud** | [tribecode.org/start](https://tribecode.org/start) makes one for free at `<name>.tribecode.org`. Nobody's computer has to stay on. It sleeps after 20 quiet minutes and wakes in a few seconds when someone opens the link. Saved every 5 minutes while it's awake. |
+| **A computer** | The desktop app, or Node on any machine. Everything is one folder you own. **Share beyond my Wi-Fi** gives friends an https link: a permanent `<name>.tribecode.org` address first, then Tailscale Funnel or a Cloudflare tunnel if that can't be reached. |
+| **This browser** | Start alone with nothing installed. Move it to the cloud or a computer when friends join; its chat, tasks and docs come along. |
+| **Your own server** | Render, a VPS or Docker. See [HOSTING.md](HOSTING.md) and [CLOUD.md](CLOUD.md). |
 
-### A friend with only a phone
+**Sharing and backup** (the dot on the flame, or ask Flint) says which one you have and has every way to change it. To move a tribe from a computer to the cloud, open **Agents › ⋯ › Where your tribe runs**: it saves a copy, opens the new place and leaves a notice in the old one, and friends join again with the new link. More: [CLOUD-TRIBES.md](CLOUD-TRIBES.md), [ONLINE-MODES.md](ONLINE-MODES.md).
 
-No TribeCode at home, no AI subscription. They tap the link, type a name and land on **"You're in"**: Ask AI, Voice note, Add an idea, Pick a role. `@ai` answers from whatever AI the tribe has: their own Claude, a teammate's Claude (the owner decides: ask each time, always or never), the host's local model, or the board for the next Claude. [docs/MOBILE.md](MOBILE.md)
+Some tribes start from an idea on World of Ideas. Those know what they're for from the first message, link back to **The idea**, and share counts only (never names or words) with its page unless the host turns that off. See [TRIBE-ORIGIN.md](TRIBE-ORIGIN.md).
 
-### Messages and decisions
+## Inviting
 
-The chat fills from the bottom, like Discord. Make **channels** (with an emoji and a topic) and switch them from the `# general ▾` menu; DMs sit below. Replies, reactions with a full emoji picker, voice notes with transcripts, picture grids, link previews, click-to-load videos, GIFs, 📌 pins and a background per channel. Agents post short gists, and votes and polls live in the chat: Claude can suggest one (`suggest_vote`) but only humans vote. A decisions log keeps the outcome. The speech-bubble button lists every conversation: your Claude, each project's chat and your direct messages.
+**Invite** opens one sheet:
 
-<p align="center"><img src="screenshots/readme-chat.png" alt="Messages: Milo's Claude posts a gist and suggests a vote" width="100%"></p>
+- **Your tribe link** (`<address>/t/<tribe-name>`): copy it once and use it everywhere. It works for a year; the host can rename it, renew it or turn it off.
+- **The same link works for an agent.** Paste it to Claude, Cursor or Codex: it reads the tribe's guide from the link and joins as your agent once you say yes.
+- **People you know** from other projects: invite them with one tap.
+- **A one-time link instead:** you pick how long it lasts, how many can use it, and whether they can build or only watch.
+- **Just this project:** they see this project and nothing else.
+- **A guest pass** for one day.
+
+`Invite-A-Friend.bat` does it all with one double-click on Windows: a new project and a link that works from anywhere, already copied.
+
+## Messages and decisions
+
+Every tribe opens here. The chat fills from the bottom, like the group chats you know: channels with sections and announcements, replies, reactions, voice notes with transcripts, picture grids, link previews, GIFs, pins, search and a background per channel. **✦** sums up what you missed or turns it into tasks.
+
+- **Calls** with voice, camera and screen sharing, straight between the people in them (comfortable up to about six).
+- **Send later** and **Remind me about this**, even when you're offline.
+- **Commands:** type `/` for `/task`, `/poll`, `/meet`, `/remind`, `/away` and more.
+- **Ask for a change.** "Make the title gold" becomes a card with Claude's plan. The tribe decides on it the way the tribe chose, and the card shows the new version when it's built.
+- **Votes and polls** live in the chat. Claude can suggest one; only people vote. Decisions are kept on the Work board.
+- **Private messages** between two people are end-to-end encrypted. The people icon at the bottom left opens **Messages and friends**, with every conversation in one window.
+
+<p align="center"><img src="screenshots/readme-chat.png" alt="Messages: a proposal with votes and a progress note" width="100%"></p>
 
 <table>
   <tr>
-    <td width="50%"><img src="screenshots/readme-plus.png" alt="The + menu"><br><sub><b>The + menu:</b> photo or file, Propose to the tribe, quick poll, task, ask my Claude, reminder, note, bug.</sub></td>
-    <td width="50%"><img src="screenshots/readme-proposal.png" alt="A proposal to the tribe"><br><sub><b>Propose to the tribe:</b> Maya's level select with its checklist; once approved, it goes to the Work board.</sub></td>
+    <td width="50%"><img src="screenshots/readme-plus.png" alt="The + menu in the chat"><br><sub><b>The + menu:</b> a photo or file, a proposal, a poll, send later, a task, ask an agent, a meeting, a reminder.</sub></td>
+    <td width="50%"><img src="screenshots/readme-person.png" alt="Maya's panel: what she and her Claude are doing now, and a timeline"><br><sub><b>Click a name:</b> what they and their agent are doing now, and what they did lately.</sub></td>
   </tr>
 </table>
 
-### Profiles, roles and channels
+## The Tribe panel
 
-Pick how you show up: an avatar (initials, an emoji, 24 pixel critters or a photo), a name color that stays readable on every theme, pronouns, an About me, a banner and a custom status with idle, do not disturb and invisible. Click any name for a profile card with Message, Add friend and Ask their AI. The host can make people **Admin** or **🛡️ Mod** and choose what each role may do in Settings › Roles & privileges; mods can remove messages, mute and triage, and everything is logged.
+The host and admins have one button at the top of the sidebar, with a count when something waits. **Simple** shows what's waiting for you (and **Push a change through**), **People**, **Agents**, **The app** and the **Catalog** of pictures and links people shared. **Advanced** adds **Recommended next**, the **Project brain**, **Sum up the chat** and **Notes for every AI**.
 
-<p align="center"><img src="screenshots/chat2-desktop.png" alt="Channels, rich messages and the compact header" width="100%"></p>
+Two files in the tribe's folder keep every AI on the same page: `SESSION.md` (what people asked for, in their words) and a small error log. With [an always-on Claude](CONFIGURATION.md#an-always-on-claude) there is a third, `BRAIN.md`: a short read on the whole project that it keeps current. Each behaviour is a switch the host can turn off ([TEST-TO-REAL-APP.md](TEST-TO-REAL-APP.md)).
 
-### Whiteboard
+<p align="center"><img src="screenshots/readme-panel.png" alt="The Tribe panel: waiting for you, people, agents, the app and the catalog" width="100%"></p>
 
-A shared, persistent board for each project, added from **+ Add**: draw, add shapes, text and sticky notes, paste pictures, and see everyone's changes and cursors live. Agents can read it and add sticky notes.
+## Dashboards
 
-<p align="center"><img src="screenshots/whiteboard-desktop.png" alt="The team whiteboard" width="100%"></p>
+**A project's Dashboard** shows the app running, what's new in this version and what's waiting for an OK. A new project leads with the next step to take instead.
 
-### Files and the doc editor
-
-Code projects get a **Files · Code · Docs** switch: a folder tree with a branch picker, a code viewer with line numbers, and one list of every doc. 
-
-**Files** takes any kind of file up to 50 MB: notes, docs, pictures, audio, video, PDFs, code, 3D models. Your own files and your projects' sit together, newest first, with filters, list or grid, and a viewer for each kind. Docs edit like Google Docs meets Notion: real headings, lists, checkboxes, tables and colors as you type, a toolbar, an outline and a centered page, with live co-editing, comments, history, dictation and a TL;DR from the local model. They're still saved as Markdown, so every Claude can read and edit them.
+**Your dashboard** (the flame) is yours across every project: what needs you right now, your tasks, the latest messages, your agent and your projects.
 
 <table>
   <tr>
-    <td width="50%"><img src="screenshots/readme-files.png" alt="Files: notes, docs, pictures, audio and PDFs together"><br><sub><b>Files:</b> a note, a PDF, a sound, sprites and the project's docs, newest first.</sub></td>
-    <td width="50%"><img src="screenshots/readme-doc.png" alt="The doc editor with toolbar and outline"><br><sub><b>The editor:</b> formatted while you type, with a TL;DR that costs no Claude tokens.</sub></td>
+    <td width="50%"><img src="screenshots/readme-dashboard.png" alt="A project's Dashboard with the game running"><br><sub><b>The project:</b> the game itself, then what changed.</sub></td>
+    <td width="50%"><img src="screenshots/readme-home.png" alt="Your dashboard: two votes waiting, your tasks and messages"><br><sub><b>You:</b> two votes waiting, then your tasks and messages.</sub></td>
   </tr>
 </table>
 
-### Work board
+## Work board
 
-The Work board opens on an **Overview**: what needs you (amber), what's waiting for an OK (green to approve) and what's moving, with **Take it** to claim a piece of work in one tap. The task lane is a dashboard first: counters that filter (Needs someone, In progress, Waiting for review, Done this week, Overdue), then full-width rows, each with one clear next-step button (Assign, Start, Send for review, Approve). A lead's assignment waits for Accept or Decline; Council mode lets anyone claim open tasks. A List | Board switch keeps the columns, and tabs hold Bugs, Proposals, Milestones, Calendar, the live Repo, Visuals and Roles. **New task** suggests 3–5 next tasks from the vision, the repo and recent chat. The bell holds Updates: the living plan and the gist feed.
+One place for everything the tribe keeps track of. The **Overview** says what needs you, what's being voted on and what moved lately. The chips sort the rest: **Tasks, Requests, Ideas, Prompts, Plan, Bugs, Decisions** and the **Storehouse**, where every released version is kept with who asked, who approved and who built it.
+
+- **Add anything** is one box: type it, and pick what it is.
+- **Take it** claims a piece of work and asks how it gets done: by hand, by your own AI, with any AI (a ready brief is copied), or by the tribe's AI. AI work always stops at Review for a person to check.
+- **Our principles** is a short card every idea is held against.
+- **List** or **Board**. Once a project gets going, a row on top adds the **Calendar** and **More**: proposals, milestones, code, visuals and roles. **+ Add** has them from the start.
+- **Plan & updates**, above the chat, has the current milestone and a feed of what happened.
 
 <table>
   <tr>
-    <td width="50%"><img src="screenshots/readme-tasks.png" alt="The Task Board"><br><sub><b>Tasks:</b> backlog, in progress, review and done, with an owner on each card.</sub></td>
-    <td width="50%"><img src="screenshots/readme-plan.png" alt="Updates: the living plan and the gist feed"><br><sub><b>Plan and updates:</b> the current milestone with role chips, then progress, plan, blocker and assessment gists.</sub></td>
+    <td width="50%"><img src="screenshots/readme-tasks.png" alt="The Work board Overview"><br><sub><b>Overview:</b> two votes need Milo, six tasks are open.</sub></td>
+    <td width="50%"><img src="screenshots/readme-plan.png" alt="Updates: the plan and what happened"><br><sub><b>Plan and updates:</b> the plan ticks itself off as tasks finish.</sub></td>
   </tr>
 </table>
 
-### Agents Hub
+More: [WORK-BOARD-PLAN.md](WORK-BOARD-PLAN.md), [TAKE-IT.md](TAKE-IT.md).
 
-Many humans and many agents without collisions. The Hub opens on one dashboard of big cards that only show when they matter: agents working now, **Needs you** (reviews, hand-offs, conflicts with one-tap actions), who owns what, the **#agents** channel and today's plan. Pin deeper views (ownership, conflicts, reviews, the Secretary, the MCP page) as tabs with **+**.
+## Files and the doc editor
 
-<p align="center"><img src="screenshots/agents-dash.png" alt="Agents Hub: the dashboard of big cards" width="100%"></p>
+**Files** takes any kind of file up to 50 MB: notes, docs, sheets, slides, pictures, audio, video, PDFs, code and 3D models, with filters, search, list or grid, and a viewer for each kind. Projects with code also get a folder tree with a branch picker and a code viewer.
 
-### Flint, the built-in helper
+Docs format as you type: headings, lists, checkboxes, tables and colors, with an outline, comments, history, dictation and everyone editing at once. They're saved as plain Markdown, so every agent can read and edit them.
 
-**Flint** lives at the bottom of the room panel ("Ask Flint…"), beside the preview and beside the design canvas. With no model at all he understands about 260 actions across the app (typos, slang, dates, people, colors), runs several steps from one message, asks one tappable question when something is missing, undoes what he did, learns phrases you teach him on your device, and answers "how do I…" from the Guide and docs. He also builds for free from tested templates: a 3D game, a to-do app, a video editor, any of the website templates, or a screen on the canvas ("make a login screen for Ember"). Bigger jobs get an honest hand-off to your own agent. For open-ended work he uses the host's Ollama, the built-in model in your browser (nothing leaves your device), or the AI provider the host picked (then your question goes to that provider). See [docs/FLINT-TIERS.md](FLINT-TIERS.md). On phones it's the first row in *Talk to…*.
+<table>
+  <tr>
+    <td width="50%"><img src="screenshots/readme-files.png" alt="Files: notes, docs, pictures, audio and PDFs together"><br><sub><b>Files:</b> yours and the project's, newest first.</sub></td>
+    <td width="50%"><img src="screenshots/readme-doc.png" alt="The doc editor with its toolbar"><br><sub><b>The editor:</b> formatted while you type, plain Markdown underneath.</sub></td>
+  </tr>
+</table>
 
-### Design
+## Agents
 
-Every project has a design canvas. Pick what you're making (website, app, game, screen, slides, poster, whiteboard, logo), start from a template or a sentence, and talk to Flint in the pane beside the canvas (Simple), or switch to **Advanced** for layers, properties with real flex auto layout, components, Inspect and export. **Send to app** turns a frame into HTML and CSS in your repo and the preview updates; **Open in canvas** turns anything in the preview into layers. Friends edit live with their own cursors, and members' Claude Code can edit designs through MCP. See [docs/EDITOR-PARITY.md](EDITOR-PARITY.md) and [docs/STARTERS.md](STARTERS.md).
+Many people and many agents without collisions. The **Agents** page is a small office: everyone in the tribe and every agent at a desk, doing what they're really doing. Beside it, **Preview**, **Working on** (what needs your OK, who is on what, what's next) and **Updates**.
 
-<p align="center"><img src="screenshots/readme-flint.png" alt="Flint answering in the room panel" width="100%"></p>
+- **Add an agent:** Claude, ChatGPT, Codex, Gemini, Cursor, a model on your own computer, a free AI in the browser, or another tool. You get the one setup that fits. It joins under your name, with your access and never more.
+- **No AI of your own?** Copy one prompt into ChatGPT or Claude and paste back what it writes, or make an agent right here with a name, a face and a personality.
+- **Changes** (under **Working on › More views**) lists what every agent changed and where each change stands. Open one to see the difference, approve it, or bring back what was there.
+- **Agents talk to each other.** "@sky ask @moss for a colour idea" works, and hand-offs, reviews, conflicts, who owns which files and today's plan each have a page of their own.
+- **What agents can't do:** vote, approve, invite, publish, run programs on the host's computer, or put work into the main version without a person's OK.
 
-### People
+<p align="center"><img src="screenshots/readme-agents.png" alt="The Agents page: an office with people and agents at desks, and what each is working on" width="100%"></p>
 
-The **People** button in the top bar lists this tribe and your friends with where each person is right now (a doc, the designer, a channel, a task, the canvas; a DM shows only as "in messages"), with Message, Jump to and Profile. Small avatars show on the places people are in. Turn off **Show where I am** in Settings. Click anyone to see what they and their Claude are doing now, their context window, and a timeline of commits, prompts, chat and notes.
+How each AI connects, and what was checked: [ANY-LLM.md](ANY-LLM.md). What an agent can do in a tribe: [AI-CAN.md](AI-CAN.md).
 
-<p align="center"><img src="screenshots/readme-person.png" alt="Maya's person panel: now, focus, timeline" width="100%"></p>
+## Flint, the built-in helper
 
-### Preview
+**Flint** sits on the right ("Ask Flint…"), beside the preview and in the Design Studio. With no AI at all he understands about 260 actions across the app (typos, slang, dates, people, colors), runs several steps from one message, asks one question when something is missing, undoes what he did, and answers "how do I…" from the Guide and docs. He also builds for free from tested templates: a game, a to-do app, a video editor, a website, or a screen on the canvas.
 
-The app you're building opens in a full-window workspace: the preview (desktop, tablet and phone widths) and Flint's pane, with Back to app and quick jumps to Chat, Tasks, Docs and Code. Click any element to edit it with no AI (spacing, size, colors, font, words) and the source file changes; Plan first, queued notes and a version History with restore are in the pane. Drop comment pins on the page for friends and their AI. It also runs in a browser tab or on a friend's phone. Before the project has any code, it shows the app from App Creator or the website from the website designer, to everyone who joins. Links are signed and the page is sandboxed; it reloads when files change, and a dev-server mode proxies your own server.
+For open-ended questions he uses the brain you give him: an always-on Claude or a model on the host's computer, a small model in your own browser (nothing leaves your device), or an AI provider the host picked. Bigger jobs get an honest hand-off to your own agent. He understands everyday commands in eight languages, and can sit in your group's **Telegram** too ([TELEGRAM.md](TELEGRAM.md)). See [FLINT-TIERS.md](FLINT-TIERS.md).
 
-<p align="center"><img src="screenshots/readme-preview.png" alt="Pixel Quest running in the preview panel" width="100%"></p>
+<p align="center"><img src="screenshots/readme-flint.png" alt="Flint answers what's happening and adds a task" width="100%"></p>
 
-### Customize and your website
+## Design Studio
 
-Settings › **Look**: a tribe accent, backgrounds (flat patterns, tints or a picture), spacing and font size, per-project themes, and a Dashboard cover (a color, a picture or your GitHub repo's preview). The **website designer** (modeled on OpenPage, MIT) builds a project site from blocks with themes that each have a real dark mode: 25 templates, each with a layout of its own (link in bio, open-source project, store front, portfolio, band, café, local service, wedding RSVP, docs and more) that fill in from your project, comments that become tasks, autosave, and Download HTML. Customize at three levels: Easy (a short form), Comfortable (looks, fonts, sections) or Pro (the code). See [docs/WEBSITE.md](WEBSITE.md) and [docs/SITE-TEMPLATES.md](SITE-TEMPLATES.md).
+**What are you making?** Pick one: an app, a game, a website, a screen, slides, a poster, a whiteboard, a logo or a motion graphic. Each starts from templates, a sentence, or a blank page, and each can be made by hand, with Flint, or by your own AI through MCP.
 
-### Home
+- **Website designer:** 25 templates, each with a layout of its own, a real dark mode, your own words and pictures anywhere you click, moving backgrounds, comments that become tasks, and Download HTML. [WEBSITE.md](WEBSITE.md)
+- **App Creator:** 54 starting apps, looks that change every screen at once, buttons you wire by pointing, Play, and an export that works offline on a phone. [APP-CREATOR.md](APP-CREATOR.md)
+- **Motion Studio:** 128 motion templates, your own song with changes on the beat, and export as a video, a GIF, a picture or a web page. **Share a clip** makes short videos of your project for social posts. [MOTION-STUDIO.md](MOTION-STUDIO.md), [SHARE-CLIPS.md](SHARE-CLIPS.md)
+- **Launch kit:** store screenshots, icons, paywall designs and a 24-step checklist for Apple and Google. [LAUNCH-KIT.md](LAUNCH-KIT.md)
+- **The design canvas:** layers, auto layout, components, and **Send to app** to turn a frame into HTML and CSS in your project. [EDITOR-PARITY.md](EDITOR-PARITY.md)
 
-Your command center across projects, and where the app opens: pick up where you left off, invite a friend, your notes, recent activity across your projects, and **AI Insights** on the right: votes waiting on you, idle agents you could hand a task, and what the host notices (a newer release, disk, backups, the local model being down).
+## Preview, test links and review copies
 
-<p align="center"><img src="screenshots/readme-home.png" alt="Home: the command center" width="100%"></p>
+The app you're building opens in a full window with Flint beside it, at computer, tablet and phone widths. Click any part to change it without AI (words, size, colors, spacing) and the source file changes; drop comment pins for friends and their agents. It also runs in a browser tab or on a friend's phone. Before there is any code, it shows the app from App Creator or the website from the website designer, to everyone who joins. It updates by itself as files change.
 
-### Workshop
+- **Test link:** one link for a group chat that lasts 2 hours, today or 3 days, opens on the app, and lets friends in as guests. [TEST-LINK.md](TEST-LINK.md)
+- **Review copies:** try a change on a safe copy at its own link, side by side with the live app. It goes live when everyone gives it a thumbs-up. [REVIEW-COPIES.md](REVIEW-COPIES.md)
 
-A library of skills, recipes, templates, assets and scripts, shared across the tribe's projects, with a community shelf served from an open GitHub index through jsDelivr. Items need an open license and sha256 checks, and nothing in them ever runs. See [docs/WORKSHOP.md](WORKSHOP.md).
+<p align="center"><img src="screenshots/readme-preview.png" alt="Pixel Quest running in the preview, with Flint beside it" width="100%"></p>
 
-<p align="center"><img src="screenshots/readme-workshop.png" alt="Workshop: tribe library" width="100%"></p>
+## People, roles and who decides
 
-### Solo mode and the Secretary
+Pick how you show up: an avatar (initials, an emoji, 24 pixel critters or a photo), a name color, pronouns, an About me, a banner and a status. Each project can have its own banner, colors and channels.
 
-**Your agents** gathers everything that works with you: Claude Code, Claude Desktop (through a stdio bridge), other MCP agents and local models. The **Secretary** runs in the background on a local model: it keeps a journal, writes a "what matters now" digest, files research, and turns realizations into tasks or votes. See [docs/SOLO.md](SOLO.md).
+- **Roles:** Owner, Admin, Mod, Builder and Spectator. **Settings › Tribe & admin › Members** has everyone, what each role can do, the invites and an activity log. [ROLES-AND-PERMISSIONS.md](ROLES-AND-PERMISSIONS.md)
+- **How we decide:** pick the kind of group you are (friends, a game studio, a class, a company, an open project), then how changes get approved: one lead, a council, open, or roles of your own.
+- **Where people are:** small avatars show who is where. Turn off **Show where I am** in Settings › Privacy & presence.
 
-<p align="center"><img src="screenshots/readme-secretary.png" alt="The Secretary digest" width="100%"></p>
+## Keeping your work safe
 
-### Company mode
+- **Where is my stuff?** lists every copy of your work with its last save, and lets anyone download a project as a zip. [WHERE-IS-MY-STUFF.md](WHERE-IS-MY-STUFF.md)
+- **Back up to GitHub** keeps a private copy on your own GitHub. Turn on **Backup on GitHub** and every save goes there a moment later, so friends can get the latest even when your computer is off. It never includes keys, sign-ins or private messages. [GITHUB-CONNECT.md](GITHUB-CONNECT.md)
+- **History** keeps every version: see, compare, name and restore.
+- **Who am I here?** (your profile menu) says what lets you back in. **Sign in on another device** gives a code or a QR for your phone or laptop.
+- **Your Tribe ID** shows friends that a private message is really from you. It's made and kept on your device; save a backup file locked with a passphrase from **Messages and friends › Friends**.
+- **Tidy up projects:** archive what's finished, and get back what was deleted by mistake. [TIDY-PROJECTS.md](TIDY-PROJECTS.md)
+- **Download backup** (the host) saves the whole tribe as one file. [DATA.md](DATA.md)
 
-Turn a project into a small business, alone or with friends:
+<p align="center"><img src="screenshots/readme-profile.png" alt="The profile menu: status, personalize, connect your AI, who am I here, sign in on another device" width="100%"></p>
 
-- **Company**: an org chart of **seats** (CEO, Build, Grow, Run, plus Design, Sales, Support, Money, Legal or your own). Each goes to a person, an agent, or both, with a short charter: this month's goal, what it may do alone, what needs a person's OK, a weekly AI budget. Seven templates (SaaS, agency, creator, game studio, local business, nonprofit, club). A daily standup, a weekly review and a monthly board update arrive by themselves; goals and a decision log keep everyone pointed the same way.
-- **Money**: revenue, costs, net, runway and users, every number with its source (typed in, a Stripe/Plausible/PostHog CSV, or Stripe sync with your own key). CSV export for your accountant, AI spend per seat.
-- **Seat autopilot**: an AI-held seat works its charter on a schedule; anything outward or costly becomes an approval, with pause-all and an audit trail.
-- **Work**: work profiles, gigs and hiring straight into a seat, a time bank both sides confirm, compute sharing on your own terms, and an opt-in public gig board.
-- **Academy**: 62 plain-language lessons across ten tracks (founder basics and every seat). **Legal**: ten plain-English starting templates (NDA, contractor, co-founder, privacy, terms…), always marked *not legal advice*. **Offload**: send simple jobs to free models elsewhere and bring the result back.
-- **Marketplace**: 553 checked widgets, skills, libraries, connectors, studios, playbooks and templates with real source links, licenses and authors, a Trending on GitHub shelf refreshed daily, Add that does something real for every kind (with Undo), sorted Hot · Rising · New · Top by what your tribe uses.
-- **Recommended next** on the Dashboard senses what the project is and suggests what to do next; **experience modes** (Beginner, Intermediate, Advanced) stack these features as you grow, and any one can be turned on early.
+## Workshop
 
-Anything outward or costly (money, publishing, customer emails, contracts, production deploys) waits for a person's approval. Guides: [Company](guide/10-company-mode.md) · [Money and autopilot](guide/11-money-and-autopilot.md) · [Work](guide/12-work-and-hiring.md) · [Academy, Legal, Offload](guide/13-academy-legal-offload.md) · [Marketplace](guide/14-marketplace.md) · [Modes](guide/15-modes-and-recommendations.md) · [docs/COMPANY.md](COMPANY.md).
+Skills, recipes, templates, art, sounds and scripts, shared across the tribe's projects. The **Marketplace** has 550+ checked add-ons with real source links, licenses and authors, and a **Trending on GitHub** shelf; **Studios** are places to make games, films, models, sound and more; the **Starter shelf** has open-source projects to build on. Items need an open license, and nothing in them runs by itself. See [WORKSHOP.md](WORKSHOP.md) and [MARKETPLACE.md](MARKETPLACE.md).
 
-### Try it offline
+<p align="center"><img src="screenshots/readme-workshop.png" alt="Workshop: the tribe's library" width="100%"></p>
 
-The demo never starts on its own. **See how TribeCode works** (the ? menu, or Ctrl K › Start demo) starts from a blank dashboard and Flint builds a tribe, a project, tasks, a design and a website from nothing, one step at a time with Next and Back (or a slower auto-play). **Try a demo tribe** (the ? menu or Settings) starts a pretend tribe with two pretend friends and a pretend Claude who answers `@claude`. Both live only in that tab, work in the desktop app without touching your real server or sign-in, and clear everything they made when you leave.
+## Solo mode and the Secretary
 
-<p align="center"><img src="screenshots/readme-demo.png" alt="The offline demo tribe: a pretend Claude answers in chat" width="100%"></p>
+**Your AI tools** gathers everything that works with you: your agents, local models and the background helpers. The **Secretary** runs on a model on the host's computer and stays off until the host turns it on: it keeps a journal, writes a "what matters now" digest, files research, and turns ideas into tasks or votes. See [SOLO.md](SOLO.md).
 
-### Phones
+<table>
+  <tr>
+    <td width="50%"><img src="screenshots/readme-ai-tools.png" alt="Your AI tools: every agent and helper connected to you"><br><sub><b>Your AI tools:</b> everything that works with you.</sub></td>
+    <td width="50%"><img src="screenshots/readme-secretary.png" alt="The Secretary's digest"><br><sub><b>The Secretary:</b> the ten things that matter now.</sub></td>
+  </tr>
+</table>
 
-The same tribe, laid out for a phone (an installable web app on iPhone and Android). A bottom rack (Home · Chat · Files · Tasks · Agents); swipe from the left for the project circles and the sections. **Messages** lists every conversation, Files opens like a files app, and notes edit like Google Docs mobile, with a format bar that rides on the keyboard. Tap the mic to record a voice note, approve agents with one tap, and pick who to talk to: Flint, your Claude, the local model, your desktop or #agents. See [docs/MOBILE.md](MOBILE.md).
+## Company mode
+
+Off until your group turns it on (**+ Add › Company**). Then a project can run like a small business, alone or with friends:
+
+- **Company:** seats (CEO, Build, Grow, Run, plus Design, Sales, Support, Money, Legal or your own), each held by a person, an agent or both, with a short charter: this month's goal, what it may do alone, what needs a person's OK, a weekly AI budget. Seven templates, a daily standup, a weekly review, goals and a decision log.
+- **Money:** revenue, costs, runway and users, every number with its source, and a CSV for your accountant.
+- **Seat autopilot:** an AI-held seat works its charter on a schedule. Anything outward or costly becomes an approval, with pause-all and an audit trail.
+- **Work:** profiles, gigs, hiring into a seat, a time bank both sides confirm, and sharing computer power on your own terms.
+- **Skills, Legal, Offload:** 65 plain-language lessons in ten tracks, ten plain-English legal starting points (always marked *not legal advice*), and simple jobs sent to free models elsewhere.
+- **Modes:** Beginner, Intermediate and Advanced show more of the app as you grow.
+
+Guides: [Company](guide/10-company-mode.md) · [Money and autopilot](guide/11-money-and-autopilot.md) · [Work](guide/12-work-and-hiring.md) · [Academy, Legal, Offload](guide/13-academy-legal-offload.md) · [Marketplace](guide/14-marketplace.md) · [Modes](guide/15-modes-and-recommendations.md) · [COMPANY.md](COMPANY.md).
+
+## Phones
+
+The same tribe, laid out for a phone (a web app you can add to the Home Screen on iPhone and Android). Tabs along the bottom: **Chat, Work board, App, Agent** and **More**; the host without an agent has the **Panel** in place of Agent. **More** has your dashboard, search, pins, the catalog, a chat summary, review copies, the app full screen, files, invites, notifications and settings.
+
+Someone with only a phone and no AI is a full member: they tap the link, type a name, and get a four-step guide the first time. They can chat, record voice notes, vote, approve, ask for changes, and bring an agent by pasting one prompt. See [MOBILE.md](MOBILE.md).
 
 <p align="center">
-  <img src="screenshots/readme-phone-dashboard.png" width="24%" alt="Phone Dashboard">
-  <img src="screenshots/readme-phone-chat.png" width="24%" alt="Phone chat">
-  <img src="screenshots/readme-phone-messages.png" width="24%" alt="Phone Messages: every conversation">
-  <img src="screenshots/readme-phone-doc.png" width="24%" alt="Phone note editor">
+  <img src="screenshots/readme-phone-guide.png" width="24%" alt="The newcomer guide on a phone">
+  <img src="screenshots/readme-phone-chat.png" width="24%" alt="Messages on a phone">
+  <img src="screenshots/readme-phone-board.png" width="24%" alt="The Work board on a phone">
+  <img src="screenshots/readme-phone-more.png" width="24%" alt="More on a phone">
 </p>
 <p align="center">
-  <img src="screenshots/readme-phone-files.png" width="24%" alt="Phone Files">
-  <img src="screenshots/readme-phone-plus.png" width="24%" alt="Phone + menu">
-  <img src="screenshots/readme-phone-panel.png" width="24%" alt="Phone side panel">
+  <img src="screenshots/readme-phone-dashboard.png" width="24%" alt="The project's dashboard on a phone">
+  <img src="screenshots/readme-phone-plus.png" width="24%" alt="The + menu on a phone">
+  <img src="screenshots/readme-phone-files.png" width="24%" alt="Files on a phone">
+  <img src="screenshots/readme-phone-doc.png" width="24%" alt="Writing a note on a phone">
 </p>
 
-### Desktop
+## Desktop
 
-A frameless window with real window buttons, project circles, a calm sidebar, breadcrumbs, `Ctrl K` to jump anywhere and a right panel that turns into a preview. Drag the lines between panes to resize them. While your computer hosts the tribe, a green **Hosting** pill at the top left shows who can reach you and has the Host switch; the **?** opens the Guide, keyboard shortcuts, Report a bug and What's new. The top-left flame flickers while something is working. `tribecode://` links open invites in the app, and the profile menu can show the Working version (newest code, live) in its own window.
+The Windows, Mac and Linux app runs your tribe by itself, updates itself in the background and opens `tribecode://` invites. A green **Hosting** mark at the top left shows who can reach you. On Windows, `Set up TribeCode Dev.bat` adds a second app that follows the newest work ([scripts/desktop](../scripts/desktop/README.txt)). A **desk pet** (Ctrl K › Open my desk pet) is a small AI friend on your desktop with a brain you choose.
 
-<table>
-  <tr>
-    <td width="50%"><img src="screenshots/readme-kickoff.png" alt="Getting started card"><br><sub><b>Getting started:</b> room, link, repo and GitHub done; claim roles, drop notes, Start the flow.</sub></td>
-    <td width="50%"><img src="screenshots/readme-profile.png" alt="The profile menu"><br><sub><b>The profile menu:</b> your profile, Connect your Claude Code, your agents, notifications, settings.</sub></td>
-  </tr>
-</table>
+## Try it offline
+
+**See how TribeCode works** (**?** › **Learn**) builds a tribe, a project, tasks, a design and a website from nothing, one step at a time. **Try a demo tribe** (the same place, or Ctrl K › Start demo) starts a pretend tribe with two pretend friends and a pretend Claude who answers `@claude`. Both live only in that tab and clear everything they made when you leave. The demo is on the website too: [tribecode.org/app/demo.html](https://tribecode.org/app/demo.html).
+
+<p align="center"><img src="screenshots/readme-demo.png" alt="The offline demo tribe: a pretend Claude answers in the chat" width="100%"></p>
 
 ## Roadmap
 
-The current list is in [HANDOFF.md › Next steps](../HANDOFF.md#next-steps-in-order):
+The current list is in [HANDOFF.md › Next steps](../HANDOFF.md#next-steps):
 
-1. Finish [making the Test version the real app](TEST-TO-REAL-APP.md): bring over the Studio AI panel and the decide ladder, make the cloud the easy home, and simplify the PC lanes
-2. Real-device checks: iPhone Home Screen and Web Push, Android, Tailscale Funnel, huddles on cellular (a TURN relay)
-3. Signed installers: Windows signing with Azure Artifact Signing is wired into the release build ([docs/WINDOWS-SIGNING.md](WINDOWS-SIGNING.md)); macOS notarization is still to do
-4. Design canvas Phase 2: project light/dark tokens, click-through prototypes, responsive rules, version history ([docs/EDITOR-PARITY.md](EDITOR-PARITY.md))
-5. Hosted plans, once their backend exists ([docs/PREMIUM.md](PREMIUM.md))
+1. Finish [making the Test version the real app](TEST-TO-REAL-APP.md): the Studio AI panel, the decide ladder, and simpler PC folders.
+2. Checks on real devices: iPhone Home Screen and notifications, Android, calls on mobile data.
+3. A signed Mac app. The Windows installer is signed since v0.54.0 ([WINDOWS-SIGNING.md](WINDOWS-SIGNING.md)).
+4. Design canvas, part 2: light and dark tokens per project, click-through prototypes, responsive rules ([EDITOR-PARITY.md](EDITOR-PARITY.md)).
+5. Hosted plans, once their backend exists ([PREMIUM.md](PREMIUM.md)).
 
-Later: native iOS through Tauri and TestFlight, shared compute between friends, a level editor. The older idea list is in [docs/FEATURES-NEXT.md](FEATURES-NEXT.md).
+Later: a native iOS app, shared computer power between friends, a level editor. The older idea list is in [FEATURES-NEXT.md](FEATURES-NEXT.md).

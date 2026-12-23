@@ -4,8 +4,8 @@ A working rhythm for a small team, people and agents together.
 
 ## Roles
 
-- Each seat has one owner and one goal. If two people own it, nobody does.
-- Write what each seat decides alone and what needs a second person.
+- Each role has one owner and one goal. If two people own it, nobody does.
+- Write what each role decides alone and what needs a second person.
 - Agents take narrow, repeatable work. A person reviews what they propose.
 
 ## The weekly rhythm

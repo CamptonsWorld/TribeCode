@@ -1,21 +1,28 @@
-# A tribe server in the cloud (free)
+# A tribe in the cloud (free)
 
-Run a TribeCode tribe on a free cloud host, so you and your friends can join from anywhere without keeping your own computer on.
+Keep a tribe online without keeping your own computer on. There are two ways: **TribeCode Cloud**, which needs nothing set up, and a server in your own account at a free host such as Render.
 
-## From inside the app (free)
+## TribeCode Cloud (nothing to set up)
 
-Every place that offers **Free cloud** shows the same step (`app/ui/cloudhome.js`): Where should it live?, the create flow, the phone chooser and the join screen.
+- **A new tribe:** open [tribecode.org/start](https://tribecode.org/start), type a tribe name and your name, and press **Start my tribe**. You land in it as the owner. Its address is `tribecode.org/t/<name>`, and it never changes.
+- **A tribe that already runs on your computer:** open **Agents › ⋯ › Where your tribe runs** and choose **Move it to the cloud**. It goes step by step: save a copy, start the new place, open the copy there (**Where your tribe runs › Open a saved tribe**), then tell everyone. Friends join again with a new link. The copy holds projects, designs, docs, tasks and chat. It leaves out uploaded files, code, keys and private messages, so connect GitHub for the code. Your tribe on the computer stays as it was.
 
-1. Press **Set up free cloud**. Render opens in a new tab at https://render.com/deploy?repo=https://github.com/CamptonsWorld/TribeCode. Sign in (GitHub sign-in works), click **Apply** and wait for the build (a few minutes the first time). Render reads `render.yaml`: one free web service named `tribecode`, built from the `Dockerfile`.
+It is free while it is new. A cloud tribe goes to sleep when nobody has been in it for 20 minutes and wakes in a few seconds. It is saved every few minutes while it is awake. Its folder is on TribeCode's servers at Cloudflare, so whoever runs TribeCode Cloud could read it, as with any computer that keeps a tribe. How it works: [CLOUD-TRIBES.md](CLOUD-TRIBES.md).
+
+## Your own free server, on Render
+
+For a tribe on a server in your own account. Every place in the app that offers **Free cloud** shows TribeCode Cloud first, with **Use my own Render account instead** under it (`app/ui/cloudhome.js`).
+
+1. Open **Use my own Render account instead** and press **Set up free cloud**. Render opens in a new tab at https://render.com/deploy?repo=https://github.com/CamptonsWorld/TribeCode. Sign in (GitHub sign-in works), click **Apply** and wait for the build (a few minutes the first time). Render reads `render.yaml`: one free web service named `tribecode`, built from the `Dockerfile`.
 2. Bring two things back to the app: your service's address (something like `https://tribecode-xxxx.onrender.com`) and `TRIBE_SETUP_CODE` from the service's **Environment** tab. Render made the code for you.
-3. Press **Move it there**. The app makes you the host of the cloud tribe and moves your project in. Invite links use your cloud address from then on.
+3. Press the button at the bottom of the step. The app makes you the host of the cloud tribe and brings in a project that is still only on this device. A tribe that already runs on a computer moves with the steps above instead. Invite links use your cloud address from then on.
 4. Connect GitHub from the dashboard's Getting started steps, so your code lives in your GitHub repository.
 
 If the cloud tribe already has a host, paste an invite link from it in the address box and leave the code empty. Opening the cloud address in a browser still works too: it asks for the setup code and your name.
 
 The step says what the free plan does before you press anything: it naps, a nap wipes its files, and browsers put them back.
 
-## What to know about the free plan
+## What to know about Render's free plan
 
 - It sleeps after 15 minutes with nobody connected, and takes about a minute to wake up. **Keep-awake:** for 3 hours after real use, the server visits its own address every 10 minutes, so an evening's chat doesn't nap (`TRIBE_KEEP_AWAKE_HOURS`, 0 turns it off). It uses free hours; one service all month fits in Render's 750.
 - Its files are wiped when it sleeps, restarts or redeploys. **Cloud save brings them back:** every member's browser keeps a sealed copy of what that member can see (messages, members, tasks, docs, invites), refreshed about once a minute and after new messages. When the server wakes up empty, the first member who opens TribeCode puts the tribe back from their copy, and everyone stays signed in. Later arrivals add what they have, such as their own DMs and newer messages. If someone opens it before anyone with a copy, they see "The tribe is waking up" and wait.
@@ -27,7 +34,7 @@ The step says what the free plan does before you press anything: it naps, a nap 
 
 ## Sign in with GitHub (accounts that follow you to any device)
 
-Without this, each device remembers its own sign-in. With it, you and friends can **Sign in with GitHub** to join from an invite, and sign back in on a new phone or laptop.
+**Continue with GitHub** works with nothing to set up: you and friends can join with it from an invite, and sign back in on a new phone or laptop. Link it once in your profile › Sign-in › **Link GitHub**. Steps 1 to 4 are only for a server that should use a GitHub app of your own.
 
 1. On GitHub: Settings › Developer settings › OAuth Apps › **New OAuth App**.
    - Homepage URL: your Render address, e.g. `https://tribecode-xxxx.onrender.com`
@@ -40,7 +47,7 @@ Discord and Google work the same way, with `TRIBE_OAUTH_DISCORD_ID` / `_SECRET` 
 
 ## Other hosts
 
-The `Dockerfile` works on any host that runs containers (Koyeb, Fly.io, Railway, a small VPS). Set these:
+The `Dockerfile` works on any host that runs containers (Koyeb, Fly.io, Railway, a small VPS). These are the settings that matter most; [CONFIGURATION.md](CONFIGURATION.md) has all of them.
 
 | Setting | What it does |
 | --- | --- |

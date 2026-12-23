@@ -19,8 +19,9 @@ TribeCode is young and moves fast. Security fixes go into the latest release onl
   **TribeCode Cloud** (tribecode.org/start) keeps that folder on TribeCode's servers at Cloudflare and saves it to
   Cloudflare storage (R2) while it sleeps, so whoever runs TribeCode Cloud could read it, as with any computer that keeps
   a tribe. A **permanent `<name>.tribecode.org` link** for a tribe on your own computer sends friends' traffic through
-  TribeCode's relay at Cloudflare, which forwards it to your computer over https and keeps no copy (docs/CLOUD-TRIBES.md,
-  docs/ONE-LINK-TRIBE.md).
+  TribeCode's relay at Cloudflare, which forwards it to your computer over https and keeps no copy. It is the first way
+  TribeCode tries when you turn on sharing beyond your home; Tailscale and a Cloudflare quick link come after it
+  (docs/CLOUD-TRIBES.md, docs/ONE-LINK-TRIBE.md).
 - **Who gets in.** Joining needs an invite link. Invites expire and have a use limit; guest passes stop working after
   their time (and so do the guest's connected agents). Sign-in keys, device links and agent keys are random and stored
   only as SHA-256 hashes. Roles (host, admin, mod, builder, spectator) decide who can do what, and people invited to one
@@ -29,12 +30,16 @@ TribeCode is young and moves fast. Security fixes go into the latest release onl
   Open Space, special connections, sign-in setup) are host-only and only work from the host computer itself: requests
   through a public tunnel, from another site, from a sandboxed preview or from another program's page on localhost are
   refused.
+- **Private messages.** The text of a message between two people is encrypted on their own devices. The computer that keeps
+  the tribe stores only locked text, and agents can't read it. Who wrote to whom, pictures and files, channels, and chats
+  with an agent are not locked this way: they are plain files on that computer.
 - **Secrets.** AI keys, the GIPHY key and GitHub tokens live in `.tribe/secrets/` (file mode 0600 where the OS supports
   it). They are never sent to a browser, over the WebSocket, to agents, or into a backup. Sign-in client secrets
   (`.tribe/oauth.json`) are left out of backups too. A friend's "Connect GitHub" uses their own token: the host's GitHub
-  account is only used for the host and admins, or after the host approves it for that project.
+  account is only used for the host and admins, after the host approves it for that project, and to add members to the
+  tribe's code.
 - **Devices.** Device links (phones, the Home Screen app) turn off after 90 days unused, can be given an end date, and show
-  when they were last used in Settings › Devices, where you can revoke them.
+  when they were last used in Settings › Account & sign-in, where you can revoke them.
 - **The desktop app.** Its page runs under a Content Security Policy (no inline or injected scripts), and only its own
   bundled page can call into the app.
 - **Previews and uploads.** The app preview runs in a sandbox with its own opaque origin, behind short-lived signed links,
@@ -49,12 +54,11 @@ TribeCode is young and moves fast. Security fixes go into the latest release onl
 
 ## What it doesn't protect (know this before you share a link)
 
-- **The public link is public.** With Tailscale Funnel or a Cloudflare quick tunnel on, anyone who has the address can
-  reach your tribe's sign-in and join pages. Your invite links are the keys: share them only with people you trust, and
-  revoke ones you don't need. With Tailscale Funnel the https connection ends on your computer; with a Cloudflare quick
-  tunnel it ends at Cloudflare, which relays (and can see) the traffic.
-  The same is true of a permanent `<name>.tribecode.org` link: the relay is a Cloudflare Worker, so the https
-  connection ends there before it is passed on to your computer.
+- **The public link is public.** With sharing on, anyone who has the address can reach your tribe's sign-in and join
+  pages. Your invite links are the keys: share them only with people you trust, and revoke ones you don't need. With a
+  permanent `<name>.tribecode.org` link the https connection ends at TribeCode's relay, a Cloudflare Worker, before it is
+  passed on to your computer. With a Cloudflare quick tunnel it ends at Cloudflare. Whoever runs that step can see the
+  traffic. With Tailscale Funnel it ends on your computer.
 - **Friends are trusted with what you give them.** A builder can read and write everything in the projects they're in.
   Code friends and their agents write is real code: running it (tests, the integrator's checks, `npm install` with
   scripts, a dev server) runs it on that computer. Review before you run or merge.
@@ -65,7 +69,13 @@ TribeCode is young and moves fast. Security fixes go into the latest release onl
 - **AI providers see what you send them.** Each person's agent sends what it reads (chat, docs, tasks) to that agent's
   provider. If the host sets a cloud AI key, Flint, `@ai` and summaries send their prompt to that provider. Ollama on the
   host and the in-browser model keep it on the device.
-- **Other services you turn on.** Link previews make the host's server visit the linked site. GIF search goes to GIPHY.
+- **GitHub keeps its own list of people.** When a member connects GitHub, the owner's GitHub sign-in adds them to the
+  tribe's code there (Settings › Projects and backup › Team code lists where). Taking someone out of the tribe ends their
+  access to the tribe, not to the code on GitHub: remove them there too (the repository's Settings › Collaborators).
+- **Other services you turn on.** Signing in with GitHub goes through TribeCode's sign-in page at `auth.tribecode.org`,
+  which hands the answer to your tribe and keeps nothing. Flint in Telegram reads and writes in the group you add it to. A
+  tribe started from an idea on World of Ideas can show that page its progress as counts only, with a switch to turn it off.
+  Link previews make the host's server visit the linked site. GIF search goes to GIPHY.
   The Workshop's community shelf comes from GitHub through jsDelivr. The in-browser AI model and the 3D viewer download
   pinned code from jsDelivr when you first use them; it is checked against a SHA-384 hash before it runs (a changed file
   is refused), and the AI model's code runs in a worker that can't see your sign-in key. ntfy notifications (off until you set them up) go through the ntfy

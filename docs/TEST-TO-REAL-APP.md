@@ -2,7 +2,8 @@
 
 Plan, 2026-12-15. Asked by Campton: "the test version we use for UCPS should essentially be the new functioning of our
 real app": its features, its look, its bug fixes, the cloud work and the rest. This plan carries out
-`docs/OVERHAUL-PLAN.md` §4 "Where TribeCode Test goes" with a measured list of what is left. Nothing here is built yet.
+`docs/OVERHAUL-PLAN.md` §4 "Where TribeCode Test goes" with a measured list of what is left. Steps 1 to 3 are done, and most
+of step 5; what is left is in [HANDOFF-2026-12-23.md](HANDOFF-2026-12-23.md).
 
 ## Where things stand (checked 2026-12-15)
 
@@ -72,10 +73,13 @@ real app": its features, its look, its bug fixes, the cloud work and the rest. T
 5. **Cloud as the home.** With rows 1 to 11 on, every cloud tribe gets the UCPS experience. The desktop app offers
    "Put my tribe in the cloud" (`scripts/cloud-move.js` from inside the app) and the PC link (`cloud-link.js`).
    Check the UCPS move finished: ucps.tribecode.org shows the old messages and members.
+   *Built 2026-12-17 (v0.55.0):* the app moves a tribe itself (Agents › ⋯ › Where your tribe runs › Move it to the cloud).
+   Linking a PC is still a script, `scripts/cloud-link.js`.
 6. **The PC lanes shrink to Release and Dev** (OVERHAUL §4). The Test copy follows main on every start. "Start UCPS
    Link.bat" runs the cloud link instead of a home-network server. "Gather all messages.bat" reads the cloud tribe. The
    old `UCPS Session` folder is kept as a backup until Campton says it can go.
-7. **Release v0.55.0** (v0.54.0 shipped step 3 and Windows signing on 2026-12-15) when rows 1 to 11 and the dev features are in (Campton's OK).
+7. **Release** when the dev features of step 4 are in (Campton's OK). v0.54.0 shipped step 3 and Windows signing on
+   2026-12-15, and v0.55.0 shipped the cloud move on 2026-12-17.
 
 ## Decisions for Campton
 

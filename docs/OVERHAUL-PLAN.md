@@ -1,6 +1,6 @@
 # TribeCode overhaul: study plan
 
-Status: **building Stage 0 (launch week)**, approved by Campton 2026-12-06; stages 1 to 6 wait · Written 2026-12-06 on `session-app-copy` (v0.52.0) · Nothing in this plan is built yet, and nothing gets deleted or rewritten until Campton says yes.
+Status: **building Stage 0 (launch week)**, approved by Campton 2026-12-06; stages 1 to 6 wait · Written 2026-12-06 on `session-app-copy` (v0.52.0) · Stages 1 to 6 are not built, and nothing gets deleted or rewritten until Campton says yes. §4 (the Test version becomes the real app) is carried by [TEST-TO-REAL-APP.md](TEST-TO-REAL-APP.md).
 
 Covers: a fresh read of the whole codebase, how to segment it, an honest answer on Rust, a clutter list, the modes of TribeCode (Code, Studio, Guest, the Admin panel), local-first sign-in, where TribeCode Test goes, and features that are missing.
 

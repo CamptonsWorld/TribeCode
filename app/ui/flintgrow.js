@@ -35,7 +35,7 @@
     'board': { e: '🎨', t: 'Inspiration board', why: 'openly licensed pictures and sounds; Flint matches your style to it' },
     'guide:start-here': { e: '📘', t: 'Guide · Start here', why: 'TribeCode in five minutes' },
     'guide:company-mode': { e: '📘', t: 'Guide · Company mode', why: 'how seats, goals and approvals fit together' },
-    'guide:academy-legal-offload': { e: '📘', t: 'Guide · Academy, Legal and Offload', why: 'learn a role, draft a document, do it free elsewhere' },
+    'guide:academy-legal-offload': { e: '📘', t: 'Guide · Skills, Legal and Offload', why: 'learn a role, draft a document, do it free elsewhere' },
     'guide:marketplace': { e: '📘', t: 'Guide · Marketplace', why: 'what you can add and how' },
     'guide:repos-versions-pushing': { e: '📘', t: 'Guide · Code, versions, pushing', why: 'where the app lives and how it ships' },
     'doc:DESIGN-SYSTEM.md': { e: '📄', t: 'Docs · Design system', why: 'how TribeCode keeps one look, a model for yours' },

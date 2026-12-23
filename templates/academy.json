@@ -447,7 +447,7 @@
           "try": {
             "label": "Download a backup of the tribe",
             "do": "settings",
-            "hint": "Settings › Storage & sync has a one-click backup for the host."
+            "hint": "Settings › Projects and backup has a one-click backup for the tribe's owner."
           },
           "id": "cto-4"
         },
@@ -1310,9 +1310,9 @@
             "Archive or delete tasks nobody will do. A board full of stale tasks hides the important ones and wears people down."
           ],
           "try": {
-            "label": "Open the Task Board",
+            "label": "Open the Work board",
             "do": "tasks",
-            "hint": "Task Board: one place for every task, owner and date."
+            "hint": "The Work board: one place for every task, owner and date."
           },
           "id": "ops-2"
         },
@@ -1329,7 +1329,7 @@
           "try": {
             "label": "Review who has access",
             "do": "settings",
-            "hint": "Settings › Roles & privileges shows who can do what in the tribe."
+            "hint": "Settings › Tribe & admin › Roles & privileges shows who can do what in the tribe."
           },
           "id": "ops-3"
         },

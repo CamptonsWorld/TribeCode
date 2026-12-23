@@ -2,6 +2,8 @@
 
 Status: done for this pass   ·   Part of [AI-HELPERS-AND-OVERSIGHT.md](AI-HELPERS-AND-OVERSIGHT.md) (wave 9)   ·   Asked by Campton: "a complete analysis of our educational, README, and doc aspects, and coalesce it at the end".
 
+*Since then (2026-12-23):* a second pass checked the README, the feature tour, the Guide (42 pages now), the quick guides (71 now) and the older docs against the running app, v0.55.0. Four pages were missing and are written: [CONTRIBUTING.md](../CONTRIBUTING.md), [CONFIGURATION.md](CONFIGURATION.md), [CODE-MAP.md](CODE-MAP.md) and [relay/README.md](../relay/README.md). About 45 older docs had a Settings path, a file name or a status that was no longer true. What follows is the first pass, as it was.
+
 ## What was looked at
 
 | What | How much |

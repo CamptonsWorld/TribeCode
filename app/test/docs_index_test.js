@@ -19,4 +19,6 @@ ok(links.length >= files.length && links.every(l => fs.existsSync(path.join(ROOT
 const page = fs.readFileSync(path.join(ROOT, 'docs/DOCS-INDEX.md'), 'utf8').replace(/\r\n/g, '\n');
 ok(/Made by `node scripts\/dev\/docs-index.js`/.test(page) && map.topics.every(t => page.includes(`## ${t.title}\n`)), 'the page on disk is the made one, with every topic');
 ok(fs.existsSync(path.join(ROOT, 'docs/DOCS-AUDIT.md')) && /## Every doc/.test(fs.readFileSync(path.join(ROOT, 'docs/DOCS-AUDIT.md'), 'utf8')), 'the audit is there');
+const code = require(path.join(ROOT, 'scripts/dev/code-map.js')).build();
+ok(code.bare.length === 0, 'every code file says what it is for in a comment on its first line (docs/CODE-MAP.md); these do not: ' + code.bare.join(', '));
 console.log(`docs_index_test: ${n} checks passed (${r.n} docs, ${r.fresh.length} not sorted yet)`);

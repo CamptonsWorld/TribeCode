@@ -55,10 +55,30 @@
     "new project"
    ],
    "steps": [
-    "Press the plus in the left rail.",
-    "Pick what you are making: a website, a game, an app or something else.",
-    "Give it a name. You can change it later.",
+    "Press the plus on the left edge.",
+    "Give it a name and an icon, then press Create.",
+    "Or start from an idea, a template or code you already have.",
     "The project opens with a first step waiting for you."
+   ]
+  },
+  {
+   "id": "cloud-tribe",
+   "group": "start",
+   "title": "Start a tribe in the cloud",
+   "intro": "TribeCode Cloud keeps a tribe online while every computer is off. It is free while it is new, and there is nothing to install.",
+   "asks": [
+    "start a tribe in the cloud",
+    "free cloud",
+    "keep my tribe online when my computer is off",
+    "move my tribe to the cloud",
+    "tribecode cloud",
+    "online without my computer"
+   ],
+   "steps": [
+    "Open tribecode.org/start in any browser.",
+    "Type a tribe name and your name. The name becomes your link.",
+    "Press Start my tribe. You land in it as the owner, ready to invite friends.",
+    "Have a tribe on this computer already? Open Where your tribe runs and choose Move it to the cloud."
    ]
   },
   {
@@ -146,8 +166,27 @@
    "steps": [
     "On the computer, open the invite and show the QR code.",
     "Point the phone's camera at it and tap the link.",
-    "Pick a name and tap Join.",
+    "Type your name and tap Join the tribe.",
     "Tap Add to Home Screen so it opens like an app."
+   ]
+  },
+  {
+   "id": "other-device",
+   "group": "people",
+   "title": "Use TribeCode on another device",
+   "intro": "Be the same person on your laptop and your phone. Nobody needs an account for this: the device you already use lets the new one in.",
+   "asks": [
+    "sign in on another device",
+    "sign in on another computer",
+    "use it on my laptop too",
+    "log in on a second computer",
+    "move to a new phone"
+   ],
+   "steps": [
+    "Click your name at the bottom left and choose Sign in on another device.",
+    "On the new device, scan the picture, or open TribeCode there and type the code.",
+    "That is all. Both devices are you, with the same projects and messages.",
+    "The code works once, for 10 minutes. Make a new one any time."
    ]
   },
   {
@@ -162,10 +201,10 @@
     "talk to one friend"
    ],
    "steps": [
-    "Open People in the top bar.",
-    "Click the person you want.",
-    "Choose Message. Only the two of you see it.",
-    "Your messages stay under Chat."
+    "Press Messages and friends at the bottom left.",
+    "Pick the person, or find them under Friends.",
+    "Write to them. Only the two of you see it.",
+    "The conversation stays there when you come back."
    ]
   },
   {
@@ -181,9 +220,9 @@
     "who is allowed"
    ],
    "steps": [
-    "Open People in the top bar.",
-    "Click a person, then choose their role.",
-    "Admins can change settings. Members can build. Guests can look and chat.",
+    "Open Settings, then Tribe & admin, and press Manage beside Roles & privileges.",
+    "Pick a role for each person: Admin, Mod, Builder or Spectator.",
+    "Admins run the tribe with you. Mods keep the chat kind. Builders make things. Spectators look and read.",
     "The change applies right away."
    ]
   },
@@ -201,9 +240,9 @@
     "add an agent"
    ],
    "steps": [
-    "Press Bring an agent.",
+    "Open Agents and press Add an agent.",
     "Pick the AI you already use.",
-    "Press Tell your AI and paste the sentence into that AI's chat box. No terminal.",
+    "Press Get the sentence under Tell your AI, and paste it into that AI's chat box. No terminal.",
     "The AI joins like a friend, with your access and never more."
    ]
   },
@@ -219,7 +258,7 @@
     "give flint a command"
    ],
    "steps": [
-    "Click Flint's box at the bottom of the sidebar.",
+    "Click Ask Flint… at the bottom of the panel on the right.",
     "Type what you want in plain words: add a task to fix the menu.",
     "Flint does it, or asks one short question first.",
     "Say undo if it was not what you meant."
@@ -257,9 +296,9 @@
     "ai changes"
    ],
    "steps": [
-    "Open agents in the sidebar.",
-    "Each agent shows what it is working on right now.",
-    "Open Changes to see what every AI changed and what waits for your yes.",
+    "Open Agents in the sidebar.",
+    "Working on shows what each agent is doing right now.",
+    "Open More views, then Changes, to see what every AI changed and what waits for your yes.",
     "Costly or public actions always wait for a person."
    ]
   },
@@ -455,7 +494,7 @@
     "make slides"
    ],
    "steps": [
-    "Open Design.",
+    "Open Design Studio.",
     "Pick what you are making: a screen, slides, a poster, a logo.",
     "Choose a template or describe it to Flint.",
     "Select anything and say what to change: make it dark."
@@ -569,7 +608,7 @@
     "make a mobile app"
    ],
    "steps": [
-    "Open Design and pick App, or tell Flint \"make me a habit tracker app\".",
+    "Open Design Studio and pick App, or tell Flint \"make me a habit tracker app\".",
     "Pick a template. Each one is a few screens already linked together.",
     "Click any words to type over them. Click a part to move, copy or remove it.",
     "Open Look to change the colour, corners, type and light or dark for every screen at once."
@@ -669,6 +708,25 @@
    ]
   },
   {
+   "id": "test-link",
+   "group": "publish",
+   "title": "Make a test link for a group",
+   "intro": "A test link lets a group look around for a short time, then stops by itself. Guests can look, chat, call, react and suggest, and nothing more.",
+   "asks": [
+    "make a test link",
+    "link for a group chat",
+    "let people try it for a few hours",
+    "temporary link",
+    "playtest link"
+   ],
+   "steps": [
+    "Open Sharing and backup, the dot beside the flame, and press Test link.",
+    "Pick what it opens on: the tribe, the live app or a call.",
+    "Pick how long it works: 2 hours, today or 3 days.",
+    "Copy it and send it to the group. You can end it early."
+   ]
+  },
+  {
    "id": "android-app",
    "group": "publish",
    "title": "Make it a phone app",
@@ -747,6 +805,64 @@
    ]
   },
   {
+   "id": "github-backup",
+   "group": "safe",
+   "title": "Back up your project on GitHub",
+   "intro": "GitHub keeps a copy of your project and its history online, so nothing is lost if a computer breaks. It is optional and free.",
+   "asks": [
+    "back up to github",
+    "backup on github",
+    "connect github",
+    "save my code online",
+    "keep a copy on github"
+   ],
+   "steps": [
+    "Open Sharing and backup, the dot beside the flame, then Backup and more.",
+    "Press Connect GitHub. No account yet? You can make one on the way.",
+    "Choose Create a new one. Only you can see it, unless you change that.",
+    "Turn on Backup on GitHub. From then on every save goes there a moment later."
+   ]
+  },
+  {
+   "id": "where-stuff",
+   "group": "safe",
+   "title": "See where your work is kept",
+   "intro": "One sheet lists every copy of your work, where each one is and when it was last saved, so you never have to guess.",
+   "asks": [
+    "where is my stuff",
+    "where are my files kept",
+    "where is my work saved",
+    "did it save",
+    "download my project as a zip"
+   ],
+   "steps": [
+    "Ask Flint: where is my stuff?",
+    "Read the list: the tribe, GitHub if you use it, and copies you downloaded.",
+    "Press Download as a zip to keep a copy of the project yourself.",
+    "Your sign-ins and private messages are never in a download."
+   ]
+  },
+  {
+   "id": "put-away",
+   "group": "safe",
+   "title": "Put a project away or delete it",
+   "intro": "Old projects can step aside without losing anything. Deleting is there too, with a way back in case you change your mind.",
+   "asks": [
+    "archive a project",
+    "delete a project",
+    "remove a project",
+    "hide an old project",
+    "clean up my projects",
+    "tidy up projects"
+   ],
+   "steps": [
+    "Right-click the project on the left edge.",
+    "Archive project puts it away. Everything in it stays, and you can bring it back.",
+    "Delete project… asks you to type its name first. It waits under Recently deleted.",
+    "Many old ones? Tidy up projects lists them for you."
+   ]
+  },
+  {
    "id": "undo",
    "group": "safe",
    "title": "Undo a mistake",
@@ -777,7 +893,7 @@
     "roll back"
    ],
    "steps": [
-    "Open Versions for your project.",
+    "Open History for your project. Right-click the project to find it.",
     "Pick a moment from the list to see what changed.",
     "Press Restore to go back to it.",
     "Nothing is lost: today's version is kept in the list too."
@@ -796,8 +912,8 @@
     "video call"
    ],
    "steps": [
-    "Open Chat.",
-    "Press the huddle button, or Ctrl Shift M from anywhere.",
+    "Open Messages.",
+    "Press the call button at the top, or Ctrl Shift M from anywhere.",
     "Allow the microphone when the browser asks.",
     "Friends who are online can join with one click."
    ]
@@ -830,7 +946,7 @@
     "send a message to all"
    ],
    "steps": [
-    "Open Chat.",
+    "Open Messages.",
     "Type your message and press Enter.",
     "Or ask Flint: tell everyone the new page is up.",
     "Type @ and a name to get one person's attention."
@@ -848,7 +964,7 @@
     "write down a job"
    ],
    "steps": [
-    "Open Tasks and press New task.",
+    "Open the Work board and press New task.",
     "Say what needs doing in a few words.",
     "Or type /task in chat, or ask Flint: add a task to fix the menu.",
     "The card shows one button for its next step."
@@ -866,8 +982,8 @@
     "give work to an ai"
    ],
    "steps": [
-    "Open Tasks.",
-    "Open the card and choose a person or an agent.",
+    "Open the Work board.",
+    "Open the task and choose a person or an agent, or press Take it.",
     "Or ask Flint: assign fix the menu to Maya.",
     "They see it at the top of their own list."
    ]
@@ -884,10 +1000,10 @@
     "ask the group to choose"
    ],
    "steps": [
-    "Open the board and press New proposal.",
+    "Open Proposals and press New proposal. Ctrl K finds it.",
     "Write the idea in a sentence.",
     "Everyone votes yes or no and can add a comment.",
-    "The result stays on the board so the decision is remembered."
+    "The result stays there so the decision is remembered."
    ]
   },
   {
@@ -920,10 +1036,10 @@
     "start a company"
    ],
    "steps": [
-    "Open Company.",
-    "Answer four short questions about what you are building.",
-    "Each job goes to a friend, an agent, or both.",
-    "A short daily plan says what each one should do."
+    "Open Company, press Turn on Company and answer five short questions.",
+    "Each role goes to a friend, an agent, or both.",
+    "A short check-in each weekday says what got done and what is next.",
+    "You can change every answer later, or turn it off again."
    ]
   },
   {
@@ -961,7 +1077,7 @@
     "Tap Apply to do one, or Not now to hide it for a few days.",
     "Not like this teaches it what your tribe doesn't want, and that one never comes back.",
     "Undo takes back anything you applied.",
-    "Settings › Your AI › Suggestions: Gentle, Often or Off."
+    "Settings › Plan & AI › Suggestions: Gentle, Often or Off."
    ]
   },
   {
@@ -1043,7 +1159,7 @@
    "id": "cant-connect",
    "group": "fix",
    "title": "Fix \"can't connect\"",
-   "intro": "TribeCode runs on one person's computer, so most connection trouble is that computer being asleep, closed, or off the internet.",
+   "intro": "Most tribes run on one person's computer, so most connection trouble is that computer being asleep, closed, or off the internet.",
    "asks": [
     "it will not connect",
     "connection failed",
@@ -1054,7 +1170,8 @@
     "cannot connect"
    ],
    "steps": [
-    "Check that the computer running the group is on and TribeCode is open.",
+    "Check that the computer that keeps the tribe is on and TribeCode is open.",
+    "A tribe in the cloud needs no computer. If it says it is waking up, wait a few seconds.",
     "Check your own internet, then reload the page.",
     "Ask the person who invited you for a fresh link.",
     "Still stuck? Open Troubleshooting for more."

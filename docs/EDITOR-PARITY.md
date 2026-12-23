@@ -109,7 +109,7 @@ days, L ≈ a week or more for one agent. Priority: P1 is what the plan does fir
 **P1-B: Layers + properties panels and auto layout.**
 - **Files:** new `app/ui/canvas/layers.js` (tree, drag reorder, rename, lock/hide, groups) and `app/ui/canvas/props.js` (position/size, radius, fill/stroke with token swatches from `docs/design-tokens.json`, text properties, auto layout: direction, gap, padding, align, hug/fill/fixed, wrap). A frame with auto layout renders with `display:flex` styles, so it is the same as the exported CSS.
 - **Acceptance:** Shift A wraps a selection in auto layout; changing the gap reflows live for everyone.
-- **Tests:** `e2e_canvas_props.py`.
+- **Tests:** `e2e_canvas.py`.
 
 **P1-C: Canvas ↔ code.**
 - **Files:**
@@ -124,7 +124,7 @@ days, L ≈ a week or more for one agent. Priority: P1 is what the plan does fir
 **P1-D: Components (basic).**
 - **Files:** additions to `app/ui/canvas/scene.js` for `component` and `instance` types; overrides on text, fill and visibility; "Detach"; an assets section in the layers panel. Each component exports as a reusable HTML snippet or class.
 - **Acceptance:** editing the main component updates every instance live; overrides survive.
-- **Tests:** in `e2e_canvas_props.py`.
+- **Tests:** in `e2e_canvas.py`.
 
 **P1-E: Comments and presence on canvas and preview.**
 - **Files:** new `server/pins.js` (comment pins `{ surface: canvas|preview|doc, target, x, y, thread[], resolved }`, notify via `server/notify.js`) and `app/ui/pins.js` (C to drop a pin, threads, @mentions, resolve). Follow/spotlight in `app/ui/cursors.js`; cursors and selection outlines on the canvas in the person's color.
@@ -138,17 +138,17 @@ days, L ≈ a week or more for one agent. Priority: P1 is what the plan does fir
   - Flint (free tier): "make a pricing section / a login screen / a phone home screen" → frames from component templates in `templates/canvas/*.json`; "rename layers", "tidy up" (auto layout and spacing on the selection), "make a dark version". The small model only fills in copy. `app/ui/flintfly.js` flies to the frame being edited.
   - Flint panel (`app/ui/previewflint.js`): a Plan-first toggle (editable steps), multi-select annotations with "Apply all", a build history list with restore (git commits from `server/repo.js`), and attaching a canvas frame as context.
 - **Acceptance:** the prompt "a sign-up screen for my café app" makes an editable frame with no paid model; Claude Code moves a layer through MCP and everyone sees its cursor.
-- **Tests:** `e2e_canvas_flint.py`.
+- **Tests:** `e2e_canvas_flint2.py`, `e2e_canvas_flintpane.py`, `e2e_canvas_ai.py`.
 
 **P1-G: Point-and-edit property sheet (no prompt needed).**
 - **Files:** `app/ui/previewflint.js` + `server/preview.js`. When an element is picked, show the same compact props UI as P1-B (spacing, size, radius, colors, font). Changes patch the source CSS deterministically through the existing look rules.
 - **Acceptance:** padding and color changes on a picked button persist to files and reload the preview.
-- **Tests:** in `e2e_build_loop.py` / new `e2e_point_edit.py`.
+- **Tests:** in `e2e_build_loop.py`.
 
 ### Phase 2: depth
 
 - **P2-A Variables and modes:** per-project tokens (color, number, string, boolean), light/dark modes, bind them in props, export as CSS custom properties.
-  - Files: `server/canvas.js`, `app/ui/canvas/vars.js`.
+  - Files: `server/canvas.js` and a new client file beside `props.js`.
 - **P2-B Variants and component properties:** a variant grid; property types boolean, instance swap and text.
 - **P2-C Prototype links and presentation mode:** frame → frame on click, with dissolve/slide/move transitions using motion tokens. Share as a play link via `server/publish.js`.
 - **P2-D Constraints and responsive frames:** pin and scale rules mapped to CSS; preview a frame at phone, tablet and desktop sizes.

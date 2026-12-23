@@ -4,7 +4,7 @@ Every doc in the repo, one line each, by topic. Made by `node scripts/dev/docs-i
 
 Status: **current** matches the app. **being built** is a plan in progress. **built** is a finished plan, kept as the record of why. **report** is a dated review or research. **made by a script** is written by a tool.
 
-The Guide people read in the app is `docs/guide/` (38 pages), and the one-screen answers and lessons are `templates/quickguides.json`. The check of all of it is [DOCS-AUDIT.md](DOCS-AUDIT.md).
+The Guide people read in the app is `docs/guide/` (42 pages), and the one-screen answers and lessons are `templates/quickguides.json`. The check of all of it is [DOCS-AUDIT.md](DOCS-AUDIT.md).
 
 ## Start here
 
@@ -14,15 +14,19 @@ Start with [README.md](../README.md).
 | --- | --- | --- |
 | [README.md](../README.md) | What TribeCode is, how to get it, a short feature list, connecting your AI, security | current |
 | [FEATURES.md](FEATURES.md) | The full tour: how it flows, every feature with pictures, the roadmap (the long middle of the README until 2026-12-16) | current |
+| [CONTRIBUTING.md](../CONTRIBUTING.md) | How to help, with and without code: run it, test it, which script makes which file, sending a change | current |
 | [HANDOFF.md](../HANDOFF.md) | How to run, test and ship; map of the code; state and next steps | current |
+| [CONFIGURATION.md](CONFIGURATION.md) | Every setting for running a tribe: start options, environment variables, per-tribe switches, an always-on Claude | current |
+| [CODE-MAP.md](CODE-MAP.md) | Every code file in one line, made from the comment at the top of each | made by a script |
 | [AGENTS.md](../AGENTS.md) | Rules for AI coding agents working on the repo | current |
 | [CLAUDE.md](../CLAUDE.md) | One line that sends an AI coding agent to AGENTS.md | current |
 | [CAMPTON_PHILOSOPHY.md](../CAMPTON_PHILOSOPHY.md) | How Campton makes products across Lens, TribeCode and ThumbDesk: beliefs, look, AI tiers, workflow | current |
 | [CHANGELOG.md](../CHANGELOG.md) | Every release | current |
 | [SECURITY.md](../SECURITY.md) | What is protected, how to report a problem | current |
-| [HANDOFF-2026-12-15.md](HANDOFF-2026-12-15.md) | The latest dated handoff: what shipped since v0.52, the cloud, the Test look for every tribe, open items | current |
-| [HANDOFF-2026-12-06.md](HANDOFF-2026-12-06.md) | The dated handoff before the latest one | built |
-| [SESSION-HANDOFF.md](SESSION-HANDOFF.md) | The current state, work in flight, how releases are done, and how two sessions share the repo | current |
+| [HANDOFF-2026-12-23.md](HANDOFF-2026-12-23.md) | The latest dated handoff: what shipped since v0.54, the plan in progress, known problems, things that mislead | current |
+| [HANDOFF-2026-12-15.md](HANDOFF-2026-12-15.md) | The dated handoff before the latest one: v0.53, the cloud, the Test look for every tribe | built |
+| [HANDOFF-2026-12-06.md](HANDOFF-2026-12-06.md) | An older dated handoff: the test and session links, v0.52 | built |
+| [SESSION-HANDOFF.md](SESSION-HANDOFF.md) | What the owner wants every time, how releases are done, and how two sessions share the repo | current |
 | [CONTEXT.md](CONTEXT.md) | The living vision, user requests and decisions | current |
 | [VISION.md](VISION.md) | The product's vision (not a tribe's own VISION.md, which the Board votes on) | current |
 | [DOCS-INDEX.md](DOCS-INDEX.md) | This page | made by a script |
@@ -31,6 +35,8 @@ Start with [README.md](../README.md).
 | [OVERHAUL-PLAN.md](OVERHAUL-PLAN.md) | The overhaul study plan: stage 0 (launch week) mostly done, stages 1 to 6 wait for Campton | being built |
 | [ONE-PAGER.md](ONE-PAGER.md) | The one-page plan to a product that works start to finish | current |
 | [FEATURES-NEXT.md](FEATURES-NEXT.md) | Features wanted next, written during the v0.4 audit (2026-11-06) | report |
+
+In the archive: [archive/SESSION-HANDOFF-2026-12-15.md](archive/SESSION-HANDOFF-2026-12-15.md) (the session handoff before 2026-12-23, with its notes on v0.46 to v0.53)
 
 ## Design, words and brand
 
@@ -94,7 +100,7 @@ Start with [FLINT-TIERS.md](FLINT-TIERS.md).
 | [FLINT-RESEARCH.md](FLINT-RESEARCH.md) | How far Flint goes with no AI, and which models to add on top | report |
 | [FLINT-APP-KNOWLEDGE.md](FLINT-APP-KNOWLEDGE.md) | Flint's app-building knowledge: what was read, and what it became | report |
 | [FLINT-CREATORS.md](FLINT-CREATORS.md) | A plan, not built: Flint driving Blender, Photoshop and other creative apps | being built |
-| [HOME-AND-FLINT-PANE.md](HOME-AND-FLINT-PANE.md) | Home, tribe dashboards and Flint's pane: study plan | being built |
+| [HOME-AND-FLINT-PANE.md](HOME-AND-FLINT-PANE.md) | Home, tribe dashboards and Flint's pane: study plan | built |
 | [TELEGRAM.md](TELEGRAM.md) | Flint in a Telegram group: token, one-tap group link, @flint answers, mirror, and the waves after | being built |
 | [SOLO.md](SOLO.md) | Solo mode and the Secretary: TribeCode with zero friends | current |
 | [VOICE-VIDEO.md](VOICE-VIDEO.md) | Voice, video and the Secretary: how it works locally | current |
@@ -109,8 +115,9 @@ Start with [HOSTING.md](HOSTING.md).
 | Doc | What it is | Status |
 | --- | --- | --- |
 | [HOSTING.md](HOSTING.md) | Hosting a tribe: the tribe's computer, and how friends reach it | current |
-| [CLOUD.md](CLOUD.md) | A tribe server on a free cloud host, so friends can join when your computer is off | current |
+| [CLOUD.md](CLOUD.md) | A tribe in the cloud: TribeCode Cloud with nothing to set up, or your own free server on Render | current |
 | [CLOUD-TRIBES.md](CLOUD-TRIBES.md) | Cloud tribes that sleep: TribeCode Cloud on Cloudflare, no rented server | current |
+| [relay/README.md](../relay/README.md) | The relay at Cloudflare: permanent links, GitHub sign-in and TribeCode Cloud, how to try it and how it goes live | current |
 | [DOWNLOAD-NOTES.md](DOWNLOAD-NOTES.md) | Download notes on the site: Browser or desktop, what to know first (the Mac notes), what happens next (USER-JOURNEY item 10) | built |
 | [SMALL-JOURNEY-FIXES.md](SMALL-JOURNEY-FIXES.md) | Small journey fixes: Skip leaves the welcome, and a game's suggested next things are game things (USER-JOURNEY item 11) | built |
 | [SIGN-IN-PLAIN.md](SIGN-IN-PLAIN.md) | Sign-in made plain: "Who am I here?" (four rows, yes or no), Log in on the website ("Which tribe?"), and GitHub sign-in with no setup through the relay (USER-JOURNEY item 9) | built |
@@ -127,8 +134,8 @@ Start with [HOSTING.md](HOSTING.md).
 | [TRIBECODE-GUEST.md](TRIBECODE-GUEST.md) | TribeCode Guest | current |
 | [UPDATES.md](UPDATES.md) | How TribeCode updates itself, for people using it and for whoever cuts a release | current |
 | [WEB-AND-DESKTOP.md](WEB-AND-DESKTOP.md) | The web app and the desktop app: what is the same and what is different | current |
-| [WINDOWS-SIGNING.md](WINDOWS-SIGNING.md) | Signing the Windows installer with Azure Artifact Signing | being built |
-| [DESKTOP-HOME-EASY-START.md](DESKTOP-HOME-EASY-START.md) | Desktop Home and an easy start: study plan | being built |
+| [WINDOWS-SIGNING.md](WINDOWS-SIGNING.md) | Signing the Windows installer with Azure Artifact Signing | built |
+| [DESKTOP-HOME-EASY-START.md](DESKTOP-HOME-EASY-START.md) | Desktop Home and an easy start: study plan | built |
 | [DEMO-TRIBE.md](DEMO-TRIBE.md) | A ready-made tribe for testing with friends | current |
 
 In the archive: [archive/CLOUD-HOME-PC-LINK.md](archive/CLOUD-HOME-PC-LINK.md) (Now part of CLOUD-TRIBES.md. A tribe that lives in the cloud, with the host's PC linked to it) · [archive/ONLINE-AND-SHARING.md](archive/ONLINE-AND-SHARING.md) (Now part of ONLINE-MODES.md. Online and sharing, one simple model) · [archive/WHERE-IT-LIVES.md](archive/WHERE-IT-LIVES.md) (Now part of ONLINE-MODES.md. Where it lives: a folder, your friends, online)
@@ -161,7 +168,7 @@ Start with [ACCOUNTS.md](ACCOUNTS.md).
 | [ACCOUNTS.md](ACCOUNTS.md) | Accounts: the per-tribe member key, Tribe ID, and what an account adds | current |
 | [SIGN-IN.md](SIGN-IN.md) | Sign in with Discord, GitHub or Google from an invite | current |
 | [SIGNUP-FLOWS.md](SIGNUP-FLOWS.md) | Sign-up flows: every way in, and what happens when it fails | current |
-| [TRIBE-ID-SAVED.md](TRIBE-ID-SAVED.md) | Keep your Tribe ID with no account: kept in the browser, a locked backup file, restore | being built |
+| [TRIBE-ID-SAVED.md](TRIBE-ID-SAVED.md) | Keep your Tribe ID with no account: kept in the browser, a locked backup file, restore | built |
 | [ROLES-AND-PERMISSIONS.md](ROLES-AND-PERMISSIONS.md) | Who can do what, how a group decides (one lead, a council, open, own roles), Ask them, folders | current |
 | [NOTIFICATIONS.md](NOTIFICATIONS.md) | Notifications for each project, channel and DM | current |
 | [TRIBE-TYPE-RESEARCH.md](TRIBE-TYPE-RESEARCH.md) | What kind of group? (feat/tribetype research) | report |
@@ -205,7 +212,7 @@ Start with [WEBSITE.md](WEBSITE.md).
 | [APP-CREATOR.md](APP-CREATOR.md) | App Creator: designing a phone app screen by screen | current |
 | [APP-BUILDING.md](APP-BUILDING.md) | Building apps: common questions | current |
 | [EDITOR-PARITY.md](EDITOR-PARITY.md) | The design canvas compared with Figma, Figma Make and Grok Build, and the phased build plan | current |
-| [EDITOR-UPGRADE.md](EDITOR-UPGRADE.md) | Study plan: what VS Code, Cursor, Zed, Sublime and JetBrains do best, the MIT projects checked, the editor keys and palette matching built in wave 1 | being built |
+| [EDITOR-UPGRADE.md](EDITOR-UPGRADE.md) | Study plan: what VS Code, Cursor, Zed, Sublime and JetBrains do best, the MIT projects checked, the editor keys and palette matching built in wave 1 | built |
 | [MOTION-STUDIO.md](MOTION-STUDIO.md) | Motion Studio | current |
 | [GAME-STUDIO.md](GAME-STUDIO.md) | Game Studio: the plan for building a multiplayer browser game together | being built |
 | [STUDIO-SCOPING.md](STUDIO-SCOPING.md) | Open-source code to build on, per kind of project (research) | report |
@@ -283,4 +290,4 @@ Start with [DEV-TOOLS.md](DEV-TOOLS.md).
 
 In the archive: [archive/RESEARCH-2026-11.md](archive/RESEARCH-2026-11.md) (Research: the vibe-coding landscape, November 2026) · [archive/CLEANUP-REPORT.md](archive/CLEANUP-REPORT.md) (Cleanup report (2026-11-12, after v0.31.2)) · [archive/REPO-CLEANUP.md](archive/REPO-CLEANUP.md) (Repository clean-up (2026-11-13)) · [archive/board-tab-icons.md](archive/board-tab-icons.md) (Board tab icons (handoff)) · [archive/README.md](archive/README.md) (What the archive is) · [archive/EASY-EVERYTHING.md](archive/EASY-EVERYTHING.md) (Easy everything: one tap for every part of TribeCode) · [archive/FEATURE-ASSESSMENT-SHIP-FLOW.md](archive/FEATURE-ASSESSMENT-SHIP-FLOW.md) (Feature assessment: sharing, sending and working together) · [archive/FEATURE_SPEC.md](archive/FEATURE_SPEC.md) (The v0.0.1 feature spec) · [archive/NEXT-PHASE.md](archive/NEXT-PHASE.md) (The plan written after v0.25) · [archive/PHONE-APPS.md](archive/PHONE-APPS.md) (Phone apps (plan), replaced by APP-STORE.md and PHONE-HOSTING.md) · [archive/README-2026-12-16.md](archive/README-2026-12-16.md) (The README as it was before it was shortened)
 
-207 docs.
+213 docs.

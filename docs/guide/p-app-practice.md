@@ -4,7 +4,7 @@ The first version works for you. Make it work for other people.
 
 ## Plan in thin slices
 
-Write each feature as "someone can do X". Build the thinnest version that lets them do it, try it, then improve. One slice is one task on the Task Board.
+Write each feature as "someone can do X". Build the thinnest version that lets them do it, try it, then improve. One slice is one task on the Work board.
 
 ## Screens and states
 

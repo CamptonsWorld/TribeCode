@@ -18,7 +18,7 @@ function build() {
   const row = d => `| ${link(d.file)} | ${String(d.what).replace(/\|/g, '/')} | ${STATUS[d.status] || d.status} |`;
   const out = ['# Docs index', '', 'Every doc in the repo, one line each, by topic. Made by `node scripts/dev/docs-index.js` from `docs/docs-map.json`: do not edit this page by hand.',
     '', 'Status: **current** matches the app. **being built** is a plan in progress. **built** is a finished plan, kept as the record of why. **report** is a dated review or research. **made by a script** is written by a tool.',
-    '', 'The Guide people read in the app is `docs/guide/` (38 pages), and the one-screen answers and lessons are `templates/quickguides.json`. The check of all of it is [DOCS-AUDIT.md](DOCS-AUDIT.md).', ''];
+    '', `The Guide people read in the app is \`docs/guide/\` (${list('docs/guide').length} pages), and the one-screen answers and lessons are \`templates/quickguides.json\`. The check of all of it is [DOCS-AUDIT.md](DOCS-AUDIT.md).`, ''];
   let n = 0;
   for (const t of map.topics) {
     const live = t.docs.filter(d => !d.archived), old = t.docs.filter(d => d.archived);

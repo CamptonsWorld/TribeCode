@@ -56,7 +56,7 @@
     create: '<div class="sp-shots"><img src="assets/create/reel.webp" alt="" loading="lazy" width="100" height="100"><img src="assets/create/launch-after.webp" alt="" loading="lazy" width="46" height="100"></div>',
     make: '<div class="sp-tiles"><span style="--c:#F26B1D">🎮<b>Lantern Run</b><i>game</i></span><span style="--c:#38C6B1">🧁<b>Oak St. Bakers</b><i>site</i></span><span style="--c:#6C7CFF">✅<b>Chore wheel</b><i>tool</i></span></div>',
     gallery: '<div class="sp-shots"><img src="assets/showcase/site-cafe.webp" alt="" loading="lazy" width="160" height="100"><img src="assets/showcase/app-dashboard.webp" alt="" loading="lazy" width="160" height="100"></div>',
-    kit: '<div class="sp-grid"><span>📄 Docs</span><span>🔥 Flint</span><span>🧩 515 widgets</span><span>🎨 Studios</span></div>',
+    kit: '<div class="sp-grid"><span>📄 Docs</span><span>🔥 Flint</span><span>🧩 550+ add-ons</span><span>🎨 Studios</span></div>',
     toolbox: '<div class="sp-grid"><span>ArtCraft</span><span>Blender</span><span>Godot</span><span>Krita</span></div>',
     starters: '<div class="sp-shots"><img src="assets/remix/kenney.jpg" alt="" loading="lazy" width="160" height="100"><img src="assets/remix/2048.jpg" alt="" loading="lazy" width="160" height="100"></div>',
     room: '<div class="sp-chat"><p><i style="--c:#6C7CFF">M</i><span>Can we get a title screen?</span></p><p><i class="ai">✦</i><span>On it. <em>Edited title +42</em></span></p><p><i class="ai2">◎</i><span>Adding a creak sound 🔔</span></p></div>',

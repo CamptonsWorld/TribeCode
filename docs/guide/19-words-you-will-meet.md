@@ -4,7 +4,7 @@ TribeCode uses plain words on purpose. Sooner or later you will meet the words t
 
 ## What is GitHub?
 
-GitHub is a website that keeps a copy of your code and its whole history online. In TribeCode it is your **backup**: after you press **Connect GitHub** once, every save is copied there by itself. It is optional, and friends don't need an account.
+GitHub is a website that keeps a copy of your code and its whole history online. In TribeCode it is your **backup**: press **Connect GitHub** once, turn on **Backup on GitHub**, and every save is copied there by itself. It is optional, and friends don't need an account.
 
 ## What is a repository (a repo)?
 

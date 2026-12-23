@@ -29,7 +29,7 @@ Nothing in the code. One value:
 
 | What | Where it goes | Notes |
 | --- | --- | --- |
-| **GitHub app id** (the OAuth App's *Client ID*, looks like `Ov23li…`) | Any one of: `config/github-client-id` (TribeCode's own, ships to everyone, baked into the desktop bundle); the Advanced box in the Connect GitHub sheet or Settings › GitHub (saved to `.tribe/github.json`); the `TRIBE_GITHUB_CLIENT_ID` environment variable | Public value, safe to commit. **No client secret is used.** |
+| **GitHub app id** (the OAuth App's *Client ID*, looks like `Ov23li…`) | Any one of: `config/github-client-id` (TribeCode's own, ships to everyone, baked into the desktop bundle); the Advanced box in the Connect GitHub sheet or Settings › Projects and backup › GitHub (saved to `.tribe/github.json`); the `TRIBE_GITHUB_CLIENT_ID` environment variable | Public value, safe to commit. **No client secret is used.** |
 
 Order of precedence: environment → Settings → built-in. As soon as any of them is set, `GET /api/github` answers
 `configured: true` and the button appears for every member, with no code change and no restart for the Settings path.
@@ -60,7 +60,7 @@ place or move to a GitHub App, which takes several.
 
 - [ ] OAuth App registered, **Enable Device Flow** ticked.
 - [ ] Client ID put in `config/github-client-id` (every install; needs a release), or pasted under Advanced in
-      Settings › GitHub (one tribe), or set as `TRIBE_GITHUB_CLIENT_ID` (one server).
+      Settings › Projects and backup › GitHub (one tribe), or set as `TRIBE_GITHUB_CLIENT_ID` (one server).
 - [ ] Open Connect GitHub as the owner: the three lines and one "Connect GitHub" button show.
 - [ ] Open it as a second member: the same button shows.
 - [ ] Sign in, create a new one, press Back up now, open the link.
@@ -121,7 +121,7 @@ Link GitHub once and you are on the tribe's code at once. No invite emails, no w
 
 ### How it works
 
-- The **owner** links GitHub in the tribe (Settings › GitHub) and lists the **team code** repos (Settings › GitHub ›
+- The **owner** links GitHub in the tribe (Settings › Projects and backup) and lists the **team code** repos (same tab,
   Team code, saved as `collabRepos` in `.tribe/github.json`). Every project's GitHub backup repo counts too.
 - When a **member** links GitHub (the short code approved on github.com, the device flow with TribeCode's OAuth App
   `config/github-client-id`), `server/ghcollab.js` uses the owner's sign-in to add them to each repo

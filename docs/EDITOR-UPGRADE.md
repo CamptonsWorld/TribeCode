@@ -1,6 +1,6 @@
 # Editor upgrade: study plan
 
-Status: building wave 1   ·   Owner thread: TribeCode project, "Upgrade TribeCode from top editors" (2026-12-08)
+Status: wave 1 released in v0.53.0; the later waves are ideas   ·   Owner thread: TribeCode project, "Upgrade TribeCode from top editors" (2026-12-08)
 
 ## The ask
 

@@ -232,6 +232,7 @@
     if (window.TribeQuick) await window.TribeQuick.load();   // feat/learn: the quick guides sit on the Learn home and in search
     if (!open_) return;
     if (typeof slug !== 'string' || !slug) slug = null;
+    if (slug) slug = slug.replace(/^\d+-/, '');   // a link may use the file's name, 08-agents-and-office
     if (slug === '@home') { if (pages) return home(); slug = null; }
     if (slug && slug[0] === '@') { if (pages) { const [pid, lv] = slug.slice(1).split('/'); return path(pid, lv); } slug = null; }
     drawList();

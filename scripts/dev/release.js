@@ -77,6 +77,11 @@ const run = (label, cmd, args, env = {}) => {
 };
 if (!CHECK) run('app bundle written (the Guide and the website template list inside the app)', process.execPath, ['scripts/dev/app-bundle.js']);
 if (!CHECK) run('website numbers and version stamped from the real counts (site/facts.json)', process.execPath, ['scripts/dev/site-facts.js']);
+if (!CHECK) {   // pages made from the code and the changelog, so they never fall behind a release
+  run('guides for AI agents written (docs/ai, "What is new" from CHANGELOG.md)', process.execPath, ['scripts/dev/ai-guides.js']);
+  run('docs index written (docs/DOCS-INDEX.md)', process.execPath, ['scripts/dev/docs-index.js']);
+  run('code map written (docs/CODE-MAP.md)', process.execPath, ['scripts/dev/code-map.js']);
+}
 run('app bundle is current (scripts/dev/app-bundle.js --check)', process.execPath, ['scripts/dev/app-bundle.js', '--check']);
 run('bundle_test (the desktop sidecar bundle builds and parses)', process.execPath, ['app/test/bundle_test.js']);
 run('Tauri config (scripts/check-tauri-config.py)', 'python3', ['scripts/check-tauri-config.py']);
@@ -89,6 +94,7 @@ if (!argv.includes('--skip-tests')) {
 console.log(problems.length ? `\n${problems.length} problem(s): fix them before releasing.` : '\nReady. Nothing was pushed. To ship it:');
 if (!problems.length) console.log(`
   git add -A package.json app/package.json app/src-tauri/tauri.conf.json app/src-tauri/Cargo.toml app/ui/sw.js app/ui/index.html CHANGELOG.md
+  git add -A docs site app/ui     # the pages made above
   git commit -m "v${next}: <one line>"          # with the Co-Authored-By / Claude-Session trailers
   git checkout dev && git merge --no-ff <your-branch> && git push origin dev
   git checkout main && git merge --no-ff dev -m "Release v${next}" && git push origin main

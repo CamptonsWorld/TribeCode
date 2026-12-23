@@ -1,6 +1,6 @@
 # Review copies: study plan
 
-Status: building wave 1   ·   Owner thread: UCPS-TribeCode project, "Add review copies and QoL fixes to TribeCode"
+Status: built, released in v0.53.0   ·   Owner thread: UCPS-TribeCode project, "Add review copies and QoL fixes to TribeCode"
 
 ## The ask
 

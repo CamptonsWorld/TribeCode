@@ -17,7 +17,7 @@ Start from one of **54 styles** (a background, a symbol or your letters, a plate
 
 Every field with its limit: App Store name, subtitle, keywords (counted in bytes), promotional text, description and what’s new; Google Play title, short and full description. Checks point out repeated words, keywords already in your name, wasted spaces, and claims the stores turn down, such as “best” or “#1”.
 
-**Write a first draft** fills empty fields from your project’s name, vision and finished tasks, with no AI. **Make it better with AI** and **Translate with AI** need an AI turned on in Settings › AI. Nothing invents rankings, reviews or numbers.
+**Write a first draft** fills empty fields from your project’s name, vision and finished tasks, with no AI. **Make it better with AI** and **Translate with AI** need an AI turned on in **Settings** › **Plan & AI**. Nothing invents rankings, reviews or numbers.
 
 ## Paywall
 
@@ -25,7 +25,7 @@ Every field with its limit: App Store name, subtitle, keywords (counted in bytes
 
 ## Checklist and preview video
 
-The checklist lists each Apple and Google step in plain words, with a button to where you do it and room for notes. Ticks are saved with the project. The Preview video tab lists sizes and lengths, checks your YouTube link, and hands your screenshots to Motion Studio when it is in your app.
+The checklist lists each Apple and Google step in plain words, with a button to where you do it and room for notes. The Preview video tab lists sizes and lengths, checks your YouTube link, and hands your screenshots to Motion Studio when it is in your app.
 
 ## Suggestions
 

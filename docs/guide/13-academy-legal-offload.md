@@ -1,10 +1,12 @@
-# Academy, Legal and Offload
+# Skills, Legal and Offload
 
-## Academy
+**Skills** is one page with three tabs: **Learn**, **Legal** and **Offload**. Press **Ctrl K** and type **Skills lessons**.
 
-**Academy** has short, plain-language lessons for every role: **Founder basics**, **CEO**, **Build**, **Design**, **Grow**, **Sales**, **Support**, **Run**, **Money** and **Legal**. 65 lessons, each with a *Try it in your tribe* step and a few trusted free readings.
+## Learn
 
-If you hold a seat, the Academy opens on your role's track, and the seat's charter shows **Learn this role**. Progress and badges are kept for you.
+The TribeCode Academy: short, plain-language lessons for every role, from **Founder basics** and **CEO** to **Build**, **Design**, **Growth**, **Money** and **Legal**. 65 lessons, each with a *Try it in your tribe* step and a few trusted free readings.
+
+If you hold a role in a company, the role's page shows **Learn this role** with your next lesson. Progress and badges are kept for you.
 
 ## Legal
 
@@ -18,7 +20,7 @@ Ten plain-English starting templates: mutual NDA, contractor agreement, co-found
 
 ## Offload
 
-Some jobs don't need your paid AI. **Offload** (an Academy tab, or ask Flint "do this for free") suggests free options for the task, checked in November 2026: the Gemini app and Google AI Studio, ChatGPT Free, Mistral, OpenRouter's free models, and local models with Ollama or LM Studio.
+Some jobs don't need your paid AI. **Offload** (the third tab, or ask Flint "do this for free") suggests free options for the task, checked in November 2026: the Gemini app and Google AI Studio, ChatGPT Free, Mistral, OpenRouter's free models, and local models with Ollama or LM Studio.
 
 1. Pick the task (research, a draft, a summary, a translation, image ideas, a code review, data cleanup).
 2. **Copy the prompt** (it includes your project's name and goal, never your keys or secrets) and open the site.

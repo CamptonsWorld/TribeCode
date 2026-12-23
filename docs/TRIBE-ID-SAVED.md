@@ -1,6 +1,6 @@
 # Saved Tribe ID, accounts optional: study plan
 
-Status: waves 1 and 3 released in v0.53.0; wave 2 (an account remembers your public ID) is open   ·   Owner thread: [Make accounts optional with saved Tribe ID](https://claude.ai/code/project/chan_018boJ48PonboF7LtxzYDjrn?thread=cmsg_018boJ48PonboF7LtxzYDjrnVZaXGGkYGZoLhvByLkv2GP)
+Status: waves 1 and 3 released in v0.53.0; wave 4 (move it with a QR code) built 2026-12-23; wave 2 (an account remembers your public ID) is open   ·   Owner thread: [Make accounts optional with saved Tribe ID](https://claude.ai/code/project/chan_018boJ48PonboF7LtxzYDjrn?thread=cmsg_018boJ48PonboF7LtxzYDjrnVZaXGGkYGZoLhvByLkv2GP)
 
 ## The ask
 
@@ -66,7 +66,7 @@ Platform facts:
 - **Phones**: the file can be pasted, so a backup moves through Notes or a message to yourself.
 - **Safety**: no passphrase hints, no recovery by TribeCode (there is nothing to recover from). Clear copy says so.
 - **AI tiers**: none. This works with no AI.
-- **Not built (yet)**: syncing the key through an account, QR transfer between two devices, a passkey wrap.
+- **Not built (yet)**: syncing the key through an account, a passkey wrap. (QR transfer: wave 4.)
 
 ## Design
 
@@ -91,6 +91,14 @@ shape with a brighter edge (`--edge-pop`), above the ID card. Checked at 1400x90
   public ID only after checking the signature itself (`POST /api/identity/github`, no network). Friends see
   "GitHub @login" on your row and a GitHub button that checks the gist from their own browser. **Unlink GitHub** removes
   it. A new ID (restored or lost) drops the link, since the gist names the old ID. Test: `app/test/tribeid_github_test.js`.
+- [x] **Wave 4: move it with a QR code** (2026-12-23). Signing in on a new phone left the Tribe ID behind, so the phone
+  made its own and the two devices took turns being "you". Now **Sign in on another device** brings it: the key goes into
+  the bundle that already moves your other tribes, sealed with AES-GCM by a random secret that is only in the picture's
+  `#fragment`. The tribe's computer holds the sealed bundle 10 minutes at most and deletes it on the first read; it never
+  has the secret. **Brings your Tribe ID** turns it off. A typed code can't bring it (it has no secret). A device that
+  already has another ID is asked which to keep. Needs https, like every Tribe ID. Undo signs the new device out but can't
+  take the ID back, so the sheet says to scan only with a device that is yours. Friends › Your Tribe ID has **Move to
+  another device**. Test: `app/test/e2e_tribeid_move.py`.
 - [ ] **Later, GitHub through the host's sign-in**: when a host has turned on GitHub sign-in (`server/oauth.js`), the
   same link can be made with one click instead of a gist. Kept for later because it needs each host to register an
   OAuth app, and the gist works for everyone today.

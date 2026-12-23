@@ -333,7 +333,8 @@
     const k = I && I.saved ? I.saved() : null; if (!k) return '';
     const when = k.backedUp ? new Date(k.backedUp).toLocaleDateString() : '';
     return `<small class="mw-kept" id="mw-kept">${k.backedUp ? `Backup saved ${esc(when)}.` : 'Clearing this browser would lose it. Save a backup to keep it.'}</small>
-      <div class="mw-idb"><button type="button" class="btn sm" data-mw="idbackup">${ico('download', 14)}${k.backedUp ? 'New backup' : 'Save a backup'}</button><button type="button" class="btn sm" data-mw="idrestore">${ico('upload', 14)}Restore</button></div>`;
+      <div class="mw-idb"><button type="button" class="btn sm" data-mw="idbackup">${ico('download', 14)}${k.backedUp ? 'New backup' : 'Save a backup'}</button><button type="button" class="btn sm" data-mw="idrestore">${ico('upload', 14)}Restore</button></div>
+      ${window.TribeDevLink ? `<div class="mw-idb"><button type="button" class="btn sm" data-mw="idmove">${ico('phone', 14)}Move to another device</button></div>` : ''}`;
   }
   // ---------- GitHub, linked by a signed public gist (optional; tribeid.js) ----------
   function ghLine(I) {
@@ -438,6 +439,7 @@
     if (k === 'qr') return showQr();
     if (k === 'idbackup') return backupSheet();
     if (k === 'idbackupgo') return doBackup();
+    if (k === 'idmove') return window.TribeDevLink.open();
     if (k === 'idrestore') return restoreSheet();
     if (k === 'idrestorego') return doRestore();
     if (k === 'ghlink') return ghSheet();

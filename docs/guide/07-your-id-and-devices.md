@@ -12,6 +12,8 @@ Your name (bottom left) › **Who am I here?** shows four things: your name and 
 2. Scan the picture with the new phone, or type the code there under **Have a code?**
 3. That's it. You are the same person on both.
 
+Scanning the picture also brings your **Tribe ID** (below). The typed code doesn't. **Brings your Tribe ID** turns that off. Only scan it with a device that is yours: anyone who scans it first is you.
+
 The code works once, for 10 minutes. **New code** makes another.
 
 ## A sign-in you can use anywhere
@@ -28,7 +30,8 @@ Open **Messages and friends** › **Friends** to:
 
 - **Copy** it or **Show QR**, so a friend can add you.
 - **Save a backup**: a file locked with a passphrase you choose. TribeCode never gets the file or the passphrase, so keep both.
-- **Restore** it on a new device. Signing in there doesn't bring the ID along.
+- **Move to another device**: scan the picture with your new phone and the same ID is there too. This needs a secure link (https).
+- **Restore** it from a backup, when the old device is gone.
 - **Link GitHub**, if you want friends to see that both are you. It's optional.
 
 ## Who can see what

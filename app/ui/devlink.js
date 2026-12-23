@@ -9,6 +9,9 @@
 //     here with AES-GCM and a random secret that only the QR link's #fragment carries, and leaves the ciphertext with the
 //     current tribe for 10 minutes (deleted on first read). The new device decrypts it, checks each tribe's id and
 //     redeems each key at its own tribe. Without WebCrypto (a plain http page) only the current tribe moves.
+//   - Your Tribe ID (tribeid.js) goes in the same sealed bundle, so the new device signs direct messages as the same you.
+//     Only the picture brings it: a typed code has no secret to open the bundle with. A device that already has another
+//     Tribe ID is asked which one to keep.
 // Nothing here logs a code, a key or a secret, and none of them ever goes in a URL path or query.
 //   window.TribeDevLink = { open(), close(), code(), haveCode(), landing(), pure: { fmtCode, normCode, parseSi, b64u, unb64u } }
 (function () {
@@ -88,7 +91,7 @@
   }
 
   // ---------- the sheet (first device) ----------
-  let el = null, sess = null, timers = [], watching = null, allOn = null, made = [];
+  let el = null, sess = null, timers = [], watching = null, allOn = null, idOn = true, made = [];
   const clearTimers = () => { timers.forEach(clearInterval); timers = []; };
   function close() {
     clearTimers(); if (el) { el.remove(); el = null; } document.body.classList.remove('sgn-open');
@@ -132,11 +135,13 @@
   }
   function drawAll(others) {
     const box = $('#sgn-all'); if (!box) return;
-    if (!others.length) { box.innerHTML = ''; return; }
-    const can = !!subtle();
-    box.innerHTML = `<button class="toggle sgn-sw" role="switch" id="sgn-allsw" aria-checked="${can && allOn}" ${can ? '' : 'disabled'}>
-      <span><span class="sgn-sw-l">Moves all your tribes</span><small>${can ? `This tribe and ${others.length} more on this device. Each one gets its own sign-in.` : 'Other tribes: open this on a secure link to move them too.'}</small></span><span class="switch"></span></button>`;
-    if (can) $('#sgn-allsw').onclick = () => { allOn = !allOn; $('#sgn-allsw').setAttribute('aria-checked', String(allOn)); fresh(); };
+    const can = !!subtle(), idCan = can && secureBase(norm(C.base())) && !!(window.TribeID && window.TribeID.supported && !window.TribeID.failed());
+    box.innerHTML = (!others.length ? '' : `<button class="toggle sgn-sw" role="switch" id="sgn-allsw" aria-checked="${can && allOn}" ${can ? '' : 'disabled'}>
+      <span><span class="sgn-sw-l">Moves all your tribes</span><small>${can ? `This tribe and ${others.length} more on this device. Each one gets its own sign-in.` : 'Other tribes: open this on a secure link to move them too.'}</small></span><span class="switch"></span></button>`)
+      + `<button class="toggle sgn-sw" role="switch" id="sgn-idsw" aria-checked="${idCan && idOn}" ${idCan ? '' : 'disabled'}>
+      <span><span class="sgn-sw-l">Brings your Tribe ID</span><small>${idCan ? 'Friends see your messages are from the same you. Comes with the picture, not the typed code. Only scan it with a device that is yours.' : 'Your Tribe ID can only move over a secure link (https).'}</small></span><span class="switch"></span></button>`;
+    if (idCan) $('#sgn-idsw').onclick = () => { idOn = !idOn; $('#sgn-idsw').setAttribute('aria-checked', String(idOn)); fresh(); };
+    if (can && others.length) $('#sgn-allsw').onclick = () => { allOn = !allOn; $('#sgn-allsw').setAttribute('aria-checked', String(allOn)); fresh(); };
   }
   function say(text, kind) { const s = $('#sgn-state'); if (!s) return; s.hidden = !text; s.className = 'sgn-state' + (kind ? ' sgn-' + kind : ''); s.textContent = text || ''; }
 
@@ -151,11 +156,12 @@
     const base = norm(r.base) || norm(C.base());
     let frag = r.key;
     const others = otherTribes();
-    if (allOn && others.length && subtle() && secureBase(base)) {
+    const wantAll = allOn && others.length > 0, sw = $('#sgn-idsw'), wantId = idOn && !!sw && !sw.disabled;
+    if ((wantAll || wantId) && subtle() && secureBase(base)) {
       try {
-        const got = await gather(); made = got.map(g => ({ at: g.at, token: g.token, device: g.device }));
-        if (got.length) {
-          const box = await seal({ v: 1, tribes: got.map(g => ({ tribeId: g.tribeId, name: g.name, addresses: g.addresses, key: g.key })) });
+        const [got, tid] = await Promise.all([wantAll ? gather() : [], wantId ? window.TribeID.carry().catch(() => null) : null]); made = got.map(g => ({ at: g.at, token: g.token, device: g.device }));
+        if (got.length || tid) {
+          const box = await seal({ v: 1, ...(tid ? { tid } : {}), tribes: got.map(g => ({ tribeId: g.tribeId, name: g.name, addresses: g.addresses, key: g.key })) });
           await C.api('/signin/' + r.id + '/bundle', { method: 'PUT', body: { data: box.data, iv: box.iv } });
           frag += '.' + box.secret;
         }
@@ -348,12 +354,29 @@
     }
     return null;
   }
+  // The Tribe ID from the other device. One that is already here is only replaced when the person says so.
+  async function takeId(tid) {
+    const I = window.TribeID; if (!I || !I.supported) return false;
+    try {
+      const here = await I.peek(); if (here === tid.id) return false;
+      if (here && !(await askId(here, tid.id))) return false;
+      await I.take(tid); return true;
+    } catch { return false; }
+  }
+  function askId(here, other) {
+    const card = $('#sgn-cover .sgn-card'); if (!card) return Promise.resolve(false);
+    const I = window.TribeID;
+    card.innerHTML = `<span class="eyebrow">Your Tribe ID</span><h2>Which one should this device use?</h2>
+      <p class="sgn-lead">This device already has a Tribe ID, <code>${esc(I.short(here))}</code>. Your other device uses <code>${esc(I.short(other))}</code>. Using that one here replaces this device's.</p>
+      <div class="sgn-ask-acts"><button type="button" class="btn" id="sgn-idkeep">Keep this one</button><button type="button" class="btn primary" id="sgn-iduse">Use the other device's</button></div>`;
+    return new Promise(res => { const done = v => { card.querySelectorAll('button').forEach(b => { b.disabled = true; }); res(v); }; $('#sgn-idkeep').onclick = () => done(false); $('#sgn-iduse').onclick = () => done(true); $('#sgn-iduse').focus(); });
+  }
   async function land(base, r, secret) {
     const b = norm(base);
     S.set({ name: r.member.name, color: r.member.color, onboarded: true, checklist: { setup: true }, server: { url: b, token: r.token } });
     if (A() && r.tribe && r.tribe.id) A().learn(r.tribe.id, { name: r.tribe.name, addresses: r.addresses || [], good: b });
     lsSet('tribecode.intro.v1', 'seen'); lsSet('tribecode.iosHint', '1');
-    let moved = 0, skipped = false;
+    let moved = 0, skipped = false, idCame = false;
     if (r.bundle) {
       if (!subtle()) skipped = true;
       else {
@@ -361,10 +384,11 @@
         const list = box && Array.isArray(box.tribes) ? box.tribes.slice(0, 12) : [];
         const got = (await Promise.all(list.map(redeemAt))).filter(Boolean);
         remember(got); moved = got.length;
+        if (box && box.tid) idCame = await takeId(box.tid);
       }
     }
     remember([{ url: b, token: r.token, member: r.member, tribe: r.tribe || {} }]);
-    try { sessionStorage.setItem('tribecode.dl.after', JSON.stringify({ moved, skipped, tribe: (r.tribe && r.tribe.name) || '' })); } catch {}
+    try { sessionStorage.setItem('tribecode.dl.after', JSON.stringify({ moved, skipped, idCame, tribe: (r.tribe && r.tribe.name) || '' })); } catch {}
     if (r.path && servedByTribe()) { location.replace(r.path); return; }   // phones: the /m/<key>/ address keeps a Home Screen app signed in
     if (servedByTribe()) location.replace(location.pathname.replace(/\/m\/[^/]+\/?/, '/') + '?skipIntro=1');
     else location.reload();
@@ -392,7 +416,7 @@
   function after() {
     let a = null; try { a = JSON.parse(sessionStorage.getItem('tribecode.dl.after') || 'null'); sessionStorage.removeItem('tribecode.dl.after'); } catch {}
     if (!a) return;
-    setTimeout(() => toast(a.moved ? `Signed in here, with ${a.moved + 1} tribes` : a.skipped ? 'Signed in here. Other tribes: open this on a secure link to move them too.' : 'Signed in here'), 600);
+    setTimeout(() => toast(a.moved ? `Signed in here, with ${a.moved + 1} tribes${a.idCame ? ' and your Tribe ID' : ''}` : a.idCame ? 'Signed in here, with your Tribe ID' : a.skipped ? 'Signed in here. Other tribes: open this on a secure link to move them too.' : 'Signed in here'), 600);
   }
 
   // ---------- entry points ----------

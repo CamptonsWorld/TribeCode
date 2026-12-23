@@ -9,6 +9,8 @@
 //   GET  /api/flint/tiers                    -> { tiers: [...], now: { host: { online, via } } }
 //   POST /api/flint/tier       { ask }       -> { tier, why, recipe? }
 //   POST /api/projects/:id/flint/build { ask } -> { recipe, title, dir, href, files, tier: 'recipe' }
+//   POST /api/projects/:id/flint/bring { name, files: { path: text }, from: { path: git id } } -> { ok, dir, href, files, again }
+//                                                code made in a browser before the tribe was shared (app/ui/setuplocal.js sends it)
 //   GET  /api/projects/:id/flint/history       -> { commits: [{ sha, short, author, subject, at }], dirty }   (P1-F)
 //   POST /api/projects/:id/flint/save          -> saves uncommitted changes as a version
 //   POST /api/projects/:id/flint/restore { sha } -> saves first, then a NEW commit with that version's files (no rewrite)
@@ -16,6 +18,7 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
 
 // ---------- the capability map ----------
 const TIERS = [
@@ -131,7 +134,7 @@ function accentFrom(ask) {
   const c = new RegExp(`\\b(${Object.keys(COLORS).join('|')})\\b`, 'i').exec(ask); return c ? COLORS[c[1].toLowerCase()] : '#F26B1D';
 }
 
-module.exports = function flintFree({ P, W, root, startersDir = '', getMembers = () => [], broadcast = () => {}, ensureRepo = null, siteLib = null, appDesign = () => null, llmStatus = () => ({ online: false }), log = () => {} }) {
+module.exports = function flintFree({ P, W, root, base = null, binding = () => null, startersDir = '', getMembers = () => [], broadcast = () => {}, ensureRepo = null, siteLib = null, appDesign = () => null, llmStatus = () => ({ online: false }), log = () => {} }) {
   const TEMPLATES = path.join(root, 'templates');
   loadStarters(startersDir);
   const err = (status, m) => Object.assign(new Error(m), { status });
@@ -210,7 +213,12 @@ module.exports = function flintFree({ P, W, root, startersDir = '', getMembers =
     if (!repo) {
       if (!isHost(me, pid)) throw err(403, 'only the host can start the code for a project without a repo');
       if (!ensureRepo) throw err(503, 'the project has no code repository yet');
-      repo = (await ensureRepo(pid, me)).repo;
+      try { repo = (await ensureRepo(pid, me)).repo; }
+      catch (e) {   // no git on this computer: the folder is made, only its history isn't, so the game is kept all the same
+        const dir = (P.get(pid) || {}).repo || (base && base.p('workspaces', pid)); if (e.status !== 422 || !dir || !fs.existsSync(dir)) throw e;
+        log(`flint: ${pid} gets a plain folder (${e.message.split('\n')[0].slice(0, 120)})`);
+        P.update(pid, { repo: dir, workspace: true }); broadcast({ type: 'projects' }); repo = dir;
+      }
     } else if (!canEdit(me, pid)) throw err(403, 'only builders can add code');
     return repo;
   }
@@ -240,6 +248,51 @@ module.exports = function flintFree({ P, W, root, startersDir = '', getMembers =
     broadcast({ type: 'repo', project: pid });
     return { built: true, tier: 'recipe', recipe: 'starter:' + s.id, starter: s.id, title: s.title, name, dir: dirRel, href: dirRel ? dirRel + '/' : '', files: files.map(f => (dirRel ? dirRel + '/' : '') + f), values, said: asked.said };
   }
+  // ---------- code made in a browser before the tribe was shared (app/ui/phonelocal.js keeps it, setuplocal.js sends it) ----------
+  // A game made from a sentence, and files written in Files › Code. They go in where they were; when one of their names is
+  // taken here, all of them go to builds/<name>/ together. Nothing already in the project is written over, with one
+  // exception: a file from GitHub (from: its git id there) that was edited in the browser and is still the old one here.
+  // Sent twice (a dropped connection, Try again), the second time finds everything in place and adds nothing.
+  const BRING = { files: 1000, file: 4 * 1024 * 1024, body: 8 * 1024 * 1024, wait: 25_000 };
+  const PLAIN = /^(?!\.)[^\\/:*?"<>|\x00-\x1f]{1,120}(?<![. ])$/;   // a plain file or folder name: nothing hidden (.git, .env, an agent's settings)
+  const OURS = /^(README|VISION)\.md$/i;   // the project writes these itself (server/setup.js ensureRepo)
+  const gitId = text => { const b = Buffer.from(text, 'utf8'); return crypto.createHash('sha1').update(`blob ${b.length}\0`).update(b).digest('hex'); };
+  async function bring(pid, me, body) {
+    const ids = body.from && typeof body.from === 'object' ? body.from : {}, from = f => (Object.hasOwn(ids, f) ? String(ids[f]) : ''), name = String(body.name || 'game').replace(/[\r\n]+/g, ' ').slice(0, 60);
+    const all = Object.entries(body.files && typeof body.files === 'object' ? body.files : {}), files = [], skipped = [];
+    for (const [f, text] of all) (typeof text === 'string' && f.length <= 240 && f.split('/').every(x => PLAIN.test(x) && x.toLowerCase() !== 'node_modules') ? files : skipped).push([f, text]);
+    if (!files.length) throw err(400, 'no files to bring over');
+    if (files.length > BRING.files) throw err(413, `that is over ${BRING.files} files`);
+    const big = files.find(([, text]) => text.length > BRING.file); if (big) throw err(413, `${big[0]} is too big to bring over`);
+    const clone = binding(pid);
+    if (clone) {   // the project's repository is still on its way from GitHub (server/index.js connectRepo): these files go into that one
+      let late = null; await Promise.race([Promise.resolve(clone).catch(() => {}), new Promise(r => { late = setTimeout(() => { late = null; r(); }, BRING.wait); })]);
+      if (late) clearTimeout(late); else throw err(503, 'the project is still getting its code from GitHub. Try again in a minute');
+    }
+    const repo = await repoFor(pid, me), done = [];
+    // what is at a path: its text, null when nothing is there, false when it is no plain file (a folder, or a link that may lead out of the project)
+    const here = f => {
+      let d = repo; const parts = f.split('/');
+      for (let i = 0; i < parts.length; i++) { d = path.join(d, parts[i]); let st; try { st = fs.lstatSync(d); } catch { return null; } if (i < parts.length - 1 ? !st.isDirectory() : !st.isFile()) return false; }
+      return fs.readFileSync(d, 'utf8');
+    };
+    const put = (f, text) => { const to = path.join(repo, ...f.split('/')); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.writeFileSync(to, text); done.push(f); };
+    const join = (dir, f) => (dir ? dir + '/' : '') + f;
+    const fits = (dir, list) => list.every(([f, text]) => { const h = here(join(dir, f)); return h === null || h === text || (!dir && h !== false && OURS.test(f)); });   // every file is new there, or there already word for word
+    const folder = (base, list) => { let dir = base; for (let i = 2; !fits(dir, list); i++) { if (i > 50) throw err(409, `there is no free folder for ${name}`); dir = `${base}-${i}`; } return dir; };
+    const own = files.filter(([f]) => !from(f)), aside = [], dir = fits('', own) ? '' : folder(`builds/${slug(name)}`, own);
+    for (const [f, text] of own) if (here(join(dir, f)) === null) put(join(dir, f), text);
+    for (const [f, text] of files.filter(([x]) => from(x))) {
+      const h = here(f); if (h === null) { put(f, text); continue; }   // the repository did not come along: the copy from the browser is the project's code
+      if (h === text || gitId(text) === from(f)) continue;
+      if (h !== false && gitId(h) === from(f)) put(f, text); else aside.push([f, text]);
+    }
+    if (aside.length) { const d = folder('from-browser', aside); for (const [f, text] of aside) if (here(join(d, f)) === null) put(join(d, f), text); }   // edited in both places: both are kept
+    if (done.length) { await commit(repo, me, `${name}, made in a browser before this tribe was shared (via TribeCode)`); broadcast({ type: 'repo', project: pid }); }
+    log(`flint bring: ${done.length} of ${files.length} files -> ${dir || '.'} in ${(P.get(pid) || {}).name || pid}${skipped.length ? `, ${skipped.length} left out` : ''}`);
+    return { ok: true, again: !done.length, dir, href: dir ? dir + '/' : '', files: done, skipped: skipped.map(x => x[0]).slice(0, 50) };
+  }
+
   // the knobs of a starter already in the project (config.js in dir), read or changed
   async function starterConfig(pid, me, body) {
     const s = STARTERS.find(x => x.id === String(body.starter)); if (!s) throw err(404, 'no such starter');
@@ -353,6 +406,10 @@ module.exports = function flintFree({ P, W, root, startersDir = '', getMembers =
         if (!P.get(b) || (P.canSee && !P.canSee(me, b))) return fail(res, 404, 'project not found');
         const body = await readBody(req, 16 * 1024).catch(() => ({}));
         return send(res, 200, await build(b, me, body.ask, { starter: body.starter, values: body.values, name: body.name }));
+      }
+      if (a === 'projects' && parts[2] === 'flint' && parts[3] === 'bring' && m === 'POST') {
+        if (!P.get(b) || (P.canSee && !P.canSee(me, b))) return fail(res, 404, 'project not found');
+        return send(res, 200, await bring(b, me, await readBody(req, BRING.body)));
       }
       if (a === 'projects' && parts[2] === 'flint' && ['history', 'restore', 'save'].includes(parts[3])) {
         if (!P.get(b) || (P.canSee && !P.canSee(me, b))) return fail(res, 404, 'project not found');

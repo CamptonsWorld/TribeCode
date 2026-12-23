@@ -166,23 +166,36 @@
     }
     return await importTo(location.origin, tok, { hosting: false, step: say, noReload: o.noReload });
   }
-  // feat/easy-start: the website, the app and the motion graphics made in this browser come along too. They are sent
-  // before this device forgets its copy; if one does not arrive the move stops there and Try again sends them again
-  // (the host makes no second project: it remembers the draft). data: what exportSolo() sent; d: the host's answer.
+  // feat/easy-start: the website, the app and the motion graphics made in this browser come along too, and so does the
+  // project's code (a game made from a sentence, files written in Files › Code). They are sent before this device
+  // forgets its copy; if one does not arrive the move stops there and Try again sends them again (the host makes no
+  // second project: it remembers the draft). data: what exportSolo() sent; d: the host's answer.
   async function sendDesigns(server, token, data, d, say = () => {}) {
-    const DS = (window.TribePhoneLocal && window.TribePhoneLocal.designs && window.TribePhoneLocal.designs()) || {};
-    if (!Object.keys(DS).length) return 0;
-    const put = (path, body) => realFetch(`${server}/api${path}`, { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify(body) }).then(x => x.ok).catch(() => false);
-    let sent = 0, missed = 0; say('Bringing your designs over…');
+    const PL = window.TribePhoneLocal || {}, DS = (PL.designs && PL.designs()) || {};
+    const send = (method, path, body, project) => realFetch(`${server}/api${path}`, { method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token, ...(project ? { 'X-Project': project } : {}) }, body: JSON.stringify(body) }).then(x => ({ ok: x.ok, status: x.status })).catch(() => ({ ok: false, status: 0 }));
+    let sent = 0, missed = 0;
     for (let i = 0; i < ((data && data.projects) || []).length; i++) {
-      const from = data.projects[i], to = ((d && d.projects) || [])[i], ds = DS[from.key]; if (!ds || !to || !to.id) continue;
-      const pp = `/projects/${encodeURIComponent(to.id)}`, one = async (path, body) => ((await put(path, body)) ? sent++ : missed++);
+      const from = data.projects[i], to = ((d && d.projects) || [])[i]; if (!to || !to.id) continue;
+      const ds = DS[from.key] || {}, code = PL.madeCode ? PL.madeCode(from.key) : null, show = PL.shown ? PL.shown(from.key) : '';
+      const pp = `/projects/${encodeURIComponent(to.id)}`, one = async (path, body) => { say('Bringing your designs over…'); if ((await send('PUT', path, body)).ok) sent++; else missed++; };
       if (ds.site) await one(`${pp}/site-config`, { config: ds.site, force: true });
       if (ds.app) await one(`${pp}/app-config`, { config: ds.app, force: true });
       for (const [k, doc] of Object.entries(ds.motion || {})) await one(`${pp}/motion/${encodeURIComponent(k)}`, { doc });
+      if (code) { say('Bringing your files over…'); if (await sendCode(send, pp, to.id, code)) sent++; else missed++; }
+      if (show && (code || ds.site || ds.app)) await send('PUT', '/dash/show', { show }, to.id);   // what the dashboard was showing here; there the code's page would always come first
     }
-    if (missed) throw new Error('Your project arrived, but what you designed did not come along yet. It is still safe on this device.');
+    if (missed) throw new Error('Your project arrived, but what you made did not come along yet. It is still safe on this device.');
     return sent;
+  }
+  async function sendCode(send, pp, pid, code) {
+    const r = await send('POST', `${pp}/flint/bring`, code); if (r.ok || (r.status !== 404 && r.status !== 405)) return r.ok;
+    // a host from before that call existed: its code folder, then the files one by one, as Files › Code saves them
+    if (!(await send('POST', `${pp}/setup/repo`, {})).ok) return false;
+    for (const [path, text] of Object.entries(code.files)) {
+      if (/^(README|VISION)\.md$/i.test(path)) continue;   // the project's own are there already
+      if (!(await send('PUT', '/code/file', { path, text, message: `${code.name || 'A game'}, made in a browser before this tribe was shared` }, pid)).ok) return false;
+    }
+    return true;
   }
   // Send the draft (idempotent: the host remembers draftId), then switch this device over to the host. The local copy
   // is forgotten only after the host answered that it has everything.

@@ -41,7 +41,7 @@ Every tribe has one home, and you can change it later:
 |---|---|
 | **TribeCode Cloud** | [tribecode.org/start](https://tribecode.org/start) makes one for free at `<name>.tribecode.org`. Nobody's computer has to stay on. It sleeps after 20 quiet minutes and wakes in a few seconds when someone opens the link. Saved every 5 minutes while it's awake. |
 | **A computer** | The desktop app, or Node on any machine. Everything is one folder you own. **Share beyond my Wi-Fi** gives friends an https link: a permanent `<name>.tribecode.org` address first, then Tailscale Funnel or a Cloudflare tunnel if that can't be reached. |
-| **This browser** | Start alone with nothing installed. Move it to the cloud or a computer when friends join; its chat, tasks and docs come along. |
+| **This browser** | Start alone with nothing installed. Move it to the cloud or a computer when friends join; its chat, tasks and docs come along, and so does the website, app or game you made. |
 | **Your own server** | Render, a VPS or Docker. See [HOSTING.md](HOSTING.md) and [CLOUD.md](CLOUD.md). |
 
 **Sharing and backup** (the dot on the flame, or ask Flint) says which one you have and has every way to change it. To move a tribe from a computer to the cloud, open **Agents › ⋯ › Where your tribe runs**: it saves a copy, opens the new place and leaves a notice in the old one, and friends join again with the new link. More: [CLOUD-TRIBES.md](CLOUD-TRIBES.md), [ONLINE-MODES.md](ONLINE-MODES.md).

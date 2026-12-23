@@ -31,15 +31,26 @@
   const slug = s => S(s, 48).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'tribe';
 
   // ---------- the file ----------
-  function fromSolo(only) {
+  async function fromSolo(only) {
     const d = OFF().exportSolo(); if (!d) return null;
-    const DS = (window.TribePhoneLocal && window.TribePhoneLocal.designs && window.TribePhoneLocal.designs()) || {};
-    const projects = d.projects.filter(p => !only || p.key === only).map(p => { const o = { ...p }; delete o.github; delete o.company; if (DS[p.key]) o.designs = DS[p.key]; return o; });
+    const PL = window.TribePhoneLocal || {}, DS = (PL.designs && PL.designs()) || {}, projects = [];
+    for (const p of d.projects.filter(x => !only || x.key === only)) {
+      const o = { ...p }, game = PL.madeGame ? await PL.madeGame(p.key).catch(() => null) : null; delete o.github; delete o.company;
+      if (DS[p.key] || game) o.designs = { ...DS[p.key], ...(game ? { game } : {}) };
+      projects.push(o);
+    }
     return { format: FORMAT, version: 1, saved: new Date().toISOString(), tribe: d.tribe, projects };
   }
   async function build(only) {
     if (solo()) return fromSolo(only);
     return C.api('/tribe/copy' + (only ? `?one=${encodeURIComponent(only)}` : ''));
+  }
+  // A game made from a sentence travels as the built-in starter's name and its settings (numbers, colors, short texts),
+  // never as code: the other side puts it together from its own starters.
+  function gameOf(g) {
+    if (!g || typeof g !== 'object' || !/^[a-z0-9-]{1,40}$/.test(String(g.starter || ''))) return null;
+    const values = {}; for (const [k, v] of Object.entries(g.values && typeof g.values === 'object' ? g.values : {}).slice(0, 40)) if (/^\w{1,40}$/.test(k) && ['string', 'number', 'boolean'].includes(typeof v)) values[k] = typeof v === 'string' ? S(v, 400) : v;
+    return { starter: g.starter, name: S(g.name, 48), values };
   }
   // An opened file is someone else's data: only known fields of known shapes come through, every text is clipped.
   function check(raw) {
@@ -52,12 +63,14 @@
         tasks: (Array.isArray(p.tasks) ? p.tasks : []).slice(0, 300).filter(obj).map(t => ({ title: S(t.title, 200), status: S(t.status, 12), body: S(t.body, 20000), due: typeof t.due === 'string' ? S(t.due, 30) : null, type: S(t.type, 20) || undefined, subtasks: Array.isArray(t.subtasks) ? t.subtasks.slice(0, 30).filter(obj).map(x => ({ t: S(x.t, 200), done: !!x.done })) : undefined })).filter(t => t.title),
         docs: (Array.isArray(p.docs) ? p.docs : []).slice(0, 60).filter(obj).map(d => ({ title: S(d.title, 120), body: S(d.body, 400000), ...(d.kind === 'sheet' || d.kind === 'deck' ? { kind: d.kind } : {}) })),
         chat: (Array.isArray(p.chat) ? p.chat : []).slice(-1500).filter(obj).map(m => ({ by: m.by === 'me' ? 'me' : m.by === 'tribecode' ? 'tribecode' : 'friend', name: S(m.name, 32), at: S(m.at, 30), text: S(m.text, 4000) })).filter(m => m.text),
-        designs: ds ? { site: obj(ds.site), app: obj(ds.app), motion: motion ? Object.fromEntries(Object.entries(motion).slice(0, 20).filter(([k, v]) => /^[a-z0-9][a-z0-9-]{0,63}$/.test(k) && obj(v))) : null } : null,
+        designs: ds ? { site: obj(ds.site), app: obj(ds.app), game: gameOf(ds.game), motion: motion ? Object.fromEntries(Object.entries(motion).slice(0, 20).filter(([k, v]) => /^[a-z0-9][a-z0-9-]{0,63}$/.test(k) && obj(v))) : null } : null,
       };
     });
     if (!projects.length) throw new Error(T('This saved tribe has no projects in it.'));
     return { tribe: { name: S(raw.tribe && raw.tribe.name, 48) }, from: S(raw.from, 32), projects };
   }
+  // code in this browser that a saved copy can't carry: files written here, a game whose code was changed by hand
+  const ownCode = only => { const PL = window.TribePhoneLocal; if (!solo() || !PL || !PL.handmade) return false; const d = OFF().exportSolo(); return !!d && d.projects.some(p => (!only || p.key === only) && PL.handmade(p.key)); };
   function download(copy, name) {
     const blob = new Blob([JSON.stringify(copy)], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
@@ -89,6 +102,7 @@
     if (!only && SH() && SH().sheet) {
       const sh = SH().sheet({ id: 'tcp-saved', eyebrow: 'Save on this computer', title: 'Saved',
         body: `<p>${esc(F('{file} is in your Downloads. It has your projects, designs, docs, tasks and the chat you can see. Keys and direct messages stay out.', { file: name }))}</p>
+          ${ownCode(only) ? `<p class="faint" id="tcp-code">${esc(T('Code you wrote or changed yourself is not in this file. Download the zip in Where is my stuff? to keep it.'))}</p>` : ''}
           ${solo() && !desktop() ? `<p class="faint">${esc(T('For a real folder you can open, get TribeCode for your computer and open this file there.'))}</p><div class="tcp-row"><a class="btn primary" href="${esc(RELEASES)}" target="_blank" rel="noopener">${esc(T('Get TribeCode for your computer'))}</a></div>` : ''}` });
       return sh;
     }
@@ -135,6 +149,7 @@
       if (ds.site) await put(`${pp}/site-config`, { config: ds.site, force: true });
       if (ds.app) await put(`${pp}/app-config`, { config: ds.app, force: true });
       for (const [k, doc] of Object.entries(ds.motion || {})) await put(`${pp}/motion/${encodeURIComponent(k)}`, { doc });
+      if (ds.game) await C.api(`${pp}/flint/build`, { method: 'POST', body: { ...ds.game, ask: '' }, project: to.id }).then(x => { if (!x || !x.built) missed++; }).catch(() => missed++);
     }
     const n = r.projects.length;
     toast(missed ? T('The projects arrived. Some designs did not; open the file again to try them.') : n === 1 ? F('{name} is here now.', { name: r.projects[0].name }) : F('{n} projects are here now.', { n }));
@@ -156,12 +171,13 @@
     if (txt.length > 8 * 1024 * 1024) throw new Error('too big');
     return JSON.parse(txt);
   }
-  // what a read-only link carries: the website, the app, the plan and the task list; never chat or docs
+  // what a read-only link carries: the website, the app, the game, the plan and the task list; never chat or docs
   function forLink(copy, from) {
     const p = copy.projects[0];
-    return { format: FORMAT, version: 1, from: S(from, 32), tribe: { name: '' }, projects: [{ name: p.name, emoji: p.emoji, color: p.color, bio: p.bio, vision: p.vision, tasks: (p.tasks || []).map(t => ({ title: t.title, status: t.status })), docs: [], chat: [], designs: p.designs ? { site: p.designs.site || null, app: p.designs.app || null } : null }] };
+    return { format: FORMAT, version: 1, from: S(from, 32), tribe: { name: '' }, projects: [{ name: p.name, emoji: p.emoji, color: p.color, bio: p.bio, vision: p.vision, tasks: (p.tasks || []).map(t => ({ title: t.title, status: t.status })), docs: [], chat: [], designs: p.designs ? { site: p.designs.site || null, app: p.designs.app || null, game: p.designs.game || null } : null }] };
   }
-  const myName = () => { try { return ((C.state && C.state().me) || {}).name || ''; } catch { return ''; } };
+  // a person who has not picked a name yet is "You" or "Me" here, which would read "Shared by You" to the friend
+  const myName = () => { try { const n = ((C.state && C.state().me) || {}).name || ''; return n === 'You' || n === 'Me' ? '' : n; } catch { return ''; } };
   const linkBase = () => (/^https:$/.test(location.protocol) && !/^(localhost|127\.|\[::1\])/.test(location.hostname) ? location.origin + location.pathname.replace(/[^/]*$/, '') : PAGES);
   async function showFriend(pid) {
     pid = pid || (C && C.project && C.project()) || ''; if (!pid && solo()) { const d = OFF().exportSolo(); pid = d && d.projects[0] && d.projects[0].key; }
@@ -192,15 +208,18 @@
     try { history.replaceState(null, '', location.pathname + location.search); } catch {}
     const p = data.projects[0], site = p.designs && p.designs.site, SC = window.TribeSiteCfg;
     let preview = ''; try { if (site && SC && SC.render) preview = SC.render(site); } catch {}
+    const g = p.designs && p.designs.game, FL = window.TribeFirstLook; let game = ''; try { if (g && FL && FL.starterPage) game = await FL.starterPage(g.starter, { values: g.values }); } catch {}
     const tasks = p.tasks.slice(0, 12).map(t => `<li${t.status === 'done' ? ' class="tcp-done"' : ''}>${esc(t.title)}</li>`).join('');
     const sh = SH().sheet({ id: 'tcp-view', wide: true, eyebrow: data.from ? F('Shared by {who}', { who: data.from }) : 'Shared with you', title: `${p.emoji ? p.emoji + ' ' : ''}${p.name}`,
       body: `<p class="tcp-ro"><span class="tcp-tag">${esc(T('Read-only'))}</span> ${esc(p.bio || '')}</p>
+        ${game ? `<iframe class="tcp-frame" id="tcp-game" sandbox="allow-scripts allow-pointer-lock" title="${esc(T('Game'))}" referrerpolicy="no-referrer"></iframe>` : ''}
         ${preview ? `<iframe class="tcp-frame" id="tcp-frame" sandbox="" title="${esc(T('Website'))}" referrerpolicy="no-referrer"></iframe>` : ''}
         ${p.vision ? `<section class="tcp-sec"><span class="eyebrow">${esc(T('The plan'))}</span><p class="tcp-read">${esc(p.vision.slice(0, 1200))}</p></section>` : ''}
         ${tasks ? `<section class="tcp-sec"><span class="eyebrow">${esc(T('Tasks'))}</span><ul class="tcp-tasks">${tasks}</ul></section>` : ''}
         <div class="tcp-row"><button type="button" class="btn primary" data-tcp="mine">${esc(T('Make my own copy'))}</button></div>
         <small class="faint">${esc(T('Your copy is yours to change. Theirs stays as it is.'))}</small>` });
     const fr = sh.body.querySelector('#tcp-frame'); if (fr) fr.srcdoc = preview;
+    const gf = sh.body.querySelector('#tcp-game'); if (gf) gf.srcdoc = window.TribeFrameRun ? window.TribeFrameRun.wrap(game) : game;
     sh.body.addEventListener('click', async e => {
       const b = e.target.closest('[data-tcp="mine"]'); if (!b) return;
       if (!online() && !solo() && OFF() && OFF().start) {   // no tribe yet: one starts in this browser (it may reload; the copy waits)

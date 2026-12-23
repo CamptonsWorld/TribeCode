@@ -28,6 +28,20 @@ for (const c of cat) {
   assert.ok(fs.existsSync(path.join(UI, 'starters', 'thumbs', c.id + '.webp')), `${c.id}: a preview thumbnail (python3 scripts/dev/design-thumbs.py)`);
 }
 
+// 1b. as one page with nothing beside it (a game kept in the browser, a friend's copy link): whatever way the page asks
+// for its scripts and stylesheets, and the page says when a file is missing instead of opening half
+const K = require('../ui/starterkit.js');
+{
+  const files = { 'index.html': `<!doctype html><html><head><link href='./a.css?v=2' rel=stylesheet><link rel="icon" href="x.png"><script defer src="late.js"></script></head><body><script type="module" src="m.js"></script><script src="https://cdn.example/x.js"></script><script src=now.js></script></body></html>`,
+    'a.css': 'b{color:red}', 'late.js': 'let a = "$& </script>"', 'm.js': 'export {}', 'now.js': 'go()' };
+  const page = K.inline(files);
+  assert.deepStrictEqual(K.missing(files), []);
+  assert.ok(page.includes('b{color:red}') && page.includes('go()') && /<script type="module">[^<]*export/.test(page), 'every way of writing the tag');
+  assert.ok(page.indexOf('let a') > page.indexOf('go()') && page.includes('"$& <\\/script>"'), 'a deferred script runs last, its text untouched');
+  assert.ok(page.includes('src="https://cdn.example/x.js"') && page.includes('href="x.png"'), 'other addresses stay');
+  delete files['now.js']; assert.deepStrictEqual(K.missing(files), ['now.js']);
+}
+
 // 2. the pages, in a real browser
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
 const srv = http.createServer((req, res) => {
@@ -63,7 +77,7 @@ const POKE = {   // one small interaction: the page answers input without errors
   let n = 0;
   try {
     for (const c of cat) {
-      for (const mode of ['direct', 'sandboxed']) {
+      for (const mode of ['direct', 'sandboxed', 'one page']) {
         const ctx = await b.newContext({ viewport: { width: 900, height: 640 } }), p = await ctx.newPage(), errs = [];
         p.on('pageerror', e => errs.push('pageerror: ' + e.message));
         p.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
@@ -71,7 +85,14 @@ const POKE = {   // one small interaction: the page answers input without errors
         p.on('response', r => { if (r.status() >= 400) errs.push(`${r.status()}: ${r.url()}`); });
         const url = `http://127.0.0.1:${PORT}/starters/${c.id}/index.html`;
         if (mode === 'direct') await p.goto(url);
-        else {   // like the Design flow's play pane: sandbox="allow-scripts", no same-origin
+        else if (mode === 'one page') {
+          const d = path.join(DIR, c.id), files = Object.fromEntries(fs.readdirSync(d).filter(f => /\.(html|js|css|json|txt|md)$/.test(f)).map(f => [f, fs.readFileSync(path.join(d, f), 'utf8')]));
+          assert.deepStrictEqual(K.missing(files), [], `${c.id}: everything the page asks for is in the one page`);
+          await p.goto(`http://127.0.0.1:${PORT}/starters/catalog.json`);
+          await p.setContent('<iframe id="f" sandbox="allow-scripts" style="width:880px;height:600px;border:0"></iframe>');
+          await p.evaluate(html => { document.getElementById('f').srcdoc = html; }, K.inline(files));
+          await p.waitForTimeout(150);
+        } else {   // like the Design flow's play pane: sandbox="allow-scripts", no same-origin
           await p.goto(`http://127.0.0.1:${PORT}/starters/catalog.json`);
           await p.setContent(`<iframe id="f" sandbox="allow-scripts" src="${url}" style="width:880px;height:600px;border:0"></iframe>`);
           await p.waitForTimeout(150);

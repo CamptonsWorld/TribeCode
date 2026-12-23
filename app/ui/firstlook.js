@@ -12,7 +12,8 @@
 //   site  the website designer's best template for the kind of site (link in bio, app page, business, portfolio,
 //         event, blog), name and line filled in, saved as the project's website (PUT /site-config)
 //   app   App Creator's closest template with the name, saved as the project's app (PUT /app-config)
-//   game  the closest built-in game starter, written into the project's code (POST /flint/build) and run in the preview
+//   game  the closest built-in game starter, written into the project's code (POST /flint/build) and run in the preview;
+//         before the tribe is shared the same call keeps it in this browser (phonelocal.js) and it moves along later
 // A save that fails (the demo, a tribe that cannot be reached) still shows the preview; nothing is ever left blank.
 (function (root, factory) { const api = factory(root); if (typeof module === 'object' && module.exports) module.exports = api; else root.TribeFirstLook = api; })(typeof self !== 'undefined' ? self : this, function (root) {
   'use strict';
@@ -120,7 +121,8 @@
 
   // the saved design's fingerprint (firstmake.js sig): "Change it" asks before it replaces work the person has edited since
   async function sigOf(pid, kind) { try { const M = root.TribeFirstMake; if (!M) return ''; const d = await C().api(`/projects/${enc(pid)}/${kind === 'app' ? 'app-config' : 'site-config'}`); return d && d.config ? M.sig(d.config) : ''; } catch { return ''; } }
-  const editedSince = async r => !!(r && r.sig && r.kind !== 'game' && (await sigOf(r.pid, r.kind)) !== r.sig);
+  const inTab = () => !!(root.TribeOffline && root.TribeOffline.solo && root.TribeOffline.solo());   // a tribe that lives in this browser: a new game takes the old one's place (on a host each game has its own folder)
+  const editedSince = async r => (r && r.kind === 'game' ? inTab() && !!(root.TribePhoneLocal && root.TribePhoneLocal.gameChanged && root.TribePhoneLocal.gameChanged(r.pid)) : !!(r && r.sig && (await sigOf(r.pid, r.kind)) !== r.sig));
 
   // ---------- making it ----------
   // what the sentence makes, put together and not saved (the dashboard's sketch draws the same thing small)
@@ -176,22 +178,33 @@
     html = html.replace(/url\((['"]?)fonts\/([\w.-]+\.woff2)\1\)/g, (all, q, f) => (got[f] ? `url(${q}${got[f]}${q})` : 'local(serif)'));
     return { html, phone: true };
   }
-  async function makeGame(pid, idea, name, g) {
+  // the page in the project's code as it runs now: an address from the host, or the page itself in a tribe that lives in this browser (phonelocal.js)
+  async function running(pid, sub) {
+    const info = await C().api('/preview/token', { method: 'POST', project: pid }); if (!info) return null;
+    if (info.html) return { html: info.html, saved: true };
+    return info.path ? { url: new URL(info.path.replace(/\/?$/, '/') + (sub || ''), C().base ? C().base() + '/' : location.href).href, saved: true } : null;
+  }
+  async function makeGame(pid, idea, name, g, replace) {
     try {
-      const r = await C().api(`/projects/${enc(pid)}/flint/build`, { method: 'POST', body: { starter: g.tpl, ask: idea, name } });
-      const info = await C().api('/preview/token', { method: 'POST', project: pid });
-      if (info && info.path) { const u = new URL(info.path.replace(/\/?$/, '/') + (r && r.href ? r.href : ''), C().base ? C().base() + '/' : location.href); return { url: u.href, saved: true }; }
+      const r = await C().api(`/projects/${enc(pid)}/flint/build`, { method: 'POST', body: { starter: g.tpl, ask: idea, name, ...(replace ? { replace: true } : {}) } });
+      const out = await running(pid, r && r.href); if (out) return out;
     } catch {}
     // no tribe to write into (the demo, a lost connection): the same starter, put together in this browser
-    const cat = await json('starters/catalog.json'), s = (cat.items || []).find(x => x.id === g.tpl) || (cat.items || []).find(x => x.kind === 'game');
+    return { html: await starterPage(g.tpl, { ask: `${idea} called ${name}` }), saved: false };
+  }
+  // a built-in game or app as one page, its settings from what was asked or from given values (a friend's copy link, tribecopy.js)
+  async function starterPage(id, { ask = '', values = {} } = {}) {
+    const items = (await json('starters/catalog.json')).items || [], s = items.find(x => x.id === id) || items.find(x => x.kind === 'game');
     const K = root.TribeStarterKit, files = {};
     await Promise.all(s.files.map(async f => { const r = await fetch(`starters/${s.id}/${f}`); if (r.ok) files[f] = await r.text(); }));
-    if (K && files['config.js'] && s.params) { const t = K.fromAsk(`${idea} called ${name}`, s.params); files['config.js'] = K.apply(files['config.js'], t.values, s.params); }
-    return { html: K ? K.inline(files) : files['index.html'], saved: false };
+    if (K && files['config.js'] && s.params) files['config.js'] = K.apply(files['config.js'], { ...K.fromAsk(ask, s.params).values, ...K.clean(values, s.params) }, s.params);
+    return K ? K.inline(files) : files['index.html'];
   }
-  async function make(pid, idea, name, as) {
-    const g = as ? forced(idea, as) : guess(idea);
-    const out = g.kind === 'app' ? await makeApp(pid, idea, name, g) : g.kind === 'game' ? await makeGame(pid, idea, name, g) : await makeSite(pid, idea, name, g);
+  async function make(pid, idea, name, as, replace) {
+    const g = as ? forced(idea, as) : guess(idea), was = last(pid);
+    const out = g.kind === 'app' ? await makeApp(pid, idea, name, g) : g.kind === 'game' ? await makeGame(pid, idea, name, g, replace) : await makeSite(pid, idea, name, g);
+    // "Make it an app instead", in a tribe that lives in this browser: the game goes, so Preview doesn't put it before what they chose
+    if (out.saved && was && was.kind === 'game' && g.kind !== 'game' && inTab()) { try { await C().api(`/projects/${enc(pid)}/flint/build${replace ? '?replace=1' : ''}`, { method: 'DELETE' }); } catch {} }
     // the dashboard's preview band shows what was just made (the project may also have a code folder with a page in it)
     if (out.saved) { try { await C().api('/dash/show', { method: 'PUT', project: pid, body: { show: g.kind === 'app' ? 'phone' : g.kind === 'site' ? 'site' : 'app' } }); } catch {} }
     const M = root.TribeFirstMake, chips = M ? M.chips(M.brief(idea), g.kind === 'site' ? g.label : KIND_LABEL[g.kind]) : [];
@@ -336,7 +349,7 @@
           await C().api(`/projects/${enc(r.pid)}`, { method: 'PATCH', body: { bio: idea.replace(/\s+/g, ' ').slice(0, 200) } }); } catch {}
       }
       pendingKeepVision = false;
-      show(await make(r.pid, idea, r.name, as));
+      show(await make(r.pid, idea, r.name, as, true));   // true: nobody changed it, or they just said to replace it
     } catch (e) { fail(r.pid, idea, e); }
   }
   function fail(pid, idea, e) {
@@ -367,7 +380,7 @@
       let out = null;
       if (r.kind === 'site') { const d = await C().api(`/projects/${enc(pid)}/site-config`); if (d && d.config) out = { html: root.TribeSiteCfg.render(d.config, { mode: 'single', fonts: await fontsOf(d.config) }), saved: true }; }
       else if (r.kind === 'app') { const d = await C().api(`/projects/${enc(pid)}/app-config`); if (d && d.config) out = { ...(await appHtml(d.config)), saved: true }; }
-      else { const info = await C().api('/preview/token', { method: 'POST', project: pid }); if (info && info.path) out = { url: new URL(info.path.replace(/\/?$/, '/'), C().base ? C().base() + '/' : location.href).href, saved: true }; }
+      else out = await running(pid);
       if (!out && r.idea) out = await make(pid, r.idea, r.name, r.kind);
       if (!out) throw new Error('nothing saved yet');
       show({ ...r, ...out });
@@ -387,5 +400,5 @@
   }
   const failed = pid => ls.get(FAIL(pid)) || '';
   async function retry(pid) { const idea = failed(pid); if (!idea) return; const p = root.TribeProjects && root.TribeProjects.cur ? root.TribeProjects.cur() : null; return start({ pid, idea, name: (p && p.name) || 'My project' }); }
-  return { ...PURE, start, open, update, draft, last, failed, retry, close, rendered, isOpen: () => !!(box && box.isConnected), state: () => cur };
+  return { ...PURE, start, open, update, draft, last, failed, retry, close, rendered, starterPage, isOpen: () => !!(box && box.isConnected), state: () => cur };
 });

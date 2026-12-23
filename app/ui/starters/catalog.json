@@ -96,7 +96,7 @@
     "Add a high score"
    ],
    "controls": "Arrows: Left and Right move, Up rotates, Down drops. Space starts. On a phone: the buttons under the board.",
-   "size": 24798,
+   "size": 24797,
    "files": [
     "config.js",
     "game.js",
@@ -1554,7 +1554,7 @@
     "Add a file upload"
    ],
    "controls": "Answer and press Next or Enter.",
-   "size": 11941,
+   "size": 12032,
    "files": [
     "app.js",
     "config.js",

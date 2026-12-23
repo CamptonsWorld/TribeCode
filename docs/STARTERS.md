@@ -65,7 +65,9 @@ Checked and left out (November 2026): `ellisonleao/clumsy-bird` (GPL), `excalibu
    and writes them into `config.js`; with an AI connected the Design flow also asks it (`design.tune`). In a project,
    `POST /api/projects/:id/flint/build { starter, ask, values }` copies the starter into the code (`builds/<name>/`
    when the top folder already has a page), commits it with the license, and `POST …/flint/starter-config` reads or
-   changes its knobs. On this device (no tribe) the starter is inlined into one HTML file kept in Files. Flint's words
+   changes its knobs. In a tribe that lives in the browser the same two calls are answered on the device
+   (`app/ui/phonelocal.js`): the files are kept with the project's code, `starterkit.js inline()` draws them as one page,
+   and they move with the tribe (`POST …/flint/bring`, [SCAN-FIXES.md](SCAN-FIXES.md)). Flint's words
    ("make a breakout game", "build a kanban board") are entries in `app/ui/flintnlu.js`'s template map and cases in
    `app/test/flint_eval.json`; the server's free tier picks the same starters (`starterFor` in `server/flintfree.js`).
 6. **Pictures.** `python3 scripts/dev/design-thumbs.py` plays each starter for a moment in headless Chrome and saves a

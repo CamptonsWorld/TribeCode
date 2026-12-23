@@ -62,7 +62,7 @@
       files[x.path] = { text: blob.encoding === 'base64' ? b64dec(blob.content) : String(blob.content || ''), sha: x.sha, at: new Date().toISOString() };
       bytes += x.size || 0;
     }
-    c.files = files; c.github = { repo, branch, head, at: new Date().toISOString(), skipped };
+    PL().takeRepo(files); c.github = { repo, branch, head, at: new Date().toISOString(), skipped };   // what was made on this device stays beside it
     c.log.unshift({ sha: head.slice(0, 7), author: 'GitHub', at: new Date().toISOString(), subject: `Brought in ${repo} (${branch})`, path: '' });
     PL().save(); fire();
     return { files: Object.keys(files).length, skipped, repo, branch };

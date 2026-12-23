@@ -12,7 +12,8 @@
 // Undo: POST /api/preview/undo). P1-F: Plan first (editable steps before anything goes to the agents), a list of
 // notes applied together (Apply all), and the build history with one-click restore (/api/projects/:id/flint/history).
 // Flint's free tier (server/flintfree.js, docs/FLINT-TIERS.md): "make a 3D game", "a to-do app", "a landing page for …"
-// build from a recipe with no AI (POST /api/projects/:id/flint/build); a request that needs real engineering gets an honest
+// build from a recipe with no AI (POST /api/projects/:id/flint/build); "make it faster" or "make it blue" on a game made
+// that way changes its settings (config.js, POST …/flint/starter-config), also in a browser tribe (phonelocal.js); a request that needs real engineering gets an honest
 // card (POST /api/flint/tier): the one AI-boost card (aiboost.js) with "Use my AI" and "Get credits / Premium".
 (function () {
   const C = window.TribeClient; if (!C) return;
@@ -43,6 +44,7 @@
   function chips() {
     if (madeIn()) return MADE_CHIPS;
     if (isSite()) return SITE_CHIPS;
+    if (kit && kit.id && kit.key === kitKey()) return kitChips(kit.params);
     const kind = (ctx && ctx.kind && ctx.kind()) || '';
     if (/game/.test(kind)) return ['Add a score', 'Make it harder', 'Add a jump sound', 'Make the title bigger'];
     return ['Make the title bigger', 'Make it dark', 'Mobile layout', 'Add a contact form'];
@@ -175,6 +177,49 @@
     paintFeed();
   }
 
+  // ---------- a game or app made from a starter (docs/STARTERS.md): its settings, changed by asking, no AI ----------
+  const TWEAK = /^(?:please\s+)?(?:make|turn|set|change|give|paint|colou?r|use|let|more|fewer|less|much|way|even|a (?:bit|little)|\w+er)\b/i;
+  const BIGGER = /\b(?:add|another|second|new|level|sound|sfx|music|sprite|image|picture|pixel|photo|wall|player|multiplayer|timer|screen|button|leaderboard|title|headline|heading|text|font|logo)s?\b/i;
+  const inTab = () => !!(window.TribeOffline && window.TribeOffline.solo && window.TribeOffline.solo());   // a tribe that lives in this browser
+  let kit = null;   // { key, dir, id, params } of the page shown; id '' = not a starter
+  const kitDir = () => {   // the page's folder in the project's code
+    const inf = (window.TribePreview && window.TribePreview.info && window.TribePreview.info()) || {}; if (!inf.root) return null;
+    const sub = String((ctx && ctx.href && ctx.href()) || '').replace(/^\/preview\/[^/]+\/pv1\.[^/]+\/?/, '').replace(/[?#].*$/, '').replace(/[^/]*$/, '');
+    return ((inf.root === '.' ? '' : inf.root + '/') + sub).replace(/\/+$/, '');
+  };
+  const kitKey = () => { const d = kitDir(); return d === null ? '' : project() + ':' + d; };
+  const kitChips = params => {
+    const has = w => params.some(p => p.words && [p.words.up, p.words.down].some(x => (x || '').split('|').includes(w))), main = params.find(p => p.type === 'color' && p.main);
+    return [has('faster') && 'Make it faster', has('slower') && 'Make it slower', main && `Make it ${/^#(8|7|a|9)/i.test(main.default) ? 'green' : 'purple'}`, params.some(p => p.key === 'bg') && 'Make it dark'].filter(Boolean);
+  };
+  async function starter() {
+    const key = kitKey(); if (!key || !window.TribeStarterKit) return null;
+    if (!kit || kit.key !== key) {
+      const dir = kitDir(); let s = null;
+      try { s = JSON.parse((await C.api('/code/file?path=' + encodeURIComponent((dir ? dir + '/' : '') + 'STARTER.json'))).text); } catch {}
+      kit = { key, dir, id: s && Array.isArray(s.params) && s.params.length ? String(s.id || '') : '', params: (s && s.params) || [] };
+    }
+    return kit.id ? kit : null;
+  }
+  // Answers true when the words were a setting of this starter and it was changed
+  async function tweak(text) {
+    if (!TWEAK.test(text) || BIGGER.test(text) || text.split(/\s+/).length > 10) return false;
+    const s = await starter(); if (!s) return false;
+    const call = values => C.api(`/projects/${encodeURIComponent(project())}/flint/starter-config`, { method: 'POST', body: { starter: s.id, dir: s.dir, ...(values ? { values } : {}) } });
+    const now = (await call()).values || {}, asked = window.TribeStarterKit.fromAsk(text, s.params.map(p => (p.key in now ? { ...p, default: now[p.key] } : p))).values, keys = Object.keys(asked);
+    if (!keys.length) return false;
+    const of = k => s.params.find(p => p.key === k) || { label: k }, moved = keys.filter(k => asked[k] !== now[k]);
+    if (!moved.length) { feed({ k: 'flint', text: `${of(keys[0]).label} is already as far as it goes (${now[keys[0]]}).` }); return true; }
+    await call(asked);
+    const old = Object.fromEntries(moved.map(k => [k, now[k]]));
+    feed({ k: 'flint', text: `Done. ${moved.map(k => `${of(k).label}: ${now[k]} → ${asked[k]}${of(k).hint ? ` (${of(k).hint})` : ''}`).join('. ')}.`,
+      acts: [{ label: 'Undo', fn: async () => { try { await call(old); feed({ k: 'flint', text: 'Put back.' }); } catch (e) { feed({ k: 'flint', text: e.message || String(e) }); } } }] });
+    return true;
+  }
+  // what a tribe that lives in this browser can't do yet, said once and plainly, with the one step that brings it
+  const later = () => feed({ k: 'flint', text: `Nothing changed. ${kit && kit.id && kit.key === kitKey() ? 'Here I can change its speed, colors and the other settings in config.js.' : 'You can change the files yourself in Files › Code.'} For more, an AI has to write code, and that works once your tribe is online.`,
+    acts: window.TribeShare ? [{ label: 'Put it online', fn: () => window.TribeShare.online('generic') }] : [] });
+
   // feat/flint-unify: Flint's everyday commands (a timer, a task, a message, the theme…) run here with no AI
   function everyday(text, pickNow) {
     const NL = window.TribeNLU; const P = NL && NL.parse(text, { view: 'preview', picked: pickNow }); const st = P && P.steps && P.steps.length === 1 && P.steps[0];
@@ -195,7 +240,9 @@
       catch (e) { return feed({ k: 'flint', text: e.message || String(e) }); }
     }
     try {
+      if (!pickNow && !QUESTION.test(text) && await tweak(text)) return;
       if (everyday(text, pickNow)) return askFlint(text);
+      if (inTab() && !QUESTION.test(text)) return later();
       // Flint's free tier: a recipe build, or an honest "this needs a stronger AI" (server/flintfree.js)
       let tier = null;
       if (!(pickNow && LOOK.test(text)) && !QUESTION.test(text)) { try { tier = await C.api('/flint/tier', { method: 'POST', body: { ask: text, picked: !!pickNow } }); } catch {} }
@@ -239,6 +286,7 @@
   }
   function source(s) {
     if (!el) return;
+    if (s !== 'site') starter().then(k => { if (k) paintChips(); }).catch(() => {});
     const pane = el.closest('.pvw'); if (pane) pane.classList.toggle('src-site', s === 'site');
     picked = null; paintPick(); paintChips(); paintTier();
     if (s === 'site' && items.length === 1 && /^I’m watching/.test(items[0].text || '')) items = [];

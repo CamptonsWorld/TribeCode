@@ -53,7 +53,8 @@
   }
   function onShow() {   // app.js show('hub') calls this
     const want = mode === 'home' ? '#/hub' : `#/hub/${mode}`;
-    if (location.hash !== want) history.replaceState(null, '', location.pathname + location.search + want);
+    // a friend's copy link (#copy=…) is read a moment after the page opens (tribecopy.js): the first screen leaves it alone
+    if (location.hash !== want && !/[#&]copy=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search + want);
     const cl = $('#crumb-label'); if (cl) cl.textContent = mode === 'repos' ? 'Code' : mode === 'docs' ? 'Files' : mode === 'design' ? 'Design Studio' : 'Your dashboard';
     document.body.classList.toggle('at-home', true);
     render(); load(); panel();

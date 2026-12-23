@@ -179,12 +179,14 @@
   }
   // Everything a host needs to take the phone tribe over (server/soloimport.js reads exactly this shape).
   // draftId (feat/setup-local): the host remembers it, so sending the same draft twice makes no second copy.
+  // a repository brought in on this device (ghphone.js) is the project's code on the host too
+  const codeRepo = pid => { const g = (((db.local || {}).code || {})[pid] || {}).github; return g && g.repo ? { repo: g.repo } : null; };
   function exportSolo() {
     if (!db) return null;
     if (!db.id) { db.id = 'd-' + rid(12); save(); }
     return { draftId: db.id, tribe: { name: db.tribe.name }, projects: db.projects.map(p => ({
       key: p.id, name: p.name, emoji: p.emoji || '', color: p.color, bio: p.bio || '', vision: db.vision[p.id] || '',
-      company: (db.company || {})[p.id] || null, github: ((db.homes || {})[p.id] || {}).github || null,
+      company: (db.company || {})[p.id] || null, github: ((db.homes || {})[p.id] || {}).github || codeRepo(p.id),
       tasks: (db.tasks[p.id] || []).map(t => ({ title: t.title, status: t.status, body: t.body || '', due: t.due || null, type: t.type, subtasks: t.subtasks })),
       docs: (db.docs[p.id] || []).map(d => ({ title: d.title, body: d.body || '', ...(d.kind ? { kind: d.kind } : {}) })),
       chat: (db.chat[p.id] || []).filter(m => m.text).map(m => ({ by: m.by === 'me' ? 'me' : m.by === 'tribecode' ? 'tribecode' : m.by, name: nameOf(m.by), at: m.at, text: m.text })),

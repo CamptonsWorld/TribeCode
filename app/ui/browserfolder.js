@@ -38,6 +38,8 @@
     const T = window.TribeDevice && window.TribeDevice._k && window.TribeDevice._k.tree;
     if (T) { try { Object.assign(out, T(p.id).files); } catch {} }
     else for (const d of ((db.docs || {})[p.id] || [])) out[`docs/${safe(d.slug || d.title)}.md`] = String(d.body || '');
+    const PL = window.TribePhoneLocal, code = PL && PL.madeCode && PL.madeCode(p.id);   // a game made here, files from Files › Code
+    if (code) for (const [f, text] of Object.entries(code.files)) if (!(f in out)) out[f] = text;
     return out;
   }
 

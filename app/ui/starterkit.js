@@ -7,6 +7,7 @@
 //   clean(values, params)       -> only known keys, numbers clamped, colors checked, text trimmed
 //   inline(files, base)         -> one HTML file with its CSS, scripts and data files inlined (for a copy kept on this
 //                                  device, played in a sandboxed iframe: no server needed)
+//   missing(files)              -> the page's own scripts and stylesheets that are not in files (nothing: it runs as one file)
 //   COLORS                      the color words Flint knows
 (function (root) {
   'use strict';
@@ -68,16 +69,32 @@
   }
   // one self-contained HTML file: <link href=x.css> and <script src=x.js> inlined, other text files given to the page as
   // window.STARTER_FILES (the platformer reads its level from there when there is no server)
+  const attr = (tag, name) => { const m = new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i').exec(tag); return m ? m[1] ?? m[2] ?? m[3] : ''; };
+  const own = u => (/^([a-z][a-z0-9+.-]*:|\/\/|#)/i.test(u) ? '' : String(u).replace(/^\.\//, '').replace(/[?#].*$/, ''));   // a file beside the page, not an address
+  const LINK = /<link\b[^>]*>/gi, SCRIPT = /<script\b([^>]*)>\s*<\/script>/gi;
+  const sheet = tag => (/\bstylesheet\b/i.test(attr(tag, 'rel')) ? own(attr(tag, 'href')) : '');
+  function missing(files) {
+    const html = String(files['index.html'] || ''), out = [];
+    for (const m of html.matchAll(LINK)) { const f = sheet(m[0]); if (f && !(f in files)) out.push(f); }
+    for (const m of html.matchAll(SCRIPT)) { const f = own(attr(m[0], 'src')); if (f && !(f in files)) out.push(f); }
+    return out;
+  }
   function inline(files, extraHead) {
-    const esc = s => String(s).replace(/<\/(script|style)/gi, '<\\/$1');
+    const esc = s => String(s).replace(/<\/(script|style)/gi, '<\\/$1'), late = [];
     let html = String(files['index.html'] || '');
-    html = html.replace(/<link\s+rel="stylesheet"\s+href="([^"]+)"\s*\/?>/g, (all, f) => (f in files ? `<style>/* ${f} */\n${esc(files[f])}</style>` : all));
-    html = html.replace(/<script\s+src="([^"]+)"><\/script>/g, (all, f) => (f in files ? `<script>/* ${f} */\n${esc(files[f])}</script>` : all));
+    html = html.replace(LINK, all => { const f = sheet(all); return f && f in files ? `<style>/* ${f} */\n${esc(files[f])}</style>` : all; });
+    html = html.replace(SCRIPT, (all, at) => {
+      const f = own(attr(all, 'src')); if (!f || !(f in files)) return all;
+      const type = attr(all, 'type'), tag = `<script${type ? ` type="${type}"` : ''}>/* ${f} */\n${esc(files[f])}</script>`;
+      if (!/\sdefer\b/i.test(at) || /^module$/i.test(type)) return tag;
+      late.push(tag); return '';   // a deferred script runs after the page: written in place it would run too early
+    });
+    if (late.length) html = /<\/body>/i.test(html) ? html.replace(/<\/body>(?![\s\S]*<\/body>)/i, () => late.join('\n') + '\n</body>') : html + late.join('\n');
     const data = Object.keys(files).filter(f => /\.(json|txt|md)$/i.test(f) && !/^(STARTER\.json|README\.md)$/.test(f));
     const pre = (data.length ? `<script>window.STARTER_FILES = ${esc(JSON.stringify(Object.fromEntries(data.map(f => [f, files[f]]))))};</script>` : '') + (extraHead || '');
-    return pre ? html.replace(/<head>/i, '<head>\n' + pre) : html;
+    return pre ? html.replace(/<head>/i, () => '<head>\n' + pre) : html;
   }
-  const api = { fromAsk, apply, read, clean, inline, COLORS };
+  const api = { fromAsk, apply, read, clean, inline, missing, COLORS };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) root.TribeStarterKit = api;
 })(typeof window !== 'undefined' ? window : null);

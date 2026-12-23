@@ -5,6 +5,7 @@
 //                 task settings, Money (ledger entries, summary, runway, CSV), Work (profile, gigs), storage (this
 //                 device's usage), Academy (the bundled catalog, progress per member), captures/recipes/packs (empty),
 //                 TRIBE_CONTEXT.md (written from the project), the drift radar (an honest "needs a repository"),
+//                 a game made from a sentence (its files go into the project's code) and Preview,
 //                 the Secretary without AI (today's summary, action items, decisions, questions, notes; secsum.js).
 //   needs a host: Agents (fleet, hub, MCP connections, Open Space), the git repository, the Secretary's journal + ideas, phone-app
 //                 builds, tribe links: a calm 409 with { needsHost } and TribeNextOpts.nudge(feature), never an error.
@@ -252,7 +253,7 @@
       const p = String(body.path || '').replace(/^\/+/, ''); if (!p || /(^|\/)\.\.(\/|$)/.test(p) || HIDE.test(p)) return [400, { error: 'pick a file path inside the project' }];
       const f = c.files[p] = c.files[p] || {}; f.text = String(body.text || ''); f.at = iso(); f.dirty = true;
       c.log.unshift({ sha: 'local-' + rid(7), author: meName(), at: iso(), subject: String(body.message || `Edit ${p}`).slice(0, 120), path: p }); c.log = c.log.slice(0, 200);
-      save(); return ok({ ok: true, path: p, commit: c.log[0], local: true });
+      codeChanged(pid); return ok({ ok: true, path: p, commit: c.log[0], local: true });
     }
     if (b === 'search') { const s = String(q.get('q') || '').toLowerCase(); return ok({ results: paths.filter(p => p.toLowerCase().includes(s)).slice(0, 50).map(path => ({ path })), more: false }); }
     if (b === 'log') { const p = q.get('path'); return ok({ commits: c.log.filter(x => !p || x.path === p).slice(0, 30) }); }
@@ -260,6 +261,104 @@
     if (b === 'docs') return ok({ files: paths.filter(p => /^[^/]+\.md$/i.test(p) || /^docs\/.*\.md$/i.test(p)).map(path => ({ path, title: path.split('/').pop().replace(/\.md$/i, '') })) });
     if (b === 'lock') return ok({ ok: true });
     return null;
+  }
+
+  // ---------- a game made from a sentence, on this device (server/flintfree.js and server/preview.js on a host) ----------
+  // The starter's files go into the project's code, so the game is still there after a reload: on the dashboard, in
+  // Preview and in Files › Code. When the tribe moves to a computer or the cloud, setuplocal.js sends them (madeCode()).
+  const KIT = () => window.TribeStarterKit;
+  let starterList = null;
+  const starters = () => (starterList = starterList || fetch('starters/catalog.json').then(r => { if (!r.ok) throw new Error('The starters did not load.'); return r.json(); }).then(j => j.items || []).catch(e => { starterList = null; throw e; }));
+  const inDir = (dir, f) => (dir ? dir + '/' : '') + f;
+  // where the page is, looked for in the same folders as on a host ('' = the top); undefined = there is no page
+  const pageDir = c => ['', 'public', 'build', 'app', 'web', ...(c.build ? [c.build.dir] : [])].find(d => { const f = c.files[inDir(d, 'index.html')]; return f && !f.binary; });
+  // changed by hand since it was made (every save in Files › Code stamps the file), or the made files are not all there
+  const edited = c => c.build.files.some(p => !c.files[p] || c.files[p].at !== c.build.at);
+  function unmake(c, sure) {   // the game goes, but one somebody changed only when they said so (firstlook.js asks first)
+    if (!c.build || (!sure && edited(c))) return false;
+    for (const p of c.build.files) delete c.files[p];
+    c.build = null; return true;
+  }
+  // a folder of its own for something that can't be at the top: builds/<name>/, then -2, -3
+  function freeDir(files, name, other) {
+    const base = `builds/${String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || other || 'game'}`, paths = Object.keys(files);
+    let dir = base; for (let i = 2; paths.some(p => p.startsWith(dir + '/')); i++) dir = `${base}-${i}`;
+    return dir;
+  }
+  const codeChanged = pid => { save(); try { K().push({ type: 'repo', project: pid, local: true }); K().push({ type: 'dashband', project: pid }); } catch {} };
+  async function build(pid, B) {
+    const s = (await starters()).find(x => x.id === String(B.starter)); if (!s) return [404, { error: 'no such starter' }];
+    const got = {};
+    await Promise.all([...s.files, 'LICENSE', 'README.md', 'STARTER.json'].map(async f => {
+      const r = await fetch(`starters/${s.id}/${f}`).catch(() => null);
+      if (r && r.ok) got[f] = await r.text(); else if (s.files.includes(f)) throw new Error(`Could not load ${s.title}.`);
+    }));
+    const ask = String(B.ask || '').trim().slice(0, 600), name = String(B.name || s.title).slice(0, 48);
+    const asked = KIT().fromAsk(B.name ? `${ask} called ${name}` : ask, s.params), values = { ...asked.values, ...KIT().clean(B.values || {}, s.params) };
+    if (got['config.js']) got['config.js'] = KIT().apply(got['config.js'], values, s.params);
+    const c = codeStore(pid); unmake(c, B.replace === true);   // thinking again before changing anything: the new one takes its place
+    const dir = pageDir(c) === undefined && !s.files.some(f => c.files[f]) ? '' : freeDir(c.files, name, s.id);
+    const at = iso(), files = [];
+    for (const [f, text] of Object.entries(got)) { const p = inDir(dir, f); if (c.files[p]) continue; c.files[p] = { text, at, dirty: true }; files.push(p); }   // never over a file that is there
+    c.build = { starter: s.id, name, ask, dir, files, at };
+    c.log.unshift({ sha: 'local-' + rid(7), author: meName(), at, subject: `Flint: ${s.title} starter${name !== s.title ? ` for ${name}` : ''} (${s.license})`, path: inDir(dir, 'index.html') }); c.log = c.log.slice(0, 200);
+    codeChanged(pid);
+    return ok({ built: true, tier: 'recipe', recipe: 'starter:' + s.id, starter: s.id, title: s.title, name, dir, href: dir ? dir + '/' : '', files, values, said: asked.said, local: true });
+  }
+  // its settings (config.js), read or changed: "make it faster" beside Preview (previewflint.js), like server/flintfree.js starterConfig()
+  async function starterConfig(pid, B) {
+    const s = (await starters()).find(x => x.id === String(B.starter)), c = codeStore(pid), p = inDir(String(B.dir || ''), 'config.js'), f = c.files[p];
+    if (!s) return [404, { error: 'no such starter' }]; if (!f) return [404, { error: 'no config.js there' }];
+    const next = B.values ? KIT().apply(f.text, B.values, s.params) : f.text;
+    if (next !== f.text) {
+      f.text = next; f.at = iso(); f.dirty = true;
+      c.log.unshift({ sha: 'local-' + rid(7), author: meName(), at: f.at, subject: `Tweak ${s.title}: ${Object.keys(KIT().clean(B.values, s.params)).join(', ')}`, path: p }); c.log = c.log.slice(0, 200);
+      codeChanged(pid);
+    }
+    return ok({ values: KIT().read(next, s.params), local: true });
+  }
+  // the page in the code, or null: no page, or one that loads files this device does not have
+  function codePage(pid) {
+    const c = codeStore(pid), dir = pageDir(c); if (dir === undefined || !KIT()) return null;
+    const pre = inDir(dir, ''), files = {}; let at = '';
+    for (const [p, f] of Object.entries(c.files)) if (p.startsWith(pre) && !f.binary) { files[p.slice(pre.length)] = String(f.text || ''); if (String(f.at || '') > at) at = f.at; }
+    return KIT().missing(files).length ? null : { dir, at, files };
+  }
+  // What Preview shows, the same order as on a host: the page in the code, else the app, else the website that was made.
+  // There is no address to open, so the page itself comes along (html).
+  async function preview(pid, withPage) {
+    const pg = codePage(pid), l = L(), has = k => !!((l[k] || {})[pid] || {}).config, made = pg ? '' : has('app') ? 'app' : has('site') ? 'site' : '';
+    const info = { project: pid, mode: 'static', root: pg ? pg.dir || '.' : null, hasRepo: Object.keys(codeStore(pid).files).length > 0, hasIndex: !!pg, made, canConfigure: false, local: true };
+    if (!withPage) return ok({ preview: info });
+    let html = pg ? KIT().inline(pg.files) : '';
+    if (made) { const F = window.TribeFirstLook, r = F && F.rendered ? await F.rendered(pid, made).catch(() => null) : null; html = (r && r.html) || ''; }
+    return ok({ ...info, path: '', html, expires: new Date(Date.now() + 2 * 3600e3).toISOString() });
+  }
+  // The project's code on this device, for the move to a host (setuplocal.js): { name, files: { path: text }, from: { path: git id } },
+  // or null. from: what a file was on GitHub, so the host can tell an edit that was never pushed from a file it has already.
+  function madeCode(pid) {
+    const c = codeStore(pid), files = {}, from = {};
+    for (const [p, f] of Object.entries(c.files)) { if (f.binary || HIDE.test(p)) continue; files[p] = String(f.text || ''); if (f.sha) from[p] = f.sha; }
+    return Object.keys(files).length ? { name: (c.build && c.build.name) || project(pid).name || '', files, from } : null;
+  }
+  // A repository arriving from GitHub (ghphone.js) takes the place of what came from GitHub before. What was made here (a
+  // game, a file written in Files › Code) stays; all of it goes to builds/<name>/ when the repository has a file by one of its names.
+  function takeRepo(files) {
+    const c = codeStore(K().cur()), mine = Object.entries(c.files).filter(([, f]) => !f.sha && !f.binary), got = { ...files };
+    const dir = mine.some(([p]) => got[p]) ? freeDir(got, (c.build && c.build.name) || 'from this device') : '';
+    for (const [p, f] of mine) got[inDir(dir, p)] = f;
+    if (c.build && dir) c.build = { ...c.build, dir: c.build.dir ? inDir(dir, c.build.dir) : dir, files: c.build.files.map(p => inDir(dir, p)) };
+    c.files = got; return c;
+  }
+  // code no saved copy can carry (tribecopy.js): anything beside the made game, or the game with more than its settings changed
+  const handmade = pid => { const c = codeStore(pid), b = c.build, cfg = b && inDir(b.dir, 'config.js'); return Object.entries(c.files).some(([p, f]) => !b || !b.files.includes(p) || (p !== cfg && f.at !== b.at)); };
+  const gameChanged = pid => { const c = codeStore(pid); return !!(c.build && edited(c)); };   // changed by hand or by asking Flint, since it was made
+  const shown = pid => ((L().show || {})[pid] || {}).k || '';   // what the dashboard was told to show: app | site | phone | design
+  // a game as the starter and its knobs, small enough for a saved copy or a link (tribecopy.js); code changed by hand stays here
+  async function madeGame(pid) {
+    const c = codeStore(pid), b = c.build; if (!b) return null;
+    const s = (await starters()).find(x => x.id === b.starter), cfg = c.files[inDir(b.dir, 'config.js')]; if (!s) return null;
+    return { starter: b.starter, name: b.name, values: cfg ? KIT().read(cfg.text, s.params) : {} };
   }
 
   function context(pid) {
@@ -423,12 +522,12 @@
     if (st.config) { const pages = Array.isArray(st.config.pages) ? st.config.pages : [], blocks = Array.isArray((pages[0] || {}).blocks) ? pages[0].blocks : [], hero = blocks.find(b => b && /hero|header|cover/i.test(String(b.type || ''))) || blocks[0] || {}, f = hero.props || hero.fields || hero.data || {};
       site = { designed: true, title: String((st.config.name && st.config.name !== 'My site' ? st.config.name : '') || f.title || f.headline || p.name || '').slice(0, 80), tagline: String(f.subtitle || f.tagline || f.text || '').slice(0, 140), accent: (st.config.theme && st.config.theme.colors && st.config.theme.colors.accent) || '', at: st.at || null, by: 'me' }; }
     const phone = ap.config && Array.isArray(ap.config.screens) && ap.config.screens.length ? { name: String(ap.config.name || '').slice(0, 60), screens: ap.config.screens.length, at: ap.at || null, by: 'me' } : null;
-    // living preview: the main app first, then the website; with neither, the sentence the sketch is drawn from
-    const has = { site, phone }, pick = chosen && has[chosen] ? chosen : phone ? 'phone' : site ? 'site' : 'none';
-    const updates = {}; for (const k of ['site', 'phone']) if (has[k]) updates[k] = { at: has[k].at, byName: meName() };
+    // living preview: the main app first (a page in the code, like a game), then the phone app, then the website; with none, the sentence the sketch is drawn from
+    const app = codePage(pid), has = { app, site, phone }, pick = chosen && has[chosen] ? chosen : app ? 'app' : phone ? 'phone' : site ? 'site' : 'none';
+    const updates = {}; for (const k of ['app', 'site', 'phone']) if (has[k]) updates[k] = { at: has[k].at, byName: meName() };
     let vision = '';
     if (pick === 'none') { const v = String((K().db().vision || {})[pid] || '').replace(/^#[^#].*$/m, ''), i = v.search(/^##\s/m); vision = ((i >= 0 ? v.slice(0, i) : v).replace(/\s+/g, ' ').trim() || String(p.bio || '')).slice(0, 400); }
-    return { project: { id: p.id, name: p.name, color: p.color, emoji: p.emoji || '' }, pick, chosen, has: { app: false, site: !!site, phone: !!phone, design: false }, site, phone, design: null, updates, vision,
+    return { project: { id: p.id, name: p.name, color: p.color, emoji: p.emoji || '' }, pick, chosen, has: { app: !!app, site: !!site, phone: !!phone, design: false }, site, phone, design: null, updates, vision,
       updated: pick === 'none' ? null : updates[pick], main: pid, pinned: false, isMain: true, canPin: false, canSwitch: true, signals: {}, local: true };
   }
 
@@ -452,6 +551,9 @@
         if (c === 'app-config' || c === 'app-comments') return appDesign(method, b, c, d, e, B);
         if (c === 'motion') return motion(method, b, d, B);
         if (c === 'website' && d === 'versions') return versions(method, b, e, B);
+        if (c === 'flint' && d === 'build' && method === 'POST' && B.starter) return build(b, B);
+        if (c === 'flint' && d === 'build' && method === 'DELETE') { const gone = unmake(codeStore(b), q.get('replace') === '1'); if (gone) codeChanged(b); return ok({ ok: true, removed: gone }); }
+        if (c === 'flint' && d === 'starter-config' && method === 'POST') return starterConfig(b, B);
         if (c === 'ledger') return ledger(method, b, d, q, B);
         if (c === 'ledger.csv') return ledgerCsv(b, q);
         return null;
@@ -459,6 +561,7 @@
       case 'tasks': if (b === 'settings') { const s = bag('tasks'); s.settings = s.settings || { mode: 'lead', claimLimit: 0, agentAutoAccept: false }; if (method === 'PUT') { if (B.mode) s.settings.mode = B.mode === 'council' ? 'council' : 'lead'; save(); } return ok({ settings: s.settings, canEdit: true, lead: true }); } return null;
       case 'calendar': return calendar(method, b, q, B);
       case 'code': return code(method, b, q, B);
+      case 'preview': if (!b ? method === 'GET' : b === 'token' && method === 'POST') { const hp = headers && headers['x-project']; return preview(hp && K().proj(hp) ? hp : pid, !!b); } return null;
       case 'drift': return ok({ enabled: false, reason: 'The drift radar compares the branches of a code repository, which lives on a computer or host. On this phone, sync files with GitHub instead.' });
       case 'talent': return talent(method, b, c, B);
       case 'academy': return academy(method, b, B);
@@ -486,5 +589,5 @@
     K().hooks.route.push(route); return true;
   }
   if (!install()) { const t = setInterval(() => { if (install()) clearInterval(t); }, 200); setTimeout(() => clearInterval(t), 15000); }
-  window.TribePhoneLocal = { route, needsHost, summary, designs, code: pid => (K() && K().db() ? codeStore(pid || K().cur()) : null), save: () => K() && K().save() };
+  window.TribePhoneLocal = { route, needsHost, summary, designs, madeCode, madeGame, gameChanged, handmade, shown, takeRepo, code: pid => (K() && K().db() ? codeStore(pid || K().cur()) : null), save: () => K() && K().save() };
 })();

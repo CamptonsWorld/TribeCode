@@ -1,8 +1,14 @@
 // A small local stand-in for the parts of api.github.com the GitHub mailbox uses (tests only; GitHub is never called).
 //   GET /user · GET/POST/PATCH git refs (ETag + 304, fast-forward check) · GET/POST git commits, trees, blobs ·
-//   POST/PUT/GET pages · PUT collaborators + PATCH /user/repository_invitations (ghcollab.js) · CORS for browsers.
+//   POST/PUT/GET pages · PUT/GET/DELETE collaborators, GET/DELETE invitations, PATCH /user/repository_invitations,
+//   GET /user/<number> and /users/<name> (ghcollab.js) · CORS for browsers.
 // Test helpers: GET /_fake/state -> { refs, files: { line: { path: text } }, writes: [{ login, line }], pages }
 //               POST /_fake/inject { line, path, text, login } writes a file as someone (an outsider, for example).
+//               POST /_fake/collab { repo, login } someone the owner added by hand · POST /_fake/rename { from, to } a new GitHub
+//               name for the same account · POST /_fake/web { down: true } GitHub is away, { sticky: ['o/r'] } people stay on
+//               that repo through an organization, { slow: ms } adding people takes a while, { slowUser: ms } so does a sign-in, and
+//               { noAccept: true } an invitation has to be accepted on github.com.
+// A ghu_ token (TribeCode's own GitHub app) may look at a repo's people, not change them, like the real one.
 // Tokens look like ghp_<login>_<anything> (ghu_ from the web sign-in); the login is the part after the prefix.
 // Web sign-in: GET /login/oauth/authorize approves at once; POST /login/oauth/access_token checks the secret and PKCE.
 // Usage: node app/test/fakegithub.js <port>   or   require('./fakegithub').start(port) -> Promise<server>
@@ -18,7 +24,11 @@ function make() {
   const idOf = login => parseInt(crypto.createHash('sha1').update(String(login)).digest('hex').slice(0, 7), 16);   // a steady pretend account number per login
   const putBlob = buf => { const sha = hash('blob', buf.toString('base64')); blobs.set(sha, buf); return sha; };
   const filesOf = line => { const c = commits.get(refs.get(line)); if (!c) return {}; const t = trees.get(c.tree) || {}; const o = {}; for (const [p, s] of Object.entries(t)) o[p] = blobs.get(s).toString('utf8'); return o; };
-  const loginOf = req => { const m = /^Bearer\s+gh[pu]_([A-Za-z0-9-]+)_/.exec(req.headers.authorization || ''); return m ? m[1] : null; };
+  const renamed = new Map();   // an old GitHub name -> the name that account has now
+  const nameOf = login => (renamed.has(login) ? renamed.get(login) : login);
+  const people = new Map();    // account number -> the name it was first seen with
+  const known = login => { const id = idOf([...renamed].find(([, to]) => to === login)?.[0] || login); if (!people.has(id)) people.set(id, login); return id; };
+  const loginOf = req => { const m = /^Bearer\s+gh[pu]_([A-Za-z0-9-]+)_/.exec(req.headers.authorization || ''); return m ? nameOf(m[1]) : null; };
   function commitFiles(line, files, login) {
     const cur = refs.get(line), base = cur ? { ...trees.get(commits.get(cur).tree) } : {};
     for (const [p, t] of Object.entries(files)) base[p] = putBlob(Buffer.from(t));
@@ -35,6 +45,9 @@ function make() {
     if (p === '/_fake/state') { const files = {}; for (const l of refs.keys()) files[l] = filesOf(l); return send(200, { refs: Object.fromEntries(refs), files, writes, pages: Object.fromEntries(pages), collabs, invites: [...invites.values()], grants: web.grants, revoked: web.revoked }); }
     if (p === '/_fake/inject' && m === 'POST') { commitFiles(body.line || 'tribe-data', { [body.path]: body.text }, body.login || 'outsider'); return send(200, { ok: true }); }
     if (p === '/_fake/web' && m === 'POST') { Object.assign(web, body); return send(200, { ok: true }); }
+    if (p === '/_fake/collab' && m === 'POST') { collabs.push({ repo: body.repo, login: body.login, permission: 'push' }); return send(200, { ok: true }); }
+    if (p === '/_fake/rename' && m === 'POST') { known(body.from); renamed.set(body.from, body.to); for (const c of collabs) if (c.login === body.from) c.login = body.to; return send(200, { ok: true }); }
+    if (web.down) return send(503, { message: 'GitHub is having a bad day' });
     if (p === '/login/oauth/authorize' && m === 'GET') {   // GitHub's own page: approve at once, back to redirect_uri
       const q = url.searchParams, code = 'c' + crypto.randomBytes(8).toString('hex');
       web.codes.set(code, { cid: q.get('client_id'), redirect: q.get('redirect_uri'), challenge: q.get('code_challenge'), scope: q.get('scope'), login: web.login });
@@ -59,9 +72,13 @@ function make() {
       if (basic !== `${iv0[1]}:${web.secret}`) return send(401, { message: 'Bad credentials' });
       web.revoked.push(String(body.access_token || '')); res.writeHead(204, cors); return res.end();
     }
-    if (p === '/user') { const tok = String(req.headers.authorization || '').replace(/^Bearer\s+/, ''); return login && !web.revoked.includes(tok) ? send(200, { login, id: idOf(login), name: (web.names || {})[login] || login, avatar_url: `https://avatars.githubusercontent.com/u/${idOf(login)}?v=4` }) : send(401, { message: 'Bad credentials' }); }
+    if (p === '/user' && web.slowUser) await new Promise(ok => setTimeout(ok, web.slowUser));
+    if (p === '/user') { const tok = String(req.headers.authorization || '').replace(/^Bearer\s+/, ''); return login && !web.revoked.includes(tok) ? send(200, { login, id: known(login), name: (web.names || {})[login] || login, avatar_url: `https://avatars.githubusercontent.com/u/${idOf(login)}?v=4` }) : send(401, { message: 'Bad credentials' }); }
     let iv;
+    if ((iv = /^\/user\/(\d+)$/.exec(p)) && m === 'GET') { const first = people.get(Number(iv[1])); return first ? send(200, { login: nameOf(first), id: Number(iv[1]) }) : send(404, { message: 'Not Found' }); }
+    if ((iv = /^\/users\/([\w-]+)$/.exec(p)) && m === 'GET') return renamed.has(iv[1]) ? send(404, { message: 'Not Found' }) : send(200, { login: iv[1], id: known(iv[1]) });
     if ((iv = /^\/user\/repository_invitations\/(\d+)$/.exec(p)) && m === 'PATCH') {
+      if (web.noAccept) return send(403, { message: 'Resource not accessible by integration' });
       const inv = invites.get(Number(iv[1])); if (!inv || !login || inv.invitee.toLowerCase() !== login.toLowerCase()) return send(404, { message: 'Not Found' });
       invites.delete(inv.id); collabs.push({ repo: inv.repo, login: inv.invitee, permission: inv.permission }); return send(204, null);
     }
@@ -70,10 +87,22 @@ function make() {
     const repo = `${r[1]}/${r[2]}`, rest = r[3] || '';
     if (!rest && m === 'GET') return send(200, { full_name: repo, private: true, default_branch: 'main' });
     let x;
-    if ((x = /^\/collaborators\/([\w-]+)$/.exec(rest)) && m === 'PUT') {
+    const is = c => c.repo.toLowerCase() === repo.toLowerCase() && c.login.toLowerCase() === x[1].toLowerCase();
+    if ((x = /^\/collaborators\/([\w-]+)$/.exec(rest)) && m === 'GET') return collabs.some(is) ? send(204, null) : send(404, { message: 'Not Found' });
+    if (/^\/(collaborators|invitations)\b/.test(rest)) {
       if (/^nope/i.test(r[1])) return send(404, { message: 'Not Found' });
+      if (/^Bearer\s+ghu_/.test(req.headers.authorization || '')) return send(403, { message: 'Resource not accessible by integration' });
+      if (web.slow) await new Promise(ok => setTimeout(ok, web.slow));
+    }
+    if ((x = /^\/collaborators\/([\w-]+)$/.exec(rest)) && m === 'DELETE') {
+      if (!(web.sticky || []).includes(repo)) for (let i = collabs.length - 1; i >= 0; i--) if (is(collabs[i])) collabs.splice(i, 1);
+      return send(204, null);
+    }
+    if (rest === '/invitations' && m === 'GET') return send(200, [...invites.values()].filter(i => i.repo.toLowerCase() === repo.toLowerCase()).map(i => ({ id: i.id, invitee: { login: i.invitee, id: known(i.invitee) }, permissions: i.permission })));
+    if ((x = /^\/invitations\/(\d+)$/.exec(rest)) && m === 'DELETE') return invites.delete(Number(x[1])) ? send(204, null) : send(404, { message: 'Not Found' });
+    if ((x = /^\/collaborators\/([\w-]+)$/.exec(rest)) && m === 'PUT') {
       if (collabs.some(c => c.repo === repo && c.login.toLowerCase() === x[1].toLowerCase())) return send(204, null);
-      const inv = { id: ++invN, repo, invitee: x[1], inviter: login, permission: body.permission || 'push' }; invites.set(inv.id, inv); return send(201, { id: inv.id });
+      const inv = { id: ++invN, repo, invitee: x[1], inviter: login, permission: body.permission || 'push' }; invites.set(inv.id, inv); return send(201, { id: inv.id, invitee: { login: x[1], id: known(x[1]) } });
     }
     if ((x = /^\/git\/ref\/heads\/(.+)$/.exec(rest)) && m === 'GET') {
       const sha = refs.get(x[1]); if (!sha) return send(404, { message: 'Not Found' });

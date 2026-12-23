@@ -128,3 +128,40 @@ most while saves work.
 `app/test/farm_hold_test.js` (when the relay may stop the farm), `app/test/farm_r2_live_test.js` (the real store code, with
 a local R2), `app/test/farm_live_test.js` (a new tribe while the store is down, a wiped disk) and
 `app/test/e2e_cloud_unsaved.py` (the notice, on a computer and a phone).
+
+## 5. Whoever leaves the tribe comes off its code on GitHub (known problem 5)
+
+**Problem.** Linking GitHub puts a person on the tribe's repositories. Nothing took them off again. Someone who was
+removed, who left, or whose guest pass ran out could still change the code on GitHub, while the app said "Their access
+ends now". The tribe's computer also kept their saved GitHub sign-in.
+
+**Found on the way.**
+
+- Someone invited to one project was put on the repositories of every project, also of projects they can't open here.
+- A 24-hour guest got lasting access.
+- An owner who signs in with TribeCode's own GitHub app (the usual way) can't add or take off anyone: GitHub doesn't
+  give that app the right to manage people. The GitHub login on the tribe's computer often can, but wasn't tried.
+- Two people linking GitHub in the same second could wipe each other's entry in the list of who was added.
+
+**Fix** (`server/ghcollab.js`, `server/github-auth.js`, `server/team.js`).
+
+- **TribeCode remembers whom it added,** with the GitHub account's number, so a changed GitHub name doesn't matter.
+- **They come off when they go.** Removed, left, account deleted, guest pass over: off every repository TribeCode added
+  them to. Taken out of a project: off that project's repository. Made a spectator: off all of them. An invitation they
+  never accepted is taken back. TribeCode then asks GitHub whether they are really off.
+- **Only what TribeCode did.** Someone who was on the repository before, or was added by hand, stays. The owner sees them
+  at the top of **Members**, under "Still on your code", with **Take them off** and **They can stay**.
+- **The same list when it doesn't work.** GitHub refuses, or can't be reached: the owner gets a notice, the reason, and a
+  link to the right page on GitHub. When GitHub was only away, TribeCode tries again by itself.
+- **Their saved GitHub sign-in is deleted at once,** also of people who left before this version.
+- **People get the code of their own projects,** plus the team code the owner lists. Guest passes don't get any. The
+  friends in a session tribe still do, until its link ends.
+- **It is said beforehand.** The windows for removing someone and for leaving name the repositories.
+
+**People added before this version.** TribeCode didn't write down whom it added, so it doesn't guess: when one of them
+leaves, they go on the owner's list.
+
+**Not done.** Taking a repository off the team code list, or disconnecting a project from GitHub, takes nobody off it.
+
+**Tests.** `app/test/ghcollab_leave_test.js` (the server against a stand-in for GitHub) and
+`app/test/e2e_github_leave.py` (the windows and the list, on a computer and a phone).

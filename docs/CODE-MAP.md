@@ -94,7 +94,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [flintrun.js](../server/flintrun.js) | Flint's run-through and proof of work | [FLINT-TIERS](FLINT-TIERS.md) [FLINT-CREATORS](FLINT-CREATORS.md) |
 | [flow.js](../server/flow.js) | The one-click project flow: Create project -&gt; this computer hosts the room -&gt; invite link (+ public https when share.js can) -&gt; chat opens with a… |  |
 | [folderhome.js](../server/folderhome.js) | A folder on this computer as a project's home |  |
-| [ghcollab.js](../server/ghcollab.js) | Instant GitHub collaboration: link GitHub once, and you are on the tribe's code at once | [GITHUB-CONNECT](GITHUB-CONNECT.md) |
+| [ghcollab.js](../server/ghcollab.js) | Instant GitHub collaboration: link GitHub once, and you are on the tribe's code at once | [GITHUB-CONNECT](GITHUB-CONNECT.md) [SCAN-FIXES](SCAN-FIXES.md) |
 | [ghmailbox.js](../server/ghmailbox.js) | Keep the tribe going on GitHub when everyone's offline | [GITHUB-MAILBOX](GITHUB-MAILBOX.md) |
 | [gifs.js](../server/gifs.js) | GIFs for the chat composer |  |
 | [gists.js](../server/gists.js) | Gists: short structured updates from agents (and TribeCode itself) instead of code dumps. { kind: progress/upgrade/plan/blocker/assessment, title… |  |
@@ -382,7 +382,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [ghconnect.js](../app/ui/ghconnect.js) | Connect GitHub: the one flow | [GITHUB-CONNECT](GITHUB-CONNECT.md) [LIVING-REPO](LIVING-REPO.md) |
 | [ghmailbox.js](../app/ui/ghmailbox.js) | Keep the tribe going on GitHub when everyone's offline | [GITHUB-MAILBOX](GITHUB-MAILBOX.md) |
 | [ghmailcore.js](../app/ui/ghmailcore.js) | The GitHub mailbox core: shared by the tribe's computer (server/ghmailbox.js) and a friend's device (app/ui/ghmailbox.js) | [GITHUB-MAILBOX](GITHUB-MAILBOX.md) |
-| [ghnudge.js](../app/ui/ghnudge.js) | One reminder to link GitHub | [GITHUB-CONNECT](GITHUB-CONNECT.md) |
+| [ghnudge.js](../app/ui/ghnudge.js) | One reminder to link GitHub | [GITHUB-CONNECT](GITHUB-CONNECT.md) [SCAN-FIXES](SCAN-FIXES.md) |
 | [ghphone.js](../app/ui/ghphone.js) | GitHub from a phone, no server | [MOBILE-COMPLETE](MOBILE-COMPLETE.md) [AUTH-PLAN](archive/AUTH-PLAN.md) |
 | [ghwords.js](../app/ui/ghwords.js) | GitHub in plain words: TribeCode says "saved version" and "Send my changes"; github.com says "commit" and "push" | [GITHUB-PLAIN-WORDS](GITHUB-PLAIN-WORDS.md) |
 | [gists.js](../app/ui/gists.js) | Gists, client side: compact cards for the short structured updates agents post (server/gists.js) |  |

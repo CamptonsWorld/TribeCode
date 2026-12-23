@@ -179,7 +179,7 @@ The app you're building opens in a full window with Flint beside it, at computer
 
 Pick how you show up: an avatar (initials, an emoji, 24 pixel critters or a photo), a name color, pronouns, an About me, a banner and a status. Each project can have its own banner, colors and channels.
 
-- **Roles:** Owner, Admin, Mod, Builder and Spectator. **Settings › Tribe & admin › Members** has everyone, what each role can do, the invites and an activity log. [ROLES-AND-PERMISSIONS.md](ROLES-AND-PERMISSIONS.md)
+- **Roles:** Owner, Admin, Mod, Builder and Spectator. **Settings › Tribe & admin › Members** has everyone, what each role can do, the invites and an activity log. Whoever leaves or is removed also comes off the tribe's code on GitHub, where TribeCode had added them. [ROLES-AND-PERMISSIONS.md](ROLES-AND-PERMISSIONS.md)
 - **How we decide:** pick the kind of group you are (friends, a game studio, a class, a company, an open project), then how changes get approved: one lead, a council, open, or roles of your own.
 - **Where people are:** small avatars show who is where. Turn off **Show where I am** in Settings › Privacy & presence.
 

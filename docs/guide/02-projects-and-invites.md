@@ -48,4 +48,4 @@ Right-click a project › **Archive project**. It leaves the list and keeps ever
 
 ## Leave a tribe
 
-**Settings** › **Account & sign-in** › **Leave the tribe**. If you own it, hand it to someone else first.
+**Settings** › **Account & sign-in** › **Leave the tribe**. You also come off its code on GitHub. If you own it, hand it to someone else first.

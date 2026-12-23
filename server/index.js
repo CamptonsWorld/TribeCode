@@ -247,7 +247,7 @@ function addToProject(mem, inv) {
   const proj = inv.project && P.get(inv.project);
   if (proj && Array.isArray(mem.projects) && !mem.projects.includes(proj.id)) { mem.projects.push(proj.id); inv.uses++; saveInvites(); }
   if (proj) P.addMember(proj.id, mem.id, P.scoped(mem) ? inv.role : mem.role);
-  saveMembers(); pushPresence(); rooms.pushProjects();
+  saveMembers(); pushPresence(); rooms.pushProjects(); broadcast({ type: 'perms', member: mem.id });
   if (inv.talent && talent) try { talent.onJoin(inv, mem); } catch (e) { console.error(e); }   // v0.27 company: a hire opened their invite
   return proj ? proj.id : null;
 }
@@ -321,6 +321,7 @@ const PULSE = new Set(['chat', 'task', 'proposal', 'change', 'approval', 'doc', 
 const memberById = mid => members.find(x => x.id === mid);
 function broadcast(msg, except) {
   const type = String(msg.type || '');
+  if (type === 'perms' && msg.member && ghCollab) ghCollab.changed(msg.member);   // every change of someone's role or projects is announced here: the code on GitHub follows it
   let pid = null;
   if (!UNSCOPED.has(type)) {
     const ch = typeof msg.channel === 'string' ? msg.channel : null;
@@ -608,7 +609,8 @@ if (args['public-url'] || process.env.TRIBE_PUBLIC_URL) site.warm();   // a trib
 // Sign in with Discord / GitHub / Google to join a tribe or sign back in on a new device (server/oauth.js, docs/SIGN-IN.md).
 const accounts = require('./accounts')({ store: baseStore, getMembers: () => members, isLocal, limited, hash, id, log: m => console.log('  ' + m),
   forgetMembers: ids => {   // DELETE /api/account: the member and their agents leave the tribe (keys, device links, project seats)
-    members = members.filter(x => !ids.includes(x.id)); saveMembers();
+    const went = members.filter(x => ids.includes(x.id));
+    members = members.filter(x => !ids.includes(x.id)); saveMembers(); goneFromGithub(went);
     try { store.writeJSON('.tribe/devices.json', (store.readJSON('.tribe/devices.json', []) || []).filter(d => !ids.includes(d.member))); devices.reload(); } catch {}
     for (const p of P.all()) if (p.members && ids.some(x => p.members[x])) { for (const x of ids) delete p.members[x]; P.update(p.id, {}); }
     try { pushPresence(); rooms.pushProjects(); } catch {}
@@ -629,8 +631,12 @@ const oauth = require('./oauth')({ store: baseStore, getMembers: () => members, 
   ghBroker: () => githubAuth.signinBroker(), ghBrokerNow: () => githubAuth.signinBrokerNow() });   // docs/SIGN-IN-PLAIN.md: GitHub sign-in with no setup, through the relay
 let ghCollab = null;   // instant GitHub collaboration (server/ghcollab.js, docs/GITHUB-CONNECT.md)
 const githubAuth = require('./github-auth')({ W, store: baseStore, getMembers: () => members, isLocal, str, log: m => console.log('  ' + m), collab: () => ghCollab });
-ghCollab = require('./ghcollab')({ W, store: baseStore, getMembers: () => members, broadcast: x => broadcast(x), log: m => console.log('  ' + m),
-  projectRepos: () => { try { return syncHub ? P.all().map(p => syncHub.load(p.id).settings).filter(st => st && st.kind !== 'folder' && st.repo).map(st => st.repo) : []; } catch { return []; } } });
+ghCollab = require('./ghcollab')({ W, store: baseStore, getMembers: () => members, broadcast: x => broadcast(x), log: m => console.log('  ' + m), canSee: (m, pid) => P.canSee(m, pid),
+  projectRepos: () => { try { return syncHub ? P.all().map(p => ({ id: p.id, st: syncHub.load(p.id).settings })).filter(({ st }) => st && st.kind !== 'folder' && st.repo).map(({ id, st }) => ({ id, repo: st.repo })) : []; } catch { return []; } },
+  onOff: (x, by) => perms.audit(by || null, 'github-off', { id: x.id, name: x.name }, { what: x.repo }),
+  onStill: x => { const h = members.find(m => m.role === 'host'); if (h) bus.notify({ type: 'roles', priority: 'normal', to: [h.id], title: `${x.name} may still be on your code on GitHub`, body: 'Open Members to take them off.', view: 'members' }); } });
+// Someone left the tribe or was removed: off the code on GitHub first (that reads their GitHub name), then their saved sign-in goes.
+const goneFromGithub = went => { try { ghCollab.gone(went); } catch (e) { console.log('  GitHub collab: ' + e.message); } for (const m of went) githubAuth.forget(m.id); };
 const hubs = new Map();
 function hubFor(pid) {
   const p = P.get(pid) || P.get(P.defaultId());
@@ -735,7 +741,7 @@ const coord = makeCoord({ designBrief: (pid, kind, me) => (aiGuides ? aiGuides.b
 const ship = shipHub = require('./ship')({ styleOf: pid => perms.styleOf(pid), counting: pid => perms.counting(pid), passMark: perms.passMark, P, store, hubFor, approvals, getMembers: () => members, loadTasks: () => loadTasks(), createTask: o => createTask(o), postChat, broadcast, bus, str, nameOf,
   can: (m, cap) => m.role === 'host' || perms.can(m, cap, P.current()), pushAuth: () => githubAuth.pushAuth(), coord, claims, id, brain });
 // feat/folder-sync: a folder on this computer as the project's home (server/folderhome.js), GitHub as its synced copy (server/sync.js)
-syncHub = require('./sync')({ serial: (pid, fn) => (livingHub ? livingHub.serial(pid, fn) : fn()), loose: (pid, me) => (livingHub ? livingHub.savedNow(pid, null, []) : null), onShipped: (pid, me, entry) => checksHub && checksHub.onShipped(pid, me, entry), onPulled: (pid, me) => requestsHub && requestsHub.onPulled(pid, me), P, W, base: baseStore, getMembers: () => members, approvals, broadcast, postChat, nameOf, perms, pushAuth: () => githubAuth.pushAuth(), brain, resetHub,
+syncHub = require('./sync')({ serial: (pid, fn) => (livingHub ? livingHub.serial(pid, fn) : fn()), loose: (pid, me) => (livingHub ? livingHub.savedNow(pid, null, []) : null), onShipped: (pid, me, entry) => checksHub && checksHub.onShipped(pid, me, entry), onPulled: (pid, me) => requestsHub && requestsHub.onPulled(pid, me), onRepo: () => ghCollab && ghCollab.sweep().catch(() => {}), P, W, base: baseStore, getMembers: () => members, approvals, broadcast, postChat, nameOf, perms, pushAuth: () => githubAuth.pushAuth(), brain, resetHub,
   checkShared: (p, pid) => folderHome.checkShared(p, pid), display: p => folderHome.display(p), tribeName: () => tribe.name, log: m => console.error('  ' + m) });
 folderHome = require('./folderhome')({ P, W, baseStore, isLocal, broadcast, perms, resetHub, postChat, nameOf, str, appRoot: path.join(__dirname, '..'), onSave: (pid, files) => { syncHub.onSave(pid); versionsHub.onSave(pid, files); }, log: m => console.error('  ' + m) });
 versionsHub = require('./versions')({ P, W, perms, broadcast, nameOf, syncLog: pid => syncHub.load(pid).log, plainDir: pid => baseStore.p('projects', String(pid).replace(/[^\w-]/g, '')), canRestore: (me, pid) => !livingHub || livingHub.canMain(me, pid), log: m => console.error('  ' + m) });
@@ -1042,6 +1048,7 @@ const storeHub = require('./storehouse')({ P, lanes: lanesHub, versions: version
 const teamHub = require('./team')({ P, base: baseStore, perms, tribe, saveTribe: () => baseStore.writeJSON('.tribe/tribe.json', tribe), getMembers: () => members, saveMembers, invites: () => invites, saveInvites, code, linkFor,
   dropDevices: ids => { store.writeJSON('.tribe/devices.json', (store.readJSON('.tribe/devices.json', []) || []).filter(d => !ids.includes(d.member))); devices.reload(); },
   kick: ids => { for (const x of ids) { const o = online.get(x); if (o) for (const s of [...o.sockets]) { try { s.send({ type: 'team-removed' }); s.close(4003); } catch {} } } },
+  onGone: goneFromGithub, comesOff: (m, pid) => ghCollab.comesOff(m, pid), hasGithub: m => W.hasToken(m.id),
   revokeAgent: x => claudeAuth && claudeAuth.revokeAgent(x), isOnline: mid => online.has(mid), pushPresence, pushProjects: () => rooms.pushProjects(), broadcast: m => broadcast(m), postChat: (...x) => postChat(...x), bus, str });
 const betaKit = require('./betakit')({ P, base: baseStore, store, perms, team: teamHub, bugs, bus, broadcast: m => broadcast(m), getMembers: () => members, invites: () => invites, saveInvites, makeInvite, tribeLink: c => tribeLink(c), tlFile: TL_FILE, linkFor, slug, str });   // feat/betakit: remove + links off, feedback, the note for new people (server/betakit.js)
 // session links: SESSION.md grows in the project's own folder (server/sessionmd.js, docs/SESSION-LINKS.md)

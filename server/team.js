@@ -6,6 +6,7 @@
 //             change roles, add to or remove from a project, remove from the tribe, and the owner hands ownership over.
 //   Remove    their messages stay; their access ends at once (keys, device links, open connections, their pending
 //             invites) and their agents go with them. Never the owner, never the person whose computer runs it.
+//             They also come off the GitHub repos TribeCode put them on, and their saved GitHub sign-in goes (onGone).
 //   Leave     a project (unless you're its last lead, or it's your only one) or the tribe (not the owner: hand over first).
 //   Owner     .tribe/tribe.json `owner` (a member id); none = the person whose computer runs the tribe. The old owner
 //             becomes an admin. Confirmed by typing the tribe's name.
@@ -15,8 +16,8 @@
 //   Activity  joined, left, removed, role changes, ownership, invites, versions approved, settings: read from
 //             .tribe/audit.jsonl for leads, with no message content.
 //
-// HTTP /api/team: GET (leads) · GET me · POST role|project|remove|leave|owner · GET|PUT perms · POST preset ·
-//                 GET|POST invites · DELETE invites/<code> · GET activity?kind=&who=
+// HTTP /api/team: GET (leads) · GET me · GET remove?member= · POST role|project|remove|leave|owner · GET|PUT perms ·
+//                 POST preset · GET|POST invites · DELETE invites/<code> · GET activity?kind=&who=
 'use strict';
 
 const NEVER = '2999-12-31T00:00:00.000Z';
@@ -42,7 +43,7 @@ const PRESETS = {
     admin: ALL, mod: ['invite', 'remove', 'calls', 'ai'], builder: ['calls', 'ai'] },
 };
 const KIND = {
-  joined: 'joined', 'project-add': 'joined', left: 'left', 'left-project': 'left', remove: 'removed', 'tribe-remove': 'removed',
+  joined: 'joined', 'project-add': 'joined', left: 'left', 'left-project': 'left', remove: 'removed', 'tribe-remove': 'removed', 'github-off': 'removed',
   role: 'role', owner: 'owner', 'invite-create': 'invite', 'invite-cancel': 'invite', 'invite-revoke': 'invite',
   'version-approved': 'version', privilege: 'settings', 'privileges-reset': 'settings', preset: 'settings', settings: 'settings', 'group.style': 'settings',
 };
@@ -50,7 +51,8 @@ const KIND = {
 const KEEP = ['at', 'action', 'by', 'byName', 'target', 'targetName', 'project', 'projectName', 'from', 'to', 'scope', 'cap', 'role', 'on', 'preset', 'expiry', 'maxUses', 'author', 'what', 'style', 'agents'];
 
 module.exports = function team({ P, base, perms, tribe, saveTribe, getMembers, saveMembers, invites, saveInvites, code, linkFor, dropDevices = () => {}, kick = () => {},
-  isOnline = () => false, pushPresence = () => {}, pushProjects = () => {}, broadcast = () => {}, postChat = () => {}, bus = null, str, revokeAgent = () => {} }) {
+  isOnline = () => false, pushPresence = () => {}, pushProjects = () => {}, broadcast = () => {}, postChat = () => {}, bus = null, str, revokeAgent = () => {},
+  onGone = () => {}, comesOff = () => [], hasGithub = () => false }) {   // GitHub (server/ghcollab.js): who left comes off the code; what the windows say about it
   const FORMER = '.tribe/former-members.json';
   const err = (status, msg) => Object.assign(new Error(msg), { status });
   const member = id => getMembers().find(m => m.id === id) || null;
@@ -116,17 +118,23 @@ module.exports = function team({ P, base, perms, tribe, saveTribe, getMembers, s
     return '';
   }
   function meView(me) {
-    return { tribe: tribe.name, owner: perms.top(me), lead: lead(me), role: roleOf(me), leaveTribe: whyNotLeaveTribe(me),
-      projects: P.visibleTo(me).map(p => ({ id: p.id, name: p.name, leave: whyNotLeaveProject(me, p.id), del: canDeleteProject(me, p) })) };
+    return { tribe: tribe.name, owner: perms.top(me), lead: lead(me), role: roleOf(me), leaveTribe: whyNotLeaveTribe(me), github: hasGithub(me), comesOff: comesOff(me),
+      projects: P.visibleTo(me).map(p => ({ id: p.id, name: p.name, leave: whyNotLeaveProject(me, p.id), del: canDeleteProject(me, p), comesOff: comesOff(me, p.id) })) };
+  }
+  // The window that removes someone asks this first: the GitHub repos they come off with it.
+  function goesWith(me, targetId) {
+    const t = member(targetId); if (!t) throw err(404, 'unknown member');
+    if (!canRemove(me, t)) throw err(403, 'your role can\'t remove them');
+    return { comesOff: comesOff(t) };
   }
 
   // ---------- removing people from the tribe (and leaving it) ----------
   function evict(ids) {
-    const arr = getMembers(), former = base.readJSON(FORMER, []) || [];
+    const arr = getMembers(), former = base.readJSON(FORMER, []) || [], went = [];
     for (let i = arr.length - 1; i >= 0; i--) {
       const m = arr[i]; if (!ids.includes(m.id)) continue;
       former.push({ id: m.id, name: m.name, color: m.color, agent: m.role === 'agent' || undefined, at: new Date(now()).toISOString() });
-      arr.splice(i, 1);
+      went.push(m); arr.splice(i, 1);
     }
     base.writeJSON(FORMER, former.slice(-500));
     saveMembers();
@@ -136,6 +144,7 @@ module.exports = function team({ P, base, perms, tribe, saveTribe, getMembers, s
     if (n) saveInvites();
     for (const x of ids) try { revokeAgent(x); } catch {}
     try { kick(ids); } catch {}
+    try { onGone(went); } catch {}
     pushPresence(); pushProjects(); broadcast({ type: 'perms' });
   }
   function removeFromTribe(me, targetId) {
@@ -306,6 +315,7 @@ module.exports = function team({ P, base, perms, tribe, saveTribe, getMembers, s
     const run = fn => { try { return send(res, 200, fn()); } catch (e) { return fail(res, e.status || 400, e.message); } };
     if (m === 'GET' && !b) return run(() => list(me));
     if (m === 'GET' && b === 'me') return run(() => meView(me));
+    if (m === 'GET' && b === 'remove') return run(() => goesWith(me, str(url.searchParams.get('member') || '', 64)));
     if (m === 'POST' && b === 'role') return run(() => perms.assign(me, str(body.member, 64), body.role === null ? null : str(body.role, 20), body.project ? str(body.project, 40) : null));
     if (m === 'POST' && b === 'project') return run(() => setProject(me, str(body.member, 64), str(body.project, 40), body.on !== false));
     if (m === 'POST' && b === 'remove') return run(() => removeFromTribe(me, str(body.member, 64)));

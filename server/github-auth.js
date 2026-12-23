@@ -84,23 +84,36 @@ module.exports = function githubAuth({ W, store, getMembers, isLocal, str, broad
     const r = await call(API() + '/user', { token });
     if (r.status === 401) throw err(401, 'GitHub did not accept that token');
     if (r.status >= 300 || !r.data || !r.data.login) throw err(502, `GitHub answered HTTP ${r.status}`);
-    return r.data.login;
+    return { login: r.data.login, id: Number(r.data.id) || undefined };
   }
+  const here = mid => getMembers().some(m => m.id === mid && !m.removed);
   async function save(mid, token, via, t = {}) {
     if (!TOKEN_RE.test(token)) throw err(400, 'that token does not look right');
-    const login = await whoami(token);
+    const { login, id } = await whoami(token);
+    if (!here(mid)) throw err(410, 'You are not in this tribe any more.');   // they left while GitHub was asking
     const { githubRefresh, githubExpires, githubRefreshExpires, ...prev } = W.readSecret(mid);
-    W.writeSecret(mid, { ...prev, githubToken: token, githubLogin: login, githubVia: via, githubAt: new Date().toISOString(), ...expiry(t) });
+    W.writeSecret(mid, { ...prev, githubToken: token, githubLogin: login, githubId: id, githubVia: via, githubAt: new Date().toISOString(), ...expiry(t) });
     broadcast({ type: 'github', member: mid, signedIn: true });
     log(`GitHub: ${login} signed in (${via})`);
-    const cb = collab(); if (cb) cb.grant(mid).catch(e => log('GitHub collab: ' + e.message));   // on the tribe's code at once (docs/GITHUB-CONNECT.md)
+    const cb = collab(); if (cb) cb.linked(mid).catch(e => log('GitHub collab: ' + e.message));   // on the tribe's code at once (docs/GITHUB-CONNECT.md)
     return login;
   }
   function signOut(mid) {
-    const { githubToken, githubLogin, githubVia, githubAt, githubRefresh, githubExpires, githubRefreshExpires, ...rest } = W.readSecret(mid);
+    const { githubToken, githubLogin, githubId, githubVia, githubAt, githubRefresh, githubExpires, githubRefreshExpires, ...rest } = W.readSecret(mid);
     W.writeSecret(mid, Object.keys(rest).length ? rest : null);
     flows.delete(mid);
   }
+  // They left the tribe, or were removed: nothing of theirs stays (docs/SCAN-FIXES.md, section 5).
+  function forget(mid) {
+    const f = flows.get(mid); if (f) { clearTimeout(f.timer); flows.delete(mid); }
+    if (Object.keys(W.readSecret(mid)).length) W.writeSecret(mid, null);
+  }
+  // The same for guest passes that ran out, and for people who left before TribeCode did this.
+  function clean() {
+    for (const m of getMembers()) if (m.guestUntil && Date.parse(m.guestUntil) <= Date.now()) forget(m.id);
+    for (const f of store.readJSON('.tribe/former-members.json', []) || []) if (f && f.id && !here(f.id)) forget(f.id);
+  }
+  { const t = setInterval(clean, process.env.TRIBE_TEST ? 1500 : 5 * 60_000), soon = setTimeout(clean, 6000); if (t.unref) t.unref(); if (soon.unref) soon.unref(); }
 
   // ---------- pick or create (feat/setup-github): the person's own GitHub, with their own saved sign-in ----------
   // The token is read here and never leaves the server; a browser only ever sees names and links.
@@ -287,6 +300,7 @@ module.exports = function githubAuth({ W, store, getMembers, isLocal, str, broad
     if (secret()) t = await swap({ grant_type: 'refresh_token', refresh_token: s.githubRefresh }).catch(() => null);
     else if (broker()) { const r = await call(broker() + '/gh/refresh', { method: 'POST', json: { refresh_token: s.githubRefresh } }).catch(() => null); t = r && r.data && r.data.access_token ? r.data : null; }
     if (!t) { log('GitHub: could not renew the sign-in for ' + (s.githubLogin || mid)); return false; }
+    if (!here(mid) || W.readSecret(mid).githubRefresh !== s.githubRefresh) return false;   // they left or signed out meanwhile
     W.writeSecret(mid, { ...W.readSecret(mid), githubToken: t.access_token, githubAt: new Date().toISOString(), ...expiry(t) });
     return true;
   }
@@ -382,5 +396,5 @@ module.exports = function githubAuth({ W, store, getMembers, isLocal, str, broad
     return null;
   }
 
-  return { route, pushAuth, clientId, start, signOut, webMode, renew, signinBroker, signinBrokerNow };
+  return { route, pushAuth, clientId, start, signOut, forget, webMode, renew, signinBroker, signinBrokerNow };
 };

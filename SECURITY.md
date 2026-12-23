@@ -72,8 +72,10 @@ TribeCode is young and moves fast. Security fixes go into the latest release onl
   provider. If the host sets a cloud AI key, Flint, `@ai` and summaries send their prompt to that provider. Ollama on the
   host and the in-browser model keep it on the device.
 - **GitHub keeps its own list of people.** When a member connects GitHub, the owner's GitHub sign-in adds them to the
-  tribe's code there (Settings › Projects and backup › Team code lists where). Taking someone out of the tribe ends their
-  access to the tribe, not to the code on GitHub: remove them there too (the repository's Settings › Collaborators).
+  tribe's code there (Settings › Projects and backup › Team code lists where). When they leave the tribe or are removed,
+  TribeCode takes them off again, only where it added them, and deletes their saved GitHub sign-in. Someone added by hand,
+  or whom GitHub won't let it take off, is on the owner's list at the top of Members ("Still on your code"). What they
+  copied to their own computer stays with them.
 - **Other services you turn on.** Signing in with GitHub goes through TribeCode's sign-in page at `auth.tribecode.org`,
   which hands the answer to your tribe and keeps nothing. Flint in Telegram reads and writes in the group you add it to. A
   tribe started from an idea on World of Ideas can show that page its progress as counts only, with a switch to turn it off.

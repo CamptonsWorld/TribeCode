@@ -31,7 +31,8 @@ What Camp needs to run a small first beta safely and learn from it (feat/betakit
 ## What was built
 
 - **Remove from tribe**: the profile card's "…" menu, a person's panel in People and the Members window open one sheet:
-  "Remove <name> from <tribe>?". Their devices are signed out, their agents' keys end, a quiet line goes to chat.
+  "Remove <name> from <tribe>?". Their devices are signed out, their agents' keys end, a quiet line goes to chat. They come
+  off the tribe's code on GitHub too, and the sheet names the repos ([GITHUB-CONNECT.md](GITHUB-CONNECT.md)).
   "Also remove their messages" is off; turning it on needs their name typed and blanks what they wrote in every
   channel. `POST /api/beta/remove`.
 - **Turn off a link**: "Active links" in the invite sheet (A friend) and Settings › Tribe & admin › Invites. Rows:

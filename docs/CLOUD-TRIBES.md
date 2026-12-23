@@ -80,8 +80,14 @@ friend ──https──▶ <name>.tribecode.org ──▶ TribeRelay DO "<name>
    `farm.tar.gz` (farm.json and the relay keys) after every new tribe. Worst case after a crash: the last 5 minutes.
 5. **Restoring.** On start the farm pulls `farm.tar.gz`, then links every tribe. A tribe's folder is pulled the first
    time it wakes.
-6. **Size.** It runs on `standard-1` (1/2 vCPU, 4 GiB) since 2026-12-14, because `basic` was too slow to start a tribe. `FARM_MAX_AWAKE`
-   (15) caps how many tribes are awake at once. Both are in `relay/wrangler.toml`; raise `FARM_INSTANCE` when that is tight.
+6. **Size.** It runs on `standard-1` (1/2 vCPU, 4 GiB) since 2026-12-14, because `basic` was too slow to start a tribe.
+   `FARM_MAX_AWAKE` caps how many tribes are awake at once: 22 since 2026-12-23, 15 before. Each tribe's server runs with a
+   smaller heap (`LEAN` in `server/farm.js`): in a test with a page load and 120 messages it peaked at 136 MB instead of
+   168, so 22 fit in about 3 GB. Memory is billed by the machine's size, so this costs nothing extra; raising
+   `FARM_INSTANCE` does. Both are in `relay/wrangler.toml`.
+7. **When it is full.** The quietest tribe sleeps to make room: first one nobody has open, then one that is only open in
+   tabs where nobody has done anything for 10 minutes (`FARM_QUIET_MS`). Before 2026-12-23 an open tab held its place for
+   as long as it stayed open. A tab that only reconnects never pushes another tribe out.
 
 ### Optimistic frontend
 

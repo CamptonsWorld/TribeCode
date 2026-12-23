@@ -19,7 +19,7 @@
 import { WorkerEntrypoint } from 'cloudflare:workers';
 import { ghAuth } from './ghauth.mjs';   // GitHub web sign-in broker on auth.<ROOT_DOMAIN> (docs/GITHUB-CONNECT.md)
 
-const MAX_BODY = 8 << 20;        // a request body the relay will carry
+const MAX_BODY = 12 << 20;       // a request body the relay will carry: the app's 8 MB files, sent as base64 (a third more)
 const WAIT_MS = 30_000;          // time for the host to start answering
 const NAME = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
 const RESERVED = new Set(['www', 'api', 'relay', 'app', 'admin', 'mail', 'status', 'docs', 'help', 'about', 'tribecode', 'flint', 'j', 't', 's', 'm', 'auth']);

@@ -67,7 +67,7 @@ function connect(url, headers = {}) {
 // env: false when a farm drives this link (the tribe's name and key come from the farm, not this process's environment).
 // farm: true when that farm runs in a Cloudflare Container the relay can start (docs/CLOUD-TRIBES.md).
 module.exports = function relayLink({ store, port, log = () => {}, onChange = () => {}, relay = process.env.TRIBE_RELAY || 'tribecode.org', dev = process.env.TRIBE_RELAY_DEV || '', env = true, farm = false, awake = null }) {
-  const portNow = () => Promise.resolve(typeof port === 'function' ? port() : port);
+  const portNow = tab => Promise.resolve(typeof port === 'function' ? port(tab) : port);   // tab: only a live socket asks (an open tab), not a person's request
   let lastUse = Date.now();
   const FILE = '.tribe/relay.json';
   let cfg = store.readJSON(FILE, null) || {};
@@ -167,7 +167,7 @@ module.exports = function relayLink({ store, port, log = () => {}, onChange = ()
   }
   function openLocal(me, m) {
     lastUse = Date.now();
-    portNow().then(p => openOn(me, m, p), () => me.send(JSON.stringify({ t: 'close', id: m.id, code: 1013 })));
+    portNow(true).then(p => openOn(me, m, p), () => me.send(JSON.stringify({ t: 'close', id: m.id, code: 1013 })));
   }
   function openOn(me, m, port) {
     const s = connect(`ws://127.0.0.1:${port}${m.u}`, forwarded(Object.fromEntries(Object.entries(m.h || {}).filter(([k]) => !/^sec-websocket|^upgrade$|^connection$/i.test(k)))));
@@ -213,6 +213,8 @@ module.exports = function relayLink({ store, port, log = () => {}, onChange = ()
   async function whenOnline(ms = 8000) { const f0 = fails; for (let t = 0; t < ms && cfg.on && !state.online && fails === f0; t += 100) await new Promise(r => setTimeout(r, 100)); return state.online; }
   // For the farm: when this tribe was last used, and whether a friend's live socket is open now.
   const idleFor = () => (local.size ? 0 : Date.now() - lastUse);
-  return { start, stop, status, whenOnline, idleFor, publicUrl: () => (state.online ? state.url : ''), pubNow: pubSoon };
+  // Since anyone last did something, open tabs or not: what the farm goes by when it is full and has to make room.
+  const quietFor = () => Date.now() - lastUse;
+  return { start, stop, status, whenOnline, idleFor, quietFor, publicUrl: () => (state.online ? state.url : ''), pubNow: pubSoon };
 };
 module.exports.connect = connect;

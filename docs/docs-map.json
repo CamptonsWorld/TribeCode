@@ -451,6 +451,11 @@
      "status": "done"
     },
     {
+     "file": "docs/PLAY-LINKS.md",
+     "what": "Play links that stay online with the computer off, and Remix this for anyone: what the relay keeps, the limits, safety",
+     "status": "done"
+    },
+    {
      "file": "docs/ONE-LINK-TRIBE.md",
      "what": "One link and the tribe is live: stable links, the app from the CDN, first run (study plan, waves 0 to 2 live)",
      "status": "plan"

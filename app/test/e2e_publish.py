@@ -118,7 +118,13 @@ def main():
         code, h, body = raw(f"/play/{slug}/")
         assert code == 200 and b"Kombucha Empire" in body, (code, body[:200])
         assert h["content-security-policy"].startswith("sandbox allow-scripts") and "allow-same-origin" not in h["content-security-policy"], h
-        assert b'id="tribe-made"' in body and b"Made with <b" in body and f"/?remixPlay={slug}".encode() in body, "the badge with Remix"
+        assert b'id="tribe-made"' in body and b"Made with <b" in body and f"/play/{slug}/__tribe/remix".encode() in body, "the badge with Remix"
+        code, h, pg = raw(f"/play/{slug}/__tribe/remix")   # the page that works for anyone (docs/PLAY-LINKS.md)
+        assert code == 200 and f"/?remixPlay={slug}".encode() in pg and b"Remix Kombucha Empire" in pg and "default-src 'none'" in h["content-security-policy"], (code, pg[:300])
+        assert b"start.tribecode.org" not in pg, "no cloud copy offered for a tribe with no tribecode.org link"
+        fl = json.loads(raw(f"/play/{slug}/__tribe/files.json")[2]); assert {"index.html", "app.js"} <= {f["p"] for f in fl["files"]} and not any(f["p"] in (".env", "id_rsa") for f in fl["files"]), fl
+        assert b"tribe-made" not in raw(f"/play/{slug}/__tribe/raw/index.html")[2], "a copy gets the page as it was made"
+        assert raw("/api/publish/shelf")[0] == 200
         assert b'property="og:title" content="Kombucha Empire"' in body and b"og:description" in body, "share-card tags"
         assert b"data-tribe-play" in body, "in-memory storage for the sandbox"
         for gone in [".env", "node_modules/x/i.js", "id_rsa", "../index.html", "%2e%2e/%2e%2e/etc/passwd", ".git/config"]:
@@ -154,7 +160,8 @@ def main():
         assert api("/publish/remix", "POST", {"slug": slug}, token=spec)[0] == 403, "spectators can't remix"
         ok(api(f"/publish/{slug}", "PATCH", {"allowRemix": False}, token=camp))
         assert api("/publish/remix", "POST", {"slug": slug}, token=sam)[0] == 403, "remix off"
-        assert b"remixPlay" not in raw(f"/play/{slug}/")[2], "no Remix link when it's off"
+        assert raw(f"/play/{slug}/__tribe/remix")[0] == 404 and raw(f"/play/{slug}/__tribe/files.json")[0] == 404
+        assert b"__tribe/remix" not in raw(f"/play/{slug}/")[2], "no Remix link when it's off"
         assert api(f"/publish/{slug}", "DELETE", token=sam)[0] == 403, "only who published it (or the host) can take it down"
         ok(api(f"/publish/{slug}", "PATCH", {"allowRemix": True}, token=camp))
 

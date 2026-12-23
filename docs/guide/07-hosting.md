@@ -12,7 +12,7 @@ In the desktop app, **Settings** › **Tribe & admin** › **Host on this comput
 
 Friends on the same Wi-Fi can join right away. For everyone else, open **Invite** and turn on **Share beyond my Wi-Fi**. Your files stay on your computer. TribeCode tries, in this order:
 
-1. **Your own `tribecode.org` address**: free, permanent, nothing to install. TribeCode's relay passes the traffic on and keeps no copy.
+1. **Your own `tribecode.org` address**: free, permanent, nothing to install. TribeCode's relay passes the traffic on and keeps no copy, except of what you publish with a play link, so those links stay online while your computer is off.
 2. **Tailscale Funnel**: free, and the address stays the same. It needs Tailscale installed and signed in. The first time, Tailscale may show a link to allow Funnel: open it, allow it, then flip the switch again.
 3. **Cloudflare quick tunnel**: no account, but the address changes every restart. TribeCode downloads Cloudflare's own small program the first time.
 

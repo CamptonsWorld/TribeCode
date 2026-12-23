@@ -1,4 +1,5 @@
-// One reminder to link GitHub (feat/gh-nudge, docs/GITHUB-CONNECT.md). Shown once per person, ever: after they open the
+// One reminder to link GitHub (feat/gh-nudge, docs/GITHUB-CONNECT.md). Shown once per person, ever, and only in a tribe
+// that has code on GitHub, once the first screens (Make it yours, What do you want to make?) are done: after they open the
 // tribe, a calm card bottom right (a bottom sheet on phones) says what linking does (you're on the tribe's code at once),
 // with the sign-in block right there (github.js: a short code approved on github.com), a "No GitHub account? Make one
 // free" link, and Skip. Showing it tells the host (POST /api/github/nudge), so it never comes back, on any device.
@@ -52,6 +53,11 @@
     C().api('/github/nudge', { method: 'POST' }).catch(() => {});   // seen: never again
   }
 
+  // a first screen, a guide, a sheet or a card is up (the ids flinttour.js waits for, plus sheets and the newcomer guide)
+  const BUSY = '#pz, #fr-start, #fr-hi, #fg-intro, #wl, #intro, .ui-card, .sn, .modal, [role="dialog"][aria-modal="true"]';
+  const busy = () => [...document.querySelectorAll(BUSY)].some(e => e.getClientRects().length)
+    || !!(window.TribePersonalize && window.TribePersonalize.pending && window.TribePersonalize.pending());
+
   // after the tribe opens: ask the host once whether this person should see it
   async function check() {
     if (!allowed()) return;
@@ -62,8 +68,10 @@
     }
     const c = C(); if (!c || !c.connected || !c.connected()) return;
     await new Promise(r => setTimeout(r, 2500));   // let the tribe settle first; never on top of a sheet
-    if (document.querySelector('.ui-card, .sn')) await new Promise(r => setTimeout(r, 8000));
-    try { const g = (await c.api('/github')).github; if (g && g.nudge && !g.signedIn) show(); } catch {}
+    let g = null; try { g = (await c.api('/github')).github; } catch {}
+    if (!g || !g.nudge || g.signedIn) return;
+    for (let i = 0; busy(); i++) { if (i >= 300) return; await new Promise(r => setTimeout(r, 2000)); }   // one thing at a time; still busy after ten minutes: next visit
+    show();
   }
   // Settings › GitHub › Team code (the owner): the repos members are added to, and who is on them
   async function team(el) {

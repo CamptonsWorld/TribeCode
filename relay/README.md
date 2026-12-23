@@ -6,7 +6,7 @@ One Cloudflare Worker that gives every tribe an address of its own, with nothing
 2. **Connect GitHub.** `https://auth.tribecode.org/gh/*` holds the one client secret GitHub's web sign-in needs, so no tribe has to ([GITHUB-CONNECT.md](../docs/GITHUB-CONNECT.md), [SIGN-IN-PLAIN.md](../docs/SIGN-IN-PLAIN.md)).
 3. **TribeCode Cloud.** `tribecode.org/start` makes tribes that need nobody's computer. They run in one Cloudflare Container ([`server/farm.js`](../server/farm.js)) that starts when someone opens a tribe and stops when all of them are quiet, with each tribe's folder kept in R2 between runs ([CLOUD-TRIBES.md](../docs/CLOUD-TRIBES.md)).
 
-**What it keeps:** each name with the public key that owns it, the public counts of tribes made from an idea ([TRIBE-ORIGIN.md](../docs/TRIBE-ORIGIN.md)), and the folders of cloud tribes. For a tribe on someone's computer it passes bytes on and keeps none. The GitHub sign-in keeps nothing.
+**What it keeps:** each name with the public key that owns it, the public counts of tribes made from an idea ([TRIBE-ORIGIN.md](../docs/TRIBE-ORIGIN.md)), the folders of cloud tribes, and what any tribe published with a play link ([PLAY-LINKS.md](../docs/PLAY-LINKS.md)). Everything else of a tribe on someone's computer it passes on and keeps none. The GitHub sign-in keeps nothing.
 
 **Who owns a name:** the first server to use it. After that only the same key (`.tribe/relay.json` in the tribe folder, or `TRIBE_RELAY_KEY`) can answer for it.
 

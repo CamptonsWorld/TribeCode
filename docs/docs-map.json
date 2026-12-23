@@ -446,6 +446,11 @@
      "status": "done"
     },
     {
+     "file": "docs/GITHUB-CARDS.md",
+     "what": "GitHub links in chat as cards: what they show, why no sign-in is used, how they work",
+     "status": "done"
+    },
+    {
      "file": "docs/REPLY-THREADS.md",
      "what": "Reply threads and links to a message: what they do, what was left out on purpose, how they work",
      "status": "done"

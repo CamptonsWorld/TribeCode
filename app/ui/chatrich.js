@@ -72,7 +72,29 @@
   async function fetchPreview(u) {
     if (cache.has(u)) return cache.get(u);
     const p = C.api('/embeds?url=' + encodeURIComponent(u)).then(r => { if (r.off) { previewsOff = true; return null; } return r.preview || null; }).catch(() => null);
-    cache.set(u, p); return p;
+    cache.set(u, p);
+    p.then(r => { if (r && r.kind === 'github') setTimeout(() => cache.delete(u), 5 * 60_000); });   // a pull request moves on: ask again next time it is drawn
+    return p;
+  }
+  // A pull request, issue or repository on GitHub (server/ghcards.js, docs/GITHUB-CARDS.md).
+  const GH_STATE = { open: 'Open', merged: 'Merged', closed: 'Closed', draft: 'Draft' };
+  const some = (n, one, many) => `${Number(n).toLocaleString()} ${n === 1 ? one : many}`;
+  function githubCard(u, g) {
+    const bits = [];
+    if (g.type === 'repo') {
+      if (g.archived) bits.push('Archived');
+      if (g.language) bits.push(esc(g.language));
+      if (g.stars) bits.push(some(g.stars, 'star', 'stars'));
+    } else {
+      if (g.by) bits.push(`by ${esc(g.by)}`);
+      if (g.files) bits.push(some(g.files, 'file', 'files'));
+      if (g.added !== null && g.removed !== null && g.type === 'pull') bits.push(`+${Number(g.added).toLocaleString()} −${Number(g.removed).toLocaleString()}`);
+      if (g.type === 'issue' && g.comments) bits.push(some(g.comments, 'comment', 'comments'));
+    }
+    const what = g.type === 'repo' ? 'GitHub' : `${esc(g.repo)} · ${g.type === 'pull' ? 'Pull request' : 'Issue'} #${Number(g.number)}`;
+    const state = GH_STATE[g.state] ? `<span class="emb-gs ${g.state}">${GH_STATE[g.state]}</span>` : '';
+    return `<a class="emb-card emb-gh" href="${esc(u)}" target="_blank" rel="noopener noreferrer"><span class="emb-tx"><small class="emb-site">${what}</small><b>${esc(g.title)}</b>`
+      + `${g.description ? `<span class="emb-d">${esc(g.description)}</span>` : ''}${state || bits.length ? `<span class="emb-gm">${state}${bits.map(b => `<span>${b}</span>`).join('')}</span>` : ''}</span></a>`;
   }
   async function hydrate(el) {
     el.dataset.h = '1';
@@ -85,6 +107,7 @@
     const u = el.dataset.emb, p = await fetchPreview(u);
     if (!p || !el.isConnected) return;
     if (p.kind === 'image') { el.outerHTML = linkedImage(u); return; }
+    if (p.kind === 'github' && p.gh) { el.innerHTML = githubCard(u, p.gh); el.hidden = false; return; }
     if (p.kind !== 'page' || !(p.title || p.description)) return;
     el.innerHTML = `<a class="emb-card" href="${esc(u)}" target="_blank" rel="noopener noreferrer"><span class="emb-tx"><small class="emb-site">${esc(p.site || hostOf(u))}</small><b>${esc(p.title || hostOf(u))}</b>${p.description ? `<span class="emb-d">${esc(p.description)}</span>` : ''}</span>${p.image ? `<img class="emb-im" src="${esc(proxy(p.image))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}</a>`;
     const im = el.querySelector('.emb-im'); if (im) im.onerror = () => im.remove();

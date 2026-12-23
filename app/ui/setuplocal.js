@@ -90,7 +90,7 @@
     if (home === 'github') return githubGate();
     if (home === 'bfolder') return browserFolder();
     if (home === 'computer') return computer();
-    if (home === 'cloud') return cloud();
+    if (home === 'cloud') return OFF() && OFF().solo && OFF().solo() ? cloud() : PH() && PH().cloud();   // a tribe that is not in this browser: phonehost.js sends it to the right place
     if (home === 'phone') return phone();
   }
 
@@ -197,20 +197,32 @@
     }
     return true;
   }
-  // Send the draft (idempotent: the host remembers draftId), then switch this device over to the host. The local copy
-  // is forgotten only after the host answered that it has everything.
+  // Everything in this browser into a tribe: the projects, then what was made in them. Answers the host's list. The host
+  // remembers the draft, so sending it again makes no second copy; when something was added here since the first try, it
+  // all goes over again as a new draft. Nothing is forgotten here: the caller does that once this has answered.
+  const short = (data, d) => data.projects.some((p, i) => { const g = (d.projects || [])[i]; return !g || p.tasks.length > g.tasks || p.docs.filter(x => x.title || x.body).length > g.docs; });
+  async function sendAll(server, token, say = () => {}) {
+    const post = async data => {
+      for (let i = 0; ; i++) {   // a dropped connection sends the same draft again
+        let r, d; try { r = await realFetch(`${server}/api/import/solo`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify(data) }); d = await r.json().catch(() => ({})); }
+        catch (e) { if (i === 2) throw new Error('Couldn’t reach the tribe server. Is it still running?'); await new Promise(res => setTimeout(res, 600 * (i + 1))); continue; }
+        if (!r.ok) throw new Error(d.error || `The server said ${r.status}.`);
+        return d;
+      }
+    };
+    const full = d => (d.projects || []).length === 12 || (d.projects || []).some(g => g.tasks === 300 || g.docs === 60);   // an older TribeCode takes that much, and drops the rest without a word
+    let data = OFF().exportSolo(), d = await post(data);
+    if (d.again && short(data, d) && !full(d)) d = await post(data = OFF().exportSolo({ again: true }));
+    if (short(data, d)) throw new Error('Not all of it fits in that version of TribeCode. Update TribeCode there, then try again. Everything is still safe on this device.');
+    await sendDesigns(server, token, data, d, say);
+    return d;
+  }
+  // Send it, then switch this device over to the host. The local copy is forgotten only after the host has everything.
   async function importTo(server, token, { hosting, step: say = step, noReload, place } = {}) {
     say('Bringing your project over…');
-    const data = OFF().exportSolo();
-    let r, d;
-    for (let i = 0; i < 3; i++) {   // a dropped connection retries the same draft; the host makes no second copy
-      try { r = await realFetch(`${server}/api/import/solo`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify(data) }); d = await r.json().catch(() => ({})); break; }
-      catch (e) { if (i === 2) throw new Error('Couldn’t reach the tribe server. Is it still running?'); await new Promise(res => setTimeout(res, 600 * (i + 1))); }
-    }
-    if (!r.ok) throw new Error(d.error || `The server said ${r.status}.`);
+    const d = await sendAll(server, token, say);
     const name = S().get().name, first = (d.projects || [])[0];
-    await sendDesigns(server, token, data, d, say);
-    OFF().forget();
+    OFF().forget(); if (window.TribeCloudHome) window.TribeCloudHome.done(server);
     S().set({ server: { url: server, token }, hosting: !!hosting, ...(hosting ? { hostOff: false, tribeHere: true } : {}), name });
     try { if (first && first.id) localStorage.setItem('tribecode.project:' + server, first.id); sessionStorage.setItem('tribecode.view', 'home'); } catch {}
     say('Done. Opening it…');
@@ -495,7 +507,7 @@
 
   // feat/easy-start: another screen's attempt failed (the dashboard's Put this tribe online): the same calm screen.
   function showFailed(msg) { syncing('Putting your tribe on this computer'); failed(msg, computer); }
-  const api = { start, where, choose, close, failed: showFailed, host: { computer: hostComputer, importTo, sendDesigns, desktopApp, phoneLike }, github: { connect, live, mirror, files, guide: { detect: detectGitHub, html: guideWays, bind: bindWays, checks: guideSheetChecks } }, state: () => ({ open: el ? el.id : null, pid: pid(), home: homeOf() }), pid };
+  const api = { start, where, choose, close, failed: showFailed, host: { computer: hostComputer, importTo, sendAll, desktopApp, phoneLike }, github: { connect, live, mirror, files, guide: { detect: detectGitHub, html: guideWays, bind: bindWays, checks: guideSheetChecks } }, state: () => ({ open: el ? el.id : null, pid: pid(), home: homeOf() }), pid };
   window.TribeLocalSetup = api;
   // Also on window.TribeSetup (setup.js owns that name for the role cards): TribeSetup.start() / .where() for other screens.
   const alias = () => { const t = window.TribeSetup; if (!t) return; if (!t.start) t.start = start; if (!t.where) t.where = where; };

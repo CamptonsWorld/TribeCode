@@ -7,11 +7,13 @@
 //   Show a friend           a read-only link with the project inside it (small projects) and a QR. The friend sees the
 //                           website and the plan, read-only, and taps Make my own copy (a new project, credited).
 //   Send a copy             the same project as a .tribe file.
-//   Move to the cloud       a guided flow: save a copy, start the new place, open the copy there, then friends follow:
-//                           this place shows everyone a "The tribe moved" banner with the new address (one tap).
+//   Move to the cloud       one button for the host (docs/SCAN-FIXES.md section 2): a new cloud tribe, every project in it with
+//                           its code, designs, docs, tasks and chat, then this place shows everyone a "moved" banner with
+//                           the new address. Every Free cloud button of a tribe that runs somewhere already lands here.
+//                           By hand, to a server of your own: save a copy, start the new place, open the copy there.
 // Reached from Where your tribe runs (agentsoffice.js) and Where it lives (wherelives.js). The dashboard card says
 // where the tribe is kept and when a copy was last saved (TribeCopy.line()).
-// Public: window.TribeCopy = { save, open, showFriend, sendCopy, move, line, lastSaved, fromLink, check, pack, unpack }
+// Public: window.TribeCopy = { save, open, showFriend, sendCopy, move, byHand, inCloud, line, lastSaved, fromLink, check, pack, unpack }
 (function () {
   'use strict';
   const C = window.TribeClient;
@@ -56,14 +58,14 @@
   function check(raw) {
     if (!raw || typeof raw !== 'object' || raw.format !== FORMAT || !Array.isArray(raw.projects)) throw new Error(T('This is not a saved tribe.'));
     const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : null;
-    const projects = raw.projects.slice(0, 12).filter(obj).map(p => {
+    const projects = raw.projects.slice(0, 200).filter(obj).map(p => {
       const ds = obj(p.designs), motion = ds && obj(ds.motion);
       return {
         key: S(p.key, 64), name: S(p.name, 48) || T('A copy'), emoji: S(p.emoji, 4), color: /^#[0-9a-f]{6}$/i.test(p.color || '') ? p.color : '', bio: S(p.bio, 200), vision: S(p.vision, 20000),
-        tasks: (Array.isArray(p.tasks) ? p.tasks : []).slice(0, 300).filter(obj).map(t => ({ title: S(t.title, 200), status: S(t.status, 12), body: S(t.body, 20000), due: typeof t.due === 'string' ? S(t.due, 30) : null, type: S(t.type, 20) || undefined, subtasks: Array.isArray(t.subtasks) ? t.subtasks.slice(0, 30).filter(obj).map(x => ({ t: S(x.t, 200), done: !!x.done })) : undefined })).filter(t => t.title),
-        docs: (Array.isArray(p.docs) ? p.docs : []).slice(0, 60).filter(obj).map(d => ({ title: S(d.title, 120), body: S(d.body, 400000), ...(d.kind === 'sheet' || d.kind === 'deck' ? { kind: d.kind } : {}) })),
+        tasks: (Array.isArray(p.tasks) ? p.tasks : []).slice(0, 3000).filter(obj).map(t => ({ title: S(t.title, 200), status: S(t.status, 12), body: S(t.body, 20000), due: typeof t.due === 'string' ? S(t.due, 30) : null, type: S(t.type, 20) || undefined, subtasks: Array.isArray(t.subtasks) ? t.subtasks.slice(0, 30).filter(obj).map(x => ({ t: S(x.t, 200), done: !!x.done })) : undefined })).filter(t => t.title),
+        docs: (Array.isArray(p.docs) ? p.docs : []).slice(0, 600).filter(obj).map(d => ({ title: S(d.title, 120), body: S(d.body, 400000), ...(d.kind === 'sheet' || d.kind === 'deck' ? { kind: d.kind } : {}) })),
         chat: (Array.isArray(p.chat) ? p.chat : []).slice(-1500).filter(obj).map(m => ({ by: m.by === 'me' ? 'me' : m.by === 'tribecode' ? 'tribecode' : 'friend', name: S(m.name, 32), at: S(m.at, 30), text: S(m.text, 4000) })).filter(m => m.text),
-        designs: ds ? { site: obj(ds.site), app: obj(ds.app), game: gameOf(ds.game), motion: motion ? Object.fromEntries(Object.entries(motion).slice(0, 20).filter(([k, v]) => /^[a-z0-9][a-z0-9-]{0,63}$/.test(k) && obj(v))) : null } : null,
+        designs: ds ? { site: obj(ds.site), app: obj(ds.app), game: gameOf(ds.game), motion: motion ? Object.fromEntries(Object.entries(motion).slice(0, 100).filter(([k, v]) => /^[a-z0-9][a-z0-9-]{0,63}$/.test(k) && obj(v))) : null } : null,
       };
     });
     if (!projects.length) throw new Error(T('This saved tribe has no projects in it.'));
@@ -134,27 +136,70 @@
     let data; try { data = check(JSON.parse(await f.text())); } catch (e) { return toast(e instanceof SyntaxError ? T('This is not a saved tribe.') : e.message), null; }
     return bring(data);
   }
+  // A project cut into requests: a tribe takes 4 MB, 300 tasks, 60 docs and 1,500 messages at once. The first request makes
+  // the project, the others add what did not fit. A tribe in this browser takes everything at once.
+  const PART = 3e6, size = v => new Blob([typeof v === 'string' ? v : JSON.stringify(v)]).size;
+  function inParts(p) {
+    const none = () => ({ tasks: [], docs: [], chat: [] }), out = [none()]; let n = size(p.vision || '');
+    const add = (kind, max) => (p[kind] || []).forEach(x => {
+      const s = size(x), last = out[out.length - 1];
+      if ((n && n + s > PART) || last[kind].length >= max) { out.push(none()); n = 0; }
+      out[out.length - 1][kind].push(x); n += s;
+    });
+    add('tasks', 300); add('docs', 60); add('chat', 1500);
+    return solo() ? [{ tasks: p.tasks, docs: p.docs, chat: p.chat }] : out;
+  }
+  async function putDesigns(api, ds, id) {   // answers how many were refused
+    const pp = `/projects/${encodeURIComponent(id)}`; let missed = 0;
+    const put = (p, body, method = 'PUT', good = x => !(x && x.error)) => api(p, { method, body, project: id }).then(x => { if (!good(x)) missed++; }).catch(() => missed++);
+    if (ds.site) await put(`${pp}/site-config`, { config: ds.site, force: true });
+    if (ds.app) await put(`${pp}/app-config`, { config: ds.app, force: true });
+    for (const [k, doc] of Object.entries(ds.motion || {})) await put(`${pp}/motion/${encodeURIComponent(k)}`, { doc });
+    if (ds.game) await put(`${pp}/flint/build`, { ...ds.game, ask: '' }, 'POST', x => !!(x && x.built));
+    return missed;
+  }
+  // One project into a tribe: this one (an opened copy) or the one in the new place (move, which has its code too). Sent
+  // again with the same draftId nothing arrives twice. Answers { id, name, tasks, docs, chat, designs, missed, files, left, linked }
+  async function into(api, tribe, p, draftId) {
+    const { designs, code, key, ...own } = p, [head, ...rest] = inParts(p);
+    const r = await api('/import/solo', { method: 'POST', body: { draftId, tribe, projects: [{ ...own, ...head, ...(rest.length ? { parts: rest.length } : {}), ...(code && code.github ? { github: { repo: code.github } } : {}) }] } });
+    let to = r && r.projects && r.projects[0]; if (!to || !to.id) throw new Error((r && r.error) || T('Could not open it.'));
+    for (let i = 0; i < rest.length; i++) {
+      try { to = { ...to, ...await api('/import/more', { method: 'POST', body: { draftId, part: i + 1, project: to.id, ...rest[i], last: i === rest.length - 1 } }) }; }
+      catch (e) { if (e.status !== 404 && e.status !== 405) throw e; break; }   // a TribeCode from before that call: the counts below say what is missing
+    }
+    const made = designs ? Object.keys(designs.motion || {}).length + ['site', 'app', 'game'].filter(k => designs[k]).length : 0;
+    const out = { id: to.id, name: to.name || p.name, tasks: to.tasks, docs: to.docs, chat: to.chat, designs: made, missed: made ? await putDesigns(api, designs, to.id) : 0, files: 0, left: [], linked: false };
+    if (code) Object.assign(out, await bringCode(api, p.name, code, to.id));
+    return out;
+  }
+  // a project's code, a few megabytes at a time (server/flintfree.js bring)
+  async function bringCode(api, name, code, id) {
+    const all = Object.keys(code.files || {}), left = [...(code.left || [])], from = code.from || {}; let files = 0, linked = false, part = {}, n = 0;
+    const send = async () => {
+      const names = Object.keys(part); if (!names.length) return;
+      try {
+        const r = await api(`/projects/${encodeURIComponent(id)}/flint/bring`, { method: 'POST', project: id, body: { name, files: part, from: Object.fromEntries(names.filter(f => from[f]).map(f => [f, from[f]])), moved: true } });
+        linked = !!r.linked; files += names.length - (r.skipped || []).length; left.push(...(r.skipped || []));
+      } catch (e) { if (![403, 404, 405, 413].includes(e.status)) throw e; left.push(...names); }   // only the host may start a project's code there, or that TribeCode is from before this call
+      part = {}; n = 0;
+    };
+    for (const f of all) { const s = size(code.files[f]) + f.length; if (n && (n + s > PART * 2 || Object.keys(part).length >= 1000)) await send(); part[f] = code.files[f]; n += s; }
+    await send();
+    return { files, linked, left: left.filter(f => !(linked && from[f])) };   // what GitHub has came along with its repository
+  }
   async function bring(data, { credit } = {}) {
     if (!online() && !solo()) { toast(T('Start or join a tribe first, then open the copy.')); return null; }
-    const body = { draftId: 'c-' + Math.random().toString(36).slice(2, 14), tribe: data.tribe, projects: data.projects.map(p => {
-      const o = { ...p }; delete o.designs; delete o.key;
-      if (credit) { o.name = S(F('{name} (my copy)', { name: p.name }), 48); o.bio = S(F('A copy of {name}, shared by {who}.', { name: p.name, who: credit }), 200); o.chat = []; }
-      return o; }) };
-    let r; try { r = await C.api('/import/solo', { method: 'POST', body }); } catch (e) { toast(e.message); return null; }
-    if (!r || !r.projects) { toast((r && r.error) || T('Could not open it.')); return null; }
-    let missed = 0;
-    for (let i = 0; i < data.projects.length; i++) {
-      const ds = data.projects[i].designs, to = r.projects[i]; if (!ds || !to || !to.id) continue;
-      const pp = `/projects/${encodeURIComponent(to.id)}`, put = (p, b) => C.api(p, { method: 'PUT', body: b, project: to.id }).then(x => { if (x && x.error) missed++; }).catch(() => missed++);
-      if (ds.site) await put(`${pp}/site-config`, { config: ds.site, force: true });
-      if (ds.app) await put(`${pp}/app-config`, { config: ds.app, force: true });
-      for (const [k, doc] of Object.entries(ds.motion || {})) await put(`${pp}/motion/${encodeURIComponent(k)}`, { doc });
-      if (ds.game) await C.api(`${pp}/flint/build`, { method: 'POST', body: { ...ds.game, ask: '' }, project: to.id }).then(x => { if (!x || !x.built) missed++; }).catch(() => missed++);
+    const draft = 'c-' + Math.random().toString(36).slice(2, 14), got = []; let missed = 0;
+    for (const [i, p] of data.projects.entries()) {
+      const o = credit ? { ...p, name: S(F('{name} (my copy)', { name: p.name }), 48), bio: S(F('A copy of {name}, shared by {who}.', { name: p.name, who: credit }), 200), chat: [] } : p;
+      try { const r = await into(C.api, data.tribe, o, `${draft}-${i}`); got.push(r); missed += r.missed; }
+      catch (e) { if (!got.length) { toast(e.message); return null; } toast(F('{name} did not arrive: {why}', { name: p.name, why: e.message })); break; }
     }
-    const n = r.projects.length;
-    toast(missed ? T('The projects arrived. Some designs did not; open the file again to try them.') : n === 1 ? F('{name} is here now.', { name: r.projects[0].name }) : F('{n} projects are here now.', { n }));
-    try { if (window.TribeProjects && window.TribeProjects.switchTo && r.projects[0] && !r.again) window.TribeProjects.switchTo(r.projects[0].id, 'home'); } catch {}
-    return r;
+    const n = got.length;
+    if (n === data.projects.length) toast(missed ? T('The projects arrived. Some designs did not; open the file again to try them.') : n === 1 ? F('{name} is here now.', { name: got[0].name }) : F('{n} projects are here now.', { n }));
+    try { if (window.TribeProjects && window.TribeProjects.switchTo) window.TribeProjects.switchTo(got[0].id, 'home'); } catch {}
+    return { ok: true, projects: got };
   }
 
   // ---------- Show a friend (read-only link) / Send a copy ----------
@@ -233,22 +278,147 @@
     return sh;
   }
 
-  // ---------- Move to the cloud (or any always-on server) ----------
+  // ---------- Move to the cloud ----------
+  // The host names the tribe and presses Move it there. Each project is copied here first and then put in the new place;
+  // last, this place tells everyone where the tribe went. Nothing is deleted here. Try again goes on where it stopped: the
+  // new tribe is remembered (cloudhome.js), and every project has a draft id of its own, so nothing arrives twice.
+  const CH = () => window.TribeCloudHome;
+  const tribe = () => ((C.state && C.state().tribe) || {});
+  const amHost = () => ((C.state && C.state().me) || {}).role === 'host';
+  const hostName = () => { const h = ((C.state && C.state().members) || []).find(m => m.role === 'host'); return S(h && h.name, 32).split(' ')[0] || T('The host'); };
+  const inCloud = () => { const st = window.TribeStatus && window.TribeStatus.now ? window.TribeStatus.now() : {}; let h = ''; try { h = new URL(C.base()).hostname; } catch {} return st.key === 'server' && /\.tribecode\.org$/i.test(h); };
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  // a steady id for one project of this tribe, the same after a reload
+  function draftOf(pid) {
+    const text = `${tribe().id || C.base()}/${pid}`;
+    return 'm-' + [5381, 52711].map(h => { for (let i = 0; i < text.length; i++) h = Math.imul(h, 33) ^ text.charCodeAt(i); return (h >>> 0).toString(36).padStart(7, '0'); }).join('');
+  }
+  // the same calls as C.api, to the tribe in its new place. No answer, or a server that is still waking: tried again.
+  const away = (server, token) => async (path, { method = 'GET', body, project } = {}) => {
+    for (let i = 0; ; i++) {
+      let r = null; const o = { method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token, ...(project ? { 'X-Project': project } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) };
+      try { r = await (OFF() && OFF().realFetch ? OFF().realFetch(`${server}/api${path}`, o) : fetch(`${server}/api${path}`, o)); } catch {}
+      if (r && !(r.status >= 502 && r.status <= 504)) {
+        const d = await r.json().catch(() => ({})); if (r.ok) return d;
+        throw Object.assign(new Error(d.error || `${T('The server said')} ${r.status}.`), { status: r.status });
+      }
+      if (i === 4) throw new Error(T('The new place stopped answering. Check your connection, then try again.'));
+      await wait(900 * (i + 1));
+    }
+  };
+  async function carry(pick, say) {
+    const list = (await C.api('/projects')).projects.filter(p => !p.untouched);   // the empty first project a tribe starts with stays
+    const whole = p => { say(F('Copying {name}…', { name: p.name })); return C.api(`/tribe/copy?one=${encodeURIComponent(p.id)}&code=1`).then(c => c.projects[0]); };
+    let next = list.length ? await whole(list[0]) : null;   // before anything is made there: a tribe that can't be copied stops here
+    say(T('Starting your cloud tribe…'));
+    const me = window.TribeStore.get(), to = await CH().connect({ ...pick, name: me.name, color: me.color }), there = away(to.server, to.token), came = [];
+    for (const [i, p] of list.entries()) {
+      const src = next || await whole(p); next = null;
+      say(F('Bringing {name} over… {i} of {n}', { name: p.name, i: i + 1, n: list.length }));
+      const r = await into(there, { name: tribe().name || '' }, src, draftOf(p.id));
+      if (p.image) await there(`/projects/${encodeURIComponent(r.id)}`, { method: 'PATCH', body: { image: p.image } }).catch(() => {});
+      came.push({ ...r, github: (src.code && src.code.github) || '', short: { tasks: src.tasks.length - r.tasks, docs: src.docs.filter(d => d.title || d.body).length - r.docs, chat: src.chat.length - r.chat } });
+    }
+    say(T('Telling everyone here…'));
+    const l = await there('/tribe-link').catch(() => ({})), link = l.short || l.link || to.share || to.server;   // the tribe's own link: friends type a name and are in
+    const told = await C.api('/tribe/moved', { method: 'PUT', body: { url: link } }).then(() => true, () => false);   // only an https address can be told
+    const shelf = await C.api('/projects/_shelf').catch(() => ({}));
+    CH().done(to.server);
+    try { localStorage.setItem(MOVED + C.base(), JSON.stringify({ server: to.server, token: to.token, url: link })); if (came[0]) localStorage.setItem('tribecode.project:' + to.server, came[0].id); } catch {}
+    return { ...to, link, told, came, archived: (shelf.archived || []).length };
+  }
+  // Open the tribe in its new place, signed in: a web page goes to the new address, the app changes its server.
+  const MOVED = 'tribecode.moved:';
+  async function enter({ server, token }) {
+    try { sessionStorage.setItem('tribecode.view', 'home'); } catch {}
+    if (/^https?:$/.test(location.protocol) && !desktop() && server !== location.origin) {
+      const l = await away(server, token)('/device-link', { method: 'POST', body: { label: T('This browser') } }).catch(() => null);
+      if (l && l.path) { location.href = server + l.path; return; }
+    }
+    window.TribeStore.set({ server: { url: server, token }, hosting: false }); location.reload();
+  }
+
+  const some = (n, one, many) => (window.TribeI18n && window.TribeI18n.n ? window.TribeI18n.n(n, { one, other: many }) : F(n === 1 ? one : many, { n }));
+  function receipt(c) {   // what one project has in the new place, and what stayed here
+    const list = o => [['1 file', '{n} files', o.files], ['1 design', '{n} designs', o.designs], ['1 doc', '{n} docs', o.docs], ['1 task', '{n} tasks', o.tasks], ['1 message', '{n} messages', o.chat]].filter(x => x[2] > 0).map(([one, many, n]) => some(n, one, many));
+    const has = list({ ...c, designs: c.designs - c.missed }).join(', '), less = list({ ...c.short, designs: c.missed });
+    if (c.left.length) less.push(`${some(c.left.length, '1 file', '{n} files')} (${c.left.slice(0, 4).join(', ')}${c.left.length > 4 ? '…' : ''})`);
+    return `<li><b>${esc(c.name)}</b>: ${esc(has || T('nothing in it yet'))}${less.length ? `<br><span class="faint tcp-left">${esc(F('Stayed here: {what}', { what: less.join(', ') }))}</span>` : ''}${c.github && !c.linked ? `<br><span class="faint">${esc(F('It is not connected to GitHub ({repo}) there yet. Sign in to GitHub in the new tribe to back it up.', { repo: c.github }))}</span>` : ''}</li>`;
+  }
+
+  let job = null, moveSheet = null;   // job: { say, pick, result, error } the move under way, kept while its sheet is closed
   function move() {
+    if (solo()) return window.TribeLocalSetup && window.TribeLocalSetup.choose('cloud');
+    if (!online()) { toast(T('This tribe can’t be reached right now. Move it when it is back.')); return null; }
+    if (inCloud()) { toast(T('Your tribe already runs in TribeCode Cloud.')); return null; }
+    if (moveSheet) moveSheet.close();
+    const name = tribe().name || '', head = { id: 'tcp-move', eyebrow: 'Free cloud', title: 'Move it to the cloud' };
+    if (!amHost()) {
+      const sh = SH().sheet({ ...head, body: `<p class="ph-lead ch-lead" id="tcm-who">${esc(F('{name} runs this tribe, so {name} is the one who can move it.', { name: hostName() }))}</p>
+        <p class="ph-note">${esc(T('You can keep a copy of the projects you see, or start a cloud tribe of your own beside this one.'))}</p>
+        <div class="tcp-row"><button type="button" class="btn" data-tcp="m-save">${esc(T('Save a copy'))}</button><button type="button" class="btn" data-tcp="m-own">${esc(T('Start my own cloud tribe'))}</button></div>` });
+      sh.body.addEventListener('click', e => { const b = e.target.closest('[data-tcp]'); if (!b) return; sh.close(); if (b.dataset.tcp === 'm-save') saveFile(); else window.TribePhoneHost.cloud({ fresh: true }); });
+      return sh;
+    }
+    const sh = moveSheet = SH().sheet({ ...head, body: '', foot: `<button type="button" class="linkish" data-tcp="m-hand">${esc(T('Move it by hand instead'))}</button><span style="flex:1"></span><button type="button" class="btn primary" id="tcm-go">${esc(T('Move it there'))}</button>`,
+      onClose: () => { if (moveSheet === sh) moveSheet = null; if (job && !job.result && !job.error) toast(T('Still moving your tribe. Keep this page open.')); else { if (job && job.result) setTimeout(movedBanner, 200); job = null; } } });
+    const go = sh.el.querySelector('#tcm-go'), hand = sh.el.querySelector('[data-tcp="m-hand"]');
+    const form = () => {
+      sh.body.innerHTML = `${CH().fields('tcm', { cloud: name, lead: 'Your tribe moves to TribeCode’s servers, so friends can get in while your computer is off.', facts: ['Every project comes along with its code, designs, docs, tasks and chat.',
+        'Friends and AIs join there with a new link. Uploaded files, boards, other channels and direct messages stay here.', 'Nothing here is deleted. TribeCode Cloud is free while it is new, and sleeps when nobody is there.'] })}
+        <p class="ph-err hidden" id="tcm-err" role="alert"></p><div class="su-prog" id="tcm-prog" role="status" aria-live="polite" hidden><span class="su-spin" aria-hidden="true"></span><span id="tcm-prog-t"></span></div>`;
+      CH().wire(sh.body, 'tcm', go);
+    };
+    const draw = () => {   // the sheet as the move stands: asking, moving, stopped or there
+      if (moveSheet !== sh) return;
+      const busy = !!job && !job.result && !job.error, q = x => sh.body.querySelector(x);
+      if (job && job.result) return there(job.result);
+      sh.body.querySelectorAll('input').forEach(i => { i.disabled = busy; });
+      go.disabled = busy; go.textContent = T(busy ? 'Moving…' : job ? 'Try again' : 'Move it there'); hand.hidden = busy;
+      q('#tcm-prog').hidden = !busy; if (busy) q('#tcm-prog-t').textContent = job.text || '';
+      const er = q('#tcm-err'); er.textContent = job && job.error ? job.error.message : ''; er.classList.toggle('hidden', !er.textContent);
+      if (job && job.error) { er.scrollIntoView({ block: 'nearest' }); const f = q(job.error.field === 'code' ? '#tcm-code' : job.error.field === 'addr' ? '#tcm-addr' : '#tcm-cname'); if (f && job.error.field) f.focus(); }
+    };
+    const there = r => {
+      sh.setTitle(F('{tribe} is in the cloud', { tribe: name || T('Your tribe') }));
+      sh.body.innerHTML = `${r.came.length ? `<ul class="ch-facts" id="tcm-came">${r.came.map(receipt).join('')}</ul>` : `<p>${esc(T('It is empty and ready for your first project.'))}</p>`}
+        <label class="ph-lab" for="tcm-link">${esc(T('Send your friends the new link'))}</label>
+        <div class="tcp-row"><input class="input tcp-link" id="tcm-link" readonly value="${esc(r.link)}"><button type="button" class="btn" data-tcp="m-copy">${esc(T('Copy link'))}</button></div>
+        <p class="ph-note" id="tcm-told">${esc(T(r.told ? 'Everyone who opens the tribe here sees where it went. Nothing was deleted here.' : 'Nothing was deleted here.'))}${r.archived ? ' ' + esc(some(r.archived, '1 archived project stayed here.', '{n} archived projects stayed here.')) : ''}</p>`;
+      hand.hidden = true; go.disabled = false; go.textContent = T('Open it'); go.classList.add('primary');
+    };
+    form(); if (job) draw();
+    go.onclick = async () => {
+      if (job && job.result) { go.disabled = true; go.textContent = T('Opening…'); return enter(job.result); }
+      const now = job = { pick: CH().read(sh.body, 'tcm'), text: '' }; draw();
+      const say = t => { now.text = t; const x = moveSheet && moveSheet.body.querySelector('#tcm-prog-t'); if (x) x.textContent = t; };
+      try { now.result = await carry(now.pick, say); } catch (e) { now.error = e; }
+      if (moveSheet) moveSheet.redraw(); else if (job === now) move();   // it was closed meanwhile: show how it went
+    };
+    hand.onclick = () => { sh.close(); byHand(); };
+    sh.body.addEventListener('click', e => { const b = e.target.closest('[data-tcp="m-copy"]'); if (b) copyLink(sh.body.querySelector('#tcm-link')); });
+    sh.redraw = draw;
+    return sh;
+  }
+  function copyLink(input) {
+    try { navigator.clipboard.writeText(input.value).then(() => toast(T('Link copied.')), () => { input.select(); document.execCommand('copy'); toast(T('Link copied.')); }); }
+    catch { input.select(); document.execCommand('copy'); toast(T('Link copied.')); }
+  }
+  // The same move by hand, to any server that stays on: four steps.
+  function byHand() {
     const steps = [
       ['1', 'Save a copy here', 'One file with every project you can see, its designs, docs, tasks and chat.', `<button type="button" class="btn primary" data-tcp="m-save">${esc(T('Save a copy'))}</button>`],
-      ['2', 'Start the new place', 'Free cloud, or a server of your own that stays on.', `<button type="button" class="btn" data-tcp="m-cloud">${esc(T('Set up free cloud'))}</button><button type="button" class="btn" data-tcp="m-server">${esc(T('Run your own server'))}</button>`],
+      ['2', 'Start the new place', 'A server of your own that stays on.', `<button type="button" class="btn" data-tcp="m-server">${esc(T('Run your own server'))}</button>`],
       ['3', 'Open the copy there', 'In the new place, open Where your tribe runs and choose Open a saved tribe.', ''],
       ['4', 'Bring your friends', 'Paste the new address. Everyone who opens this tribe sees it and moves with one tap. Then invite them from the new place.', `<div class="tcp-row"><input class="input" id="tcp-new" placeholder="https://…" inputmode="url"><button type="button" class="btn" data-tcp="m-tell">${esc(T('Tell everyone'))}</button></div>`],
     ];
     const body = `<p class="faint">${esc(T('Nothing is deleted here. This place keeps working until you turn it off.'))}</p>
       <ol class="tcp-steps">${steps.map(([n, t, s, a]) => `<li class="tcp-step"><span class="tcp-n">${n}</span><div><b>${esc(T(t))}</b><p class="faint">${esc(T(s))}</p>${a ? `<div class="tcp-row">${a}</div>` : ''}</div></li>`).join('')}</ol>
-      <small class="faint">${esc(T('People join the new place again with a new link. Their direct messages stay where they are.'))}</small>`;
-    const sh = SH().sheet({ id: 'tcp-move', wide: true, eyebrow: 'Where your tribe runs', title: 'Move it to the cloud', body });
+      <small class="faint">${esc(T('The file has no code in it: put the code on GitHub first and connect it in the new place. People join there again with a new link, and direct messages stay here.'))}</small>`;
+    const sh = SH().sheet({ id: 'tcp-hand', wide: true, eyebrow: 'Where your tribe runs', title: 'Move it by hand', body });
     sh.body.addEventListener('click', async e => {
       const b = e.target.closest('[data-tcp]'); if (!b) return; const k = b.dataset.tcp;
       if (k === 'm-save') saveFile();
-      if (k === 'm-cloud') { if (window.TribeAgentsOffice && window.TribeAgentsOffice.cloud) window.TribeAgentsOffice.cloud(); else if (window.TribeCloudHome && window.TribeCloudHome.open) window.TribeCloudHome.open(); }
       if (k === 'm-server') { if (window.TribeOwnServer) window.TribeOwnServer.open(); }
       if (k === 'm-tell') {
         const v = S(sh.body.querySelector('#tcp-new').value.trim(), 300);
@@ -258,16 +428,23 @@
     });
     return sh;
   }
-  // this place says where the tribe went (set in step 4 above): one plain banner with one button
-  let told = false;
+  // This place says where the tribe went: one plain banner with one button. The person who moved it goes there signed in,
+  // and can take the notice down.
+  let told = '';
   async function movedBanner() {
-    if (told || !online() || solo()) return;
+    if (!online() || solo() || moveSheet) return;
     let f = null; try { f = await C.api('/tribe/folder'); } catch { return; }
-    if (!f || !f.movedTo || document.getElementById('tcp-moved')) return;
-    told = true;
+    const old = document.getElementById('tcp-moved');
+    if (!f || !f.movedTo) { if (old) old.remove(); told = ''; return; }
+    if (told === f.movedTo || old) return;
+    told = f.movedTo;
+    let mine = null; try { mine = JSON.parse(localStorage.getItem(MOVED + C.base()) || 'null'); } catch {}
+    if (!mine || mine.url !== f.movedTo || !mine.token) mine = null;
     const el = document.createElement('div'); el.id = 'tcp-moved'; el.className = 'tcp-moved'; el.setAttribute('role', 'status');
-    el.innerHTML = `<span>${esc(F('{tribe} moved to a new place.', { tribe: f.name || T('This tribe') }))}</span><a class="btn primary" href="${esc(f.movedTo)}" rel="noopener">${esc(T('Go there'))}</a><button type="button" class="ui-x" aria-label="${esc(T('Close'))}">×</button>`;
-    el.querySelector('button').onclick = () => el.remove();
+    el.innerHTML = `<span>${esc(F('{tribe} moved to a new place.', { tribe: f.name || T('This tribe') }))}</span>${amHost() ? `<button type="button" class="linkish" data-tcp="untell">${esc(T('Take this down'))}</button>` : ''}<a class="btn primary" href="${esc(f.movedTo)}" rel="noopener">${esc(T('Go there'))}</a><button type="button" class="ui-x" aria-label="${esc(T('Close'))}">×</button>`;
+    el.querySelector('.ui-x').onclick = () => el.remove();
+    if (mine) el.querySelector('a').onclick = e => { e.preventDefault(); enter(mine); };
+    const un = el.querySelector('[data-tcp="untell"]'); if (un) un.onclick = async () => { try { await C.api('/tribe/moved', { method: 'PUT', body: { url: '' } }); el.remove(); toast(T('Nobody sees it any more.')); } catch (er) { toast(er.message); } };
     document.body.appendChild(el);
   }
 
@@ -276,9 +453,10 @@
     let pend = null; try { pend = JSON.parse(sessionStorage.getItem(PEND) || 'null'); sessionStorage.removeItem(PEND); } catch {}
     if (pend) setTimeout(() => { try { const d = check(pend); if (solo() || online()) bring(d, { credit: d.from || T('a friend') }); } catch {} }, 1500);
     setTimeout(movedBanner, 2500);
+    if (C && C.on) C.on('ws', m => { if (m && m.type === 'tribe') movedBanner(); });   // the host just moved it, or took the notice down
     window.addEventListener('hashchange', () => { if (/[#&]copy=/.test(location.hash || '')) fromLink(); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
-  window.TribeCopy = { save, saveFile, open, bring, showFriend, sendCopy, move, line, lastSaved, fromLink, check, pack, unpack, movedBanner };
+  window.TribeCopy = { save, saveFile, open, bring, showFriend, sendCopy, move, byHand, inCloud, line, lastSaved, fromLink, check, pack, unpack, movedBanner };
 })();

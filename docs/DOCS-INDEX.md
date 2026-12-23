@@ -293,4 +293,4 @@ Start with [DEV-TOOLS.md](DEV-TOOLS.md).
 
 In the archive: [archive/RESEARCH-2026-11.md](archive/RESEARCH-2026-11.md) (Research: the vibe-coding landscape, November 2026) · [archive/CLEANUP-REPORT.md](archive/CLEANUP-REPORT.md) (Cleanup report (2026-11-12, after v0.31.2)) · [archive/REPO-CLEANUP.md](archive/REPO-CLEANUP.md) (Repository clean-up (2026-11-13)) · [archive/board-tab-icons.md](archive/board-tab-icons.md) (Board tab icons (handoff)) · [archive/README.md](archive/README.md) (What the archive is) · [archive/EASY-EVERYTHING.md](archive/EASY-EVERYTHING.md) (Easy everything: one tap for every part of TribeCode) · [archive/FEATURE-ASSESSMENT-SHIP-FLOW.md](archive/FEATURE-ASSESSMENT-SHIP-FLOW.md) (Feature assessment: sharing, sending and working together) · [archive/FEATURE_SPEC.md](archive/FEATURE_SPEC.md) (The v0.0.1 feature spec) · [archive/NEXT-PHASE.md](archive/NEXT-PHASE.md) (The plan written after v0.25) · [archive/PHONE-APPS.md](archive/PHONE-APPS.md) (Phone apps (plan), replaced by APP-STORE.md and PHONE-HOSTING.md) · [archive/README-2026-12-16.md](archive/README-2026-12-16.md) (The README as it was before it was shortened)
 
-215 docs.
+216 docs.

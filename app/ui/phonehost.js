@@ -6,7 +6,7 @@
 //   A computer   the desktop app (or a friend's), as before
 // move(): paste an invite link to the new host -> join it with your name -> POST /api/import/solo (server/soloimport.js)
 // -> sign in there; the phone copy is then deleted.
-//   window.TribePhoneHost = { open(), move(), parseInvite(raw) }
+//   window.TribePhoneHost = { open(), move(), cloud({ fresh }), parseInvite(raw) }
 (function () {
   'use strict';
   const TERMUX = 'https://f-droid.org/packages/com.termux/';
@@ -67,23 +67,27 @@
     const first = s.querySelector('.ph-row'); if (first && !matchMedia('(pointer: coarse)').matches) first.focus();   // keyboard users start on the first row; touch shows no ring
   }
   const back = `<button class="ph-back" data-ph-back aria-label="${esc(tr('Back'))}">${ic('chev', 16)}</button>`;
-  function cloud() {
-    const C = window.TribeCloudHome;
-    const s = sheet(`<header class="ph-h">${back}<div><span class="eyebrow">${tr('Free cloud')}</span><h3>${tr('Keep it online without your computer')}</h3></div></header>
-      ${C.fields('ph')}
+  // A tribe kept in this browser moves there. With no tribe yet (or fresh: one more, beside the tribe you are in) a new one
+  // starts. A tribe that already runs on a computer or a server has its own button, tribecopy.js move().
+  function cloud({ fresh = false } = {}) {
+    const C = window.TribeCloudHome; if (!fresh && C.running()) return window.TribeCopy.move();
+    const mine = !fresh && !!(OFF() && OFF().solo && OFF().solo()), word = mine ? 'Move it there' : 'Start it';
+    const s = sheet(`<header class="ph-h">${back}<div><span class="eyebrow">${tr('Free cloud')}</span><h3>${tr(mine ? 'Keep it online without your computer' : 'Start a tribe in the cloud')}</h3></div></header>
+      ${C.fields('ph', mine ? {} : { lead: C.NEW })}
+      ${fresh ? `<p class="ph-note">${tr('It starts empty and opens beside the tribe you are in, which stays as it is.')}</p>` : ''}
       <p class="ph-err hidden" id="ph-cloud-err" role="alert"></p>
-      <div class="ph-acts"><button class="btn primary" id="ph-cloud-go">${tr('Move it there')}</button></div>`, 'ph-cloud', tr('Free cloud'));
+      <div class="ph-acts"><button class="btn primary" id="ph-cloud-go">${tr(word)}</button></div>`, 'ph-cloud', tr('Free cloud'));
     const err = t => { const e = s.querySelector('#ph-cloud-err'); e.textContent = t || ''; e.classList.toggle('hidden', !t); };
     const btn = s.querySelector('#ph-cloud-go');
     C.wire(s, 'ph', btn);
     btn.onclick = async () => {
-      err(''); btn.disabled = true; btn.textContent = tr('Moving…');
+      err(''); btn.disabled = true; btn.textContent = tr(mine ? 'Moving…' : 'Starting…');
       try {
         const st = S().get(), name = st.name && st.name !== 'Me' ? st.name : 'Host';
         const c = await C.connect({ ...C.read(s, 'ph'), name, color: st.color });
         await land(c.server, c.token, name);
       } catch (e) {
-        err(e && e.message || String(e)); btn.disabled = false; btn.textContent = tr('Move it there');
+        err(e && e.message || String(e)); btn.disabled = false; btn.textContent = tr(word);
         const f = s.querySelector(e && e.field === 'code' ? '#ph-code' : e && e.field === 'cname' ? '#ph-cname' : '#ph-addr'); if (f) f.focus();
       }
     };
@@ -91,13 +95,8 @@
   }
   // Signed in to a host with a token: bring the tribe kept on this phone over (when there is one) and switch to the host.
   async function land(server, token, name) {
-    const o = OFF();
-    if (o && o.solo && o.solo()) {
-      const data = o.exportSolo();
-      const r = await fetch(`${server}/api/import/solo`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify(data) });
-      const rd = await r.json().catch(() => ({})); if (!r.ok) throw new Error(rd.error || `HTTP ${r.status}`);
-      const LS = window.TribeLocalSetup; if (LS && LS.host && LS.host.sendDesigns) await LS.host.sendDesigns(server, token, data, rd);   // feat/easy-start: the website, app and motion graphics come along
-    }
+    const o = OFF(), moved = !!(o && o.solo && o.solo());
+    if (moved) await window.TribeLocalSetup.host.sendAll(server, token);   // with the website, app, game and motion graphics made here
     // A web page (the PWA) can't use the host from another origin: open the host's own page, signed in with a device link.
     let go = null;
     const web = /^https?:$/.test(location.protocol) && !/(^|\.)tauri\.localhost$/i.test(location.hostname);
@@ -105,7 +104,8 @@
       const l = await fetch(`${server}/api/device-link`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ label: 'Phone (moved from this phone)' }) });
       const ld = await l.json().catch(() => ({})); if (l.ok && ld.path) go = server + ld.path;
     }
-    close(); toast(tr('Moved. Welcome to your host!'));
+    if (window.TribeCloudHome) window.TribeCloudHome.done(server);
+    close(); toast(tr(moved ? 'Moved. Welcome to your host!' : 'Your cloud tribe is ready.'));
     if (o && o.finishMove) return o.finishMove(server, token, name, go);
     if (go) { location.href = go; return; }
     S().set({ name, server: { url: server, token }, hosting: false }); location.reload();

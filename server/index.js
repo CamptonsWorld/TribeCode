@@ -536,10 +536,11 @@ function brainSave(text, by) {
   return rec;
 }
 
+let lastTaskAt = 0;   // a tribe that moves here makes hundreds at once: each gets a moment of its own, so no two share an id (the name of its file) and the board keeps their order
 function createTask({ title, by, status = 'backlog', assignee = null, body = '', source, due, type, extra }) {
-  const now = new Date().toISOString();
-  const t = { id: `t-${Date.now().toString(36)}-${id(3).toLowerCase()}`, title: str(title, 200) || 'Untitled task', status: STATUSES.includes(status) ? status : 'backlog',
-    assignee, by, created: now, updated: now, order: Date.now(), source, body: str(body, 20000), due: dueOk(due), project: P.current() || P.defaultId() };
+  const now = new Date().toISOString(), at = lastTaskAt = Math.max(Date.now(), lastTaskAt + 1);
+  const t = { id: `t-${at.toString(36)}-${id(3).toLowerCase()}`, title: str(title, 200) || 'Untitled task', status: STATUSES.includes(status) ? status : 'backlog',
+    assignee, by, created: now, updated: now, order: at, source, body: str(body, 20000), due: dueOk(due), project: P.current() || P.defaultId() };
   if (TASK_TYPES.includes(type)) t.type = type;   // feat/setup-flow
   if (extra && extra.request && extra.request.ch && extra.request.vote) t.request = { ch: String(extra.request.ch).slice(0, 80), vote: String(extra.request.vote).slice(0, 80) };   // a request card in chat (server/votes.js)
   return saveTask(t);
@@ -970,7 +971,7 @@ const pinsHub = require('./pins')({ P, base: baseStore, broadcast, bus, getMembe
 const designCanvas = require('./canvas')({ P, base: baseStore, broadcast, perms, nameOf, memberColor: mid => (memberById(mid) || {}).color || '#F26B1D' });   // P1-A: the design canvas (server/canvas.js)   // feat/whiteboard: the shared team board (server/whiteboard.js)
 const designPlans = require('./designplans')({ P, base: baseStore, broadcast, perms });
 const motionStudio = require('./motionstudio')({ P, base: baseStore, broadcast, perms, requests: () => changeReq });
-const tribeCopy = require('./tribecopy')({ P, store, docs, loadTasks: () => loadTasks(), siteDesign, appCreator, motionStudio, tribe: () => tribe, nameOf: id => nameOf(id), slug: s => slug(s), root: baseStore.root, isLocal, saveTribe: t => baseStore.writeJSON('.tribe/tribe.json', t), broadcast: m => broadcast(m) });   // fix/p12-copies: the tribe in one .tribe file
+const tribeCopy = require('./tribecopy')({ P, W, store, docs, loadTasks: () => loadTasks(), siteDesign, appCreator, motionStudio, tribe: () => tribe, nameOf: id => nameOf(id), slug: s => slug(s), root: baseStore.root, isLocal, saveTribe: t => baseStore.writeJSON('.tribe/tribe.json', t), broadcast: m => broadcast(m) });   // fix/p12-copies: the tribe in one .tribe file
 // feat/cowork-editors: change requests across the creator tools (server/changereq.js). A request is an approval; when it
 // passes the change is applied here as one step and can be undone.
 const changeReq = require('./changereq')({ P, store: baseStore, perms, groupStyle, approvals, bus, broadcast: m => broadcast(m), getMembers: () => members, str, id, tools: {
@@ -2005,7 +2006,7 @@ async function apiInProject(req, res, url) {
   if (a === 'flint' && b === 'model') return flintModel.route(req, res, ctx());   // feat/build-feeds: where the browser gets Flint's small local model (server/flintmodel.js)
   if (a === 'flint' && b === 'kb') return flintKB.route(req, res, ctx());   // flint-local: how-to answers from the docs, no model (server/flintkb.js)
   if (a === 'flint' && ['memory', 'skills', 'vocab', 'draft', 'learned'].includes(b)) return flintMem.route(req, res, ctx());   // v0.27.1; flint-local: phrases people taught Flint
-  if (a === 'import' && b === 'solo') { const r = await soloImport.route(req, res, { ...ctx(), isBoss: x => x.role === 'host' || perms.can(x, 'project.create') }); if (res.statusCode === 200) tribeFolder.onImported(); return r; }   // p13: a tribe moved here gets its Desktop folder   // a phone tribe moves to this host (server/soloimport.js)
+  if (a === 'import' && (b === 'solo' || b === 'more')) { const r = await soloImport.route(req, res, { ...ctx(), isBoss: x => x.role === 'host' || perms.can(x, 'project.create') }); if (res.statusCode === 200) tribeFolder.onImported(); return r; }   // p13: a tribe moved here gets its Desktop folder   // a phone tribe moves to this host (server/soloimport.js)
   if (a === 'flint') return flint.route(req, res, ctx());   // feat/flint: GET status, POST /ask streams the local model's reply
   if (a === 'look') return look.route(req, res, ctx());   // feat/customize: Settings › Look + the project menu's Customize (server/look.js)
   if (a === 'llm') return llm.route(req, res, ctx());   // feat/any-llm: Settings › Flint's brain (host sets provider + key; key never leaves the host)

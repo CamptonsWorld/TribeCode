@@ -12,11 +12,12 @@
 
 **It's still in your browser only?** Open **Sharing and backup** (the dot beside the flame), choose **Free cloud**, name your tribe and tap **Move it there**.
 
-**It runs on your computer?** Open **Agents**, then **⋯** › **Where your tribe runs** › **Move it to the cloud**. It walks you through four steps: save a copy, start the new place, open the copy there, tell your friends.
+**It runs on your computer?** The same button moves it. Another way there: **Agents** › **⋯** › **Where your tribe runs** › **Move it to the cloud**. Keep the page open until it says your tribe is in the cloud.
 
-- Projects, designs, docs, tasks and chat come along.
-- Uploaded files, code and direct messages stay where they are. Bring code over with GitHub.
-- Friends join again with the new link. Nothing is deleted on your computer.
+- Every project comes along with its code, designs, docs, tasks and chat.
+- Uploaded files, boards, other channels, keys and direct messages stay where they are.
+- Friends join again with the new link, and the old tribe shows them the way. Nothing is deleted on your computer.
+- Only the person who runs the tribe can move it.
 
 ## How it behaves
 

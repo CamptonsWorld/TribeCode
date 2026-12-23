@@ -35,3 +35,37 @@ gone. Websites and apps made the same way were kept.
 **Tests.** `app/test/e2e_keep_game.py` (the whole path in a browser, with a host of today, one from before and one that
 fails once), `app/test/bring_code_test.js` (the host's call: names, links, clashes, GitHub edits, who may), and
 `app/test/starters_test.js` (every starter also runs as one page).
+
+## 2. Every way to the free cloud moves the tribe (known problem 3)
+
+**Problem.** A tribe that already runs on a computer had three buttons for the free cloud. Two of them opened a new, empty
+tribe and never said that the real one had stayed behind. The third had four steps to do by hand, left the code out, and
+cut long task lists short.
+
+**Fix.** One screen, **Move it to the cloud**, behind every **Free cloud** button of a tribe that runs somewhere already
+(`move()` in `app/ui/tribecopy.js`). The host names the tribe and presses **Move it there**.
+
+![The move, before you press it](screenshots/cloud-move.png)
+
+- **Every project goes with its code, designs, docs, tasks and chat.** Big projects go in parts (`POST /api/import/more`),
+  so a long task list or chat arrives whole. For each project the screen then lists what arrived and what stayed.
+- **Stopping half way is safe.** The new tribe is remembered. Pressing **Try again**, even after a reload, goes on in the
+  same one, and nothing arrives twice.
+- **Nobody is left behind.** Everyone who opens the old tribe sees where it went, with a button that joins the new one. The
+  host can take that notice down. Nothing is deleted on the computer.
+- **Only the host can move it.** A friend is told who can, and may save a copy or start a cloud tribe of their own.
+- **By hand** is one tap away, for a server of your own.
+
+![After the move](screenshots/cloud-move-done.png)
+
+**What stays, and the screen says so.** Uploaded files, boards, other channels, direct messages and archived projects. Of
+the code: keys and secrets, hidden files, links that lead out of the project, files over 4 MB, and what is over 2,000
+files or 24 MB in one project. The history of the code stays too. A project on public GitHub is cloned again in the
+cloud, with your unsaved edits on top. A private one arrives as files, and you sign in to GitHub there to connect it.
+
+**Found on the way, and fixed.** Two tasks made in the same millisecond could get the same id, and the second one then
+replaced the first (`createTask` in `server/index.js`, `addTask` in `app/ui/offline.js`).
+
+**Tests.** `app/test/e2e_move_to_cloud.py` (the whole move between two real servers, stopped half way, on a computer and a
+phone), `app/test/move_code_test.js` (what is copied, what never is, who may), `app/test/e2e_cloud_home.py` and
+`app/test/e2e_tribe_copies.py`.

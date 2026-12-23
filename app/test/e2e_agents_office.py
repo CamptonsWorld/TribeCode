@@ -230,9 +230,9 @@ def main():
             cp.wait_for_function("!document.querySelector('#os-ts').textContent.includes('Looking')", timeout=10000)
             cp.keyboard.press("Escape"); cp.wait_for_selector("#os-sheet", state="detached", timeout=5000)
             cp.click(menu(cp, "where")); cp.wait_for_selector("#ao-where-sheet [data-ao-go='cloud']")
-            cp.click("#ao-where-sheet [data-ao-go='cloud']"); cp.wait_for_selector("#ao-cloud-sheet #ao-cloud-go", timeout=8000)
-            assert "render.com" in cp.inner_html("#ao-cloud-sheet")
-            cp.keyboard.press("Escape"); cp.wait_for_selector("#ao-cloud-sheet", state="detached", timeout=5000)
+            cp.click("#ao-where-sheet [data-ao-go='cloud']"); cp.wait_for_selector("#tcp-move #tcm-go", timeout=8000)   # a tribe that runs here moves with everything in it (e2e_move_to_cloud.py)
+            assert "render.com" in cp.inner_html("#tcp-move")
+            cp.keyboard.press("Escape"); cp.wait_for_selector("#tcp-move", state="detached", timeout=5000)
             cp.click(menu(cp, "where")); cp.wait_for_selector("#ao-where-sheet [data-ao-go='folder']")
             fb = cp.locator("#ao-where-sheet [data-ao-go='folder']")
             if fb.is_disabled(): assert cp.locator("#ao-folder-why").count() == 1, "a disabled choice says why"

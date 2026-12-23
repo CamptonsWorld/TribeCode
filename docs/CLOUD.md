@@ -5,7 +5,9 @@ Keep a tribe online without keeping your own computer on. There are two ways: **
 ## TribeCode Cloud (nothing to set up)
 
 - **A new tribe:** open [tribecode.org/start](https://tribecode.org/start), type a tribe name and your name, and press **Start my tribe**. You land in it as the owner. Its address is `tribecode.org/t/<name>`, and it never changes.
-- **A tribe that already runs on your computer:** open **Agents › ⋯ › Where your tribe runs** and choose **Move it to the cloud**. It goes step by step: save a copy, start the new place, open the copy there (**Where your tribe runs › Open a saved tribe**), then tell everyone. Friends join again with a new link. The copy holds projects, designs, docs, tasks and chat. It leaves out uploaded files, code, keys and private messages, so connect GitHub for the code. Your tribe on the computer stays as it was.
+- **A tribe that already runs on your computer:** press any **Free cloud** button in the app, for example **Agents › ⋯ › Where your tribe runs › Move it to the cloud**. Name the tribe, press **Move it there** and keep the page open. Every project goes over with its code, designs, docs, tasks and chat, and the screen lists what arrived. Uploaded files, boards, other channels, archived projects, keys and direct messages stay. Everyone who opens the old tribe sees the new address and joins again there; your agents connect again too. Nothing is deleted on your computer. If it stops half way, press **Try again**: it goes on in the same new tribe. Only the person who runs the tribe can move it.
+- **Private code on GitHub:** all its files go over, but the new tribe is not connected to GitHub yet. Sign in to GitHub there to back it up again.
+- **To a server of your own instead:** **Move it by hand instead** has the steps. A saved copy has no code in it, so put the code on GitHub first.
 
 It is free while it is new. A cloud tribe goes to sleep when nobody has been in it for 20 minutes and wakes in a few seconds. It is saved every few minutes while it is awake. Its folder is on TribeCode's servers at Cloudflare, so whoever runs TribeCode Cloud could read it, as with any computer that keeps a tribe. How it works: [CLOUD-TRIBES.md](CLOUD-TRIBES.md).
 
@@ -15,7 +17,7 @@ For a tribe on a server in your own account. Every place in the app that offers 
 
 1. Open **Use my own Render account instead** and press **Set up free cloud**. Render opens in a new tab at https://render.com/deploy?repo=https://github.com/CamptonsWorld/TribeCode. Sign in (GitHub sign-in works), click **Apply** and wait for the build (a few minutes the first time). Render reads `render.yaml`: one free web service named `tribecode`, built from the `Dockerfile`.
 2. Bring two things back to the app: your service's address (something like `https://tribecode-xxxx.onrender.com`) and `TRIBE_SETUP_CODE` from the service's **Environment** tab. Render made the code for you.
-3. Press the button at the bottom of the step. The app makes you the host of the cloud tribe and brings in a project that is still only on this device. A tribe that already runs on a computer moves with the steps above instead. Invite links use your cloud address from then on.
+3. Press the button at the bottom of the step. The app makes you the host of the cloud tribe and brings in a project that is still only on this device. From a tribe that already runs on a computer, the same button moves that tribe. Invite links use your cloud address from then on.
 4. Connect GitHub from the dashboard's Getting started steps, so your code lives in your GitHub repository.
 
 If the cloud tribe already has a host, paste an invite link from it in the address box and leave the code empty. Opening the cloud address in a browser still works too: it asks for the setup code and your name.

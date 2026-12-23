@@ -181,9 +181,9 @@
   // draftId (feat/setup-local): the host remembers it, so sending the same draft twice makes no second copy.
   // a repository brought in on this device (ghphone.js) is the project's code on the host too
   const codeRepo = pid => { const g = (((db.local || {}).code || {})[pid] || {}).github; return g && g.repo ? { repo: g.repo } : null; };
-  function exportSolo() {
+  function exportSolo({ again = false } = {}) {   // again: a new draft, because this one changed after a host took it
     if (!db) return null;
-    if (!db.id) { db.id = 'd-' + rid(12); save(); }
+    if (!db.id || again) { db.id = 'd-' + rid(12); save(); }
     return { draftId: db.id, tribe: { name: db.tribe.name }, projects: db.projects.map(p => ({
       key: p.id, name: p.name, emoji: p.emoji || '', color: p.color, bio: p.bio || '', vision: db.vision[p.id] || '',
       company: (db.company || {})[p.id] || null, github: ((db.homes || {})[p.id] || {}).github || codeRepo(p.id),
@@ -379,10 +379,11 @@
     if (/@maya\b/i.test(t)) later(1400, () => post(pid, 'maya', 'Ha, I\'m a pretend friend, but I\'d totally playtest that 😄'));
     else if (!db.mayaHi && !/@/.test(t)) { db.mayaHi = true; save(); later(1600, () => post(pid, 'maya', 'Welcome to the demo! Try **@claude** in a message, or add a task and see what happens.')); }
   }
+  let lastTaskAt = 0;   // many at once (a saved tribe that is opened): each has a moment of its own, so no two share an id
   function addTask(pid, { title, by, status = 'backlog', body = '', assignee = null }) {
-    const now = Date.now();
-    const t = { id: `t-${now.toString(36)}-${rid(3)}`, title: String(title || '').slice(0, 200) || 'Untitled task', status: ['backlog', 'doing', 'review', 'done'].includes(status) ? status : 'backlog',
-      assignee, by, created: iso(now), updated: iso(now), order: now, source: 'board', body: String(body || '').slice(0, 20000), project: pid };
+    const now = Date.now(), at = lastTaskAt = Math.max(now, lastTaskAt + 1);
+    const t = { id: `t-${at.toString(36)}-${rid(3)}`, title: String(title || '').slice(0, 200) || 'Untitled task', status: ['backlog', 'doing', 'review', 'done'].includes(status) ? status : 'backlog',
+      assignee, by, created: iso(now), updated: iso(now), order: at, source: 'board', body: String(body || '').slice(0, 20000), project: pid };
     (db.tasks[pid] = db.tasks[pid] || []).push(t); save();
     if (pid === cur()) push({ type: 'task', task: t }); else push({ type: 'project-pulse', project: pid, kind: 'task' });
     return t;
@@ -872,7 +873,7 @@
         if (PATCH && !b) { const m = me(); if (body.name) m.name = String(body.name).slice(0, 32); if (body.color) m.color = String(body.color); save(); pushPresence(); return ok({ member: m }); } break;
       case 'import': {   // fix/p12-copies: "Open a saved tribe" / "Make my own copy" in a browser tribe: the same call a server takes
         if (b !== 'solo' || !POST) break;
-        const S = (v, n) => String(v == null ? '' : v).slice(0, n), list = Array.isArray(body && body.projects) ? body.projects.slice(0, 12) : [];
+        const S = (v, n) => String(v == null ? '' : v).slice(0, n), list = Array.isArray(body && body.projects) ? body.projects.slice(0, 200) : [];
         if (!list.length) return no(400, 'nothing to bring over');
         const out = [];
         for (const sp of list) {
@@ -880,8 +881,8 @@
           const p = { id, name, emoji: S(sp.emoji, 4), image: null, bio: S(sp.bio, 200), color: /^#[0-9a-f]{6}$/i.test(sp.color || '') ? sp.color : '#38C6B1', channel: 'p-' + id, default: false, created: iso(), members: { me: 'host' } };
           db.projects.push(p); db.tasks[id] = []; db.docs[id] = []; db.chat[id] = []; db.gists[id] = [];
           if (sp.vision) (db.vision = db.vision || {})[id] = S(sp.vision, 20000);
-          for (const t of (Array.isArray(sp.tasks) ? sp.tasks : []).slice(0, 300)) if (t && t.title) addTask(id, { title: S(t.title, 200), by: 'me', status: t.status, body: S(t.body, 20000) });
-          for (const d of (Array.isArray(sp.docs) ? sp.docs : []).slice(0, 60)) {
+          for (const t of (Array.isArray(sp.tasks) ? sp.tasks : []).slice(0, 3000)) if (t && t.title) addTask(id, { title: S(t.title, 200), by: 'me', status: t.status, body: S(t.body, 20000) });
+          for (const d of (Array.isArray(sp.docs) ? sp.docs : []).slice(0, 600)) {
             if (!d || (!d.title && !d.body)) continue;
             const title = S(d.title, 120) || 'A note', ds = db.docs[id]; let slug = slugify(title), k = 2; while (ds.some(x => x.slug === slug)) slug = `${slugify(title)}-${k++}`;
             ds.push({ slug, title, by: 'me', created: iso(), updated: iso(), updatedBy: 'me', version: 1, project: id, body: S(d.body, 400000), ...(d.kind === 'sheet' || d.kind === 'deck' ? { kind: d.kind } : {}) });

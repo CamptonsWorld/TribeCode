@@ -567,7 +567,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [threads.js](../app/ui/threads.js) | Reply threads and links to a message | [REPLY-THREADS](REPLY-THREADS.md) |
 | [tidy.js](../app/ui/tidy.js) | Tidy up: one sheet to put projects away and get them back | [TIDY-PROJECTS](TIDY-PROJECTS.md) |
 | [tribe.js](../app/ui/tribe.js) | Connection to the tribe server: REST + WebSocket with auto-reconnect |  |
-| [tribecopy.js](../app/ui/tribecopy.js) | Copies of the tribe: one way to keep, send, show and move a tribe |  |
+| [tribecopy.js](../app/ui/tribecopy.js) | Copies of the tribe: one way to keep, send, show and move a tribe | [SCAN-FIXES](SCAN-FIXES.md) |
 | [tribefolder.js](../app/ui/tribefolder.js) | The tribe's folder on the Desktop |  |
 | [tribehow.js](../app/ui/tribehow.js) | How your tribe works: the same plain words for the person who makes a tribe and for a friend who joins |  |
 | [tribeid.js](../app/ui/tribeid.js) | Tribe ID: your own cryptographic ID, made and kept on this device | [DM-WINDOW-PLAN](DM-WINDOW-PLAN.md) [TRIBE-ID-SAVED](TRIBE-ID-SAVED.md) |

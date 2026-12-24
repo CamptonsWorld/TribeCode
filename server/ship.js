@@ -59,11 +59,13 @@ module.exports = function ship({ P, store, hubFor, approvals, getMembers, loadTa
     let upstream = null;
     const u = await G.gitTry(['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}']);
     if (u.code === 0 && u.out) upstream = u.out;
-    else if ((await G.gitTry(['rev-parse', '--verify', '--quiet', `refs/remotes/origin/${branch}`])).code === 0) upstream = `origin/${branch}`;
+    else if (branch !== 'HEAD' && (await G.gitTry(['rev-parse', '--verify', '--quiet', `refs/remotes/origin/${branch}`])).code === 0) upstream = `origin/${branch}`;
     const remoteUrl = String((await G.gitTry(['remote', 'get-url', 'origin'])).out || '').replace(/\/\/[^/@]+@/, '//');
-    const gh = remoteUrl.match(/github\.com[:/]+([^/]+\/[^/.]+?)(?:\.git)?\/?$/);
+    const gh = remoteUrl.match(/github\.com[:/]+([^/]+\/[^/]+?)(?:\.git)?\/?$/);
     let from = upstream;
     if (!from && s.lastShip && s.lastShip.sha && (await G.gitTry(['merge-base', '--is-ancestor', s.lastShip.sha, 'HEAD'])).code === 0) from = s.lastShip.sha;
+    // a branch GitHub doesn't have yet: only what it adds to the main version there counts as new, not the whole history
+    if (!from) { const mb = await G.gitTry(['merge-base', 'HEAD', `refs/remotes/origin/${await G.mainBranch()}`]); if (mb.code === 0 && mb.out) from = mb.out; }
     const range = from ? [`${from}..HEAD`] : ['-n', '30', 'HEAD'];
     const commits = (await G.gitTry(['log', '-n', '50', '--format=%H%x1f%h%x1f%an%x1f%s%x1f%cI', ...range])).out.split('\n').filter(Boolean)
       .map(l => { const [sha, short, author, subject, at] = l.split('\x1f'); return { sha, short, author, subject, at }; });
@@ -88,7 +90,8 @@ module.exports = function ship({ P, store, hubFor, approvals, getMembers, loadTa
     let waiting = [];
     try { const st = hubFor(pid()).status() || {}; waiting = (st.branches || []).filter(b => b.ahead && b.branch !== branch).slice(0, 8).map(b => ({ branch: b.branch, author: b.author, ahead: b.ahead })); } catch {}
     let blocker = '';
-    if (!commits.length) blocker = s.lastShip ? 'Everything is on GitHub. Nothing new to ship.' : 'Nothing new to ship yet.';
+    if (branch === 'HEAD') blocker = 'An older version is open. Open a branch first, then ship.';   // it would have made a branch called HEAD on GitHub
+    else if (!commits.length) blocker = s.lastShip ? 'Everything is on GitHub. Nothing new to ship.' : 'Nothing new to ship yet.';
     else if (!hasRemote) blocker = 'No GitHub yet. Connect GitHub from the dashboard to put the code online.';
     else if (behind) blocker = `GitHub has ${plural(behind, 'newer saved change')}. Bring them in first (Refresh, or turn on Autopilot), then ship.`;
     return { ...base, enabled: true, branch, upstream, headSha, behind, dirty, hasRemote,

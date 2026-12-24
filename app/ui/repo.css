@@ -3,20 +3,44 @@
 .empty { font-size: 13px; color: var(--faint); line-height: 1.5; padding: 4px 0; }
 .empty code, .lead code { font-family: var(--code); font-size: 12.5px; color: var(--muted); }
 
-/* status strip */
-.repo-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 0; margin-bottom: 16px; background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r); font-family: var(--mono); font-size: 12px; color: var(--muted); overflow: hidden; }
-.repo-strip > .faint { padding: 12px 14px; font-family: var(--font); font-size: 13px; }
-.rs-item { display: inline-flex; align-items: center; gap: 7px; padding: 10px 14px; border-right: 1px solid var(--stroke); white-space: nowrap; min-height: 40px; }
-.rs-item .i { color: var(--faint); }
-.rs-branch b { color: var(--text); font-weight: 600; }
-.rs-item .up { color: var(--live-ink); } .rs-item .down { color: var(--amber-ink); }
-.rs-item.warn { color: var(--amber-ink); }
-.rs-item .dot, .act .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; display: inline-block; }
-.rs-end { margin-left: auto; border-right: 0; }
-
-.repo-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr); gap: 16px; align-items: start; }
-.repo-col { display: grid; gap: 16px; min-width: 0; }
+/* the page: one calm column. data-code: none (no code yet), wait (being read), ok */
+#view-repo > :is(.view-head, .repo-strip, .card) { max-width: 860px; }
+#view-repo > .card { margin-bottom: 16px; }
+#view-repo:not([data-code="ok"]) > :is(#br-card, #cm-card, #ap-card, #act-card, #ship-card), #view-repo[data-code="wait"] > #pj-repo-ws, #view-repo:not([data-code="ok"]) #repo-files { display: none; }
 #view-repo .card h3 .chip { margin-left: 4px; }
+#view-repo .view-head h1 { display: flex; align-items: center; gap: 10px; }
+#view-repo .view-head h1::before { content: none; }   /* the stroke icon stands in for the title emoji */
+.rp-h1i { flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--surface); color: var(--accent-ink); }
+#repo-sub { font-size: 13px; overflow-wrap: anywhere; }
+#repo-sub a { color: var(--muted); text-decoration: none; } #repo-sub a:hover { color: var(--text); text-decoration: underline; }
+.rp-acts { display: flex; gap: 8px; margin-left: auto; }
+.rp-acts .btn { height: 36px; }
+.rp-ico { padding: 0; width: 36px; justify-content: center; flex: none; }
+
+/* the two copies side by side: the branch open in TribeCode, the branch on GitHub */
+.repo-strip { margin-bottom: 16px; background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r); overflow: hidden; }
+.repo-strip > .faint { display: block; padding: 16px 18px; font-size: 13.5px; }
+.rp-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.rp-side { display: grid; gap: 6px; align-content: start; justify-items: start; min-width: 0; padding: 16px 18px; font-size: 13px; color: inherit; }
+.rp-side + .rp-side { border-left: 1px solid var(--edge); }
+a.rp-side, a.rp-side:hover, a.rp-side * { text-decoration: none; }
+a.rp-side { transition: background-color var(--dur-quick) var(--ease-out); } a.rp-side:hover { background: var(--hover); }
+.rp-side .eyebrow { margin: 0; }
+.rp-br { display: flex; align-items: flex-start; gap: 8px; max-width: 100%; font-size: 18px; font-weight: 650; line-height: 1.3; color: var(--text); }
+.rp-br > span { min-width: 0; overflow-wrap: anywhere; }
+.rp-br .i { flex: none; margin-top: .22em; color: var(--accent-ink); } .rp-br .rp-out { color: var(--faint); }
+.rp-off .rp-br { color: var(--muted); font-weight: 500; }
+.rp-warn { color: var(--amber-ink); }
+.rp-tip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; min-height: 48px; padding: 6px 18px; border-top: 1px solid var(--edge); font-size: 13px; }
+.rp-say { font-weight: 600; } .rp-say, .rp-ci { display: inline-flex; align-items: center; gap: 8px; }
+.rp-say .dot, .rp-ci .dot, .act .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; display: inline-block; }
+.rp-say[data-tone="same"] .dot { background: var(--live); } .rp-say[data-tone="diff"] .dot { background: var(--amber); }
+.rp-when { margin-left: auto; font-size: 12.5px; }
+.rp-none { display: grid; gap: 4px; padding: 18px; } .rp-none b { font-size: 16px; } .rp-none .faint { font-size: 13.5px; }
+
+/* your own branch (projects.js draws it): the two copies above already name the code and GitHub */
+#pj-repo-ws :is(.pj-repo, .pj-gh), #view-repo[data-code="none"] #pj-repo-ws h3 { display: none; }
 
 /* change requests + integrations */
 .cr, .int { padding: 12px 0; border-top: 1px solid var(--stroke); }
@@ -40,17 +64,33 @@
 .int-seq .arrow { color: var(--faint); }
 .int-steps { margin-top: 6px; font-family: var(--mono); font-size: 12px; color: var(--live-ink); }
 
-/* branches */
-.br { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(50px, .8fr) auto auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--stroke); font-size: 12.5px; }
-.br:first-child { border-top: 0; padding-top: 2px; }
-.br-main { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.br-main b { font-family: var(--mono); font-size: 12px; font-weight: 500; }
-.br-main .lv { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; }
-.br-meta { display: block; color: var(--faint); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
-.br-hints { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 5px; }
+/* branches: the whole name, then one plain line about it */
+.br { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--stroke); }
+.br:first-child { border-top: 0; }
+.br-main { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; min-height: 30px; }
+.br-n { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.br-main b { min-width: 0; overflow-wrap: anywhere; font-size: 14px; font-weight: 600; }
+.br-main .i { flex: none; color: var(--faint); }
+.rp-quiet { background: var(--surface-2); color: var(--muted); border: 1px solid var(--edge); }
+.br-act { display: flex; align-items: center; gap: 2px; min-height: 30px; }
+.br-act .btn { min-height: 36px; } .br-act .rp-ico { width: 36px; }
+.br-meta { grid-column: 1 / -1; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+.br-hints { grid-column: 1 / -1; display: grid; gap: 2px; font-size: 12.5px; }
+.br-hint { color: var(--amber-ink); } .br-hint.bad { color: var(--ember-ink); }
+.br-all { margin-top: 8px; }
 .br-check { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
 .br-check.ok { color: var(--live-ink); } .br-check.bad { color: var(--ember-ink); }
 .br-check code { font-family: var(--code); font-size: 12px; }
+
+/* folded away until somebody wants them: autopilot, activity */
+#view-repo > .rp-fold { padding-top: 10px; padding-bottom: 10px; }
+.rp-fold > summary { display: flex; align-items: center; gap: 10px; min-height: 36px; cursor: pointer; list-style: none; font-size: 14.5px; }
+.rp-fold > summary::-webkit-details-marker { display: none; }
+.rp-fold > summary::after { content: ''; flex: none; width: 7px; height: 7px; margin: 0 4px 4px auto; border: solid var(--faint); border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); transition: transform var(--dur-quick) var(--ease-out); }
+.rp-fold[open] > summary::after { transform: translateY(4px) rotate(225deg); }
+.rp-fold > summary .i { flex: none; color: var(--faint); }
+.rp-fold > summary .faint { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.rp-fold[open] > summary { margin-bottom: 8px; }
 
 /* autopilot */
 .ap-row { display: flex; align-items: center; gap: 12px; padding: 9px 0; }
@@ -119,7 +159,6 @@ textarea.sd-code { height: 150px; }
 .ctx-body blockquote { border-left: 2px solid var(--edge-pop); padding-left: 10px; color: var(--faint); }
 .ctx-body em { color: var(--faint); }
 
-@media (max-width: 1180px) { .repo-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 820px) {
   .ctx-btn span { display: none; }
   .ctx-btn { width: 32px; padding: 0; justify-content: center; border-color: transparent; background: none; }
@@ -128,17 +167,12 @@ textarea.sd-code { height: 150px; }
   .ctx-head { height: 52px; cursor: default; }
   .ctx-b { height: 34px; min-width: 34px; }
   #ctx-min { display: none; }
-  .rs-item { padding: 8px 10px; min-height: 34px; }
-  .rs-end { margin-left: 0; }
-  .br { grid-template-columns: minmax(0, 1fr) auto; }
-  .br .dbar { display: none; }
-  .br .btn { grid-column: 1 / -1; justify-self: start; }
-  #view-repo .view-head > .btn { margin-left: 0 !important; }
+  #view-repo .view-head { gap: 8px 12px; }
+  body:not(.ws-tabbed) #view-repo > .view-head { margin-top: 14px; }
+  .rp-acts { width: 100%; margin-left: 0; } .rp-acts .btn { height: 44px; } .rp-acts .btn:not(.rp-ico) { flex: 1; } .rp-acts .rp-ico { width: 44px; }
+  .rp-side { padding: 14px; } .rp-br { font-size: 16px; } .rp-br .i:not(.rp-out) { display: none; }
+  .rp-tip { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .rp-line { padding: 8px 14px; }
+  .br-act .btn, .br-act .rp-ico { min-height: 44px; } .br-act .rp-ico { width: 44px; }
 }
-@media (prefers-reduced-motion: reduce) { .ctx-win, .sw, .sw i { animation: none; transition: none; } }
-/* v0.26: the Sync line above the autopilot switches */
-.ap-sync { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin: 4px 0 12px; border: 1px solid var(--edge); border-radius: 12px; background: var(--raised, var(--surface)); }
-.ap-sync-t { display: grid; gap: 2px; flex: 1; min-width: 0; }
-.ap-sync-t .eyebrow { margin: 0; }
-.ap-sync-t b { font-size: 14.5px; }
-.ap-sync-t .faint { font-size: 12.5px; }
+@media (prefers-reduced-motion: reduce) { .ctx-win, .sw, .sw i, .rp-side, .rp-fold > summary::after { animation: none; transition: none; } }

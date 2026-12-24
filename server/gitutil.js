@@ -77,6 +77,9 @@ module.exports = function gitutil(repo) {
   const headBranch = async () => { const r = await gitTry(['symbolic-ref', '--short', '--quiet', 'HEAD']); return r.code ? '' : r.out; };
   async function mainBranch() {
     for (const b of ['main', 'master', 'trunk']) if ((await gitTry(['rev-parse', '--verify', '--quiet', `refs/heads/${b}`])).code === 0) return b;
+    // none of the usual names: what GitHub calls its main version (origin/HEAD), else the branch that is checked out
+    const d = (await gitTry(['symbolic-ref', '--short', '--quiet', 'refs/remotes/origin/HEAD'])).out.replace(/^origin\//, '');
+    if (d && await branchExists(d)) return d;
     return await headBranch() || (await gitTry(['rev-parse', '--abbrev-ref', 'HEAD'])).out || 'main';
   }
   // Branch name -> a ref git can use (local branch first, then origin/<name>).

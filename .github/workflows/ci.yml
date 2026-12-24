@@ -60,3 +60,4 @@ jobs:
           python3 app/test/e2e_outbox.py
           python3 app/test/e2e_ai_allow.py
           python3 app/test/e2e_agents_area.py
+          python3 app/test/e2e_code_page.py

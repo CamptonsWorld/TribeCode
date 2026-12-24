@@ -238,7 +238,7 @@ def main():
             assert host.inner_text("#wt-more .n") == "1"
             host.click("#wt-more"); host.click("#wm-requests"); wait_text(host, "#pj-requests", "Hook up the gamepad")
             assert "Hook up the gamepad" not in json.dumps(api("/changes", token=token, project="campfire-crew")[1])
-            host.click("#wt-more"); host.click("#wm-repo"); host.wait_for_selector("#pj-repo-ws")
+            host.click("#pin-repo [data-pnav='repo']"); host.wait_for_selector("#pj-repo-ws")   # Code has its own row, so it isn't under More as well
 
             # ---- project-scoped invite: the friend only sees Pixel Quest
             host.click("#tour-invite"); host.wait_for_selector("#tl-box"); host.evaluate("document.querySelectorAll('.tl-more').forEach(d => d.open = true)"); host.wait_for_selector("#io-project")

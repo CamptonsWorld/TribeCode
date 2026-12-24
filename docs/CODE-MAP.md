@@ -679,11 +679,12 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 
 ## Tools for running a tribe
 
-`scripts/`, 37 files.
+`scripts/`, 38 files.
 
 | File | What it does | Doc |
 | --- | --- | --- |
 | [all-messages.js](../scripts/all-messages.js) | Gather every conversation the host can read into one Markdown file | [MESSAGES-ASSEMBLER](MESSAGES-ASSEMBLER.md) |
+| [app-fonts.py](../scripts/app-fonts.py) | Makes the app's typeface files (app/ui/assets/fonts/\*.woff2, and the @font-face lines of app/ui/fonts.css) from the full Inter fonts in… | [FIRST-VISIT](FIRST-VISIT.md) |
 | [build-sidecar.js](../scripts/build-sidecar.js) | Builds the TribeCode server as a standalone executable (Node SEA) and places it where Tauri expects a sidecar… |  |
 | [bundle-server.js](../scripts/bundle-server.js) | Bundles server/\*.js into one CommonJS file (dist/tribecode-server.js) so it can be turned into a standalone executable with Node's Single Executable… |  |
 | [campton-portrait.py](../scripts/campton-portrait.py) | Builds site/assets/creator/campton-at-work.{gif,webp} from a cleaned-up pixel portrait (me-cut.png) |  |
@@ -717,7 +718,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [starter-shots.py](../scripts/starter-shots.py) | Real screenshots for the website's starter cards (site/assets/starters/\*.jpg) |  |
 | [theme-contrast.js](../scripts/theme-contrast.js) | Checks every theme (app/ui/themes.js + themes.css on top of the base modes in styles.css, shell.css and bubbles.css): body text must reach 4.5:1… |  |
 | [update-from-source.js](../scripts/update-from-source.js) | update a TribeCode copy that runs from source (git clone), safely, and make sure the NEW code runs | [UPDATES](UPDATES.md) |
-| [wordmark-glyphs.py](../scripts/wordmark-glyphs.py) | Traces the "TribeCode" wordmark from Inter Bold (app/ui/assets/fonts/Inter-Bold.otf, SIL OFL) into scripts/wordmark-glyphs.json, which… |  |
+| [wordmark-glyphs.py](../scripts/wordmark-glyphs.py) | Traces the "TribeCode" wordmark from Inter Bold (scripts/fonts/Inter-Bold.otf, SIL OFL) into scripts/wordmark-glyphs.json, which scripts/wordmark.js… |  |
 | [wordmark-pixel.js](../scripts/wordmark-pixel.js) | The pixel wordmark (since v0.15.1): chunky pixel letters, "Tribe" in white and "Code" in Ember, each with a darker shade along the bottom edges and a… |  |
 | [wordmark.js](../scripts/wordmark.js) | Draws the "TribeCode" wordmark (Inter Bold outlines from scripts/wordmark-glyphs.json, no font needed) and writes every lockup used by the README… |  |
 
@@ -793,4 +794,4 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [trending-check.js](../scripts/dev/trending-check.js) | Validates templates/trending.json (the "Trending on GitHub" feed) before a daily job commits it |  |
 | [vapid-keys.js](../scripts/dev/vapid-keys.js) | Prints a fresh Web Push (VAPID) key pair as environment variables for hosts whose files get wiped (Render's free plan): set both on the service and… |  |
 
-719 files.
+720 files.

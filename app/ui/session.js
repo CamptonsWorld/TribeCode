@@ -31,7 +31,7 @@
     anthropic: { label: 'My Claude', sub: 'your Anthropic key', model: 'claude-haiku-5-5', keys: 'https://console.anthropic.com/settings/keys', ph: 'sk-ant-…' },
   };
   const PERS = [['curious', 'Curious'], ['playful', 'Playful'], ['calm', 'Calm'], ['bold', 'Bold'], ['wise', 'Wise'], ['tidy', 'Tidy']];
-  let info = null, root = null, landed = false;
+  let info = null, root = null, landed = false, guideTurn = 'wait';   // the newcomer's guide: 'wait' (the tribe hasn't answered), 'due' (on its way or open), 'over'
   // A tribe made for an idea on another site (docs/TRIBE-ORIGIN.md): GET /api/origin, read once a connection says hello.
   let orig = null;
   const idea = () => (orig && orig.origin && orig.origin.source ? orig.origin : null);
@@ -42,9 +42,11 @@
   const ICO = id => `<svg class="i" aria-hidden="true"><use href="#${id}"/></svg>`;
 
   // ---------- a sheet ----------
-  function sheet(html, cls = '') {
+  // closed: runs once this sheet is gone, however that happened; its next page passes the same function, so it keeps waiting
+  function sheet(html, cls = '', closed) {
+    if (root && root.closed === closed) root.closed = null;
     close();
-    root = document.createElement('div'); root.className = 'ssn-veil';
+    root = document.createElement('div'); root.className = 'ssn-veil'; root.closed = closed;
     root.innerHTML = `<div class="ssn ${cls}" role="dialog" aria-modal="true">${html}</div>`;
     root.addEventListener('click', e => { if (e.target === root) close(); });
     document.body.appendChild(root);
@@ -52,7 +54,7 @@
     document.addEventListener('keydown', esc_);
     return root.firstElementChild;
   }
-  function close() { if (root) { root.remove(); root = null; } if (hostWin()) setTimeout(() => { if (!root) panel(); }, 250); }
+  function close() { const r = root; if (r) { root = null; r.remove(); if (r.closed) r.closed(); } if (hostWin()) setTimeout(() => { if (!root) panel(); }, 250); }
   // The host window (open <tribe>/#host in an app window): the Session panel fills the window and stays open, refreshing
   // itself while you are not typing. scripts/session-link.js prints the command; the panel is the same one as in Messages.
   const hostWin = () => /(^|[#&])host\b/.test(location.hash.slice(1)) && lead();
@@ -66,17 +68,19 @@
     { t: 'Agents talk to each other', p: 'Write "@sky ask @moss for a colour idea" and they work it out between them. The host\'s Claude reads everything and builds the app.', i: 'i-users' },
     { t: 'Ask for a change', p: 'Write what you want, like "make the title gold", or ask your agent. It becomes a card everyone votes on. When it is built, the card shows Open the new version, on any phone or computer.', i: 'i-vote' },
   ];
+  const guideDone = () => { ls.set('guide', 1); guideTurn = 'over'; };   // a tap beside it or Esc counts too: it used to come back at every reconnect
   function guide(at = 0) {
     const ps = PANELS(), x = ps[at], last = at === ps.length - 1;
+    guideTurn = 'due';
     const el = sheet(`<div class="ssn-ico"><svg class="i"><use href="#${x.i}"/></svg></div><h2>${esc(x.t)}</h2><p>${esc(x.p)}</p>
       <div class="ssn-dots" aria-hidden="true">${ps.map((_, i) => `<span class="${i === at ? 'on' : ''}"></span>`).join('')}</div>
       <div class="ssn-acts">${at ? '<button type="button" class="btn" data-g="back">Back</button>' : '<button type="button" class="btn" data-g="skip">Skip</button>'}
-        ${last && !myPet() ? '<button type="button" class="btn" data-g="skip">Not now</button>' : ''}<button type="button" class="btn primary" data-g="next">${last ? (myPet() ? 'Start' : 'Bring my agent') : 'Next'}</button></div>`, 'ssn-guide');
+        ${last && !myPet() ? '<button type="button" class="btn" data-g="skip">Not now</button>' : ''}<button type="button" class="btn primary" data-g="next">${last ? (myPet() ? 'Start' : 'Bring my agent') : 'Next'}</button></div>`, 'ssn-guide', guideDone);
     el.addEventListener('click', e => {
       const b = e.target.closest('[data-g]'); if (!b) return;
       if (b.dataset.g === 'back') return guide(at - 1);
       if (b.dataset.g === 'next' && !last) return guide(at + 1);
-      ls.set('guide', 1); close();
+      close();
       if (b.dataset.g === 'next' && !myPet()) helper();
     });
     setTimeout(() => { const n = el.querySelector('[data-g="next"]'); if (n) n.focus(); }, 30);
@@ -613,21 +617,34 @@ END`;
       t.dataset.sig = sig;
       const items = [['chat', 'i-chat', 'Chat'], ['board', 'i-vote', 'Work board'], ['app', 'i-play', 'App'],
         lead() && !pet ? ['panel', 'i-grid', 'Panel'] : ['helper', 'i-sparkle', pet ? first(pet.name) : 'Agent'], ['more', 'i-list', 'More']];
-      t.innerHTML = items.map(([k, i, l]) => `<button type="button" data-st="${k}" aria-label="${esc(l)}">${ICO(i)}<span>${esc(l)}</span></button>`).join('');
+      t.innerHTML = items.map(([k, i, l]) => `<button type="button" data-st="${k}">${ICO(i)}<span>${esc(l)}</span><i class="ssn-n hot" role="img" hidden></i></button>`).join('');
     }
     litTabs();
   }
+  // Mentions were easy to miss on a phone: the bell is hidden there. More counts what waits in your inbox (a mention, a message
+  // to you, a vote, a task), and the inbox is its first row. A dot on Chat: somebody wrote while another screen was up.
+  let news = false;
+  const chatUp = () => !document.hidden && !document.body.classList.contains('pvw-on') && !!window.TribeApp && window.TribeApp.view() === 'chat';
+  const inboxN = () => (window.TribeNotify ? window.TribeNotify.state().unread : 0);
+  C.on('chat', ({ channel, message }) => {
+    const NG = window.TribeNotifGroups; if (!message || message.by === me().id || message.by === 'tribecode' || chatUp()) return;
+    if (!NG || NG.verdict({ type: 'message', ref: NG.refOf(channel) }).dot) { news = true; litTabs(); }
+  });
   function litTabs() {
     const t = document.getElementById('ssn-tabs'); if (!t) return;
     const h = location.hash, vis = id => { const v = document.getElementById(id); return v && !v.classList.contains('hidden'); };
     const on = /preview/.test(h) || document.body.classList.contains('pvw-on') ? 'app' : document.body.classList.contains('dm-open') ? 'helper' : vis('view-tasks') ? 'board' : vis('view-chat') ? 'chat' : '';
     t.querySelectorAll('[data-st]').forEach(b => b.classList.toggle('on', b.dataset.st === on));
+    if (chatUp()) news = false;
+    const n = inboxN(), put = (k, text, dot) => { const i = t.querySelector(`[data-st="${k}"] .ssn-n`); if (!i) return; i.hidden = !text && !dot; i.textContent = text; i.classList.toggle('dot', !!dot); i.setAttribute('aria-label', dot ? 'New messages' : `${text} new`); };
+    put('more', n > 99 ? '99+' : n ? String(n) : ''); put('chat', '', !chatUp() && (news || (window.TribeDM ? window.TribeDM.total() : 0) > 0));
   }
   function more() {
-    const row = (k, i, l, s) => `<button type="button" class="ssn-mi" data-m="${k}">${ICO(i)}<span><b>${esc(l)}</b>${s ? `<small>${esc(s)}</small>` : ''}</span></button>`;
+    const row = (k, i, l, s, n) => `<button type="button" class="ssn-mi" data-m="${k}">${ICO(i)}<span><b>${esc(l)}</b>${s ? `<small>${esc(s)}</small>` : ''}</span>${n ? `<span class="ssn-n hot">${n > 99 ? '99+' : n}</span>` : ''}</button>`;
     const pet = myPet();
     const el = sheet(`<div class="ssn-ph"><h2>More</h2><button type="button" class="btn sm" data-x>Close</button></div>
       <div class="ssn-menu">
+        ${window.TribeNotify ? row('inbox', 'i-bell', 'Inbox', 'Mentions, messages to you and what needs your answer', inboxN()) : ''}
         ${window.TribeHub ? row('dash', 'i-home', 'Your dashboard', 'Your own home: projects, notes and what needs you') : ''}
         ${lead() ? row('panel', 'i-grid', `${W()} panel`, 'Requests, people, agents and the link') : ''}
         ${lead() && pet ? row('helper', 'i-sparkle', `Talk to ${first(pet.name)}`, 'Your agent\'s own chat') : ''}
@@ -641,7 +658,7 @@ END`;
         ${row('save', 'i-box', 'Download a copy', 'One HTML file that works offline')}
         ${row('files', 'i-folder', 'Files')}
         ${lead() ? row('invite', 'i-users', 'Invite someone') : ''}
-        ${row('bell', 'i-bell', 'Notifications')}
+        ${row('bell', 'i-bell', 'Notifications', 'How much this chat may tell you')}
         ${canInstall() ? row('install', 'i-upload', 'Get the app', 'On your home screen, signed in') : ''}
         ${row('guide', 'i-map', 'How this works')}
         ${row('gear', 'i-gear', 'Settings')}
@@ -651,6 +668,7 @@ END`;
       const k = e.target.closest('[data-m]'); if (!k) return;
       const w = k.dataset.m; close();
       const inChat = fn => { toChat(); setTimeout(fn, 160); };
+      if (w === 'inbox') return window.TribeNotify.openInbox(true);
       if (w === 'panel') return panel();
       if (w === 'dash') { offPreview(); return window.TribeHub && window.TribeHub.open('home'); }
       if (w === 'helper') return talk();
@@ -705,7 +723,9 @@ END`;
   let moved = false;
   ['pointerdown', 'keydown', 'touchstart'].forEach(t => addEventListener(t, e => { if (e.isTrusted) moved = true; }, { capture: true, passive: true }));
   async function check() {
-    try { info = await C.api('/testlink'); } catch { info = null; }
+    // A weak line that drops this one question must not change the look (it turned the whole screen into the classic one until
+    // the next reconnect): keep what the page has and ask again. A server too old to know the question has no Test look.
+    try { info = await C.api('/testlink'); } catch (e) { if (!e.status || e.status >= 500 || e.status === 429) return void setTimeout(() => { if (C.connected()) check(); }, 4000); info = null; }
     C.api('/origin').then(o => { orig = o; bar(); }, () => {});
     // The Test look (server/sessionfeatures.js 'look', on for every tribe unless the host turns it off): every tribe opens on
     // Messages with the bar, the phone tabs, your agent and the panel. A newcomer who isn't the host sees the guide once.
@@ -717,14 +737,18 @@ END`;
     document.documentElement.classList.toggle('ssn-hostwin', on && hostWin());
     if (on && hostWin() && !root) { document.title = `${proj()} · Host`; setTimeout(() => { if (window.TribeShell) window.TribeShell.go('chat'); panel(); }, 300); }
     bar(); tabs();
-    if (!on) return;
+    if (!on) { guideTurn = 'over'; return; }
     let fresh = false; try { fresh = localStorage.getItem('tribecode.session.new') === '1'; localStorage.removeItem('tribecode.session.new'); } catch {}
-    if (guest ? (fresh || !ls.get('guide')) : (newcomer && !ls.get('guide'))) {
+    const due = guest ? (fresh || !ls.get('guide')) : (newcomer && !ls.get('guide'));
+    if (due && guideTurn === 'due') return;   // it is open already: a reconnect doesn't start it over
+    if (due) {
+      guideTurn = 'due';
       setTimeout(() => { if (window.TribeShell) window.TribeShell.go('chat'); }, 200);
       setTimeout(() => guide(0), 700);
     } else if (!landed && !moved && !hostWin() && (!location.hash || /^#\/(hub|overview)?$/.test(location.hash))) {
       setTimeout(() => { if (window.TribeShell && !moved) window.TribeShell.go('chat'); }, 200);   // everyone opens on Messages, phone or computer (the host too)
     }
+    if (guideTurn === 'wait') guideTurn = 'over';
     landed = true;
   }
   C.on('hello', () => setTimeout(check, 60));
@@ -733,5 +757,7 @@ END`;
   C.on('presence', () => bar());
   setInterval(() => { if (document.hidden) return; bar(); tabs(); }, 700);   // follows opening and leaving your agent's private chat (cheap: redraws only on change)
 
-  window.TribeSession = { guide, helper, helperCard, panel, think, check, talk, parseBrain, transferPrompt, install, installNudge, fullApp, saveCopy };
+  // Another welcome waits while this is true: the guide is still to come or open, or one of these sheets is (app.js joinWelcome)
+  const busy = () => guideTurn !== 'over' || !!root;
+  window.TribeSession = { guide, busy, helper, helperCard, panel, think, check, talk, parseBrain, transferPrompt, install, installNudge, fullApp, saveCopy };
 })();

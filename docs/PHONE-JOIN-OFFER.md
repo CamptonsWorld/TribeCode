@@ -14,6 +14,10 @@ Right after joining on a phone, one sheet: **Keep {tribe} on your phone**.
 
 Inside Instagram, TikTok, Messenger and other in-app browsers there is no Add to Home Screen and no push, so the sheet says to open the link in Safari or Chrome first, and nothing else.
 
+## In the new look
+
+The new look, on for every tribe, keeps the first screen for the chat. The sheet doesn't open by itself there. A small bar offers **Install** after somebody's first message instead (`installNudge` in `app/ui/session.js`), and **More › Get the app** has it at any time. On a slow line the sheet used to come up anyway, before the page knew which look the tribe has ([FIRST-VISIT.md](FIRST-VISIT.md)).
+
 ## Not nagging
 
 - Shown on its own once per phone, right after the first sign-in from the invite. A reload, a new tab or the next day does not show it again (`tribecode.phoneOffer.v1` in local storage; before this it came back every browser session).

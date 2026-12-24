@@ -141,7 +141,7 @@ mismatch. `/api/health` also says `uiBuild`: the build of `index.html` on disk r
    it still doesn't match, the server is the old one: **Finish updating · Restart TribeCode**. A sessionStorage counter
    per server build means it never loops.
 4. **Friends' pages after the tribe updated.** The websocket `hello` carries the server's build. A friend whose page is
-   older sees **TribeCode was updated · Reload**; it reloads by itself once they stop typing.
+   older sees **TribeCode was updated · Reload**; it reloads by itself once they stop typing and are in no call.
 5. **Running from source** (`git clone` + the `.bat` files). `git pull --ff-only --quiet` failed silently on any local
    edit, and an already-running server kept the old code. The `.bat` files now run
    `node scripts/update-from-source.js`: your own edits are set aside with `git stash` (never lost: `git stash pop`
@@ -152,7 +152,7 @@ mismatch. `/api/health` also says `uiBuild`: the build of `index.html` on disk r
    never goes through it. Even `?v=`-stamped files are not cache-first: a host running from source changes files
    without changing the stamp. A new build (not only a new version) drops the old files; activating a new worker
    deletes every other `tribecode-shell-*` cache; `pwa.js` reloads a page once when a new worker takes it (at most once a
-   minute). The server sends `Cache-Control: no-cache` with an `ETag` for every app file, so checking costs a 304.
+   minute, and not while somebody is typing or in a call: `whenQuiet` in `selfheal.js`). The server sends `Cache-Control: no-cache` with an `ETag` for every app file, so checking costs a 304.
 
 ### The local admin door
 

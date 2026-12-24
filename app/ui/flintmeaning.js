@@ -19,6 +19,7 @@
 //           The closest thing Flint can do, by meaning. `confident` is true only when it is well clear of the next
 //           one: show it as one "Did you mean …?" chip. It never runs anything.
 //   TribeMeaning.ready() -> Promise<boolean>     the table is loaded (it loads itself on first use)
+//   TribeMeaning.readyFor(text) -> null, or a promise to wait for (2.5 s at most) when only the table could understand it
 //   TribeMeaning.model() -> the model in use ({ embed, sim, score, name }) or null while loading
 //   TribeMeaning.status() -> { level: 'built-in' | 'helper' | 'none', words, name }
 // Node (the evals): require('./flintmeaning.js') -> { fromBuffer(arrayBuffer), stack(builtin, helper), rerank(...) }
@@ -203,8 +204,8 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') (function 
   // ---------- Ctrl K: rows found by meaning sit under exact matches and above loose letter matches ----------
   function paletteRows(q) {
     if (!q || q.length < 3) return [];
-    if (!BUILT) { ready(); return []; }
     const again = () => { const i = document.getElementById('pal-input'), p = document.getElementById('palette'); if (i && p && !p.classList.contains('hidden') && i.value.trim().toLowerCase() === q) i.dispatchEvent(new Event('input', { bubbles: true })); };
+    if (!BUILT) { ready().then(ok => ok && again()); return []; }
     const F = window.TribeFlintModel, before = lastTribe, hadGuide = guide;
     if (F && F.corpus) tribeItems().then(c => { if (c !== before) again(); });
     if (!hadGuide) guideItems().then(g => { if (g.length) again(); });
@@ -213,7 +214,16 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') (function 
   }
   if (!OFF && window.TribePalette && window.TribePalette.register) window.TribePalette.register(paletteRows);
 
-  window.TribeMeaning = { off: OFF, search, nearestIntent, ready, model: () => CUR, status, rerank, sure };
-  // the table is part of the app shell (cached for offline); it is read once the page is idle, or on first use
-  (window.requestIdleCallback || (f => setTimeout(f, 900)))(() => ready());
+  // Before Flint answers: a question his rules don't know waits a moment for the table, if it isn't here yet.
+  const readyFor = text => { const n = CUR || OFF ? null : nearestIntent(text); return CUR || OFF || (n && n.confident) ? null : Promise.race([ready(), new Promise(r => setTimeout(r, 2500))]); };
+  window.TribeMeaning = { off: OFF, search, nearestIntent, ready, readyFor, model: () => CUR, status, rerank, sure };
+  // When the table is read (docs/FIRST-VISIT.md): once the page is idle where it costs nothing, which is the computer the
+  // tribe runs on and any device that has it saved. A friend's phone gets it when Flint or Ctrl K is first used.
+  const idle = window.requestIdleCallback || (f => setTimeout(f, 900));
+  if (/^(localhost|127\.0\.0\.1|\[::1\]|(.+\.)?tauri\.localhost)$/.test(location.hostname) || location.protocol === 'tauri:') idle(() => ready());
+  else {
+    if (window.caches) idle(() => caches.match('flintwords.bin').then(r => r && ready()).catch(() => {}));
+    const typing = e => { if (!e.target.closest || !e.target.closest('.fl-in:not(.sc-in), #pal-input')) return; document.removeEventListener('focusin', typing); ready(); };
+    document.addEventListener('focusin', typing);
+  }
 })();

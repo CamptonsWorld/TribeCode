@@ -8,8 +8,7 @@
 // Where the folder is: docs/guide next to the server (source checkout), or <ui>/../guide (the desktop app
 // ships it as a resource beside ui/, see app/src-tauri/tauri.conf.json), or TRIBE_GUIDE.
 'use strict';
-const fs = require('node:fs');
-const path = require('node:path');
+const fs = require('node:fs'), path = require('node:path'), zlib = require('node:zlib'), crypto = require('node:crypto');
 
 const SLUG = /^[a-z0-9][a-z0-9-]{0,60}$/;
 const MAX = 64 * 1024;
@@ -45,12 +44,22 @@ module.exports = function makeGuide({ ui } = {}) {
 
   async function route(req, res, { m, b, parts, send, fail }) {
     if (m !== 'GET') return fail(res, 405, 'the guide is read-only');
-    if (!b) return send(res, 200, { pages: pages(), paths: paths(), quick: quick() });
+    if (!b) {   // the app asks for all of it at every opening (quickguides.js): packed, and a browser that has it already hears "unchanged"
+      const w = whole(), gz = /\bgzip\b/i.test(String(req.headers['accept-encoding'] || '')), tag = `"${w.tag}${gz ? '-gz' : ''}"`;
+      const head = { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache', ETag: tag, Vary: 'Accept-Encoding' };
+      return req.headers['if-none-match'] === tag ? send(res, 304, '', head) : send(res, 200, gz ? w.gz : w.body, gz ? { ...head, 'Content-Encoding': 'gzip' } : head);
+    }
     if (parts.length > 2 || !SLUG.test(b)) return fail(res, 400, 'bad page name');
     const p = pages().find(x => x.slug === b) || paths().find(x => x.slug === b);
     return p ? send(res, 200, p) : fail(res, 404, 'no such page');
   }
   const paths = () => { pages(); return pathCache; };
+  let one = null;   // everything in one answer, made again when a page or a quick guide was read again
+  function whole() {
+    const p = pages(), q = quick();
+    if (!one || one.p !== p || one.q !== q) { const body = Buffer.from(JSON.stringify({ pages: p, paths: paths(), quick: q })); one = { p, q, body, gz: zlib.gzipSync(body), tag: crypto.createHash('sha1').update(body).digest('hex').slice(0, 16) }; }
+    return one;
+  }
   // feat/learn: the quick guides, one file for the app, Flint's knowledge base and the website. Next to the server in a
   // checkout (templates/), beside ui/ in the desktop app (resources/templates/).
   let qCache = null, qAt = 0;

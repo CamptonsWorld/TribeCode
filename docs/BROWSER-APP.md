@@ -40,7 +40,9 @@ app looks until it is used.
   the answer to the navigation preload, handed on: the worker may not leave it alone, because the browser then asks the
   server a second time, and the links a sign-in goes through work only once.
 - **Precache**: `SHELL` (other features append to it) plus `offline.html`. A file that fails to download no longer leaves
-  the whole shell uncached (each file is added on its own). Bump `CACHE` when `SHELL` changes.
+  the whole shell uncached (each file is added on its own). Bump `CACHE` when `SHELL` changes. A tribe's server takes out
+  of the list what the page saves by itself once it is loaded (`worker()` in `server/shellbundle.js`), so that a first visit
+  doesn't fetch the app twice ([FIRST-VISIT.md](FIRST-VISIT.md)).
 - Inside the desktop app (`tauri.localhost`) the worker still unregisters itself, as before.
 
 ## The self-check

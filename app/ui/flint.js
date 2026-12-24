@@ -540,7 +540,7 @@
   async function send(text) {
     text = String(text || '').trim(); if (!text || busy) return;
     busy = true; push('me', text);
-    try { await route(text); } catch (e) { say('Something went wrong: ' + e.message); }
+    try { if (window.TribeMeaning) await window.TribeMeaning.readyFor(text); await route(text); } catch (e) { say('Something went wrong: ' + e.message); }
     finally { busy = false; }
     if (window.TribeFlintMem) window.TribeFlintMem.log(text);   // v0.27.1: notices repeats and offers to make a skill
   }

@@ -35,6 +35,7 @@
   }
   function paint() {
     document.body.classList.toggle('tribe-off', off);
+    if (window.TribeApp && window.TribeApp.chatWaits) window.TribeApp.chatWaits(off);
     document.querySelectorAll('.pj-circle[data-pj-open], #rail-logo').forEach(el => { if (off) el.setAttribute('data-off-tip', '1'); else el.removeAttribute('data-off-tip'); });
     const form = $('#chat-form'); if (!form) return;
     let bar = $('#chat-offline');

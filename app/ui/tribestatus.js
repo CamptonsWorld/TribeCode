@@ -98,7 +98,7 @@
   // ---------- live ----------
   const C = () => root.TribeClient;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  let cloud = '', reach = false, since = Date.now(), last = '', listeners = [];
+  let cloud = '', reach = false, since = Date.now(), last = '', listeners = [], asked = false;   // asked: this page has tried to reach the tribe
   const isLocalAddr = () => {
     try {
       const c = C(); const h = new URL(c.base()).hostname;
@@ -121,10 +121,13 @@
     const hostM = (s.members || []).find(m => m.role === 'host');
     if (/onrender\.com/i.test((() => { try { return new URL(c.base()).hostname; } catch { return ''; } })())) cloud = 'render';
     const people = (s.members || []).filter(m => m && m.role !== 'agent' && m.role !== 'spectator-agent' && m.id !== me.id);
+    const status = s.status || (c.connected && c.connected() ? 'online' : 'offline');
+    // the page has just opened and is about to ask: "Offline" (or "Just you" at a phone's own link, whose key comes first) would be a guess
+    const opening = !asked && status === 'offline' && Date.now() - since < 8000 && navigator.onLine !== false;
     return {
       friends: people.filter(m => m.online).length, joined: people.length, reach, phone: matchMedia('(max-width: 820px)').matches,
-      hasToken: !!(c.hasToken && c.hasToken()) && !(O && O.asleep && O.asleep()),
-      status: s.status || (c.connected && c.connected() ? 'online' : 'offline'),
+      hasToken: !!((c.hasToken && c.hasToken()) || (opening && /^\/m\/[\w-]{32,64}\//.test(location.pathname))) && !(O && O.asleep && O.asleep()),
+      status: opening ? 'connecting' : status,
       role: me.role, meId: me.id, hostName: hostM && hostM.id !== me.id ? hostM.name : '',
       moved: !!(c.moved && c.moved()), local: isLocalAddr(), cloud, github: !!(root.TribeGhMailbox && root.TribeGhMailbox.mode() === 'github'), waiting: c.outbox ? c.outbox().length : 0, solo, demo, downFor: Date.now() - since,
     };
@@ -238,7 +241,7 @@
     const c = C(); if (!c || !c.on) return setTimeout(boot, 200);
     let prev = '';
     c.on('status', s => {
-      const st = (s && s.status) || 'offline';
+      const st = (s && s.status) || 'offline'; asked = true;
       if ((st === 'online') !== (prev === 'online')) since = Date.now();   // downFor counts from the moment it stopped being online
       const back = st === 'online' && prev && prev !== 'online';
       prev = st; if (st === 'online') learnCloud(); refresh();

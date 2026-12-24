@@ -26,7 +26,7 @@ const TAG = /<script src="([^"?#]+)(?:\?[^"]*)?"( defer)?><\/script>|<link rel="
 
 module.exports = function shellBundle({ ui, off = process.env.TRIBE_NO_BUNDLE === '1' }) {
   const bundles = new Map();   // name -> { body, gz, type }
-  let memo = { key: '', html: '' };
+  let memo = { key: '', html: '', inside: [], asks: [] };
 
   const safeRel = f => !f.includes('..') && !/^[a-z]+:|^\/\//i.test(f) && /\.(js|css)$/.test(f);
   const read = f => { try { return fs.readFileSync(path.join(ui, f), 'utf8'); } catch { return null; } };
@@ -104,15 +104,30 @@ module.exports = function shellBundle({ ui, off = process.env.TRIBE_NO_BUNDLE ==
       pos = run[run.length - 1].end;
     }
     out += html.slice(pos);
-    memo = { key, html: out };
+    memo = { key, html: out, inside: tags.map(t => t.f), asks: [...out.matchAll(TAG)].map(m => { const u = /(?:src|href)="([^"]+)"/.exec(m[0])[1], b = bundles.get(u), t = b ? null : read(m[1] || m[3]); return { u, n: b ? b.body.length : t ? Buffer.byteLength(t) : 0, b: !!b }; }) };
     return out;
+  }
+  const build = () => { if (!memo.key && !off) try { rewrite(fs.readFileSync(path.join(ui, 'index.html'), 'utf8')); } catch {} };
+  // What index.html asks for right now, in order: "/shell-1.<hash>.css:<size> ...", the bundles and the few files that stay
+  // separate. The join page fetches them while somebody types their name (app/ui/join.html). '' without bundles.
+  const early = () => { build(); return memo.asks.some(x => x.b) ? memo.asks.map(x => `/${x.u}:${x.n}`).join(' ') : ''; };
+  // The page at a phone's own link (/m/<key>/) asks for its scripts and styles at the plain address, where the join page
+  // already got them, instead of a second time under the link.
+  const rooted = html => html.replace(TAG, (tag, js, defer, css) => { const f = js || css; return safeRel(f) ? tag.replace(`"${f}`, `"/${f}`) : tag; });
+  // sw.js in, sw.js out: the list of files it fetches for offline use, without what the page has it save anyway once they are
+  // loaded (keepFiles in app/ui/offlinechat.js): scripts, styles, fonts, more languages and Flint's word table. Otherwise a
+  // first visit fetched all of the app's code twice. A copy of the app without this server keeps the whole list.
+  function worker(js) {
+    build(); if (!memo.asks.some(x => x.b)) return js;
+    const has = new Set([...memo.inside, 'i18n-more.js', 'flintwords.bin']), skip = f => has.has(f) || f.startsWith('assets/fonts/');
+    return js.replace(/(const SHELL = \[)([^\]]*)(\];)/, (all, a, list, z) => a + list.split(',').map(x => x.trim()).filter(x => x && !skip(x.slice(1, -1))).join(', ') + z);
   }
 
   // GET <anything>/shell-N.<hash>.js|css. Content-hashed, so it may be cached for good.
   function serve(req, res, rel) {
     const m = NAME.exec('/' + String(rel || '').split('/').pop());
     if (!m) return false;
-    if (!bundles.size) { try { rewrite(fs.readFileSync(path.join(ui, 'index.html'), 'utf8')); } catch {} }   // after a restart: build before the first page asks
+    if (!bundles.size) build();   // after a restart: build before the first page asks
     const b = bundles.get(`shell-${m[1]}.${m[2]}.${m[3]}`);
     if (!b) { res.writeHead(404, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' }); res.end('not found'); return true; }
     const gz = /\bgzip\b/i.test(String(req.headers['accept-encoding'] || ''));
@@ -124,5 +139,5 @@ module.exports = function shellBundle({ ui, off = process.env.TRIBE_NO_BUNDLE ==
     return true;
   }
 
-  return { rewrite, serve, list: () => [...bundles.keys()] };
+  return { rewrite, serve, early, rooted, worker, list: () => [...bundles.keys()] };
 };

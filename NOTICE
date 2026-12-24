@@ -182,6 +182,8 @@ rossark-motion-skill (https://github.com/rossark0/rossark-motion-skill) and anim
 Remotion is not used or required: it has its own license that needs a company license in some cases.
 Inter (https://rsms.me/inter), SIL Open Font License 1.1, Copyright (c) 2016 The Inter Project Authors: three subset
 weights in app/ui/motionfonts/ (the same files as site/assets/fonts), license text app/ui/motionfonts/LICENSE-Inter.txt.
+The app's own typeface files, app/ui/assets/fonts/, are cut by scripts/app-fonts.py from the full fonts in scripts/fonts/;
+each folder has the license text.
 Mediabunny (https://github.com/Vanilagy/mediabunny), MPL-2.0, is loaded from a CDN only when someone exports an MP4; it
 is never bundled.
 

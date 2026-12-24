@@ -157,9 +157,14 @@ if not NATIVE:
         finally: q.terminate()
         fact("the app's own words so far", js("return await window.__TAURI__.core.invoke('dropped_paths')"))
         fact("what was kept", js("return window.__kept && { files: window.__kept.files.map(f => f.name + ' ' + f.size + ' ' + f.type), entries: window.__kept.entries.map(e => e && e.fullPath) }"))
-        ask = """const T = window.__TAURI__, v = window.chrome.webview, ask = async (what, files) => { const got = new Promise(r => { T.event.once('dropped', e => r(e.payload)).then(() => { try { v.postMessageWithAdditionalObjects({ dropped: files.length }, files); } catch (e) { r('threw ' + e); } }, e => r('once: ' + e)); setTimeout(r, 3000, 'no answer in 3 s'); }); return [what, await got, await T.core.invoke('dropped_paths')]; };
-            const k = window.__kept, dir = k.entries.find(e => e && e.isDirectory && /site/.test(e.name)), inside = dir && await new Promise((r, n) => dir.createReader().readEntries(l => l[0].file(r, n), n)).catch(e => String(e)), hs = await Promise.all(k.handles);
-            const out = [typeof v.postMessageWithAdditionalObjects]; for (const [w, f] of [['a file', k.files.filter(f => /notes/.test(f.name))], ['a folder', k.files.filter(f => /site/.test(f.name))], ['an empty folder', k.files.filter(f => /empty/.test(f.name))], ['all as they came', k.files], ['a file inside the folder', [inside]], ['a handle of the folder', hs.filter(h => h && h.kind === 'directory').slice(0, 1)]]) out.push(await ask(w, f)); return out;"""
+        ask = """const T = window.__TAURI__, v = window.chrome.webview, wait = ms => new Promise(r => setTimeout(r, ms)), said = () => T.core.invoke('dropped_paths');
+            const k = window.__kept, dir = k.entries.find(e => e && e.isDirectory && /site/.test(e.name)), inside = await new Promise((r, n) => dir.createReader().readEntries(l => l[0].file(r, n), n)).catch(e => String(e));
+            const J = JSON.stringify({ cmd: 'dropped', callback: 0, error: 0, payload: {}, __TAURI_INVOKE_KEY__: '' }), f = n => k.files.filter(f => n.test(f.name)), out = [];
+            const go = async (what, send) => { await said(); let r = 'sent'; try { send(); } catch (e) { r = 'threw ' + e; } await wait(1200); out.push([what, r, await said()]); };
+            await go('a plain message', () => v.postMessage('hello')); await go('an object', () => v.postMessage({ a: 1 }));
+            await go('text with a file', () => v.postMessageWithAdditionalObjects('dropped', f(/notes/))); await go('text with a folder', () => v.postMessageWithAdditionalObjects('dropped', f(/site/)));
+            await go('text with an empty folder', () => v.postMessageWithAdditionalObjects('dropped', f(/empty/))); await go('text with a file from inside the folder', () => v.postMessageWithAdditionalObjects('dropped', [inside]));
+            await go('json text with all of them', () => v.postMessageWithAdditionalObjects(J, k.files)); await go('an object with a file', () => v.postMessageWithAdditionalObjects({ dropped: 1 }, f(/notes/))); return out;"""
         for r in js(ask, 40): fact("asked for", r)
         return "done"
 @step("a file and a folder from outside")

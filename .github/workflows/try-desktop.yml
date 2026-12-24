@@ -41,7 +41,7 @@ jobs:
       - name: The app
         shell: bash
         timeout-minutes: 10
-        env: { PYTHONUTF8: '1', ONLY: 'web view,asked by hand,the tribe on,a folder on the +,Make it the project' }
+        env: { PYTHONUTF8: '1', ONLY: 'web view,asked by hand' }
         run: |
           if [ "$RUNNER_OS" = macOS ]; then A=$(ls -d app/src-tauri/target/debug/bundle/macos/*.app | head -1); /usr/libexec/PlistBuddy -c Print "$A/Contents/Info.plist" | grep -i "usage\|Transport" ; else A=$(ls app/src-tauri/target/debug/*.exe | grep -vi "server" | head -1); fi
           echo "app: $A"; python desktop-try/drive.py "$A" || true

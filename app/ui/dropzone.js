@@ -242,7 +242,8 @@
   }
   addEventListener('dragenter', e => { if (!isFiles(e)) return; depth++; showOverlay(); }, true);
   addEventListener('dragleave', e => { if (!isFiles(e)) return; depth = Math.max(0, depth - 1); if (!depth || !e.relatedTarget) hideOverlay(); }, true);
-  addEventListener('dragover', e => { if (!isFiles(e)) return; clearTimeout(hideT); if (!ov || !ov.classList.contains('on')) showOverlay(); const z = zoneAt(e.target); hint(z); if (z) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
+  // dragover comes again and again while files are in the air. Silence means that they went elsewhere, and a browser doesn't always say so.
+  addEventListener('dragover', e => { if (!isFiles(e)) return; clearTimeout(hideT); if (!ov || !ov.classList.contains('on')) showOverlay(); hideT = setTimeout(hideOverlay, 2000, true); const z = zoneAt(e.target); hint(z); if (z) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
   addEventListener('dragend', () => hideOverlay(true));
   // drops: the zones this file owns run first (capture); "anywhere else" runs last (bubble), if nobody took it
   addEventListener('drop', e => {

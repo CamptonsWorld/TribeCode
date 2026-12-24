@@ -370,7 +370,9 @@
         <button type="button" class="btn ${dis ? '' : 'primary'}" id="wgx-pv-add" ${dis ? 'disabled' : ''}>${dis ? 'Added ✓' : on ? 'Add another' : 'Add'}</button>`;
       const x = pv.querySelector('#wgx-pv-add'); if (!dis) x.onclick = () => b.click();
     };
-    g.addEventListener('mouseover', e => { const b = e.target.closest && e.target.closest('[data-wcard], [data-wadd]'); if (b) show(b); });
+    let mx = -1, my = -1;   // walking the list with the keys scrolls it under a resting mouse: that is not pointing at something
+    g.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+    g.addEventListener('mouseover', e => { if (e.clientX === mx && e.clientY === my) return; const b = e.target.closest && e.target.closest('[data-wcard], [data-wadd]'); if (b) show(b); });
     g.addEventListener('focusin', e => { const b = e.target.closest && e.target.closest('[data-wcard], [data-wadd]'); if (b) show(b); });
     const keysOf = w => w.kind === 'card' ? w.key : '';
     g.querySelectorAll('[data-wcard]:not([disabled])').forEach(b => b.onclick = async () => {

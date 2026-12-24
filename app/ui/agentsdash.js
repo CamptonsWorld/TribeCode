@@ -1,10 +1,11 @@
 // Agents dashboard (feat/agents-dash), now Agents: the office fills the page (officefull.js lays it out, with
 // agentsoffice.js's shared parts). This file loads the agents' data and paints the side panel's Working on: what waits
-// for an OK (approve right there), the next step, Needs you (reviews, hand-offs, delegations, conflicts, budgets), one
-// row per agent (fleet.js), the people here and the tasks in progress. With no agent yet: Add an agent and
+// for an OK (approve, see the change or ask for another right there), reviews, hand-offs, delegations, conflicts and
+// budgets, what changed since you last looked, one row per agent (fleet.js; a click opens its page, agentview.js), Hand
+// out work (handout.js), the people here, the tasks in progress and the deeper views with what waits in each. With no agent yet: Add an agent and
 // the four loops (a friend, where it runs, what's private, GitHub). #agents shows in Updates; talking to agents is the
-// box at the bottom ("@name …"); ownership and the daily plan are under More views.
-// The deep views stay reachable without a row of tabs: the Agents Hub's top line holds only Dashboard and the tabs
+// box at the bottom ("@name …").
+// The deep views have no row of tabs of their own: the Agents Hub's top line holds only Dashboard and the tabs
 // you pinned, plus a "+" at the end that pins any of Your agents, Ownership, Conflicts, Hand-offs, Reviews, Daily
 // plan, Secretary, MCP (saved in localStorage). A × unpins (or closes a temporary tab). Deep links (#/agents/<slug>,
 // TribeCoord.open(tab), TribeShell.go(key)) still work: an unpinned view shows as a temporary tab.
@@ -16,6 +17,8 @@
   const C = window.TribeClient;
   const $ = (s, r = document) => r.querySelector(s);
   const App = () => window.TribeApp;
+  const T = (s, v) => { let t = window.TribeI18n && window.TribeI18n.t ? window.TribeI18n.t(s, s) || s : s; if (v) for (const k in v) t = t.split('{' + k + '}').join(v[k]); return t; };
+  const ico = (n, z = 16) => (window.TribeIcons && window.TribeIcons.svg ? window.TribeIcons.svg(n, z) : '');
   const Shell = () => window.TribeShell;
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const toast = m => App() && App().toast && App().toast(m);
@@ -28,15 +31,15 @@
   // ---------- pinned tabs ----------
   const PINNABLE = ['agents-hub', 'changes', 'ownership', 'conflicts', 'handoffs', 'reviews', 'plan', 'secretary', 'mcp-directory'];
   const ABOUT = {
-    'agents-hub': ['Your AI tools', 'Keys, local models and the secretary'],
-    ownership: ['Ownership', 'Who owns which files and areas'],
-    conflicts: ['Conflicts', 'Branches that change the same files'],
-    handoffs: ['Hand-offs', 'Work parked for a teammate'],
-    reviews: ['Reviews', 'Branches waiting for a yes'],
-    changes: ['Changes', 'What every AI changed, and what waits'],
-    plan: ['Daily plan', 'Today\'s picks for people and agents'],
-    secretary: ['Secretary', 'Journal, digest and inspirations'],
-    'mcp-directory': ['MCP', 'Every tool that can join through MCP'],
+    'agents-hub': ['Your AI tools', 'Keys, models on this computer and the secretary', 'plug'],
+    ownership: ['Ownership', 'Who looks after which files', 'map'],
+    conflicts: ['Conflicts', 'Two people changing the same files', 'merge'],
+    handoffs: ['Hand-offs', 'Work left ready for someone else', 'hand'],
+    reviews: ['Reviews', 'Finished work that waits for a yes', 'eye'],
+    changes: ['Changes', 'What every agent changed, and what waits', 'list'],
+    plan: ['Daily plan', 'Today\'s picks for people and agents', 'sun'],
+    secretary: ['Secretary', 'Journal, digest and inspirations', 'notes'],
+    'mcp-directory': ['MCP', 'Every AI tool that can join', 'grid'],
   };
   const PKEY = 'tribecode.agents.pins';
   let memPins = null;   // used when storage is blocked
@@ -119,7 +122,7 @@
 
   // ---------- the dashboard ----------
   let seq = 0, moreAgents = false;
-  let cfCache = { at: 0, pid: '', d: null };
+  let cfCache = { at: 0, pid: '', d: null }, chCache = { at: 0, pid: '', d: null };
   const pid = () => (window.TribeProjects && window.TribeProjects.current && window.TribeProjects.current()) || 'default';
   const canSteer = a => a.yours || me().role === 'host';
   const ctlLabel = c => (c ? `${c.action === 'stop' ? 'Stop' : 'Pause'} requested${c.seen ? ' · seen' : ' · not seen yet'}` : '');
@@ -154,7 +157,7 @@
     const [ag, rv, ho, dl, own, ch, fl] = res;
     if (n !== seq || !onView()) return;   // the tab changed while it loaded: don't paint over the new one
     { const w = el.querySelector('.ad-wait'); if (w) w.remove(); }
-    const d = { fleet: fl, agents: ag.agents || [], reviews: rv.reviews || [], handoffs: ho.handoffs || [], delegations: dl.delegations || [], owners: own.owners || [], messages: ch.messages || [], conflicts: cfCache.pid === pid() ? cfCache.d : null, plan: null };
+    const d = { fleet: fl, agents: ag.agents || [], reviews: rv.reviews || [], handoffs: ho.handoffs || [], delegations: dl.delegations || [], owners: own.owners || [], messages: ch.messages || [], conflicts: cfCache.pid === pid() ? cfCache.d : null, changes: chCache.pid === pid() ? chCache.d : null, plan: null };
     keepLast(d); paint(el, d); painted = n;
     const still = () => n === seq && el.isConnected && onView();
     // slower pieces fill in after the first paint
@@ -165,6 +168,9 @@
       const shows = d.pulse.some(x => x.kind === 'wait' || x.kind === 'ship') || (sh && sh.request && sh.request.status === 'pending');   // repaint only when there is something to show
       if (shows && still()) paint(el, d);
     });
+    if (chCache.pid !== pid() || Date.now() - chCache.at > 20_000) {
+      const p = pid(); C.api(`/ai-changes?project=${encodeURIComponent(p)}`).then(r => { chCache = { at: Date.now(), pid: p, d: r }; d.changes = r; if (still()) paint(el, d); }).catch(() => {});
+    }
     if (cfCache.pid !== pid() || Date.now() - cfCache.at > 60_000) {
       C.api('/coord/conflicts').then(r => { cfCache = { at: Date.now(), pid: pid(), d: r }; d.conflicts = r; if (still()) paint(el, d); }).catch(() => {});
     }
@@ -203,21 +209,41 @@
   // Working on, so the floor, the live preview and what you are typing stay put while the data changes.
   // Working on, in one order: Needs you (only when something does) → Working now → Up next → Here.
   const sec = (id, label, body) => `<section class="ofl-sec" id="${id}"><h3 class="ofl-h">${esc(label)}</h3>${body}</section>`;
-  function needsYou(d) {
-    const O = window.TribeOffice, od = O && O.state(), out = [], seen = new Set();
+  // An agent's ask: approve it here, see the real differences, or write what should be different (docs/AGENTS-AREA.md).
+  let noteFor = '', noteText = '';
+  function needsList(d) {
+    const O = window.TribeOffice, od = O && O.state(), out = [], seen = new Set(), V = window.TribeAgentView;
     // the fleet knows the approvals you may decide as the host too (Approve / Deny through its own route)
     const fl = new Map(((d.fleet && d.fleet.next) || []).filter(n => n.kind === 'approval').map(n => [n.approval, n]));
-    const card = (title, who, agentId, acts) => `<div class="ofl-need ofl-ask ad-need"><b class="ofl-need-t">${esc(title)}</b><span class="ofl-need-s">${esc(who)}</span>
-        <div class="ofl-acts">${acts}${agentId ? `<button type="button" class="linkish ofl-see" data-ao-ask="${esc(agentId)}">See the change</button>` : ''}</div></div>`;
+    const card = (id, title, who, agentId, o) => {
+      const at = `data-id="${esc(id)}" data-pj="${esc(o.project || '')}" data-key="${esc(o.key || '')}"`, open = noteFor === id;
+      const yes = o.mine ? `<button type="button" class="btn sm primary" data-ao-ap="approve" ${at}>${esc(T('Approve'))}</button>` : `<button type="button" class="btn sm primary" data-fl-ap="approve" ${at}>${esc(T('Approve'))}</button>`;
+      const no = o.key ? `<button type="button" class="btn sm" data-ao-note ${at} aria-expanded="${open}">${esc(T('Ask for changes'))}</button>` : `<button type="button" class="btn sm" data-fl-ap="deny" ${at}>${esc(T('Deny'))}</button><button type="button" class="linkish ofl-see" data-ao-note ${at} aria-expanded="${open}">${esc(T('Ask something'))}</button>`;
+      return `<div class="ofl-need ofl-ask ad-need"><b class="ofl-need-t">${esc(title)}</b><button type="button" class="linkish ofl-need-s" data-ao-agent="${esc(agentId || '')}">${esc(who)}</button>
+        <div class="ofl-acts">${o.can ? yes + no : `<em class="faint">${esc(T('Waiting for its owner'))}</em>`}${o.key ? `<button type="button" class="linkish ofl-see" data-ao-see ${at}>${esc(T('See the change'))}</button>` : ''}</div>${open && V ? V.noteForm(`data-ao-noteform ${at}`, !o.key) : ''}</div>`;
+    };
     for (const x of ((od && od.desks) || []).filter(x => x.kind === 'agent')) for (const a of x.asks || []) {
       seen.add(a.id);
-      const f = fl.get(a.id), who = `${x.name.split(' · ')[0]} asks${x.ownerName ? ` · ${x.ownerName.split(' ')[0]}'s` : ''}`;
-      out.push(card(a.title, who, x.id, a.canDecide ? `<button type="button" class="btn sm primary" data-ao-ap="approve" data-id="${esc(a.id)}">Approve</button><button type="button" class="btn sm" data-ao-ask="${esc(x.id)}">Ask for changes</button>`
-        : f ? `<button type="button" class="btn sm primary" data-fl-ap="approve" data-id="${esc(f.approval)}" data-pj="${esc(f.project || '')}">Approve</button><button type="button" class="btn sm" data-fl-ap="deny" data-id="${esc(f.approval)}" data-pj="${esc(f.project || '')}">Deny</button>` : '<em class="faint">Waiting for its owner</em>'));
+      const f = fl.get(a.id), ch = a.key && ((d.changes && d.changes.changes) || []).find(c => c.key === a.key);   // a change says what it is, in the agent's own words
+      const who = [T('{name} asks', { name: x.name.split(' · ')[0] }), ch ? T(ch.files === 1 ? '1 file' : '{n} files', { n: ch.files }) : ''].filter(Boolean).join(' · ');
+      out.push(card(a.id, ch ? (V ? V.titleOf(ch) : ch.title) : a.title, who, x.id, { can: a.canDecide || !!f, mine: a.canDecide, key: a.key || (f && f.key), project: f && f.project }));
     }
-    for (const [id, f] of fl) if (!seen.has(id)) out.push(card(f.sub || f.title, f.title, f.agent, `<button type="button" class="btn sm primary" data-fl-ap="approve" data-id="${esc(id)}" data-pj="${esc(f.project || '')}">Approve</button><button type="button" class="btn sm" data-fl-ap="deny" data-id="${esc(id)}" data-pj="${esc(f.project || '')}">Deny</button>`));
+    for (const [id, f] of fl) if (!seen.has(id)) out.push(card(id, f.sub || f.title, f.title, f.agent, { can: true, key: f.key, project: f.project }));
     for (const i of needsItems(d)) out.push(`<div class="ofl-need ad-need"><b class="ofl-need-t">${esc(i.title)}</b><span class="ofl-need-s">${esc(i.kind)} · ${esc(i.sub)}</span><div class="ofl-acts">${i.acts}</div></div>`);
-    return out.length ? `<section class="ofl-sec" id="ad-needs"><h3 class="ofl-h">Needs you</h3><div class="ofl-needs">${out.join('')}</div></section>` : '';
+    return out;
+  }
+  const needsYou = list => (list.length ? `<section class="ofl-sec" id="ad-needs"><h3 class="ofl-h">${esc(T('Needs you'))}</h3><div class="ofl-needs">${list.join('')}</div></section>` : '');
+  // what the agents changed since you last looked (server/aichanges.js); the Changes view is where you look
+  function sinceLine(d) {
+    const n = d.changes && d.changes.fresh; if (!n) return '';
+    return `<button type="button" class="ofl-since" id="ad-since" data-ad-open="changes">${ico('list', 16)}<span>${esc(n === 1 ? T('1 change since you last looked') : T('{n} changes since you last looked', { n }))}</span></button>`;
+  }
+  // the deeper views, each with how much waits in it
+  function moreViews(d) {
+    const have = new Set(((Shell() && Shell().dests()) || []).filter(x => x.group === 'agents' && x.visible).map(x => x.key));
+    const n = { changes: ((d.changes && d.changes.changes) || []).filter(c => c.state === 'waiting' || c.state === 'clash').length, reviews: d.reviews.filter(r => r.status === 'pending').length, handoffs: d.handoffs.filter(h => h.status === 'open').length, conflicts: ((d.conflicts && d.conflicts.pairs) || []).length };
+    const keys = ['changes', 'reviews', 'handoffs', 'conflicts', 'ownership', 'plan', 'agents-hub', 'secretary', 'mcp-directory'].filter(x => have.has(x));
+    return keys.length ? sec('ad-more', T('More views'), `<div class="ofl-more">${keys.map(x => `<button type="button" class="ofl-row" data-ad-open="${esc(x)}">${ico(ABOUT[x][2], 16)}<span class="ofl-row-t"><b>${esc(T(ABOUT[x][0]))}</b><small>${esc(T(ABOUT[x][1]))}</small></span>${n[x] ? `<span class="ofl-n" title="${esc(T('{n} waiting', { n: n[x] }))}">${n[x]}</span>` : ''}</button>`).join('')}</div>`) : '';
   }
   function peopleRows() {
     const O = window.TribeOffice, od = O && O.state(); if (!od || !od.desks) return '';
@@ -226,12 +252,12 @@
       <span class="fl-lst st-working"><i aria-hidden="true"></i>now</span></button></div></article>`).join('');
   }
   function upNext() {
-    const T = window.TribeTasks, all = T && T.all ? T.all() : [];
+    const TT = window.TribeTasks, all = TT && TT.all ? TT.all() : [];
     let list = all.filter(t => t.status === 'doing').slice(0, 5);
     if (!list.length) list = all.filter(t => t.status === 'todo' || t.status === 'backlog').slice(0, 1);
     if (!list.length) return '';
     const ms = C.state().members || [], nameOf = id => ((ms.find(m => m.id === id) || {}).name || '').split(' · ')[0];
-    return sec('ao-doing', 'Up next', `<ul class="ofl-list">${list.map(t => `<li><button type="button" class="ofl-row" data-ao-task="${esc(t.id)}"><span class="ofl-row-t"><b>${esc(t.title)}</b><small>${esc([t.status === 'doing' ? 'In progress' : 'Next', nameOf(t.assignee)].filter(Boolean).join(' · '))}</small></span></button></li>`).join('')}</ul>`);
+    return sec('ao-doing', 'Up next', `<ul class="ofl-list">${list.map(t => `<li><button type="button" class="ofl-row" data-ao-task="${esc(t.id)}"><span class="ofl-row-t"><b>${esc(t.title)}</b><small>${esc([T(t.status === 'doing' ? 'In progress' : 'Not started'), nameOf(t.assignee)].filter(Boolean).join(' · '))}</small></span></button></li>`).join('')}</ul>`);
   }
   // fix/p13b-office2: offline (the office shows what this device saw), nobody is "here" or "working now" for real
   const offlineOf = () => { const O = window.TribeOffice, od = O && O.state(); return od && od.local && od.local !== 'wait' ? od : null; };
@@ -256,7 +282,8 @@
     if (off) { const r = offlineHelpers(off); return `<section class="ofl-sec" id="fl-agents"><h3 class="ofl-h">Working now</h3>${r ? `<div class="fl-lrows">${r}</div>` : ''}<p class="ofl-empty">Offline · nobody is working here right now. This catches up when the tribe is back.</p></section>`; }
     const L = window.TribeFleet && window.TribeFleet.list ? window.TribeFleet.list(d.fleet) : { rows: '', spare: '' };
     const rows = (L.rows || '') + peopleRows();
-    return `<section class="ofl-sec" id="fl-agents"><h3 class="ofl-h">Working now</h3>${rows ? `<div class="fl-lrows">${rows}</div>` : `<p class="ofl-empty">No one’s working right now · <button type="button" class="linkish" data-ao-give>Give someone a task</button></p>`}${L.spare || ''}</section>`;
+    const can = window.TribeHandOut && d.fleet && d.fleet.you && d.fleet.you.canAct && (d.fleet.agents || []).some(a => a.everSeen || a.online);
+    return `<section class="ofl-sec" id="fl-agents"><div class="ofl-hr"><h3 class="ofl-h">${esc(T('The team'))}</h3>${can ? `<button type="button" class="linkish" id="ad-hand">${esc(T('Hand out work'))}</button>` : ''}</div>${rows ? `<div class="fl-lrows">${rows}</div>` : `<p class="ofl-empty">No one’s working right now · <button type="button" class="linkish" data-ao-give>Give someone a task</button></p>`}${L.spare || ''}</section>`;
   }
   function paint(el, d) {
     const F = window.TribeFleet, AO = window.TribeAgentsOffice, FU = window.TribeOfficeFull;
@@ -277,6 +304,7 @@
     el.dataset.hub = state;
     // keep what is being typed in Working on (a task for an agent, a message) across the repaint
     const inp = el.querySelector('#ao-work input:focus'), keepSel = inp && inp.closest('[data-fl-form]') ? `[data-fl-form="${inp.closest('[data-fl-form]').dataset.flForm}"][data-id="${inp.closest('[data-fl-form]').dataset.id}"] input` : '';
+    const needs = state === 'dash' ? needsList(d) : [];
     let html;
     if (state === 'off') {
       html = `${stale}<section class="hero-card ad-offcard" id="ad-hero" data-state="off"><span class="eyebrow">Agents</span><h2 class="fl-title">Agents are turned off</h2>
@@ -287,22 +315,28 @@
       html = `${stale}${AO.addAi('ad-hero')}<p class="ad-waiting faint" id="ad-waiting"><i class="ad-pulse-dot"></i>Waiting for an agent to connect… this page changes by itself when it does.</p>
         ${upNext()}${here()}${AO.setup()}`;
     } else {
-      html = `${stale}${needsYou(d)}${workingNow(d)}${upNext()}${here()}${pulse}
-        <p class="ad-more"><button class="linkish" id="ad-views" type="button" aria-haspopup="menu">More views: changes, ownership, reviews…</button></p>`;
+      html = `${stale}${needsYou(needs)}${sinceLine(d)}${workingNow(d)}${upNext()}${here()}${pulse}${moreViews(d)}`;
     }
+    const nf = el.querySelector('#ao-work [data-ao-noteform] input'), nfOn = nf && nf === document.activeElement; if (nf) noteText = nf.value;
     FU.work(html);
+    FU.needs(needs.length, state === 'dash' && AO ? AO.agentsLine() : state === 'connect' ? T('Add an agent') : '');
+    { const n = el.querySelector('#ao-work [data-ao-noteform] input'); if (n) { n.value = noteText; if (nfOn) n.focus({ preventScroll: true }); } }
     if (keepSel) { const n = el.querySelector(`#ao-work ${keepSel}`); if (n) n.focus({ preventScroll: true }); }
     if (AO) { AO.wire(el); AO.fill(el).catch(() => {}); }
     FU.sync();
     if (F) F.wire(el, { scope: 'project', reload: () => { if (el.isConnected && onView()) render(el); } });
-    { const v = el.querySelector('#ad-views'); if (v) v.onclick = () => openMenu(v); }
     const on = el.querySelector('#ad-agents-on'); if (on) on.onclick = async () => { on.disabled = true; try { await C.api('/office', { method: 'PUT', body: { agentsOff: false } }); await O.load(true); render(el); } catch (e) { on.disabled = false; toast(e.message); } };
     el.onclick = e => click(e, el, d);
+    el.onsubmit = async e => {
+      const f = e.target; if (!f.matches || !f.matches('[data-ao-noteform]')) return; e.preventDefault();
+      const V = window.TribeAgentView, b = f.querySelector('button'), text = f.querySelector('input').value; b.disabled = true;
+      try { await V.decide({ approval: f.dataset.id, key: f.dataset.key, project: f.dataset.pj }, 'changes', text); noteFor = noteText = ''; toast(T(f.dataset.key ? V.DONE.changes : V.DONE.ask)); if (O) O.refresh(); render(el); } catch (err) { b.disabled = false; toast(err.message); }
+    };
     el.onkeydown = e => { if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-ad-agent]')) openAgent(e.target.dataset.adAgent); };
   }
   const refresh = () => { if (window.TribeCoord) window.TribeCoord.refresh(); };
   const side = () => { if (window.TribeCoord && window.TribeCoord.side) window.TribeCoord.side(); };
-  const openAgent = id => { const S = Shell(); if (S && S.previewAgent) S.previewAgent(id); };
+  const openAgent = id => { if (window.TribeAgentView) window.TribeAgentView.open(id); };
   // one-tap: the row goes away at once, then the dashboard refreshes from the server
   const resolve = (b, msg) => { seq++;   // the data on screen is now older than what you just did: late fills must not repaint it (the live event reloads)
     const r = b.closest('.ad-need'); if (r) { r.classList.add('done'); setTimeout(() => r.remove(), 180); } if (msg) toast(msg); };
@@ -322,14 +356,18 @@
     if (b && b.dataset.adTake) return run(async () => { await C.api(`/coord/handoffs/${encodeURIComponent(b.dataset.adTake)}/take`, { method: 'POST', body: {} }); resolve(b, 'It\'s yours'); setTimeout(refresh, 300); });
     if (b && b.dataset.adAp) return run(async () => { const v = b.dataset.adAp; await C.api(`/approvals/${encodeURIComponent(b.dataset.id)}/${v}`, { method: 'POST', body: {} }); resolve(b, v === 'approve' ? 'Approved' : 'Denied'); setTimeout(refresh, 3200); });
     if (b && b.dataset.aoAp) return run(async () => { await C.api(`/approvals/${encodeURIComponent(b.dataset.id)}/approve`, { method: 'POST', body: {} }); const li = b.closest('.ofl-ask'); if (li) li.remove(); toast('Approved'); if (window.TribeOffice) window.TribeOffice.refresh(); });
-    if (b && b.dataset.aoAsk) return window.TribeOffice && window.TribeOffice.openCard(b.dataset.aoAsk);
+    if (b && b.id === 'ad-hand') return window.TribeHandOut.open();
+    if (b && b.dataset.aoAgent) return openAgent(b.dataset.aoAgent);
+    if (b && 'aoSee' in b.dataset) return window.TribeVersions && window.TribeVersions.open(b.dataset.pj || pid(), { waiting: b.dataset.key });
+    if (b && 'aoNote' in b.dataset) { noteFor = noteFor === b.dataset.id ? '' : b.dataset.id; noteText = ''; paint(el, d); const n = el.querySelector('[data-ao-noteform] input'); if (n) n.focus(); return; }
     if (b && 'aoGive' in b.dataset) { const bx = window.TribeOfficeFull && window.TribeOfficeFull.box(); if (bx) bx.fill('@'); return; }
-    if (b && b.dataset.aoTask) return window.TribeTasks && window.TribeTasks.open && window.TribeTasks.open(b.dataset.aoTask);
+    if (b && b.dataset.aoTask) return window.TribeAgentView && window.TribeAgentView.openTask(b.dataset.aoTask);
     if (b && b.closest('#ao-work') && b.dataset.desk) return window.TribeOffice && window.TribeOffice.openCard(b.dataset.desk);
-    if (b && b.hasAttribute('data-ad-sync')) return run(async () => { const r = await C.api('/coord/conflicts/sync', { method: 'POST', body: { a: b.dataset.a, b: b.dataset.b } }); cfCache.at = 0; resolve(b, `Asked ${r.asked.join(' and ')} to sync`); setTimeout(refresh, 300); });
+    if (b && b.hasAttribute('data-ad-sync')) return run(async () => { const r = await C.api('/coord/conflicts/sync', { method: 'POST', body: { a: b.dataset.a, b: b.dataset.b } }); cfCache.at = 0; resolve(b, `Asked ${r.asked.join(' and ')} to catch up`); setTimeout(refresh, 300); });
     if (!b) { const row = t.closest('[data-ad-agent]'); if (row) openAgent(row.dataset.adAgent); }
   }
-  C.on('project', () => { moreAgents = false; cfCache = { at: 0, pid: '', d: null }; });
+  C.on('project', () => { moreAgents = false; cfCache = { at: 0, pid: '', d: null }; chCache = { at: 0, pid: '', d: null }; noteFor = noteText = ''; });
+  { const stale = () => { chCache.at = 0; }; C.on('ws', m => { if (m && /^(versions|living|approval)/.test(m.type || '')) stale(); }); document.addEventListener('tribe-ai-changes', stale); }
   document.addEventListener('tribe-tasks', () => { if (lastEl && lastEl.isConnected && lastEl._d && onView()) paint(lastEl, lastEl._d); });   // another project's tasks can come after its agents
 
   // feat/p10-office: while the hub waits for a first agent, it turns into the dashboard by itself when one connects;

@@ -18,6 +18,23 @@
 'use strict';
 const LOOKS = require('../app/ui/officelooks-core.js');   // feat/office-looks: the look fields and their ranges
 
+// Plain words for what an agent's last step was ("using claim file" -> "Claiming a file"). A tool with no words of its
+// own says what kind of step it is, never its technical name.
+const STEP = {
+  claim_file: 'Claiming a file', release_file: 'Letting a file go', my_lane: 'Checking its lane', tribe_overview: 'Reading the tribe\'s plan',
+  list_tasks: 'Looking at the task board', update_task: 'Updating a task', create_task: 'Adding a task', post_chat: 'Writing in #agents',
+  read_doc: 'Reading a doc', write_doc: 'Writing a doc', request_review: 'Asking for a review', request_approval: 'Asking for your OK', site_read: 'Reading the website', site_propose: 'Suggesting website changes',
+  app_read: 'Reading the app', app_propose: 'Suggesting app changes', connected: 'Just connected',
+  code_read: 'Reading a file', code_write: 'Writing a file', code_search: 'Searching the files', agents_post: 'Writing to the other agents', agents_read: 'Reading what the other agents say',
+  check_messages: 'Reading its messages', next_step: 'Looking at what comes next', check_approval: 'Checking for your answer', handoff: 'Handing work over', reply_owner: 'Answering its person', wait_for_owner: 'Here and listening',
+};
+const stepText = where => {
+  if (!where) return '';
+  const m = /^using (.+)$/.exec(where); if (!m) return String(where).slice(0, 80);
+  const k = m[1].replace(/ /g, '_'); if (STEP[k]) return STEP[k];
+  return /(^|_)(read|list|get|search|check|find|status|overview|guide|schema)(_|$)/.test(k) ? 'Looking something up' : /(^|_)(write|create|add|set|update|propose|post|send|make|save|move|delete)(_|$)/.test(k) ? 'Making a change' : 'Working';
+};
+
 module.exports = function office({ store, getMembers, presenceFor, placesFor = () => ({}), agentSeen, claims, loadTasks, changeReqs, nameOf, broadcast, canSet, asksFor = () => [], inCallFor = () => [] }) {
   const FILE = 'office.json';
   // seats: who sits at which desk, given once and kept (a new person never moves anyone): { memberId: 0, 1, 2… }
@@ -67,19 +84,6 @@ module.exports = function office({ store, getMembers, presenceFor, placesFor = (
   const HANDED_MS = 90_000;  // a task finished in this window: the person walks to the board
   const iso = t => (t ? new Date(t).toISOString() : null);
 
-  // Plain words for what an agent's last step was ("using claim file" -> "Claiming a file").
-  const STEP = {
-    claim_file: 'Claiming a file', release_file: 'Letting a file go', my_lane: 'Checking its lane', tribe_overview: 'Reading the tribe\'s plan',
-    list_tasks: 'Looking at the task board', update_task: 'Updating a task', create_task: 'Adding a task', post_chat: 'Writing in #agents',
-    read_doc: 'Reading a doc', write_doc: 'Writing a doc', request_review: 'Asking for a review', request_approval: 'Asking for your OK', site_read: 'Reading the website', site_propose: 'Suggesting website changes',
-    app_read: 'Reading the app', app_propose: 'Suggesting app changes', connected: 'Just connected',
-  };
-  const stepText = where => {
-    if (!where) return '';
-    const m = /^using (.+)$/.exec(where); if (!m) return String(where).slice(0, 80);
-    const k = m[1].replace(/ /g, '_'); return STEP[k] || `Using ${m[1]}`;
-  };
-
   const seen0 = id => (agentSeen && agentSeen.get ? agentSeen.get(id) : null);
   // What the character does at its desk: type (writing, claiming, updating), read (reading, listing, overview) or idle.
   const actOf = where => { const w = String(where || ''); if (/claim|update|create|write|post|propose|release/.test(w)) return 'type'; if (/read|list|overview|lane|search/.test(w)) return 'read'; return 'idle'; };
@@ -104,7 +108,7 @@ module.exports = function office({ store, getMembers, presenceFor, placesFor = (
         online: !!p.online, away: !!(p.away || p.idle), paused: !!p.paused, where: p.role === 'agent' ? null : (places[p.id] || null), since: p.since || null,
         task: doing ? { id: doing.id, title: String(doing.title || '').slice(0, 90) } : null, files, lines: [], spot: 'desk', state: 'off', look: lookOf(p.id), owner: agent ? (m.owner || null) : null, ownerName: agent && m.owner ? nameOf(m.owner) : null,
         seat: seatOf(p.id), inCall: !agent && !!p.online && inCall.has(p.id) };
-      if (agent) { try { d.asks = (asksFor(p.id, me) || []).slice(0, 3).map(a => ({ id: a.id, title: String(a.title || '').slice(0, 90), canDecide: !!a.canDecide })); } catch { d.asks = []; } if (d.asks.length) d.bubble = 'ask'; }
+      if (agent) { try { d.asks = (asksFor(p.id, me) || []).slice(0, 3).map(a => ({ id: a.id, title: String(a.title || '').slice(0, 90), canDecide: !!a.canDecide, key: a.key || '' })); } catch { d.asks = []; } if (d.asks.length) d.bubble = 'ask'; }
       if (agent && seen0(p.id)) d.act = actOf(seen0(p.id).where);
       if (!agent && done) d.bubble = 'done';
       if (agent) {
@@ -200,3 +204,4 @@ module.exports = function office({ store, getMembers, presenceFor, placesFor = (
 
   return { route, refuse, state: () => ({ on: cfg.on, agentsOff: cfg.agentsOff, set: cfg.set }), desks, board, cleanLayout, cleanLook, lookOf, setLook };
 };
+module.exports.stepText = stepText;

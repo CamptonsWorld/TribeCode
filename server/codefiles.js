@@ -249,7 +249,7 @@ module.exports = function codefiles({ P, claims = null, identity = null, member 
     try { if (fs.lstatSync(abs).isSymbolicLink()) throw bad(403, 'links can\'t be edited here'); } catch (e) { if (e.status) throw e; }
     const pid = P.current() || P.defaultId();
     // p15: no right to change the main version here: the save goes to their own line and waits for an OK
-    if (living && (o.wait || !living.canMain(me, pid))) { const r = await living.write(pid, me, rel, text); broadcast({ type: 'repo', project: pid }); return { saved: true, committed: true, waiting: true, same: !!r.same }; }
+    if (living && (o.wait || !living.canMain(me, pid))) { const r = await living.write(pid, me, rel, text, { message: msg }); broadcast({ type: 'repo', project: pid }); return { saved: true, committed: true, waiting: true, same: !!r.same }; }
     return serial(async () => {
       fs.writeFileSync(abs, text);
       if (living) {   // p15: one readable version per burst of saves, with the person as the author

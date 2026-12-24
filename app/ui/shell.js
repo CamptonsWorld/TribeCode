@@ -618,51 +618,8 @@
       actions: mine ? [{ label: 'Approve', primary: true, run: () => decide('approve') }, { label: 'Deny', run: () => decide('deny') }] : [] });
     async function decide(d) { try { await C.api(`/approvals/${a.id}/${d}`, { method: 'POST', body: {} }); toast(d === 'approve' ? 'Approved' : 'Denied'); closePreview(); after && after(); } catch (e) { toast(e.message); } }
   }
-  // ---------- right panel: an agent's detail, next to chat (click an agent under "In the room") ----------
-  // Its task, files, tokens and pause/stop state, the hand-offs to or from it, the conflict radar rows on its branch,
-  // its review queue, and the latest of its timeline (people.js shows the full one).
-  const agoS = at => { const s = (Date.now() - Date.parse(at)) / 1000; if (!Number.isFinite(s)) return ''; if (s < 60) return 'now'; if (s < 3600) return `${Math.floor(s / 60)}m`; if (s < 86400) return `${Math.floor(s / 3600)}h`; return `${Math.floor(s / 86400)}d`; };
-  async function previewAgent(id) {
-    const m0 = (C.state().members || []).find(x => x.id === id) || { name: 'Agent' };
-    preview({ kind: 'Agent', title: m0.name, html: '<div class="ad"><div class="pp-skel"></div></div>' });
-    $('#tour-room').dataset.agent = id;
-    const get = path => C.api(path).catch(() => null);
-    const [ag, ho, cf, rv, pp] = await Promise.all([get('/coord/agents'), get('/coord/handoffs'), get('/coord/conflicts'), get('/coord/reviews'), get(`/people/${encodeURIComponent(id)}?kind=all&limit=6`)]);
-    if ($('#tour-room').dataset.agent !== id || !$('#tour-room').classList.contains('previewing')) return;
-    const a = ((ag && ag.agents) || []).find(x => x.id === id) || { name: m0.name, online: !!m0.online };
-    const mine = h => h.from === id || h.to === id || h.takenBy === id;
-    const hos = ((ho && ho.handoffs) || []).filter(mine).slice(0, 5);
-    const branch = a.branch || '';
-    const cfs = ((cf && cf.pairs) || []).filter(p => p.a.owner === id || p.b.owner === id || (branch && (p.a.branch === branch || p.b.branch === branch))).slice(0, 5);
-    const rvs = ((rv && rv.reviews) || []).filter(r => r.by === id).slice(0, 5);
-    const items = ((pp && pp.timeline && pp.timeline.items) || []).slice(0, 6);
-    const sec = (eyebrow, inner, empty) => `<section class="ad-sec"><span class="eyebrow">${esc(eyebrow)}</span>${inner || `<p class="ad-none">${esc(empty)}</p>`}</section>`;
-    const pct = a.tokens && a.budget ? Math.min(100, Math.round(a.tokens / a.budget * 100)) : null;
-    const ctx = pp && pp.context && Number.isFinite(pp.context.usedPct) ? pp.context.usedPct : null;
-    const html = `<div class="ad">
-      <div class="ad-head"><span class="ad-dot ${a.online ? 'on' : ''}"></span><div><b>${esc(a.name)}</b><small>${a.online ? `active · ${esc(a.where || 'working')}` : a.lastActive ? `idle · last seen ${esc(agoS(a.lastActive))} ago` : 'not connected yet'}${a.ownerName ? ` · ${a.yours ? 'yours' : esc(a.ownerName) + "'s"}` : ''}</small></div></div>
-      ${a.control ? `<div class="ad-ctl">${esc(a.control.action === 'stop' ? 'Stop' : 'Pause')} requested by ${esc(a.control.by)}${a.control.note ? `: ${esc(a.control.note)}` : ''}</div>` : ''}
-      ${sec('Now', `<div class="ad-now"><b>${a.task ? esc(a.task.title) : 'No task'}</b>${a.task ? `<small>${esc(a.task.status)}${branch ? ` · <code>${esc(branch)}</code>` : ''}</small>` : ''}
-        ${ctx !== null ? `<div class="ad-meter" title="Context window used: ${ctx}%"><span>Context</span><i><em style="width:${ctx}%"></em></i><span>${ctx}%</span></div>` : ''}
-        ${pct !== null ? `<div class="ad-meter" title="${a.tokens} of ${a.budget} tokens"><span>Tokens</span><i><em style="width:${pct}%"></em></i><span>${pct}%</span></div>` : ''}
-        ${(a.files || []).length ? `<div class="ad-files">${a.files.slice(0, 4).map(f => `<code>${esc(f)}</code>`).join('')}</div>` : ''}</div>`)}
-      ${sec('Hand-offs', hos.length ? `<ul class="ad-list">${hos.map(h => `<li><b>${esc(h.title)}</b><small>${esc(h.fromName)} → ${esc(h.toName)} · ${esc(h.status || 'open')} · ${esc(agoS(h.created || h.at))}</small></li>`).join('')}</ul>` : '', 'Nothing handed to or from it.')}
-      ${sec('Conflict radar', cfs.length ? `<ul class="ad-list">${cfs.map(p => `<li><b>${esc(p.count)} shared file${p.count === 1 ? '' : 's'} with ${esc((p.a.owner === id || p.a.branch === branch ? p.b : p.a).ownerName || 'another branch')}</b><small><code>${esc(p.files[0] || '')}</code>${p.count > 1 ? ` and ${p.count - 1} more` : ''}</small></li>`).join('')}</ul>` : '', cf && cf.enabled === false ? 'The radar needs a code repository.' : 'No overlap with other branches.')}
-      ${sec('Review queue', rvs.length ? `<ul class="ad-list">${rvs.map(r => `<li><b>${esc(r.title || r.branch)}</b><small>${esc(r.status)}${(r.askedOf || []).length ? ` · asked ${esc(r.askedOf.join(', '))}` : ''}</small></li>`).join('')}</ul>` : '', 'Nothing waiting for review.')}
-      ${sec('Timeline', items.length ? `<ul class="ad-list ad-tl">${items.map(t => `<li class="k-${esc(t.kind)}"><b>${esc(t.text || t.title || '')}</b><small>${esc(t.kind)} · ${esc(agoS(t.at))}</small></li>`).join('')}</ul>` : '', 'Nothing yet.')}
-    </div>`;
-    const steer = a.yours || (C.state().me || {}).role === 'host', paused = a.control && a.control.action !== 'resume';
-    const acts = [
-      { label: 'Full timeline', primary: true, run: () => { closePreview(); window.TribePeople && window.TribePeople.open(id); } },
-      { label: 'Agents', run: () => { closePreview(); go('agents'); } },
-      ...(steer && a.online ? [{ label: paused ? 'Resume' : 'Pause', run: async () => { try { await C.api(`/coord/agents/${encodeURIComponent(id)}/control`, { method: 'POST', body: { action: paused ? 'resume' : 'pause' } }); previewAgent(id); } catch (e) { toast(e.message); } } }] : []),
-    ];
-    // the buttons sit under the detail, so the panel header keeps the name readable
-    const btns = `<div class="ad-acts">${acts.map((x, i) => `<button class="btn ${x.primary ? 'primary' : ''}" data-ad="${i}">${esc(x.label)}</button>`).join('')}</div>`;
-    preview({ kind: 'Agent', title: a.name, html: html + btns });
-    document.querySelectorAll('#preview-body [data-ad]').forEach(btn => btn.onclick = () => acts[+btn.dataset.ad].run());
-    $('#tour-room').dataset.agent = id;
-  }
+  // ---------- an agent's page (agentview.js), next to chat (click an agent under "In the room") ----------
+  function previewAgent(id) { if (window.TribeAgentView) window.TribeAgentView.open(id); }
   // Agents under "In the room" open here (capture: before the agents panel's own row handler).
   addEventListener('click', e => {
     const r = e.target.closest && e.target.closest('#room-agents [data-agent]'); if (!r) return;

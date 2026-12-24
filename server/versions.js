@@ -14,11 +14,14 @@
 //   GET  /api/projects/:id/versions/:sha/diff?path=      the diff of that version (one file or all)
 //   POST /api/projects/:id/versions/:sha/restore-file   { path }
 //   POST /api/projects/:id/versions/:sha/restore        the whole project as it was, as a new version
+//   POST /api/projects/:id/versions/:sha/undo           takes back what that one version changed and keeps everything after it
+//                                                       (409 when the same lines changed since; nothing is touched then)
 //   POST /api/projects/:id/versions/:sha/tag            { name }   ("" removes the name)
 //   GET  /api/projects/:id/versions/:sha/zip            that version as a zip
 //   GET  /api/projects/:id/versions/:sha/tar            the same as a tar (:sha may be "latest") (a friend's "Keep a copy on this computer")
 'use strict';
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { run, gitName } = require('./gitutil');
@@ -27,7 +30,7 @@ const SAVE_MS = Number(process.env.TRIBE_VERSIONS_SAVE_MS) || 3000;
 const fail = (status, msg) => Object.assign(new Error(msg), { status });
 const SHA = /^[0-9a-f]{4,40}$/;
 
-module.exports = function versions({ P, W, perms, broadcast, nameOf, syncLog = () => [], plainDir = () => null, canRestore = () => true, log = () => {} }) {
+module.exports = function versions({ P, W, perms, broadcast, nameOf, syncLog = () => [], plainDir = () => null, canRestore = () => true, canUndo = canRestore, onUndo = () => {}, log = () => {} }) {
   const writer = (me, pid) => !!me && !['spectator', 'guest'].includes(me.role) && P.canSee(me, pid);
   // which git, and how to call it
   // p15: a project with no folder and no code still keeps a private history where its design files are written
@@ -81,15 +84,18 @@ module.exports = function versions({ P, W, perms, broadcast, nameOf, syncLog = (
     const head = await git(w, ['rev-parse', '--verify', '--quiet', 'HEAD']);
     const dirty = (await git(w, ['status', '--porcelain', '--', '.', ':(exclude).tribe'])).out.split('\n').filter(Boolean).length;
     if (head.code) return { kind: w.kind, list: [], dirty, tags: [] };
-    const r = await git(w, ['log', '-200', '--shortstat', '--format=%x1e%H%x1f%an%x1f%aI%x1f%s%x1f%ae%x1f%(trailers:key=Tribe-By,valueonly,separator=%x2c)%x1f%P', ...(rel ? ['--', relOk(rel)] : [])]);
+    const r = await git(w, ['log', '-200', '--shortstat', '--format=%x1e%H%x1f%an%x1f%aI%x1f%s%x1f%ae%x1f%(trailers:key=Tribe-By,valueonly,separator=%x2c)%x1f%P%x1f%(trailers:key=Tribe-Undo,valueonly,separator=%x2c)', ...(rel ? ['--', relOk(rel)] : [])]);
     const tags = await tagList(w);
     const shipped = new Map(syncLog(pid).filter(e => e.sha).map(e => [e.sha.slice(0, 40), e]));
     const list = r.out.split('\x1e').filter(x => x.trim()).map(chunk => {
-      const [line, ...rest] = chunk.trim().split('\n'); const [sha, author, at, subject, email, by, parents] = line.split('\x1f');
+      const [line, ...rest] = chunk.trim().split('\n'); const [sha, author, at, subject, email, by, parents, undo] = line.split('\x1f');
       const st = rest.join(' '), n = Number((st.match(/(\d+) files? changed/) || [])[1] || 0);
       const s = shipped.get(sha);
-      return { sha, short: sha.slice(0, 7), author, email: email || '', by: (by || '').trim(), merge: String(parents || '').trim().split(' ').length > 1, at, message: subject, files: n, tags: tags.filter(t => t.sha === sha).map(t => t.label), shipped: s ? { why: s.why, pr: s.pr || null } : null };
+      return { sha, short: sha.slice(0, 7), author, email: email || '', by: (by || '').trim(), undo: SHA.test((undo || '').trim()) ? undo.trim() : '', first: !String(parents || '').trim(), merge: String(parents || '').trim().split(' ').length > 1, at, message: subject, files: n, tags: tags.filter(t => t.sha === sha).map(t => t.label), shipped: s ? { why: s.why, pr: s.pr || null } : null };
     });
+    // newest first: an undo counts unless it was itself taken back later
+    const gone = new Set(); for (const v of list) if (v.undo && !gone.has(v.sha)) gone.add(v.undo);
+    for (const v of list) v.undone = gone.has(v.sha);
     return { kind: w.kind, list, dirty, tags };
   }
   async function tagList(w) {
@@ -125,6 +131,27 @@ module.exports = function versions({ P, W, perms, broadcast, nameOf, syncLog = (
     await must(w, ['read-tree', '-u', '--reset', s]);   // the files of that version; the history keeps everything after it
     const made = await snapshot(pid, me, `Restore the project to ${s.slice(0, 7)} (“${msg.slice(0, 80)}”)`);
     return { version: made || (await must(w, ['rev-parse', 'HEAD'])), from: s };
+  }
+  // One version taken back, everything after it kept. git checks the whole change first and touches nothing unless all of it fits.
+  async function undo(pid, sha, me) {
+    const w = where(pid); await ensure(w); const s = await resolveSha(w, sha);
+    const [parents, title] = (await must(w, ['log', '-1', '--format=%P%x1f%s', s])).split('\x1f'), up = parents.trim().split(' ').filter(Boolean);
+    if (!up.length) throw fail(409, 'This is the first version, so there is nothing before it to go back to.');
+    if (up.length > 1) throw fail(409, 'This version put two lines of work together. Open History and restore the one you want.');
+    if ((await git(w, ['merge-base', '--is-ancestor', s, 'HEAD'])).code) throw fail(409, 'This change is not in the project’s main version.');
+    await snapshot(pid, me, 'Before undoing a change').catch(() => null);   // what's there now stays in the history
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tribe-undo-')), patch = path.join(tmp, 'change.patch');
+    try {
+      await must(w, ['diff', '--binary', '--full-index', '--no-renames', '--no-ext-diff', '--no-textconv', '--no-color', '--src-prefix=a/', '--dst-prefix=b/', `--output=${patch}`, up[0], s, '--', '.', ':(exclude).tribe']);
+      if (!fs.statSync(patch).size) throw fail(409, 'That version changed no files.');
+      if ((await git(w, ['apply', '-R', '--index', '--whitespace=nowarn', '--check', patch])).code) throw fail(409, 'The same lines changed again since then, so this can’t be taken back by itself. Open the differences and restore the files you want.');
+      await must(w, ['apply', '-R', '--index', '--whitespace=nowarn', patch]);
+      try { await must(w, [...ident(me), 'commit', '-q', '-m', `Undo “${title.slice(0, 200)}”`, '-m', `Tribe-Undo: ${s}`]); }
+      catch (e) { await git(w, ['apply', '--index', '--whitespace=nowarn', patch]); throw e; }   // it couldn't be saved: the files go back to how they were
+    } finally { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch {} }
+    broadcast({ type: 'versions', project: pid });
+    try { onUndo(pid, { sha: s, title, by: (await git(w, ['log', '-1', '--format=%(trailers:key=Tribe-By,valueonly,separator=%x2c)', s])).out.trim() }, me); } catch (e) { log('versions undo: ' + e.message); }
+    return { undone: s, version: await must(w, ['rev-parse', 'HEAD']) };
   }
   async function tag(pid, sha, name, me) {
     const w = where(pid); await ensure(w); const s = await resolveSha(w, sha);
@@ -175,9 +202,10 @@ module.exports = function versions({ P, W, perms, broadcast, nameOf, syncLog = (
       const needMain = () => { if (!canRestore(me, b)) throw fail(403, 'Only a lead can put back an earlier version here. Ask one of them.'); };
       if (act === 'restore-file' && m === 'POST') { needW(); needMain(); return send(res, 200, await restoreFile(b, sha, (await readBody(req)).path, me)); }
       if (act === 'restore' && m === 'POST') { needW(); needMain(); return send(res, 200, await restoreAll(b, sha, me)); }
+      if (act === 'undo' && m === 'POST') { needW(); if (me.role === 'agent') throw fail(403, 'A person undoes a change. Ask yours.'); if (!canUndo(me, b)) throw fail(403, 'Only a lead can undo a change here. Ask one of them.'); return send(res, 200, await undo(b, sha, me)); }
       if (act === 'tag' && m === 'POST') { needW(); return send(res, 200, await tag(b, sha, (await readBody(req)).name, me)); }
       return f(res, 404, 'not found');
     } catch (e) { return f(res, e.status || 500, e.message); }
   }
-  return { route, list, snapshot, onSave, restoreFile, restoreAll, tag, where, ensure };
+  return { route, list, snapshot, onSave, restoreFile, restoreAll, undo, tag, where, ensure };
 };

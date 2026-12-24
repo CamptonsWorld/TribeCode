@@ -1,0 +1,23 @@
+/* Hand out work (handout.js): jobs, the open tasks, and who does what. Flat matte, tokens only. */
+.hand, .hand-plan, .hand-board, .hand-l { display: grid; gap: 8px; min-width: 0; }
+.hand { gap: 20px; font-size: 14px; }
+.hand-t, .hand-l > span { font-size: 13px; font-weight: 600; color: var(--text); }
+.hand textarea.input { width: 100%; height: auto; min-height: 84px; padding: 10px 12px; font: inherit; line-height: 1.5; resize: vertical; }
+.hand-q { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.hand-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.hand-chip { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-height: 36px; padding: 0 12px; border: 1px solid var(--edge); border-radius: 999px; background: var(--surface); font-size: 13px; cursor: pointer; }
+.hand-chip:hover, .hand-chip:focus-within { border-color: var(--edge-pop); background: var(--surface-2); }
+.hand-chip input { flex: none; margin: 0; accent-color: var(--accent); }
+.hand-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hand-rows { list-style: none; margin: 0; padding: 0; display: grid; border-top: 1px solid var(--edge); }
+.hand-rows li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(130px, 44%); align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--edge); }
+.hand-rows span { overflow-wrap: anywhere; }
+.hand-rows select { width: 100%; min-width: 0; height: 36px; font-size: 13.5px; }
+.hand-foot { display: flex; justify-content: flex-end; width: 100%; }
+@media (max-width: 820px) {
+  .hand textarea.input, .hand-rows select { font-size: 16px; }
+  .hand-rows select, .hand-foot .btn { height: 44px; }
+  .hand-chip { min-height: 44px; }
+  .hand-rows select { padding: 0 6px 0 10px; }
+  .hand-foot .btn { flex: 1; }
+}

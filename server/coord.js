@@ -9,6 +9,7 @@
 // Everything lives in .tribe/coord.json; records carry a `project` field.
 'use strict';
 
+const { stepText } = require('./office');   // an agent's last step in plain words
 const LIMIT = 300;
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -56,7 +57,7 @@ module.exports = function coord({ designBrief = null, P, store, id, str, broadca
       const ag = member(a.id) || {}, owner = member(ag.owner) || {};
       const task = tasks.find(t => t.assignee === a.id && t.status === 'doing') || tasks.find(t => t.assignee === a.id && t.status !== 'done') || null;
       const u = db.usage[a.id] || null, ctl = db.control[a.id] || null;
-      return { id: a.id, name: a.name, owner: ag.owner || null, ownerName: owner.name || 'someone', online: !!a.online, where: a.where || null, project: a.project || null,
+      return { id: a.id, name: a.name, owner: ag.owner || null, ownerName: owner.name || 'someone', online: !!a.online, where: stepText(a.where) || null, project: a.project || null,
         lastActive: a.since || null, task: task ? { id: task.id, title: task.title, status: task.status } : null, branch: task ? (task.branch || `task/${task.id}`) : (ag.owner ? `tribe/${ag.owner}` : null),
         files: cl.filter(c => c.by === a.id).map(c => c.path), tokens: u ? u.tokens : null, budget: u ? u.budget : null,
         control: ctl && ctl.action !== 'resume' ? { action: ctl.action, by: nameOf(ctl.by), at: ctl.at, note: ctl.note || '', seen: !!ctl.seen } : null,

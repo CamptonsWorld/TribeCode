@@ -229,13 +229,15 @@
   const everyone = () => withFlint((data && data.desks) || []);
   const statusOf = d => (d.state === 'off' ? tr('Offline') : d.state === 'away' ? tr('Away') : d.spot === 'think' ? tr('Thinking') : d.spot === 'board' ? tr('At the task board') : d.spot === 'lounge' ? tr('In the lounge') : tr('At their desk'));
   const kindText = d => (d.kind === 'agent' ? tr('Agent') : d.kind === 'flint' ? tr('Built-in helper') : tr('Person'));
+  const TOOLS = { claude: 'Claude Code', codex: 'Codex CLI', gemini: 'Gemini CLI', cursor: 'Cursor', copilot: 'GitHub Copilot' };
+  const toolName = d => TOOLS[d.agentKind] || String(d.agentKind || '').replace(/^./, c => c.toUpperCase());
   // The card's body. The attributes (data-os-*) are the floor's, so one click handler serves every place it shows.
   function cardBody(d) {
     if (d.kind === 'flint') return `<p class="faint">${esc(tr('TribeCode\'s own helper. He works with no AI and gets better with one.'))}</p>
       <div class="os-acts"><button class="btn primary sm" data-os-do="flint">${esc(tr('Ask Flint'))}</button><button class="btn sm" data-os-do="next">${esc(tr('What to do next'))}</button><button class="btn sm" data-os-do="design">${esc(tr('Polish a design'))}</button></div>`;
     if (d.kind === 'agent') {
-      const asks = (d.asks || []).map(a => `<li class="os-ask"><span>${esc(a.title)}</span>${a.canDecide ? `<span class="os-ask-acts"><button class="btn sm ok" data-os-ap="approve" data-id="${esc(a.id)}">${esc(tr('Approve'))}</button><button class="btn sm" data-os-ap="question" data-id="${esc(a.id)}">${esc(tr('Ask for changes'))}</button></span>` : `<em class="faint">${esc(tr('Waiting for an OK'))}</em>`}</li>`).join('');
-      return `<dl class="os-dl">${d.ownerName ? `<dt>${esc(tr('Helps'))}</dt><dd>${esc(d.ownerName)}</dd>` : ''}${d.agentKind ? `<dt>${esc(tr('Tool'))}</dt><dd>${esc(d.agentKind)}</dd>` : ''}${d.task ? `<dt>${esc(tr('Task'))}</dt><dd><button class="linkish" data-os-task="${esc(d.task.id)}">${esc(d.task.title)}</button></dd>` : ''}</dl>
+      const asks = (d.asks || []).map(a => `<li class="os-ask"><span>${esc(a.title)}</span>${a.canDecide ? `<span class="os-ask-acts"><button class="btn sm primary" data-os-ap="approve" data-id="${esc(a.id)}">${esc(tr('Approve'))}</button><button class="btn sm" data-os-ap="question" data-id="${esc(a.id)}" data-key="${esc(a.key || '')}">${esc(tr(a.key ? 'Ask for changes' : 'Ask something'))}</button>${a.key ? `<button class="linkish" data-os-see="${esc(a.key)}">${esc(tr('See the change'))}</button>` : ''}</span>` : `<em class="faint">${esc(tr('Waiting for an OK'))}</em>`}</li>`).join('');
+      return `<dl class="os-dl">${d.ownerName ? `<dt>${esc(tr('Helps'))}</dt><dd>${esc(d.ownerName)}</dd>` : ''}${d.agentKind ? `<dt>${esc(tr('Tool'))}</dt><dd>${esc(toolName(d))}</dd>` : ''}${d.task ? `<dt>${esc(tr('Task'))}</dt><dd><button class="linkish" data-os-task="${esc(d.task.id)}">${esc(d.task.title)}</button></dd>` : ''}</dl>
         ${(d.files || []).length ? `<p class="os-sub">${esc(tr('Files it claimed'))}</p><ul class="os-files">${d.files.map(f => `<li><button class="linkish" data-os-file="${esc(f)}">${esc(f)}</button></li>`).join('')}</ul>` : ''}
         ${(d.lines || []).length ? `<p class="os-sub">${esc(tr('Last steps'))}</p><ul class="os-lines">${d.lines.map(l => `<li>${esc(tr(l))}</li>`).join('')}</ul>` : ''}
         ${asks ? `<p class="os-sub">${esc(tr('Asking for your OK'))}</p><ul class="os-asks">${asks}</ul><input class="input sm os-note" maxlength="300" placeholder="${esc(tr('What to change (for Ask for changes)'))}" aria-label="${esc(tr('What to change (for Ask for changes)'))}">` : ''}
@@ -269,14 +271,16 @@
   }
   // A click inside a card. Returns true when it was one of the card's actions; done() runs after an action that leaves.
   function cardClick(e, card, d, done) {
-    const t = e.target.closest && e.target.closest('[data-os-do],[data-os-ap],[data-os-task],[data-os-file]'); if (!t || !d) return false;
-    if (t.matches('[data-os-task]')) { if (done) done(); if (window.TribeTasks && window.TribeTasks.open) window.TribeTasks.open(t.dataset.osTask); return true; }
+    const t = e.target.closest && e.target.closest('[data-os-do],[data-os-ap],[data-os-see],[data-os-task],[data-os-file]'); if (!t || !d) return false;
+    if (t.matches('[data-os-task]')) { if (done) done(); if (window.TribeAgentView) window.TribeAgentView.openTask(t.dataset.osTask); return true; }
     if (t.matches('[data-os-file]')) { if (done) done(); const A2 = window.TribeApp; if (A2 && A2.show) A2.show('code'); setTimeout(() => { if (window.TribeCodeFiles && window.TribeCodeFiles.open) window.TribeCodeFiles.open(t.dataset.osFile); }, 120); return true; }
+    if (t.matches('[data-os-see]')) { if (done) done(); if (window.TribeVersions) window.TribeVersions.open(C.project() || C.lastProject(), { waiting: t.dataset.osSee }); return true; }
     if (t.matches('[data-os-ap]')) {
       const v = t.dataset.osAp, note = (card.querySelector('.os-note') || {}).value || '';
       if (v === 'question' && !note.trim()) { const n = card.querySelector('.os-note'); if (n) n.focus(); toast(tr('Say what to change first.')); return true; }
       t.disabled = true;
       (v === 'approve' ? C.api(`/approvals/${encodeURIComponent(t.dataset.id)}/approve`, { method: 'POST', body: { note: note.trim() || undefined } })
+        : t.dataset.key && window.TribeAgentView ? window.TribeAgentView.decide({ key: t.dataset.key }, 'changes', note)
         : C.api(`/approvals/${encodeURIComponent(t.dataset.id)}/question`, { method: 'POST', body: { text: note.trim() } }))
         .then(() => { toast(v === 'approve' ? tr('Approved') : tr('Sent. It can change it and ask again.')); refresh(); }, err => { t.disabled = false; toast(err.message); });
       return true;
@@ -323,7 +327,7 @@
       else if (window.TribeAgentsHub && window.TribeAgentsHub.office) window.TribeAgentsHub.office();
       return;
     }
-    if (t.matches('[data-task]')) { if (window.TribeTasks && window.TribeTasks.open) window.TribeTasks.open(t.dataset.task); return; }
+    if (t.matches('[data-task]')) { if (window.TribeAgentView) window.TribeAgentView.openTask(t.dataset.task); return; }
     openCard(t.dataset.desk);
   }
 

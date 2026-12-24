@@ -12,7 +12,7 @@
 //               someone with no GitHub account).
 //   wire(root)  clicks and the async card lines.
 // A project's page is laid out by officefull.js (the office fills the page, a side panel, a box at the bottom).
-// Public: window.TribeAgentsOffice = { NAME, head, office, mountOffice, addAi, setup, wire, run, where, privacy, privacyFacts, pick, ghLoad, ghLine }
+// Public: window.TribeAgentsOffice = { agentsLine, NAME, head, office, mountOffice, addAi, setup, wire, run, where, privacy, privacyFacts, pick, ghLoad, ghLine }
 (function () {
   'use strict';
   const C = () => window.TribeClient;
@@ -44,10 +44,18 @@
     if (!d || !d.desks) return T('People and agents at their desks, live.');
     if (d.local === 'offline') return T('Offline · showing what this device saw');
     const ppl = d.desks.filter(x => x.kind === 'person'), ai = d.desks.filter(x => x.kind === 'agent');
-    const on = ai.filter(x => x.state === 'active').length, pOn = ppl.filter(x => x.state !== 'off').length;
+    const pOn = ppl.filter(x => x.state !== 'off').length;
     const a = ppl.length <= 1 ? T('Just you') : pOn === 1 ? T('1 person online') : T('{n} people online', { n: pOn });
-    const b = !ai.length ? T('no agent yet') : on ? (on === 1 ? T('1 agent working') : T('{n} agents working', { n: on })) : (ai.length === 1 ? T('1 agent, resting') : T('{n} agents, resting', { n: ai.length }));
-    return `${a} · ${b}`;
+    return `${a} · ${ai.length ? agentsLine(ai) : T('no agent yet')}`;
+  }
+  // "1 agent working · 2 ready": working means it started a task or holds a file, as in its row in Working on
+  function agentsLine(list) {
+    const O = window.TribeOffice, d = O && O.state && O.state(), ai = list || ((d && d.desks) || []).filter(x => x.kind === 'agent'); if (!ai.length || (d && d.local === 'offline')) return '';
+    const here = ai.filter(x => x.state === 'active'), on = here.filter(x => x.task || (x.files || []).length).length, free = here.length - on;
+    if (!here.length) return ai.length === 1 ? T('1 agent, resting') : T('{n} agents, resting', { n: ai.length });
+    if (!on) return free === 1 ? T('1 agent ready') : T('{n} agents ready', { n: free });
+    const w = on === 1 ? T('1 agent working') : T('{n} agents working', { n: on });
+    return free ? `${w} · ${T('{n} ready', { n: free })}` : w;
   }
   function refreshLead() { const l = document.getElementById('ao-lead'); if (l) l.textContent = lead(); }
 
@@ -272,5 +280,5 @@
   addEventListener('tribe:github-connected', () => { ghLast = null; const r = document.getElementById('ao-setup'); if (r) fill(r).catch(() => {}); else ghLoad().catch(() => {}); });
   setInterval(() => { if (document.getElementById('ao-lead') && document.visibilityState === 'visible') refreshLead(); }, 9000);
 
-  window.TribeAgentsOffice = { NAME, head, office, mountOffice, addAi, setup, wire, where, cloud, privacy, privacyFacts, pick, run, friend, ghLoad, ghLine, refresh: refreshLead, fill };
+  window.TribeAgentsOffice = { agentsLine, NAME, head, office, mountOffice, addAi, setup, wire, where, cloud, privacy, privacyFacts, pick, run, friend, ghLoad, ghLine, refresh: refreshLead, fill };
 })();

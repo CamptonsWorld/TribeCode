@@ -164,10 +164,12 @@ module.exports = function living({ P, W, base, perms, approvals, broadcast, post
         const tree = await must(w, ['write-tree'], { env });
         const h = await headInfo(w, tip);
         if (h && tree === (await must(w, ['rev-parse', `${tip}^{tree}`]))) return { waiting: true, branch: br, same: true };
-        const fold = tip !== head && await foldable(w, h, wh.key);
+        // what an agent wrote about its save goes with it, as it does on the main version: the person who says OK reads it
+        const own = me && me.role === 'agent' && !GIVEN.test(oneLine(o.message)) ? oneLine(o.message) : '';
+        const fold = !own && tip !== head && await foldable(w, h, wh.key);
         const what = [...new Set([...(fold ? h.what : []), o.label || path.basename(rel)])].slice(0, 20), n = (fold ? h.n : 0) + 1;
         const parent = fold ? h.parents[0] : tip;
-        const c = await must(w, ['commit-tree', tree, '-p', parent, '-m', msgOf(wh, what, n)], { env: authorEnv(wh) });
+        const c = await must(w, ['commit-tree', tree, '-p', parent, '-m', own ? `${own}\n\nTribe-By: ${wh.key}\n` : msgOf(wh, what, n)], { env: authorEnv(wh) });
         await must(w, ['update-ref', `refs/heads/${br}`, c]);
       } finally { try { fs.unlinkSync(idx); } catch {} }
       // feat/requests: a person's saves stay "not sent" until they press Ask to add; a request already sent grows
@@ -201,6 +203,7 @@ module.exports = function living({ P, W, base, perms, approvals, broadcast, post
   const plainList = files => { const names = files.map(f => path.basename(f.path)); return names.length <= 3 ? names.join(', ') : `${names.slice(0, 3).join(', ')} and ${names.length - 3} more`; };
   // feat/requests: "Maya asks to add 3 changes to Game", one card per person (approvals.js), with what the card shows
   const titleOf = (wh, n, pid) => `${wh.short} asks to add ${n} change${n === 1 ? '' : 's'} to ${(P.get(pid) || {}).name || 'the project'}`;
+  const GIVEN = /^Update .+ \(via .+\)$|^Edit .+ in TribeCode/;   // names the tools give a save when nobody wrote one
   const oneLine = v => String(v || '').replace(/\s+/g, ' ').trim().slice(0, 200);
   async function ask(pid, me, w, br, o = {}) {
     const s = load(pid), k = keyOf(me), rec = s.waiting[k] || {};
@@ -331,6 +334,11 @@ module.exports = function living({ P, W, base, perms, approvals, broadcast, post
   }
 
   // ---------- reading ----------
+  // What an agent wrote about the newest save on its line, in its own words ('' for the names TribeCode gives by itself).
+  async function saidOf(w, tip) {
+    const m = (await git(w, ['log', '-1', '--format=%B', tip])).out;
+    return /^Tribe-What:/m.test(m) || GIVEN.test(m.split('\n')[0]) ? '' : oneLine(m.split('\n')[0]).slice(0, 160);
+  }
   async function state(pid, me) {
     const s = load(pid), w = where(pid);
     const waiting = [];
@@ -340,8 +348,9 @@ module.exports = function living({ P, W, base, perms, approvals, broadcast, post
       const sum = w ? await summary(w, r.branch).catch(() => null) : null;
       if (!sum || !sum.files.length) continue;
       const ap = r.approval ? approvals.get(r.approval) : null;
+      const said = r.agent && !r.message ? await saidOf(w, sum.tip) : '';
       waiting.push({ key: r.key, by: r.by, byName: r.byName, agent: r.agent, at: r.at, last: r.last, status: r.status, note: r.note, conflict: r.conflict, approval: r.approval, files: sum.files.length, add: sum.add, del: sum.del, mine,
-        names: sum.files.slice(0, 12).map(f => f.path), message: r.message || '', pr: r.pr || null, gh: r.gh || '', waitingOn: ap && ap.status === 'pending' ? ap.toNames || [] : [] });
+        names: sum.files.slice(0, 12).map(f => f.path), message: r.message || '', said, pr: r.pr || null, gh: r.gh || '', waitingOn: ap && ap.status === 'pending' ? ap.toNames || [] : [] });
     }
     return { rule: s.rule, vote: s.vote, shareMine: !!(me && s.share[me.id]), history: !!w, can: { edit: isLead(me, pid), main: canMain(me, pid), decide: isLead(me, pid) }, waiting, mine: await mineOf(pid, me).catch(e => { log(`living mine ${pid}: ${e.message}`); return null; }) };
   }

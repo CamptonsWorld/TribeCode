@@ -259,6 +259,11 @@
      "status": "current"
     },
     {
+     "file": "docs/AGENTS-AREA.md",
+     "what": "Study plan, built 2026-12-24: one page per agent, handing out several jobs at once, what needs you in sight, undo one change",
+     "status": "plan"
+    },
+    {
      "file": "docs/AI-HELPERS-AND-OVERSIGHT.md",
      "what": "Study plan, waves 1 to 9 built: connect an AI with no terminal, Flint's default brain, a helper of your own, LIVING.md, GitHub for every member, Changes, and this docs check",
      "status": "plan"

@@ -14,6 +14,7 @@
 'use strict';
 const fs = require('node:fs');
 const { run } = require('./gitutil');
+const { stepText } = require('./office');
 
 const STARTED = Date.now();
 const SKIP = new Set(['tribe_overview', 'my_lane', 'check_messages', 'agents_read', 'list_projects', 'check_approval', 'get_context', 'read_vision', 'post_chat', 'reply',
@@ -35,6 +36,10 @@ const VERB = {
   claim_file: a => `Claimed ${a.path || ''}${a.note ? ` (${a.note})` : ''}`,
   write_doc: a => `Wrote ${a.name || 'a doc'}`,
   recommend: a => `Recommended: ${a.title || a.text || ''}`,
+  code_write: a => `Changed ${String(a.path || 'a file').split('/').pop()}${a.message ? `: ${a.message}` : ''}`,
+  code_delete: a => `Removed ${String(a.path || 'a file').split('/').pop()}`,
+  site_propose: () => 'Suggested website changes',
+  app_propose: () => 'Suggested app changes',
   add_visual: a => `Shared a screenshot${a.title ? `: ${a.title}` : ''}`,
 };
 const iso = v => { const t = Date.parse(v); return Number.isFinite(t) ? new Date(t).toISOString() : null; };   // commit dates carry offsets; sort in UTC
@@ -62,7 +67,7 @@ module.exports = function people({ P, store, getMembers, presenceFor, claims, co
     if (!isAgent(me) || SKIP.has(tool) || /^(list|read|get|check)_/.test(tool)) return;
     const f = VERB[tool];
     const firstStr = Object.values(args).find(v => typeof v === 'string' && v.trim());
-    log(me, 'call', tool, f ? f(args) : `${tool.replace(/_/g, ' ')}${firstStr ? `: ${firstStr}` : ''}`);
+    log(me, 'call', tool, f ? f(args) : `${stepText('using ' + tool)}${firstStr ? `: ${firstStr}` : ''}`);
   }
   function sharePrompt(me, summary) {
     const r = log(me, 'prompt', 'share_prompt', summary);

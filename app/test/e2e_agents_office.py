@@ -203,6 +203,7 @@ def main():
             print("ok  4. bring a friend: one link, a phone joins, she is at a desk and online")
 
             # ---------- 3. the same actions from a desk, the list and the floor ----------
+            cp.wait_for_function("id => ((TribeOffice.state().desks || []).find(d => d.id === id) || {}).where", arg=maya, timeout=10000)   # where she is arrives a moment after she does; the card then has Open
             cp.click(f"#ad-office .of-desk[data-desk='{maya}']"); cp.wait_for_selector("#of-card [data-os-do='dm']", timeout=8000)
             desk_acts = cp.eval_on_selector_all("#of-card [data-os-do], #of-card [data-os-give]", "els => els.map(e => e.dataset.osDo || 'give')")
             cp.keyboard.press("Escape"); cp.wait_for_selector("#of-card", state="detached")

@@ -16,6 +16,7 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
+const { stepText } = require('./office');
 
 // short: how the agent is named ("Maya's Codex"). TribeCode works with these tools; it isn't made by their vendors.
 const KINDS = Object.assign(Object.create(null), {   // no prototype: a kind named "constructor" or "__proto__" is simply not a kind
@@ -267,7 +268,7 @@ module.exports = function agentsHub({ P, store, pstore, brain, getMembers, prese
     const live = !!seen && Date.now() - seen.at < idleMs && !!m.tokenHash;
     const focus = people && people.contextOf ? people.contextOf(p.id) : null;
     return { id: p.id, name: m.name, kind: k, kindLabel: KINDS[k].label, color: KINDS[k].color, label: m.label || null, owner: m.owner || null, ownerName: m.owner ? nameOf(m.owner) : null,
-      yours: m.owner === me.id, live, revoked: !m.tokenHash, doing: live ? (focus && focus.focus) || (seen.where || '') : (focus && focus.focus) || '', since: seen ? new Date(seen.at).toISOString() : null,
+      yours: m.owner === me.id, live, revoked: !m.tokenHash, doing: live ? (focus && focus.focus) || stepText(seen.where) : (focus && focus.focus) || '', since: seen ? new Date(seen.at).toISOString() : null,
       lane: lane(p.id), last: lastGist(p.id) };
   }
   function agentsHere(me) {
@@ -312,20 +313,23 @@ module.exports = function agentsHub({ P, store, pstore, brain, getMembers, prese
     for (const v of by.values()) v.sort((x, y) => String(y.at).localeCompare(String(x.at)));
     return mid => (by.get(mid) || []).slice(0, 3);
   }
+  // what it does next: its open tasks in the order they were given, without the one it is on
+  const queueOf = (mid, now, tasks) => tasks.filter(t => t.assignee === mid && t.status !== 'review' && !(t.status === 'doing' && now && now.id === t.id)).sort((x, y) => (x.order || 0) - (y.order || 0)).slice(0, 12).map(t => ({ id: t.id, title: t.title, status: t.status }));
   function rowsIn(p, me, pick) {   // inside project p
     return P.inProject(p, () => {
       const crow = new Map(); try { for (const r of coord.agents(me)) crow.set(r.id, r); } catch {}
       const recent = recentFor(p), proj = P.get(p) || {};
+      let tasks = []; try { tasks = loadTasks().filter(t => t.assignee && !DONE.has(t.status) && !t.archived); } catch {}
       return getMembers().filter(m => isAgent(m) && m.tokenHash && pick(m)).map(m => {
         const r = crow.get(m.id) || {}, s = agentSeen.get(m.id), k = kindOf(m);
         const online = !!s && Date.now() - s.at < idleMs;
         const lastSeen = s ? new Date(s.at).toISOString() : seenDb[m.id] || null;
         const paused = !!(r.control && r.control.action !== 'resume');
         const files = r.files || [];
-        const status = paused ? 'paused' : online ? (r.task && r.task.status !== 'done') || files.length ? 'working' : 'idle' : 'offline';   // working: it has a task or claimed files
+        const status = paused ? 'paused' : online ? (r.task && r.task.status === 'doing') || files.length ? 'working' : 'idle' : 'offline';   // working: it started a task or claimed files (a job it was only given waits in its queue)
         return { id: m.id, name: m.name, kind: k, kindLabel: KINDS[k].label, label: m.label || null, owner: m.owner || null, ownerName: m.owner ? nameOf(m.owner) : '', yours: m.owner === me.id,
           status, online, lastSeen, everSeen: !!lastSeen, where: online ? s.where || '' : '', task: r.task || null, branch: r.task ? r.branch : null, files: files.slice(0, 12),
-          control: r.control || null, tokens: r.tokens ?? null, budget: r.budget ?? null, recent: recent(m.id), project: p, projectName: proj.name || '', projectColor: proj.color || null };
+          control: r.control || null, tokens: r.tokens ?? null, budget: r.budget ?? null, recent: recent(m.id), queue: queueOf(m.id, r.task, tasks), project: p, projectName: proj.name || '', projectColor: proj.color || null };
       });
     });
   }
@@ -337,7 +341,7 @@ module.exports = function agentsHub({ P, store, pstore, brain, getMembers, prese
         for (const ap of approvals.list()) {
           if (ap.status !== 'pending' || (ap.project && ap.project !== p)) continue;
           const by = member(ap.by); if (!isAgent(by) || !(ap.to.includes(me.id) || me.role === 'host')) continue;
-          out.push({ kind: 'approval', rank: 0, title: `${by.name} is waiting for an approval`, sub: ap.title, approval: ap.id, agent: by.id, project: p });
+          out.push({ kind: 'approval', rank: 0, title: `${by.name} is waiting for an approval`, sub: ap.title, key: ap.kind === 'living-merge' && ap.req && ap.req.key || '', approval: ap.id, agent: by.id, project: p });
         }
       } catch {}
       try {   // work the agents suggested that nobody took
@@ -346,7 +350,7 @@ module.exports = function agentsHub({ P, store, pstore, brain, getMembers, prese
       } catch {}
     });
     for (const a of mine.filter(x => x.status === 'paused')) out.push({ kind: 'paused', rank: 1, title: `${a.name} is paused`, sub: 'Resume it when you want it to carry on.', agent: a.id, project: a.project });
-    for (const a of list.filter(x => x.status === 'idle' && (x.yours || me.role === 'host'))) out.push({ kind: 'idle', rank: 3, title: `${a.name} is idle: give it a task`, sub: 'It is connected and waiting for work.', agent: a.id, project: a.project });
+    for (const a of list.filter(x => x.status === 'idle' && !x.queue.length && (x.yours || me.role === 'host'))) out.push({ kind: 'idle', rank: 3, title: `${a.name} is idle: give it a task`, sub: 'It is connected and waiting for work.', agent: a.id, project: a.project });
     const offline = mine.filter(x => x.status === 'offline' && x.everSeen);
     if (offline.length && !mine.some(x => x.online)) out.push({ kind: 'offline', rank: 4, title: `${offline[0].name} is offline`, sub: 'Start it again in its terminal or editor; it rejoins with the same key.', agent: offline[0].id, project: offline[0].project });
     const working = list.filter(x => x.status === 'working');
@@ -384,6 +388,20 @@ module.exports = function agentsHub({ P, store, pstore, brain, getMembers, prese
     return t;
   }
 
+  // Several jobs at once: every line on its own, so one that can't be given doesn't stop the rest.
+  function handOut(me, items) {
+    if (me.role === 'spectator' || me.role === 'agent') throw Object.assign(new Error('only members give agents tasks'), { status: 403 });
+    if (!Array.isArray(items) || !items.length) throw Object.assign(new Error('nothing to hand out'), { status: 400 });
+    if (items.length > 30) throw Object.assign(new Error('Hand out at most 30 jobs at a time.'), { status: 400 });
+    const given = [], failed = [];
+    items.forEach((x, i) => {
+      x = x && typeof x === 'object' ? x : {};
+      try { const t = giveTask(me, String(x.agent || ''), { task: x.task, title: x.title }); given.push({ i, id: t.id, title: t.title, agent: t.assignee }); }
+      catch (e) { failed.push({ i, title: String(x.title || '').slice(0, 200), error: e.message }); }
+    });
+    return { given, failed };
+  }
+
   async function route(req, res, { m, a, b, c, me, send, fail, readBody, url }) {
     if (a !== 'agents') return null;
     if (b === 'bridge.js' && m === 'GET') {   // public on purpose: plain code, no secrets
@@ -393,6 +411,7 @@ module.exports = function agentsHub({ P, store, pstore, brain, getMembers, prese
     if (!me) return fail(res, 401, 'not a member of this tribe');
     if (b === 'hub' && m === 'GET') return send(res, 200, await hub(req, me));
     if (b === 'fleet' && m === 'GET' && !c) return send(res, 200, fleetData(req, me, (url && url.searchParams.get('scope')) === 'all'));
+    if (b === 'fleet' && c === 'handout' && m === 'POST') { try { return send(res, 200, handOut(me, (await readBody(req).catch(() => ({}))).items)); } catch (e) { return fail(res, e.status || 500, e.message); } }
     if (b === 'fleet' && c && m === 'POST') {
       const parts = (url ? url.pathname : '').split('/').filter(Boolean), what = parts[4];
       if (what === 'task') { try { const t = giveTask(me, c, await readBody(req).catch(() => ({}))); return send(res, 200, { task: { id: t.id, title: t.title, assignee: t.assignee } }); } catch (e) { return fail(res, e.status || 500, e.message); } }

@@ -407,12 +407,14 @@
     "agents hub",
     "check on the ai",
     "what did the ai change",
+    "undo what the ai did",
     "ai changes"
    ],
    "steps": [
     "Open Agents in the sidebar.",
-    "Working on shows what each agent is doing right now.",
-    "Open More views, then Changes, to see what every AI changed and what waits for your yes.",
+    "Working on shows what needs your yes and what each agent is doing right now.",
+    "Click an agent for its page: what it does, what comes next and what it changed.",
+    "Under More views, Changes lists what every AI changed. Undo takes one change back.",
     "Costly or public actions always wait for a person."
    ],
    "do": "go:ws-agents",

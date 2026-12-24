@@ -167,9 +167,9 @@ def main():
             mcp(mag["token"], "my_lane", {})
             host.evaluate("TribeShell.go('agents')"); host.wait_for_selector(f"#view-coord:not(.hidden) #fl-agents [data-fl-agent='{cid}']", timeout=10000)
             row = f"#view-coord #fl-agents [data-fl-agent='{cid}']"
-            # feat/office-full: Working on's calm line ("Claude  yours", what it is doing); a click opens it in place
+            # feat/office-full: Working on's calm line ("Claude  yours", what it is doing); its ⋯ opens it in place
             wait_text(host, row, "game.js"); wait_text(host, row, "yours")
-            host.click(f"{row} .fl-lhead"); wait_text(host, row, "On the title screen now")
+            host.click(f"{row} .fl-lmore"); wait_text(host, row, "On the title screen now")
             mrow = f"#view-coord #fl-agents [data-fl-agent='{mag['agent']['id']}']"
             wait_text(host, mrow, "Maya's"); wait_text(host, mrow, "Waiting for a task")
             assert host.evaluate("[...document.querySelectorAll('#ao-work .hero-card')].filter(e => e.offsetParent).length") == 0, "no next-step card repeating the rows"
@@ -181,7 +181,7 @@ def main():
             wait_text(host, "#view-coord #fl-unused summary", "4 keys", 10000)
             assert mcp_raw(keys["codex"]["token"], "my_lane")[0] == 401, "Remove revoked the key"
             for a in ["msg", "task", "pause", "cmd", "remove"]: assert host.locator(f"{row} [data-fl-act='{a}']").count() == 1, a
-            host.click(f"{mrow} .fl-lhead"); host.wait_for_selector(f"{mrow} .fl-lbody", timeout=5000)
+            host.click(f"{mrow} .fl-lmore"); host.wait_for_selector(f"{mrow} .fl-lbody", timeout=5000)
             assert host.locator(f"{mrow} [data-fl-act='remove']").count() == 0, "only your own agents can be removed here"
             # Give a task: on the board, assigned, and the agent hears about it
             host.click(f"{row} [data-fl-act='task']"); host.fill(f"{row} [data-fl-form='task'] input", "Add a title screen"); host.press(f"{row} [data-fl-form='task'] input", "Enter")
@@ -220,16 +220,16 @@ def main():
             assert host.locator("#ao-how-sheet #fl-how .fl-step").count() == 4
             host.keyboard.press("Escape")
 
-            # ---- 5. the global fleet: your agents in every project; a tap previews, never switches by itself
+            # ---- 5. the global fleet: your agents in every project; a tap opens its page, never switches by itself
             host.evaluate("TribeHub.open('home')"); host.wait_for_selector("#nest-fleet", timeout=10000); host.click("#nest-fleet")
             host.wait_for_selector(f"#fl-root [data-fl-agent='{cid}']", timeout=10000)
             assert host.locator(f"#fl-root [data-fl-agent='{mag['agent']['id']}']").count() == 0, "the global fleet shows your agents"
             host.click(f"#fl-root [data-fl-agent='{cid}'] .fl-id")
-            host.wait_for_selector("#tour-room.previewing .fl-pv", timeout=8000)
-            wait_text(host, "#preview-actions", "Open in tribe")
+            host.wait_for_selector("#ao-agent .agv [data-agv='go']", timeout=8000)
+            wait_text(host, "#ao-agent .agv-go", "Open ")
             host.wait_for_timeout(600)
             assert host.evaluate("document.body.dataset.view") == "agents-hub" and host.evaluate("document.body.dataset.scope") == "global", "no jump into the tribe"
-            host.click("#preview-actions [data-pa='0']")
+            host.click("#ao-agent [data-agv='go']")
             host.wait_for_selector("#view-coord:not(.hidden) #fl-agents", timeout=10000)
 
             # ---- 6. phone, 390px
@@ -246,7 +246,7 @@ def main():
                 boxes = phone.evaluate("[...document.querySelectorAll('.fl-row, .fl-lrow, .fl-hero, .fl-step, .ad-card')].filter(e => e.offsetParent).map(c => { const r = c.getBoundingClientRect(); return [r.left, r.right]; })")
                 assert boxes and all(l >= -0.5 and r <= 390.5 for l, r in boxes), boxes
             no_sideways()
-            if not phone.locator(f"{prow} .fl-lbody").count(): phone.click(f"{prow} .fl-lhead")
+            if not phone.locator(f"{prow} .fl-lbody").count(): phone.click(f"{prow} .fl-lmore")
             phone.click(f"{prow} [data-fl-act='cmd']"); phone.click(f"{prow} [data-fl-rotate]"); phone.wait_for_selector(f"{prow} [data-fl-rowcmd]", timeout=8000)
             phone.click(f"{prow} [data-fl-rowcopy]")
             phone.wait_for_function("() => window.__copied.length && window.__copied[0].includes('claude mcp add')", timeout=5000)

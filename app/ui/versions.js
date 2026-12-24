@@ -24,6 +24,7 @@
   function close(now) {
     if (!el) return; const a = el, b = scrim; el = scrim = null; st = null;
     if (now) { a.remove(); b.remove(); return; }
+    if (a.__back && a.__back.isConnected && a.contains(document.activeElement)) a.__back.focus({ preventScroll: true });
     window.TribeUI.dismiss([a, b], () => { a.remove(); b.remove(); });   // the shared way out (uikit.js)
   }
   async function open(pid, o = {}) {
@@ -44,6 +45,8 @@
       <div class="vr-body"><ol class="vr-list" id="vr-list" aria-label="Versions"></ol><section class="vr-detail" id="vr-detail" aria-live="polite"><p class="faint">Pick a version to see what changed.</p></section></div>`;
     document.body.append(scrim, el);
     window.TribeUI.adopt(el, { scrim, kind: 'steps', onClose: () => close() });   // shared scrim, way in, Esc, focus trap
+    const back = document.activeElement; el.__back = back && back !== document.body ? back : null;
+    $('#vr-x', el).focus({ preventScroll: true });   // the keys work in the sheet from the start, not on the page under it
     el.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
     $('#vr-x', el).onclick = () => close();
     st = { pid, cmp: [], data: null, site: [], path: o.path || '', who: '', living: null, open: o.waiting || '' };
@@ -52,7 +55,7 @@
     $('#vr-designs', el).onclick = () => { close(); savedDesigns(pid); };
     $('#vr-shots', el).onclick = () => { close(); A().show('visuals'); };
     $('#vr-save', el).onclick = async () => { try { const r = await api(`/projects/${encodeURIComponent(pid)}/versions`, { method: 'POST', body: {} }); toast(r.version ? 'Saved a version.' : r.note); load(); } catch (e) { toast(e.message); } };
-    await load();
+    await load(!!o.sha);   // one version asked for: the newest one isn't drawn first (its slower answer could land on top)
     if (o.sha) await show(String(o.sha));   // opened on one version (the Work board's Storehouse: "See what changed")
     return el;
   }

@@ -11,13 +11,16 @@
 //                 TribeDashBand's tabs), Working on (agentsdash.js: what needs an OK, each agent's work, people,
 //                 tasks in progress), Updates (TribeFlintDash.updates and #agents, newest first). Phones: a bottom sheet
 //                 (from the ⋯ menu). Home's All agents & offices uses the same frame (scope 'all', agentshub.js): no
-//                 Preview, Working on holds every project's agents.
+//                 Preview, Working on holds every project's agents. A click on an agent puts its page (agentview.js)
+//                 in the place of Working on, with a way back.
+//   the strip     over the box, while Working on is out of sight: "2 things need you", else (phones) who is working;
+//                 one tap opens Working on
 //   the box       one slim pill floating over the bottom of the floor (Flint's box, TribeFlint.mount). Plain words go
 //                 to #general the way the Messages box sends them (they show in Messages); "@a-person" mentions them;
 //                 "@claude do X" gives that agent a task; "@agents …" goes to #agents; "/" opens the commands (/task,
 //                 /ai, /invite, /flint, /look, /where); "add claude" opens Claude's one setup; a request Flint knows ("make
 //                 the website darker", "invite a friend") runs in Flint (no AI needed). Replies show briefly above it.
-// Public: window.TribeOfficeFull = { ensure(el, pid, { scope }), work(html), sync(), open(tab), route(text), panel(), menu() }
+// Public: window.TribeOfficeFull = { ensure(el, pid, { scope }), work(html), agent(on), needs(n, line), sync(), open(tab), route(text), panel(), menu() }
 (function () {
   'use strict';
   const C = () => window.TribeClient;
@@ -47,7 +50,7 @@
   function frame(pid, scope) {
     const list = scope === 'all' ? TABS.filter(t => t[0] !== 'preview') : TABS;
     if (!list.some(t => t[0] === tab)) tab = 'work';
-    const tabs = list.map(([k, l, i]) => `<button type="button" role="tab" class="ofl-tab" id="ofl-tab-${k}" data-ofl-tab="${k}" aria-controls="ofl-pane-${k}" aria-selected="${k === tab}" tabindex="${k === tab ? 0 : -1}" title="${esc(T(l))}">${ico(i, 16)}<span>${esc(T(l))}</span></button>`).join('');
+    const tabs = list.map(([k, l, i]) => `<button type="button" role="tab" class="ofl-tab" id="ofl-tab-${k}" data-ofl-tab="${k}" aria-controls="ofl-pane-${k}" aria-selected="${k === tab}" tabindex="${k === tab ? 0 : -1}" title="${esc(T(l))}">${ico(i, 16)}<span>${esc(T(l))}</span>${k === 'work' ? '<em class="ofl-tab-n" id="ofl-need-n" hidden></em>' : ''}</button>`).join('');
     const pane = (k, inner) => `<div class="ofl-pane" id="ofl-pane-${k}" role="tabpanel" aria-labelledby="ofl-tab-${k}" tabindex="0"${k === tab ? '' : ' hidden'}>${inner}</div>`;
     return `<div class="ad-dash ao-full ofl" id="${scope === 'all' ? 'ah-dash' : 'ad-dash'}" data-scope="${scope}" data-pid="${esc(pid)}" data-panel="${panelOpen() ? 'open' : 'closed'}">
       ${AO().head(scope === 'all' ? { scope: 'all' } : {})}
@@ -55,13 +58,13 @@
         <div class="ofl-main">
           <div class="ofl-bar" id="ao-bar" role="toolbar" aria-label="${esc(T('The office'))}"></div>
           ${AO().office()}
-          <div class="ofl-dock" id="ao-dock"><div class="ofl-box" id="ao-box"></div></div>
+          <div class="ofl-dock" id="ao-dock"><button type="button" class="ofl-now" id="ofl-now" data-ofl-sheet="work" hidden></button><div class="ofl-box" id="ao-box"></div></div>
         </div>
         <aside class="ofl-side" id="ao-side" aria-label="${esc(T('Preview, work and updates'))}">
           <div class="ofl-tabs" role="tablist" aria-label="${esc(T('Side panel'))}">${tabs}<span class="ofl-gap"></span>
             <button type="button" class="ofl-fold" id="ofl-fold" aria-label="${esc(T('Fold the panel'))}" title="${esc(T('Fold the panel'))}">${ico('chev', 16)}</button></div>
           ${scope === 'all' ? '' : pane('preview', '<div id="ao-preview-slot" class="ofl-preview"></div>')}
-          ${pane('work', '<div id="ao-work" class="ofl-work"></div>')}
+          ${pane('work', '<div id="ao-work" class="ofl-work"></div><div id="ao-agent" class="ofl-agent" hidden></div>')}
           ${pane('updates', `<ul class="ofl-ups" id="ao-updates" aria-live="polite"><li class="ofl-quiet">${esc(T('Looking…'))}</li></ul>`)}
         </aside>
       </div>
@@ -84,9 +87,27 @@
     wireFrame();
     mountBox();
     root.__flint = flint;
+    // leaving for another view of Agents (Changes, Your AI tools) keeps the page's name: the phone sheet closes with its screen
+    if (window.IntersectionObserver) { const r = root; new IntersectionObserver(l => { if (r === root && r.dataset.sheet === 'open' && !l[l.length - 1].isIntersecting) closeSheet(); }).observe(r); }
     show(tab, false);
     sync();
     return true;
+  }
+  // One agent's page (agentview.js) takes the place of Working on, which stays as it was behind it. Returns the box to fill.
+  function agent(on) {
+    const box = root && root.querySelector('#ao-agent'), w = root && root.querySelector('#ao-work'); if (!box || !w) return null;
+    if (on) { if (phone()) { if (root.dataset.sheet !== 'open') sheet('work'); } else { if (root.dataset.panel !== 'open') setPanel(true); if (tab !== 'work') show('work'); } }
+    if (box.hidden === !!on) { box.hidden = !on; w.hidden = !!on; const p = box.closest('.ofl-pane'); if (on) { p.__top = p.scrollTop; p.scrollTop = 0; } else p.scrollTop = p.__top || 0; }
+    return box;
+  }
+  // What needs you, always in sight: a strip over the box while Working on isn't on the screen (phones: always), and a
+  // number on its tab. need: how many things; line: who is working, shown when nothing needs you (phones only).
+  function needs(need, line) {
+    const b = root && root.querySelector('#ofl-now'), n = root && root.querySelector('#ofl-need-n'); if (!b || !n) return;
+    n.hidden = !need; n.textContent = need || '';
+    b.dataset.need = need ? 'yes' : 'no'; b.hidden = !need && !line;
+    const t = need ? T(need === 1 ? '1 thing needs you' : '{n} things need you', { n: need }) : line;
+    b.innerHTML = `<i aria-hidden="true"></i><span>${esc(t)}</span>${ico('chev', 14)}`;
   }
   const work = html => { const w = root && root.querySelector('#ao-work'); if (w) w.innerHTML = html; return w; };
 
@@ -444,9 +465,11 @@
   function wireFrame() {
     root.addEventListener('click', e => {
       const t = e.target.closest ? e.target : null; if (!t) return;
-      const tb = t.closest('[data-ofl-tab]'); if (tb) { if (phone()) return show(tb.dataset.oflTab); if (root.dataset.panel !== 'open') setPanel(true); return show(tb.dataset.oflTab); }
+      const tb = t.closest('[data-ofl-tab]'); if (tb && tb.dataset.oflTab === 'work' && tab === 'work' && window.TribeAgentView && !root.querySelector('#ao-agent').hidden) return window.TribeAgentView.close();   // the tab again: back to everyone
+      if (tb) { if (phone()) return show(tb.dataset.oflTab); if (root.dataset.panel !== 'open') setPanel(true); return show(tb.dataset.oflTab); }
       if (t.closest('#ofl-fold')) { if (phone()) return closeSheet(); return setPanel(root.dataset.panel !== 'open'); }
-      const sb = t.closest('[data-ofl-sheet]'); if (sb) { if (phone()) return sheet(sb.dataset.oflSheet); setPanel(true); return show(sb.dataset.oflSheet); }
+      const sb = t.closest('[data-ofl-sheet]'); if (sb && sb.id === 'ofl-now' && window.TribeAgentView && !root.querySelector('#ao-agent').hidden) window.TribeAgentView.close();
+      if (sb) { if (phone()) return sheet(sb.dataset.oflSheet); setPanel(true); return show(sb.dataset.oflSheet); }
       const v = t.closest('[data-ofl-view]'); if (v) return O().setView(v.dataset.oflView);
       const z = t.closest('[data-ofl-zoom]'); if (z) { const sp = space(); if (sp) sp.act(z.dataset.oflZoom); return; }
       const dz = t.closest('[data-ofl-do]'); if (dz) { const sp = space(); if (sp) { sp.act(dz.dataset.oflDo); if (dz.dataset.oflDo === 'sound') { paintBar(); const s = root.querySelector('[data-ofl-do="sound"]'); if (s) s.focus({ preventScroll: true }); } } return; }
@@ -477,5 +500,5 @@
 
   // tab(k): show a tab without popping the phone's sheet open (computers open the panel)
   const tab0 = k => { if (!phone()) { if (root && root.dataset.panel !== 'open') { ls.set(LS_PANEL, 'open'); root.dataset.panel = 'open'; } } show(k); };
-  window.TribeOfficeFull = { ensure, work, sync, tab: tab0, open: k => (phone() ? sheet(k) : (setPanel(true), show(k))), close: closeSheet, panel: setPanel, route: t => (flint ? flint.send(t) : null), box: () => flint, updates, menu: openMenu, everyoneLine };
+  window.TribeOfficeFull = { ensure, work, agent, needs, sync, tab: tab0, open: k => (phone() ? sheet(k) : (setPanel(true), show(k))), close: closeSheet, panel: setPanel, route: t => (flint ? flint.send(t) : null), box: () => flint, updates, menu: openMenu, everyoneLine };
 })();

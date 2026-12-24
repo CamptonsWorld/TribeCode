@@ -362,7 +362,7 @@ def main():
             assert "Claude" in line and "yours" in line and "leaderboard" in line.lower(), line
             assert cp.locator(f"{row} .fl-r-acts").count() == 0 and cp.locator(f"{row} .fl-lmore").count() == 1, "collapsed: only the ⋯"
             cp.wait_for_timeout(500); cp.screenshot(path="/tmp/office-full-1440-working.png")
-            cp.click(f"{row} .fl-lhead"); cp.wait_for_selector(f"{row} .fl-lbody [data-fl-act='pause']", timeout=5000)
+            cp.click(f"{row} .fl-lmore"); cp.wait_for_selector(f"{row} .fl-lbody [data-fl-act='pause']", timeout=5000)
             acts = cp.eval_on_selector_all(f"{row} .fl-r-acts [data-fl-act]", "els => els.map(e => e.dataset.flAct)")
             assert acts[:2] == ["msg", "task"] and "pause" in acts and "cmd" in acts and "remove" in acts, acts
             assert "leaderboard.js" in cp.inner_text(f"{row} .fl-lbody")

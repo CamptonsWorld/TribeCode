@@ -638,7 +638,8 @@ const oauth = require('./oauth')({ store: baseStore, getMembers: () => members, 
   publicBase: () => args['public-url'] || process.env.TRIBE_PUBLIC_URL || share.publicUrl(), findInvite, joinByInvite, addToProject, accounts, log: m => console.log('  ' + m),
   ghBroker: () => githubAuth.signinBroker(), ghBrokerNow: () => githubAuth.signinBrokerNow() });   // docs/SIGN-IN-PLAIN.md: GitHub sign-in with no setup, through the relay
 let ghCollab = null;   // instant GitHub collaboration (server/ghcollab.js, docs/GITHUB-CONNECT.md)
-const githubAuth = require('./github-auth')({ W, store: baseStore, getMembers: () => members, isLocal, str, log: m => console.log('  ' + m), collab: () => ghCollab });
+const githubAuth = require('./github-auth')({ W, store: baseStore, getMembers: () => members, isLocal, str, log: m => console.log('  ' + m), collab: () => ghCollab,
+  onEnded: mid => bus.notify({ type: 'security', priority: 'normal', to: [mid], title: 'GitHub ended your sign-in', body: 'Connect GitHub again to keep saving your code there. If you didn’t expect this, first press Revoke next to TribeCode in your GitHub settings, under Applications.', view: 'github' }) });
 ghCollab = require('./ghcollab')({ W, store: baseStore, getMembers: () => members, broadcast: x => broadcast(x), log: m => console.log('  ' + m), canSee: (m, pid) => P.canSee(m, pid),
   projectRepos: () => { try { return syncHub ? P.all().map(p => ({ id: p.id, st: syncHub.load(p.id).settings })).filter(({ st }) => st && st.kind !== 'folder' && st.repo).map(({ id, st }) => ({ id, repo: st.repo })) : []; } catch { return []; } },
   onOff: (x, by) => perms.audit(by || null, 'github-off', { id: x.id, name: x.name }, { what: x.repo }),

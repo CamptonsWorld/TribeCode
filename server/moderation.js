@@ -60,7 +60,7 @@ module.exports = function makeModeration({ store, getMembers, bus, id, limited, 
         ref: str(body.ref, 40) || null, channel: str(body.channel, 80) || null, excerpt: str(body.excerpt, 500), reason, note: str(body.note, 500), status: 'open' };
       db.reports.push(r); if (db.reports.length > MAX_REPORTS) db.reports.splice(0, db.reports.length - MAX_REPORTS); save();
       const to = getMembers().filter(x => staff(x) && x.id !== me.id && x.id !== target).map(x => x.id);
-      if (to.length && bus) bus.notify({ type: 'report', to, from: me.id, priority: 'normal', title: `${me.name} reported ${kind === 'member' ? r.targetName : `a message from ${r.targetName}`}`, body: `${reason}${r.note ? ': ' + r.note.slice(0, 120) : ''}`, view: 'settings', ref: r.id });
+      if (to.length && bus) bus.notify({ type: 'report', to, from: me.id, priority: 'normal', title: `${me.name} reported ${kind === 'member' ? r.targetName : `a message from ${r.targetName}`}`, body: `${reason}${r.note ? ': ' + r.note.slice(0, 120) : ''}`, view: 'reports', ref: r.id });
       log(`report ${r.id}: ${kind} ${target} (${reason}) by ${me.id}`);
       return send(res, 200, { report: { id: r.id, status: r.status } });
     }

@@ -202,6 +202,14 @@ def main():
             hp.screenshot(path=str(SHOTS / "notify-settings.png"))
             hp.click("#nf-settings [data-x]")
 
+            # someone is reported: the host hears it, and a tap opens the reports (Settings opens the same way)
+            assert api("/api/moderation/report", "POST", {"kind": "member", "target": api("/api/me", token=hagent)[1]["member"]["id"], "reason": "spam"}, maya)[0] == 200
+            hp.wait_for_function("document.querySelector(\".nf-item[data-view='reports']\")", timeout=8000)
+            hp.click("#nf-bell"); hp.click(".nf-item[data-view='reports'] .nf-title span"); hp.wait_for_selector("#mod-reports [data-rep]", timeout=8000)
+            hp.keyboard.press("Escape"); hp.wait_for_selector("#mod-dlg", state="detached", timeout=5000)
+            hp.evaluate("navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { type: 'tribe-open', view: 'settings' } }))"); hp.wait_for_function("TribeSettings.isOpen()", timeout=5000)
+            hp.evaluate("TribeSettings.close()")
+
             # 7. quiet hours (Maya's local time) suppress a push
             now = datetime.now(timezone.utc)
             q = {"on": True, "from": (now - timedelta(hours=1)).strftime("%H:%M"), "to": (now + timedelta(hours=1)).strftime("%H:%M")}

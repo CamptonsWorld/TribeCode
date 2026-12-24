@@ -3,7 +3,8 @@
 // servers. Checks: a tribe sees the broker only when it is there with the same client id; Connect GitHub goes tribe ->
 // broker -> GitHub -> broker -> tribe and the token arrives sealed (the browser only ever carries ciphertext); a GitHub
 // App asks for no scope and an OAuth App for "repo" only (no "workflow"); PKCE is checked; a changed state, a foreign
-// origin and a replayed flow are refused; the 8-hour GitHub App sign-in is renewed through the broker; a self-hoster's own
+// origin and a replayed flow are refused; the 8-hour GitHub App sign-in is renewed through the broker, and when GitHub no
+// longer knows it, the tribe forgets it and tells the person; a self-hoster's own
 // secret works with no broker; the device flow stays when there is no web sign-in, and on a plain http address.
 // Who is asked (docs/SCAN-FIXES.md section 6): any address on the internet gets the page that names it, also a name on the
 // relay's own domain, unless TribeCode Cloud runs that tribe; nothing in a link skips it; its answer works only in that
@@ -117,11 +118,22 @@ async function tribe(env) {
     // renewal: an 8-hour sign-in about to run out is renewed through the broker at start
     await fetch(GH + '/_fake/web', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ expires: 60, login: 'dani-web' }) });
     assert.equal((await me.go((await connect(me)).verificationUri)).status, 200);
-    t.kill(); await new Promise(r => t.proc.once('exit', r));
-    const t2 = spawn(process.execPath, [ROOT + '/server/index.js', '--port', String(t.port), '--dir', t.dir + '/tribe', '--ollama', 'http://localhost:9'], { env: { ...process.env, HOME: t.dir, TRIBE_TEST: '1', TRIBE_NO_GH: '1', TRIBE_NO_DOWNLOAD: '1', ...t.env }, stdio: 'ignore' });   // same tribe, restarted
-    ts.push({ kill: () => t2.kill() });
+    let proc = t.proc; const say = o => fetch(GH + '/_fake/web', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o) });
+    const restart = async () => {   // the same tribe
+      proc.kill(); await new Promise(r => proc.once('exit', r));
+      const p = proc = spawn(process.execPath, [ROOT + '/server/index.js', '--port', String(t.port), '--dir', t.dir + '/tribe', '--ollama', 'http://localhost:9'], { env: { ...process.env, HOME: t.dir, TRIBE_TEST: '1', TRIBE_NO_GH: '1', TRIBE_NO_DOWNLOAD: '1', ...t.env }, stdio: 'ignore' });
+      ts.push({ kill: () => p.kill() }); for (let i = 0; i < 150; i++) { try { await fetch(t.B + '/api/health'); break; } catch { await sleep(150); } }
+    };
+    await restart();
     for (let i = 0; i < 60; i++) { st = await (await fetch(GH + '/_fake/state')).json(); if (st.grants.some(x => x.refresh === 'dani-web')) break; await sleep(250); }
     assert.ok(st.grants.some(x => x.refresh === 'dani-web'), 'renewed through the broker');
+    await sleep(500); await say({ down: true }); await restart(); await sleep(7000); await say({ down: false });
+    assert.equal((await github()).login, 'dani-web', 'GitHub has a bad day: the sign-in stays, and is tried again later');
+    await say({ forget: true }); await restart(); for (let i = 0; i < 60 && (await github()).signedIn; i++) await sleep(250);
+    g = await github(); assert.equal(g.signedIn, false, 'GitHub doesn’t know it any more: the tribe doesn’t say it is connected'); assert.equal(g.flow.error, 'GitHub ended the sign-in of @dani-web. Connect GitHub again.');
+    assert.ok(!fs.readdirSync(t.dir + '/tribe/.tribe/secrets').some(x => /ghu_|ghr_/.test(fs.readFileSync(t.dir + '/tribe/.tribe/secrets/' + x, 'utf8'))), 'and keeps nothing of it');
+    assert.deepEqual((await t.call('/notify/inbox')).j.items.filter(x => x.title === 'GitHub ended your sign-in').map(x => x.view), ['github'], 'the person hears about it, once');
+    assert.equal((await me.go((await connect(me)).verificationUri)).status, 200); g = await github(); assert.equal(g.login, 'dani-web', 'connected again'); assert.equal(g.flow.error, null);
 
     // ---------- a self-hoster's own secret, OAuth App: no broker, "repo" only ----------
     const s = await tribe({ TRIBE_GITHUB_API: GH, TRIBE_GITHUB_WEB: GH, TRIBE_GITHUB_CLIENT_ID: OAUTH_ID, TRIBE_GITHUB_CLIENT_SECRET: SECRET }); ts.push(s);

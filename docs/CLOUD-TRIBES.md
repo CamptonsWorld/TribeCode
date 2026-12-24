@@ -69,7 +69,8 @@ friend ──https──▶ <name>.tribecode.org ──▶ TribeRelay DO "<name>
 
 1. **Which tribes are cloud tribes.** When the farm runs in the container (`FARM_CONTAINER=1`), its relay links prove it in
    the auth frame (`farm`: a signature made with the token the container was started with, which only the farm has). The
-   tribe's Durable Object checks it with `TribeFarm` and remembers it. PC-hosted tribes can't make one and behave as today.
+   tribe's Durable Object checks it with `TribeFarm` and remembers it. From then on nobody else can answer for that name
+   (see [Kept apart](#kept-apart)). PC-hosted tribes can't make one and behave as today.
 2. **Waking.** A request or socket for a cloud tribe with no host calls `TribeFarm.wake()`, which starts the container if
    needed and marks activity. The request waits up to 25 s for the host. If that runs out, an HTML request gets a calm
    "Waking up your tribe…" page that retries by itself; an API request gets `503 {waking: true}` with `Retry-After: 3`,
@@ -132,7 +133,7 @@ folder by its path and show what another program on that computer serves, becaus
 invited. In TribeCode Cloud many tribes share one machine, and they don't know each other. There, nothing a tribe asks for
 may reach past the tribe.
 
-**The plan: three walls, each good on its own.**
+**The plan: four walls, each good on its own.**
 
 1. **A cloud tribe never does the things that only make sense on your own computer.** `server/farm.js` starts every tribe
    with `TRIBE_FARM=1`, and `server/sharedhost.js` is the one place that says what follows from it.
@@ -152,17 +153,20 @@ may reach past the tribe.
    as before, and `/api/health` says `apart: false`.
 3. **Only the farm can open the store.** Its requests carry the token its container was started with (`x-farm-token`), the
    relay checks it, and no tribe is given it. The token is new at every start.
+4. **Only TribeCode Cloud answers for a cloud tribe's address.** Every tribe proves its name to the relay with a key. For a
+   tribe on your own computer that is all it takes. For a cloud tribe the relay also wants the farm's proof ([Design](#design),
+   point 1), so the key alone, wherever a copy of it may be, opens nothing: that host is turned away and the farm stays.
 
 Git gets the same care: in a cloud tribe it runs no hooks and no helper programs, takes no folder for git's own just
 because it looks like it, and talks https only. A file with one of git's own names (`.git`, in any spelling a disk could
 read that way) can't be put into a project, on any computer.
 
 **What it isn't.** Tribes still share the machine's processor and memory, so a busy one can slow the others down. The
-people who run TribeCode Cloud can open what is in it, as with any host. Your own farm (`node server/farm.js`) has the same
-three walls when it runs as root on Linux.
+people who run TribeCode Cloud can open what is in it, as with any host. Your own farm (`node server/farm.js`) keeps its
+tribes apart in the same way when it runs as root on Linux.
 
-**Tests.** `app/test/farm_apart_test.js`: two tribes on one farm, everything in the table, the names, the store's token on
-both sides, and the users with sleep and wake. The Relay workflow runs it as root, as in the container, on every change.
+**Tests.** `app/test/farm_hold_test.js`: who may answer for a cloud tribe's name. `app/test/farm_apart_test.js`: two tribes
+on one farm, everything in the table, the names, the store's token on both sides, and the users with sleep and wake. The Relay workflow runs it as root, as in the container, on every change.
 After a merge that changes how the farm runs, that workflow also asks the live farm whether every tribe is a user of its own.
 It said yes on 2026-12-24 (#137).
 

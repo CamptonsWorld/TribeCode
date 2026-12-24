@@ -61,7 +61,7 @@ function openUrl(u) {
 }
 const scrub = s => String(s || '').replace(/(gh[pousr]_|github_pat_)[\w]+/g, '***').slice(0, 200);
 
-module.exports = function githubAuth({ W, store, getMembers, isLocal, str, broadcast = () => {}, log = () => {}, collab = () => null }) {   // collab: server/ghcollab.js (instant repo access)
+module.exports = function githubAuth({ W, store, getMembers, isLocal, str, broadcast = () => {}, log = () => {}, collab = () => null, onEnded = () => {} }) {   // collab: server/ghcollab.js (instant repo access); onEnded(member id): GitHub ended their sign-in
   const CONF = '.tribe/github.json';
   const conf = () => store.readJSON(CONF, {}) || {};
   // TribeCode's own GitHub OAuth App (BUILTIN_CLIENT_ID, a public id: the device flow needs no secret), so "Connect GitHub"
@@ -274,7 +274,7 @@ module.exports = function githubAuth({ W, store, getMembers, isLocal, str, broad
   }
   async function swap(form) {
     const r = await call(WEB() + '/login/oauth/access_token', { method: 'POST', form: { client_id: clientId(), client_secret: secret(), ...form } });
-    if (!r.data || !r.data.access_token) throw err(502, `GitHub said: ${scrub((r.data && (r.data.error_description || r.data.error)) || 'HTTP ' + r.status)}`);
+    if (!r.data || !r.data.access_token) throw Object.assign(err(502, `GitHub said: ${scrub((r.data && (r.data.error_description || r.data.error)) || 'HTTP ' + r.status)}`), { code: r.data && r.data.error });
     return r.data;
   }
   const OLD = { ok: false, msg: 'That sign-in is finished or too old. Go back to TribeCode and press Connect GitHub again.' };
@@ -328,13 +328,22 @@ module.exports = function githubAuth({ W, store, getMembers, isLocal, str, broad
   async function renew(mid) {
     const s = W.readSecret(mid); if (!s.githubRefresh || !s.githubExpires) return false;
     if (Date.parse(s.githubExpires) - Date.now() > 20 * 60_000) return false;
-    let t = null;
-    if (secret()) t = await swap({ grant_type: 'refresh_token', refresh_token: s.githubRefresh }).catch(() => null);
-    else if (broker()) { const r = await call(broker() + '/gh/refresh', { method: 'POST', json: { refresh_token: s.githubRefresh } }).catch(() => null); t = r && r.data && r.data.access_token ? r.data : null; }
-    if (!t) { log('GitHub: could not renew the sign-in for ' + (s.githubLogin || mid)); return false; }
+    let t = null, no = '';
+    if (secret()) t = await swap({ grant_type: 'refresh_token', refresh_token: s.githubRefresh }).catch(e => { no = e.code; return null; });
+    else if (broker()) { const r = await call(broker() + '/gh/refresh', { method: 'POST', json: { refresh_token: s.githubRefresh } }).catch(() => null), d = (r && r.data) || {}; if (d.access_token) t = d; else no = d.error; }
+    if (!t) log('GitHub: could not renew the sign-in for ' + (s.githubLogin || mid));
     if (!here(mid) || W.readSecret(mid).githubRefresh !== s.githubRefresh) return false;   // they left or signed out meanwhile
+    if (no === 'bad_refresh_token') ended(mid, s.githubLogin);
+    if (!t) return false;
     W.writeSecret(mid, { ...W.readSecret(mid), githubToken: t.access_token, githubAt: new Date().toISOString(), ...expiry(t) });
     return true;
+  }
+  // GitHub doesn't know this sign-in any more: it was taken back there, it ran out, or a copy of it was renewed somewhere
+  // else. Nothing can be saved with it, so it goes, and the person hears about it instead of thinking they are connected.
+  function ended(mid, login) {
+    signOut(mid);
+    flows.set(mid, { state: 'error', error: `GitHub ended the sign-in${login ? ' of @' + login : ''}. Connect GitHub again.`, expires: Date.now(), interval: 5 });
+    onEnded(mid);
   }
   const renewAll = async () => { for (const m of getMembers()) { try { await renew(m.id); } catch {} } };
   { const t = setInterval(() => renewAll().catch(() => {}), 10 * 60_000); if (t.unref) t.unref(); setTimeout(() => renewAll().catch(() => {}), 5000).unref(); }

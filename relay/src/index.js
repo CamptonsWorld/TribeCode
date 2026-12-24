@@ -17,7 +17,8 @@
 //                                           host -> relay  pnew, play {list}, pfile {h, q, b | end | fail}
 //                                           host -> relay  jam {s}   (open game jams: docs/OPEN-JAMS.md); jamok {ok} back
 //   relay -> host  pget {h, q}, kept {slugs}   (published play links: docs/PLAY-LINKS.md)
-// The first host to authenticate claims the name; after that only the same key can be the host.
+// The first host to authenticate claims the name; after that only the same key can be the host, and for a cloud tribe
+// only TribeCode Cloud.
 //
 // Not a general proxy: only the tribe's own host is ever behind a name, and requests go nowhere else.
 
@@ -243,10 +244,12 @@ export class TribeRelay {
       try { farm = (await (await this.farm().fetch('https://farm/proof', { method: 'POST', body: JSON.stringify({ name: a.name, nonce: a.nonce, proof: m.farm }) })).json()).ok === true; }
       catch { return ws.close(1013, 'try again'); }
     }
-    const stored = await this.state.storage.get('key');
+    const stored = await this.state.storage.get('key'), cloud = await this.state.storage.get('cloud');
     if (stored && stored !== m.key) return ws.close(4009, 'this name belongs to another tribe');
+    // Once TribeCode Cloud runs a tribe, only TribeCode Cloud answers for its name: the tribe's key alone is not enough.
+    if (cloud && !farm) return ws.close(4003, 'only TribeCode Cloud answers for this name');
     if (!stored) await this.state.storage.put({ key: m.key, claimed: new Date().toISOString() });
-    if (farm && !(await this.state.storage.get('cloud'))) { await this.state.storage.put('cloud', true); this.cloud = true; }   // the relay may wake it
+    if (farm && !cloud) { await this.state.storage.put('cloud', true); this.cloud = true; }   // the relay may wake it
     for (const old of this.state.getWebSockets('host')) if (old !== ws && (old.deserializeAttachment() || {}).authed) { try { old.close(4010, 'replaced by a newer connection'); } catch {} }
     ws.serializeAttachment({ ...a, authed: true, ...(farm ? { farm: true } : {}) });
     const root = this.env.ROOT_DOMAIN || 'tribecode.org';

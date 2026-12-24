@@ -343,7 +343,7 @@
     if (document.getElementById('jw-card')) return;
     if (window.TribeSession && window.TribeSession.busy()) return void setTimeout(joinWelcome, 400);   // one welcome at a time: the newcomer's guide first
     const me = C.state().me || {}, p = window.TribeProjects && window.TribeProjects.cur ? window.TribeProjects.cur() : null;
-    const where = (p && p.name) || (C.state().tribe && C.state().tribe.name) || 'the tribe';
+    const tribe = (C.state().tribe || {}).name || '', where = (p && !(tribe && p.name === 'My Tribe') && p.name) || tribe || 'the tribe';   // My Tribe: a first project nobody has named yet
     let by = ''; try { by = localStorage.getItem('tribecode.invitedBy') || ''; localStorage.removeItem('tribecode.invitedBy'); } catch {}   // p13: name who invited you
     const phone = matchMedia('(max-width: 820px)').matches;
     const el = document.createElement('div'); el.id = 'jw-card'; el.className = 'jw-card'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', "You're in");

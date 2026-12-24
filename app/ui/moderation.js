@@ -45,17 +45,17 @@
   async function block(id, on) {
     const r = await C().api('/moderation/block', { method: 'PUT', body: { id, on } });
     st.blocks = r.blocks || []; paint();
-    toast(on ? `Blocked ${nameOf(id)}. Their messages are hidden for you.` : `Unblocked ${nameOf(id)}`);
+    toast(T(on ? 'Blocked {name}. Their messages are hidden for you.' : 'Unblocked {name}', { name: nameOf(id) }));
     return st.blocks;
   }
 
   // ---------- menu items (chat message, profile) ----------
   function menuItems(m, ch) {
     if (!m || m.deleted || !m.by || m.by === meId() || m.by === 'tribecode' || m.by === 'brain') return '';
-    const who = member(m.by), agent = who && who.role === 'agent';
+    const who = member(m.by);
     return `<div class="mod-sep2" role="separator"></div>
       <button role="menuitem" data-modx="report-msg" data-mid="${esc(m.id)}" data-by="${esc(m.by)}" data-ch="${esc(ch || '')}" data-ex="${esc(String(m.text || (m.media ? `[${m.media.kind || 'file'}]` : '')).slice(0, 300))}">${ICON.flag}Report…</button>
-      ${who && who.role !== 'host' ? `<button role="menuitem" data-modx="block" data-by="${esc(m.by)}">${ICON.block}${isBlocked(m.by) ? 'Unblock' : `Block ${esc(first(who.name))}${agent ? '' : ''}`}</button>` : ''}`;
+      ${who && who.role !== 'host' ? `<button role="menuitem" data-modx="block" data-by="${esc(m.by)}">${ICON.block}${isBlocked(m.by) ? 'Unblock' : esc(T('Block {name}', { name: first(who.name) }))}</button>` : ''}`;
   }
   function profileItems(d) {
     if (!d || d.you || !d.member || d.member.id === meId()) return '';
@@ -92,11 +92,11 @@
   }
   function report(o) {
     const who = nameOf(o.target);
-    dialog(`<span class="eyebrow">Report</span><h2 id="mod-t">${o.kind === 'member' ? `Report ${esc(who)}` : `Report a message from ${esc(first(who))}`}</h2>
+    dialog(`<span class="eyebrow">Privacy &amp; safety</span><h2 id="mod-t">${esc(o.kind === 'member' ? T('Report {name}', { name: who }) : T('Report a message from {name}', { name: first(who) }))}</h2>
       ${o.excerpt ? `<blockquote class="mod-quote">${esc(o.excerpt)}</blockquote>` : ''}
       <form id="mod-form"><fieldset class="mod-reasons"><legend>What's wrong?</legend>${REASONS.map(([k, l], i) => `<label><input type="radio" name="reason" value="${k}" ${i === 0 ? 'required' : ''}><span>${l}</span></label>`).join('')}</fieldset>
       <label class="mod-note"><span class="eyebrow">Anything else <span class="faint">(optional)</span></span><textarea name="note" rows="2" maxlength="500" placeholder="What happened"></textarea></label>
-      <p class="mod-small">The host and the tribe's mods see your report and who sent it. ${esc(first(who))} isn't told.</p>
+      <p class="mod-small">${esc(T("The host and the tribe's mods see your report and who sent it. {name} isn't told.", { name: first(who) }))}</p>
       <div class="mod-btns"><button type="button" class="btn ghost" data-mclose>Cancel</button><button class="btn primary" type="submit">Send report</button></div></form>`);
     dlg.querySelector('#mod-form').onsubmit = async ev => {
       ev.preventDefault();
@@ -105,8 +105,8 @@
       try {
         await C().api('/moderation/report', { method: 'POST', body: { ...o, reason, note: f.get('note') || '' } });
         const canBlock = member(o.target) && member(o.target).role !== 'host' && !isBlocked(o.target);
-        dialog(`<span class="eyebrow">Report sent</span><h2 id="mod-t">Thanks for telling us</h2><p class="mod-p">The host and mods will look at it. You can also block ${esc(first(who))} so you don't see their messages.</p>
-          <div class="mod-btns"><button class="btn ghost" data-mclose>Done</button>${canBlock ? `<button class="btn" data-modx="block" data-by="${esc(o.target)}">Block ${esc(first(who))}</button>` : ''}</div>`);
+        dialog(`<span class="eyebrow">Report sent</span><h2 id="mod-t">Thanks for telling us</h2><p class="mod-p">${esc(T("The host and mods will look at it. You can also block {name} so you don't see their messages.", { name: first(who) }))}</p>
+          <div class="mod-btns"><button class="btn ghost" data-mclose>Done</button>${canBlock ? `<button class="btn" data-modx="block" data-by="${esc(o.target)}">${esc(T('Block {name}', { name: first(who) }))}</button>` : ''}</div>`);
         dlg.querySelector('[data-modx]') && dlg.querySelector('[data-modx]').addEventListener('click', () => setTimeout(closeDlg, 0));
       } catch (err) { btn.disabled = false; toast(err.message, 'err'); }
     };
@@ -117,7 +117,7 @@
     const body = $('#settings-body'); if (!body || body.querySelector('#set-safety-row')) return;
     const anchor = body.querySelector('.set-more'); if (!anchor) return;
     const open = st.reports.filter(r => r.status === 'open').length;
-    anchor.insertAdjacentHTML('beforebegin', `<div class="set-row" id="set-safety-row"><div class="set-l"><b>Privacy &amp; safety</b><small>Blocked people, ${st.staff ? 'reports, ' : ''}your data and deleting your account.</small></div>
+    anchor.insertAdjacentHTML('beforebegin', `<div class="set-row" id="set-safety-row"><div class="set-l"><b>Privacy &amp; safety</b><small>${T(st.staff ? 'Blocked people, reports, your data and deleting your account.' : 'Blocked people, your data and deleting your account.')}</small></div>
       <div class="set-c"><button class="btn" id="set-safety">Open${st.staff && open ? ` <span class="mod-count">${open}</span>` : ''}</button></div></div>`);
     body.querySelector('#set-safety').onclick = () => openSafety();
     const before = JSON.stringify([st.staff, open]);   // fresh numbers each time Settings opens
@@ -127,7 +127,7 @@
   function drawSafety() {
     if (dlg && !dlg.classList.contains('mod-safety')) return;
     const blocked = st.blocks.map(id => `<li><span>${esc(nameOf(id))}</span><button class="btn sm" data-modx="unblock" data-by="${esc(id)}">Unblock</button></li>`).join('');
-    const reports = st.staff ? st.reports.slice(0, 50).map(r => `<li class="mod-rep" data-state="${esc(r.status)}"><div class="mod-rep-t"><b>${esc(r.kind === 'member' ? r.targetName : `Message from ${r.targetName}`)}</b>
+    const reports = st.staff ? st.reports.slice(0, 50).map(r => `<li class="mod-rep" data-state="${esc(r.status)}"><div class="mod-rep-t"><b>${esc(r.kind === 'member' ? r.targetName : T('Message from {name}', { name: r.targetName }))}</b>
         <small>${esc(REASONS.find(x => x[0] === r.reason) ? REASONS.find(x => x[0] === r.reason)[1] : r.reason)} · by ${esc(r.byName)} · ${esc(new Date(r.at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }))}</small>
         ${r.excerpt ? `<q>${esc(r.excerpt)}</q>` : ''}${r.note ? `<span class="mod-rnote">${esc(r.note)}</span>` : ''}</div>
         ${r.status === 'open' ? `<div class="mod-rep-a"><button class="btn sm" data-rep="${esc(r.id)}" data-to="resolved">Resolved</button><button class="btn sm ghost" data-rep="${esc(r.id)}" data-to="dismissed">Dismiss</button></div>` : `<span class="mod-done">${esc(r.status)}</span>`}</li>`).join('') : '';
@@ -166,10 +166,10 @@
     if (C() && C().connected()) { try { api = await C().api('/account'); } catch { api = null; } }
     const tribe = ((C() && C().state().tribe) || {}).name || 'this tribe';
     const host = ((C() && C().state().me) || {}).role === 'host';
-    const canServer = !!(api && (api.canDelete || api.deletable || api.delete));
-    dialog(`<span class="eyebrow">Delete account</span><h2 id="mod-t">Delete your account${canServer ? '' : ' from this device'}</h2>
-      ${canServer ? `<p class="mod-p">This removes your account from <b>${esc(tribe)}</b>: your profile, sign-ins, devices, notes and messages you wrote. It can't be undone.${api.keeps ? ` ${esc(api.keeps)}` : ''}</p>`
-        : `<p class="mod-p">Your account lives on the host's computer, in <b>${esc(tribe)}</b>, not with TribeCode. ${host ? 'You are the host: Settings › More settings › Start fresh moves the whole tribe into a backup folder, and deleting that folder removes everything.' : 'Ask the host to remove you, or report a problem to them. They can delete everything you posted.'}</p>
+    const canServer = !!(api && (api.canDelete || api.deletable || api.delete)), alone = !!(window.TribeOffline && window.TribeOffline.solo());
+    dialog(`<span class="eyebrow">Delete account</span><h2 id="mod-t">${T(canServer ? 'Delete your account' : 'Delete your account from this device')}</h2>
+      ${canServer ? `<p class="mod-p">${esc(T("This removes your account from {tribe}: your profile, sign-ins, devices, notes and messages you wrote. It can't be undone.", { tribe }))}${api.keeps ? ` ${esc(api.keeps)}` : ''}</p>`
+        : `<p class="mod-p">${alone ? T('Your tribe is only on this device. You have no account anywhere else.') : `${esc(T("Your account lives on the host's computer, in {tribe}, not with TribeCode.", { tribe }))} ${T(host ? 'You are the host: Settings › More settings › Start fresh moves the whole tribe into a backup folder, and deleting that folder removes everything.' : 'Ask the host to remove you, or report a problem to them. They can delete everything you posted.')}`}</p>
            <p class="mod-p">Here you can delete everything this device keeps: your sign-in, settings, drafts, unsent messages and the offline copy.</p>`}
       ${window.TribeOffline && window.TribeOffline.losing() ? `<p class="mod-p"><b>${esc(window.TribeOffline.losing())}</b></p>` : ''}
       <label class="mod-note"><span class="eyebrow">Type DELETE to confirm</span><input class="input" id="mod-del-in" autocomplete="off" spellcheck="false" aria-label="Type DELETE to confirm"></label>

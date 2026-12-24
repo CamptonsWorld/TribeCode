@@ -247,7 +247,7 @@
       company: (db.company || {})[p.id] || null, github: ((db.homes || {})[p.id] || {}).github || codeRepo(p.id),
       ...put({ archived: p.archived, pins: (db.pins || {})[p.id], ideas: (db.proposals || {})[p.id], milestones: (db.milestones || {})[p.id] }),
       tasks: (db.tasks[p.id] || []).map(t => ({ title: t.title, status: t.status, body: t.body || '', due: t.due || null, type: t.type, subtasks: t.subtasks, ...put({ mine: t.assignee === 'me' }) })),
-      docs: (db.docs[p.id] || []).map(d => ({ title: d.title, body: d.body || '', ...(d.kind ? { kind: d.kind } : {}), ...put({ pinned: d.pinned, comments: (db.comments || {})[d.slug] }) })).concat(heard(p.id)),
+      docs: (db.docs[p.id] || []).map(d => ({ title: d.title, body: d.body || '', ...(d.kind ? { kind: d.kind } : {}), ...put({ pinned: d.pinned, comments: (db.comments || {})[p.id + '|' + d.slug] || (db.comments || {})[d.slug] }) })).concat(heard(p.id)),
       chat: (db.chat[p.id] || []).filter(m => m.text || (all && (m.media || m.images))).map(m => ({ by: m.by === 'me' ? 'me' : m.by === 'tribecode' ? 'tribecode' : m.by, name: nameOf(m.by), at: m.at, text: m.text, ...put({ media: m.media, images: m.images }) })),
     })) };
   }
@@ -1118,7 +1118,8 @@
         }
         if (!c && DEL) { db.docs[pid] = list.filter(x => x !== d); sessions.delete(b); save(); push({ type: 'doc-removed', slug: b }); return ok({ ok: true }); }
         if (c === 'comments') {   // comment threads, like server/docsx.js (a pretend friend answers the first one)
-          const all = (db.comments = db.comments || {}), list2 = all[b] = all[b] || [], tid = parts[3];
+          const all = (db.comments = db.comments || {}), at = pid + '|' + b, tid = parts[3]; if (!all[at]) { all[at] = all[b] || []; delete all[b]; }   // [b]: from before two projects could have a doc of the same name
+          const list2 = all[at];
           const out = () => { save(); push({ type: 'doc-comments', slug: b, threads: list2 }); };
           if (GET) return ok({ comments: [], threads: list2 });
           if (POST && !tid) { const text = String(body.body || '').trim().slice(0, 4000); if (!text) return no(400, 'empty comment');
@@ -1128,7 +1129,7 @@
           const t = list2.find(x => x.id === tid); if (!t) return no(404, 'thread not found');
           if (POST) { const text = String(body.body || '').trim().slice(0, 4000); if (!text) return no(400, 'empty reply'); t.replies.push({ id: 'r' + rid(8), by: 'me', at: iso(), body: text }); t.resolved = false; out(); return ok({ thread: t }); }
           if (PATCH) { if (body.resolved !== undefined) { t.resolved = !!body.resolved; t.resolvedBy = t.resolved ? 'me' : undefined; } if (body.offset !== undefined) t.offset = Math.max(0, Number(body.offset) || 0); out(); return ok({ thread: t }); }
-          if (DEL) { all[b] = list2.filter(x => x !== t); save(); push({ type: 'doc-comments', slug: b, threads: all[b] }); return ok({ ok: true }); }
+          if (DEL) { all[at] = list2.filter(x => x !== t); save(); push({ type: 'doc-comments', slug: b, threads: all[at] }); return ok({ ok: true }); }
         }
         if (c === 'backlinks' && GET) return ok({ backlinks: [] });
         if (c === 'history' && GET && !parts[3]) return ok({ history: [] });

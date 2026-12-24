@@ -80,7 +80,7 @@ module.exports = function repoHub({ repo, store, str, broadcast, postChat, creat
 
   async function computeStatus() {
     if (!enabled()) return { enabled: false, reason: 'No repo yet: give this project a folder or a GitHub repo (from its overview) and it shows up here.' };
-    const branch = (await G.gitTry(['rev-parse', '--abbrev-ref', 'HEAD'])).out || '(no commits)';
+    const branch = await G.headBranch() || (await G.gitTry(['rev-parse', '--abbrev-ref', 'HEAD'])).out || '(no commits)';
     const main = await G.mainBranch();
     let upstream = null;
     const u = await G.gitTry(['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}']);

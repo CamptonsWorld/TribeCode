@@ -173,13 +173,13 @@ module.exports = function preview({ P, store, getMembers, broadcast, share, lanU
   }
   const lineCache = new Map();   // `${pid}/${key}` -> { sha, dir }
   function lineRootOf(pid, key) {
-    const main = shownOf(pid); if (!main.repo) return { repo: null, root: null };
-    const { execFileSync } = require('node:child_process');
-    let sha = ''; try { sha = execFileSync('git', ['rev-parse', '--verify', '--quiet', `refs/heads/${key.startsWith('mine/') ? key : 'people/' + key}^{commit}`], { cwd: main.repo, windowsHide: true }).toString().trim(); } catch { return { repo: null, root: null }; }
+    const main = shownOf(pid), L = lines(), w = (L && L.where && L.where(pid)) || (main.repo ? { dir: main.repo, pre: [] } : null); if (!w) return { repo: null, root: null };   // w: which git (server/versions.js); a plain folder keeps its own
+    const { execFileSync } = require('node:child_process'), git = (args, o) => execFileSync('git', [...w.pre, ...args], { cwd: w.dir, windowsHide: true, ...o });
+    let sha = ''; try { sha = git(['rev-parse', '--verify', '--quiet', `refs/heads/${key.startsWith('mine/') ? key : 'people/' + key}^{commit}`]).toString().trim(); } catch { return { repo: null, root: null }; }
     const base = store.p(path.join('.tribe', 'previews', String(pid).replace(/[^\w-]/g, ''))), dir = path.join(base, `${key.replace(/\//g, '__')}-${sha.slice(0, 12)}`);
     const was = lineCache.get(`${pid}/${key}`);
     if (!fs.existsSync(path.join(dir, '.done'))) {
-      const tar = execFileSync('git', ['archive', '--format=tar', sha, '--', '.', ':(exclude).tribe'], { cwd: main.repo, windowsHide: true, maxBuffer: 256 * 1024 * 1024 });
+      const tar = git(['archive', '--format=tar', sha, '--', '.', ':(exclude).tribe'], { maxBuffer: 256 * 1024 * 1024 });
       for (const e of require('./tarlite').entries(tar)) { const f = path.join(dir, ...e.path.split('/')); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, e.data); }
       fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, '.done'), sha);
     }

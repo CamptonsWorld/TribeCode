@@ -147,6 +147,21 @@ def _():
     was = js("const m = document.querySelector('#main'); return [Math.round(m.scrollTop), m.scrollHeight - m.clientHeight]")
     H.drag(*at(p[0]), *at(p[1]), before_up=lambda: picture("card-in-the-air")); time.sleep(.8); picture("card-after"); fact("the page's place before and after the card moved", [was, js("const m = document.querySelector('#main'); return [Math.round(m.scrollTop), m.scrollHeight - m.clientHeight]")])
     return [js("return (await TribeClient.api('/tasks')).tasks.find(t => t.title === 'First card').status") + " (was backlog)", js("return window.__ev")]
+if not NATIVE:
+    @step("dropped files, asked by hand")
+    def _():
+        d = OUT / "outside"; shutil.rmtree(d, ignore_errors=True); (d / "my site").mkdir(parents=True); (d / "notes.txt").write_text("hello"); (d / "my site" / "index.html").write_text("<h1>hi</h1>"); (d / "empty one").mkdir()
+        js("""window.__kept = null; window.addEventListener('drop', e => { const d = e.dataTransfer; window.__kept = { files: [...d.files], entries: [...d.items].map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()), handles: [...d.items].map(i => i.getAsFileSystemHandle ? i.getAsFileSystemHandle().catch(String) : null) }; }, true); return 1""")
+        x, y = at(js("return [innerWidth - 260, innerHeight - 220]")); q = H.files_window(int(x), int(y), [str((d / n).resolve()) for n in ("notes.txt", "my site", "empty one")])
+        try: H.drag(x + 70, y + 35, *at(js("return [innerWidth * .5, innerHeight * .55]"))); time.sleep(3)
+        finally: q.terminate()
+        fact("the app's own words so far", js("return await window.__TAURI__.core.invoke('dropped_paths')"))
+        fact("what was kept", js("return window.__kept && { files: window.__kept.files.map(f => f.name + ' ' + f.size + ' ' + f.type), entries: window.__kept.entries.map(e => e && e.fullPath) }"))
+        ask = """const T = window.__TAURI__, v = window.chrome.webview, ask = async (what, files) => { const got = new Promise(r => { T.event.once('dropped', e => r(e.payload)).then(() => { try { v.postMessageWithAdditionalObjects({ dropped: files.length }, files); } catch (e) { r('threw ' + e); } }, e => r('once: ' + e)); setTimeout(r, 3000, 'no answer in 3 s'); }); return [what, await got, await T.core.invoke('dropped_paths')]; };
+            const k = window.__kept, dir = k.entries.find(e => e && e.isDirectory && /site/.test(e.name)), inside = dir && await new Promise((r, n) => dir.createReader().readEntries(l => l[0].file(r, n), n)).catch(e => String(e)), hs = await Promise.all(k.handles);
+            const out = [typeof v.postMessageWithAdditionalObjects]; for (const [w, f] of [['a file', k.files.filter(f => /notes/.test(f.name))], ['a folder', k.files.filter(f => /site/.test(f.name))], ['an empty folder', k.files.filter(f => /empty/.test(f.name))], ['all as they came', k.files], ['a file inside the folder', [inside]], ['a handle of the folder', hs.filter(h => h && h.kind === 'directory').slice(0, 1)]]) out.push(await ask(w, f)); return out;"""
+        for r in js(ask, 40): fact("asked for", r)
+        return "done"
 @step("a file and a folder from outside")
 def _():
     d = OUT / "outside"; shutil.rmtree(d, ignore_errors=True); (d / "my site").mkdir(parents=True); (d / "notes.txt").write_text("hello from outside"); (d / "my site" / "index.html").write_text("<h1>hi</h1>"); (d / "my site" / "style.css").write_text("h1{color:red}")

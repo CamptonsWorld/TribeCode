@@ -267,7 +267,8 @@ def main():
             meanwhile("Maya adds this while you drag"); pg.mouse.move(*mid('#board [data-sec="doing"]'), steps=6); pg.mouse.up()
             wait(lambda: task(host, "Fix the totals rounding on the receipt")["status"] == "doing", what="the card that was in the air landed")
             pg.wait_for_selector("#board .task:has-text('Maya adds this while you drag')", timeout=4000); assert not pg.locator("#board.is-dragging, #board .dragging").count(), "the drag is over"
-            pg.drag_and_drop(row(fx["id"]), '#board [data-sec="review"]'); wait(lambda: task(host, "Fix the totals rounding on the receipt")["status"] == "review", what="and back to review")
+            x, y = mid(row(fx["id"]) + " .t"); pg.mouse.move(x, y); pg.mouse.down(); meanwhile("Maya adds this as you pick the card up"); pg.mouse.move(x + 8, y + 8, steps=3); pg.wait_for_selector("#board.is-dragging", timeout=4000); pg.wait_for_timeout(200)
+            pg.mouse.move(*mid('#board [data-sec="review"]'), steps=6); pg.mouse.up(); wait(lambda: task(host, "Fix the totals rounding on the receipt")["status"] == "review", what="a card picked up while there was news lands too")
 
             # 9c. the page keeps its place while a part is drawn anew. Safari's engine sees such a part empty for a moment (the
             # page jumped up at every card that moved on an iPhone and in the Mac app); here it is empty on purpose

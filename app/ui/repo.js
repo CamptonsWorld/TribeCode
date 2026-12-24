@@ -43,15 +43,18 @@
   inject();
 
   // ---------- loading ----------
+  let asked = 0, told = null;   // told: the newest status the tribe sent on its own since this page last asked
   async function load() {
-    visible = true;
+    visible = true; const mine = ++asked; told = null;
     const pj = C.project && C.project();
     if (of !== pj) { of = pj; st = { status: null, settings: null, activity: [], master: null }; changes = []; integrations = []; branches = null; checks = {}; openCr = new Set(); allBr = false; if (C.connected()) renderAll(); }   // the project before goes at once
     if (!C.connected()) return renderOffline();
     try {
       const [r, cr, ints] = await Promise.all([C.api('/repo'), C.api('/changes'), C.api('/integrations')]);
-      if (of !== pj) return;
-      st = r; changes = cr.changes; integrations = ints.integrations;
+      if (of !== pj || mine !== asked) return;
+      // The three answers come together, so the first can be the oldest: it said "being read" while the finished status
+      // came in on its own, and the page stayed on "Reading the code…" until something changed.
+      st = told ? { ...r, status: told } : r; changes = cr.changes; integrations = ints.integrations;
       renderAll();
       loadBranches();
     } catch (e) {
@@ -359,7 +362,7 @@
     window.TribeMotion ? window.TribeMotion.swap(go) : go();
   }
   const isShown = () => !$('#view-repo').classList.contains('hidden');
-  C.on('repo', m => { st.status = m.status; if (isShown()) { renderStrip(); renderCommits(); renderBranches(); reloadBranchesSoon(); } });
+  C.on('repo', m => { st.status = told = m.status; if (isShown()) { renderStrip(); renderCommits(); renderBranches(); reloadBranchesSoon(); } });
   C.on('repo-settings', m => { st.settings = m.settings; if (isShown()) { renderAutopilot(); renderStrip(); } });
   C.on('repo-activity', m => { st.activity = [m.entry, ...(st.activity || [])].slice(0, 60); if (isShown()) renderActivity(); if (/integrate|propose/.test(m.entry.kind)) refreshIntegrations(); });
   C.on('change', m => {

@@ -129,13 +129,16 @@ module.exports = function repoHub({ repo, store, str, broadcast, postChat, creat
   }
 
   const strip = s => JSON.stringify({ ...s, lastFetch: undefined, checked: undefined });
+  let rounds = 0, newest = 0;   // rounds can overlap (somebody opens the page while another round runs): an older one never replaces a newer one's answer
   async function poll({ force = false, fetch = true } = {}) {
     if (!enabled() || (polling && !force)) return status;
-    polling = true;
+    polling = true; const round = ++rounds;
     try {
       if (fetch && Date.now() - lastFetch > FETCH_MS && await G.hasRemote()) { lastFetch = Date.now(); await G.locked(() => G.gitTry(['fetch', '--all', '--prune', '--quiet'], repo, { timeout: 60_000 })); }
       let next = await computeStatus();
       if (settings.autopilot.enabled && await autopilot(next)) next = await computeStatus();
+      if (round < newest) return status;
+      newest = round;
       next.checked = new Date().toISOString();
       const head = next.commits && next.commits[0] ? next.commits[0].sha : null;
       if (onHead && head && lastHead && head !== lastHead) { const from = lastHead; try { onHead({ from, to: head, branch: next.branch, repo }); } catch (e) { console.error('repo onHead:', e.message); } }

@@ -19,12 +19,15 @@
   const SANDBOX = 'allow-scripts allow-forms allow-pointer-lock allow-popups';
   const ago = iso => { const s = (Date.now() - Date.parse(iso)) / 1000; if (!(s >= 0)) return ''; if (s < 90) return t('just now'); if (s < 3600) return `${Math.round(s / 60)} min`; if (s < 86400) return `${Math.round(s / 3600)} h`; return `${Math.round(s / 86400)} d`; };
   const todayKey = () => 'tribecode.home.today:' + (C.project() || '');
+  const appKey = () => 'tribecode.home.app:' + (C.project() || '');   // this project had something to run, last time
+  const kept = k => { try { return localStorage.getItem(k) === '1'; } catch { return false; } };
+  const keep = (k, on) => { try { on ? localStorage.setItem(k, '1') : localStorage.removeItem(k); } catch {} };
 
   const pid = () => C.project() || '';
   const watching = () => ((C.state().me) || {}).role === 'spectator';   // somebody who only watches can't invite
   const live = new Set();   // every mounted home (the Dashboard's and the Studio's): each repaints on its own
   function make(slot, hub, opts) {
-  let who = '', info = null, living = null, news = [], gen = 0, tab = '', makes = { mine: [], shared: [] }, adding = false;   // tab: the Studio's open creation (mine/<key>/<slug>), '' = the tribe's app
+  let who = '', info = null, living = null, news = [], gen = 0, shown = '', tab = '', makes = { mine: [], shared: [] }, adding = false;   // tab: the Studio's open creation (mine/<key>/<slug>), '' = the tribe's app
 
   async function token() {
     try { info = await C.api('/preview/token', { method: 'POST', body: (tab || who) ? { line: tab || who } : {} }); }
@@ -33,13 +36,16 @@
   }
   const abs = p => (/^https?:/.test(p) ? p : C.base() + p);
 
+  // null: nothing to run. undefined: a newer paint is on its way, this one has nothing to say any more
   async function load() {
     const mine = ++gen;
     let st = null; try { st = (await C.api('/preview')).preview; } catch { st = null; }
-    if (mine !== gen) return null;
-    if (!st || !st.hasRepo || !st.hasIndex) return null;   // nothing to run: the old Home stays as it was
+    if (mine !== gen) return undefined;
+    if (!st || !st.hasRepo || !st.hasIndex) { if (st) keep(appKey(), false); return null; }   // nothing to run: the old Home stays as it was
     const [tk, lv, vs] = await Promise.all([token().catch(() => null), C.api(`/projects/${encodeURIComponent(pid())}/living`).catch(() => null), C.api(`/projects/${encodeURIComponent(pid())}/versions`).catch(() => null)]);
-    if (mine !== gen || !tk) return null;
+    if (mine !== gen) return undefined;
+    if (!tk) return null;
+    keep(appKey(), true);
     living = lv || { waiting: [], can: {} };
     if (opts.studio) { try { makes = await C.api(`/projects/${encodeURIComponent(pid())}/living/makes`); } catch { makes = { mine: [], shared: [] }; } if (tab && ![...makes.mine, ...makes.shared].some(m => m.id === tab)) { tab = ''; } }
     news = ((vs && vs.list) || []).slice(0, 4);
@@ -89,20 +95,33 @@
       ${opts.studio ? '' : `<section class="ph-card"><h3>${esc(t('Today'))}</h3><p>${esc(t('What needs you, messages, your projects, agents and friends.'))}</p><button type="button" class="linkish" data-ph="today">${esc(t('Open Today'))}</button></section>`}</aside>`;
   }
 
+  function fold(on) {
+    if (!hub) return; const open = on && kept(todayKey());
+    hub.classList.toggle('has-home', on); hub.classList.toggle('today-open', open);
+    slot.querySelectorAll('[data-ph="today"]').forEach(b => b.setAttribute('aria-expanded', String(open)));
+  }
+  // Another project than the one on screen: its own place at once, empty until its app is here. So the rest of the
+  // dashboard doesn't show for a moment and fold away again, and one project's app never stands under another's name.
+  function place() {
+    if (shown === pid()) return; shown = pid();
+    const had = kept(appKey()); living = { waiting: [], can: {} };
+    slot.hidden = !had; slot.innerHTML = had ? `<div class="ph" aria-busy="true">${bandHtml()}<div class="ph-body"><div class="ph-stage"><div class="ph-frame is-empty"></div></div><aside class="ph-side"></aside></div></div>` : '';
+    fold(had);
+  }
   async function paint() {
     if (!slot || !slot.isConnected) return;
     if (!pid()) { slot.hidden = true; return; }
+    if (hub && hub.dataset.ovPid !== pid()) return;   // the page is still the last project's: it's about to be drawn anew, with its own place (projects.js)
+    place();
     const tk = await load();
-    if (!slot.isConnected) return;
-    if (!tk) { slot.innerHTML = ''; slot.hidden = true; if (hub) hub.classList.remove('has-home'); return; }
-    let open = false; try { open = localStorage.getItem(todayKey()) === '1'; } catch {}
+    if (!slot.isConnected || tk === undefined) return;
+    if (!tk) { slot.innerHTML = ''; slot.hidden = true; fold(false); return; }
     slot.hidden = false;
     slot.innerHTML = `<div class="ph">${tabsHtml()}${bandHtml()}<div class="ph-body"><div class="ph-stage"><iframe class="ph-frame" title="${esc(t('Your app, live'))}" sandbox="${SANDBOX}" referrerpolicy="no-referrer" allow="fullscreen; gamepad; autoplay"></iframe></div>${sideHtml()}</div></div>`;
     const f = slot.querySelector('.ph-frame');
     if (tk.html) f.srcdoc = window.TribeFrameRun ? window.TribeFrameRun.wrap(tk.html) : tk.html; else f.src = abs(tk.path || tk.url);   // html: a tribe that lives in this browser has no address, the page itself comes (phonelocal.js)
     { const sg = slot.querySelector('#ph-sugg-slot'); if (sg && window.TribeSuggest.panel) window.TribeSuggest.panel(sg, { compact: true, max: 2, title: t('Suggestions') }); }
-    if (hub) { hub.classList.add('has-home'); hub.classList.toggle('today-open', open); }
-    slot.querySelectorAll('[data-ph="today"]').forEach(b => b.setAttribute('aria-expanded', String(open)));
+    fold(true);
   }
   async function setWho(key) { if (key === who) return; who = key; paint(); }
   function today() {

@@ -180,8 +180,13 @@
   }
   async function overviewNow() {
     const el = $('#pj-overview'); if (!el) return;
-    // instant first paint: what this device saw last time draws at once (still), then the fresh data replaces it
-    { const cp = curP(); if (cp && !el.firstElementChild) { let c = null; try { c = localStorage.getItem('tribecode.ovcache:' + cp.id); } catch {} if (c) { el.innerHTML = c; el.classList.add('from-cache'); el.dataset.ovPid = ''; } } }
+    // The first paint, or another project than the one on screen: what this device saw of it last time draws at once (still,
+    // with its app in place), then the fresh data replaces it. Never the last project's page under this one's name.
+    { const cp = curP(); if (cp && el.dataset.ovPid !== cp.id) {
+      let c = ''; try { c = localStorage.getItem('tribecode.ovcache:' + cp.id) || ''; } catch {}
+      if (el.firstElementChild) stash(); el.innerHTML = c; el.dataset.ovPid = cp.id; lastOv = ''; el.classList.toggle('from-cache', !!c);
+      const ph = el.querySelector('#pj-home-slot'); if (ph && window.TribeProjectHome) window.TribeProjectHome.mount(ph, el);
+    } }
     const seq = ++ovSeq;   // the latest call wins: an older, slower render never paints over a newer one
     const p = curP();
     if (!p) { stash(); el.innerHTML = ''; return; }

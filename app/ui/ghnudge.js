@@ -26,8 +26,8 @@
     if (!card) return;
     const box = card.querySelector('.ghn-done'); if (!box) return;
     let repos = [];
-    for (let i = 0; i < 6 && card; i++) {   // the server adds them in the background: give it a few seconds
-      try { const v = (await C().api('/github/collab')).collab; repos = Object.entries((v.me && v.me.repos) || {}); if (repos.length && repos.every(([, r]) => r.state !== 'waiting' || i > 2)) break; } catch {}
+    for (let i = 0; i < 6 && card; i++) {   // the server adds them in the background and accepts the invite for them: give it a few seconds
+      try { const v = (await C().api('/github/collab')).collab; repos = Object.entries((v.me && v.me.repos) || {}); if (repos.length && repos.every(([, r]) => !['waiting', 'invited'].includes(r.state) || i > 2)) break; } catch {}
       await new Promise(r => setTimeout(r, 1500));
     }
     if (!card) return;

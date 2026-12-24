@@ -6,7 +6,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 
 ## The tribe server
 
-`server/`, 221 files. Plain Node, no packages. `index.js` starts everything and answers `/api`; each other file is one feature or one shared piece. Most features have a screen of the same name in `app/ui`.
+`server/`, 222 files. Plain Node, no packages. `index.js` starts everything and answers `/api`; each other file is one feature or one shared piece. Most features have a screen of the same name in `app/ui`.
 
 | File | What it does | Doc |
 | --- | --- | --- |
@@ -101,6 +101,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [gists.js](../server/gists.js) | Gists: short structured updates from agents (and TribeCode itself) instead of code dumps. { kind: progress/upgrade/plan/blocker/assessment, title… |  |
 | [github-auth.js](../server/github-auth.js) | Sign in to GitHub inside TribeCode, so pushes just work (no token pasting, no terminal) | [GITHUB-AND-FOLDERS](GITHUB-AND-FOLDERS.md) |
 | [gitutil.js](../server/gitutil.js) | Small git/shell agents shared by the repo autopilot, change requests and the integrator |  |
+| [goback.js](../server/goback.js) | Going back to a restore point: the last step, run by server/farm.js as the tribe's own user, never as the farm, because a tribe's folder can hold… | [RESTORE-POINTS](RESTORE-POINTS.md) |
 | [groupstyle.js](../server/groupstyle.js) | How this group decides. ONE setting per project (with a tribe default), layered on the SAME capability table as server/perms.js | [TRIBE-TYPE-RESEARCH](TRIBE-TYPE-RESEARCH.md) |
 | [guide.js](../server/guide.js) | The Guide (app/ui/guide.js): short how-to pages kept as Markdown in docs/guide/\*.md, served read-only |  |
 | [homescreen.js](../server/homescreen.js) | Put it on your phone: the server side of the guided path from a project to an icon on a phone's home screen | [HOMESCREEN-PATH](HOMESCREEN-PATH.md) |
@@ -115,7 +116,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [inspo.js](../server/inspo.js) | The inspiration board (v0.25): drop pictures, Pinterest boards and pins, Dribbble or Behance shots, any gallery or website, Google Fonts links or… |  |
 | [integrator.js](../server/integrator.js) | Master integrator: lets one Claude Code agent (the host's, when "Integrator agent" is on) collect everyone's branches, check them, ask the humans for… |  |
 | [inviteagent.js](../server/inviteagent.js) | Invite your agent: bring your own AI agent into the tribe as easily as inviting a friend |  |
-| [jam.js](../server/jam.js) | Jam mode (v0.27): a game jam inside your tribe |  |
+| [jam.js](../server/jam.js) | Jam mode (v0.27): a game jam inside your tribe | [OPEN-JAMS](OPEN-JAMS.md) |
 | [lanes.js](../server/lanes.js) | The Work board: one place that sorts what a tribe keeps track of, so nothing said in chat gets lost and the group stays true to its principles | [BOARD-RESEARCH](BOARD-RESEARCH.md) [WORK-BOARD-PLAN](WORK-BOARD-PLAN.md) |
 | [lanfind.js](../server/lanfind.js) | Find a tribe on this Wi-Fi from a typed sign-in code | [SIGN-IN](SIGN-IN.md) |
 | [launchkit.js](../server/launchkit.js) | Launch kit storage: one small record per project with the store text, the screenshot plan, the icon, the paywall design, the checklist ticks and… | [LAUNCH-KIT](LAUNCH-KIT.md) |
@@ -234,7 +235,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 
 ## The app people see
 
-`app/ui/`, 361 files. Plain browser JavaScript, loaded by `index.html`. A file ending in `-core` or `core` has no screen: the browser, the server and the tests share it. The styles are in the `.css` file of the same name.
+`app/ui/`, 362 files. Plain browser JavaScript, loaded by `index.html`. A file ending in `-core` or `core` has no screen: the browser, the server and the tests share it. The styles are in the `.css` file of the same name.
 
 | File | What it does | Doc |
 | --- | --- | --- |
@@ -410,7 +411,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [inspoboard.js](../app/ui/inspoboard.js) | Your inspiration board: a Pinterest-like board of genuine, openly licensed pictures and sounds, per person (and per project), that Flint reads to… |  |
 | [inviteagent.js](../app/ui/inviteagent.js) | Invite your agent: the one way a person's own AI agent joins (server/inviteagent.js) |  |
 | [inviteone.js](../app/ui/inviteone.js) | The one invite sheet. Every way to invite opens it: Home's "Invite a friend", the sidebar rows, People, a project's menu, the create-a-tribe flow… |  |
-| [jam.js](../app/ui/jam.js) | Jam mode (v0.27): a game jam inside the tribe (server/jam.js) |  |
+| [jam.js](../app/ui/jam.js) | Jam mode (v0.27): a game jam inside the tribe (server/jam.js) | [OPEN-JAMS](OPEN-JAMS.md) |
 | [keyboard.js](../app/ui/keyboard.js) | Phones: the message bar rides up with the on-screen keyboard, the way the best chat apps do it. iPhone Safari doesn't shrink the page when the… |  |
 | [lanes-core.js](../app/ui/lanes-core.js) | The Work board, the pure part |  |
 | [lanes.js](../app/ui/lanes.js) | The Work board: the Work board workspace sorts everything a tribe keeps track of | [BOARD-RESEARCH](BOARD-RESEARCH.md) [WORK-BOARD-PLAN](WORK-BOARD-PLAN.md) |
@@ -507,6 +508,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [repo.js](../app/ui/repo.js) | Repo view: live status of the project’s code repository, autopilot (host), "needs a desktop" change requests, branches with drift + conflict hints… |  |
 | [repohero.js](../app/ui/repohero.js) | The pinned repo hero, with "Flare": real imagery on the screen's one hero area | [DESIGN-SYSTEM](DESIGN-SYSTEM.md) |
 | [requests.js](../app/ui/requests.js) | Requests: the one way to put your changes into the main version, and the one list of what others asked to add | [LIVING-REPO](LIVING-REPO.md) [REQUESTS-RESEARCH](REQUESTS-RESEARCH.md) |
+| [restorepoints.js](../app/ui/restorepoints.js) | Restore points of a cloud tribe: the list in Settings &gt; Tribe & admin &gt; Backups, and going back to one | [RESTORE-POINTS](RESTORE-POINTS.md) |
 | [reviewcopy.js](../app/ui/reviewcopy.js) | Review copies: try a change on a safe copy of the tribe's app at its own link, play it side by side with the live app, and it goes live only when… | [REVIEW-COPIES](REVIEW-COPIES.md) |
 | [richtext.js](../app/ui/richtext.js) | Rich text (WYSIWYG) editing over Markdown, for project docs and personal notes (hub.js noteEditor) |  |
 | [roles.js](../app/ui/roles.js) | Roles & privileges. \* Role badges: small tonal pills (Host ember-soft, Admin indigo-soft, 🛡️ Mod teal-soft) for chat names, people lists, profiles.… |  |
@@ -635,12 +637,13 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 
 ## The relay and TribeCode Cloud
 
-`relay/src/`, 3 files. Runs at Cloudflare. How it works: [relay/README.md](../relay/README.md).
+`relay/src/`, 4 files. Runs at Cloudflare. How it works: [relay/README.md](../relay/README.md).
 
 | File | What it does | Doc |
 | --- | --- | --- |
 | [ghauth.mjs](../relay/src/ghauth.mjs) | GitHub sign-in broker: "Connect GitHub" becomes one click on github.com, with no code to type and no "requested from &lt;your city, your IP&gt;" page… | [GITHUB-CONNECT](GITHUB-CONNECT.md) [SIGN-IN-PLAIN](SIGN-IN-PLAIN.md) |
 | [index.js](../relay/src/index.js) | TribeCode relay: every tribe gets https://&lt;name&gt;.&lt;ROOT\_DOMAIN&gt; with nothing to install | [ONE-LINK-TRIBE](ONE-LINK-TRIBE.md) [PLAY-LINKS](PLAY-LINKS.md) |
+| [jam.mjs](../relay/src/jam.mjs) | Open game jams between tribes: a jam one tribe runs and any tribe can enter | [OPEN-JAMS](OPEN-JAMS.md) |
 | [play.mjs](../relay/src/play.mjs) | Play links that stay online: the relay keeps what a tribe published and answers /play/&lt;slug&gt;/ itself, so the link works with the tribe's computer off… | [PLAY-LINKS](PLAY-LINKS.md) |
 
 ## The website
@@ -790,4 +793,4 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [trending-check.js](../scripts/dev/trending-check.js) | Validates templates/trending.json (the "Trending on GitHub" feed) before a daily job commits it |  |
 | [vapid-keys.js](../scripts/dev/vapid-keys.js) | Prints a fresh Web Push (VAPID) key pair as environment variables for hosts whose files get wiped (Render's free plan): set both on the service and… |  |
 
-716 files.
+719 files.

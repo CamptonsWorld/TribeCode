@@ -98,7 +98,10 @@ if (!/^[a-z0-9]{6,40}$/i.test(String(tribe.id || ''))) { tribe.id = require('nod
 const P = makeProjects({ store: baseStore, tribe, slug, defaultRepo: REPO });
 const store = P.scopedStore();
 // Cloud save (server/cloudsave.js): members' browsers keep sealed copies, so a free cloud host's wipe loses nothing.
-const cloudsave = require('./cloudsave')({ root: baseStore.root, key: CLOUD && process.env.TRIBE_SETUP_CODE ? SETUP_CODE : '', log: m => console.log('  ' + m) });
+// Times this tribe went back to a restore point (server/goback.js). Copies on people's devices from before it no longer
+// count, or the first one to open the tribe would put back everything that was undone; open pages load again (tribe.js).
+const wentBack = baseStore.readJSON('.tribe/wentback.json', null) || {}, ERA = Number(wentBack.era) || 0;
+const cloudsave = require('./cloudsave')({ root: baseStore.root, key: CLOUD && process.env.TRIBE_SETUP_CODE ? SETUP_CODE + (ERA ? '\n' + ERA : '') : '', log: m => console.log('  ' + m) });
 let lastActivity = Date.now();   // keep-awake (below): real use, not our own pings
 function reloadAfterRestore() {
   members = baseStore.readJSON('.tribe/members.json', []); invites = baseStore.readJSON('.tribe/invites.json', []);
@@ -975,6 +978,21 @@ const cloudAt = process.env.TRIBE_FARM === '1' ? /^https:\/\/([a-z0-9-]+)\.([a-z
 // that, with a way to keep a copy (cloudBanner in app/ui/tribecopy.js).
 let unsavedSince = 0;
 if (cloudAt && process.send) process.on('message', m => { if (m && m.farm === 'save') { unsavedSince = Number(m.unsavedSince) || 0; broadcast({ type: 'tribe', tribe }); } });
+// Restore points of a cloud tribe (docs/RESTORE-POINTS.md): the farm keeps them, this asks it.
+const farmAsks = new Map();
+if (cloudAt && process.send) process.on('message', m => { const f = m && m.farm === 'answer' && farmAsks.get(m.id); if (f) f(m); });
+const askFarm = o => new Promise((resolve, reject) => {
+  if (!cloudAt || !process.send) return resolve({ on: false, points: [] });
+  const id = require('node:crypto').randomBytes(8).toString('hex'), end = (fn, v) => { clearTimeout(t); farmAsks.delete(id); fn(v); };
+  const t = setTimeout(() => end(reject, Object.assign(new Error('TribeCode Cloud did not answer. Try again in a minute.'), { status: 504 })), 5 * 60_000);
+  farmAsks.set(id, m => (m.error ? end(reject, Object.assign(new Error(m.error), { status: 409 })) : end(resolve, m)));
+  process.send({ ...o, id }, e => { if (e) end(reject, Object.assign(new Error('TribeCode Cloud did not answer. Try again in a minute.'), { status: 504 })); });
+});
+if (ERA && !wentBack.said) setTimeout(() => {
+  baseStore.writeJSON('.tribe/wentback.json', { ...wentBack, said: true });
+  const day = new Date(wentBack.to).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'UTC' });
+  try { P.inProject(P.defaultId(), () => postChat('general', 'tribecode', `${nameOf(wentBack.by) || 'The host'} took the tribe back to how it was on ${day} UTC. How it was just before is kept as a restore point.`)); } catch (e) { console.error('  went back: ' + e.message); }
+}, 500).unref();
 const relayRoot = () => (cloudAt ? cloudAt[2] : relay.status().relay);
 const relayAt = () => (cloudAt ? { name: cloudAt[1], root: cloudAt[2] } : relay.status().online ? { name: relay.status().name, root: relay.status().relay } : null);
 const publishHub = require('./publish')({ P, W, base: baseStore, preview, setupFlow, getMembers: () => members, broadcast: m => { broadcast(m); if (m.type === 'publish') relay.playNow(); }, postChat, approvals, nameOf, visualCard, relayAt, log: m => console.error('  ' + m),
@@ -987,7 +1005,8 @@ const publishReal = require('./publishreal')({ files: designFiles, P, W, base: b
 const ghMailbox = require('./ghmailbox')({ P, W, base: baseStore, store, getMembers: () => members, perms, syncLoad: pid => syncHub.load(pid), postChat: (...a) => postChat(...a),
   tasks: { load: () => loadTasks(), save: t => saveTask(t) }, designFiles, broadcast: m => broadcast(m), log: m => console.error('  ' + m) });
 const homeScreen = require('./homescreen')({ P, W, publishReal, publish: publishHub, preview, perms, getMembers: () => members, broadcast, log: m => console.error('  ' + m) });   // Put it on your phone (server/homescreen.js)
-const jamHub = require('./jam')({ P, W, base: baseStore, setupFlow, publish: publishHub, getMembers: () => members, broadcast, postChat, nameOf });
+const jamHub = require('./jam')({ P, W, base: baseStore, setupFlow, publish: publishHub, getMembers: () => members, broadcast, postChat, nameOf,
+  relayAt, dev: process.env.TRIBE_RELAY_DEV || '', tribeName: () => tribe.name, tell: () => relay.jamNow() });
 const widgets = require('./widgets')({ P, store: baseStore, broadcast, preview, showcase, shelf, sense, can: (me, cap, pid) => perms.can(me, cap, pid) });   // feat/sidebar-widgets (server/widgets.js)
 const studios = require('./studios')({ P, base: baseStore, root: require('./tpldir').root(), sense, broadcast, buildKit });   // v0.27: Studios — creative apps beside TribeCode, linked not bundled (server/studios.js)
 const trending = require('./trending')({ store: baseStore, root: require('./tpldir').root() });   // daily "Trending on GitHub" feed (server/trending.js)
@@ -1206,6 +1225,18 @@ async function apiInProject(req, res, url) {
     if (limited(req, 6)) return fail(res, 429, 'slow down');
     try { const r = cloudsave.restore(await readBody(req, 6_000_000)); reloadAfterRestore(); broadcast({ type: 'project' }); return send(res, 200, { ...r, members: members.length }); }
     catch (e) { return fail(res, e.status || 400, e.message); }
+  }
+  if (a === 'cloud' && b === 'points') {   // Settings > Tribe & admin > Restore points
+    if (!need()) return; if (me.role !== 'host') return fail(res, 403, 'only the host can use restore points');
+    try {
+      if (m === 'GET' && !c) { const r = await askFarm({ farm: 'points' }); return send(res, 200, { on: !!r.on, points: r.points || [], last: r.last || null, era: ERA }); }
+      if (m === 'POST' && c === 'back') {
+        if (!cloudAt) return fail(res, 400, 'restore points are for tribes on TribeCode Cloud');
+        const at = Number((await readBody(req)).at); if (!Number.isSafeInteger(at)) return fail(res, 400, 'which restore point?');
+        await askFarm({ farm: 'back', at, by: me.id }); return send(res, 200, { ok: true, era: ERA });
+      }
+    } catch (e) { return fail(res, e.status || 500, e.message); }
+    return fail(res, 405, 'method not allowed');
   }
   if (a === 'cloud' && b === 'copy' && m === 'GET') { if (!need()) return; if (me.role === 'agent') return fail(res, 403, 'people only'); return send(res, 200, cloudsave.copy(me)); }   // Settings › Save a copy
   if (a === 'cloud' && b === 'snapshot' && m === 'GET') {
@@ -1578,6 +1609,10 @@ async function apiInProject(req, res, url) {
         postChat('general', 'tribecode', `Your copy of **${g.title}** by ${g.by} is ready. Open the **${g.project.name}** project to change it. The original: ${g.url}`, { icon: 'sparkle' });
       } catch (e) { console.error('  remix: ' + e.message); postChat('general', 'tribecode', `The copy you asked for could not be made: ${e.message}. Open the play link and press Remix this to try again.`); }
     }
+    if (body.jam) {   // "Start a tribe and enter" on an open jam's page (docs/OPEN-JAMS.md)
+      try { await jamHub.enter(out.member, { link: String(body.jam) }); }
+      catch (e) { console.error('  jam: ' + e.message); postChat('general', 'tribecode', `This tribe is not in the jam yet: ${e.message}. Open **Jam board** from Search and paste the jam's link to try again.`); }
+    }
     tribeFolder.onTribeMade();   // p13: its folder on the Desktop (server/tribefolder.js)
     return send(res, 200, { member: publicMember(out.member), token: out.token, tribe });
   }
@@ -1759,6 +1794,7 @@ async function apiInProject(req, res, url) {
     const f = publishHub.shelf.file(c); if (!f) return fail(res, 404, 'not found');
     res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store' }); return fs.createReadStream(f).pipe(res);
   }
+  if (a === 'jam' && b === 'shelf' && m === 'GET') return isLocal(req) || isOwnLink(req) ? send(res, 200, jamHub.shelf()) : fail(res, 404, 'not found');   // docs/OPEN-JAMS.md: what this tribe's link tells the relay
   if (a === 'origin' && b === 'progress' && m === 'GET') { const pr = originProgress(); return pr ? send(res, 200, pr) : fail(res, 404, 'no public progress'); }   // docs/TRIBE-ORIGIN.md wave 3: counts only, open to anyone
   if (!need()) return;
   if (a === 'origin' && !b) {   // docs/TRIBE-ORIGIN.md: where this tribe came from; the host decides whether the idea page shows its progress
@@ -2297,7 +2333,7 @@ server.on('upgrade', (req, sock) => {
   netHub.touch(me, req);
   dashboard.seen(me.id, s.project);
   pocket.attach(me, s);   // idle/away tracking for notifications
-  s.send({ type: 'hello', addresses: tribeAddresses(), member: publicMember(me), tribe, members: presenceFor(me), version: VERSION, build: BUILD, ...(args.dev ? { boot: BOOT } : {}), huddle: !seesHuddle(me) ? [] : huddleState(), huddleDm: seesHuddle(me) ? huddleDm : null, project: s.project, projects: rooms.listFor(me), places: places.snapshot(me) });
+  s.send({ type: 'hello', addresses: tribeAddresses(), member: publicMember(me), tribe, members: presenceFor(me), version: VERSION, build: BUILD, era: ERA, ...(args.dev ? { boot: BOOT } : {}), huddle: !seesHuddle(me) ? [] : huddleState(), huddleDm: seesHuddle(me) ? huddleDm : null, project: s.project, projects: rooms.listFor(me), places: places.snapshot(me) });
   pushPresence();
   s.on('message', msg => P.inProject(s.project || P.defaultId(), () => onMessage(msg)));
   function onMessage(msg) {

@@ -1,0 +1,14 @@
+/* Restore points in Settings (restorepoints.js). Flat matte: tokens only. */
+#set-points[hidden] { display: none; }
+.rsp { width: 100%; }
+.rsp p { margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.rsp .rsp-note { margin-bottom: 10px; color: var(--text); }
+.rsp-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--edge); border-radius: var(--r-ctl, 8px); }
+.rsp-one { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; }
+.rsp-one + .rsp-one { border-top: 1px solid var(--edge); }
+.rsp-t { flex: 1; min-width: 0; display: grid; }
+.rsp-t b { font-size: 14px; font-weight: 600; }
+.rsp-t small { font-size: 12.5px; color: var(--muted); }
+.rsp-one .btn { min-height: 36px; }
+.rsp-ask { flex-basis: 100%; }
+.rsp-acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }

@@ -44,6 +44,10 @@ const stop = () => { try { process.kill(process.platform === 'win32' ? wr.pid : 
     assert.deepEqual(Buffer.from(await (await fetch(key)).arrayBuffer()), Buffer.from(before));
     assert.equal((await fetch(STORE + '/secrets.txt', { method: 'PUT', body: 'x' })).status, 404); assert.equal((await fetch(key, { method: 'DELETE' })).status, 405);
     console.log('ok  an upload that stops half way changes nothing, and only tribe archives have a place there');
+    const pts = STORE + '/points/big/', made = (await (await fetch(pts, { method: 'POST' })).json()).points; assert.equal(made.length, 1); assert.equal((await (await fetch(pts, { method: 'POST' })).json()).points.length, 1);
+    fs.writeFileSync(path.join(at('big'), 'film.mp4'), 'cut'); assert.equal(await farm.save('big'), true);
+    assert.equal(await farm.restore(`points/big/${made[0].at}.tar.gz`, path.join(dir, 'then')), true); assert.equal(sum(path.join(dir, 'then', 'big', 'film.mp4')), was);
+    console.log('ok  a restore point of the big one is copied inside the store, once, and opens byte for byte after the tribe changed');
     console.log('farm_r2_live_test: passed');
   } catch (e) { console.log(e, out.slice(-1500)); process.exitCode = 1; }
   stop(); await wait(300); fs.rmSync(dir, { recursive: true, force: true }); process.exit();

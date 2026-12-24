@@ -456,6 +456,16 @@
      "status": "done"
     },
     {
+     "file": "docs/OPEN-JAMS.md",
+     "what": "Open game jams between tribes: the page, entering, one vote for each tribe, what keeps it honest",
+     "status": "done"
+    },
+    {
+     "file": "docs/RESTORE-POINTS.md",
+     "what": "Restore points for cloud tribes: what is kept, what does not go back, how it stays safe",
+     "status": "done"
+    },
+    {
      "file": "docs/REPLY-THREADS.md",
      "what": "Reply threads and links to a message: what they do, what was left out on purpose, how they work",
      "status": "done"

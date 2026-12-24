@@ -23,6 +23,7 @@
 
 - **It sleeps** after 20 quiet minutes and wakes in a few seconds when someone opens the link.
 - **It is saved** when it goes to sleep, and every 5 minutes while it's awake. If a save fails, it keeps trying and tells you.
+- **You can go back.** It keeps how the tribe was on the last 7 days you used it. The host finds them in **Settings** › **Tribe & admin** › **Restore points**. Going back undoes everyone's messages, tasks, docs and files since then. People and sign-ins stay, and you can undo it.
 - **It updates itself.** For a moment it may say it's reconnecting.
 - **It is kept on TribeCode's servers** at Cloudflare. For your code, turn on **Backup on GitHub** too.
 

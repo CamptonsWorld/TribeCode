@@ -108,7 +108,7 @@ module.exports = function relayLink({ store, port, log = () => {}, onChange = ()
   function stop() {
     cfg.on = false; save(); clearTimeout(timer);
     const was = state.online; state = { ...state, on: false, online: false }; if (was) onChange();
-    if (ws) { if (was) ws.send(JSON.stringify({ t: 'play', list: [] })); try { ws.close(1000); } catch {} ws = null; }
+    if (ws) { if (was) { ws.send(JSON.stringify({ t: 'play', list: [] })); ws.send(JSON.stringify({ t: 'jam', s: null })); } try { ws.close(1000); } catch {} ws = null; }
     return status();
   }
   function open() {
@@ -133,9 +133,10 @@ module.exports = function relayLink({ store, port, log = () => {}, onChange = ()
       const sig = crypto.sign(null, Buffer.from(`tribecode-relay:${cfg.name}:${m.nonce}`), cfg.privateKey);
       return me.send(JSON.stringify({ t: 'auth', key: cfg.publicKey, sig: b64u(sig), ...(farm ? { farm: crypto.createHmac('sha256', farm).update(`tribecode-farm:${cfg.name}:${m.nonce}`).digest('base64url') } : {}) }));
     }
-    if (m.t === 'ready') { retry = 0; state = { ...state, online: true, url: m.url, error: '' }; cfg.url = m.url; save(); log('relay: online at ' + m.url); onChange(); pubSent = undefined; playSent = ''; pubSoon(); return; }
+    if (m.t === 'ready') { retry = 0; state = { ...state, online: true, url: m.url, error: '' }; cfg.url = m.url; save(); log('relay: online at ' + m.url); onChange(); pubSent = undefined; playSent = ''; jamSent = ''; pubSoon(); return; }
     if (m.t === 'pget') return playFile(me, String(m.h || ''), m.q);
     if (m.t === 'kept') { playSent = playWait; if (Array.isArray(m.slugs) && m.slugs.length) log(`relay: keeping ${m.slugs.length} play link${m.slugs.length > 1 ? 's' : ''} online`); return; }
+    if (m.t === 'jamok') { if (!m.ok) { jamSent = ''; const t = setTimeout(jamCheck, 20_000); if (t.unref) t.unref(); } return; }
     if (m.t === 'req') return request(me, m);
     if (m.t === 'open') return openLocal(me, m);
     if (m.t === 'msg') { lastUse = Date.now(); const s = local.get(m.id); if (s && s.sendText) s.sendText(m.bin ? Buffer.from(m.d, 'base64') : m.d); return; }
@@ -157,14 +158,14 @@ module.exports = function relayLink({ store, port, log = () => {}, onChange = ()
   function forward(me, m, port) {
     const body = m.b ? Buffer.from(m.b, 'base64') : null;
     const req = http.request({ host: '127.0.0.1', port, method: m.m, path: m.u, headers: { ...forwarded(m.h || {}), ...(body ? { 'content-length': body.length } : {}) } }, res => {
-      const pubs = m.m !== 'GET' && /^\/api\/(publish|approvals|jam)\b(?!\/check)/.test(m.u);   // published or taken down through the link
+      const pubs = m.m !== 'GET' && /^\/api\/(publish|approvals|jam)\b(?!\/check)/.test(m.u) || (/^\/mcp\b/.test(m.u) && !!body && body.includes('jam_submit'));   // published or taken down through the link
       if (pubs) playSoon(me);   // said before the answer, so whoever pressed Update is never shown the old one
       me.send(JSON.stringify({ t: 'head', id: m.id, s: res.statusCode, h: res.headers }));
       let pending = [];
       const flush = () => { if (pending.length) { me.send(JSON.stringify({ t: 'chunk', id: m.id, b: Buffer.concat(pending).toString('base64') })); pending = []; } };
       let size = 0;
       res.on('data', d => { pending.push(d); size += d.length; if (size >= CHUNK || /event-stream/.test(res.headers['content-type'] || '')) { flush(); size = 0; } });
-      res.on('end', () => { flush(); me.send(JSON.stringify({ t: 'end', id: m.id })); if (pubs) playCheck(); });
+      res.on('end', () => { flush(); me.send(JSON.stringify({ t: 'end', id: m.id })); if (pubs) { playCheck(); jamCheck(); } });
       res.on('error', () => me.send(JSON.stringify({ t: 'end', id: m.id })));
     });
     req.on('error', () => { me.send(JSON.stringify({ t: 'head', id: m.id, s: 502, h: { 'content-type': 'text/plain' } })); me.send(JSON.stringify({ t: 'end', id: m.id })); });
@@ -190,7 +191,7 @@ module.exports = function relayLink({ store, port, log = () => {}, onChange = ()
   // off) clears them. A relay from before this ignores the frame.
   const PUB_MS = Number(process.env.TRIBE_PUB_MS) || 5 * 60_000;
   let pubSent, pubTimer = null, pubBusy = false;
-  const pubSoon = () => { clearTimeout(pubTimer); pubTimer = setTimeout(() => { pubCheck(); playCheck(); }, Math.min(PUB_MS, 3000)); if (pubTimer.unref) pubTimer.unref(); };
+  const pubSoon = () => { clearTimeout(pubTimer); pubTimer = setTimeout(() => { pubCheck(); playCheck(); jamCheck(); }, Math.min(PUB_MS, 3000)); if (pubTimer.unref) pubTimer.unref(); };
   const readLocal = (p, at) => new Promise(resolve => {
     const r = http.get({ host: '127.0.0.1', port: p, path: at, headers: asLink, timeout: 5000 }, res => {
       const parts = []; res.on('data', d => parts.push(d));
@@ -226,6 +227,21 @@ module.exports = function relayLink({ store, port, log = () => {}, onChange = ()
       playWait = key; me.send(JSON.stringify({ t: 'play', list: s.list }));
     } catch {} finally { playBusy = false; if (playAgain) { playAgain = false; setTimeout(playCheck, 50); } }
   }
+  // Open game jams (docs/OPEN-JAMS.md): the jam this tribe runs, and what it has in another one's, as one frame that
+  // replaces the last. Sent when it changed; a relay from before this ignores it.
+  let jamSent = 'null', jamBusy = false, jamAgain = false;
+  async function jamCheck() {
+    const me = ws;
+    if (!me || !state.online || (awake && !awake())) return;
+    if (jamBusy) { jamAgain = true; return; }
+    jamBusy = true;
+    try {
+      const s = await readLocal(await portNow(), '/api/jam/shelf');
+      if (!s || me !== ws || !state.online) return;
+      const key = JSON.stringify(s); if (key === jamSent) return;
+      jamSent = key; me.send(JSON.stringify({ t: 'jam', s }));
+    } catch {} finally { jamBusy = false; if (jamAgain) { jamAgain = false; setTimeout(jamCheck, 50); } }
+  }
   async function playFile(me, h, q) {
     const fail = () => me.send(JSON.stringify({ t: 'pfile', h, q, fail: 1 }));
     if (!/^[0-9a-f]{64}$/.test(h) || (awake && !awake())) return fail();
@@ -240,7 +256,7 @@ module.exports = function relayLink({ store, port, log = () => {}, onChange = ()
       r.on('error', fail); r.on('timeout', () => r.destroy());
     } catch { fail(); }
   }
-  const pubEvery = setInterval(() => { pubCheck(); playCheck(); }, PUB_MS); if (pubEvery.unref) pubEvery.unref();
+  const pubEvery = setInterval(() => { pubCheck(); playCheck(); jamCheck(); }, PUB_MS); if (pubEvery.unref) pubEvery.unref();
 
   // An always-on server names its link in its settings: TRIBE_RELAY_NAME=ucps starts it at boot (TRIBE_RELAY=off wins).
   const envName = env ? String(process.env.TRIBE_RELAY_NAME || '').trim().toLowerCase() : '';
@@ -252,6 +268,6 @@ module.exports = function relayLink({ store, port, log = () => {}, onChange = ()
   const idleFor = () => (local.size ? 0 : Date.now() - lastUse);
   // Since anyone last did something, open tabs or not: what the farm goes by when it is full and has to make room.
   const quietFor = () => Date.now() - lastUse;
-  return { start, stop, status, whenOnline, idleFor, quietFor, publicUrl: () => (state.online ? state.url : ''), pubNow: pubSoon, playNow: () => { playSoon(ws); playCheck(); } };
+  return { start, stop, status, whenOnline, idleFor, quietFor, publicUrl: () => (state.online ? state.url : ''), pubNow: pubSoon, playNow: () => { playSoon(ws); playCheck(); }, jamNow: () => { jamCheck(); } };
 };
 module.exports.connect = connect;

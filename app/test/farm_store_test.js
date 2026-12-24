@@ -17,6 +17,7 @@ const uploads = new Map(), LIMIT = 100 * 1048576;   // as Cloudflare does with a
 const store = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://store'), key = u.pathname.slice(1), id = u.searchParams.get('upload');
   const answer = (code, o) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(o ? JSON.stringify(o) : undefined); };
+  if (key.startsWith('points/')) { req.resume(); return req.method === 'GET' ? answer(200, { points: [] }) : answer(404); }   // restore points: farm_points_test.js
   if (req.method === 'PUT' || req.method === 'POST') {
     const chunks = []; req.on('data', d => chunks.push(d)); req.on('end', () => {
       const body = Buffer.concat(chunks); calls.push(`${req.method} ${key}${id ? ' part ' + (u.searchParams.get('part') || 'end') : ''}`);

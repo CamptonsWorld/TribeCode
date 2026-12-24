@@ -960,7 +960,15 @@
   C.on('hello', () => setTimeout(returnAfterLogin, 150));
   // The hub was only standing in for "no tribe yet": once connected (hosting or joined), open the project as usual.
   // feat/newcomer-start: unless the only project is the server's own blank first one (newcomer.js); then Home with the sentence stays
-  C.on('hello', () => { if (autoHub && current === 'hub') { const N = window.TribeNewcomer; if (N && N.live()) N.whenKnown(b => { if (!b && current === 'hub') show('home'); }); else show('home'); } autoHub = false; });
+  // That is known once the projects are here, a few seconds later on a slow line: whoever clicks or types on Home by then stays there.
+  C.on('hello', () => {
+    const onHome = () => document.body.dataset.view === 'hub';   // not `current`: Work is a page of its own (talent.js)
+    const auto = autoHub && onHome(), N = window.TribeNewcomer; autoHub = false; if (!auto) return;
+    if (!N || !N.live()) return show('home');
+    let mine = false; const acts = ['pointerdown', 'keydown'], act = e => { if (e.isTrusted) mine = true; };
+    acts.forEach(t => addEventListener(t, act, true));
+    N.whenKnown(blank => { acts.forEach(t => removeEventListener(t, act, true)); if (!blank && !mine && onHome()) show('home'); });
+  });
   setTimeout(iosHint, 1500);
   Object.assign(window.TribeApp, { sendQueued, pendingBubble, chatWaits, show, hostHere, hostProblem, startFirst, fresh: () => !!window.__tribeFresh && !C.hasToken(), setHosting, stopHost, view: () => current, reloadChat: loadChat, openInvite, joinOrHost, joinLink, parseInvite, joinWelcome, connectClaude, refreshRoom: () => renderRoom(C.state().members) });
 })();

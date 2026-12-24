@@ -155,6 +155,18 @@ def main():
             assert not fp.evaluate("document.body.classList.contains('nc-quiet')"), "a friend's tribe has people: the full sidebar"
             fctx.close(); ctx.close()
 
+            # ---- 4b. joined with the page open on Home: on to the project, but whoever types on Home by then stays there
+            late = "const f = window.fetch; window.fetch = (u, o) => /\\/api\\/projects$/.test(String(u.url || u)) ? new Promise(r => setTimeout(r, 2000)).then(() => f(u, o)) : f(u, o);"   # a slow line: the projects come two seconds after the rest
+            for types in (False, True):
+                lc = b.new_context(viewport={"width": 1280, "height": 800}); named(lc, "Kai"); lc.add_init_script(late); lp = lc.new_page(); watch(lp)
+                lp.goto(A + "/?skipIntro=1&newcomer=1"); lp.wait_for_selector("#view-hub:not(.hidden)", timeout=15000)
+                lp.evaluate("([url, token]) => { TribeStore.set({ server: { url, token } }); TribeClient.connect(); }", [A, friend])
+                lp.wait_for_function("TribeClient.connected() && TribeClient.state().me", timeout=20000)
+                if types: lp.keyboard.press("a")
+                lp.wait_for_function("TribeProjects.loaded()", timeout=15000); lp.wait_for_timeout(400)
+                assert lp.evaluate("document.body.dataset.view") == ("hub" if types else "home"), f"typed on Home: {types}, now on {lp.evaluate('document.body.dataset.view')}"
+                lc.close()
+
             # ---- 5. another fresh tribe: a second person alone brings the rows back; real content keeps Quick start
             ctx = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True); named(ctx, "Ana"); ph = ctx.new_page(); watch(ph)
             ph.goto(B + "/?skipIntro=1&newcomer=1")

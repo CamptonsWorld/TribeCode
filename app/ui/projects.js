@@ -166,6 +166,13 @@
     const t = $('#standup-text'); if (t && !sc.contains(t)) sc.insertBefore(t, b && sc.contains(b) ? b : null);
     ['#dropzone', '#drops'].forEach(q => { const n = $(q); if (n && !td.contains(n)) td.appendChild(n); });
   }
+  // Ctrl K › Write today's standup: it sits under More, and under the app of a project that runs. Open both, or nothing seems to happen.
+  function showStandup(n = 0) {
+    const b = $('#standup-go'), more = b && b.closest('#pj-more');
+    if (!more) { if (n < 25) setTimeout(showStandup, 200, n + 1); return; }   // the dashboard is still being drawn
+    if (window.TribeProjectHome) window.TribeProjectHome.today();
+    more.open = true; b.scrollIntoView({ block: 'center' });
+  }
   // One setup step, from the checklist, Flint's nudges or anywhere else
   function step(k) {
     const p = curP(); if (!p) return;
@@ -212,7 +219,6 @@
     let syn = null; try { syn = (await C.api(`/projects/${encodeURIComponent(p.id)}/sync`)).status || null; } catch {}   // feat/folder-sync: where it lives = the folder, the host's repo, GitHub
     let band = null; try { band = (await C.api('/dash/band', { project: p.id })).band || null; } catch {}   // feat/dash-layout: is there a first version yet, and what kind
     if (!$('#pj-overview') || (curP() || {}).id !== p.id) return;   // switched away while loading (by id: a list refresh mid-load makes new objects for the same project)
-    stash();
     const sec = (id, title, inner) => `<section class="sec pj-sec" id="${id}"><h2 class="pj-sec-t">${title}</h2>${inner}</section>`;
     const L = d.living, canEdit = me().role !== 'spectator' && me().role !== 'agent';
     const canName = isHost() || p.role === 'host';   // feat/setup-flow: rename and the emoji are for the host and project leads (the server checks too)
@@ -343,7 +349,7 @@ ${canEdit ? `        <section class="pj-context pj-files-slim${filesOpen ? ' ope
         <div id="pj-tools-slot"></div>`)}
       </details>`;
     if (html === lastOv && el.dataset.ovPid === p.id && el.firstElementChild && !el.querySelector('.pj-name-in, .pj-bio-in')) { if (wantVisEdit && visEdit) { wantVisEdit = false; editVision(p, visText, canVis); } return; }   // nothing changed: keep the page as it is (nothing you're using gets replaced)
-    lastOv = html; el.dataset.ovPid = p.id;
+    lastOv = html; el.dataset.ovPid = p.id; stash();   // only now: a page that stays as it is keeps its standup and its place to drop files
     const keepPh = el.querySelector('#pj-home-slot[data-on]');   // the live preview survives a redraw (no reload, no lost place)
     el.innerHTML = html; el.classList.remove('from-cache');
     { const ph = el.querySelector('#pj-home-slot'); if (ph && window.TribeProjectHome) { if (keepPh) ph.replaceWith(keepPh); else window.TribeProjectHome.mount(ph, el); } }
@@ -1168,5 +1174,5 @@ ${canEdit ? `        <section class="pj-context pj-files-slim${filesOpen ? ' ope
     const tryIt = () => { if (!C.connected() || !me().id) return false; try { history.replaceState(null, '', location.pathname + location.hash); } catch {} if (isHost()) remix(r); else toastMsg('That starter needs the host to start it. Share the link with them: github.com/' + r); return true; };
     if (!tryIt()) C.on('hello', function once() { if (r && tryIt()) r = ''; });
   })();
-  window.TribeProjects = { hadProject, cachedList, loaded: () => loaded, gallery, createFromIdea, startFromIdea, nameFromIdea, keepIdea, openStarters, remix, step, refresh, list: () => projects, current: cur, cur: curP, face, label, here, pulses: () => pulses, sheet, pickImage, workspacePanel, switchTo, onShow, whereLabel, openNew, startFromFiles, analyze, fromPath, fromFolder, overview, requests };
+  window.TribeProjects = { showStandup, hadProject, cachedList, loaded: () => loaded, gallery, createFromIdea, startFromIdea, nameFromIdea, keepIdea, openStarters, remix, step, refresh, list: () => projects, current: cur, cur: curP, face, label, here, pulses: () => pulses, sheet, pickImage, workspacePanel, switchTo, onShow, whereLabel, openNew, startFromFiles, analyze, fromPath, fromFolder, overview, requests };
 })();

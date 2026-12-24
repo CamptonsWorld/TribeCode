@@ -100,6 +100,11 @@ def main():
                 time.sleep(0.25)
             else: raise AssertionError(f"Take it did not take it: {t}")
             if TAKE: pg.wait_for_timeout(4500); pg.locator("#pj-fresh").screenshot(path=str(SHOTS / "tribe-dash-fresh-work-1400.png"))   # the new block on its own
+            # away and back: the place to drop files is still there, and Ctrl K writes the standup where you can see it
+            pg.evaluate("TribeApp.show('tasks')"); pg.wait_for_timeout(600); pg.evaluate("TribeApp.show('home')"); pg.wait_for_timeout(1500)
+            assert pg.evaluate("!!document.querySelector('#pj-ctx-body #dropzone') && !!document.querySelector('#pj-sf #standup-go')"), "the drop zone and the standup left the dashboard"
+            pg.keyboard.press("Control+k"); pg.fill("#pal-input", "Write today's standup"); pg.locator("#pal-list .pal-item", has_text="Write today's standup").first.click()
+            pg.wait_for_function("document.querySelector('#pj-sf #standup-text').innerText.trim()", timeout=8000); pg.locator("#pj-sf #standup-text").wait_for(state="visible", timeout=5000)
             ctx.close()
 
             # the phone: one column, no sideways scroll

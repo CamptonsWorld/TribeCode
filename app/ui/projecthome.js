@@ -8,7 +8,7 @@
 // Today button opens it again. A project with nothing to run keeps the old Home untouched.
 // It sits at the top of the project's dashboard (projects.js #pj-overview), which keeps the slot across redraws.
 // The Design Studio shows the same stage on top (designflow.js, { studio: true }): there the band's last button goes to the Dashboard.
-// Public: window.TribeProjectHome = { mount(slot, hubEl, { studio }), paint() }
+// Public: window.TribeProjectHome = { mount(slot, hubEl, { studio }), paint(), today() } (today: the rest of the dashboard, open)
 (function () {
   'use strict';
   const C = window.TribeClient; if (!C) return;
@@ -124,8 +124,8 @@
     fold(true);
   }
   async function setWho(key) { if (key === who) return; who = key; paint(); }
-  function today() {
-    if (!hub) return; const open = !hub.classList.contains('today-open');
+  function today(on) {
+    if (!hub || (on && !hub.classList.contains('has-home'))) return; const open = on || !hub.classList.contains('today-open');
     hub.classList.toggle('today-open', open); try { localStorage.setItem(todayKey(), open ? '1' : '0'); } catch {}
     slot.querySelectorAll('[data-ph="today"]').forEach(b => b.setAttribute('aria-expanded', String(open)));
     if (open) { const d = slot.nextElementSibling; if (d) d.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }
@@ -175,7 +175,7 @@
     paint();
   }
 
-  const me = { paint, slot, reset() { who = ''; } };
+  const me = { paint, slot, today, reset() { who = ''; } };
   wire(); return me;
   }
   function mount(el, hubEl, opts = {}) {
@@ -189,5 +189,5 @@
     if (!m || (m.project && m.project !== pid())) return;
     if (m.type === 'living' || m.type === 'versions' || (m.type === 'repo' && m.local)) each(h => h.paint());   // local: a file changed in this browser (a host's page reloads itself)
   });
-  window.TribeProjectHome = { mount, paint: () => each(h => h.paint()) };
+  window.TribeProjectHome = { mount, paint: () => each(h => h.paint()), today: () => each(h => h.today(true)) };
 })();

@@ -37,6 +37,7 @@
     document.body.classList.toggle('tribe-off', off);
     if (window.TribeApp && window.TribeApp.chatWaits) window.TribeApp.chatWaits(off);
     document.querySelectorAll('.pj-circle[data-pj-open], #rail-logo').forEach(el => { if (off) el.setAttribute('data-off-tip', '1'); else el.removeAttribute('data-off-tip'); });
+    const rl = $('#rail-logo'); if (rl) { if (off) rl.title = tr('Your tribe is offline'); else rl.removeAttribute('title'); }   // back again: its label says the rest (dashboard.js)
     const form = $('#chat-form'); if (!form) return;
     let bar = $('#chat-offline');
     if (!off) { if (bar) bar.remove(); return; }
@@ -46,7 +47,6 @@
       box.parentNode.insertBefore(bar, box);
     }
     bar.innerHTML = line();
-    const rl = $('#rail-logo'); if (rl) rl.title = tr('Your tribe is offline');
   }
   function sync() {
     clearTimeout(graceT);

@@ -35,13 +35,13 @@ def main():
             # a prompt in flight: the logo flickers until the reply is in
             pg.route("**/api/hub/ask", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps({"answer": "ok"})))
             st = pg.evaluate("""(() => { window.__p = TribeClient.api('/hub/ask', { method: 'POST', body: { prompt: 'hi' } }).catch(() => {});
-              return [document.querySelector('#rail-logo img.logo').src, document.querySelector('#rail-logo').title]; })()""")
+              return [document.querySelector('#rail-logo img.logo').src, TribeLogo.reason()]; })()""")
             assert "Thinking" in st[1], st
             pg.evaluate("window.__p"); pg.wait_for_function("!document.querySelector('#rail-logo').classList.contains('is-busy')", timeout=8000)
             # an agent at work: what an agent does over the socket starts a 20 s spell (same handler, fed directly)
             pg.evaluate("TribeLogo.agentPulse({ id: 'claude-x', name: \"Milo's Claude\", role: 'agent' })")
             pg.wait_for_function("document.querySelector('#rail-logo').classList.contains('is-busy')", timeout=3000)
-            assert "Milo's Claude is working" in pg.get_attribute("#rail-logo", "title")
+            pg.hover("#rail-logo"); pg.wait_for_selector("#dash-tip.on"); assert pg.inner_text("#dash-tip").strip() == "Milo's Claude is working"; pg.mouse.move(700, 500)
             # "Loading…" placeholders get the flame
             pg.evaluate("const d = document.createElement('div'); d.id = 'lt'; d.textContent = 'Loading…'; document.body.appendChild(d)")
             pg.wait_for_function("document.querySelector('#lt').classList.contains('tc-loading')", timeout=3000)

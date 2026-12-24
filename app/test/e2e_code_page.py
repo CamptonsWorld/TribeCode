@@ -83,10 +83,10 @@ def main():
             pg.click("#nest-overview"); pg.wait_for_function("document.body.dataset.view === 'home'")
             pg.evaluate("localStorage.setItem('tribecode.tab.tasks', 'repo')")   # as an older version left it behind
             pg.click("#nest-ws-tasks"); pg.wait_for_selector("#view-tasks:not(.hidden)", timeout=5000)
-            pg.goto(BASE + "/?skipIntro=1#/tasks/repo"); pg.wait_for_selector("#view-repo:not(.hidden)", timeout=15000)   # its address still works
+            tab = pg.context.new_page(); tab.goto(BASE + "/?skipIntro=1#/tasks/repo"); tab.wait_for_selector("#view-repo:not(.hidden) #rp-here", timeout=15000); tab.close()   # its address still works, in a new tab
 
             # ---- 3. another branch opened in another program, one GitHub doesn't have, an older version
-            pg.wait_for_function("window.TribeClient && TribeClient.connected()"); says("#rp-here", "main")
+            pg.click("#pin-repo [data-pnav='repo']"); says("#rp-here", "main")
             git("checkout", "-q", LONG); again(); says("#rp-here", LONG); says("#rp-there", "Not there yet")
             ship = api("/ship", token=token, project=lan); assert ship["count"] == 1, f"only what the branch adds counts as new: {ship['count']}"
             git("checkout", "-q", "--detach", "HEAD~1"); again(); says("#rp-here", "An older version"); says("#rp-there", "Not there yet")
@@ -110,6 +110,12 @@ def main():
             git("remote", "remove", "origin"); pg.click("#repo-refresh"); says("#repo-strip", "Not connected")
             pg.evaluate("id => TribeProjects.switchTo(id, 'repo')", bare_pj); says("#repo-strip", "No code here yet")
             assert pg.locator("#br-card").is_hidden() and pg.locator("#ship-card").is_hidden() and "lantern" not in pg.inner_text("#view-repo").lower()
+
+            # ---- 7. a project opened for the first time: its code is still being read, and the finished reading comes in before
+            # the page has all its answers. The older answer won, and the page stayed on "Reading the code…" (2026-12-24)
+            new = os.path.join(work, "new"); git("clone", "-q", bare, new, cwd=work); newest = api("/projects", "POST", {"path": new}, token)["project"]["id"]
+            pg.evaluate("() => { const told = new Promise(ok => TribeClient.on('repo', ok)), f = window.fetch; window.fetch = async (...a) => { if (/\\/changes$/.test(String(a[0]))) await told; return f(...a); }; }")
+            pg.evaluate("id => { TribeProjects.switchTo(id, 'repo'); }", newest); says("#rp-here", "main"); says("#rp-say", "Both are the same")
             b.close()
         assert not errors, errors
         print("e2e_code_page: passed")

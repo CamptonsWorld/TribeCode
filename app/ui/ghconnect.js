@@ -198,7 +198,7 @@
   }
 
   if (window.TribePalette && window.TribePalette.register) window.TribePalette.register(() => [
-    { kind: 'Action', label: 'Connect GitHub', keys: 'github connect backup repo repository code online copy', run: () => open() },
+    { kind: 'Action', label: 'Connect GitHub', keys: 'github connect sign in log in login account push token backup repo repository code online copy', run: () => open() },
   ]);
   // p10: the one GitHub status, the same words everywhere (Where it lives, Publish, Code, Settings): "Connected as @name"
   // or "Not connected · Connect", and Connect always opens this sheet. A tribe kept only in this browser says so.

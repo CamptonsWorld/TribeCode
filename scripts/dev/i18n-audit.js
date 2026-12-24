@@ -76,8 +76,11 @@ function staticChecks() {
     out.moreDup = [];
     const text = fs.readFileSync(morePath, 'utf8'), marks = ['I.add(', 'I.addPatterns(', 'I.addPlurals('];
     marks.forEach((mk, i) => {
-      const a = text.indexOf(mk); if (a < 0) return; const ends = marks.map(m => text.indexOf(m, a + 1)).filter(x => x > a); const part = text.slice(a, ends.length ? Math.min(...ends) : text.length);
-      const keys = new Map(); for (const m of part.matchAll(new RegExp('^\\s*(' + STR + ')\\s*:', 'gm'))) { const k = lit(m[1]); keys.set(k, (keys.get(k) || 0) + 1); }
+      const keys = new Map(); if (!text.includes(mk)) return;
+      for (let a = text.indexOf(mk); a >= 0; a = text.indexOf(mk, a + 1)) {   // the file has several of each
+        const ends = marks.map(m => text.indexOf(m, a + 1)).filter(x => x > a); const part = text.slice(a, ends.length ? Math.min(...ends) : text.length);
+        for (const m of part.matchAll(new RegExp('^\\s*(' + STR + ')\\s*:', 'gm'))) { const k = lit(m[1]); keys.set(k, (keys.get(k) || 0) + 1); }
+      }
       for (const [k, c] of keys) if (c > 1) out.moreDup.push(`${mk.slice(2, -1)}: ${k}`);
       const want = Object.keys(i === 0 ? more.rows : i === 1 ? more.patterns : more.plurals).length;
       if (keys.size !== want) out.fails.push(`i18n-more.js ${mk.slice(2, -1)}: read ${keys.size} keys in the source, the app has ${want}: a row is not one per line, or the check is out of date`);

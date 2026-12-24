@@ -12,6 +12,7 @@
   const C = () => window.TribeClient;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const tr = s => (window.TribeI18n && window.TribeI18n.t ? window.TribeI18n.t(s, s) || s : s);
+  const say = (s, v) => tr(s).replace(/\{(\w+)\}/g, (m, k) => (k in v ? String(v[k]) : m));   // whole sentences: every language puts the name and the number where it wants them
   const ico = (n, s = 14) => `<svg class="i" width="${s}" height="${s}" aria-hidden="true"><use href="#${n}"/></svg>`;
   const FLAME = '<svg class="fd-flame" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c.6 3.2 3.9 4.9 3.9 9a3.9 3.9 0 0 1-7.8 0c0-1.6.8-2.8 1.7-3.8.2 1.4 1 2.3 2 2.3-.8-2.8-.4-5.2.2-7.5z" fill="currentColor"/><path d="M12 21.5a7 7 0 0 1-7-7c0-3.4 2.2-5.6 3.6-7.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
   const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
@@ -30,9 +31,9 @@
     const add = x => { if (!gone.has(x.id) && !out.some(o => o.id === x.id)) out.push(x); };
     // 1. things waiting on people
     const waiting = window.TribeChanges ? window.TribeChanges.count(p.id) : 0;
-    if (waiting) add({ id: 'changes', t: waiting === 1 ? tr('Look at 1 suggested change') : `${tr('Look at')} ${waiting} ${tr('suggested changes')}`, why: tr('Someone is waiting for an OK'), btn: tr('Look'), act: 'changes', tone: '--peer' });
+    if (waiting) add({ id: 'changes', t: waiting === 1 ? tr('Look at 1 suggested change') : say('Look at {n} suggested changes', { n: waiting }), why: tr('Someone is waiting for an OK'), btn: tr('Look'), act: 'changes', tone: '--peer' });
     const review = tasks.filter(t => t.status === 'review');
-    if (review.length) add({ id: 'review', t: review.length === 1 ? `${tr('Review')} “${review[0].title}”` : `${tr('Review')} ${review.length} ${tr('tasks')}`, why: tr('Done and waiting for a look'), btn: tr('Open'), act: 'go:tasks', tone: '--live' });
+    if (review.length) add({ id: 'review', t: review.length === 1 ? `${tr('Review')} “${review[0].title}”` : say('Review {n} tasks', { n: review.length }), why: tr('Done and waiting for a look'), btn: tr('Open'), act: 'go:tasks', tone: '--live' });
     // 2. the next setup step (the card under this list has the full step; here it is one line)
     // 3. from the vision: features named in the sentence that have no task yet
     const FM = window.TribeFirstMake, text = (d.vision && (d.vision.lead || d.vision.excerpt)) || d.bio || p.bio || '';
@@ -45,21 +46,22 @@
       if (!site) for (const f of (b && b.features) || []) {
         const nm = NAMES[f] || String(f).replace(/[-_]/g, ' ');
         if (have.includes(String(f).toLowerCase()) || have.includes(nm.replace(/^the /, ''))) continue;
-        add({ id: 'feat:' + f, t: `${tr('Make')} ${nm} ${tr('work')}`, why: tr('You asked for it in your idea'), btn: tr('Add as a task'), act: 'task:' + `Make ${nm} work`, tone: '--ember' });
+        const full = `Make ${nm} work`, mine = tr(full); if (have.includes(mine.toLowerCase())) continue;
+        add({ id: 'feat:' + f, t: mine, why: tr('You asked for it in your idea'), btn: tr('Add as a task'), act: 'task:' + mine, tone: '--ember' });   // the task gets the words you see
         named.push(String(f).toLowerCase().replace(/s$/, ''));
         if (out.length >= 2) break;
       }
       if (b && FM.tasks && (ctx.made || site)) for (const t of FM.tasks(b, ctx.kind || '')) {
         if (out.length >= 3) break;
-        const lo = t.toLowerCase(); if (have.includes(lo) || named.some(n => lo.includes(n))) continue;
-        add({ id: 'mk:' + lo.replace(/[^a-z0-9]+/g, '-').slice(0, 40), t: tr(t), why: tr(site ? 'Next for your website' : 'Next for what you made'), btn: tr('Add as a task'), act: 'task:' + t, tone: '--ember' });
+        const lo = t.toLowerCase(), mine = tr(t); if (have.includes(lo) || have.includes(mine.toLowerCase()) || named.some(n => lo.includes(n))) continue;
+        add({ id: 'mk:' + lo.replace(/[^a-z0-9]+/g, '-').slice(0, 40), t: mine, why: tr(site ? 'Next for your website' : 'Next for what you made'), btn: tr('Add as a task'), act: 'task:' + mine, tone: '--ember' });
       }
     }
     // 4. catching up
     const N = window.TribeNotify && window.TribeNotify.state ? window.TribeNotify.state() : {};
-    if ((N.unread || 0) > 0) add({ id: 'unread', t: `${tr('Catch up on')} ${N.unread} ${N.unread === 1 ? tr('message') : tr('messages')}`, why: tr('New since you last looked'), btn: tr('Open chat'), act: 'go:chat', tone: '--peer' });
+    if ((N.unread || 0) > 0) add({ id: 'unread', t: N.unread === 1 ? tr('Catch up on 1 message') : say('Catch up on {n} messages', { n: N.unread }), why: tr('New since you last looked'), btn: tr('Open chat'), act: 'go:chat', tone: '--peer' });
     const mine = tasks.filter(t => t.status !== 'done' && t.assignee === meId);
-    if (mine.length) add({ id: 'mine', t: `${tr('Keep going')}: ${mine[0].title}`, why: mine.length > 1 ? `${mine.length} ${tr('tasks are yours')}` : tr('Your task'), btn: tr('Open'), act: 'go:tasks', tone: '--live' });
+    if (mine.length) add({ id: 'mine', t: say('Keep going: {title}', { title: mine[0].title }), why: mine.length > 1 ? say('{n} tasks are yours', { n: mine.length }) : tr('Your task'), btn: tr('Open'), act: 'go:tasks', tone: '--live' });
     if (!out.length && nextIx < 0) add({ id: 'creator', t: tr('Keep building'), why: tr('Open where you left off'), btn: tr('Open'), act: 'creator', tone: '--ember' });
     return out.slice(0, 3);
   }
@@ -71,18 +73,18 @@
     const nameOf = id => (members.find(m => m.id === id) || {}).name || '';
     for (const m of members) {
       if (m.id === meId || !m.online || m.project !== p.id) continue;
-      out.push({ k: m.role === 'agent' ? 'agent' : 'person', color: m.color, who: m.name, t: m.where ? `${m.name} ${tr('is on')} ${m.where}` : `${m.name} ${tr('is here')}`, at: m.since || '' });
+      out.push({ k: m.role === 'agent' ? 'agent' : 'person', color: m.color, who: m.name, t: m.where ? say('{name} is on {where}', { name: m.name, where: m.where }) : say('{name} is here', { name: m.name }), at: m.since || '' });
     }
-    for (const a of d.agents || []) if (!out.some(o => o.who === a.name)) out.push({ k: 'agent', who: a.name, t: `${a.name} ${tr('is working')}${a.where ? ` · ${a.where}` : ''}`, at: a.since || '' });
+    for (const a of d.agents || []) if (!out.some(o => o.who === a.name)) out.push({ k: 'agent', who: a.name, t: `${say('{name} is working', { name: a.name })}${a.where ? ` · ${a.where}` : ''}`, at: a.since || '' });
     const ob = C() && C().outbox ? C().outbox().length : 0;
-    if (ob) out.push({ k: 'wait', t: ob === 1 ? tr('1 change to send') : tr('{n} changes to send').replace('{n}', ob), at: '' });
+    if (ob) out.push({ k: 'wait', t: ob === 1 ? tr('1 change to send') : say('{n} changes to send', { n: ob }), at: '' });
     const wn = window.TribeChanges ? window.TribeChanges.count(p.id) : 0;
-    if (wn) out.push({ k: 'change', t: wn === 1 ? tr('1 suggested change is waiting') : `${wn} ${tr('suggested changes are waiting')}`, at: '' });
-    const VERB = { task: tr('updated the task'), doc: tr('edited'), commit: tr('saved') };
+    if (wn) out.push({ k: 'change', t: wn === 1 ? tr('1 suggested change is waiting') : say('{n} suggested changes are waiting', { n: wn }), at: '' });
+    const DID = { task: '{name} updated the task “{title}”', doc: '{name} edited “{title}”', commit: '{name} saved “{title}”' };
     for (const r of (d.recent || []).slice(0, Math.max(6, ctx.max || 0))) {
       const by = String(r.sub || '').split(' · ').slice(-1)[0];
       const who = r.kind === 'commit' ? by : (/ · /.test(r.sub || '') ? by : '');
-      out.push({ k: r.kind, who, t: who ? `${who} ${VERB[r.kind] || ''} “${r.text}”` : r.kind === 'task' ? `${tr('Task')}: ${r.text}` : r.kind === 'doc' ? `${tr('Doc')}: ${r.text}` : r.text, at: r.at });
+      out.push({ k: r.kind, who, t: who ? say(DID[r.kind] || '{name}: {title}', { name: who, title: r.text }) : r.kind === 'task' ? `${tr('Task')}: ${r.text}` : r.kind === 'doc' ? `${tr('Doc')}: ${r.text}` : r.text, at: r.at });
     }
     return out.slice(0, ctx.max || 5);
   }

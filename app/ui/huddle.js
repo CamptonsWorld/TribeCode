@@ -367,7 +367,7 @@
     const alone = !roster.some(m => m.id !== meId());
     const off = muted || deaf;
     box.innerHTML = inCall ? `<div class="hc">
-        <div class="hc-top"><span class="hrow">${faces}</span><span class="hc-t">${esc(alone ? T('Just you') : `${n} ${T('in the call')}`)}</span></div>
+        <div class="hc-top"><span class="hrow">${faces}</span><span class="hc-t">${esc(alone ? T('Just you') : T('{n} in the call').replace('{n}', n))}</span></div>
         <div class="hctl" role="toolbar" aria-label="${esc(T('Call controls'))}">
           <button class="hbtn ${off ? 'off' : ''}" id="h-mute" title="${ptt ? 'Push to talk: hold Space' : off ? 'Unmute (Ctrl Shift M)' : 'Mute (Ctrl Shift M)'}" aria-label="${off ? 'Unmute' : 'Mute'}" aria-pressed="${off}">${I(off ? 'mic-off' : 'mic')}</button>
           <button class="hbtn ${cam ? 'on' : ''}" id="h-cam" title="Camera (Ctrl Shift E)" aria-label="Camera" aria-pressed="${!!cam}">${I('video')}</button>

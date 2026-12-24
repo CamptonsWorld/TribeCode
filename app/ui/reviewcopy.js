@@ -33,13 +33,13 @@
   }
   const statusLine = c => c.status === 'promoted' ? t('Live now. Everyone said yes.')
     : c.conflict ? t('Everyone said yes, but the live app changed the same lines. Its maker brings in the latest, then it goes live.')
-    : c.status === 'open' ? (c.everyone ? t('Everyone said yes.') : `${c.ups} ${t('of')} ${c.need} ${t('said yes. It goes live when everyone does.')}`)
+    : c.status === 'open' ? (c.everyone ? t('Everyone said yes.') : t('{n} of {all} said yes. It goes live when everyone does.').replace('{n}', c.ups).replace('{all}', c.need))
     : t('Still being made. Its maker puts it up for review when it’s ready.');
 
   function listHtml() {
     const cs = (data && data.copies) || [];
     const rows = cs.map(c => `<button type="button" class="rv-row" data-rv-open="${esc(c.id)}">
-        <span class="rv-rt"><b>${esc(c.title)}</b><small>${esc(c.byName || '')}${c.status === 'promoted' ? '' : ` · ${c.files.length} ${c.files.length === 1 ? t('file changed') : t('files changed')}`}</small><small class="rv-st">${esc(statusLine(c))}</small></span>
+        <span class="rv-rt"><b>${esc(c.title)}</b><small>${esc(c.byName || '')}${c.status === 'promoted' ? '' : ` · ${c.files.length === 1 ? t('1 file changed') : t('{n} files changed').replace('{n}', c.files.length)}`}</small><small class="rv-st">${esc(statusLine(c))}</small></span>
         <span class="rv-faces">${c.votes.map(face).join('')}</span></button>`).join('');
     const start = writing === 'new' ? `<form class="rv-new" data-rv-new><input class="input" name="t" maxlength="60" placeholder="${esc(t('What are you trying? e.g. Bigger stage'))}" aria-label="${esc(t('Name the copy'))}" required>
         <button type="submit" class="btn primary sm">${esc(t('Make the copy'))}</button><button type="button" class="btn sm" data-rv="cancel">${esc(t('Cancel'))}</button></form>`

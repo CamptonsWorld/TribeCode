@@ -11,7 +11,7 @@
   const toast = t => window.TribeApp && window.TribeApp.toast(t);
   const X = () => window.TribeChatX;
   const icon = n => `<svg class="i" aria-hidden="true"><use href="#${n}"/></svg>`;
-  const count = n => (n === 1 ? T('1 reply') : `${n} ${T('replies')}`);
+  const count = n => T(n === 1 ? '1 reply' : '{n} replies').replace('{n}', n);
   const isDm = ch => /^dm-/.test(ch);
   const HASH = /#\/msg\/([\w.-]{1,80})\/([\w.-]{1,120})\/([\w-]{6,40})$/;
   let at = null, seq = 0, sending = false;   // at: { ch, id, root, ids } of the open panel

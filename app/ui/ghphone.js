@@ -14,6 +14,7 @@
   const MAX_FILES = 300, MAX_BYTES = 1.5 * 1024 * 1024, MAX_FILE = 256 * 1024;
   const TEXT = /\.(html?|css|js|mjs|cjs|ts|tsx|jsx|json|md|txt|svg|xml|ya?ml|toml|py|rb|go|rs|java|kt|swift|c|h|cpp|cs|php|sh|lua|gd|glsl|csv|ini|cfg|gitignore|editorconfig|env\.example|vue|svelte|astro)$/i;
   const T = s => (window.TribeI18n && window.TribeI18n.t ? window.TribeI18n.t(s, s) : s);
+  const say = (s, v) => T(s).replace(/\{(\w+)\}/g, (m, k) => (k in v ? String(v[k]) : m));   // whole sentences, so every language can order them
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const toast = m => window.TribeApp && window.TribeApp.toast(m);
   const PL = () => window.TribePhoneLocal;
@@ -75,7 +76,7 @@
     if (remote !== g.head) {   // someone pushed meanwhile: only go ahead if they didn't touch the same files
       const { tree } = await readTree(g.repo, g.branch), now = new Map(tree.map(x => [x.path, x.sha]));
       const clash = changed.filter(([p, f]) => f.sha && now.get(p) && now.get(p) !== f.sha).map(([p]) => p);
-      if (clash.length) throw Object.assign(new Error(T('GitHub has newer changes to') + ' ' + clash.slice(0, 3).join(', ') + '. ' + T('Pull first, then push.')), { clash });
+      if (clash.length) throw Object.assign(new Error(say('GitHub has newer changes to {files}. Pull first, then push.', { files: clash.slice(0, 3).join(', ') })), { clash });
     }
     const base = await gh(`/repos/${g.repo}/git/commits/${remote}`);
     const items = [];
@@ -137,7 +138,7 @@
         const v = el.querySelector('#gp-tok').value.trim(); err('');
         if (!/^(github_pat_|ghp_|gho_)\w{10,}$/.test(v)) return err(T('That doesn\'t look like a GitHub token. A fine-grained one starts with github_pat_.'));
         busy(go, true, T('Checking…'));
-        try { const l = await connect(v); toast(T('Connected as') + ' ' + l); open(); }
+        try { const l = await connect(v); toast(say('Connected as {name}', { name: l })); open(); }
         catch (e) { busy(go, false, T('Connect')); err(e.status === 401 ? T('GitHub didn\'t accept that token. Make a new one and paste it again.') : e.message); }
       };
       return;
@@ -149,17 +150,17 @@
         <div class="nx-f"><button type="button" class="btn" id="gp-out">${esc(T('Disconnect'))}</button><button type="button" class="btn primary" id="gp-imp">${esc(T('Bring it in'))}</button></div>` });
       el.querySelector('#gp-out').onclick = () => { disconnect(); close(); toast(T('GitHub disconnected on this phone')); };
       const b = el.querySelector('#gp-imp');
-      b.onclick = async () => { err(''); busy(b, true, T('Bringing it in…')); try { const r = await importRepo(el.querySelector('#gp-repo').value, el.querySelector('#gp-branch').value.trim()); toast(`${r.files} ${T('files from')} ${r.repo}${r.skipped ? ` (${r.skipped} ${T('skipped: pictures or too big')})` : ''}`); open(); } catch (e) { busy(b, false, T('Bring it in')); err(e.message); } };
+      b.onclick = async () => { err(''); busy(b, true, T('Bringing it in…')); try { const r = await importRepo(el.querySelector('#gp-repo').value, el.querySelector('#gp-branch').value.trim()); toast(say('{n} files from {repo}', { n: r.files, repo: r.repo }) + (r.skipped ? ` (${say('{n} skipped: pictures or too big', { n: r.skipped })})` : '')); open(); } catch (e) { busy(b, false, T('Bring it in')); err(e.message); } };
       return;
     }
-    shell({ title: s.repo, body: `<div class="gp-stat"><span class="gp-dot${s.changed ? ' on' : ''}" aria-hidden="true"></span><span>${s.changed ? `${s.changed} ${T(s.changed === 1 ? 'change to push' : 'changes to push')}` : T('In sync with GitHub')} · ${esc(s.branch)} · ${s.files} ${T('files')}</span></div>
+    shell({ title: s.repo, body: `<div class="gp-stat"><span class="gp-dot${s.changed ? ' on' : ''}" aria-hidden="true"></span><span>${s.changed ? say(s.changed === 1 ? '1 change to push' : '{n} changes to push', { n: s.changed }) : T('In sync with GitHub')} · ${esc(s.branch)} · ${s.files} ${T('files')}</span></div>
       <input class="input" id="gp-msg" placeholder="${esc(T('What changed? (the commit message)'))}" aria-label="${esc(T('Commit message'))}">
       <div class="nx-f"><button type="button" class="btn" id="gp-pull">${esc(T('Pull'))}</button><button type="button" class="btn" id="gp-files">${esc(T('Open the files'))}</button><button type="button" class="btn primary" id="gp-push"${s.changed ? '' : ' disabled'}>${esc(T('Push'))}</button></div>
-      <p class="nx-small">${esc(T('Pushing makes one commit on'))} ${esc(s.branch)}. <a href="https://github.com/${esc(s.repo)}" target="_blank" rel="noopener">${esc(T('See it on GitHub'))}</a></p>` });
+      <p class="nx-small">${esc(say('Pushing makes one commit on {branch}.', { branch: s.branch }))} <a href="https://github.com/${esc(s.repo)}" target="_blank" rel="noopener">${esc(T('See it on GitHub'))}</a></p>` });
     el.querySelector('#gp-files').onclick = () => { close(); if (window.TribeShell) window.TribeShell.go('docs'); setTimeout(() => { const t = document.querySelector('[data-tab="code"], [data-dtab="code"]'); if (t) t.click(); }, 300); };
     const pb = el.querySelector('#gp-push'), lb = el.querySelector('#gp-pull');
-    pb.onclick = async () => { err(''); busy(pb, true, T('Pushing…')); try { const r = await push(el.querySelector('#gp-msg').value.trim()); toast(`${T('Pushed')} ${r.pushed} ${T(r.pushed === 1 ? 'file' : 'files')} ${T('to GitHub')}`); open(); } catch (e) { busy(pb, false, T('Push')); err(e.message); } };
-    lb.onclick = async () => { err(''); busy(lb, true, T('Pulling…')); try { const r = await pull(); toast(r.took ? `${T('Took')} ${r.took} ${T('changed files from GitHub')}${r.kept ? ` · ${r.kept} ${T('kept yours')}` : ''}` : T('Already up to date')); open(); } catch (e) { busy(lb, false, T('Pull')); err(e.message); } };
+    pb.onclick = async () => { err(''); busy(pb, true, T('Pushing…')); try { const r = await push(el.querySelector('#gp-msg').value.trim()); toast(say(r.pushed === 1 ? 'Pushed 1 file to GitHub' : 'Pushed {n} files to GitHub', { n: r.pushed })); open(); } catch (e) { busy(pb, false, T('Push')); err(e.message); } };
+    lb.onclick = async () => { err(''); busy(lb, true, T('Pulling…')); try { const r = await pull(); toast(r.took ? say('Took {n} changed files from GitHub', { n: r.took }) + (r.kept ? ` · ${say('kept {n} of yours', { n: r.kept })}` : '') : T('Already up to date')); open(); } catch (e) { busy(lb, false, T('Pull')); err(e.message); } };
   }
 
   Object.assign(api, { open, close, getToken, setToken, login, importRepo, push, pull, status, disconnect, connect });

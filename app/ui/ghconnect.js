@@ -65,7 +65,7 @@
           <li>${T('History with everyone’s name on their changes.')}</li>
           <li>${T('Friends can get the latest even when your computer is off.')}</li></ul>
         <div id="ghc-sign"></div>
-        <div class="ghc-new" id="ghc-new"><p class="ph-note">${T('No GitHub account? It’s free.')} <a id="ghc-signup" href="https://github.com/signup" target="_blank" rel="noopener noreferrer">${T('Make one')}</a>, ${T('then come back here.')}</p>
+        <div class="ghc-new" id="ghc-new"><p class="ph-note">${T('No GitHub account? It’s free. {link}, then come back here.', { link: `<a id="ghc-signup" href="https://github.com/signup" target="_blank" rel="noopener noreferrer">${T('Make one')}</a>` })}</p>
           <button type="button" class="linkish" id="ghc-back" hidden>${T('I made one. Connect now')}</button></div>
         <p class="ph-note ghc-keep">${T('Your sign-in stays on the computer that runs this tribe. Nobody else can use it.')}</p></div>`;
       // feat/agents-office: no account yet → GitHub's sign-up in a new tab; coming back to this window offers the sign-in again

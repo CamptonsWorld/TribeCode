@@ -37,10 +37,11 @@
   //   data.local: 'none' (no tribe yet) | 'solo' (a tribe kept in this browser) | 'offline' (not reachable) | 'wait' (asking)
   const LS_LAST = 'tribecode.office.last';
   const tribeKey = () => { try { if (!C.hasToken || !C.hasToken()) return 'local'; return String(C.base ? C.base() : 'tribe'); } catch { return 'tribe'; } };   // one tribe per server address
+  const pretend = () => { try { const O2 = window.TribeOffline; return !!(O2 && O2.active && O2.active() && !solo()); } catch { return false; } };   // a demo tribe
   const solo = () => { try { const O2 = window.TribeOffline; return !!(O2 && O2.solo && O2.solo()); } catch { return false; } };
   function readSnap() { try { const all = JSON.parse(localStorage.getItem(LS_LAST) || '{}') || {}; return all[tribeKey()] || all.__last || null; } catch { return null; } }
   function saveSnap(d) {
-    if (!d || d.local || !d.desks) return;
+    if (!d || d.local || !d.desks || pretend()) return;   // the demo's people are not friends to remember
     try {
       const keep = x => ({ id: x.id, name: x.name, kind: x.kind, agentKind: x.agentKind || null, color: x.color || null, look: x.look || null, seat: x.seat, owner: x.owner || null, ownerName: x.ownerName || null, seen: x.seen || null });
       const snap = { at: Date.now(), me: d.me, on: d.on, set: d.set, layout: d.layout || null, myLook: d.myLook || null, desks: d.desks.slice(0, 40).map(keep) };

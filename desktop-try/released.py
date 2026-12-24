@@ -32,31 +32,16 @@ else:
         for l in q.stdout:
             if l.strip() and l.strip() not in seen: seen.append(l.strip()); say(name, "the app starts its service like this:", l.strip())
     threading.Thread(target=watch, daemon=True).start(); time.sleep(3)
-    import winreg
-    k = winreg.CreateKey(winreg.HKEY_CURRENT_USER, r"Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"); winreg.SetValueEx(k, os.path.basename(exe), 0, winreg.REG_SZ, "--remote-debugging-port=9222 --remote-allow-origins=*")
-    p = subprocess.Popen([exe], env={**os.environ, "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS": "--remote-debugging-port=9222 --remote-allow-origins=*"})
     def screen(n):
         from PIL import ImageGrab
         i = ImageGrab.grab(); i.thumbnail((1280, 1280)); f = io.BytesIO(); i.convert("RGB").save(f, "JPEG", quality=60); print(f"PIC {n}.jpg {base64.b64encode(f.getvalue()).decode()}", flush=True)
-    with sync_playwright() as pw:
-        b = None; err = ""
-        for _ in range(30):
-            try: b = pw.chromium.connect_over_cdp("http://127.0.0.1:9222"); break
-            except Exception as e: err = str(e)[:300]; time.sleep(1)
-        screen(name + " opened")
-        if not b:
-            say("no way in:", err, "port:", subprocess.run("netstat -ano | findstr 9222", shell=True, capture_output=True, text=True).stdout[:300])
-            say("web view:", subprocess.run(["powershell", "-NoProfile", "-Command", "Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'webview2|tribecode' } | ForEach-Object { $_.Name + ' ' + $_.CommandLine.Substring(0, [Math]::Min(500, $_.CommandLine.Length)) }"], capture_output=True, text=True).stdout[:2500])
-            p.kill(); sys.exit(0)
-        pg = [x for c in b.contexts for x in c.pages][0]; pg.set_default_timeout(100000)
-        for _ in range(120):
-            try:
-                if pg.evaluate("!!(window.TribeApp && window.TribeClient && TribeApp.hostHere)"): break
+    p = subprocess.Popen([exe]); time.sleep(14); screen(name + " 1 opened")
+    subprocess.Popen([exe, "tribecode://invite"]); t = time.time(); up = None; shot = 0   # "Invite a friend" from the desktop: the app puts the tribe on this computer and copies its link
+    while time.time() - t < 100 and not up:
+        for port in range(4747, 4751):
+            try: up = (port, urllib.request.urlopen(f"http://127.0.0.1:{port}/api/health", timeout=2).read().decode()[:300]); break
             except Exception: pass
-            time.sleep(.5)
-        say(name, "opened:", pg.evaluate("[document.title, (document.querySelector('meta[name=tribe-build]') || {}).content, (document.body.innerText || '').slice(0, 160)]"))
-        pg.evaluate("() => { const k = 'tribecode.settings.v1', s = JSON.parse(localStorage.getItem(k) || '{}'); localStorage.setItem(k, JSON.stringify({ ...s, name: 'Sam', onboarded: true, tour: { done: true } })); }")
-        t = time.time(); r = pg.evaluate("async () => { try { return await TribeApp.hostHere({ quiet: true }); } catch (e) { return String(e); } }")
-        say(name, "putting a tribe on this computer:", r, f"{time.time() - t:.0f} s"); say(name, "the service's own words:", pg.evaluate("async () => (await __TAURI__.core.invoke('host_log').catch(String))"))
-        time.sleep(1); screen(name + " after")
+        if time.time() - t > (38, 50, 75, 999)[shot]: shot += 1; screen(f"{name} {shot + 1} after {int(time.time() - t)} s")
+        time.sleep(.5)
+    say(name, "a tribe on this computer:", f"ANSWERS after {time.time() - t:.0f} s {up}" if up else "NONE after 100 s"); time.sleep(2); screen(name + " 9 end")
     subprocess.run(["taskkill", "/F", "/IM", "tribecode-server.exe"], capture_output=True); p.kill(); os._exit(0)

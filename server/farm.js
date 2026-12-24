@@ -162,7 +162,7 @@ function wake(name, tab = false) {
     child.on('message', m => { points.asked(name, m).then(a => { if (a && child.connected) child.send(a, () => {}); }); });
     child.on('exit', code => { if (running.get(name) === entry) running.delete(name); usedPorts.delete(port); if (code && code !== 143 && code !== null) log(`${name}: stopped (${code}) ${errTail.split('\n').slice(-3).join(' | ')}`); });
     for (let i = 0; i < 900; i++) {   // up to 90 s: a small cloud CPU starts a tribe far slower than a PC
-      if (child.exitCode !== null) throw new Error('this tribe could not start');
+      if (child.exitCode !== null || child.signalCode) throw new Error('this tribe could not start');   // signalCode: stopped from outside, out of memory for one
       try { const res = await fetch(`http://127.0.0.1:${port}/api/health`); if (res.ok) return port; entry.lastErr = 'health ' + res.status; }
       catch (e) { entry.lastErr = String((e && e.cause && (e.cause.code || e.cause.message)) || (e && e.message) || e); }
       await wait(100);

@@ -9,6 +9,8 @@
 //   empty parts; it is only a label, the bytes still live under <id>/) and &batch=<id> (one drop). DELETE
 //   /api/uploads?batch=<id>&scope=me|project removes your files of that drop (Undo) -> { removed }.
 //   file = { id, name, size, type, kind, by, byName, at, scope, project?, dir?, batch? }
+//   &was=<id>: a file that moves here from another place (app/ui/moveover.js) is also found by the id it had there, so the
+//   links to it in docs, chat and designs keep working. Only the person who brought it can bring that id again.
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
@@ -43,7 +45,9 @@ module.exports = function uploads({ store, P, nameOf, broadcast, can = (me) => m
   // a folder label: plain names only, at most 8 deep (never "..", ".git" or any hidden part)
   const cleanDir = d => String(d || '').split(/[\\/]+/).map(x => x.normalize('NFC').replace(/[:*?"<>|\x00-\x1f]/g, '_').trim()).filter(x => x && !x.startsWith('.')).slice(0, 8).map(x => x.slice(0, 60)).join('/').slice(0, 240);
   const cleanBatch = b => (/^[\w-]{4,40}$/.test(String(b || '')) ? String(b) : '');
-  const find = (me, id) => { for (const o of [me.id, ...P.visibleTo(me).map(p => pjOwner(p.id))]) { const f = read(o).find(x => x.id === id); if (f) return { o, f }; } return null; };
+  const everyone = () => { try { return fs.readdirSync(path.join(store.root, '.tribe', 'uploads')).flatMap(read); } catch { return []; } };
+  const oldId = (v, me) => (/^(u-[a-z0-9]{6,20}|[a-f0-9]{16})$/.test(v || '') && !everyone().some(f => f.id === v || (f.was === v && f.by !== me.id)) ? v : '');
+  const find = (me, id) => { for (const o of [me.id, ...P.visibleTo(me).map(p => pjOwner(p.id))]) { const f = read(o).find(x => x.id === id || x.was === id); if (f) return { o, f }; } return null; };
 
   async function receive(req, file) {
     return new Promise((resolve, reject) => {
@@ -74,8 +78,8 @@ module.exports = function uploads({ store, P, nameOf, broadcast, can = (me) => m
       fs.mkdirSync(dir, { recursive: true });
       let size; try { size = await receive(req, path.join(dir, name)); } catch (e) { fs.rmSync(dir, { recursive: true, force: true }); return fail(res, e.status || 500, e.message); }
       if (!size) { fs.rmSync(dir, { recursive: true, force: true }); return fail(res, 400, 'That file is empty.'); }
-      const dirL = cleanDir(url.searchParams.get('dir')), batch = cleanBatch(url.searchParams.get('batch'));
-      const f = { id, name, size, type: TYPES[ext] || 'application/octet-stream', kind: KIND(ext), by: me.id, byName: nameOf(me.id), at: new Date().toISOString(), scope, ...(scope === 'project' ? { project: pid } : {}), ...(dirL ? { dir: dirL } : {}), ...(batch ? { batch } : {}) };
+      const dirL = cleanDir(url.searchParams.get('dir')), batch = cleanBatch(url.searchParams.get('batch')), was = oldId(url.searchParams.get('was'), me);
+      const f = { id, name, size, type: TYPES[ext] || 'application/octet-stream', kind: KIND(ext), by: me.id, byName: nameOf(me.id), at: new Date().toISOString(), scope, ...(scope === 'project' ? { project: pid } : {}), ...(dirL ? { dir: dirL } : {}), ...(batch ? { batch } : {}), ...(was ? { was } : {}) };
       const now = read(owner); now.push(f); write(owner, now);   // feat/dropzone: re-read after the bytes arrived, so uploads in parallel don't drop each other
       if (scope === 'project' && broadcast) broadcast({ type: 'uploads', project: pid });
       return send(res, 200, { file: f });

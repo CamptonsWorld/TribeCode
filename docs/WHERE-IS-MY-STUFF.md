@@ -40,6 +40,9 @@ One new pair, `app/ui/mystuff.js` and `mystuff.css` (`window.TribeMyStuff`). Not
     the host's backup). The sheet is a map, not a second way to do each thing.
   - Projects that wait on this device, because you logged out or joined another tribe since: one row each, with
     **Bring it into this tribe** and **Open it** (2026-12-24, `e2e_own_tribes.py`).
+  - A tribe that moves from this device takes everything with it (2026-12-24, `moveover.js`, `e2e_move_all.py`): files,
+    the chat's pictures and voice notes, whiteboards, notes, comments, money entries, archived projects. This device keeps
+    it all until it has arrived. What a tribe refuses is named under "Still on this device" and waits here.
 - `zip()`: Download as a zip for everyone.
   - Only in this browser: the existing zip.
   - In a tribe: built in the browser from what the member can already read: README, the plan, tasks, every doc, and

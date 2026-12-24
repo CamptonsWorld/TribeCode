@@ -92,6 +92,17 @@ module.exports = function pins({ P, base, broadcast, bus, getMembers, perms, nam
     notifyFor(pid, p, c, me, true);
     return view(p);
   }
+  // The comments of a project that moves here (server/soloimport.js): all of them one person's, and nobody is told.
+  function bring(pid, list, me) {
+    const at = v => (Date.parse(v) ? new Date(v).toISOString() : new Date().toISOString()), d = db(pid);
+    for (const x of (Array.isArray(list) ? list : []).slice(0, MAX_PINS)) {
+      const thread = (Array.isArray(x && x.thread) ? x.thread : []).slice(0, MAX_THREAD).map(c => ({ id: 'c-' + rid(), by: me.id, at: at(c && c.at), text: str(c && c.text, 2000).trim() })).filter(c => c.text);
+      if (!thread.length) continue;
+      const surface = SURFACES.has(x.surface) ? x.surface : 'preview';
+      try { d.pins.push({ id: 'p-' + rid(), surface, target: cleanTarget(surface, x.target), by: me.id, at: at(x.at), resolved: !!x.resolved, ...(x.resolved ? { resolvedBy: me.id, resolvedAt: at(x.resolvedAt) } : {}), thread }); } catch {}
+    }
+    save(pid);
+  }
   function reply(pid, me, id, body) {
     if (!canEdit(me, pid)) throw err(403, 'spectators can look but not comment');
     const p = find(pid, id);
@@ -173,5 +184,5 @@ module.exports = function pins({ P, base, broadcast, bus, getMembers, perms, nam
     },
   };
 
-  return { route, handle, mcpTools, list, add, reply, resolve, remove };
+  return { route, handle, mcpTools, list, add, reply, resolve, remove, bring };
 };

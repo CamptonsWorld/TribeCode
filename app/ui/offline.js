@@ -73,7 +73,9 @@
   function worth(d) {
     const p = (d.projects || [])[0], l = d.local || {}; if (!p) return false;
     return d.projects.length > 1 || p.name !== 'My first project' || !!p.bio || !!(d.vision || {})[p.id] || !!((d.tasks || {})[p.id] || []).length || !!((d.docs || {})[p.id] || []).length || !!(d.uploads || []).length || !!(d.scratch || []).length || !!Object.keys(d.company || {}).length
-      || ((d.chat || {})[p.id] || []).some(m => m.by === 'me') || ['site', 'app', 'motion', 'code'].some(k => Object.keys(l[k] || {}).length);
+      || ((d.chat || {})[p.id] || []).some(m => m.by === 'me') || ['site', 'app', 'motion', 'code'].some(k => Object.keys(l[k] || {}).length)
+      || [[d.whiteboard, 'elements'], [d.canvas, 'nodes']].some(([m, k]) => Object.values((m || {})[p.id] || {}).some(x => Object.values(x[k] || {}).some(e => !e.del))) || !!((d.shelf || {}).archived || []).length
+      || [d.proposals, d.pins, l.ledger, l.calendar].some(m => Object.values(m || {}).some(x => (Array.isArray(x) ? x : x.entries || []).length));
   }
   // the one that is open steps aside; true when nothing of it is left under KEY
   function putAside() {
@@ -233,16 +235,20 @@
   // draftId (feat/setup-local): the host remembers it, so sending the same draft twice makes no second copy.
   // a repository brought in on this device (ghphone.js) is the project's code on the host too
   const codeRepo = pid => { const g = (((db.local || {}).code || {})[pid] || {}).github; return g && g.repo ? { repo: g.repo } : null; };
-  function exportSolo({ again = false } = {}) {   // again: a new draft, because this one changed after a host took it
+  // all: for a move, everything one person alone can have in a project, archived ones too (the rest follows in moveover.js)
+  function exportSolo({ again = false, all = false } = {}) {   // again: a new draft, because this one changed after a host took it
     if (!db) return null;
     if (!db.id) { db.id = 'd-' + rid(12); save(); }
     if (again) { db.draft = 'd-' + rid(12); save(); }
-    return { draftId: db.draft || db.id, tribe: { name: db.tribe.name }, projects: db.projects.map(p => ({
+    const put = o => (all ? Object.fromEntries(Object.entries(o).filter(([, v]) => v && (!Array.isArray(v) || v.length))) : {}), away = all ? ((db.shelf || {}).archived || []).map(x => ({ ...x.project, archived: true })) : [];
+    const heard = pid => { const l = ((((db.local || {}).secretary || {})[pid] || {}).notes || []).map(n => `- ${String(n.at).slice(0, 10)}: ${n.text}`); return all && l.length ? [{ title: 'Notes for the Secretary', body: `# Notes for the Secretary\n\n${l.join('\n')}\n` }] : []; };
+    return { draftId: db.draft || db.id, tribe: { name: db.tribe.name }, projects: [...db.projects, ...away].map(p => ({
       key: p.id, name: p.name, emoji: p.emoji || '', color: p.color, bio: p.bio || '', vision: db.vision[p.id] || '',
       company: (db.company || {})[p.id] || null, github: ((db.homes || {})[p.id] || {}).github || codeRepo(p.id),
-      tasks: (db.tasks[p.id] || []).map(t => ({ title: t.title, status: t.status, body: t.body || '', due: t.due || null, type: t.type, subtasks: t.subtasks })),
-      docs: (db.docs[p.id] || []).map(d => ({ title: d.title, body: d.body || '', ...(d.kind ? { kind: d.kind } : {}) })),
-      chat: (db.chat[p.id] || []).filter(m => m.text).map(m => ({ by: m.by === 'me' ? 'me' : m.by === 'tribecode' ? 'tribecode' : m.by, name: nameOf(m.by), at: m.at, text: m.text })),
+      ...put({ archived: p.archived, pins: (db.pins || {})[p.id], ideas: (db.proposals || {})[p.id], milestones: (db.milestones || {})[p.id] }),
+      tasks: (db.tasks[p.id] || []).map(t => ({ title: t.title, status: t.status, body: t.body || '', due: t.due || null, type: t.type, subtasks: t.subtasks, ...put({ mine: t.assignee === 'me' }) })),
+      docs: (db.docs[p.id] || []).map(d => ({ title: d.title, body: d.body || '', ...(d.kind ? { kind: d.kind } : {}), ...put({ pinned: d.pinned, comments: (db.comments || {})[d.slug] }) })).concat(heard(p.id)),
+      chat: (db.chat[p.id] || []).filter(m => m.text || (all && (m.media || m.images))).map(m => ({ by: m.by === 'me' ? 'me' : m.by === 'tribecode' ? 'tribecode' : m.by, name: nameOf(m.by), at: m.at, text: m.text, ...put({ media: m.media, images: m.images }) })),
     })) };
   }
 
@@ -1602,13 +1608,15 @@
     options, aside, open, reading, drop, losing,
     active, start, choose, boot, leave, reset, hostForReal,
     solo: () => active() && solo(), exportSolo, realFetch: (i, o) => realFetch(i, o),
+    blob: id => blobGet(id), keep: save,   // for moveover.js: a file's bytes, and what has arrived is written down
     // feat/setup-local: where each draft project lives (github: { repo, branch, synced }), kept in the draft itself
     planDesign: demoPlan,   // polish: Flint's free screen templates for designs kept on this device (canvas/flint.js)
     homes: () => (active() && db.homes) || {}, setHome: (pid, h) => { if (!db) return; db.homes = db.homes || {}; db.homes[pid] = { ...(db.homes[pid] || {}), ...h }; save(); try { dispatchEvent(new CustomEvent('tribe-local-home', { detail: { pid } })); } catch {} if (pill) { pill.remove(); pill = null; } paint(); },
-    // forget the draft after its home confirmed it has everything (keeps your current sign-in as it is)
-    forget: () => { closePop(); for (const s of [...sockets]) s.close(); ls.del(KEY); ss.del(KEY); ls.del(BKEY); eph = false; blobClear(); db = null; paint(); },
+    // forget the draft after its home confirmed it has everything (keeps your current sign-in as it is). part: something stayed
+    // here, so the whole tribe waits on this device like any other (aside)
+    forget: part => { closePop(); for (const s of [...sockets]) s.close(); if (!part || !putAside()) ls.del(KEY); ss.del(KEY); ls.del(BKEY); eph = false; blobClear(); db = null; paint(); },
     // After a move: forget the phone copy and sign in to the real host (no restore of the old settings).
-    finishMove: (server, token, name, go) => { closePop(); ls.del(KEY); ss.del(KEY); eph = false; ls.del(BKEY); blobClear(); try { sessionStorage.setItem('tribecode.view', 'home'); } catch {} if (go) { try { const k = 'tribecode.settings.v1', v = JSON.parse(localStorage.getItem(k) || '{}'); localStorage.setItem(k, JSON.stringify({ ...v, name, server: { url: '', token: '' }, hosting: false })); } catch {} location.href = go; return; } for (const s of [...sockets]) s.close(); db = null; S.set({ name, server: { url: server, token }, hosting: false }); location.reload(); },   // go: a web page on another origin opens the host's own page (a device link signs it in there)
+    finishMove: (server, token, name, go, part) => { closePop(); if (!part || !putAside()) ls.del(KEY); ss.del(KEY); eph = false; ls.del(BKEY); blobClear(); try { sessionStorage.setItem('tribecode.view', 'home'); } catch {} if (go) { try { const k = 'tribecode.settings.v1', v = JSON.parse(localStorage.getItem(k) || '{}'); localStorage.setItem(k, JSON.stringify({ ...v, name, server: { url: '', token: '' }, hosting: false })); } catch {} location.href = go; return; } for (const s of [...sockets]) s.close(); db = null; S.set({ name, server: { url: server, token }, hosting: false }); location.reload(); },   // go: a web page on another origin opens the host's own page (a device link signs it in there)
     socket: url => new FakeSocket(url),
     mediaUrl, ephemeral: () => active() && eph, exit: () => leave(), end, needsReal,
     saved: k => rawGet(k),   // what is really stored (the tour masks your identity from the app's own raw reads)

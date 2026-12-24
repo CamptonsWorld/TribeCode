@@ -35,7 +35,7 @@ body:not(.dark) .ms-dates input { color-scheme: light; }
 .ms-ctx { margin: 0 0 0 38px; font-size: 13px; line-height: 1.45; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ms-ctx b { color: var(--muted); font-weight: 600; }
 .ms-hit { display: flex; gap: 10px; align-items: flex-start; }
-.ms-av { width: 28px; height: 28px; border-radius: 50%; flex: none; display: grid; place-items: center; font: 700 11px var(--font); color: var(--white); }
+.ms-av { width: 28px; height: 28px; border-radius: 50%; flex: none; display: grid; place-items: center; font: 700 11px var(--font); color: #fff; }
 .ms-msg { min-width: 0; }
 .ms-msg b { font-size: 13px; color: var(--text); }
 .ms-msg p { margin: 2px 0 0; font-size: 14px; line-height: 1.5; color: var(--text); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }

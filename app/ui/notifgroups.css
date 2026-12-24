@@ -21,7 +21,7 @@
 .ng-switch { width: 30px; height: 18px; flex: 0 0 30px; border-radius: 9px; border: 1px solid var(--edge-pop); background: var(--surface-2); position: relative; transition: background-color var(--dur-quick) var(--ease-out), border-color var(--dur-quick) var(--ease-out); }
 .ng-switch i { position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--faint); transition: transform var(--dur-quick) var(--ease-out), background-color var(--dur-quick) var(--ease-out); }
 .ng-switch.on { background: var(--accent); border-color: var(--accent); }
-.ng-switch.on i { transform: translateX(12px); background: var(--white, #fff); }
+.ng-switch.on i { transform: translateX(12px); background: #fff; }
 
 /* phones: a bottom sheet with drill-in */
 .ng-scrim { position: fixed; inset: 0; z-index: 89; background: var(--scrim); }

@@ -32,6 +32,7 @@ body.light {
   --chip: rgba(242,107,29,0.12); --live-tint: rgba(56,198,177,0.14); --amber-tint: rgba(255,184,107,0.20);
   --ember-tint: rgba(255,111,142,0.14); --peer-tint: rgba(108,124,255,0.12);
   --on-live: #0B1F1C; --scrim: rgba(18,21,26,0.40);
+  --white: #12151A; --body: #4B5563;   /* tokens.css names its two inks after the dark look; here they are dark too. What is white in every look says #fff */
   --shadow: none; --card-shadow: none;
   --grain: 0.025; --grain-filter: invert(1);
   color-scheme: light;

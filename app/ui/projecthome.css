@@ -12,7 +12,7 @@
 .ph-sp { flex: 1; }
 .ph-body { display: grid; grid-template-columns: minmax(0, 1fr) 280px; min-height: 0; }
 .ph-stage { padding: 12px; background: var(--canvas); }
-.ph-frame { display: block; width: 100%; height: min(62vh, 640px); border: 1px solid var(--border); border-radius: var(--r-card); background: var(--white); }
+.ph-frame { display: block; width: 100%; height: min(62vh, 640px); border: 1px solid var(--border); border-radius: var(--r-card); background: #fff; }
 .ph-frame.is-empty { background: var(--surface); }
 .ph-side { display: grid; align-content: start; gap: 10px; padding: 12px; border-left: 1px solid var(--border); }
 .ph-card { border: 1px solid var(--border); border-radius: var(--r-card); background: var(--surface-2); padding: 10px 12px; }

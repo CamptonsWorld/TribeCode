@@ -476,7 +476,7 @@ body.global .nest-foot .nest-preview-slot, body.global .nest-foot #folder-item {
 .window .rail .logo { width: 44px; height: 44px; }
 /* Project settings: the one destructive action, quiet until you ask for it */
 .ps-danger { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--edge); }
-.linkish.danger, .btn.danger { color: var(--deny, #FF6F8E); }
+.linkish.danger, .btn.danger { color: var(--ember-ink); }
 .btn.danger { border-color: color-mix(in srgb, var(--deny, #FF6F8E) 55%, var(--edge)); }
 .btn.danger:disabled { opacity: .5; }
 

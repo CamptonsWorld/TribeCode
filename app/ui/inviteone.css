@@ -45,7 +45,7 @@
 .io-once .opts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
 .io-qr { text-align: center; }
 .io-qr.hidden { display: none; }
-.io-qr .qr { display: inline-block; width: 168px; padding: 10px; background: var(--white); border-radius: var(--r-ctl, 8px); }
+.io-qr .qr { display: inline-block; width: 168px; padding: 10px; background: #fff; border-radius: var(--r-ctl, 8px); }
 .io-qr .qr svg { width: 100%; height: auto; display: block; }
 .io-qr p, .io-net { margin: 4px 0 0; font-size: 12.5px; line-height: 1.5; }
 .io-net:empty { display: none; }
@@ -93,7 +93,7 @@
 .modal-card.io .io-pane .tl-box > * { grid-column: 1; }
 .modal-card.io .io-pane .tl-box > .tl-qr, .modal-card.io .io-pane .tl-box > .io-qr { grid-column: 2; grid-row: 1 / span 6; align-self: center; margin: 0; }
 .modal-card.io .io-pane .tl-box > .tl-qr.hidden, .modal-card.io .io-pane .tl-box > .io-qr.hidden { display: none; }
-.modal-card.io .io-pane .tl-qr { width: 176px; padding: 10px; background: var(--white); border-radius: var(--r-ctl, 8px); }
+.modal-card.io .io-pane .tl-qr { width: 176px; padding: 10px; background: #fff; border-radius: var(--r-ctl, 8px); }
 .modal-card.io .io-pane .tl-qr svg { width: 100%; height: auto; display: block; }
 .modal-card.io .io-pane .io-qr .qr { width: 176px; }
 .modal-card.io .io-pane .linkbox { padding: 8px 8px 8px 18px; gap: 10px; border-radius: var(--r-ctl, 8px); }

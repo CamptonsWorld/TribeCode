@@ -265,7 +265,7 @@ body.light .md .tc-green { color: #1E7F43; }
 
 /* v0.21: a calm doc header. The project name and "Live · synced · v1" stay for screen readers; only problems show */
 .dl-meta .dl-where, .dl-meta .dl-dot, .dl-meta .dl-status:not(.warn) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.dl-meta .dl-status.warn { color: var(--warn, #FABD2F); }
+.dl-meta .dl-status.warn { color: var(--amber-ink); }
 /* full width and one surface when the side panel is hidden: no frame around the page, and the
    "Show side panel" button sits in the toolbar row instead of over the title (docs.js moves it) */
 .dl-body.side-off { border: 0; background: none; min-height: 0; }
@@ -295,7 +295,7 @@ body.light .md .tc-green { color: #1E7F43; }
 /* Edit / Preview · ✓ Saved · Done (back to all files) */
 .dl-acts .dl-save { order: 7; display: inline-flex; align-items: center; height: 34px; padding: 0 10px; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
 .dl-acts .dl-save.busy { color: var(--text); }
-.dl-acts .dl-save.warn { color: var(--warn, #FABD2F); }
+.dl-acts .dl-save.warn { color: var(--amber-ink); }
 .dl-acts .dl-done { order: 8; padding: 0 16px; font-weight: 600; }
 .dl-acts .seg button { padding: 0 12px; }
 /* one title: the page's big one. The header keeps only the toolbar, on one row */

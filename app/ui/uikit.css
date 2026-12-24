@@ -62,7 +62,7 @@ html:not(.ui-still) .modal:not(.hidden) { transition: none; }
 
 /* ---------- 2. type floors ---------- */
 /* mono uppercase labels: 11px */
-.fx-eyebrow, .ppl-kind, .ppl-you, .ppl-ai, .cal-gut, .cal-gut span, .m2-jg, .ac-test { font-size: 11px; }
+.fx-eyebrow, .ppl-kind, .ppl-you, .ppl-ai, .pvf-free, .cal-gut, .cal-gut span, .m2-jg, .ac-test { font-size: 11px; }
 /* everything else: 12px */
 .mk-lic, .mk-stars, .ppl-sn, .fl-st, .cvx-preset small, .set-pv-who small, .m2-jt small, .btn .emo { font-size: 12px; }
 .ac-hero-ring svg text, .ac-card-top svg text { font-size: 12px; }
@@ -72,11 +72,11 @@ html:not(.ui-still) .modal:not(.hidden) { transition: none; }
 @media (max-width: 760px) {
   /* the standard control families grow to 36px tall */
   .btn, .btn.sm, .tabs > button, [class$="-seg"] > button, [class*="-seg "] > button, [class$="-tabs"] > button, .mk-cat, .cvx-qb, .fl-place, .lk-chip,
-  .mcd-btn, .ctx-b, .cv-hbtn, .cv-file, .cv-back, .chan-switch, .set-back, .wt-plus, .ppl-chip, .hc-home, .help-menu button, .su-steps a, select, .input, summary {
+  .mcd-btn, .ctx-b, .cv-hbtn, .cv-file, .cv-back, .chan-switch, .set-back, .wt-plus, .ppl-chip, .hc-home, .help-menu button, .mtg-chip, .pvw-bchips .chip, .pal-item, .pal-in input, .su-steps a, select, .input, summary {
     min-height: 36px;
   }
   .su-steps a { display: inline-flex; align-items: center; }
-  .btn.db-more, .cal-nav .btn, .ctx-b, .cv-hbtn, .cv-back, .set-back, .wt-plus, .mcd-search-btn, .ppl-act, .lk-dot, .lr-x, .su-x { min-width: 36px; min-height: 36px; }
+  .btn.db-more, .cal-nav .btn, .ctx-b, .cv-hbtn, .cv-back, .set-back, .wt-plus, .mcd-search-btn, .ppl-act, .lk-dot, .lr-x, .su-x, .nf-icon, .pvw-bar .pvw-btn, .pvw-bar .pvw-back { min-width: 36px; min-height: 36px; }
   summary { display: flex; align-items: center; }
   summary::-webkit-details-marker { margin-inline-end: 6px; }   /* feat/languages: direction-neutral (docs/I18N-REPORT.md, Right to left) */
   /* small things that must stay small on screen (text links in a row, a tab's ×, a switch): the look stays, the

@@ -7,7 +7,7 @@
 .lh-link:hover { color: var(--accent); }
 .lh-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .lh-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; }
-.lh-qr { justify-self: start; padding: 10px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--white); }
+.lh-qr { justify-self: start; padding: 10px; border: 1px solid var(--border); border-radius: var(--r-sm); background: #fff; }
 .lh-qr svg { display: block; width: 168px; height: 168px; }
 .lh-note { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
 .lh-note .linkish { min-height: 36px; font-size: 13px; }

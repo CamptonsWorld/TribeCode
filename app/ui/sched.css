@@ -24,7 +24,6 @@
 .sch-text { margin: 6px 0 8px; font-size: 13.5px; line-height: 1.5; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 6.2em; overflow: hidden; }
 .sch-text i { color: var(--faint); }
 .sch-acts { display: flex; flex-wrap: wrap; gap: 6px; }
-.sch-acts .danger { color: var(--alert, #FF6F8E); }
 svg.sch-i { flex: none; }
 
 /* above the composer: the slash list, "no command", the "2 scheduled" chip */

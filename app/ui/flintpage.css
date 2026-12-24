@@ -25,7 +25,7 @@
 .fpg-cap-t { display: flex; gap: 8px; align-items: baseline; justify-content: space-between; }
 .fpg-say { margin: 0; color: var(--muted); font-size: 13px; }
 .fpg-tier { font: 600 10.5px/1 var(--mono); padding: 3px 6px; border-radius: var(--r-sm); border: 1px solid var(--border); color: var(--faint); white-space: nowrap; }
-.fpg-tier-none { color: var(--live); border-color: var(--live); }
+.fpg-tier-none { color: var(--live-ink, var(--live)); border-color: var(--live); }
 .fpg-tier-local, .fpg-tier-yours { color: var(--peer, var(--accent)); border-color: var(--peer, var(--accent)); }
 .fpg-acts { display: flex; gap: 6px; }
 .fpg-out { border-top: 1px solid var(--border); padding-top: 8px; font-size: 13px; overflow-x: auto; }

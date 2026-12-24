@@ -2,12 +2,14 @@
 
 Walks the main destinations of a hosted tribe at 1280 and at 390 and fails on:
   * text under the floor: 11px for uppercase labels (eyebrows, tags), 12px for everything else;
-  * on the phone, tap targets (buttons, links, things with a click role) under 36px in both directions.
+  * on the phone, tap targets (buttons, links, things with a click role) under 36px in both directions;
+  * words that nearly have the colour behind them (a contrast under 3 to 1), in the dark and the light look;
+  * on the phone, buttons that lie under the tab bar and don't come out by scrolling.
 Deliberate exceptions live in ALLOW below, each with its reason.
   --report prints everything it finds and never fails (used to take a baseline).
 Usage: TRIBE_PORT_OFFSET=8000 python3 app/test/e2e_ui_lint.py [--report]
 """
-import json, os, subprocess, sys, tempfile, time, urllib.request, urllib.error
+import itertools, json, os, subprocess, sys, tempfile, time, urllib.request, urllib.error
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -94,6 +96,41 @@ MEASURE = r"""
 }
 """
 
+# words that can't be read, in this look and the light one, and (phone) buttons that stay under the tab bar when you scroll to them
+READ = r"""
+() => {
+  const out = { ink: [], under: [] }, bar = document.querySelector('#ssn-tabs'), body = document.body, was = [body.className, body.dataset.theme];
+  const shown = e => { if (!e.getClientRects().length || e.closest(':disabled') || getComputedStyle(e).visibility === 'hidden') return false; for (let x = e; x; x = x.parentElement) if (+getComputedStyle(x).opacity < .2) return false; return true; };
+  const texts = new Set(), w = document.createTreeWalker(body, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) if (/[\p{L}\p{N}]{2}/u.test(n.nodeValue)) texts.add(n.parentElement);
+  const read = [...texts].filter(e => !['SCRIPT', 'STYLE', 'NOSCRIPT', 'OPTION'].includes(e.tagName) && !e.style.color && shown(e));   // style.color: somebody's own colour for their name
+  const name = e => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/).slice(0, 3).join('.') : '');
+  const words = e => ([...e.childNodes].filter(n => n.nodeType === 3).map(n => n.nodeValue).join(' ').trim() || e.innerText || e.getAttribute('aria-label') || e.placeholder || '').replace(/\s+/g, ' ').trim().slice(0, 30);
+  const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  const rgba = s => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = '#000'; cv.fillStyle = s; cv.fillRect(0, 0, 1, 1); const d = cv.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+  const over = (a, b) => [0, 1, 2].map(i => a[i] * a[3] + b[i] * (1 - a[3])).concat(1);
+  const lum = c => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
+  const still = document.createElement('style'); still.textContent = '*, *::before, *::after { transition: none !important; }'; document.head.append(still);
+  for (const look of ['dark', 'light']) {
+    if (look === 'light') { body.classList.replace('dark', 'light'); body.dataset.theme = 'light'; }
+    for (const e of read) {
+      const layers = []; let picture = false;
+      for (let x = e; x; x = x.parentElement) { const c = getComputedStyle(x), b = rgba(c.backgroundColor); if (c.backgroundImage !== 'none') { picture = true; break; } if (b[3] > 0) layers.push(b); if (b[3] === 1) break; }
+      if (picture) continue;
+      const bg = layers.reverse().reduce((under, l) => over(l, under), [255, 255, 255, 1]), a = lum(over(rgba(getComputedStyle(e).color), bg)), b = lum(bg), k = (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+      if (k < 3) out.ink.push([name(e), words(e), look + ' ' + k.toFixed(1)]);
+    }
+  }
+  body.className = was[0]; body.dataset.theme = was[1]; still.remove();
+  if (bar && bar.getClientRects().length) for (const e of document.querySelectorAll('button, a[href], input, textarea, select, [role=button], [role=tab]')) {
+    if (bar.contains(e) || !shown(e)) continue;
+    let r = e.getBoundingClientRect(); if (r.top + r.height / 2 < bar.getBoundingClientRect().top || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue;
+    e.scrollIntoView({ block: 'center', behavior: 'instant' }); r = e.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (hit && bar.contains(hit)) out.under.push([name(e), words(e), 'tab bar']);
+  }
+  return out;
+}
+"""
+
 
 def api(path, method="GET", body=None, token=None):
     h = {"Content-Type": "application/json", **({"Authorization": "Bearer " + token} if token else {})}
@@ -122,6 +159,7 @@ def main():
             assert code == 200, f"seed {path}: HTTP {code}"
         with sync_playwright() as pw:
             b = pw.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-proxy-server"])
+            walks = []
             for size, vp in (("desktop", {"width": 1280, "height": 860}), ("phone", {"width": 390, "height": 844})):
                 c = b.new_context(viewport=vp, **({"has_touch": True, "is_mobile": True} if size == "phone" else {}))
                 s = {"name": "Milo", "onboarded": True, "tour": {"done": True}, "server": {"url": BASE, "token": host}}
@@ -135,21 +173,32 @@ def main():
                 routes = [("hub", "TribeRouter.go('hub')")] + [(k, f"TribeShell.go('{k}')") for k in dests]
                 routes += [("settings:" + t, f"TribeSettings.open('{t}')") for t in ("profile", "notifications", "account")]
                 routes += [("people", "window.TribePeoplePanel && TribePeoplePanel.open && TribePeoplePanel.open()"), ("help", "window.TribeHelp && TribeHelp.open && TribeHelp.open()")]
-                for name, js in routes:
-                    try: pg.evaluate(js)
-                    except Exception as e: errors.append(f"{name}: {e}"); continue
-                    pg.wait_for_timeout(1100)
+                routes += [("a task", "TribeTasks.open(TribeTasks.all()[0].id)"), ("a meeting", "TribeMeetings.open()"), ("search", "TribePalette.open()"), ("inbox", "TribeNotify.openInbox()"), ("sharing", "TribeLadder.open()"), ("preview", "TribePreview.open()")]
+                walks.append((size, c, pg, routes))
+            # both screens walk side by side: every place needs a second to settle, and they can wait for it together
+            for places in itertools.zip_longest(*[w[3] for w in walks]):
+                shown = []
+                for (size, _, pg, _), place in zip(walks, places):
+                    if not place: continue
+                    try: pg.evaluate(place[1]); shown.append((size, pg, place[0]))
+                    except Exception as e: errors.append(f"{place[0]}: {e}")
+                pg.wait_for_timeout(1100)
+                for size, pg, name in shown:
                     r = pg.evaluate(MEASURE, {"allow": list(ALLOW), "tallow": list(TARGET_ALLOW), "phone": size == "phone"})
                     for x in r["text"]: found.setdefault(("text", size, x["sig"], x["px"]), (name, x["t"], x["floor"]))
                     for x in r["targets"]: found.setdefault(("target", size, x["sig"], f'{x["w"]}x{x["h"]}'), (name, x["t"], 36))
+                    for kind, hits in pg.evaluate(READ).items():
+                        for sig, words, got in hits: found.setdefault((kind, size, sig, got), (name, words, "3 to 1" if kind == "ink" else "above it"))
                     # one primary button per row of actions
                     for x in pg.evaluate("""(() => { const vis = e => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 1 && r.height > 1 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
                       const out = []; document.querySelectorAll('.modal-foot, .ui-foot, .ui-empty-acts, [class$="-acts"], [class*="-acts "], [class$="-foot"]').forEach(row => { if (!vis(row)) return;
                         const p = [...row.querySelectorAll('.btn.primary')].filter(vis); if (p.length > 1) out.push('.' + String(row.className).split(' ')[0] + ': ' + p.map(b => b.textContent.trim().slice(0, 24)).join(' | ')); }); return out; })()"""): rows2.setdefault(x, name)
                     for d in pg.evaluate("(() => { const n = {}; document.querySelectorAll('[id]').forEach(e => { if (e.id && !e.closest('svg')) n[e.id] = (n[e.id] || 0) + 1; }); return Object.keys(n).filter(k => n[k] > 1); })()"): dups.setdefault(d, name)
-                    try: pg.evaluate("window.TribeSettings && TribeSettings.isOpen && TribeSettings.isOpen() && TribeSettings.close(); window.TribePeoplePanel && TribePeoplePanel.close && TribePeoplePanel.close(); window.TribeHelp && TribeHelp.close && TribeHelp.close()")
+                    try: pg.evaluate("window.TribeSettings && TribeSettings.isOpen && TribeSettings.isOpen() && TribeSettings.close(); window.TribePeoplePanel && TribePeoplePanel.close && TribePeoplePanel.close(); window.TribeHelp && TribeHelp.close && TribeHelp.close(); TribeTasks.close(); TribePreview.close()")
                     except Exception: pass
-                    pg.keyboard.press("Escape"); pg.wait_for_timeout(150)
+                    pg.keyboard.press("Escape")
+                pg.wait_for_timeout(150)
+            for size, c, pg, _ in walks:
                 if size == "desktop":
                     # the shared rules that need code (uikit.js, shell.js)
                     assert pg.evaluate("!!(window.TribeUI && TribeUI.empty && TribeUI.layers)"), "TribeUI is loaded"
@@ -211,11 +260,12 @@ def main():
     nt = sum(1 for k in found if k[0] == "text"); ng = sum(1 for k in found if k[0] == "target")
     for d, route in sorted(dups.items()): print(f"  dup-id on {route}: #{d}")
     for x, route in sorted(rows2.items()): print(f"  two primaries on {route}: {x}")
+    ni = sum(1 for k in found if k[0] == "ink"); nu = sum(1 for k in found if k[0] == "under")
     if REPORT:
-        print(f"e2e_ui_lint report: {nt} small-text rules, {ng} small phone targets"); return
+        print(f"e2e_ui_lint report: {nt} small-text rules, {ng} small phone targets, {ni} words hard to read, {nu} buttons under the tab bar"); return
     assert not errors, errors[:5]
-    assert not found, f"UI lint: {nt} places with text under the floor and {ng} phone targets under 36px (list above)"
-    print("e2e_ui_lint: OK (text floors 11/12px at 1280 and 390, phone targets 36px, one Esc rule, shared sheet + one way out, shared empty state, right panel per page)")
+    assert not found, f"UI lint: {nt} places with text under the floor, {ng} phone targets under 36px, {ni} words that can't be read and {nu} buttons under the phone's tab bar (list above)"
+    print("e2e_ui_lint: OK (text floors 11/12px at 1280 and 390, phone targets 36px, words can be read in the dark and the light look, nothing lies under the tab bar, one Esc rule, shared sheet + one way out, shared empty state, right panel per page)")
 
 
 if __name__ == "__main__":

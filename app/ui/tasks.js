@@ -645,7 +645,7 @@
           ${t.updated ? `<p>Changed ${upBy ? 'by ' + esc(upBy.name) + ' ' : ''}${esc(rel(t.updated))}</p>` : ''}
         </div>
       </div>
-      <div class="tkd-foot">${remote() && t.status !== 'done' ? '<button type="button" class="btn sm" data-split>Split into smaller tasks</button>' : ''}<button type="button" class="btn sm danger" data-del>Delete</button></div>`;
+      <div class="tkd-foot">${remote() && t.status !== 'done' ? '<button type="button" class="btn sm" data-split>Split into smaller tasks</button>' : ''}<button type="button" class="btn sm ghost danger" data-del>Delete</button></div>`;
     wireDrawer(d, t);
   }
   function syncDrawer(d, t) {

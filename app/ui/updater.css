@@ -48,7 +48,7 @@
 .update-btn.pill .ub-dot { display: none; }
 .update-btn.pill .sr { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
 .update-btn.ready { border-color: var(--accent); background: var(--chip); color: var(--accent-ink); }
-.update-btn.ready:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+.update-btn.ready:hover { background: var(--action, var(--accent)); border-color: var(--action, var(--accent)); color: var(--on-action, #fff); }
 .update-btn.ready.quiet { border-color: var(--edge); background: var(--surface-2); color: var(--muted); }
 .update-btn.available svg.i { color: var(--live-ink); }
 .update-btn.available:hover { border-color: var(--edge-pop); background: var(--hover); }

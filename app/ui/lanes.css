@@ -232,7 +232,7 @@
 .ln-qa-i { color: var(--muted); }
 .ln-qa-k[aria-checked="true"] { border-color: var(--edge-pop); background: var(--surface-3); }
 .ln-stat.is-hot { border-color: var(--edge); }
-.ln-stat.is-hot b { color: var(--amber); }
+.ln-stat.is-hot b { color: var(--amber-ink); }
 .ln-needs { border-color: var(--edge); }
 .ln-needs .ln-card-i { color: var(--amber); }
 .ln-card[data-card="task"] .ln-card-i { color: var(--muted); }

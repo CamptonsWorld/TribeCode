@@ -58,6 +58,8 @@
   const isGlobal = () => !!(window.TribeRouter ? window.TribeRouter.isGlobal() : document.body.classList.contains('global'));
   const scope = () => (isGlobal() || !pid()) ? 'home' : pid();
   const cur = () => (scope() === 'home' ? hs : st);
+  // Set once and compared with what was set: read back it looks different, and a button drawn anew each time loses the focus.
+  const put = (el, html) => { if (el.__html === html) return; el.__html = html; el.innerHTML = html; };
   async function refresh() {
     const p = pid();
     if (C.connected()) { const n = ++hseq; C.api('/widgets/home').then(r => { if (n === hseq) { hs = r; draw(); } }).catch(() => {}); }
@@ -105,11 +107,11 @@
     // feat/shell-polish: a normal sidebar row, "Preview" (or "Preview game" for a game), with a small thumbnail (sidefoot.js)
     const game = pk === 'game' || pk === '3d', short = game ? 'Preview game' : 'Preview';
     const pslot = $('#nest-preview-slot'), prev = pid() ? `<button class="nest-row wg-preview" id="nest-preview" data-wrun="preview" data-kind="${esc(pk)}" title="${esc(plabel)}: run the project's code and see it live" aria-label="${esc(plabel)}"><i class="sf-thumb sf-pv" aria-hidden="true">${window.TribeIcons ? window.TribeIcons.svg('preview', 20, 'i') : ico('i-play')}</i><span>${esc(short)}</span></button>` : '';
-    if (pslot && pslot.innerHTML !== prev) pslot.innerHTML = prev;
+    if (pslot) put(pslot, prev);
     drawCards();
     // + Add sits below the Repo row, in a bordered pill (the user's ask), not among the rows; on Home it adds Home's cards
     const slot = $('#nest-add-slot') || box, home = scope() === 'home', add = cur().canEdit ? `<button class="nest-row wg-add" id="nest-add" title="${home ? 'Add a widget to your Home' : "Add a widget to this project's sidebar"}" aria-haspopup="dialog">${ico('i-plus')}<span>Add</span></button>` : '';
-    if (slot !== box && slot.innerHTML !== add) slot.innerHTML = add; else if (slot === box && add) box.insertAdjacentHTML('beforeend', add);
+    if (slot !== box) put(slot, add); else if (add) box.insertAdjacentHTML('beforeend', add);
   }
   // feat/widgets-v2: the live cards (wcards.js), and on Home its link rows, in #wg-cards under the pinned rows
   function cardsBox() {

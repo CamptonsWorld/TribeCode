@@ -169,6 +169,8 @@ def main():
                 host.wait_for_timeout(300); host.screenshot(path=str(ROOT / "docs" / "screenshots" / "widgets-picker.png"))
             host.keyboard.press("Escape"); host.wait_for_selector("#wg-picker", state="detached")
             assert host.evaluate("document.activeElement && document.activeElement.id") == "nest-add", "focus goes back to + Add"
+            host.evaluate("() => { for (const id of ['nest-add', 'nest-preview']) { const e = document.getElementById(id); if (e) e.dataset.same = '1'; } return TribeWidgets.refresh(); }")
+            assert host.evaluate("document.activeElement.id === 'nest-add' && [...document.querySelectorAll('#nest-add, #nest-preview')].every(e => e.dataset.same)"), "the sidebar's buttons are made anew with every change, and lose the focus"
 
             # ---- add every card, then its main interaction
             for k in CARDS:

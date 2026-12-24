@@ -257,6 +257,8 @@
     root.addEventListener('submit', e => { const f = e.target.closest && e.target.closest('[data-fl-form]'); if (!f) return; e.preventDefault(); submit(root, f); });
     root.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-fl-agent]')) openAgent(e.target.dataset.flAgent); });
     root.addEventListener('click', e => click(root, e));
+    // the click counts at once: 'toggle' comes a moment later, and a live repaint in between would fold the list again
+    root.addEventListener('click', e => { const m = e.target.closest && e.target.closest('#fl-unused > summary'); if (m) st.unusedOpen = !m.parentElement.open; }, true);
     root.addEventListener('toggle', e => { if (e.target.id === 'fl-unused') st.unusedOpen = e.target.open; if (e.target.dataset && e.target.dataset.flMore) st.more[e.target.dataset.flMore] = e.target.open; }, true);
   }
   const O = root => root.__flOpts || {};

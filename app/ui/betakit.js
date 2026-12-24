@@ -249,13 +249,13 @@
     const d = await note(); if (!d || !d.note || !card.isConnected) return;
     const box = document.createElement('div'); box.className = 'bk-tester'; box.id = 'bk-tester';
     box.innerHTML = `<span class="eyebrow">${esc(T('What testers should know'))}</span><p>${esc(d.note)}</p>`;
-    const acts = card.querySelector('.thw-acts'); if (acts) acts.before(box); else card.appendChild(box);
+    (card.querySelector('.thw-main') || card).appendChild(box);   // under the lines, never beside them: there it squeezed them into a narrow column
   }
 
   // ---------- Start fresh on this device ----------
   async function startFresh() {
     const sh = sheet({ kind: 'decision', id: 'bk-fresh', eyebrow: T('This device'), title: T('Start fresh on this device?'),
-      body: `<ul class="bk-lines"><li>${esc(T('This device signs out of every tribe.'))}</li><li>${esc(T('Its copies, unsent messages, address book and first-time tips are cleared.'))}</li><li>${esc(T('Every tribe and everything in it stays on its own computer.'))}</li><li>${esc(T('You start again from the very first screen.'))}</li></ul>`,
+      body: `<ul class="bk-lines"><li>${esc(T('This device signs out of every tribe.'))}</li><li>${esc(T('Its copies, unsent messages, address book and first-time tips are cleared.'))}</li><li>${esc(T('Every tribe and everything in it stays on its own computer.'))}</li>${window.TribeOffline && window.TribeOffline.losing() ? `<li><b>${esc(window.TribeOffline.losing())}</b></li>` : ''}<li>${esc(T('You start again from the very first screen.'))}</li></ul>`,
       foot: `<button type="button" class="btn" data-bk="no">${esc(T('Cancel'))}</button><button type="button" class="btn bk-danger" id="bk-fresh-go">${esc(T('Start fresh'))}</button>` });
     sh.el.querySelector('[data-bk="no"]').onclick = sh.close;
     sh.el.querySelector('#bk-fresh-go').onclick = async e => {

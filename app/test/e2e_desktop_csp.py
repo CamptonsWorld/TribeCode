@@ -43,7 +43,7 @@ def main():
             app: { getVersion: async () => '%s' }, window: { getCurrentWindow: () => ({ close: async () => {}, minimize: async () => {}, toggleMaximize: async () => {} }) },
             event: { listen: async () => () => {} }, shell: { open: async () => {} } };
           try { localStorage.setItem('tribecode.settings.v1', %s); localStorage.setItem('tribecode.project:%s', '%s'); localStorage.setItem('tribecode.personalized', '1');
-                localStorage.setItem('tribecode.flint.tour', 'done'); localStorage.setItem('tribecode.firstrun.done', '1'); } catch (e) {}
+                localStorage.setItem('tribecode.flint.tour', 'done'); localStorage.setItem('tribecode.firstrun.done', '1'); localStorage.setItem('tribecode.intro.v1', '{"home":1}'); } catch (e) {}
         """ % (SRV, PORT, dd.VERSION, json.dumps(json.dumps(real)), SRV, pid)
         with sync_playwright() as p:
             # IsolateSandboxedIframes off: Playwright cannot route requests from an out-of-process sandboxed frame

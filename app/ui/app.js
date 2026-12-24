@@ -519,17 +519,21 @@
     if (!inv) return toast('Paste the full invite link, e.g. http://host:4747/join/abc12');
     if (location.protocol.startsWith('http') && !/(^|\.)tauri\.localhost$/i.test(location.hostname) && (inv.at || inv.server !== location.origin)) { location.href = inv.at || `${inv.server}/join/${inv.code}`; return; }
     const body = $('#invite-body'); $('#invite-modal').classList.remove('hidden');
-    body.innerHTML = '<h2>Checking the link…</h2>';
+    const T = (s, v) => { let t = window.TribeI18n && window.TribeI18n.t ? window.TribeI18n.t(s, s) || s : s; for (const k in v || {}) t = t.split('{' + k + '}').join(v[k]); return t; };
+    // .jn (live.css): a link opened from another program arrives over whatever is open here, a first preview too
+    const say = html => { body.innerHTML = `<div class="jn">${html}</div>`; };
+    say(`<h2>${esc(T('Checking the link…'))}</h2>`);
     let info;
     try { const r = await fetch(`${inv.server}/api/invites/${inv.code}`); info = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(info.error || ''), { status: r.status }); }
     catch (e) {   // p13: say which it is (expired, turned off, or the tribe's computer is off), in the same words as the join page
       const off = !e.status || e.status >= 500;
-      body.innerHTML = `<h2>${esc(off ? "This tribe's computer is off right now" : e.status === 410 ? 'This link has expired' : e.status === 429 ? 'Too many tries' : "This link doesn't work")}</h2><p class="lead">${esc(off ? "Try again when it's back. If your friend is somewhere else, they may need to turn on the internet link." : e.status === 429 ? 'Wait a minute, then try again.' : 'Ask your friend for a new one.')}</p><div class="modal-foot"><button class="btn" data-close>Close</button></div>`; body.querySelector('[data-close]').onclick = closeInvite; return; }
-    const st = S.get(), current = C.state().tribe;
-    body.innerHTML = `<h2>Join ${esc(info.tribe)}</h2><p class="lead">${esc(info.invitedBy)} invited you${info.role === 'spectator' ? ' to watch' : ''}. No account needed.</p>
-      ${current && current.name !== info.tribe ? `<p class="faint" style="font-size:12.5px;margin-bottom:12px">You'll switch from ${esc(current.name)}. You can rejoin it later with its link.</p>` : ''}
+      say(`<h2>${esc(off ? "This tribe's computer is off right now" : e.status === 410 ? 'This link has expired' : e.status === 429 ? 'Too many tries' : "This link doesn't work")}</h2><p class="lead">${esc(off ? "Try again when it's back. If your friend is somewhere else, they may need to turn on the internet link." : e.status === 429 ? 'Wait a minute, then try again.' : 'Ask your friend for a new one.')}</p><div class="modal-foot"><button class="btn" data-close>Close</button></div>`); body.querySelector('[data-close]').onclick = closeInvite; return; }
+    const st = S.get(), O = window.TribeOffline, solo = !!(O && O.solo && O.solo()), inOne = C.hasToken() || !!(O && O.active && O.active());
+    const from = solo ? O.state().projects.map(p => p.name).join(', ') : O && O.active && O.active() ? '' : (C.state().tribe || {}).name;   // a demo is no tribe to come back to
+    say(`<h2>Join ${esc(info.tribe)}</h2><p class="lead">${esc(info.invitedBy)} invited you${info.role === 'spectator' ? ' to watch' : ''}. No account needed.</p>
+      ${from && from !== info.tribe ? `<p class="faint" id="jn-from" style="font-size:12.5px;margin-bottom:12px">${esc(T('“{name}” stays where it is. To go back to it, click your picture and pick it under “Switch account”.', { name: from }))}</p>` : ''}
       <div class="field"><label for="jn-name">Your name</label><input class="input" id="jn-name" maxlength="32" value="${esc(st.name || '')}"></div>
-      <div class="modal-foot"><button class="btn" data-close>Cancel</button><button class="btn primary" id="jn-go">Join the tribe</button></div>`;
+      <div class="modal-foot"><button class="btn" data-close>Cancel</button><button class="btn primary" id="jn-go">Join the tribe</button></div>`);
     body.querySelector('[data-close]').onclick = closeInvite;
     $('#jn-name').focus();
     $('#jn-go').onclick = async () => {
@@ -545,18 +549,22 @@
         if (window.TribeWeb && window.TribeWeb.mobile && inv.server === location.origin) {
           try { const k = await C.api('/device-link', { method: 'POST', body: {} }); if (k && k.path) { location.replace(k.path); return; } } catch {}
         }
-        closeInvite(); C.connect(); refresh();
+        closeInvite(); if (inOne) return location.reload();   // from another tribe: a clean start, and a project that is only on this device steps aside (offline.js)
+        C.connect(); refresh();
       } catch (e) { toast(e.message); $('#jn-go').disabled = false; }
     };
   }
 
   // ---- fresh open: no tribe yet. The Dashboard stands in until "Start your first project" ----
-  function announceFresh() {
-    // (Re)draw Home: it can now offer Start your first project. The answer can arrive late (a slow network): someone who
-    // has already moved to another page of their dashboard (Work, Files, Agent fleet…) stays there.
+  // (Re)draw Home. The news that it waits for can arrive late (a slow network, a program that takes a while to start):
+  // someone who has already moved to another page of their dashboard (Work, Files, Agent fleet…) stays there.
+  function homeAgain() {
     let w = null; try { w = window.TribeRouter && window.TribeRouter.where(); } catch {}
     const elsewhere = w && (w.place === 'workshop' || (w.place === 'global' && w.section && w.section !== 'home'));
     if (window.TribeHub && !elsewhere) { try { window.TribeHub.open('home'); } catch {} }
+  }
+  function announceFresh() {
+    homeAgain();   // it can now offer Start your first project
     window.dispatchEvent(new CustomEvent('tribe-fresh'));
   }
   // The one way to make your first tribe: the desktop app starts its server; a local server page claims it (host).
@@ -573,23 +581,40 @@
     return r;
   }
 
-  // desktop-home-easy: the desktop app's first launch starts its tribe by itself, after Make it yours.
-  let autoStarting = false;
+  // desktop-home-easy: the desktop app's first launch starts its tribe by itself, after Make it yours. That can take up to
+  // a minute (the computer checks a new program first), and nobody waits for it: what you open meanwhile, your first idea
+  // made on this device or a friend's link, stays open, and this tribe stops again. "Share this tribe" starts it later.
+  let autoStarting = false, starting = false, opening = null;
   function autoStartFirst() {
     if (autoStarting) return; autoStarting = true;
+    const at = () => { const v = S.get().server || {}; return `${v.url || ''} ${v.token || ''}`; };
     const go = async () => {
-      if (C.connected() || S.get().tribeHere || S.get().hostOff) return;
-      const r = await hostHere({ silent: true }).catch(e => ({ ok: false, error: String(e && e.message || e) }));
-      if (r && r.ok) { window.__tribeFresh = false; refresh(); let w = null; try { w = window.TribeRouter && window.TribeRouter.where(); } catch {} if (window.TribeHub && !(w && w.place === 'workshop')) window.TribeHub.open('home'); }
-      else autoStarting = false;   // Start building on Home tries again and says what went wrong
+      const was = at(), free = () => !C.connected() && at() === was;
+      if (!free() || S.get().tribeHere || S.get().hostOff) { autoStarting = false; return; }
+      let done = () => {}; starting = true;
+      const r = await hostHere({ silent: true, free, taking: () => { opening = new Promise(res => { done = res; }); } }).catch(e => ({ ok: false, error: String(e && e.message || e) }));
+      if (r && r.ok) {
+        window.__tribeFresh = false; for (let i = 0; !C.connected() && i < 50; i++) await new Promise(res => setTimeout(res, 100));
+        if (window.TribeNewcomer) await new Promise(res => window.TribeNewcomer.whenKnown(res));   // Home stands still until its projects are known, then changes once
+      } else autoStarting = false;   // Start building on Home tries again and says what went wrong
+      starting = false; opening = null; if (r && r.ok) { refresh(); homeAgain(); }
+      done(C.connected());
     };
     const P = window.TribePersonalize;
     setTimeout(() => (P && P.then ? P.then(go) : go()), 300);   // personalize.js opens on 'tribe-fresh' a moment later
   }
+  // An idea typed in the very second that tribe opens is made in it (projects.js startFromIdea): true once it is open.
+  const opened = async () => !!opening && !!(await opening);
+  const startingNow = () => (opening ? 'opens' : starting ? 'starts' : '');   // hub.js, flinttour.js
   // ---- desktop: host the tribe server on this computer (bundled sidecar) ----
   // opts.silent (feat/setup-local, setuplocal.js "This computer"): no toast, no invite and no Home error card; the caller
   // shows the result. Returns { ok: true, url, role } or { ok: false, error }.
+  // opts.free() (autoStartFirst): asked until the tribe takes over; false means something else is open by now, and it stays.
+  // opts.taking(): called when it does take over.
+  let hostRun = 0;
   async function hostHere(opts) {
+    const run = ++hostRun, left = () => !!(opts && opts.free && !opts.free()); let took = '';
+    const leave = async () => { if (run === hostRun) await inv.invoke('host_stop').catch(() => {}); return { ok: false, left: true }; };   // a newer start (This computer) keeps the program
     const quiet = !!(opts && (opts.quiet === true || opts.silent)), silent = !!(opts && opts.silent);
     const before = S.get().server;
     const st = S.get(), inv = window.__TAURI__ && window.__TAURI__.core;
@@ -615,6 +640,7 @@
       const t0 = Date.now(); let told = false;
       for (;;) {
         if (await healthy(url)) return { ok: true };
+        if (left()) return { ok: false };
         const log = await logNow();
         if (log.some(l => l.startsWith('[server stopped'))) return { ok: false, stopped: true, log };
         const el = Date.now() - t0;
@@ -633,7 +659,7 @@
       // Its usual spot first, then spare ones: another program (or a copy that hangs) on the first is no reason to fail.
       const PORTS = (opts && opts.ports) || [4747, 4748, 4749, 4757];
       let url = '', ok = false, last = null, folderRetried = false;
-      for (let i = 0; i < PORTS.length && !ok; i++) {
+      for (let i = 0; i < PORTS.length && !ok && !left(); i++) {
         if (i) { say('That spot on this computer is taken. Trying another one…'); await inv.invoke('host_stop').catch(() => {}); }
         try { url = await inv.invoke('host_start', { port: PORTS[i], dir: folder, name: tribeName }); }
         catch (e) {
@@ -652,6 +678,7 @@
         if (last.stopped && !/already in use|EADDRINUSE/i.test(text)) break;   // it stopped for a reason another spot won't fix
         if (last.slow) break;   // ours is running but not answering yet: Try again keeps waiting for the same one
       }
+      if (left()) return leave();
       // Sense a stale server: an older copy of TribeCode left running on this port serves old code and blocks
       // updates. If its version differs from this app's, stop it and start ours.
       if (ok && !(opts && opts.noStaleCheck)) {
@@ -680,7 +707,9 @@
         const nice = u.replace(/[._-]+/g, ' ').trim().replace(/\b\w/g, c => c.toUpperCase());
         if (nice) { S.set({ name: nice }); st.name = nice; }
       }
-      const keep = st.server && st.server.url === url ? st.server.token : '';
+      if (left()) return leave();
+      if (opts && opts.taking) opts.taking();
+      const keep = st.server && st.server.url === url ? st.server.token : ''; took = url;
       window.__hostError = null; dispatchEvent(new CustomEvent('tribe-host-error'));
       S.set({ server: { url, token: keep }, hosting: true, hostOff: false });
       const role = await C.ensureMember({ name: st.name, color: st.color, reclaim: true });
@@ -693,7 +722,7 @@
       return { ok: true, url, role };
     } catch (e) {
       reset();
-      if (silent) { if (S.get().server !== before && !S.get().tribeHere) S.set({ server: before, hosting: false }); return { ok: false, error: String(e && e.message || e) }; }
+      if (silent) { if (took && (S.get().server || {}).url === took && !S.get().tribeHere) S.set({ server: before, hosting: false }); return { ok: false, error: String(e && e.message || e) }; }   // only what this start changed is put back: a friend's tribe opened meanwhile keeps its sign-in
       if (!quiet || !(e && e.message)) toast(hostProblem(e && e.message || e).what + ' ' + hostProblem(e && e.message || e).tryThis); else showHostError(e.message);
       return { ok: false, error: String(e && e.message || e) };
     }
@@ -896,7 +925,8 @@
     // feat/setup-local, the decided rule: start the server only if a tribe exists here (hosting with a tribe made on this
     // computer) and Host is on. A fresh profile, or a leftover sign-in to a local server that never became a tribe here,
     // starts nothing and shows no "didn't start" card: setup happens on this device first (setuplocal.js).
-    const tribeHere = !!(st.hosting && (st.tribeHere || (st.server && st.server.token)));
+    // Back from a friend's tribe (Switch account, or you left it): the one on this computer starts again too.
+    const tribeHere = !!(st.tribeHere || (st.hosting && st.server && st.server.token));
     if (window.TribeHost.isDesktop && !served && !remote && tribeHere && !st.hostOff) hostHere({ quiet: true });
     else if (window.TribeHost.isDesktop && !served && !remote) {
       stopHost();
@@ -969,5 +999,5 @@
     N.whenKnown(blank => { acts.forEach(t => removeEventListener(t, act, true)); if (!blank && !mine && onHome()) show('home'); });
   });
   setTimeout(iosHint, 1500);
-  Object.assign(window.TribeApp, { sendQueued, pendingBubble, chatWaits, show, hostHere, hostProblem, startFirst, fresh: () => !!window.__tribeFresh && !C.hasToken(), setHosting, stopHost, view: () => current, reloadChat: loadChat, openInvite, joinOrHost, joinLink, parseInvite, joinWelcome, connectClaude, refreshRoom: () => renderRoom(C.state().members) });
+  Object.assign(window.TribeApp, { sendQueued, pendingBubble, chatWaits, show, hostHere, hostProblem, startFirst, opened, starting: startingNow, fresh: () => !!window.__tribeFresh && !C.hasToken(), setHosting, stopHost, view: () => current, reloadChat: loadChat, openInvite, joinOrHost, joinLink, parseInvite, joinWelcome, connectClaude, refreshRoom: () => renderRoom(C.state().members) });
 })();

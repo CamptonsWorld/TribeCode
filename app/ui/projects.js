@@ -292,15 +292,15 @@
     const dmUnread = window.TribeDM && window.TribeDM.unread ? Object.values(window.TribeDM.unread()).reduce((a, n) => a + (Number(n) || 0), 0) : 0;
     const openT = tasksAll.filter(t => t.status !== 'done'), mineT = openT.filter(t => t.assignee === meId), reviewT = openT.filter(t => t.status === 'review');
     const weekAgo = Date.now() - 7 * 864e5, newFiles = (d.recent || []).filter(x => x.kind === 'doc' && Date.parse(x.at) > weekAgo);
-    const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
+    const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`, G = (s, n) => { const I = window.TribeI18n; return (I && I.t ? I.t(s, s) || s : s).replace('{n}', n); };
     const prevMore = document.querySelector('#pj-more'), moreOpen = prevMore ? prevMore.open : lsg('more') === '1';
     // v0.25: colour-coded tiles with a big number, what it means, and the one thing to do about it
     const doneT = tasksAll.filter(t => t.status === 'done').length, unreadN = (N.unread || 0) + dmUnread;
     const tiles = [
       // feat/dash-preview: "Needs you" moved up into Needs attention (dashband.js), which ranks it with the rest
-      { k: 'unread', label: 'Unread', icon: 'i-chat', n: unreadN, line: unreadN ? plural(unreadN, 'new message', 'new messages') : 'All caught up', act: unreadN ? 'Catch up' : 'Open chat', go: 'chat', hot: unreadN > 0, c: '#6C7CFF' },
-      { k: 'tasks', label: 'Tasks', icon: 'i-check', n: openT.length, line: openT.length ? `open${mineT.length ? ` · ${mineT.length} yours` : ''}${doneT ? ` · ${doneT} done` : ''}` : doneT ? `all ${doneT} done` : 'No tasks yet', act: openT.length ? 'Open the board' : 'Add a task', go: 'tasks', hot: mineT.length > 0, c: '#38C6B1', pct: tasksAll.length ? Math.round(doneT / tasksAll.length * 100) : 0 },
-      { k: 'files', label: 'New files', icon: 'i-doc', n: newFiles.length, line: newFiles.length ? 'added this week' : 'Nothing new this week', act: newFiles.length ? 'See them' : 'Add a file', go: 'docs', hot: false, c: '#FABD2F' },
+      { k: 'unread', label: G('Unread'), icon: 'i-chat', n: unreadN, line: unreadN ? G(unreadN === 1 ? '{n} new message' : '{n} new messages', unreadN) : G('All caught up'), act: G(unreadN ? 'Catch up' : 'Open chat'), go: 'chat', hot: unreadN > 0, c: '#6C7CFF' },
+      { k: 'tasks', label: G('Tasks'), icon: 'i-check', n: openT.length, line: openT.length ? [G('open'), mineT.length ? G('{n} yours', mineT.length) : '', doneT ? G('{n} done', doneT) : ''].filter(Boolean).join(' · ') : doneT ? G('all {n} done', doneT) : G('No tasks yet'), act: G(openT.length ? 'Open the board' : 'Add a task'), go: 'tasks', hot: mineT.length > 0, c: '#38C6B1', pct: tasksAll.length ? Math.round(doneT / tasksAll.length * 100) : 0 },
+      { k: 'files', label: G('New files'), icon: 'i-doc', n: newFiles.length, line: G(newFiles.length ? 'added this week' : 'Nothing new this week'), act: G(newFiles.length ? 'See them' : 'Add a file'), go: 'docs', hot: false, c: '#FABD2F' },
     ];
     if (window.TribeCompany) { if (window.TribeCompany.loadedFor() !== p.id && C.project() === p.id) await window.TribeCompany.refresh(p.id).catch(() => null); const ct = curP() === p && window.TribeCompany.tile(); if (ct) tiles.push(ct); }   // v0.27 company: one At a glance tile when the project is a company
     const r = d.repo;
@@ -849,6 +849,8 @@ ${canEdit ? `        <section class="pj-context pj-files-slim${filesOpen ? ' ope
   // a place to keep it and friends all come later, each one button away.
   async function startFromIdea(raw) {
     const idea = String(raw || '').trim(); if (!idea) return null;
+    // the desktop app's own first tribe is opening in this very second (app.js autoStartFirst): the idea is made in it
+    if (App().opened) await App().opened();
     if (C.connected()) { const b = window.TribeNewcomer && window.TribeNewcomer.blank(); return b ? fillBlank(b, idea) : createFromIdea(idea); }
     const OFF = window.TribeOffline, LS = window.TribeLocalSetup;
     if (!OFF || !OFF.start || !LS || (C.hasToken && C.hasToken())) { openNew(); return null; }   // a tribe that can't be reached right now: the usual sheet explains

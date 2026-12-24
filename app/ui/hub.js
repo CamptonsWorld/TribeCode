@@ -23,7 +23,9 @@
   const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
   const ago = at => { const s = (Date.now() - Date.parse(at)) / 1000; if (!Number.isFinite(s)) return ''; if (s < 60) return 'just now'; if (s < 3600) return `${Math.floor(s / 60)}m ago`; if (s < 86400) return `${Math.floor(s / 3600)}h ago`; if (s < 7 * 86400) return `${Math.floor(s / 86400)}d ago`; return new Date(at).toLocaleDateString([], { month: 'short', day: 'numeric' }); };
   const me = () => C.state().me || {};
-  const connected = () => C.connected();
+  // While the desktop app's own first tribe opens (app.js autoStartFirst) Home stays as it is, with what you are typing.
+  const opening = () => !!(App() && App().starting && App().starting() === 'opens');
+  const connected = () => C.connected() && !opening();
   const projects = () => { const l = PJ() ? PJ().list() || [] : []; return l.length ? l : ((data && data.projects) || []); };   // the hub's own list until projects.js has loaded
   const projOf = id => projects().find(p => p.id === id) || ((data && data.projects) || []).find(p => p.id === id) || null;
 
@@ -250,7 +252,7 @@
   // A server that genuinely failed after setup (a tribe exists here), and the person hasn't chosen to keep working offline.
   function hostFailed() {
     const st = (window.TribeStore && TribeStore.get()) || {};
-    return !!(window.__hostError && st.hosting && (st.tribeHere || (st.server && st.server.token)) && !window.__hostOfflineOk);
+    return !!(window.__hostError && (st.tribeHere || (st.hosting && st.server && st.server.token)) && !window.__hostOfflineOk);
   }
   const offlineWord = () => (window.__hostError ? 'Working offline: changes wait here and send when your tribe is back.' : (window.TribeStore && TribeStore.get().hostOff) ? 'Hosting is off on this computer.' : 'Reconnecting to your tribe…');
   const offlineChip = () => (window.__hostError ? 'Working offline' : (window.TribeStore && TribeStore.get().hostOff) ? 'Hosting is off' : 'Reconnecting…');
@@ -266,7 +268,7 @@
   }
   const pj1 = () => projects()[0] || null;
   const blankPj = () => (window.TribeNewcomer ? window.TribeNewcomer.blank() : null);   // feat/newcomer-start (newcomer.js)
-  const asleep = () => !!(window.TribeOffline && window.TribeOffline.asleep && window.TribeOffline.asleep());   // the hands-off tour's blank slate: no tribe until Flint makes one
+  const asleep = () => opening() || !!(window.TribeOffline && window.TribeOffline.asleep && window.TribeOffline.asleep());   // the hands-off tour's blank slate: no tribe until Flint makes one
   const hadPj = () => !!(PJ() && PJ().hadProject && C.hasToken() && !asleep() && PJ().hadProject());   // feat/p10-home: this device has seen a project in this tribe
   let sugOpen = false;
   function sugItems() {

@@ -20,6 +20,8 @@
 .compose.disabled { opacity: .5; }
 
 .modal { position: fixed; inset: 0; z-index: 35; background: var(--scrim); display: grid; place-items: center; animation: fade .16s var(--ease); }
+.modal:has(.jn) { z-index: 1100; }   /* a friend's link (app.js joinLink), over a first preview, a guide or a sheet */
+.jn { display: contents; }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 .modal-card { width: 480px; max-width: calc(100vw - 32px); background: var(--surface); border: 1px solid var(--edge-pop); border-radius: var(--r-lg); box-shadow: none; padding: 24px; animation: rise .2s var(--ease); }
 .modal-card h2 { font-family: var(--display); font-size: 21px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 6px; }

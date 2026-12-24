@@ -15,6 +15,7 @@
   const C = () => window.TribeClient, App = () => window.TribeApp;
   const $ = s => document.querySelector(s);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const T = (s, v) => (window.TribeI18n ? window.TribeI18n.t(s, v) : v ? s.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m)) : s);
   const toast = (m, k) => (App() && App().toast ? App().toast(m, k) : console.log(m));
   const REASONS = [['spam', 'Spam or scam'], ['harassment', 'Harassment or bullying'], ['hate', 'Hate'], ['sexual', 'Sexual content'], ['violence', 'Violence or threats'], ['self-harm', 'Self-harm'], ['illegal', 'Something illegal'], ['other', 'Something else']];
   const ICON = {
@@ -137,7 +138,7 @@
       ${st.staff && ['host', 'admin'].includes(role) ? `<section class="mod-sec"><span class="eyebrow">Word filter</span><p class="mod-p">Words listed here show as •••• in every message as it's posted. One per line.</p>
         <textarea id="mod-words" class="input" rows="3" maxlength="6000" spellcheck="false">${esc(((st.filter || {}).words || []).join('\n'))}</textarea><div class="mod-btns"><button class="btn sm" id="mod-words-save">Save filter</button></div></section>` : ''}
       <section class="mod-sec" id="mod-ai"><span class="eyebrow">Cloud AI</span>${aiRows()}</section>
-      <section class="mod-sec"><span class="eyebrow">Your data</span><p class="mod-p">Your tribe's chat, tasks and docs live on the host's computer or server, not with TribeCode. Read the <a href="privacy.html" target="_blank" rel="noopener">privacy policy</a> and the <a href="terms.html" target="_blank" rel="noopener">terms</a>. Need help? <a href="support.html" target="_blank" rel="noopener">Support</a> · <a href="delete-account.html" target="_blank" rel="noopener">Ask for deletion on the web</a>.</p>
+      <section class="mod-sec"><span class="eyebrow">Your data</span><p class="mod-p">${T("Your tribe's chat, tasks and docs live on the host's computer or server, not with TribeCode. Read the {privacy} and the {terms}. Need help?", { privacy: `<a href="privacy.html" target="_blank" rel="noopener">${T('privacy policy')}</a>`, terms: `<a href="terms.html" target="_blank" rel="noopener">${T('terms')}</a>` })} <a href="support.html" target="_blank" rel="noopener">Support</a> · <a href="delete-account.html" target="_blank" rel="noopener">Ask for deletion on the web</a>.</p>
         <div class="mod-btns"><button class="btn danger" id="mod-delete">Delete my account…</button></div></section>`;
     if (!dlg) dialog(html, 'mod-safety'); else dlg.querySelector('.mod-card').innerHTML = html;
     dlg.querySelectorAll('[data-rep]').forEach(b => b.onclick = async () => { try { await C().api(`/moderation/reports/${b.dataset.rep}`, { method: 'POST', body: { status: b.dataset.to } }); await refresh(); drawSafety(); } catch (err) { toast(err.message, 'err'); } });
@@ -170,6 +171,7 @@
       ${canServer ? `<p class="mod-p">This removes your account from <b>${esc(tribe)}</b>: your profile, sign-ins, devices, notes and messages you wrote. It can't be undone.${api.keeps ? ` ${esc(api.keeps)}` : ''}</p>`
         : `<p class="mod-p">Your account lives on the host's computer, in <b>${esc(tribe)}</b>, not with TribeCode. ${host ? 'You are the host: Settings › More settings › Start fresh moves the whole tribe into a backup folder, and deleting that folder removes everything.' : 'Ask the host to remove you, or report a problem to them. They can delete everything you posted.'}</p>
            <p class="mod-p">Here you can delete everything this device keeps: your sign-in, settings, drafts, unsent messages and the offline copy.</p>`}
+      ${window.TribeOffline && window.TribeOffline.losing() ? `<p class="mod-p"><b>${esc(window.TribeOffline.losing())}</b></p>` : ''}
       <label class="mod-note"><span class="eyebrow">Type DELETE to confirm</span><input class="input" id="mod-del-in" autocomplete="off" spellcheck="false" aria-label="Type DELETE to confirm"></label>
       <div class="mod-btns"><button class="btn ghost" data-mclose>Cancel</button><button class="btn danger" id="mod-del-go" disabled>${canServer ? 'Delete my account' : 'Delete from this device'}</button></div>`, 'mod-delete');
     const inp = dlg.querySelector('#mod-del-in'), go = dlg.querySelector('#mod-del-go');

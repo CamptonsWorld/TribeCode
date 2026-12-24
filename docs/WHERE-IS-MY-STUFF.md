@@ -38,6 +38,8 @@ One new pair, `app/ui/mystuff.js` and `mystuff.css` (`window.TribeMyStuff`). Not
       GitHub · A download.
   - The buttons call what already exists (choose a folder, Connect GitHub, Open the folder, Save on this computer,
     the host's backup). The sheet is a map, not a second way to do each thing.
+  - Projects that wait on this device, because you logged out or joined another tribe since: one row each, with
+    **Bring it into this tribe** and **Open it** (2026-12-24, `e2e_own_tribes.py`).
 - `zip()`: Download as a zip for everyone.
   - Only in this browser: the existing zip.
   - In a tribe: built in the browser from what the member can already read: README, the plan, tasks, every doc, and

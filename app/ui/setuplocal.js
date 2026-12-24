@@ -217,6 +217,13 @@
     await sendDesigns(server, token, data, d, say);
     return d;
   }
+  // "Bring it into this tribe" (mystuff.js): a project that waits on this device (offline.js aside()) goes into the tribe you
+  // are in. The device lets go of it once that tribe has everything.
+  async function bring(id, say) {
+    const d = await OFF().reading(id, () => sendAll(window.TribeClient.base(), S().get().server.token, say));
+    if (d) await OFF().drop(id);
+    return d;
+  }
   // Send it, then switch this device over to the host. The local copy is forgotten only after the host has everything.
   async function importTo(server, token, { hosting, step: say = step, noReload, place } = {}) {
     say('Bringing your project over…');
@@ -507,7 +514,7 @@
 
   // feat/easy-start: another screen's attempt failed (the dashboard's Put this tribe online): the same calm screen.
   function showFailed(msg) { syncing('Putting your tribe on this computer'); failed(msg, computer); }
-  const api = { start, where, choose, close, failed: showFailed, host: { computer: hostComputer, importTo, sendAll, desktopApp, phoneLike }, github: { connect, live, mirror, files, guide: { detect: detectGitHub, html: guideWays, bind: bindWays, checks: guideSheetChecks } }, state: () => ({ open: el ? el.id : null, pid: pid(), home: homeOf() }), pid };
+  const api = { start, where, choose, close, bring, failed: showFailed, host: { computer: hostComputer, importTo, sendAll, desktopApp, phoneLike }, github: { connect, live, mirror, files, guide: { detect: detectGitHub, html: guideWays, bind: bindWays, checks: guideSheetChecks } }, state: () => ({ open: el ? el.id : null, pid: pid(), home: homeOf() }), pid };
   window.TribeLocalSetup = api;
   // Also on window.TribeSetup (setup.js owns that name for the role cards): TribeSetup.start() / .where() for other screens.
   const alias = () => { const t = window.TribeSetup; if (!t) return; if (!t.start) t.start = start; if (!t.where) t.where = where; };

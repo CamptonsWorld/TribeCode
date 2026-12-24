@@ -1,0 +1,7 @@
+# TribeCode's own GitHub client id. It is public, not a secret.
+# Since 2026-12-12: the "TribeCode Tribes" GitHub App on CamptonsWorld (Iv…, Device Flow on, user tokens expire and renew).
+#   Members grant only the repos the app is installed on, with Contents + Pull requests read/write: no "all private
+#   repos", no Workflow. Its web sign-in runs through the relay (docs/GITHUB-WEB-SIGNIN.md); the device flow is the fallback.
+#   Was the TribeCode OAuth App Ov23liRUvYVALT6SzgkO (2026-12-11), and before that Ov23lio0HSXmE0OZe0Xb.
+# Lines starting with # are ignored. A tribe's own id (TRIBE_GITHUB_CLIENT_ID or Settings > GitHub) still wins.
+Iv23li0zW8hIpQYvzNBJ

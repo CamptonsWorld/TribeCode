@@ -1,0 +1,30 @@
+/* The chat's living catalog (app/ui/catalog.js). Flat matte: luminance steps, 1px borders, tokens only. */
+.cat-veil { position: fixed; inset: 0; z-index: 900; display: grid; place-items: center; padding: 16px; background: color-mix(in srgb, var(--canvas) 72%, transparent); }
+.cat { width: min(620px, 100%); max-height: calc(100dvh - 32px); display: flex; flex-direction: column; border: 1px solid var(--edge); border-radius: var(--r-lg); background: var(--surface); color: var(--text); overflow: hidden; }
+.cat-h { display: flex; align-items: center; gap: 12px; padding: 18px 18px 8px; }
+.cat-h > div:first-child { flex: 1; min-width: 0; }
+.cat-h small { display: block; font-size: 11.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.cat-h h2 { margin: 2px 0 0; font-size: 20px; }
+.cat-x { width: 36px; height: 36px; padding: 0; display: inline-grid; place-items: center; }
+.cat-f { display: inline-flex; padding: 2px; border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--canvas); }
+.cat-f button { height: 30px; padding: 0 12px; border: 0; border-radius: calc(var(--r-sm) - 2px); background: none; color: var(--muted); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.cat-f button[aria-pressed="true"] { background: var(--surface-2); color: var(--text); }
+.cat-lead { margin: 0; padding: 0 18px 12px; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.cat-list { overflow: auto; padding: 0 12px 14px; display: grid; gap: 6px; }
+.cat-it { display: flex; gap: 12px; align-items: flex-start; width: 100%; padding: 10px; border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--canvas); color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: background-color var(--dur-quick) var(--ease-out); }
+.cat-it:hover, .cat-it:focus-visible { background: var(--surface-2); outline: none; }
+.cat-th { width: 56px; height: 56px; flex: none; display: grid; place-items: center; border-radius: var(--r-sm); border: 1px solid var(--edge); background: var(--surface-2); color: var(--muted); overflow: hidden; }
+.cat-th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cat-tx { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.cat-tx b { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cat-tx small { font-size: 13px; line-height: 1.45; color: var(--text); opacity: .86; }
+.cat-m { font-size: 12px; color: var(--muted); }
+.cat-empty { margin: 8px 6px 4px; color: var(--muted); font-size: 13.5px; }
+.msg.cat-hit { background: var(--surface-2); }
+@media (max-width: 560px) {
+  .cat-veil { padding: 0; align-items: stretch; }
+  .cat { width: 100%; max-height: 100dvh; height: 100dvh; border-radius: 0; border: 0; }
+  .cat-h { flex-wrap: wrap; padding-top: calc(16px + env(safe-area-inset-top)); }
+  .cat-f { order: 3; width: 100%; } .cat-f button { flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .cat-it { transition: none; } }

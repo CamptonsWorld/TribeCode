@@ -1,0 +1,21 @@
+{
+  "ground": { "kind": "hills", "size": 90, "height": 2.5, "flat": [[0, 0, 15, 0]] },
+  "spawn": [[0, 8], [1.5, 8], [-1.5, 8], [0, 9.5]],
+  "solids": [
+    { "box": [0, 0, -6, 6, 1.2, 4], "color": "stone" },
+    { "box": [0, 0, -10, 5, 2.6, 4], "color": "stone" },
+    { "ramp": [0, 0, -3, 3, 1.2, 2], "up": "-z", "color": "plank" }
+  ],
+  "things": [
+    { "is": "gem", "at": [-4, 3] },
+    { "is": "gem", "at": [4, 1] },
+    { "is": "gem", "at": [0, 1.2, -6] },
+    { "is": "shade", "at": [5, -2] },
+    { "is": "light", "at": [0, 2.6, -10], "name": "light" }
+  ],
+  "scenery": [
+    { "model": "tree", "scatter": [0, 0, 32, 15], "count": 40 },
+    { "model": "bush", "scatter": [0, 0, 26, 12], "count": 30 },
+    { "model": "flowers", "scatter": [0, 0, 20, 5], "count": 40 }
+  ]
+}

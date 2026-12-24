@@ -1,0 +1,68 @@
+# TribeCode relay (docs/ONE-LINK-TRIBE.md wave 2). Deployed by .github/workflows/relay.yml.
+name = "tribecode-relay"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+# Every <name>.tribecode.org (and auth.tribecode.org) goes to the relay: *.tribecode.org is AAAA 100:: proxied on
+# Cloudflare (2026-12-12). Top-level key: it must sit above the first [table], or TOML files it under that table.
+routes = [
+  { pattern = "*.tribecode.org/*", zone_name = "tribecode.org" },
+  { pattern = "tribecode.org/t/*", zone_name = "tribecode.org" },     # tribecode.org/t/<name> -> https://<name>.tribecode.org
+  { pattern = "tribecode.org/start", zone_name = "tribecode.org" },   # TribeCode Cloud's "Start a tribe" page
+]
+
+[vars]
+ROOT_DOMAIN = "tribecode.org"
+FARM_INSTANCE = "standard-1"   # the cloud farm's size (docs/CLOUD-TRIBES.md): "basic" (1/4 vCPU) took over 30 s to start one tribe
+FARM_MAX_AWAKE = "22"          # 4 GiB holds 22 awake tribes at ~130 MB each (docs/CLOUD-TRIBES.md, Size)
+
+# Play links that stay online (docs/PLAY-LINKS.md): MB kept for one tribe, and for all of them together. R2 gives 10 GB free.
+PLAY_TRIBE_MB = "100"
+PLAY_TOTAL_MB = "5000"
+
+[[durable_objects.bindings]]
+name = "TRIBE"
+class_name = "TribeRelay"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["TribeRelay"]
+
+# TribeCode Cloud without a rented server (docs/CLOUD-TRIBES.md): the farm runs in a container that sleeps when every
+# tribe is quiet, and tribe folders are kept in R2. Needs Workers Paid and R2 on the account, and the bucket:
+#   npx wrangler r2 bucket create tribecode-tribes
+# Local tests run `wrangler dev --enable-containers=false --var FARM_OFF:1` (no cloud tribes there).
+# The size is set where TribeFarm starts it (FARM_INSTANCE, default "basic": 1/4 vCPU, 1 GiB, about 5 awake tribes).
+[[containers]]
+name = "tribecode-farm"
+class_name = "TribeFarm"
+scheduling_policy = "durable_object"   # one TribeFarm object ("farm"), so one container
+
+[containers.images.base]
+dockerfile = "../Dockerfile"
+
+[[durable_objects.bindings]]
+name = "FARM"
+class_name = "TribeFarm"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["TribeFarm"]
+
+[[r2_buckets]]
+binding = "TRIBES"
+bucket_name = "tribecode-tribes"
+
+# GitHub web sign-in (relay/src/ghauth.mjs, docs/GITHUB-CONNECT.md) at https://auth.tribecode.org/gh/*.
+# Secrets, set by .github/workflows/relay.yml from the repo secrets of the same names:
+#   GH_CLIENT_ID, GH_CLIENT_SECRET, GH_STATE_KEY (any long random string). Optional var GH_SCOPE (OAuth Apps only).
+# The same three also run GitHub sign-in with no setup for every tribe (/gh/id/start, /gh/id/redeem,
+# docs/SIGN-IN-PLAIN.md part B). Nothing new to set. Optional var GH_API (tests point it at a pretend GitHub).
+
+# The deployed version's id: a farm started by an older version restarts at its next quiet moment (TribeFarm.rollIfOld).
+[version_metadata]
+binding = "CF_VERSION"
+
+# Worker logs in the dashboard (Workers › tribecode-relay › Observability), for the cloud farm's start and stop lines.
+[observability]
+enabled = true

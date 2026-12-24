@@ -1,0 +1,31 @@
+/* "Who am I here?" (app/ui/whoami.js, docs/SIGN-IN-PLAIN.md): four rows, each a yes or a no. Flat matte: 1px borders,
+   tonal fills, no shadows. A modal on desktop, a bottom sheet on phones. */
+.who-scrim { position: fixed; inset: 0; z-index: 944; background: var(--scrim); }
+.who { position: fixed; z-index: 945; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(520px, calc(100vw - 32px)); max-height: min(88vh, 760px); overflow: auto;
+  background: var(--win); border: 1px solid var(--edge); border-radius: var(--r-lg); color: var(--text); }
+.who.sheet { left: 0; right: 0; top: auto; bottom: 0; transform: none; width: 100%; max-height: 90vh; border-radius: var(--r-lg) var(--r-lg) 0 0; border-bottom: 0; padding-bottom: env(safe-area-inset-bottom); }
+@media (prefers-reduced-motion: no-preference) {
+  .who.sheet { animation: who-up var(--dur-base) var(--ease-out); }
+  @keyframes who-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+}
+.who-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px 16px 0 20px; }
+.who-h h2 { margin: 0; font: 600 17px/1.3 var(--font); }
+.who-verdict { display: flex; align-items: flex-start; gap: 8px; margin: 10px 20px 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-2); font-size: 13.5px; line-height: 1.45; }
+.who-verdict .who-dot { flex: none; width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: var(--live); }
+.who-verdict.is-warn { border-color: var(--amber); background: var(--amber-tint); }
+.who-verdict.is-warn .who-dot { background: var(--amber); }
+.who-rows { list-style: none; margin: 12px 20px 0; padding: 0; display: grid; gap: 8px; }
+.who-row { display: grid; grid-template-columns: 28px 1fr auto; gap: 2px 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-2); }
+.who-ic { grid-row: span 2; align-self: start; display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--r-sm); background: var(--surface-3); color: var(--muted); }
+.who-row b { font: 600 13.5px/1.4 var(--font); overflow-wrap: anywhere; }
+.who-yn { font: 600 12px/1.4 var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--live-ink); }
+.who-row.is-no .who-yn { color: var(--faint); }
+.who-row p { grid-column: 2 / span 2; margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
+.who-acts { grid-column: 2 / span 2; display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.who-row.is-no { background: transparent; border-style: dashed; }
+.who-note { margin: 12px 20px 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.who-foot { display: flex; gap: 8px; justify-content: flex-end; padding: 14px 20px 18px; }
+@media (max-width: 520px) {
+  .who .who-acts .btn.sm, .who .who-foot .btn { min-height: 44px; height: auto; }
+  .who-foot .btn { flex: 1; }
+}

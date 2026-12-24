@@ -37,6 +37,10 @@
   const background = () => S.get().startup.autoUpdate !== false;
   const desktopUpdater = () => window.__TAURI__ && window.__TAURI__.updater;
 
+  // The version this page runs: the app's own in the desktop app. In a browser it is the one the server put into the page
+  // (server/index.js), '' where nobody did. `current` stays low there, so every new app shell counts as an update (pwa.js).
+  const running = () => (window.__TAURI__ ? current : (document.querySelector('meta[name="tribe-version"]') || {}).content || '');
+
   async function appVersion() {
     try { if (window.__TAURI__ && window.__TAURI__.app) return await window.__TAURI__.app.getVersion(); } catch {}
     return current;
@@ -111,7 +115,7 @@
     try {
       current = await appVersion();
       const found = (await checkDesktop()) || checkWeb();
-      if (!found || !newer(found.version, current)) { if (manual) window.TribeApp.toast(`You're on the latest version (v${current}).`); return; }
+      if (!found || !newer(found.version, current)) { if (manual) window.TribeApp.toast(`You're on the latest version${running() ? ` (v${running()})` : ''}.`); return; }
       if (pending && pending.version === found.version) { if (manual) download({ loud: true }); return; }   // keep the one we have
       pending = { ...found, ready: false, progress: 0, downloading: false, loud: false };
       if (background()) { if (manual) window.TribeApp.toast(`Downloading v${pending.version} in the background…`); download({ loud: false }); }
@@ -321,7 +325,7 @@
 
   window.TribeUpdater = {
     init() { welcomeBack(); check(); setInterval(check, CHECK_EVERY_MS); },
-    check, openPop, restartNow, download: () => download({ loud: true }), current: () => current,
+    check, openPop, restartNow, download: () => download({ loud: true }), current: running,
     supported: () => !!(desktopUpdater() || params.get('simulateUpdate')),
     pending: () => (pending ? { version: pending.version, ready: !!pending.ready, progress: pending.progress, downloading: !!pending.downloading, snoozed: !!snoozed() } : null),
     // app.js asks this before closing the desktop window: a downloaded update installs quietly on the way out.

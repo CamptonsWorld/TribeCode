@@ -23,7 +23,7 @@ const STACKS = {
   tauri: { title: 'Tauri mobile', why: 'For a Tauri desktop app or Rust: small and fast, but needs Rust, Xcode or Android Studio.', shelf: ['tauri'] },
 };
 const FILE = '.tribe/phoneapp.json';
-const IGNORE_EMPTY = new Set(['.git', 'README.md', 'README', 'readme.md', 'LICENSE', 'LICENSE.md', '.gitignore', '.gitattributes', 'TRIBE_CONTEXT.md', 'TOOLBOX.md', 'VISION.md', 'PLAN.md', 'CLAUDE.md', '.claude', '.tribe', '.github']);
+const IGNORE_EMPTY = new Set(['.git', 'README.md', 'README', 'readme.md', 'LICENSE', 'LICENSE.md', '.gitignore', '.gitattributes', 'TRIBE_CONTEXT.md', 'TOOLBOX.md', 'VISION.md', 'PLAN.md', 'AGENTS.md', 'CLAUDE.md', '.claude', '.tribe', '.github']);
 const WIN = process.platform === 'win32';
 
 module.exports = function phoneapp({ P, store, shelf, broadcast, isLocal, lanUrls = () => [], nameOf = id => id, log = () => {} }) {

@@ -433,7 +433,7 @@
     if (!phone()) { root.style.removeProperty('--ofl-h'); return; }
     const m = root.querySelector('.ofl-main'); if (!m || !m.offsetParent) return;
     let bottom = innerHeight;
-    document.querySelectorAll('.tabbar, .m2-homebar').forEach(b => { if (!b.offsetParent && getComputedStyle(b).position !== 'fixed') return; const r = b.getBoundingClientRect(); if (r.height && r.top > innerHeight / 2 && r.top < bottom && getComputedStyle(b).visibility !== 'hidden' && getComputedStyle(b).display !== 'none') bottom = r.top; });
+    document.querySelectorAll('.tabbar, .m2-homebar, .ssn-tabs').forEach(b => { if (!b.offsetParent && getComputedStyle(b).position !== 'fixed') return; const r = b.getBoundingClientRect(); if (r.height && r.top > innerHeight / 2 && r.top < bottom && getComputedStyle(b).visibility !== 'hidden' && getComputedStyle(b).display !== 'none') bottom = r.top; });
     const sc = m.closest('.main'), top = m.getBoundingClientRect().top + (sc ? sc.scrollTop : 0);
     const h = Math.max(300, Math.round(bottom - top));
     if (root.__h !== h) { root.__h = h; root.style.setProperty('--ofl-h', h + 'px'); }

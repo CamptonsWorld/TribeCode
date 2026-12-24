@@ -191,7 +191,8 @@ html.ssn-hostwin .ssn.ssn-panel [data-x] { display: none; }
 .ssn-mi .ssn-n { margin-left: auto; }
 html.session-tribe :is(#dash-coach, #tst-strip) { display: none !important; }   /* the Session panel has the link; no second strip */
 @media (max-width: 820px) {
-  html.session-tribe .ssn-tabs { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; height: calc(58px + env(safe-area-inset-bottom)); padding: 0 calc(6px + env(safe-area-inset-right)) env(safe-area-inset-bottom) calc(6px + env(safe-area-inset-left)); background: var(--nest, var(--surface)); border-top: 1px solid var(--edge); }
+  /* z-index: as low as the app's own bar, so a sheet lies over it; its buttons are at the bottom */
+  html.session-tribe .ssn-tabs { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; height: calc(58px + env(safe-area-inset-bottom)); padding: 0 calc(6px + env(safe-area-inset-right)) env(safe-area-inset-bottom) calc(6px + env(safe-area-inset-left)); background: var(--nest, var(--surface)); border-top: 1px solid var(--edge); }
   .ssn-tabs button { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer; }
   .ssn-tabs button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ssn-tabs button { font-size: 12px; min-width: max-content; padding: 0 2px; }   /* all the same width, unless a word needs more (Aufgabenboard) */
@@ -201,6 +202,8 @@ html.session-tribe :is(#dash-coach, #tst-strip) { display: none !important; }   
   .ssn-tabs .ssn-n[hidden] { display: none; }
   .ssn-tabs button.on { color: var(--text); }
   .ssn-tabs button.on svg.i { color: var(--accent); }
+  html.session-tribe body.phone-preview .window > .panel { bottom: calc(58px + env(safe-area-inset-bottom)); }   /* App: the preview ends above the tabs, or its own row (Page, Edit) lies behind them */
+  html.session-tribe .pvw-ph { padding-bottom: 6px; }
   html.session-tribe body.kb-open .ssn-tabs, html.session-tribe body.drawer-open .ssn-tabs, html.session-tribe body:has(#invite-modal:not(.hidden)) .ssn-tabs { display: none; }   /* an open sheet reaches the bottom: its buttons are there */
   /* the app's own tab rack gives way to these tabs */
   html.session-tribe #tabbar, html.session-tribe #m2-homebar { display: none !important; }

@@ -23,7 +23,7 @@
 .mod-note textarea, .mod-note input, #mod-words { width: 100%; box-sizing: border-box; resize: vertical; font: inherit; min-height: 0; }
 .mod-note textarea, #mod-words { height: 5.2em; }
 .mod-card:focus { outline: none; }
-.mod-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.mod-btns { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 12px; }
 .mod-sec { border-top: 1px solid var(--edge); padding: 14px 0 6px; }
 .mod-sec .eyebrow { display: block; margin-bottom: 8px; }
 .mod-list { list-style: none; margin: 0; padding: 0; }
@@ -42,7 +42,7 @@
   .mod-dlg { place-items: end stretch; padding: 0; }
   .mod-card { width: 100% !important; border-radius: var(--r-lg) var(--r-lg) 0 0; border-bottom: 0; padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
   .mod-reasons { grid-template-columns: 1fr; }
-  .mod-acts .btn { min-height: 44px; flex: 1 1 auto; }
+  .mod-btns .btn { min-height: 44px; flex: 1 1 auto; }
 }
 @keyframes mod-fade { from { opacity: 0; } }
 @keyframes mod-rise { from { opacity: 0; transform: translateY(var(--rise, 6px)); } }

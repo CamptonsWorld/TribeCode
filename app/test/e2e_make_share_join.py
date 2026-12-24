@@ -58,9 +58,11 @@ def main():
             maya.locator("#pz-name").fill("Maya")
             for _ in range(3): maya.click("#pz-next")
             maya.click("#sci [data-sci=skip]")
+            maya.wait_for_function("(all => all.length && all.every(e => e.textContent.includes('Maya')))([...document.querySelectorAll('.flg-hi')].filter(e => e.offsetParent))")   # Flint says the name you just gave, not the computer's
             maya.fill("#hub-idea", "A snake game for our group"); maya.click("#hub-idea-go")
             maya.wait_for_selector("#fpv .fpv-acts", timeout=40000)
             maya.locator("#fpv iframe").first.content_frame.locator("text=Play Game").wait_for(); shot(maya, "1-made")
+            assert maya.evaluate("TribeDashboard.coach(true)") is False, "no tip about the flame while the first preview lies over it: it covered Keep editing"
 
             # ---------------- share: one button, one link ----------------
             maya.click("#fpv [data-fpv=invite]"); maya.click("#io-where"); maya.click("#tl-copy")

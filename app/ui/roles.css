@@ -56,7 +56,7 @@
 .rl-fixed { font-size: 12.5px; color: var(--faint); flex: none; padding: 0 4px; }
 .rl-scroll { overflow-x: auto; margin: 0 -4px; padding: 0 4px; }
 .rl-matrix { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
-.rl-matrix thead th { font: 500 12px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--faint); padding: 0 0 8px; text-align: center; width: 64px; }
+.rl-matrix thead th { font: 500 11px/1.15 var(--mono); letter-spacing: 0; text-transform: uppercase; color: var(--faint); padding: 0 1px 8px; text-align: center; vertical-align: bottom; width: 88px; overflow-wrap: anywhere; }   /* "PROPRIÉTAIRE" and "MODÉRATEUR" fit side by side */
 .rl-matrix thead th:first-child { width: auto; text-align: left; }
 .rl-matrix tbody th { text-align: left; font-weight: 500; color: var(--muted); padding: 7px 8px 7px 0; line-height: 1.35; }
 .rl-matrix td { text-align: center; padding: 4px 0; border-top: 1px solid var(--stroke); }

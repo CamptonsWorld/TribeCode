@@ -52,7 +52,7 @@ The `trycloudflare.com` address is new every time the tunnel starts, so send a f
 
 ## Option 3: an always-on cloud server
 
-Any small Linux VPS works (the server is Node 20+, zero dependencies):
+Any small Linux VPS works (the server is Node 22+, zero dependencies):
 
 ```bash
 git clone https://github.com/CamptonsWorld/TribeCode && cd TribeCode

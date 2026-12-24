@@ -18,6 +18,8 @@
   const meId = () => ((C.state() || {}).me || {}).id || '';
   const meRole = () => ((C.state() || {}).me || {}).role || '';
   const first = n => String(n || '').trim().split(/\s+/)[0] || 'Someone';
+  const tx = (s, v) => (window.TribeI18n ? window.TribeI18n.t(s, v) : v ? s.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m)) : s);
+  const addTo = l => tx('Add to {what}', { what: tx(l) });
   const LKEY = 'tribecode.lane';
   const lsGet = k => { try { return localStorage.getItem(k); } catch { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
@@ -49,12 +51,18 @@
     asked = at;
     const mine = loading = (async () => {
       const [got, rq] = await Promise.all([C.api('/lanes').catch(() => d),   // no answer: what is on the screen stays
-        window.TribeRequests && at ? window.TribeRequests.list({ project: at }).catch(() => []) : []]);
+        window.TribeRequests && at ? window.TribeRequests.list({ project: at }).catch(() => []) : [], d ? 0 : staged()]);
       if (at !== pid()) return;   // another project is open by now
-      d = got; reqs = rq; draw();
+      d = got; reqs = rq; { const v = $('#view-tasks'); if (v) v.classList.remove('ln-wait'); } draw();
     })().finally(() => { if (loading === mine) loading = null; });
     return loading;
   }
+  // how far the project is decides if the row of tabs stands above the board (stage.js, shell.js): the first time, know that before the board shows
+  const staged = () => new Promise(ok => {
+    if (!window.TribeStage || window.TribeStage.steps()) return ok();
+    const done = e => { if (e && !e.detail.steps) return; removeEventListener('tribe:stage', done); ok(); };
+    addEventListener('tribe:stage', done); setTimeout(done, 3000);
+  });
   // another project is open: the board of the one before goes at once
   function clear() {
     of = pid(); d = null; reqs = []; sig = '';
@@ -121,7 +129,7 @@
   function draw() {
     mountShell();
     const top = $('#lanes-top'), list = $('#lanes-list'); if (!top || !list) return;
-    const v = $('#view-tasks'); if (v) { v.dataset.lane = cur; v.classList.remove('ln-wait'); }
+    const v = $('#view-tasks'); if (v) { v.dataset.lane = cur; if (d || !loading) v.classList.remove('ln-wait'); }   // the tasks can come before the Overview: it still waits
     const s = JSON.stringify([d, reqs.map(r => [r.key, r.status]), cur, tasks().map(t => [t.id, t.title, t.assignee, t.status, t.took, (t.progress || []).length, TK() && TK().stale(t)])]);
     const editing = top.querySelector('#ln-pr-form');
     if (!editing) { const th = principlesHtml() + chipsHtml(); if (top.__h !== th) { top.__h = th; top.innerHTML = th; wireTop(top); } }
@@ -186,7 +194,7 @@
     const menu = menuHtml(x);
     return `<article class="ln-row" role="listitem" data-key="${esc(keyOf(x))}" data-ln="${esc(x.lane)}" data-id="${esc(x.id)}"${x.card ? ` data-stage="${esc(x.stage)}"` : ''}>
       <span class="ln-ico" aria-hidden="true">${ic(ICON[x.lane] || 'list', 16)}</span>
-      <div class="ln-main"><b class="ln-t">${esc(x.title)}</b>
+      <div class="ln-main"><b class="ln-t" data-i18n-skip>${esc(x.title)}</b>
         <span class="ln-meta">${badge ? `<span class="ln-lane">${esc(badge)}</span>` : ''}${result ? `<span class="ln-lane ln-result">${esc(result)}</span>` : ''}<span>${esc(meta)}</span>${x.link ? `<button type="button" class="linkish ln-see" data-see="${esc(x.link.channel)}/${esc(x.link.msgId)}">See in chat</button>` : ''}</span>
         ${x.lane === 'prompt' && x.text ? `<p class="ln-text">${esc(String(x.text).slice(0, 220))}</p>` : (x.lane === 'plan' || x.lane === 'decision') && x.text && x.text !== x.title ? `<p class="ln-text">${esc(String(x.text).slice(0, 220))}</p>` : ''}
         ${steps}${f ? flagHtml(f) : ''}</div>
@@ -258,14 +266,14 @@
     const who = x.who || (x.byName ? first(x.byName) : '');
     const meta = [x.card && x.stage === 'vote' ? `${x.yes} of ${x.needed} approve` : x.open ? `${x.voted} of ${x.n} voted` : x.lane === 'decision' && x.result ? x.result : '', who, x.at ? ago(x.at) : ''].filter(Boolean).join(' · ');
     return `<div class="ln-row ln-drow" data-key="${esc(keyOf(x))}" data-ln="${esc(x.lane)}"><span class="ln-dot" aria-hidden="true"></span>
-      ${withAct ? `<span class="ln-kind">${esc(x.open ? 'Vote' : KIND[x.lane] || '')}</span>` : ''}<span class="ln-dt">${esc(x.title)}</span><span class="ln-dm">${esc(meta)}</span>
+      ${withAct ? `<span class="ln-kind">${esc(x.open ? 'Vote' : KIND[x.lane] || '')}</span>` : ''}<span class="ln-dt" data-i18n-skip>${esc(x.title)}</span><span class="ln-dm">${esc(meta)}</span>
       ${withAct ? `<span class="ln-acts">${actHtml(x)}</span>` : ''}</div>`;
   }
   function dCard(k, label, rows, open, foot) {
     const add = QA.some(([q]) => q === k || (k === 'request' && q === 'ask')) && d.canAdd && canAct();
     return `<section class="ln-card" data-card="${k}" aria-labelledby="ln-card-${k}"><header class="ln-card-h"><span class="ln-card-i" aria-hidden="true">${ic(ICON[k], 14)}</span>
       <h3 id="ln-card-${k}">${esc(label)}</h3>${open != null ? `<b class="ln-n${open ? '' : ' is-zero'}">${open}</b>` : ''}
-      ${add ? `<button type="button" class="btn sm ghost ln-card-add" data-qa="${k === 'request' ? 'ask' : k}" aria-label="Add to ${esc(label)}">${ic('plus', 14)}</button>` : ''}</header>
+      ${add ? `<button type="button" class="btn sm ghost ln-card-add" data-qa="${k === 'request' ? 'ask' : k}" aria-label="${esc(addTo(label))}">${ic('plus', 14)}</button>` : ''}</header>
       ${rows.length ? `<div class="ln-card-list">${rows.map(x => dRow(x)).join('')}</div>` : `<p class="faint ln-card-none">${esc(foot[1])}</p>`}
       <button type="button" class="linkish ln-card-all" data-go="${k}">${esc(foot[0])}</button></section>`;
   }
@@ -289,7 +297,7 @@
         ${need.length ? `<div class="ln-card-list">${need.slice(0, 8).map(x => dRow(x, true)).join('')}</div>` : '<p class="faint ln-card-none">Nothing is waiting on you. Nice.</p>'}</section>
       <div class="ln-grid">
         <section class="ln-card" data-card="task" aria-labelledby="ln-card-task"><header class="ln-card-h"><span class="ln-card-i" aria-hidden="true">${ic('tasks', 14)}</span><h3 id="ln-card-task">Tasks</h3><b class="ln-n${open.length ? '' : ' is-zero'}">${open.length}</b></header>
-          <div class="ln-bar" role="img" aria-label="${open.length - doing - review} to do, ${doing} in progress, ${review} waiting for review, ${doneWk} done this week"><span class="is-need" style="width:${pct(open.length - doing - review)}%"></span><span class="is-doing" style="width:${pct(doing)}%"></span><span class="is-review" style="width:${pct(review)}%"></span><span class="is-done" style="width:${pct(doneWk)}%"></span></div>
+          <div class="ln-bar" role="img" aria-label="${[['{n} to do', open.length - doing - review], ['{n} in progress', doing], ['{n} waiting for review', review], ['{n} done this week', doneWk]].map(([s, n]) => tx(s, { n })).join(', ')}"><span class="is-need" style="width:${pct(open.length - doing - review)}%"></span><span class="is-doing" style="width:${pct(doing)}%"></span><span class="is-review" style="width:${pct(review)}%"></span><span class="is-done" style="width:${pct(doneWk)}%"></span></div>
           <p class="ln-bar-key"><span>${open.length - doing - review} to do</span><span>${doing} in progress</span><span>${review} in review</span><span>${doneWk} done this week</span></p>
           ${open.length ? `<div class="ln-card-list">${items('task').slice(0, 4).map(x => dRow(x)).join('')}</div>` : '<p class="faint ln-card-none">No open tasks.</p>'}
           <button type="button" class="linkish ln-card-all" data-go="task">Open the task board</button></section>

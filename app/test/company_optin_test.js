@@ -44,8 +44,8 @@ let n = 0; const shot = async (pg, k = 1) => { if (!OUT) return; for (let i = 0;
     const build = roles.find(r => r.id === 'cs-build'); assert.ok(build && !build.caps.includes('changes.final'));
     // wave 7c: the slim board first: who's doing what, the roles and the moderators; the rest under More
     if (!(await pg.$('.co-v2'))) { await pg.click('#nest-company, #wg-company'); }
-    await pg.waitForSelector('#co-board-slot .cb-row', { timeout: 10000 });
-    const row = await pg.$eval('#co-board-slot .cb-row', e => e.textContent); assert.match(row, /Maya/); assert.match(row, /Executive/); assert.match(row, /Moderator/);
+    await pg.waitForSelector('#co-board-slot .cbo-row', { timeout: 10000 });
+    const row = await pg.$eval('#co-board-slot .cbo-row', e => e.textContent); assert.match(row, /Maya/); assert.match(row, /Executive/); assert.match(row, /Moderator/);
     assert.equal(await pg.$eval('#co-more', e => e.open), false, 'role cards, money and the rest wait under More');
     await pg.evaluate(() => scrollTo(0, 0)); await shot(pg, 6);
     await pg.setViewportSize({ width: 390, height: 844 }); await pg.waitForTimeout(500);

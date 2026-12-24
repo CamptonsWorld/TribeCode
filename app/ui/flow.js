@@ -348,7 +348,7 @@
           <div class="rc-colors" role="radiogroup" aria-label="Color">${Object.entries(f.palette).map(([k, hex]) => `<button class="rsw ${r.color === k || r.hex === hex ? "sel" : ""}" data-color="${k}" style="--sw:${hex}" title="${k}" aria-label="${k}" ${edit ? '' : 'disabled'}></button>`).join('')}</div>
           <div class="rc-sec"><span class="eyebrow">People</span>
             <div class="rc-people">${r.people.length ? r.people.map(p => `<span class="rc-person">${avatar(p.id, 24)}<span>${esc(p.name)}</span>${p.agents.length ? `<span class="rc-agent" title="${esc(p.agents.map(a => a.name).join(', '))}">${ico('i-robot')}</span>` : ''}</span>`).join('') : '<span class="faint">Open</span>'}</div>
-            ${edit ? `<div class="rc-acts">${r.members.includes(me().id) ? '<button class="btn sm" data-leave>Leave</button>' : '<button class="btn sm" data-take>Take it</button>'}
+            ${edit ? `<div class="rcl-acts">${r.members.includes(me().id) ? '<button class="btn sm" data-leave>Leave</button>' : '<button class="btn sm" data-take>Take it</button>'}
               ${people.filter(p => p.id !== me().id && !r.members.includes(p.id)).length ? `<select class="fm-give" data-give aria-label="Give to"><option value="">Give to…</option>${people.filter(p => p.id !== me().id && !r.members.includes(p.id)).map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select>` : ''}</div>` : ''}
             ${agents.length ? `<div class="faint rc-note">${agents.length === 1 ? `${esc(agents[0].name)} works in these folders too.` : 'Their agents work in these folders too.'}</div>` : ''}</div>
           <div class="rc-sec"><span class="eyebrow">Folders</span>

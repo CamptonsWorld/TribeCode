@@ -53,7 +53,7 @@ button.hs-li:hover { background: var(--hover); }
 .hs-tx small { font-size: 12.5px; color: var(--muted); line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hs-a { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
 .hs-a .btn { height: 26px; font-size: 12.5px; padding: 0 9px; }
-.hs-x { width: 24px; height: 24px; flex: none; margin: -3px -2px 0 0; border-radius: 7px; display: grid; place-items: center; color: var(--muted); }
+.hs-x { width: 24px; height: 24px; flex: none; padding: 4px; border: 0; background: none; cursor: pointer; margin: -3px -2px 0 0; border-radius: 7px; display: grid; place-items: center; color: var(--muted); }
 .hs-x:hover { background: var(--hover); color: var(--text); }
 .hs-more { align-self: flex-start; padding: 2px 8px; }
 .hs-empty { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.55; padding: 4px 6px; }
@@ -228,7 +228,7 @@ button.hf-row:hover { background: var(--hover); color: var(--text); }
 .sc-in, .sc-edit { width: 100%; resize: vertical; min-height: 54px; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--edge); background: var(--main); color: var(--text); font: 13px/1.5 var(--font); }
 .sc-in:focus, .sc-edit:focus { outline: none; border-color: var(--edge-pop); }
 .sc-add { align-self: flex-end; height: 28px; font-size: 12px; padding: 0 12px; }
-.sc-list { display: flex; flex-direction: column; gap: 6px; }
+.sc-notes { display: flex; flex-direction: column; gap: 6px; }
 .sc-note { border: 1px solid var(--edge); border-radius: 10px; background: var(--surface); padding: 9px 11px 7px; }
 .sc-text { font-size: 13px; line-height: 1.5; color: var(--text); white-space: pre-wrap; word-break: break-word; max-height: 7.5em; overflow: hidden; cursor: text; border-radius: 4px; }
 .sc-text:focus-visible { outline: 1px solid var(--edge-pop); }

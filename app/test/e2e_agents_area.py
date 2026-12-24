@@ -170,6 +170,7 @@ def main():
             assert ph.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"); ph.wait_for_timeout(400); ph.screenshot(path=str(SHOTS / "agents-area-page-390.png"))
             ph.tap("#ao-agent [data-agv='timeline']"); ph.wait_for_selector("#person-panel:visible"); ph.wait_for_selector("#ofl-scrim", state="detached")   # one sheet at a time
             ph.evaluate("TribePeople.close()"); ph.tap("#ofl-now"); ph.wait_for_selector("#ad-hand:visible"); ph.tap("#ad-hand"); ph.fill("#hand-text", "One more thing")
+            ph.wait_for_selector("#hand-give:not([disabled])")   # it comes with the list of agents, which may still be on its way
             assert ph.evaluate("(() => { const r = document.querySelector('#hand-give').getBoundingClientRect(); return r.bottom <= innerHeight && r.height >= 44; })()"), "Give is always in reach"
             ph.tap("#hand-give"); until(lambda: any(x["title"] == "One more thing" and x.get("assignee") for x in tasks()), "given from the phone")
             b.close()

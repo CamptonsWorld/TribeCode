@@ -15,10 +15,14 @@
 //   parts     how many more requests this project comes in, when it is too big for one (a tribe that moves here):
 //   POST /api/import/more   { draftId, part, project, tasks: [], docs: [], chat: [] } -> { ok, tasks, docs, chat }   the same person,
 //             into a project that draft made. A part that was sent already adds nothing; the chat says "Moved …" after the last.
+//   chat[].media, chat[].images   a picture, a voice note or a file in the chat: { file, mime, size, name?, dur? }. The bytes follow
+//             under that name, answer: projects[].media says how many are expected (app/ui/moveover.js)
+//   POST /api/import/media?draftId=&project=&file=   those bytes, from the same person; sent again they are written again
+//   tasks[].mine, docs[].pinned, docs[].comments, pins, ideas, milestones: what else one person alone can have in a project
 'use strict';
 const fs = require('node:fs');
 
-module.exports = function soloImport({ P, docs, postChat, store, str, saveTask, createTask, rooms, base = null, company = () => null, connectRepo = null }) {
+module.exports = function soloImport({ P, docs, postChat, store, str, saveTask, createTask, rooms, base = null, company = () => null, connectRepo = null, chatx = null, docsx = null, pins = null, board = null }) {
   const SEEN = 'solo-imports.json';
   const seenAll = () => { try { return base ? JSON.parse(fs.readFileSync(base.p(SEEN), 'utf8')) : {}; } catch { return {}; } };
   const remember = (id, out, o = {}) => { if (!base || !id) return; const all = seenAll(); all[id] = { at: new Date().toISOString(), out, ...o }; const keys = Object.keys(all); for (const k of keys.slice(0, Math.max(0, keys.length - 500))) delete all[k]; try { fs.writeFileSync(base.p(SEEN), JSON.stringify(all)); } catch {} };
@@ -27,22 +31,28 @@ module.exports = function soloImport({ P, docs, postChat, store, str, saveTask, 
   // tasks, docs and chat into the project the caller is in, counted in n
   function fill(p, sp, me, n) {
     for (const t of (Array.isArray(sp.tasks) ? sp.tasks : []).slice(0, LIM.tasks)) {
-      const task = createTask({ title: t.title, by: me.id, status: STATUS.includes(t.status) ? t.status : 'backlog', body: t.body, source: 'phone', due: t.due, type: t.type });
+      const task = createTask({ title: t.title, by: me.id, assignee: t.mine === true ? me.id : null, status: STATUS.includes(t.status) ? t.status : 'backlog', body: t.body, source: 'phone', due: t.due, type: t.type });
       if (Array.isArray(t.subtasks) && t.subtasks.length) { task.subtasks = t.subtasks.slice(0, 30).map(s => ({ t: str(s && s.t, 200), done: !!(s && s.done) })).filter(s => s.t); saveTask(task); }
       n.tasks++;
     }
     for (const d of (Array.isArray(sp.docs) ? sp.docs : []).slice(0, LIM.docs)) {
       if (!d || (!d.title && !d.body)) continue;
-      docs.create({ title: str(d.title, 120) || 'A note', body: String(d.body || '').slice(0, 400_000), by: me.id, ...(d.kind === 'sheet' || d.kind === 'deck' ? { kind: d.kind } : {}) }); n.docs++;
+      const made = docs.create({ title: str(d.title, 120) || 'A note', body: String(d.body || '').slice(0, 400_000), by: me.id, ...(d.kind === 'sheet' || d.kind === 'deck' ? { kind: d.kind } : {}) }); n.docs++;
+      if (docsx && d.pinned === true) docsx.setMeta(made.slug, { pinned: true });
+      if (docsx && d.comments) docsx.bring(made.slug, d.comments, me);
     }
-    const chat = (Array.isArray(sp.chat) ? sp.chat : []).slice(-LIM.chat).filter(m => m && m.text);
+    if (pins && sp.pins) pins.bring(p.id, sp.pins, me);
+    if (board && (sp.ideas || sp.milestones)) board.bring(sp.ideas, sp.milestones, me);
+    const things = list => (chatx ? list.map(chatx.moved).filter(Boolean) : []);
+    const chat = (Array.isArray(sp.chat) ? sp.chat : []).slice(-LIM.chat).filter(Boolean).map(m => ({ ...m, has: things(m.images ? (Array.isArray(m.images) ? m.images.slice(0, 10) : []) : [m.media]) })).filter(m => m.text || m.has.length);
     if (chat.length) {
       const channel = P.channelOf(p.id), here = new Set(store.readJSONL(`chat/${channel}.jsonl`, 20).filter(m => m.by === 'tribecode' && !m.imported).map(m => m.text));   // "Camp started the tribe" is said once
       for (const m of chat) {
         n.chat++; if (m.by === 'tribecode' && here.has(m.text)) continue;
         const by = m.by === 'me' ? me.id : 'tribecode';
         const text = m.by === 'me' || m.by === 'tribecode' ? str(m.text, 4000) : `**${str(m.name || m.by, 32)}:** ${str(m.text, 3900)}`;
-        store.appendJSONL(`chat/${channel}.jsonl`, { id: 'ph' + Math.random().toString(36).slice(2, 12), at: typeof m.at === 'string' ? m.at.slice(0, 30) : new Date().toISOString(), by, text, imported: true });
+        store.appendJSONL(`chat/${channel}.jsonl`, { id: 'ph' + Math.random().toString(36).slice(2, 12), at: typeof m.at === 'string' ? m.at.slice(0, 30) : new Date().toISOString(), by, text, ...(m.has.length > 1 ? { images: m.has } : m.has.length ? { media: m.has[0] } : {}), imported: true });
+        n.media += m.has.length;
       }
     }
   }
@@ -68,7 +78,7 @@ module.exports = function soloImport({ P, docs, postChat, store, str, saveTask, 
         if (P.addMember) P.addMember(p.id, me.id, 'host');
       } else p = P.create({ name: str(sp.name, 48) || 'From my phone', emoji: str(sp.emoji, 4), color: sp.color, by: me.id });
       if (sp.bio) P.update(p.id, { bio: str(sp.bio, 200) });
-      const n = { id: p.id, name: p.name, tasks: 0, docs: 0, chat: 0 };
+      const n = { id: p.id, name: p.name, tasks: 0, docs: 0, chat: 0, media: 0 };
       P.inProject(p.id, () => {
         if (sp.vision) try { fs.writeFileSync(store.p('VISION.md'), str(sp.vision, 20000) + '\n'); } catch {}
         fill(p, sp, me, n);
@@ -113,10 +123,24 @@ module.exports = function soloImport({ P, docs, postChat, store, str, saveTask, 
     got.push(part); remember(draftId, was.out, { by: was.by, parts: got });
     return { ok: true, tasks: n.tasks, docs: n.docs, chat: n.chat };
   }
-  async function route(req, res, { m, b, me, readBody, send, fail, isBoss }) {
+  // a picture, voice note or file the chat of a moved project speaks of: from the person who moved it, and only what a message names
+  const bytes = (req, max) => new Promise((done, no) => {
+    const got = []; let n = 0;
+    req.on('data', c => { n += c.length; if (n > max) { no(Object.assign(new Error('files up to 8 MB in chat'), { status: 413 })); req.destroy(); } else got.push(c); });
+    req.on('end', () => done(Buffer.concat(got))); req.on('error', no);
+  });
+  async function media(req, me, q) {
+    const all = seenAll(), draftId = q.get('draftId') || '', was = Object.hasOwn(all, draftId) ? all[draftId] : null, file = q.get('file') || '';
+    const p = was && was.by === me.id && was.out && was.out.projects.some(x => x.id === q.get('project')) && P.get(q.get('project'));
+    if (!p || !chatx || !chatx.moved({ file }) || !P.inProject(p.id, () => chatx.hasMedia(P.channelOf(p.id), file))) throw Object.assign(new Error('no message speaks of that file'), { status: 404 });
+    const buf = await bytes(req, chatx.MAX_FILE);
+    P.inProject(p.id, () => chatx.bring(file, buf));
+    return { ok: true };
+  }
+  async function route(req, res, { m, b, me, url, readBody, send, fail, isBoss }) {
     if (m !== 'POST') return fail(res, 405, 'POST only');
     if (!isBoss(me)) return fail(res, 403, 'you need permission to start projects in this tribe');
-    try { return send(res, 200, (b === 'more' ? more : run)(await readBody(req, 8 * 1024 * 1024), me)); }
+    try { return send(res, 200, b === 'media' ? await media(req, me, url.searchParams) : (b === 'more' ? more : run)(await readBody(req, 8 * 1024 * 1024), me)); }
     catch (e) { return fail(res, e.code || e.status || 500, e.message); }
   }
   return { route, run, more };

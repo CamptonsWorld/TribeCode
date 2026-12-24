@@ -8,7 +8,8 @@ and the live preview, plus a sample of Flint's new free commands run end to end.
   Flint didn't get (no AI card) and the AI card for real generation.
   Canvas: add shapes and text, align, group, duplicate, lock, order, resize, rename a layer; the message's Undo.
   App-wide (in the preview's Flint and the main Flint): a timer and its undo, animations off and on, pin and react to
-  the last chat message, reopen / make urgent / unassign a task, appear away and back, clear the thread.
+  the last chat message, mute one chat and undo it, open the sheets you can ask for (test link, review copies, your
+  devices, the cloud, GitHub), reopen / make urgent / unassign a task, appear away and back, clear the thread.
   "Ask Flint" on the Agents page leads to that page's box; on a phone a question started for you is in the box you see.
   390px: the designer, canvas and preview chats fit with no sideways scroll. No console errors.
 Usage: python app/test/e2e_flint_unify.py [--shots]   (--shots writes docs/screenshots/flint-unified-*.png)
@@ -285,6 +286,17 @@ def main():
             msg = ok(api("/chat/" + art, token=tok))["messages"][-1]; assert msg["text"] == "new boss sketch" and msg.get("reactions"), msg
             assert [m["text"] for m in ok(api(f"/chat/{art}/pins", token=tok))["pins"]] == ["new boss sketch"]
             out = gask(pg, "summarize the chat"); assert "#art" in out and "1 message" in out and "boss" in out, out
+            # one chat quiet, for you alone, and loud again with undo
+            quiet = "c => TribeNotifGroups.mutedFor('channel', c)"
+            out = gask(pg, "mute this chat for an hour"); assert "#art" in out and "1 hour" in out, out
+            assert 55 <= pg.evaluate(quiet, art) <= 60 and pg.evaluate(quiet, "general") is None
+            gask(pg, "undo"); assert pg.evaluate(quiet, art) is None, "undo brings it back"
+            out = gask(pg, "mute art until friday"); assert "how long" in out and pg.evaluate(quiet, art) is None, "a time he can't do: he asks, and mutes nothing"
+            gask(pg, "mute art"); assert pg.evaluate(quiet, art) == 0
+            gask(pg, "unmute the art channel"); assert pg.evaluate(quiet, art) is None
+            # sheets you can ask for, also with words that once became a note ("save…") or a page of the Guide ("…?")
+            for say, sheet in [("make a test link", "#tst-sheet"), ("make a review copy", "#rv-sheet"), ("show my devices", ".sgn-card"), ("move my tribe to the cloud", "#tcp-move"), ("is this on github?", "#ghc-sheet"), ("save my project to github", "#ghc-sheet")]:
+                gask(pg, say); pg.wait_for_selector(sheet, state="visible", timeout=8000); pg.keyboard.press("Escape"); pg.wait_for_selector(sheet, state="hidden", timeout=5000)
             pg.evaluate("TribeDM.back()")
             out = gask(pg, "reopen the logo task")
             assert next(t for t in ok(api("/tasks", token=tok))["tasks"] if t["id"] == logo["id"])["status"] != "done", out

@@ -3,7 +3,7 @@
 Starts the real server on a temp folder, drives two browser contexts (host + friend).
 Usage: python app/test/e2e_tribe.py [--shots]
 """
-import json, os, subprocess, sys, tempfile, time, urllib.request, urllib.error
+import http.server, json, os, subprocess, sys, tempfile, threading, time, urllib.request, urllib.error
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -15,6 +15,9 @@ take = "--shots" in sys.argv
 errors = []
 
 
+class OwnFiles(http.server.SimpleHTTPRequestHandler):
+    def __init__(self, *a): super().__init__(*a, directory=str(ROOT / "app" / "ui"))
+    def log_message(self, *a): pass
 
 
 def chat(page):
@@ -356,8 +359,10 @@ def main():
             tok = host.evaluate("TribeStore.get().server.token")
             st, d = api("/invites", "POST", {"hours": 1, "maxUses": 1}, token=tok)
             link = f"{BASE}/join/{d['invite']['code']}"
+            # The desktop app shows its own files at http://tauri.localhost: the same here (opened as file:// the page can't read its website templates).
+            own = http.server.ThreadingHTTPServer(("127.0.0.1", 0), OwnFiles); threading.Thread(target=own.serve_forever, daemon=True).start()
             jay = b.new_context(viewport={"width": 1600, "height": 1000}).new_page(); watch(jay, "jay")
-            jay.goto((ROOT / "app" / "ui" / "index.html").as_uri() + "?reset=1")
+            jay.goto(f"http://tauri.localhost:{own.server_port}/index.html?reset=1")
             jay.evaluate("TribeStore.set({name: 'Jay'}); TribeApp.refresh()")
             parsed = jay.evaluate("TribeApp.parseInvite('tribecode://join?server=' + encodeURIComponent('http://10.0.0.5:4747') + '&code=ab12C')")
             assert parsed == {"server": "http://10.0.0.5:4747", "code": "ab12C"}, parsed
@@ -372,7 +377,7 @@ def main():
             wait_text(jay, "#room-count", "4 online")
             # single-use invite is now spent
             assert api(f"/invites/{d['invite']['code']}")[0] == 410
-            jay.close()
+            jay.close(); own.shutdown()
             # the join page offers the desktop app
             friend2 = b.new_context().new_page()
             st, d2 = api("/invites", "POST", {}, token=tok)

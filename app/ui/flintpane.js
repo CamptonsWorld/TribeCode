@@ -120,6 +120,7 @@
     .observe(document.body, { childList: true, subtree: true });
   addEventListener('tribe:insights', later);
   addEventListener('tribe:dash-fresh', later);
+  addEventListener('tribe-waiting', later);   // somebody's change waits for your OK (changes.js)
   check();
 
   window.TribeFlintPane = { on: () => built, items, refresh: check };

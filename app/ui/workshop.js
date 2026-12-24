@@ -144,7 +144,7 @@
   const wave = w => `<svg viewBox="0 0 120 40" width="${w}" height="${w / 3}" aria-hidden="true">${[6, 14, 22, 30, 18, 34, 26, 12, 20, 32, 16, 8, 24, 28, 10].map((h, i) => `<rect x="${i * 8 + 1}" y="${20 - h / 2}" width="4" height="${h}" rx="2" fill="#38C6B1"/>`).join('')}</svg>`;
   // Fill thumbnails after rendering: blobs for tribe files (with the token in a header), the CDN for community images.
   function hydrate(el) {
-    el.querySelectorAll('img[data-src]').forEach(img => { const s = img.dataset.src; img.removeAttribute('data-src'); if (img.dataset.remote === '1') { img.referrerPolicy = 'no-referrer'; img.src = s; } else blobUrl(s).then(u => { img.src = u; }).catch(() => img.closest('.ws-th').classList.add('broken')); });
+    el.querySelectorAll('img[data-src]').forEach(img => { const s = img.dataset.src; img.removeAttribute('data-src'); if (img.dataset.remote === '1') { img.referrerPolicy = 'no-referrer'; img.src = s; } else blobUrl(s).then(u => { img.src = u; }).catch(() => { const b = img.closest('.ws-th'); b.dataset.none = window.TribeI18n ? window.TribeI18n.t('preview unavailable') : 'preview unavailable'; b.classList.add('broken'); }); });
     el.querySelectorAll('.ws-sprite[data-src]').forEach(d => { const s = d.dataset.src; d.removeAttribute('data-src'); const set = u => d.querySelector('i').style.backgroundImage = `url("${u}")`; if (d.dataset.remote === '1') set(s); else blobUrl(s).then(set).catch(() => {}); });
     el.querySelectorAll('.ws-code[data-text]').forEach(d => { const s = d.dataset.text; d.removeAttribute('data-text'); textOf(s, 1200).then(t => { d.querySelector('pre').textContent = t.split('\n').slice(0, d.closest('.ws-detail, .ws-hero') ? 40 : 9).join('\n'); }).catch(() => {}); });
   }

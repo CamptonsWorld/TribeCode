@@ -530,7 +530,7 @@
         const id = card.dataset.id, title = (card.querySelector('[data-title]') || card).textContent.trim();
         await move(who, card, 800, { dy: 0.25 });
         ripple(cursor(who)); await wait(200);
-        const ghost = carry(`<div class="dt-card">${esc(title)}</div>`, 'card'); card.classList.add('dt-lifted');
+        const ghost = carry(`<div class="dt-ghost">${esc(title)}</div>`, 'card'); card.classList.add('dt-lifted');
         const target = $(`#board [data-col="${col}"]`);
         await move(who, target, 1100, { carry: ghost, dy: 0.25 });
         drop(); card.classList.remove('dt-lifted');
@@ -877,7 +877,7 @@
     bar = document.createElement('div'); bar.className = 'dt-bar'; bar.id = 'dt-bar'; bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'Demo tour');
     bar.innerHTML = `<button class="dt-b dt-play" id="dt-play" aria-label="Pause" title="Pause"><span class="dt-pp" aria-hidden="true">❚❚</span></button>
       <div class="dt-mid"><div class="dt-chaps" id="dt-chaps" role="group" aria-label="Chapters">${list.map((s, i) => `<button class="dt-seg" data-i="${i}" style="flex-grow:${dur(s)}" title="${i + 1}. ${esc(s.title)}" aria-label="Chapter ${i + 1}: ${esc(s.title)}"><i></i></button>`).join('')}</div>
-        <div class="dt-meta"><span class="dt-title" id="dt-title"></span><span class="dt-time" id="dt-time">0:00 / ${mmss(total / (fast ? 1 : PACE))}</span></div></div>
+        <div class="dt-meta"><span class="dt-now" id="dt-title"></span><span class="dt-time" id="dt-time">0:00 / ${mmss(total / (fast ? 1 : PACE))}</span></div></div>
       <button class="dt-b" id="dt-skip" title="Skip chapter" aria-label="Skip chapter">Skip<span class="dt-wide"> chapter</span></button>
       <button class="dt-b dt-speed" id="dt-speed" aria-pressed="false" title="Speed">2×</button>
       <button class="dt-b dt-try" id="dt-try">Try it<span class="dt-wide"> yourself</span></button>

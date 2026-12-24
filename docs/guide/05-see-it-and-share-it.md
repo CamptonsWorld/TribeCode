@@ -25,7 +25,7 @@ Friends join in their browser as guests: they can look, chat, call, suggest and 
 
 A safe copy of the app at its own link, for a change everyone should try first. It goes live only when everyone gives it a thumbs-up.
 
-On a computer, open something you made in the **Design Studio** and pick **Put it up for review**. On a phone: **More** › **Review copies** › **Make a review copy**. Your agent can start one too.
+Open **Review copies** in the preview's **⋯** menu (on a phone, under **More**) and press **Make a review copy**. Something you made in the **Design Studio** has **Put it up for review**. Your agent can start one too.
 
 Change it, and everyone is asked again. **History** brings an old version back.
 

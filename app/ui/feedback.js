@@ -16,7 +16,7 @@
     const me = (window.TribeClient && window.TribeClient.state && window.TribeClient.state().me) || {};
     const ov = document.createElement('div'); ov.className = 'fb-ov'; ov.id = 'fb';
     ov.innerHTML = `<form class="fb-card" role="dialog" aria-modal="true" aria-labelledby="fb-t">
-      <div class="fb-top"><img src="assets/flint.svg" alt="" width="36" height="36"><div><b id="fb-t">How's TribeCode going?</b><span>Two sentences help a lot, good or bad.</span></div><button type="button" class="fb-x" aria-label="Close">✕</button></div>
+      <div class="fb-top"><img src="assets/flint.svg" alt="" width="36" height="36"><div><b id="fb-t">How's TribeCode going?</b><span>Two sentences help a lot, good or bad.</span></div><button type="button" class="fbk-x" aria-label="Close">✕</button></div>
       <div class="fb-stars" role="radiogroup" aria-label="Rating">${[1, 2, 3, 4, 5].map(n => `<button type="button" role="radio" aria-checked="false" data-n="${n}" aria-label="${n} star${n > 1 ? 's' : ''}">★</button>`).join('')}<span class="fb-sl" id="fb-sl">Pick a rating</span></div>
       <textarea class="input fb-text" id="fb-text" rows="4" maxlength="1200" placeholder="What did you make, and how did it go? What should change?" required></textarea>
       <input class="input" id="fb-name" maxlength="60" placeholder="Name to show (first name or handle)" value="${esc(String(me.name || '').split(' ')[0])}">
@@ -29,7 +29,7 @@
     const $ = s => ov.querySelector(s), ready = () => { $('#fb-go').disabled = !(stars && $('#fb-text').value.trim().length >= 8); };
     ov.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { stars = +b.dataset.n; ov.querySelectorAll('[data-n]').forEach(x => { const on = +x.dataset.n <= stars; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(+x.dataset.n === stars)); }); $('#fb-sl').textContent = LABEL[stars].slice(6); ready(); });
     $('#fb-text').oninput = ready;
-    $('.fb-x').onclick = close; $('[data-later]').onclick = () => { ls.set(DONE, 'later:' + Date.now()); close(); };
+    $('.fbk-x').onclick = close; $('[data-later]').onclick = () => { ls.set(DONE, 'later:' + Date.now()); close(); };
     ov.onclick = e => { if (e.target === ov) close(); };
     ov.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
     $('form').onsubmit = e => {

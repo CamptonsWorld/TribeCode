@@ -90,7 +90,7 @@
 .ws-th { position: relative; aspect-ratio: 4 / 3; background: var(--canvas); border-bottom: 1px solid var(--edge); display: grid; place-items: center; overflow: hidden; }
 .ws-img img { width: 100%; height: 100%; object-fit: contain; padding: 14px; display: block; }
 .ws-img.px img { image-rendering: pixelated; padding: 22%; }
-.ws-th.broken::after { content: 'preview unavailable'; font-family: var(--mono); font-size: 12px; color: var(--faint); position: absolute; }
+.ws-th.broken::after { content: attr(data-none); font-family: var(--mono); font-size: 12px; color: var(--faint); position: absolute; }
 .ws-sprite i { display: block; width: clamp(40px, 34%, 200px); aspect-ratio: calc(1 / var(--ratio)); background-repeat: no-repeat; background-size: calc(var(--frames) * 100%) 100%; image-rendering: pixelated; animation: ws-frames calc(var(--frames) * 120ms) steps(calc(var(--frames) - 1)) infinite alternate; }
 @keyframes ws-frames { from { background-position: 0 0; } to { background-position: 100% 0; } }
 .ws-glyph { display: flex; flex-direction: column; gap: 10px; align-content: center; justify-content: center; align-items: center; color: var(--faint); }

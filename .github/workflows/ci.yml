@@ -19,10 +19,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 20 }
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }   # the oldest one we promise, and the one inside the app and the cloud (docs/DEV-TOOLS.md)
+      - uses: actions/setup-python@v7
         with: { python-version: '3.12' }
       - name: Test tools
         run: pip install playwright

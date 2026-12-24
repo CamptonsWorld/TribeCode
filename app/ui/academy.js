@@ -115,8 +115,8 @@
         <div class="ac-hero-b">
           <span class="eyebrow">${seatLine}</span>
           <h3>${esc(mine.emoji)} ${esc(mine.title)}</h3>
-          <p class="ac-lead">${esc(mine.blurb)}</p>
-          <div class="ac-row">
+          <p class="ac-blurb">${esc(mine.blurb)}</p>
+          <div class="ac-btns">
             <button class="btn primary" id="ac-continue">${finished ? 'Review the track' : mine.done ? `Continue · lesson ${n + 1}` : 'Start lesson 1'}</button>
             <button class="btn ghost" id="ac-see">All ${mine.lessons} lessons</button>
             <span class="ac-meta">${mine.done} of ${mine.lessons} done · about ${mine.minutes} min</span>
@@ -144,8 +144,8 @@
       <button class="btn ghost ac-back" id="ac-home">← All tracks</button>
       <section class="card ac-hero ac-thead" style="--tc:${esc(t.color)}">
         <div class="ac-hero-ring">${ring(d.length, t.lessons.length, t.color, 64)}</div>
-        <div class="ac-hero-b"><span class="eyebrow">${esc(t.emoji)} Track</span><h3>${esc(t.title)}</h3><p class="ac-lead">${esc(t.blurb)}</p>
-          ${t.id === 'legal' ? '<div class="ac-row"><button class="btn primary" id="ac-legal">Draft a document</button></div>' : ''}</div>
+        <div class="ac-hero-b"><span class="eyebrow">${esc(t.emoji)} Track</span><h3>${esc(t.title)}</h3><p class="ac-blurb">${esc(t.blurb)}</p>
+          ${t.id === 'legal' ? '<div class="ac-btns"><button class="btn primary" id="ac-legal">Draft a document</button></div>' : ''}</div>
       </section>
       <ol class="ac-lessons">${t.lessons.map((l, i) => `<li><button class="ac-lrow ${d.includes(l.id) ? 'done' : ''}" data-i="${i}">
         <span class="ac-num" aria-hidden="true">${d.includes(l.id) ? '✓' : i + 1}</span><span class="ac-lt"><b>${esc(l.title)}</b><small>${l.minutes || 4} min${d.includes(l.id) ? ' · done' : ''}</small></span><span class="ac-chev" aria-hidden="true">›</span></button></li>`).join('')}</ol>

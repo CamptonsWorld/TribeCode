@@ -22,7 +22,9 @@
   };
   const st = () => C.state() || {};
   const me = () => st().me || {};
-  const lead = () => me().role === 'host' || me().role === 'admin';
+  // until the tribe has answered: who you are here and what the project is called, as this device remembers it
+  const known = () => (st().me ? st() : C.last() || {});
+  const lead = () => ['host', 'admin'].includes((known().me || {}).role);
   const first = n => String(n || '').split(/\s+/)[0];
   const myPet = () => (st().members || []).find(m => m.role === 'agent' && m.pet && m.owner === me().id && !m.removed && !m.office) || null;
   const BRAINS = {
@@ -61,7 +63,8 @@
   setInterval(() => { if (document.hidden || !hostWin() || !root) return; const a = document.activeElement; if (a && root.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return; const y = root.firstElementChild ? root.firstElementChild.scrollTop : 0; panel().then(() => { if (root && root.firstElementChild) root.firstElementChild.scrollTop = y; }); }, 15000);
 
   // ---------- the guide ----------
-  const proj = () => { const p = (st().projects || []).find(x => x.id === C.project()) || {}; return p.name || 'this project'; };
+  const rooms = () => st().projects || (window.TribeProjects ? window.TribeProjects.cachedList() : []);
+  const proj = () => { const p = rooms().find(x => x.id === C.lastProject()) || {}; return p.name || 'this project'; };
   const PANELS = () => [
     { t: `Welcome to ${proj()}`, p: 'Everything happens in Messages: say hi, react, drop a picture or a file. The call is one tap away, from the camera key at the top of the chat.', i: 'i-chat' },
     { t: 'Bring your agent', p: 'Copy one prompt into your ChatGPT or Claude and paste back what it writes: your agent arrives knowing how you like to work. No key, no sign-in. @ it in Messages, or talk to it alone in its own chat.', i: 'i-sparkle' },
@@ -522,7 +525,7 @@ END`;
   // see it here, full screen, a copy to keep), How it works, and for the host Session with what waits for you.
   let waiting = 0, waitAt = 0;
   async function pollWaiting() {
-    if (!lead() || !document.documentElement.classList.contains('session-tribe') || Date.now() - waitAt < 20000) return;
+    if (!lead() || !C.connected() || !document.documentElement.classList.contains('session-tribe') || Date.now() - waitAt < 20000) return;
     waitAt = Date.now(); try { const d = await C.api('/sessionlink'); waiting = (d.open || []).length; } catch {}
   }
   C.on('ws', m => { if (m && m.type === 'chat' && lead()) waitAt = 0; });
@@ -547,8 +550,9 @@ END`;
   function bar() {
     const col = document.querySelector('#view-chat .chat-col'), side = document.getElementById('tour-side'); if (!col) return;
     let b = document.querySelector('.ssn-bar');
-    if (!document.documentElement.classList.contains('session-tribe')) { if (b) b.remove(); document.documentElement.classList.remove('ssn-side-on'); return; }
+    if (!document.documentElement.classList.contains('session-tribe') || !known().me) { if (b) b.remove(); document.documentElement.classList.remove('ssn-side-on'); return; }
     const pet0 = myPet(), inSide = wide.matches && !!side && !inPetDm(pet0);
+    { const h = document.documentElement.classList; if (!h.contains('ssn-ready')) h.add('ssn-ready'); }   // session.css kept this bar's place until now
     if (!b) {
       b = document.createElement('div'); b.className = 'ssn-bar';
       b.addEventListener('click', async e => {
@@ -590,6 +594,7 @@ END`;
       ${lead() ? `<button type="button" class="ssn-chip ssn-panelb" data-sb="panel">${ICO('i-grid')}${W()}${waiting ? `<span class="ssn-n hot">${waiting}</span>` : ''}</button>` : ''}`;
   }
   wide.addEventListener('change', () => bar());
+  setTimeout(bar, 0);   // in its place from the first moment: it used to come with the tribe's answer, and pushed the sections down
 
   // ---------- phones: one row of labelled tabs at the bottom (like Discord), everything else under More ----------
   // The chat header keeps the channel and the call; search, pins, invite, notifications and the summary move to More.
@@ -639,7 +644,7 @@ END`;
     const on = /preview/.test(h) || document.body.classList.contains('pvw-on') ? 'app' : document.body.classList.contains('dm-open') ? 'helper' : vis('view-tasks') ? 'board' : vis('view-chat') ? 'chat' : '';
     t.querySelectorAll('[data-st]').forEach(b => b.classList.toggle('on', b.dataset.st === on));
     if (chatUp()) news = false;
-    const n = inboxN(), put = (k, text, dot) => { const i = t.querySelector(`[data-st="${k}"] .ssn-n`); if (!i) return; i.hidden = !text && !dot; i.textContent = text; i.classList.toggle('dot', !!dot); i.setAttribute('aria-label', dot ? 'New messages' : `${text} new`); };
+    const n = inboxN(), put = (k, text, dot) => { const i = t.querySelector(`[data-st="${k}"] .ssn-n`), was = `${text}|${!!dot}`; if (!i || i.dataset.is === was) return; i.dataset.is = was; i.hidden = !text && !dot; i.textContent = text; i.classList.toggle('dot', !!dot); i.setAttribute('aria-label', dot ? 'New messages' : `${text} new`); };
     put('more', n > 99 ? '99+' : n ? String(n) : ''); put('chat', '', !chatUp() && (news || (window.TribeDM ? window.TribeDM.total() : 0) > 0));
   }
   function more() {

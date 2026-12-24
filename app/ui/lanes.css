@@ -149,7 +149,7 @@
 .ln-qa-in { flex: 1; min-width: 0; min-height: 36px; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 15px; outline: none; }
 .ln-qa-kinds { order: 3; flex-basis: 100%; display: flex; flex-wrap: nowrap; gap: 4px; overflow-x: auto; scrollbar-width: none; }
 .ln-qa-kinds::-webkit-scrollbar { display: none; }
-.ln-qa-kinds::before { content: "Save as"; align-self: center; margin-right: 4px; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.ln-qa-kinds::before { content: attr(aria-label); align-self: center; margin-right: 4px; color: var(--muted); font-size: 12px; white-space: nowrap; }
 .ln-qa-k { flex: none; min-height: 32px; padding: 0 10px; border: 1px solid var(--edge); border-radius: 999px; background: var(--surface-2); color: var(--muted); font: inherit; font-size: 12px; cursor: pointer;
   transition: border-color var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out); }
 @media (max-width: 820px) { .ln-qa-k { min-height: 36px; } }
@@ -222,7 +222,8 @@
   .ln-card-sub { display: none; }
   .ln-drow { flex-wrap: wrap; }
   .ln-drow .ln-acts { flex-basis: 100%; padding-left: 15px; }
-  .ln-dm { max-width: 100%; }
+  .ln-dt { flex-basis: 55%; }   /* the name gets more than half of the row: what doesn't fit beside it goes under it */
+  .ln-dm { max-width: 100%; padding-left: 15px; }
 }
 @media (prefers-reduced-motion: reduce) { .ln-qa-k, .ln-stat { transition: none; } }
 

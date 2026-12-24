@@ -7,6 +7,8 @@
 //   TribeUI.emptyHTML(opts) -> the same thing as a string, for templates (buttons carry data-ui-empty="act|how";
 //     call TribeUI.bindEmpty(el, opts) after inserting it).
 //   TribeUI.layers() -> the sheets and panels open right now, topmost last.
+//   const back = TribeUI.typed(el); … draw el again …; back()
+//     A list that is drawn again keeps what somebody is writing in it: half a note, a tick, the cursor.
 //   One Esc rule: Esc closes the topmost open sheet or panel. Features keep their own handlers; this is the safety
 //     net for the ones that have none (the chat's Details panel, one-off sheets), so no layer is left ignoring Esc.
 (function () {
@@ -112,10 +114,13 @@
       el => click('[data-close], [aria-label="Close"], .x, [class$="-x"]')(el) || (el.click(), true)],
   ];
   const shown = el => { if (!el || el.hidden) return false; const r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return false; const cs = getComputedStyle(el); return cs.display !== 'none' && cs.visibility !== 'hidden'; };
+  // Which one lies on top: the z-index of the outermost box it stands in, then whichever comes later on the page.
+  // Flint at work (#frun) stays the last one to close.
+  const height = el => { let z = 0; if (el.id === 'frun') return -1; for (let n = el; n && n !== document.body; n = n.parentElement) { const v = parseInt(getComputedStyle(n).zIndex, 10); if (!isNaN(v)) z = v; } return z; };
   function layers() {
     const out = [];
-    for (const [sel, close] of LAYERS) document.querySelectorAll(sel).forEach(el => { if (shown(el)) out.push({ el, close }); });
-    return out;
+    for (const [sel, close] of LAYERS) document.querySelectorAll(sel).forEach(el => { if (shown(el)) out.push({ el, close, z: height(el) }); });
+    return out.sort((x, y) => x.z - y.z || (x.el.compareDocumentPosition(y.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
   }
   // Runs last (window, bubble). If a feature's own handler already dealt with the key (it called preventDefault, or
   // the layer is gone a tick later), nothing happens here.
@@ -126,5 +131,13 @@
     setTimeout(() => { if (shown(top.el) && document.contains(top.el)) top.close(top.el); }, 0);
   });
 
-  const TribeUI = window.TribeUI = { empty, emptyHTML, bindEmpty, layers, sheet, adopt, dismiss, emptyAction: null, emptyHow: (window.TribeUI && window.TribeUI.emptyHow) || null };
+  // A field is found again by the row it is in and what it is. Only what differs from how the page drew it is put back.
+  function typed(root) {
+    const all = () => [...root.querySelectorAll('input:not([type=file]), textarea, select')], tick = x => /^(checkbox|radio)$/.test(x.type), on = document.activeElement, had = new Map();
+    const name = x => { const r = x.closest('[data-id], [data-rq]'); return [r ? r.dataset.id || r.dataset.rq : '', x.tagName, x.type, x.name, x.id, x.dataset.cm || x.dataset.always || '', x.className].join('|'); };
+    all().forEach(x => { if (x === on || (tick(x) ? x.checked !== x.defaultChecked : x.tagName !== 'SELECT' && x.value !== x.defaultValue)) had.set(name(x), { v: tick(x) ? x.checked : x.value, on: x === on, s: x.selectionStart, e: x.selectionEnd }); });
+    return () => { if (had.size) all().forEach(x => { const h = had.get(name(x)); if (!h) return; if (tick(x)) x.checked = h.v; else x.value = h.v; if (h.on && x !== document.activeElement) { x.focus({ preventScroll: true }); try { x.setSelectionRange(h.s, h.e); } catch {} } }); };
+  }
+
+  const TribeUI = window.TribeUI = { empty, emptyHTML, bindEmpty, typed, layers, sheet, adopt, dismiss, emptyAction: null, emptyHow: (window.TribeUI && window.TribeUI.emptyHow) || null };
 })();

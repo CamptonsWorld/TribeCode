@@ -54,7 +54,7 @@
     const canOpen = c && c.pick && c.pick !== 'none' && !sketch;
     if (c && !canOpen && !sketch) return `<article class="hh-card hh-card-sm" data-hh-pid="${esc(p.id)}"><button type="button" class="hh-sm" data-hh-go="open">${face}<span class="hh-tx"><b>${esc(p.name)}</b><small>${chg ? esc(chg) : t('Nothing to preview yet')}</small></span>${here}${ico('i-chev', 14)}</button></article>`;   // nothing to show: one compact row
     return `<article class="hh-card" data-hh-pid="${esc(p.id)}">
-      <button type="button" class="hh-pic${sketch ? ' hh-sketch' : ''}" data-hh-go="${canOpen ? 'preview' : 'open'}" aria-label="${esc(canOpen ? t('Open the preview of') + ' ' + p.name : t('Open') + ' ' + p.name)}">${pic}</button>
+      <button type="button" class="hh-pic${sketch ? ' hh-sketch' : ''}" data-hh-go="${canOpen ? 'preview' : 'open'}" aria-label="${esc(t(canOpen ? 'Open the preview of {name}' : 'Open {name}').replace('{name}', () => p.name))}">${pic}</button>
       <div class="hh-meta">${face}<div class="hh-tx"><b>${esc(p.name)}</b><small>${c && c.kind ? esc(t(c.kind)) + (by ? ' · ' : '') : ''}${by}</small>${chgHtml}</div>${here}</div>
       <div class="hh-acts">${sketch ? `<button type="button" class="btn sm primary" data-hh-go="open">${ico('i-sparkle', 13)}${t('See the sketch')}</button>` : canOpen ? `<button type="button" class="btn sm primary" data-hh-go="preview">${ico('i-play', 13)}${t('Open preview')}</button>` : ''}${sketch ? '' : `<button type="button" class="btn sm" data-hh-go="open">${t('Open')}</button>`}</div></article>`;
   }
@@ -114,7 +114,7 @@
     return `<li class="hh-row${u ? ' unread' : ''}${r.mention ? ' mention' : ''}" data-i="${i}">
       <button type="button" class="hh-open" data-hh-open="${i}">${who(r)}<span class="hh-main"><span class="hh-top">${where}${r.mention ? `<span class="hh-at">@${t('you')}</span>` : ''}<time datetime="${esc(r.last.at)}">${esc(ago(r.last.at))}</time></span><span class="hh-line">${line}</span></span>${u ? '<i class="hh-dot" aria-label="Unread"></i>' : ''}</button>
       <button type="button" class="hh-reply-b" data-hh-reply="${i}" aria-label="${esc(t('Reply'))}" title="${esc(t('Reply'))}">${ico('i-chat', 14)}</button>
-      ${openReply === r.channel ? `<form class="hh-reply" data-hh-form="${i}"><input class="input" maxlength="2000" placeholder="${esc(t('Reply to') + ' ' + (r.kind === 'dm' ? r.title : r.title))}" aria-label="${esc(t('Reply'))}"><button class="btn sm primary" type="submit">${t('Send')}</button></form>` : ''}</li>`;
+      ${openReply === r.channel ? `<form class="hh-reply" data-hh-form="${i}"><input class="input" maxlength="2000" placeholder="${esc(t('Reply to {name}').replace('{name}', () => r.title))}" aria-label="${esc(t('Reply'))}"><button class="btn sm primary" type="submit">${t('Send')}</button></form>` : ''}</li>`;
   }
   let showAll = false;
   const order = r => (r.mention && unread(r) ? 0 : r.kind === 'dm' && unread(r) ? 1 : unread(r) ? 2 : 3);   // p15: mentions first, then DMs, then the rest

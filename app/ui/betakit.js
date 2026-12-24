@@ -19,7 +19,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ico = (n, s = 16) => (window.TribeIcons ? window.TribeIcons.svg(n, s) : '');
   const toast = t => (window.TribeApp && window.TribeApp.toast ? window.TribeApp.toast(t) : null);
-  const T = t => (window.TribeI18n && window.TribeI18n.t ? window.TribeI18n.t(t, t) || t : t);
+  const T = (s, v) => { let t = window.TribeI18n && window.TribeI18n.t ? window.TribeI18n.t(s, s) || s : s; if (v) for (const k in v) t = t.split('{' + k + '}').join(v[k]); return t; };
   const me = () => (C.state && C.state().me) || {};
   const tribeName = () => ((C.state && C.state().tribe) || {}).name || T('this tribe');
   const isLead = () => !!(window.TribeMembers && window.TribeMembers.isLead && window.TribeMembers.isLead());
@@ -34,15 +34,15 @@
     const name = m.name || T('them'), ai = m.kind === 'ai' || m.agent || m.role === 'agent';
     const lines = ai ? [T('This agent stops working here right away.'), T('What it already did stays.')]
       : [T('They are signed out on every phone and computer, right now.'), T('Their agents lose access too.'), T('Their messages and work stay, unless you choose below.'), T('An invite link can bring them back.')];
-    const sh = sheet({ kind: 'decision', id: 'bk-remove', eyebrow: T('Remove from tribe'), title: `${T('Remove')} ${name} ${T('from')} ${tribeName()}?`,
+    const sh = sheet({ kind: 'decision', id: 'bk-remove', eyebrow: T('Remove from tribe'), title: T('Remove {name} from {tribe}?', { name, tribe: tribeName() }),
       body: `<ul class="bk-lines">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>
         ${ai ? '' : `${sw('bk-msgs', false, T('Also remove their messages'), T('Blanks every message they wrote. This can’t be undone.'))}
         <label class="bk-field" id="bk-type" hidden><span>${esc(T('Type their name to confirm'))}</span><input class="input" id="bk-type-in" autocomplete="off" spellcheck="false" placeholder="${esc(name)}" data-nosave></label>`}`,
-      foot: `<button type="button" class="btn" data-bk="no">${esc(T('Cancel'))}</button><button type="button" class="btn bk-danger" id="bk-remove-go">${esc(T('Remove'))} ${esc(name)}</button>` });
+      foot: `<button type="button" class="btn" data-bk="no">${esc(T('Cancel'))}</button><button type="button" class="btn bk-danger" id="bk-remove-go">${esc(T('Remove {name}', { name }))}</button>` });
     const el = sh.el, go = el.querySelector('#bk-remove-go'), msgs = el.querySelector('#bk-msgs'), inp = el.querySelector('#bk-type-in');
     if (!ai) C.api('/team/remove?member=' + encodeURIComponent(m.id)).then(r => {   // the code on GitHub TribeCode takes them off (server/ghcollab.js)
-      const en = 'They also come off your code on GitHub: {title}', title = (r.comesOff || []).join(', '); if (!title) return;
-      const li = document.createElement('li'); li.textContent = window.TribeI18n && window.TribeI18n.t ? window.TribeI18n.t(en, { title }) : en.replace('{title}', title);
+      const title = (r.comesOff || []).join(', '); if (!title) return;
+      const li = document.createElement('li'); li.textContent = T('They also come off your code on GitHub: {title}', { title });
       el.querySelector('.bk-lines').children[1].after(li);
     }).catch(() => {});
     const ready = () => { const on = msgs && msgs.getAttribute('aria-checked') === 'true'; go.disabled = !!on && norm(inp.value) !== norm(name); };
@@ -55,7 +55,7 @@
       try {
         const r = await C.api('/beta/remove', { method: 'POST', body: { member: m.id, messages: withMsgs, confirm: inp ? inp.value : '' } });
         sh.close();
-        toast(withMsgs ? `${name} ${T('is no longer in the tribe')}. ${r.messages} ${T(r.messages === 1 ? 'message removed' : 'messages removed')}.` : `${name} ${T('is no longer in the tribe')}`);
+        toast(T(!withMsgs ? '{name} is no longer in the tribe' : r.messages === 1 ? '{name} is no longer in the tribe. 1 message removed.' : '{name} is no longer in the tribe. {n} messages removed.', { name, n: r.messages }));
         if (window.TribeProfiles && window.TribeProfiles.close) window.TribeProfiles.close();
         if (window.TribePeople && window.TribePeople.close) try { window.TribePeople.close(); } catch {}
         if (window.TribeMembers && window.TribeMembers.refresh) window.TribeMembers.refresh();
@@ -90,11 +90,11 @@
     let d; try { d = await C.api('/beta/links'); } catch (e) { el.innerHTML = `<p class="bk-fine">${esc(e.message)}</p>`; return; }
     if (!el.isConnected) return;
     const row = (k, code, title, sub, can) => `<li class="bk-link" data-link="${esc(k)}"><span class="bk-link-ic" aria-hidden="true">${ico('link', 16)}</span><span class="bk-link-t"><b>${esc(title)}</b><small>${esc(sub)}</small></span>${can ? `<button type="button" class="btn sm bk-off" data-bk-off="${esc(code)}">${esc(T('Turn off this link'))}</button>` : ''}</li>`;
-    const uses = n => `${n} ${T(n === 1 ? 'use' : 'uses')}`;
+    const uses = (n, max) => T(n === 1 ? (max ? '1 use of {max}' : '1 use') : max ? '{n} uses of {max}' : '{n} uses', { n, max }), by = x => T('by {name}', { name: x.byName });
     const rows = [];
-    if (d.tribe) rows.push(row('tribe', 'tribe', T('Tribe link'), `${T('by')} ${d.tribe.byName} · ${uses(d.tribe.uses)} · ${T('never ends')}`, d.canTurnOffTribe));
+    if (d.tribe) rows.push(row('tribe', 'tribe', T('Tribe link'), `${by(d.tribe)} · ${uses(d.tribe.uses)} · ${T('never ends')}`, d.canTurnOffTribe));
     for (const i of d.links || []) rows.push(row(i.code, i.code, i.guest ? T('Guest pass') : i.projectName ? `${T('One-time link')} · ${i.projectName}` : T('One-time link'),
-      `${T('by')} ${i.byName} · ${uses(i.uses)}${i.usesLeft === null ? '' : ` ${T('of')} ${i.maxUses}`} · ${i.expires ? `${T('ends')} ${day(i.expires)}` : T('never ends')}`, true));
+      `${by(i)} · ${uses(i.uses, i.usesLeft === null ? 0 : i.maxUses)} · ${i.expires ? T('ends {day}', { day: day(i.expires) }) : T('never ends')}`, true));
     el.innerHTML = rows.length ? `<ul class="bk-link-list">${rows.join('')}</ul>` : `<p class="bk-fine">${esc(T('No active links.'))}</p>`;
     el.querySelectorAll('[data-bk-off]').forEach(b => b.onclick = async () => {
       const tribe = b.dataset.bkOff === 'tribe';
@@ -249,13 +249,13 @@
     const d = await note(); if (!d || !d.note || !card.isConnected) return;
     const box = document.createElement('div'); box.className = 'bk-tester'; box.id = 'bk-tester';
     box.innerHTML = `<span class="eyebrow">${esc(T('What testers should know'))}</span><p>${esc(d.note)}</p>`;
-    const acts = card.querySelector('.thw-acts'); if (acts) acts.before(box); else card.appendChild(box);
+    (card.querySelector('.thw-main') || card).appendChild(box);   // under the lines, never beside them: there it squeezed them into a narrow column
   }
 
   // ---------- Start fresh on this device ----------
   async function startFresh() {
     const sh = sheet({ kind: 'decision', id: 'bk-fresh', eyebrow: T('This device'), title: T('Start fresh on this device?'),
-      body: `<ul class="bk-lines"><li>${esc(T('This device signs out of every tribe.'))}</li><li>${esc(T('Its copies, unsent messages, address book and first-time tips are cleared.'))}</li><li>${esc(T('Every tribe and everything in it stays on its own computer.'))}</li><li>${esc(T('You start again from the very first screen.'))}</li></ul>`,
+      body: `<ul class="bk-lines"><li>${esc(T('This device signs out of every tribe.'))}</li><li>${esc(T('Its copies, unsent messages, address book and first-time tips are cleared.'))}</li><li>${esc(T('Every tribe and everything in it stays on its own computer.'))}</li>${window.TribeOffline && window.TribeOffline.losing() ? `<li><b>${esc(window.TribeOffline.losing())}</b></li>` : ''}<li>${esc(T('You start again from the very first screen.'))}</li></ul>`,
       foot: `<button type="button" class="btn" data-bk="no">${esc(T('Cancel'))}</button><button type="button" class="btn bk-danger" id="bk-fresh-go">${esc(T('Start fresh'))}</button>` });
     sh.el.querySelector('[data-bk="no"]').onclick = sh.close;
     sh.el.querySelector('#bk-fresh-go').onclick = async e => {
@@ -286,7 +286,7 @@
             <textarea class="input bk-note-in" id="bk-note-in" rows="4" maxlength="600" ${d.canEdit ? '' : 'disabled'} aria-label="${esc(T('Note for new people'))}">${esc(d.note)}</textarea>
             ${d.canEdit ? `<div class="bk-row-acts"><span class="bk-fine" id="bk-note-n"></span><button type="button" class="btn sm" id="bk-note-def">${esc(T('Use the default'))}</button><button type="button" class="btn sm primary" id="bk-note-save">${esc(T('Save'))}</button></div>` : ''}`;
           const ta = el.querySelector('#bk-note-in'), n = el.querySelector('#bk-note-n');
-          const count = () => { if (n) { const w = ta.value.trim().split(/\s+/).filter(Boolean).length; n.textContent = `${w} ${T('words')}`; } };
+          const count = () => { if (n) { const w = ta.value.trim().split(/\s+/).filter(Boolean).length; n.textContent = T(w === 1 ? '1 word' : '{n} words', { n: w }); } };
           ta.oninput = count; count();
           const save = async text => { try { const r = await C.api('/beta/note', { method: 'PUT', body: { text } }); ta.value = r.note; count(); toast(T('Note saved')); } catch (e) { toast(e.message); } };
           const sv = el.querySelector('#bk-note-save'); if (sv) sv.onclick = () => save(ta.value);

@@ -83,7 +83,7 @@
         </form>
         <div class="cap-hero-row">
           <button class="btn" id="cap-rec-btn" type="button" ${canWrite() ? '' : 'disabled'}>🎙️ Record a voice note</button>
-          <span class="cap-hint">${canWrite() ? 'Or paste a link in chat. Notes land here and in chat.' : 'Spectators can read captures.'}</span>
+          <span class="cpt-hint">${canWrite() ? 'Or paste a link in chat. Notes land here and in chat.' : 'Spectators can read captures.'}</span>
         </div>
       </section>
       ${state.pending.length ? `<section class="cap-pend"><div class="sec-head"><span class="eyebrow">Waiting for a person</span><h2>Suggested recipes</h2></div>${state.pending.map(r => `<div class="cap-pr"><span>${esc(r.emoji)} <b>${esc(r.title)}</b> <small>from ${esc(r.proposedBy || 'an agent')} · ${esc((r.sections || []).join(', '))}</small></span>${state.canApprove ? `<span class="cap-pr-b"><button class="btn sm" data-rec-ok="${esc(r.id)}">Approve</button><button class="btn sm ghost" data-rec-no="${esc(r.id)}">Discard</button></span>` : ''}</div>`).join('')}</section>` : ''}
@@ -162,7 +162,7 @@
       <div class="sec-head"><span class="eyebrow">${esc(KIND[c.kind] || '📎')} ${esc(c.kind === 'voice' ? 'Voice note' : 'Capture')}</span>
         <input class="cap-title" id="cap-title" value="${esc(c.title)}" aria-label="Title" ${w ? '' : 'readonly'} maxlength="200"></div>
       <p class="cap-meta">${esc(meta.join(' · '))}${href ? ` · <a href="${esc(href)}" target="_blank" rel="noopener noreferrer">Open the link</a>` : ''}${c.via ? ` · <span class="faint">${esc(c.via)}</span>` : ''}</p>
-      ${c.note ? `<div class="cap-note ${working ? 'live' : ''}" role="status">${esc(c.note)}</div>` : ''}
+      ${c.note ? `<div class="cpt-note ${working ? 'live' : ''}" role="status">${esc(c.note)}</div>` : ''}
       <section class="card cap-hero cap-sumcard">
         ${c.thumbnail ? `<img class="cap-big" alt="" src="${esc(thumbUrl(c.id))}">` : ''}
         ${c.audio ? `<audio class="cap-audio" controls preload="none" src="${esc(audioUrl(c.id))}"></audio>` : ''}
@@ -178,8 +178,8 @@
       ${sec_('actions') ? `<section class="cap-sec"><div class="sec-head"><span class="eyebrow">Action items</span></div><ul class="cap-items cap-acts" id="cap-actions">${(c.actions || []).map(a => itemHtml(a, 'a', w)).join('')}</ul>
         <div class="cap-act-row">${w ? '<button class="linkish cap-add-i" data-add="actions">+ Add an action</button>' : ''}${(c.actions || []).length ? (c._canTask ? '<button class="btn sm" id="cap-tasks">Make tasks</button>' : '<span class="faint">A person turns these into tasks.</span>') : ''}</div></section>` : ''}
       ${(c.decisions || []).length ? `<section class="cap-sec"><div class="sec-head"><span class="eyebrow">Decisions</span></div><ul class="cap-items" id="cap-decisions">${c.decisions.map(d => itemHtml(d, 'd', w)).join('')}</ul></section>` : ''}
-      ${(c.transcript || []).length ? `<details class="cap-sec cap-tx" ${c.kind === 'voice' && (c.transcript || []).length < 12 ? 'open' : ''}><summary><span class="eyebrow">Full transcript</span> <small class="faint">${c.transcript.length} lines${c.transcriptVia ? ' · ' + esc(c.transcriptVia) : ''}</small></summary><div class="cap-lines">${c.transcript.map(l => `<p>${l.t !== null && l.t !== undefined ? `<time>${esc(mmss(l.t))}</time>` : ''}${l.who ? `<b>${esc(l.who)}</b> ` : ''}${esc(l.text)}</p>`).join('')}</div></details>`
-        : c.text ? `<details class="cap-sec cap-tx"><summary><span class="eyebrow">Article text</span> <small class="faint">${esc(c.words || '')} words</small></summary><div class="cap-lines cap-article">${String(c.text).split(/\n\s*\n/).slice(0, 400).map(p => /^#{2,4}\s/.test(p) ? `<h4>${esc(p.replace(/^#+\s*/, ''))}</h4>` : `<p>${esc(p)}</p>`).join('')}</div></details>` : ''}
+      ${(c.transcript || []).length ? `<details class="cap-sec cap-tx" ${c.kind === 'voice' && (c.transcript || []).length < 12 ? 'open' : ''}><summary><span class="eyebrow">Full transcript</span> <small class="faint">${c.transcript.length} lines${c.transcriptVia ? ' · ' + esc(c.transcriptVia) : ''}</small></summary><div class="cpt-lines">${c.transcript.map(l => `<p>${l.t !== null && l.t !== undefined ? `<time>${esc(mmss(l.t))}</time>` : ''}${l.who ? `<b>${esc(l.who)}</b> ` : ''}${esc(l.text)}</p>`).join('')}</div></details>`
+        : c.text ? `<details class="cap-sec cap-tx"><summary><span class="eyebrow">Article text</span> <small class="faint">${esc(c.words || '')} words</small></summary><div class="cpt-lines cap-article">${String(c.text).split(/\n\s*\n/).slice(0, 400).map(p => /^#{2,4}\s/.test(p) ? `<h4>${esc(p.replace(/^#+\s*/, ''))}</h4>` : `<p>${esc(p)}</p>`).join('')}</div></details>` : ''}
       ${w && (c.status === 'needs-transcript' || ((c.kind !== 'article') && !(c.transcript || []).length)) ? `<section class="cap-sec"><div class="sec-head"><span class="eyebrow">Transcript</span></div><textarea class="input cap-paste" id="cap-paste" rows="5" placeholder="Type or paste the transcript. [01:23] at the start of a line keeps its time."></textarea><button class="btn sm" id="cap-paste-go">Save the transcript</button></section>` : ''}
       <div class="cap-foot">${w ? '<button class="btn" id="cap-doc">Open in Docs</button>' : ''}${human() ? '<button class="btn ghost danger" id="cap-del">Delete</button>' : ''}<span class="faint cap-saved" id="cap-saved" aria-live="polite"></span></div>
     </div>`;

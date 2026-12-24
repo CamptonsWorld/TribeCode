@@ -9,6 +9,8 @@
   const initials = n => (n || '?').trim().split(/\s+/).map(w => [...w][0]).slice(0, 2).join('').toUpperCase() || '?';
   const ink = c => (['#FFB86B', '#38C6B1', '#3DD6D0', '#9AE66E', '#E7E9EE'].includes(c) ? '#0B0C10' : '#fff');
   const toast = t => window.TribeApp && window.TribeApp.toast(t);
+  // The page translator leaves the chat alone (people's words), so the card asks for its own.
+  const T = (s, v) => (window.TribeI18n ? window.TribeI18n.t(s, v) : v ? s.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m)) : s);
   const icon = (k, cls = '') => `<svg class="i ${cls}"><use href="#${k}"/></svg>`;
   const me = () => (C.state().me || {}).id;
   const members = () => ((C.state().members || []).length ? C.state().members : window.TribeChatKeep.people());
@@ -19,14 +21,14 @@
   const cur = () => (window.TribeDM ? window.TribeDM.current() : 'general');
   const isDm = ch => /^dm-/.test(ch || '');
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const names = ids => { const n = ids.map(nameOf); return n.length <= 2 ? n.join(' and ') : `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}`; };
+  const names = ids => { const n = ids.map(nameOf), I = window.TribeI18n; if (I && I.lang() !== 'en') return I.list(n); return n.length <= 2 ? n.join(' and ') : `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}`; };
 
   function left(dl) {
     const s = (Date.parse(dl) - Date.now()) / 1000;
-    if (s <= 30) return 'closing…';
-    if (s < 3600) return `${Math.ceil(s / 60)}m left`;
-    if (s < 86400 * 2) return `${Math.round(s / 3600)}h left`;
-    return `${Math.round(s / 86400)}d left`;
+    if (s <= 30) return T('closing…');
+    if (s < 3600) return T('{n}m left', { n: Math.ceil(s / 60) });
+    if (s < 86400 * 2) return T('{n}h left', { n: Math.round(s / 3600) });
+    return T('{n}d left', { n: Math.round(s / 86400) });
   }
   const clock = at => new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
@@ -46,45 +48,45 @@
   }
   function card(m, ch) {
     const v = m.vote, s = stats(v), open = v.status === 'open', mine = (v.ballots || {})[me()];
-    const approve = v.kind === 'approve', suggested = v.suggested && v.suggested.agent;
+    const approve = v.kind === 'approve', lab = o => (approve ? T(o.label) : o.label), suggested = v.suggested && v.suggested.agent;
     const meM = member(me()) || {}, canVote = open && meM.role !== 'agent' && meM.role !== 'spectator';
     const rq = v.request || null;   // a request an office pet picked up: vote, then Being worked on, then Released
     const head = rq ? (open ? 'Request · approve?' : rq.stage === 'released' ? 'Request · released' : rq.stage === 'working' ? 'Request · being worked on' : v.reason === 'lead' ? 'Request · approved' : 'Request · not yet')
       : open ? (v.pitch ? 'Proposal to the tribe' : suggested ? 'Suggested vote' : approve ? 'Vote · approve?' : 'Poll')
       : v.status === 'passed' ? 'Vote · passed' : v.status === 'failed' ? (v.reason === 'no quorum' ? 'Vote · no quorum' : 'Vote · not yet') : v.status === 'tie' ? 'Poll · tie' : 'Poll · closed';
-    const when = open ? (v.deadline ? left(v.deadline) : `${s.needed} of ${s.n} decide`) : `closed ${clock(v.closed || m.at)}`;
+    const when = open ? (v.deadline ? left(v.deadline) : T('{n} of {total} decide', { n: s.needed, total: s.n })) : T('closed {when}', { when: clock(v.closed || m.at) });
     const total = Math.max(1, open ? s.n : s.voted || 1);
     const opts = v.options.map(o => {
       const c = s.counts[o.id], pct = Math.round((c / total) * 100), win = !open && v.result === o.id;
       const cls = [approve ? o.id : 'opt', mine === o.id ? 'mine' : '', win ? 'win' : ''].join(' ');
       const mark = approve ? icon(o.id === 'yes' ? 'i-vt-yes' : 'i-vt-no', 'vt-ic') : '';
-      return `<button class="vt-o ${cls}" data-vt-opt="${esc(o.id)}" ${canVote ? '' : 'disabled'} aria-pressed="${mine === o.id}" aria-label="${esc(o.label)}: ${c} vote${c === 1 ? '' : 's'}">
-        <i class="vt-fill" style="width:${pct}%"></i>${mark}<span class="vt-l">${esc(o.label)}</span>${faces(s.by[o.id])}<b class="vt-n">${c}</b></button>`;
+      return `<button class="vt-o ${cls}" data-vt-opt="${esc(o.id)}" ${canVote ? '' : 'disabled'} aria-pressed="${mine === o.id}" aria-label="${esc(T(c === 1 ? '{what}: {n} vote' : '{what}: {n} votes', { what: lab(o), n: c }))}">
+        <i class="vt-fill" style="width:${pct}%"></i>${mark}<span class="vt-l">${esc(lab(o))}</span>${faces(s.by[o.id])}<b class="vt-n">${c}</b></button>`;
     }).join('');
     let foot = '';
     if (open) {
       const author = m.by === me() || (v.suggested && v.suggested.owner === me()) || meM.role === 'host';
-      const nudge = s.waiting.filter(x => x !== me()).length && mine ? `<button class="vt-link" data-vt="remind" title="Ping ${esc(names(s.waiting.filter(x => x !== me())))}">Nudge ${s.waiting.filter(x => x !== me()).length}</button>` : '';
-      foot = `<div class="vt-foot"><span>${s.voted} of ${s.n} voted${s.waiting.length && s.waiting.length <= 3 ? ` · waiting on ${esc(names(s.waiting))}` : ''}</span><span class="vt-sp"></span>${nudge}${rq && (meM.role === 'host' || (meM.role === 'admin' && !document.documentElement.classList.contains('session-tribe'))) ? `<button class="vt-link vt-now" data-vt="approve">${meM.role === 'host' && document.documentElement.classList.contains('session-tribe') ? 'Push through' : 'Approve now'}</button>` : ''}${author && !rq ? '<button class="vt-link" data-vt="close">Close</button>' : ''}</div>`;
+      const nudge = s.waiting.filter(x => x !== me()).length && mine ? `<button class="vt-link" data-vt="remind" title="${esc(T('Ping {names}', { names: names(s.waiting.filter(x => x !== me())) }))}">${esc(T('Nudge {n}', { n: s.waiting.filter(x => x !== me()).length }))}</button>` : '';
+      foot = `<div class="vt-foot"><span>${esc(T('{n} of {total} voted', { n: s.voted, total: s.n }))}${s.waiting.length && s.waiting.length <= 3 ? ` · ${esc(T('waiting on {names}', { names: names(s.waiting) }))}` : ''}</span><span class="vt-sp"></span>${nudge}${rq && (meM.role === 'host' || (meM.role === 'admin' && !document.documentElement.classList.contains('session-tribe'))) ? `<button class="vt-link vt-now" data-vt="approve">${meM.role === 'host' && document.documentElement.classList.contains('session-tribe') ? T('Push through') : T('Approve now')}</button>` : ''}${author && !rq ? `<button class="vt-link" data-vt="close">${T('Close')}</button>` : ''}</div>`;
     } else {
-      const counts = v.options.map(o => `${s.counts[o.id]} ${approve ? o.label.toLowerCase() : o.label}`).join(' · ');
-      const head2 = v.status === 'passed' ? 'Approved' : v.status === 'failed' ? (v.reason === 'no quorum' ? 'Too few votes' : 'Not yet') : v.status === 'tie' ? 'Tie' : v.result ? (v.options.find(o => o.id === v.result) || {}).label : 'No votes';
+      const counts = v.options.map(o => `${s.counts[o.id]} ${approve ? lab(o).toLowerCase() : o.label}`).join(' · ');
+      const head2 = v.status === 'passed' ? T('Approved') : v.status === 'failed' ? T(v.reason === 'no quorum' ? 'Too few votes' : 'Not yet') : v.status === 'tie' ? T('Tie') : v.result ? (v.options.find(o => o.id === v.result) || {}).label : T('No votes');
       const decided = v.status === 'passed' || (v.status === 'closed' && v.result);
-      const acts = rq ? (rq.stage === 'working' || rq.stage === 'released' ? `<div class="vt-stage st-${esc(rq.stage)}">${icon(rq.stage === 'released' ? 'i-check' : 'i-sparkle')}<span>${rq.stage === 'released' ? 'Released. It is in the main app.' : `${esc(nameOf(rq.pet))} is working on it.`}</span>${rq.stage === 'released' ? `<button type="button" class="btn primary vt-new" data-vt-new>${icon('i-play')}<span>Open the new version</span></button>` : ''}${v.reason === 'lead' ? `<small>Approved by ${esc(nameOf(v.closedBy))}</small>` : ''}</div>` : '')
+      const acts = rq ? (rq.stage === 'working' || rq.stage === 'released' ? `<div class="vt-stage st-${esc(rq.stage)}">${icon(rq.stage === 'released' ? 'i-check' : 'i-sparkle')}<span>${rq.stage === 'released' ? T('Released. It is in the main app.') : esc(T('{name} is working on it.', { name: nameOf(rq.pet) }))}</span>${rq.stage === 'released' ? `<button type="button" class="btn primary vt-new" data-vt-new>${icon('i-play')}<span>${T('Open the new version')}</span></button>` : ''}${v.reason === 'lead' ? `<small>${esc(T('Approved by {name}', { name: nameOf(v.closedBy) }))}</small>` : ''}</div>` : '')
         : decided && meM.role !== 'agent' && meM.role !== 'spectator' ? `<div class="vt-acts">
-          ${v.task ? `<span class="vt-done">${icon('i-check')}Task · ${esc(v.task.title)}</span>` : `<button class="btn vt-btn" data-vt="task">${icon('i-check')}Make it a task</button>`}
-          ${v.proposal ? `<span class="vt-done">${icon('i-vote')}On the Work board${v.proposal.status === 'approved' ? ' · approved' : ''}</span>` : `<button class="btn vt-btn" data-vt="board">${icon('i-vote')}Send to Board</button>`}</div>` : '';
+          ${v.task ? `<span class="vt-done">${icon('i-check')}${T('Task')} · ${esc(v.task.title)}</span>` : `<button class="btn vt-btn" data-vt="task">${icon('i-check')}${T('Make it a task')}</button>`}
+          ${v.proposal ? `<span class="vt-done">${icon('i-vote')}${T('On the Work board')}${v.proposal.status === 'approved' ? ` · ${T('approved')}` : ''}</span>` : `<button class="btn vt-btn" data-vt="board">${icon('i-vote')}${T('Send to Board')}</button>`}</div>` : '';
       foot = rq ? acts : `<div class="vt-res"><b>${esc(head2)}</b><span>${esc(counts)}</span></div>${acts}`;
     }
     const seenIds = Object.keys(v.seen || {});
-    const seen = open && seenIds.length ? `<div class="vt-seen" title="${esc(names(seenIds))}">${icon('i-eye')}Seen by ${seenIds.length === 1 ? esc(nameOf(seenIds[0])) : `${seenIds.length}`}</div>` : '';
+    const seen = open && seenIds.length ? `<div class="vt-seen" title="${esc(names(seenIds))}">${icon('i-eye')}${esc(T('Seen by {name}', { name: seenIds.length === 1 ? nameOf(seenIds[0]) : seenIds.length }))}</div>` : '';
     return `<div class="vt ${open ? 'open' : 'closed'} st-${esc(v.status)} ${suggested ? 'sug' : ''}" data-vote="${esc(m.id)}" data-ch="${esc(ch)}" ${open && !(v.seen || {})[me()] ? 'data-unseen="1"' : ''}>
-      <div class="vt-eye"><span class="vt-k">${esc(head)}</span><span class="vt-when" ${open && v.deadline ? `data-dl="${esc(v.deadline)}"` : ''}>${esc(when)}</span></div>
+      <div class="vt-eye"><span class="vt-k">${esc(T(head))}</span><span class="vt-when" ${open && v.deadline ? `data-dl="${esc(v.deadline)}"` : ''}>${esc(when)}</span></div>
       <div class="vt-q">${esc(v.pitch ? v.pitch.title : v.q)}</div>
       ${v.pitch && v.pitch.body ? `<div class="vt-pitch">${window.TribeMD ? window.TribeMD.render(v.pitch.body) : esc(v.pitch.body)}</div>` : ''}
-      ${v.pitch && open ? `<div class="vt-board">${icon('i-flag')}Goes to the Work board if approved: milestone, tasks from its checklist</div>` : ''}
-      ${rq ? `<div class="vt-sug">${icon('i-sparkle')}${esc(nameOf(rq.by))} asked ${esc(nameOf(rq.via || rq.pet))}</div>` : suggested ? `<div class="vt-sug">${icon('i-sparkle')}Suggested by ${esc(nameOf(v.suggested.agent))}${v.why ? ` · <span>${esc(v.why)}</span>` : ''}</div>` : ''}
-      ${rq && rq.plan && rq.plan.length ? `<div class="vt-plan"><b>${esc(rq.planBy || 'Claude')}'s plan</b><ol>${rq.plan.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>` : rq && open && document.documentElement.classList.contains('session-tribe') && Date.now() - Date.parse(m.at) < 180000 ? `<div class="vt-plan pending">${icon('i-sparkle')}Writing a plan…</div>` : ''}
+      ${v.pitch && open ? `<div class="vt-board">${icon('i-flag')}${T('Goes to the Work board if approved: milestone, tasks from its checklist')}</div>` : ''}
+      ${rq ? `<div class="vt-sug">${icon('i-sparkle')}${esc(T('{name} asked {who}', { name: nameOf(rq.by), who: nameOf(rq.via || rq.pet) }))}</div>` : suggested ? `<div class="vt-sug">${icon('i-sparkle')}${esc(T('Suggested by {name}', { name: nameOf(v.suggested.agent) }))}${v.why ? ` · <span>${esc(v.why)}</span>` : ''}</div>` : ''}
+      ${rq && rq.plan && rq.plan.length ? `<div class="vt-plan"><b>${esc(T("{name}'s plan", { name: rq.planBy || 'Claude' }))}</b><ol>${rq.plan.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>` : rq && open && document.documentElement.classList.contains('session-tribe') && Date.now() - Date.parse(m.at) < 180000 ? `<div class="vt-plan pending">${icon('i-sparkle')}${T('Writing a plan…')}</div>` : ''}
       ${rq && !open && v.reason === 'lead' ? '' : `<div class="vt-opts ${approve ? 'two' : ''}">${opts}</div>`}
       ${foot}${seen}</div>`;
   }
@@ -93,7 +95,7 @@
   const hints = new Map();   // message id -> { question, options, by }
   function hint(m) {
     const h = hints.get(m.id); if (!h || m.by !== me() || m.deleted) return '';
-    return `<div class="vt-hint" data-vh="${esc(m.id)}">${icon('i-vote')}<span>Turn this into a vote?</span><button class="vt-link" data-vh-go>Make it a vote</button><button class="vt-x" data-vh-x aria-label="Dismiss">${icon('i-x')}</button></div>`;
+    return `<div class="vt-hint" data-vh="${esc(m.id)}">${icon('i-vote')}<span>${T('Turn this into a vote?')}</span><button class="vt-link" data-vh-go>${T('Make it a vote')}</button><button class="vt-x" data-vh-x aria-label="${T('Dismiss')}">${icon('i-x')}</button></div>`;
   }
 
   // ---------- actions ----------

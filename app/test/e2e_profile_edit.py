@@ -137,6 +137,10 @@ def main():
             page.click("#pf-char-edit"); page.wait_for_selector("#olk-sheet", state="visible", timeout=10000)
             page.keyboard.press("Escape"); page.wait_for_selector("#olk-sheet", state="detached", timeout=5000)
             assert page.is_visible("#pf-editor"), "closing the creator keeps the editor"
+            # with the focus nowhere (the button you pressed was drawn again) Escape still closes what lies on top
+            page.click("#pf-char-edit"); page.wait_for_selector("#olk-sheet", state="visible", timeout=10000); page.wait_for_timeout(80); page.evaluate("document.activeElement.blur()")
+            page.keyboard.press("Escape"); page.wait_for_selector("#olk-sheet", state="detached", timeout=5000)
+            assert page.is_visible("#pf-editor"), "Escape closes the creator, not the editor behind it"
 
             # Done saves what's left and closes
             page.fill("#pf-bio", "Pixel art and level design.")

@@ -111,7 +111,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [huddlesum.js](../server/huddlesum.js) | After-huddle summary. A project setting, "Post a summary after each huddle" (off by default; the tribe host or the project's lead switches it in the… |  |
 | [identity.js](../server/identity.js) | Tribe ID: each person's own cryptographic ID, made on their device | [DM-WINDOW-PLAN](DM-WINDOW-PLAN.md) [TRIBE-ID-SAVED](TRIBE-ID-SAVED.md) |
 | [imgcolors.js](../server/imgcolors.js) | The main colors of a picture, on the server, with no dependencies (the inspiration board, server/inspo.js). colors(buffer, k = 6) -&gt; ['#RRGGBB', …]… |  |
-| [index.js](../server/index.js) | TribeCode server: zero dependencies, Node 20+ |  |
+| [index.js](../server/index.js) | TribeCode server: zero dependencies, Node 22+ |  |
 | [insights.js](../server/insights.js) | Insights feed for the Home "AI Insights" panel: GET /api/insights, POST /api/insights/explorer |  |
 | [inspo.js](../server/inspo.js) | The inspiration board (v0.25): drop pictures, Pinterest boards and pins, Dribbble or Behance shots, any gallery or website, Google Fonts links or… |  |
 | [integrator.js](../server/integrator.js) | Master integrator: lets one Claude Code agent (the host's, when "Integrator agent" is on) collect everyone's branches, check them, ask the humans for… |  |
@@ -235,7 +235,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 
 ## The app people see
 
-`app/ui/`, 366 files. Plain browser JavaScript, loaded by `index.html`. A file ending in `-core` or `core` has no screen: the browser, the server and the tests share it. The styles are in the `.css` file of the same name.
+`app/ui/`, 368 files. Plain browser JavaScript, loaded by `index.html`. A file ending in `-core` or `core` has no screen: the browser, the server and the tests share it. The styles are in the `.css` file of the same name.
 
 | File | What it does | Doc |
 | --- | --- | --- |
@@ -319,6 +319,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [dashband.js](../app/ui/dashband.js) | The dashboard's top: a large preview band of the main project, then "Needs attention" |  |
 | [dashboard.js](../app/ui/dashboard.js) | p15: your dashboard (the personal Home, #/hub), one calm page in order of what needs you: · "Right now" (the one hero): the 1-3 things that need you… |  |
 | [dashfresh.js](../app/ui/dashfresh.js) | A tribe's dashboard, freshened | [HOME-AND-FLINT-PANE](HOME-AND-FLINT-PANE.md) |
+| [dashstill.js](../app/ui/dashstill.js) | The dashboard stands still. projects.js writes a project's page as one text and other files fill places in it (the preview, Needs attention, Sharing… |  |
 | [deck.js](../app/ui/deck.js) | Slides: a light deck maker inside Files | [CRAFTS](CRAFTS.md) |
 | [demointro.js](../app/ui/demointro.js) | The intro before "See how TribeCode works": a few full-screen slides that say what the tour shows, how to drive it and that it's all pretend, before… |  |
 | [demowatch.js](../app/ui/demowatch.js) | "See how TribeCode works": a hands-off, ~2-minute tour that starts from a BLANK SLATE |  |
@@ -447,6 +448,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [motionkit.js](../app/ui/motionkit.js) | ! TribeCode Motion Kit: the engine behind Motion Studio |  |
 | [motionsocial.js](../app/ui/motionsocial.js) | ! TribeCode Motion Kit, social posts and share clips |  |
 | [motionstudio.js](../app/ui/motionstudio.js) | Motion Studio: make motion graphics in the app | [MOTION-STUDIO](MOTION-STUDIO.md) |
+| [moveover.js](../app/ui/moveover.js) | What you made alone comes along when your tribe moves | [WHERE-IS-MY-STUFF](WHERE-IS-MY-STUFF.md) |
 | [msgsearch.js](../app/ui/msgsearch.js) | Message search. Ctrl K shows a Messages group with the top hits as you type; "See all results" opens the search view (full screen on phones) with… |  |
 | [msgwin.js](../app/ui/msgwin.js) | The Messages window: friends, direct messages, calls and your agent in one window | [DM-WINDOW-PLAN](DM-WINDOW-PLAN.md) [DESIGN-PHILOSOPHY](DESIGN-PHILOSOPHY.md) |
 | [mycopy.js](../app/ui/mycopy.js) | A copy on your own computer, and your own line on GitHub | [AI-HELPERS-AND-OVERSIGHT](AI-HELPERS-AND-OVERSIGHT.md) |
@@ -728,7 +730,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 
 ## Tools for working on TribeCode
 
-`scripts/dev/`, 65 files. More on the ones you will use: [DEV-TOOLS.md](DEV-TOOLS.md).
+`scripts/dev/`, 66 files. More on the ones you will use: [DEV-TOOLS.md](DEV-TOOLS.md).
 
 | File | What it does | Doc |
 | --- | --- | --- |
@@ -796,6 +798,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [test.js](../scripts/dev/test.js) | npm run dev:test — the whole `npm test` suite, in parallel | [TEST-REPORT](TEST-REPORT.md) |
 | [toolbox-shots.py](../scripts/dev/toolbox-shots.py) | Web sizes of the real tool screenshots listed in templates/studio-shots.json | [SCREENSHOT-PERMISSIONS](SCREENSHOT-PERMISSIONS.md) |
 | [trending-check.js](../scripts/dev/trending-check.js) | Validates templates/trending.json (the "Trending on GitHub" feed) before a daily job commits it |  |
+| [try-app-builds.js](../scripts/dev/try-app-builds.js) | Builds and opens, on GitHub, the apps that TribeCode makes for people (Publish &gt; Android app, Computer app, iPhone app) | [PUBLISH](PUBLISH.md) |
 | [vapid-keys.js](../scripts/dev/vapid-keys.js) | Prints a fresh Web Push (VAPID) key pair as environment variables for hosts whose files get wiped (Render's free plan): set both on the service and… |  |
 
-724 files.
+727 files.

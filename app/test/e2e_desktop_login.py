@@ -1,9 +1,9 @@
 """Log in on the desktop app when your tribe isn't running (fix/desktop-login).
 
-The desktop app starts its tribe server only when its saved settings say a tribe is hosted here. After the app's data was
-cleared, or while a project kept on this device stood in for the tribe (server https://offline-demo.tribecode.invalid),
-nothing ran on localhost and every way in failed quietly. Now Log in says why, and "Sign in on this computer" starts the
-tribe in its folder and signs the host back in.
+After the app's data was cleared, or with the settings of a project that was kept on this device and is gone (server
+https://offline-demo.tribecode.invalid), nothing ran on localhost and every way in failed quietly. Now the tribe on this
+computer starts by itself. With Host switched off nothing starts: Log in says why, and "Sign in on this computer" starts
+the tribe in its folder and signs the host back in.
 
 Reuses the desktop simulation from e2e_demo_desktop.py (http://tauri.localhost/ under the app's CSP, Tauri stubs); the
 stubbed host_start really starts the tribe server, as the sidecar does.
@@ -16,7 +16,7 @@ import e2e_demo_desktop as dd
 
 CHROME = os.environ.get("TRIBE_CHROME", "/usr/bin/google-chrome")
 FIRST = "localStorage.setItem('tribecode.personalized', '1'); localStorage.setItem('tribecode.flint.tour', 'done'); localStorage.setItem('tribecode.firstrun.done', '1');"
-# what the PC had: a project kept on this device standing in for the tribe, hosting off
+# what the PC had: the settings of a project kept on this device, without the project, hosting off
 LEFTOVER = """if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1');
   localStorage.setItem('tribecode.settings.v1', JSON.stringify({ onboarded: true, name: 'Campw', server: { url: 'https://offline-demo.tribecode.invalid', token: 'offline-demo' }, hosting: false, hostOff: false, tour: { done: true } }));
   localStorage.setItem('tribecode.accounts.v1', JSON.stringify({ accounts: [{ id: 'dev:https://offline-demo.tribecode.invalid:me', kind: 'device', tribes: ['x'], name: 'Campw', member: 'me', server: { url: 'https://offline-demo.tribecode.invalid', token: 'offline-demo' } }], current: 'dev:https://offline-demo.tribecode.invalid:me', mode: 'signedin' })); }"""
@@ -43,8 +43,8 @@ def main():
     try:
         with sync_playwright() as p:
             b = p.chromium.launch(executable_path=CHROME if Path(CHROME).exists() else None, args=["--no-proxy-server", "--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessSendPreflights,IsolateSandboxedIframes"])
-            for case, seed in (("a cleared app", ""), ("a leftover device-only project", LEFTOVER)):
-                tribe = tmp / f"tribe-{len(seed)}"
+            for n, (case, seed) in enumerate((("a cleared app", ""), ("the leftover of a device-only project", LEFTOVER), ("Host switched off", LEFTOVER.replace("hostOff: false", "hostOff: true")))):
+                tribe = tmp / f"tribe-{n}"
                 # a tribe made on this computer before, with Campton as its host, not running now
                 start(4747, tribe)
                 req = urllib.request.Request("http://localhost:4747/api/bootstrap", data=json.dumps({"name": "Campton", "tribe": "Camp Tribe"}).encode(), headers={"Content-Type": "application/json"})
@@ -74,8 +74,8 @@ def main():
                 pg.goto("http://tauri.localhost/?skipIntro=1")
                 dd.until(pg, "!!(window.TribeAccounts && window.TribeApp && TribeApp.view())", 30, "the app is up")
                 pg.wait_for_timeout(1500)
-                if seed:
-                    assert not pg.evaluate("TribeClient.connected()"), f"{case}: nothing runs yet"
+                if "hostOff: true" in seed:
+                    assert not pg.evaluate("TribeClient.connected()") and not pg.evaluate("__started"), f"{case}: nothing runs"
 
                     # Log in says why there is no password or provider sign-in
                     pg.evaluate("TribeAccounts.login()")
@@ -84,7 +84,7 @@ def main():
 
                     # Sign in on this computer starts the tribe and signs the host back in
                     pg.evaluate("document.querySelector(\"#ac-login [data-ac='host']\").click()")
-                # a cleared app (desktop-home-easy): the tribe starts by itself and the host is back in, no Log in needed
+                # otherwise (desktop-home-easy) the tribe starts by itself and the host is back in, no Log in needed
                 dd.until(pg, "!!(window.TribeClient && TribeClient.connected() && (TribeClient.state().me || {}).role === 'host')", 60, f"{case}: signed back in as the host")
                 st = pg.evaluate("({ name: TribeClient.state().me.name, tribe: TribeClient.state().tribe.name, base: TribeClient.base(), mode: TribeAccounts.mode(), s: JSON.parse(localStorage.getItem('tribecode.settings.v1')) })")
                 assert st["name"] == "Campton" and st["tribe"] == "Camp Tribe" and st["base"] == "http://localhost:4747" and st["mode"] == "signedin", st
@@ -92,7 +92,7 @@ def main():
                 ctx.close(); stop_all()
             b.close()
         assert not errors, errors
-        print("e2e_desktop_login: OK (a cleared app starts its tribe by itself; with a leftover device-only project Log in explains, and Sign in on this computer starts the tribe and signs the host back in)")
+        print("e2e_desktop_login: OK (a cleared app and one with an old leftover start their tribe by themselves; with Host switched off Log in explains, and Sign in on this computer starts the tribe and signs the host back in)")
     finally:
         stop_all()
 

@@ -246,7 +246,7 @@
   }
   function chip() {
     let c = document.getElementById('ns-chip'); if (c) return c;
-    c = document.createElement('button'); c.type = 'button'; c.id = 'ns-chip'; c.className = 'ns-chip'; c.title = T('What should I do next?'); c.setAttribute('aria-label', T('What should I do next?'));
+    c = document.createElement('button'); c.type = 'button'; c.id = 'ns-chip'; c.className = 'ns-next'; c.title = T('What should I do next?'); c.setAttribute('aria-label', T('What should I do next?'));
     c.innerHTML = `${ic('flag', 14)}<span>${esc(T('Next'))}</span>`; c.onclick = open;
     return c;
   }

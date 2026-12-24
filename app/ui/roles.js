@@ -36,6 +36,7 @@
     if (r === 'mod') return `<span class="role-pill rp-mod" title="Mod: keeps the chat kind">Mod</span>`;
     return '';
   }
+  const T = (s, v) => (window.TribeI18n ? window.TribeI18n.t(s, v) : v ? s.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m)) : s);
   const label = r => LABEL[r] || r;
 
   // ---------- state ----------
@@ -178,16 +179,16 @@
         : `<span class="rl-fixed" title="Only the host can change this">${label(p.role)}</span>`;
       const muted = p.mutedUntil && Date.parse(p.mutedUntil) > Date.now();
       return `<li class="rl-person"><span class="avatar" style="background:${esc(p.color)};color:${ink(p.color)}">${esc(initials(p.name))}</span>
-        <span class="rl-who"><b>${esc(p.name)}</b>${badge(p)}${p.projectRole ? `<small>${label(p.projectRole)} in this project</small>` : ''}${p.guest ? '<small>guest pass</small>' : ''}${muted ? `<small class="rl-muted">muted until ${esc(ago(p.mutedUntil))}</small>` : ''}</span>${picker}</li>`;
+        <span class="rl-who"><b>${esc(p.name)}</b>${badge(p)}${p.projectRole ? `<small>${label(p.projectRole)} in this project</small>` : ''}${p.guest ? '<small>guest pass</small>' : ''}${muted ? `<small class="rl-muted">${esc(T('muted until {when}', { when: ago(p.mutedUntil) }))}</small>` : ''}</span>${picker}</li>`;
     }).join('');
     let group = '';
     const matrix = st.matrix.map(c => {
       const head = c.group !== group ? `<tr class="rl-group"><th colspan="5" scope="colgroup">${esc(group = c.group)}</th></tr>` : '';
       const cells = cols.map(r => {
         const cell = c.cells[r];
-        if (c.locked && r !== 'host') return `<td><span class="rl-cell locked" title="Host only" aria-label="${esc(c.label)} for ${label(r)}: host only">${LOCK}</span></td>`;
-        if (r === 'host') return `<td><span class="rl-cell on fixed" title="The host can always do this" aria-label="${esc(c.label)} for Host: always">${CHECK}</span></td>`;
-        return `<td><button class="rl-cell ${cell.on ? 'on' : ''} ${cell.changed ? 'changed' : ''}" role="switch" aria-checked="${cell.on}" data-cap="${esc(c.id)}" data-col="${r}" ${cell.edit ? '' : 'disabled'} title="${cell.edit ? (cell.on ? 'On' : 'Off') + (cell.changed ? ' (changed from default)' : '') : 'You can only change rows you hold, for roles below yours'}" aria-label="${esc(c.label)} for ${label(r)}">${cell.on ? CHECK : ''}</button></td>`;
+        if (c.locked && r !== 'host') return `<td><span class="rl-cell locked" title="Host only" aria-label="${esc(`${T('{what} for {role}', { what: T(c.label), role: T(label(r)) })}: ${T('host only')}`)}">${LOCK}</span></td>`;
+        if (r === 'host') return `<td><span class="rl-cell on fixed" title="The host can always do this" aria-label="${esc(`${T('{what} for {role}', { what: T(c.label), role: T('Host') })}: ${T('always')}`)}">${CHECK}</span></td>`;
+        return `<td><button class="rl-cell ${cell.on ? 'on' : ''} ${cell.changed ? 'changed' : ''}" role="switch" aria-checked="${cell.on}" data-cap="${esc(c.id)}" data-col="${r}" ${cell.edit ? '' : 'disabled'} title="${cell.edit ? (cell.on ? 'On' : 'Off') + (cell.changed ? ' (changed from default)' : '') : 'You can only change rows you hold, for roles below yours'}" aria-label="${esc(T('{what} for {role}', { what: T(c.label), role: T(label(r)) }))}">${cell.on ? CHECK : ''}</button></td>`;
       }).join('');
       return `${head}<tr class="${c.locked ? 'is-locked' : ''}"><th scope="row">${esc(c.label)}${c.locked ? ` <span class="rl-ho" title="Host only">${LOCK}</span>` : ''}</th>${cells}</tr>`;
     }).join('');

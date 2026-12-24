@@ -162,15 +162,16 @@
     if (!files.length) return toast('PNG, JPEG, GIF or WebP pictures only.');
     if (files.length > 6) { toast('Up to 6 pictures at a time. Sending the first 6.'); files = files.slice(0, 6); }
     const big = files.find(f => f.size > MAX); if (big) return toast(`${big.name || 'That picture'} is over 6 MB.`);
-    const inp = $('#chat-input'), text = inp ? inp.value.trim() : '';
+    const inp = $('#chat-input'), words = window.TribeE2E.withMedia(ch, inp ? inp.value.trim() : ''), text = words.text;   // in a private chat they follow, locked
     try {
       const items = await Promise.all(files.map(async f => ({ data: await toB64(f), mime: f.type })));
       const O = window.TribeOfflineChat, bytes = files.reduce((n, f) => n + (f.size || 0), 0);   // p7: offline, it waits in the outbox
       if (O && O.queueMedia(ch, items.length === 1 ? `/chat/${ch}/image` : `/chat/${ch}/images`, items.length === 1 ? { ...items[0], text } : { items, text }, (text ? text + ' · ' : '') + (items.length === 1 ? 'Picture' : `${items.length} pictures`), bytes)) {
-        if (inp) { inp.value = ''; inp.dispatchEvent(new Event('input', { bubbles: true })); } return;
+        words.sent(); if (inp) { inp.value = ''; inp.dispatchEvent(new Event('input', { bubbles: true })); } return;
       }
       if (items.length === 1) await C.api(`/chat/${ch}/image`, { method: 'POST', body: { ...items[0], text } });
       else await C.api(`/chat/${ch}/images`, { method: 'POST', body: { items, text } });
+      words.sent();
       if (inp) { inp.value = ''; inp.dispatchEvent(new Event('input', { bubbles: true })); }
     } catch (err) { toast(err.message); }
   }
@@ -224,10 +225,10 @@
       if (e.target.closest('.gp-x')) return closeGif();
       const tb = e.target.closest('[data-gt]'); if (tb) return tab(tb.dataset.gt);
       const c = e.target.closest('[data-send]'); if (!c) return;
-      const v = c.dataset.send; closeGif();
+      const v = c.dataset.send, to = cur(); closeGif();
       if (v.startsWith('file:')) {   // a GIF file from this project: send it again as a picture
         const [, ch, f] = v.split(':');
-        try { const blob = await (await fetch(window.TribeMedia ? await window.TribeMedia.urlAsync(media(ch, f)) : media(ch, f))).blob(); await sendImages([new File([blob], 'gif.gif', { type: 'image/gif' })]); } catch (err) { toast(err.message); }
+        try { const blob = await (await fetch(window.TribeMedia ? await window.TribeMedia.urlAsync(media(ch, f)) : media(ch, f))).blob(); await sendImages([new File([blob], 'gif.gif', { type: 'image/gif' })], to); } catch (err) { toast(err.message); }
       } else sendText(v);
     });
     const q = p.querySelector('#gp-q'); if (q) { q.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => search(q.value.trim()), 300); }); }
@@ -252,7 +253,7 @@
     el.innerHTML = `<div class="sc-rows">
       <div class="sc-r"><span>Link previews</span><button class="toggle set-toggle" role="switch" id="sc-prev" aria-label="Link previews" aria-checked="${prev.previews !== false}" ${host ? '' : 'disabled'}><span class="switch"></span></button></div>
       <div class="sc-r"><span>Chat backgrounds on this device</span><button class="toggle set-toggle" role="switch" id="sc-bg" aria-label="Chat backgrounds on this device" aria-checked="${bgOn}"><span class="switch"></span></button></div>
-      ${host ? `<div class="sc-r sc-key"><span>GIF search <small>${g.hasKey ? 'GIPHY key saved on this computer' : 'Add a free GIPHY API key (developers.giphy.com)'}</small></span><span class="sc-kin"><input class="input" id="sc-key" type="password" autocomplete="off" placeholder="${g.hasKey ? '••••••••' : 'GIPHY API key'}"><button class="btn sm" id="sc-key-save">${g.hasKey ? 'Replace' : 'Save'}</button>${g.hasKey ? '<button class="btn sm" id="sc-key-rm">Remove</button>' : ''}</span></div>` : `<p class="faint sc-note">${g.provider ? 'GIF search is on.' : 'GIF search is off; the host can turn it on.'}${prev.previews === false ? ' The host turned link previews off.' : ''}</p>`}
+      ${host ? `<div class="sc-r sc-key"><span>GIF search <small>${g.hasKey ? 'GIPHY key saved on this computer' : 'Add a free GIPHY API key (developers.giphy.com)'}</small></span><span class="sc-kin"><input class="input" id="sc-key" type="password" autocomplete="off" placeholder="${g.hasKey ? '••••••••' : 'GIPHY API key'}"><button class="btn sm" id="sc-key-save">${g.hasKey ? 'Replace' : 'Save'}</button>${g.hasKey ? '<button class="btn sm" id="sc-key-rm">Remove</button>' : ''}</span></div>` : `<p class="faint gif-note">${g.provider ? 'GIF search is on.' : 'GIF search is off; the host can turn it on.'}${prev.previews === false ? ' The host turned link previews off.' : ''}</p>`}
     </div>`;
     const pv = el.querySelector('#sc-prev');
     if (pv && host) pv.onclick = async () => { try { const r = await C.api('/embeds/settings', { method: 'PATCH', body: { previews: pv.getAttribute('aria-checked') !== 'true' } }); pv.setAttribute('aria-checked', String(r.previews)); previewsOff = !r.previews; cache.clear(); } catch (e) { toast(e.message); } };

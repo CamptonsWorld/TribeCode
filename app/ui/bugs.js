@@ -6,6 +6,7 @@
   const $ = s => document.querySelector(s);
   const C = window.TribeClient;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const T = (s, v) => (window.TribeI18n ? window.TribeI18n.t(s, v) : v ? s.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m)) : s);
   const recent = [];                                   // recent console errors for bug reports
   let bugs = [], loaded = false, autoSent = 0, filter = 'open';
 
@@ -169,7 +170,7 @@
       <div class="bug-cap-list" id="bug-files"></div>
       <label class="bug-cap-log"><input type="checkbox" id="bug-log" checked> <span>Attach a log snapshot</span> <button class="linkish" id="bug-log-see" type="button">See what's in it</button></label>
       <pre class="bug-cap-pre" id="bug-log-pre" hidden></pre>
-      <div class="faint" style="font-size:12px">Also attached: ${esc(currentView() || 'Home')}${window.TribeUpdater && window.TribeUpdater.current() ? ` · v${esc(window.TribeUpdater.current())}` : ''}. Tokens and keys are blanked out. Or paste a picture here with Ctrl V.</div>
+      <div class="faint" style="font-size:12px">${esc(T('Also attached: {where}. Tokens and keys are blanked out. Or paste a picture here with Ctrl V.', { where: T(currentView() || 'Home') + (window.TribeUpdater && window.TribeUpdater.current() ? ` · v${window.TribeUpdater.current()}` : '') }))}</div>
       <div class="modal-foot"><button class="btn" data-close>Cancel</button><span style="flex:1"></span><button class="btn" id="bug-save" type="button">Save to a file</button><button class="btn" id="bug-team" type="button" title="Opens a GitHub page with your report filled in. It is public, and you press Submit there.">Send to TribeCode</button><button class="btn primary" id="bug-go">Send report</button></div>`;
     $('#invite-modal').classList.remove('hidden'); $('#bug-what').focus();
     // One box (Camp, 2026-11-20): the first line becomes the title, the rest the description.

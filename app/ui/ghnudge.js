@@ -47,7 +47,7 @@
       <p class="ghn-lead">${T("Link it once and you're on the tribe's code right away. No invite emails, no waiting.")}</p>
       <div class="ghn-sign" id="ghn-sign"></div>
       <div class="ghn-done" hidden></div>
-      <p class="ghn-note">${T('No GitHub account?')} <a href="https://github.com/signup" target="_blank" rel="noopener noreferrer">${T('Make one free')}</a>${T(', then come back and tap Connect GitHub.')}</p>
+      <p class="ghn-note">${T('No GitHub account? {link}, then come back and tap Connect GitHub.').replace('{link}', () => `<a href="https://github.com/signup" target="_blank" rel="noopener noreferrer">${T('Make one free')}</a>`)}</p>
       <div class="ghn-acts"><button type="button" class="btn ghost" data-ghn="skip">${T('Skip')}</button></div>`;
     document.body.appendChild(card);
     window.TribeGitHub.mount(card.querySelector('#ghn-sign'));
@@ -80,7 +80,7 @@
   // ---------- still on your code: they left, and GitHub may still let them in (server/ghcollab.js `left`) ----------
   const WHY = {
     ask: 'TribeCode may not have added them there, so it didn’t take them off.',
-    signin: 'Sign in to GitHub in Settings first. Then TribeCode takes them off.',
+    signin: 'Connect GitHub in Settings first. Then TribeCode takes them off.',
     refused: 'GitHub doesn’t let your sign-in take people off. Do it on GitHub.',
     away: 'GitHub didn’t answer. TribeCode keeps trying.',
     still: 'GitHub still lets them in, maybe through an organization or a team.',
@@ -117,7 +117,7 @@
     const draw = v => {
       const who = (v.members || []).filter(m => m.login).map(m => `<li>${esc(m.name)} <small>@${esc(m.login)} · ${how(m)}</small></li>`).join('');
       el.innerHTML = `${leftHtml(v.left)}<div class="ghn-team"><div class="gh-line"><input class="input" id="ghn-repos" value="${esc((v.teamRepos || []).join(', '))}" placeholder="owner/name, owner/other" spellcheck="false" aria-label="${esc(T('Team repos'))}"><button type="button" class="btn" id="ghn-save">${T('Save')}</button></div>
-        <small>${v.owner.ready ? T('Adding people with your GitHub sign-in.') : T('Sign in to GitHub above first: people are added with your sign-in.')} ${v.repos.length ? esc(T('Now:')) + ' ' + v.repos.map(esc).join(', ') : ''}</small>
+        <small>${v.owner.ready ? T('Adding people with your GitHub sign-in.') : T('Connect GitHub above first: people are added with your account.')} ${v.repos.length ? esc(T('Now: {list}').replace('{list}', () => v.repos.join(', '))) : ''}</small>
         ${who ? `<ul class="ghn-repos">${who}</ul>` : ''}</div>`;
       el.querySelector('#ghn-save').onclick = async () => {
         try { draw((await C().api('/github/collab', { method: 'PUT', body: { repos: el.querySelector('#ghn-repos').value.split(/[\s,]+/).filter(Boolean) } })).collab); window.TribeApp && window.TribeApp.toast && window.TribeApp.toast(T('Saved. Members with GitHub linked are being added.')); }

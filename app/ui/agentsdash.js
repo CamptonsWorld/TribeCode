@@ -322,7 +322,7 @@
     FU.needs(needs.length, state === 'dash' && AO ? AO.agentsLine() : state === 'connect' ? T('Add an agent') : '');
     { const n = el.querySelector('#ao-work [data-ao-noteform] input'); if (n) { n.value = noteText; if (nfOn) n.focus({ preventScroll: true }); } }
     if (keepSel) { const n = el.querySelector(`#ao-work ${keepSel}`); if (n) n.focus({ preventScroll: true }); }
-    if (AO) { AO.wire(el); AO.fill(el).catch(() => {}); }
+    if (AO) AO.wire(el);   // and fills in the lines that need the server
     FU.sync();
     if (F) F.wire(el, { scope: 'project', reload: () => { if (el.isConnected && onView()) render(el); } });
     const on = el.querySelector('#ad-agents-on'); if (on) on.onclick = async () => { on.disabled = true; try { await C.api('/office', { method: 'PUT', body: { agentsOff: false } }); await O.load(true); render(el); } catch (e) { on.disabled = false; toast(e.message); } };

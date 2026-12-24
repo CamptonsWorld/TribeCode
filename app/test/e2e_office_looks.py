@@ -79,6 +79,8 @@ def main():
             cp.wait_for_function(OS + " && " + OS + ".art() && " + OS + ".chars().length >= 4", timeout=30000)
             camp_id = cp.evaluate("TribeClient.state().me.id")
 
+            # everybody gets a look of their own by chance, sometimes without hair or in a whole outfit: Camp starts with one that has every part
+            ok(api("/office/look", "PUT", {"look": {"v": 2, "skin": 2, "hair": 3, "hairColor": 3, "top": 1, "topColor": 8, "pants": 0, "pantsColor": 7, "shoes": 0, "shoesColor": 6}}, token=host), "a known look")
             # ---------- open Your look: a big preview and ten tabs, each with real pixel swatches ----------
             btn = cp.locator("#ad-office [data-os-act='look']:visible")
             if btn.count(): btn.first.click()
@@ -123,7 +125,8 @@ def main():
             assert cp.evaluate(DRAFT) == start, "Reset goes back to the look I opened with"
             cp.click("#olk-sheet [data-olk='undo']")
             assert cp.evaluate(DRAFT) == r1, "Undo after Reset"
-            # turning and poses
+            # turning and poses, also with a look that takes many words to describe: the row of poses once shrank to a line
+            cp.evaluate("document.querySelector('#olk-sheet .olk-desc').textContent = 'Deep brown skin, '.repeat(12)"); assert cp.evaluate("document.querySelector('#olk-sheet .olk-poses').offsetHeight") >= 32
             cp.click("#olk-sheet [data-olk-turn='1']"); assert "right" in cp.inner_text("#olk-sheet .olk-dir").lower()
             cp.click("#olk-sheet [data-olk-pose='sit']"); assert cp.get_attribute("#olk-sheet [data-olk-pose='sit']", "aria-checked") == "true"
             cp.click("#olk-sheet [data-olk-pose='walk']")
@@ -212,7 +215,8 @@ def main():
             ph.wait_for_selector("#olk-sheet .olk-prev", timeout=10000)
             ph.click("#olk-sheet [data-olk-tab='hair']")
             box = ph.evaluate("(() => { const r = document.querySelector('#olk-sheet').getBoundingClientRect(); return [r.left, r.right, r.top, r.bottom]; })()")
-            assert box[0] >= -1 and box[1] <= 391 and box[3] <= 845, box
+            assert box[0] >= -1 and box[1] >= 389 and box[1] <= 391 and box[3] <= 845, box
+            poses = ph.evaluate("[...document.querySelectorAll('#olk-sheet .olk-pose')].map(b => Math.round(b.getBoundingClientRect().right))"); assert len(poses) == 4 and max(poses) <= box[1] - 8, poses   # Sit and Type once stood off the screen
             small = ph.evaluate("""[...document.querySelectorAll('#olk-sheet .olk-chip, #olk-sheet .olk-tab, #olk-sheet .olk-sw, #olk-sheet .olk-pose, #olk-sheet .ui-foot .btn, #olk-sheet [data-olk-turn]')]
                 .filter(b => b.offsetParent).map(b => { const r = b.getBoundingClientRect(); return [b.className + (b.dataset.olkTab || b.dataset.olk || ''), Math.round(r.width), Math.round(r.height)]; }).filter(x => x[1] < 40 || x[2] < 40)""")
             assert not small, small[:6]

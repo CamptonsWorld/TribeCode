@@ -385,7 +385,7 @@
   setInterval(() => { if (document.body.dataset.view === 'home' && S.pj.crits && document.getElementById('pj-crit-slot')) { const k = reqText(); if (k !== drawCrit.rk) { drawCrit.rk = k; drawCrit(); } } }, 1200);
   // ---------- mounting ----------
   async function paint(where, slot, raw, focus) {
-    const b = view(raw), st = S[where], sig = JSON.stringify([b, sentence(b) ? !!(window.TribeFirstLook && window.TribeFirstLook.draft) : 0]);
+    const b = view(raw), st = S[where], sig = JSON.stringify([{ ...b, main: 0, isMain: b.isMain && b.pinned }, sentence(b) ? !!(window.TribeFirstLook && window.TribeFirstLook.draft) : 0]);
     if (st.band && st.band.__sig === sig) { if (st.band.parentNode !== slot) slot.replaceChildren(st.band); return; }
     const html = await bandHtml(b, where);
     if (!slot.isConnected) return;
@@ -409,7 +409,8 @@
   let seq = 0;
   async function mountProject(p) {
     const slot = $('#pj-band-slot'); if (!slot || !p) return;
-    if (S.pj.pid === p.id && S.pj.band) { slot.replaceChildren(S.pj.band); if (S.pj.crit) $('#pj-crit-slot') && $('#pj-crit-slot').replaceChildren(S.pj.crit); }
+    const back = (n, to) => { if (n && to && n.parentNode !== to) to.replaceChildren(n); };   // not when it is there already: a preview that runs would start again
+    if (S.pj.pid === p.id && S.pj.band) { back(S.pj.band, slot); back(S.pj.crit, $('#pj-crit-slot')); }
     else { S.pj.band = null; S.pj.crit = null; S.pj.all = false; }
     S.pj.pid = p.id;
     const my = ++seq;

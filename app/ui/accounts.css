@@ -50,13 +50,14 @@
 .ac-check span { display: flex; flex-direction: column; gap: 2px; }
 .ac-check b { font-size: 13.5px; }
 .ac-check small { color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+.ac-check small .ac-gone { display: block; margin-top: 4px; color: var(--ember-ink); font-size: inherit; font-weight: 600; }
 #ac-oa .oa-btns { display: flex; flex-direction: column; gap: 6px; }
 
 /* Home: signed out, or whose TEST account this is */
-.ac-banner { display: flex; align-items: center; gap: 14px; margin: 20px auto 12px; max-width: 980px; width: calc(100% - 48px); padding: 14px 16px;
+.ac-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin: 20px auto 32px; max-width: 980px; width: calc(100% - 48px); padding: 14px 16px;
   background: var(--surface); border: 1px solid var(--edge); border-left: 3px solid var(--accent); border-radius: var(--r-lg); }
 body.ac-testing .ac-banner { border-left-color: var(--amber); }
-.ac-b-t { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.ac-b-t { display: flex; flex-direction: column; gap: 2px; flex: 1 1 240px; min-width: 0; }
 .ac-b-t b { font-size: 15px; color: var(--text); }
 .ac-b-t small { color: var(--muted); font-size: 13px; }
 .ac-b-acts { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -65,6 +66,7 @@ body.ac-testing .ac-banner { border-left-color: var(--amber); }
 .pf-item.ac-mi .ac-test { margin-left: 6px; }
 .pf-menu .pf-item.ac-mi > .ac-face.sm { flex: 0 0 20px; width: 20px; height: 20px; padding: 0; }
 .pf-menu .pf-item.ac-mi > span:not(.ac-face) { flex: 1; min-width: 0; }
+.pf-item.ac-mi small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 12px; line-height: 1.35; }
 body.ac-out #ub-me .ub-t { cursor: pointer; }
 body.ac-testing #ub-me .ub-t { display: grid; grid-template-columns: minmax(0, auto) auto; column-gap: 6px; align-items: center; justify-content: start; }
 body.ac-testing #ub-me .ub-t > small { grid-column: 1 / -1; }

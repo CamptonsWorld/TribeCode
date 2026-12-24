@@ -302,7 +302,8 @@
         const n = displayName(m), tn = [...nm.childNodes].find(x => x.nodeType === 3 && x.nodeValue.trim());
         if (tn && tn.nodeValue !== n && (tn.nodeValue === m.name || nm.dataset.pfNick)) { tn.nodeValue = n; nm.dataset.pfNick = '1'; }
       }
-      row.classList.toggle('pf-muted', mine.muted.has(m.id) && m.id !== meId());
+      const hush = mine.muted.has(m.id) && m.id !== meId(), mb = row.querySelector('.mb');
+      row.classList.toggle('pf-muted', hush); if (hush && mb) mb.dataset.muted = window.TribeI18n ? window.TribeI18n.t('Muted message. Tap to show.') : 'Muted message. Tap to show.';
       mentions(row.querySelector('.mb'));
     }
     // member rows (room list, the people in the right panel)
@@ -401,7 +402,7 @@
       <div class="pf-id"><h3 class="pf-name"${nc ? ` style="color:${esc(nc.color)}" data-pf-fallback="${nc.fallback ? 1 : 0}"` : ''}>${esc(displayName(m))}</h3>
         <div class="pf-sub">${nick ? `<span>${esc(m.name)}</span>` : ''}${p.pronouns ? `<span>${esc(p.pronouns)}</span>` : ''}${m.agent && m.ownerName ? `<span>${esc(m.ownerName)}'s agent</span>` : ''}<span class="pf-st" data-state="${esc(st)}">${esc(STATE[st] || '')}</span></div>
         ${badges ? `<div class="pf-badges">${badges}</div>` : ''}</div>
-      ${s ? `<div class="pf-status">${s.emoji ? `<span class="pf-se">${esc(s.emoji)}</span>` : ''}<span>${esc(s.text || '')}</span></div>` : ''}
+      ${s ? `<div class="pf-says">${s.emoji ? `<span class="pf-se">${esc(s.emoji)}</span>` : ''}<span>${esc(s.text || '')}</span></div>` : ''}
       ${acts}
       ${p.bio ? `<section class="pf-sec"><span class="eyebrow">About me</span><div class="pf-bio">${bioHtml(p.bio)}</div></section>` : ''}
       ${links ? `<section class="pf-sec"><div class="pf-links">${links}</div></section>` : ''}
@@ -649,7 +650,7 @@
   const dirty = () => !!ed && snap(ed.draft) !== ed.saved;
   // an upload already saved on the server: it is the new starting point for that field
   function rebase(key) { if (!ed) return; const s = JSON.parse(ed.saved); s[0][key] = JSON.parse(snap(ed.draft))[0][key]; ed.saved = JSON.stringify(s); }
-  const sw = (id, on, attr) => `<button type="button" class="pf-sw ${on ? 'on' : ''}" ${attr}="${id}" style="background:${PALETTE[id]}" aria-label="${id}" aria-pressed="${!!on}" title="${id}"></button>`;
+  const sw = (id, on, attr) => `<button type="button" class="pf-swatch ${on ? 'on' : ''}" ${attr}="${id}" style="background:${PALETTE[id]}" aria-label="${id}" aria-pressed="${!!on}" title="${id}"></button>`;
   function previewData() {
     const d = ed.draft, m = meMember();
     const av = d.tab === 'photo' ? (d.avatar.kind === 'photo' ? d.avatar : null)
@@ -749,7 +750,7 @@
           <label class="pf-lbl"><span class="pf-lt">About you <small class="pf-count" id="pf-bio-n">${d.bio.length}/300</small></span><textarea class="input pf-bio-in" id="pf-bio" maxlength="300" rows="2" placeholder="What you like to make, what you’re good at">${esc(d.bio)}</textarea></label></section>
         <details class="pf-more pf-allmore" data-sec="more" ${opt('more')}><summary><span>More</span><small>Name color, banner, status, links and showcase</small></summary><div class="pf-more-b pf-more-all">
           <div class="pf-sub" data-sec="name"><div class="pf-lbl"><span class="pf-lt">Name color</span><div class="pf-row-sw" role="group" aria-label="Name color"><button type="button" class="pf-sw-def ${!d.nameColor ? 'on' : ''}" data-nc="" aria-pressed="${!d.nameColor}">Default</button>${Object.keys(PALETTE).map(k => sw(k, d.nameColor === k, 'data-nc')).join('')}</div><small class="pf-ct" id="pf-nc-ct">${ncLine(d.nameColor)}</small></div>
-            <div class="pf-ed-row"><span class="pf-lt">Banner</span><div class="pf-row-sw" role="group" aria-label="Banner"><button type="button" class="pf-sw none ${!d.banner ? 'on' : ''}" data-bn="" aria-label="No banner" aria-pressed="${!d.banner}" title="None"></button>${Object.keys(PALETTE).map(k => sw(k, d.banner && d.banner.color === k, 'data-bn')).join('')}<button type="button" class="btn sm" data-ed="banner">${d.banner && d.banner.image ? 'Change picture' : 'Picture'}</button></div></div>
+            <div class="pf-ed-row"><span class="pf-lt">Banner</span><div class="pf-row-sw" role="group" aria-label="Banner"><button type="button" class="pf-swatch none ${!d.banner ? 'on' : ''}" data-bn="" aria-label="No banner" aria-pressed="${!d.banner}" title="None"></button>${Object.keys(PALETTE).map(k => sw(k, d.banner && d.banner.color === k, 'data-bn')).join('')}<button type="button" class="btn sm" data-ed="banner">${d.banner && d.banner.image ? 'Change picture' : 'Picture'}</button></div></div>
             <div class="pf-two">${project() ? `<label class="pf-lbl"><span class="pf-lt">Nickname in this project <em>Optional</em></span><input class="input" id="pf-nick" maxlength="32" value="${esc(d.nick)}" autocomplete="off" placeholder="${esc(d.name)}"></label>` : ''}</div></div>
           <div class="pf-sub" data-sec="status"><h4 class="pf-sub-t">Status <small id="pf-st-sum">${statusSummary(d)}</small></h4>
           <div class="pf-status-row"><input class="input pf-se-in" id="pf-se" maxlength="16" value="${esc(d.status.emoji)}" placeholder="🙂" aria-label="Status emoji"><input class="input" id="pf-st" maxlength="80" value="${esc(d.status.text)}" placeholder="What are you up to?" aria-label="Status text"></div>

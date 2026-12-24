@@ -116,6 +116,11 @@ def main():
             assert pg4.evaluate(f"JSON.parse(localStorage.getItem('{KEY}')).dismiss") == 3
             pg4.close()
 
+            # ---- a new name while you are in: the greeting, your corner and `me` take it at once, not after a reload
+            pg.evaluate("TribeClient.api('/me', { method: 'PATCH', body: { name: 'Robin Reed' } })")
+            pg.wait_for_function("TribeClient.state().me.name === 'Robin Reed' && /Robin/.test(document.querySelector('#fl-greet .flg-hi').textContent) && /Robin/.test(document.querySelector('#ub-name').textContent)", timeout=5000)
+            pg.evaluate("TribeClient.api('/me', { method: 'PATCH', body: { name: 'Camp' } })"); pg.wait_for_function("TribeClient.state().me.name === 'Camp'", timeout=5000)
+
             # ---- Settings toggle off: no bubble
             pg.evaluate(f"localStorage.removeItem('{KEY}')")
             pg.evaluate("TribeSettings.open('ai')")

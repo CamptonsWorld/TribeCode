@@ -27,7 +27,7 @@ body.dt-on .sc-cele { bottom: 132px; }
 .dt-carry { position: absolute; left: 0; top: 0; will-change: transform; }
 .dt-carry.file { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px; background: var(--surface-2, #1E242D); border: 1px solid var(--edge, #2A313C); color: var(--text, #E8EAED); font: 600 13px var(--font, Inter, sans-serif); }
 .dt-file { font-size: 18px; }
-.dt-card { width: 200px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2, #1E242D); border: 1px solid var(--accent, #F26B1D); color: var(--text, #E8EAED); font: 600 13px/1.35 var(--font, Inter, sans-serif); }
+.dt-ghost { width: 200px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2, #1E242D); border: 1px solid var(--accent, #F26B1D); color: var(--text, #E8EAED); font: 600 13px/1.35 var(--font, Inter, sans-serif); }
 .task.dt-lifted { opacity: .35; }
 
 /* ---------- caption: one short line per chapter, above the bar ---------- */
@@ -56,9 +56,9 @@ body.dt-on .sc-cele { bottom: 132px; }
 .dt-seg.on { border-color: var(--accent, #F26B1D); }
 .dt-seg:hover, .dt-seg:focus-visible { border-color: var(--muted, #9AA4B2); outline: none; }
 .dt-meta { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
-.dt-title { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dt-now { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dt-time { margin-left: auto; font: 500 12px var(--mono, ui-monospace, monospace); color: var(--muted, #9AA4B2); flex: none; }
-.dt-bar.paused .dt-title::after { content: ' · paused'; color: var(--muted, #9AA4B2); font-weight: 500; }
+.dt-bar.paused .dt-now::after { content: ' · paused'; color: var(--muted, #9AA4B2); font-weight: 500; }
 
 /* ---------- the game's key caps (Preview) ---------- */
 .dt-keys { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 6px; z-index: 5; pointer-events: none; }
@@ -106,7 +106,7 @@ body.dt-on .sc-cele { bottom: 132px; }
   .dt-mid { gap: 0; }
   .dt-meta { flex-direction: column; align-items: flex-start; gap: 0; }
   .dt-time { margin-left: 0; font-size: 12px; }
-  .dt-title { font-size: 13px; max-width: 100%; }
+  .dt-now { font-size: 13px; max-width: 100%; }
   .dt-wide, .dt-speed { display: none; }
   .dt-b { height: 34px; padding: 0 11px; font-size: 13px; }
   body.dt-on:not(.m2-in-chat) .tabbar { bottom: calc(52px + env(safe-area-inset-bottom)); padding-bottom: 0; height: 62px; }

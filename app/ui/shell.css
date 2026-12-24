@@ -307,6 +307,13 @@ body[data-view="chat"] .window .main { padding-bottom: 18px; }
 /* Top right (desktop): update (only when one is ready) · bell · profile (rightmost icon) · divider · window lights.
    The right panel hides with the X in its own corner; the Tribe context drawer is Ctrl Shift K / Ctrl K. */
 @media (min-width: 821px) {
+  /* The search box stands in the middle, whatever comes and goes beside it: icons while the app opens, the pill when the line drops. */
+  .window > .titlebar { display: grid; grid-template-columns: minmax(auto, 1fr) minmax(200px, 560px) minmax(auto, 1fr); }
+  .window > .titlebar > * { grid-row: 1; }
+  .window > .titlebar > .tb-brand { grid-column: 1; justify-self: start; }
+  .window > .titlebar > .search { grid-column: 2; width: 100%; min-width: 0; margin: 0; }
+  .window > .titlebar > .tb-right { grid-column: 3; justify-self: end; }
+  .tb-right > .health-pill { order: -1; }
   .tb-right { gap: 6px; }
   .tb-right #sync-status { display: none; }   /* the profile button's dot shows the connection now */
   .tb-right #ctx-btn { display: none !important; }   /* repo.js still inserts it (phones use it); Ctrl Shift K opens the drawer */

@@ -472,7 +472,7 @@ def main():
             # desktop recorder: fake mic, no speech -> the host has no whisper now: paste fallback
             pg.evaluate("TribeCaptures.recorder()"); pg.wait_for_selector("#cap-rec #cap-rec-stop"); pg.wait_for_timeout(1500)
             pg.click("#cap-rec-stop"); pg.wait_for_selector(".cap-notes #cap-paste", timeout=10000)
-            assert "Transcript unavailable" in pg.locator(".cap-note").inner_text()
+            assert "Transcript unavailable" in pg.locator(".cpt-note").inner_text()
 
             # phone 390
             ph = login(b, {"width": 390, "height": 844}, "Maya", maya, mobile=True)

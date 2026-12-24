@@ -3,6 +3,7 @@
 @media (min-width: 821px) {
   /* what used to stack above him steps out of the way (Background helpers move to Agents, see flintpane.js) */
   html.session-tribe body.flp #room-pane { display: none; }
+  html.session-tribe body:not([data-view]) #room-pane { visibility: hidden; }   /* the first moment, before the app has started: not the panel from before, then Flint's */
   html.session-tribe body.flp #flint.flp-dock { flex: 1 1 auto; max-height: none; min-height: 0; padding: 0 14px 14px; border-top: 0; }
   html.session-tribe body.flp .panel.previewing #flint.flp-dock { display: none; }
   html.session-tribe body.flp #flint.flp-dock > .fl-head { display: none; }

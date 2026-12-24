@@ -27,7 +27,7 @@
 
   async function refresh() {
     if (!C() || !C().hasToken || !C().hasToken()) return;
-    try { st = await C().api('/testlink'); } catch { st = { test: null, canRun: false }; }
+    try { st = await C().api('/testlink'); } catch (e) { st = { test: null, canRun: false, err: e.message }; }
     paintStrip(); if (sh) draw();
   }
   // ---------- the sheet ----------
@@ -36,6 +36,7 @@
     if (!window.TribeUI || !window.TribeUI.sheet) return;
     if (window.TribeLadder) window.TribeLadder.close();
     close();
+    if (window.TribeNextOpts && window.TribeOffline && window.TribeOffline.solo && window.TribeOffline.solo()) return window.TribeNextOpts.sheet('friends');   // kept only in this browser: nobody can get in yet
     sh = window.TribeUI.sheet({ id: 'tst-sheet', eyebrow: 'Sharing', title: 'Test link', body: '<div class="tst" id="tst"></div>', onClose: () => { sh = null; } });
     draw(); refresh();
     return sh;
@@ -44,7 +45,7 @@
   function draw() {
     const root = sh && sh.el.querySelector('#tst'); if (!root) return;
     const t = st.test;
-    if (!st.canRun) { root.innerHTML = '<p class="tst-lead">Only the host or an admin makes test links.</p>'; return; }
+    if (!st.canRun) { root.innerHTML = `<p class="tst-lead">${esc(st.err || 'Only the host or an admin makes test links.')}</p>`; return; }
     if (!t) {
       root.innerHTML = `<p class="tst-lead">One link for a group chat. Friends join in their browser as guests, with no account or download, and it opens on <b>${esc(projName())}</b>.</p>
         <div class="tst-f"><label>Opens on</label>${seg('opens', pick.opens, OPENS, 'Opens on')}</div>

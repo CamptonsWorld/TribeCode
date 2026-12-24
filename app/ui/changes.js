@@ -76,8 +76,23 @@
   }
   const redraw = () => strips.forEach(s => s.draw && s.draw());
   // how many suggested changes wait for this person's OK in this project
-  const WAIT = { pid: '', n: 0 };
-  async function waiting(pid) { pid = pid || projectId(); if (!pid || !live()) return 0; try { const l = await mine(pid); WAIT.pid = pid; WAIT.n = l.filter(x => x.canDecide).length; } catch {} return WAIT.n; }
+  const WAIT = { pid: '', n: 0, at: 0 };
+  async function waiting(pid) {
+    pid = pid || projectId(); if (!pid || !live()) return 0;
+    const n = (await mine(pid)).filter(x => x.canDecide).length, was = WAIT.pid === pid ? WAIT.n : 0;
+    Object.assign(WAIT, { pid, n, at: Date.now() });
+    if (n !== was) window.dispatchEvent(new CustomEvent('tribe-waiting', { detail: { pid, n } }));   // the dashboard and Flint's pane draw it
+    return n;
+  }
+  // The same number for a card that draws at once: what this page knows. It asks when it doesn't know yet, or after half a
+  // minute; `tribe-waiting` says when the number is another one.
+  let counting = '';
+  function count(pid) {
+    pid = pid || projectId(); if (!pid || !live()) return 0;
+    const known = WAIT.pid === pid;
+    if (counting !== pid && (!known || Date.now() - WAIT.at > 30000)) { counting = pid; waiting(pid).finally(() => { if (counting === pid) counting = ''; }); }
+    return known ? WAIT.n : 0;
+  }
 
   // ---------- suggesting ----------
   async function suggest(tool, opts = {}) {
@@ -198,5 +213,5 @@
     btn.addEventListener('click', e => { e.preventDefault(); sheet(p()); });
     draw(); return { draw };
   }
-  window.TribeChanges = { how, line, can, strip, suggest, sheet, preview, undo, mine, waiting, entry, entryHTML };
+  window.TribeChanges = { how, line, can, strip, suggest, sheet, preview, undo, mine, waiting, count, entry, entryHTML };
 })();

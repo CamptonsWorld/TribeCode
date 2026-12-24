@@ -556,7 +556,7 @@
       el.addEventListener('click', e => {
         if (isCb(e.target)) { e.preventDefault(); this.toggle(e.target.parentNode); return; }
         const a = e.target.closest && e.target.closest('a[href]');
-        if (a && (e.ctrlKey || e.metaKey)) { e.preventDefault(); window.open(a.href, '_blank', 'noopener'); }
+        if (a && (e.ctrlKey || e.metaKey)) { e.preventDefault(); window.open(window.TribeMD ? window.TribeMD.link(a.href) : a.href, '_blank', 'noopener'); }
       });
       el.addEventListener('touchstart', e => { if (isCb(e.target)) e.preventDefault(); }, { passive: false });
       el.addEventListener('touchend', e => { if (isCb(e.target)) { e.preventDefault(); this.toggle(e.target.parentNode); } }, { passive: false });

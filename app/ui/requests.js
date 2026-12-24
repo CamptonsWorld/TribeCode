@@ -75,8 +75,8 @@
       let d; try { d = await load(pid, fresh); } catch { el.innerHTML = ''; return; }
       if (!el.isConnected) return;
       const h = barHtml(d, pid);
-      if (el.__rq === h) return; el.__rq = h;
-      el.innerHTML = h; el.hidden = !h; wireBar(el, pid, () => draw(true));
+      if (el.__rq === h) return; el.__rq = h; const back = window.TribeUI.typed(el);
+      el.innerHTML = h; el.hidden = !h; back(); wireBar(el, pid, () => draw(true));
     };
     el.__rqDraw = draw; mounted.add(el); el.dataset.rqPid = pid;
     return draw(true);
@@ -134,7 +134,7 @@
       const h = o.bare ? (rows || `<p class="faint rq-none">Nothing is waiting to be added.</p>`) : !others.length && !mineBar ? '' : `<section class="card rq-card" id="rq-card" aria-labelledby="rq-card-h"><span class="eyebrow">Main version</span><h3 id="rq-card-h">Requests</h3>
         ${rows}
         ${mineBar ? `<div class="rq-mine" id="rq-mine">${mineBar}</div>` : ''}</section>`;
-      if (el.__rq === h) return; el.__rq = h; el.innerHTML = h; if (!o.bare) lastCard.set(pid, h);
+      if (el.__rq === h) return; el.__rq = h; const back = window.TribeUI.typed(el); el.innerHTML = h; back(); if (!o.bare) lastCard.set(pid, h);   // another request came: the note you are writing to this one stays
       const mb = el.querySelector('#rq-mine'); if (mb) wireBar(mb, pid, () => draw(true));
       wireList(el, () => draw(true));
       if (others.some(w => w.pr)) poke(pid);

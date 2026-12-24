@@ -75,7 +75,7 @@ let n = 0; const shot = async (pg, k = 1) => { if (!OUT) return; for (let i = 0;
     // The rest of the dashboard never shows for a moment to fold away again, nor the last project's page under this name
     await pg.addInitScript(() => { const seen = window.__seen = []; (function tick() {
       const o = document.querySelector('#pj-overview');
-      if (o && o.offsetParent !== null && o.firstElementChild) {
+      if (o && o.offsetParent !== null && [...o.children].some(e => e.offsetHeight > 0)) {
         const slot = o.querySelector('.ph-slot:not([hidden]) .ph-name'), name = (slot || o.querySelector('#pj-name') || {}).textContent || '', rest = [...o.children].some(e => !e.matches('.ph-slot') && e.offsetHeight > 0);
         const now = name.trim() + (slot ? ', its app' : '') + (rest ? ', the rest' : ''); if (seen[seen.length - 1] !== now) seen.push(now);
       }

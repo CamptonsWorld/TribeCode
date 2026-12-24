@@ -22,6 +22,7 @@
     friends: ['Friends join with a link', 'Share this tribe and friends can join with one link.'],
     repo: ['The code repository lives on a computer', 'Branches, commits and the drift radar need git, which runs on a host. On this phone you can still sync files with GitHub.'],
     secretary: ['The Secretary runs on a host', 'It reads the tribe overnight and writes a journal, so it needs a computer or a cloud host that stays on.'],
+    devices: ['Your other devices can’t open it yet', 'This tribe is kept only in this browser. Share it, and you can open it on your phone and your computer, as the same person.'],
     huddle: ['Calls need a friend', 'It’s just you here for now. Share this tribe and friends can join the call.'],
     model: ['Big local models need a computer', 'Models like Qwen or Llama run on a computer with Ollama. Flint\'s free brain still works right here.'],
     captures: ['Captures run on a host', 'Screen and voice captures are saved and processed by the tribe\'s host.'],

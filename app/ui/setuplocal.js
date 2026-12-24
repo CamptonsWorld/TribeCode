@@ -170,6 +170,7 @@
   // project's code (a game made from a sentence, files written in Files › Code). They are sent before this device
   // forgets its copy; if one does not arrive the move stops there and Try again sends them again (the host makes no
   // second project: it remembers the draft). data: what exportSolo() sent; d: the host's answer.
+  const LATE = 'Your project arrived, but what you made did not come along yet. It is still safe on this device.';
   async function sendDesigns(server, token, data, d, say = () => {}) {
     const PL = window.TribePhoneLocal || {}, DS = (PL.designs && PL.designs()) || {};
     const send = (method, path, body, project) => realFetch(`${server}/api${path}`, { method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token, ...(project ? { 'X-Project': project } : {}) }, body: JSON.stringify(body) }).then(x => ({ ok: x.ok, status: x.status })).catch(() => ({ ok: false, status: 0 }));
@@ -184,7 +185,7 @@
       if (code) { say('Bringing your files over…'); if (await sendCode(send, pp, to.id, code)) sent++; else missed++; }
       if (show && (code || ds.site || ds.app)) await send('PUT', '/dash/show', { show }, to.id);   // what the dashboard was showing here; there the code's page would always come first
     }
-    if (missed) throw new Error('Your project arrived, but what you made did not come along yet. It is still safe on this device.');
+    if (missed) throw new Error(LATE);
     return sent;
   }
   async function sendCode(send, pp, pid, code) {
@@ -211,10 +212,19 @@
       }
     };
     const full = d => (d.projects || []).length === 12 || (d.projects || []).some(g => g.tasks === 300 || g.docs === 60);   // an older TribeCode takes that much, and drops the rest without a word
-    let data = OFF().exportSolo(), d = await post(data);
-    if (d.again && short(data, d) && !full(d)) d = await post(data = OFF().exportSolo({ again: true }));
+    const M = window.TribeMoveOver, ready = async o => { const data = OFF().exportSolo({ all: true, ...o }); return { data, media: await M.pack(data) }; };
+    let { data, media } = await ready(), edited = M.changed(server, data), d = await post(data);
+    if (d.again && (edited || short(data, d)) && !full(d)) { ({ data, media } = await ready({ again: true })); d = await post(data); }
     if (short(data, d)) throw new Error('Not all of it fits in that version of TribeCode. Update TribeCode there, then try again. Everything is still safe on this device.');
     await sendDesigns(server, token, data, d, say);
+    let left; try { left = await M.send({ server, token, data, answer: d, media, say }); } catch (e) { console.warn(e); throw new Error(LATE); }
+    return { ...d, left };   // left: the names of what that tribe did not take. It stays on this device
+  }
+  // "Bring it into this tribe" (mystuff.js): a project that waits on this device (offline.js aside()) goes into the tribe you
+  // are in. The device lets go of it once that tribe has everything.
+  async function bring(id, say) {
+    const d = await OFF().reading(id, () => sendAll(window.TribeClient.base(), S().get().server.token, say));
+    if (d && !d.left.length) await OFF().drop(id); else if (d) { window.TribeMoveOver.told(d.left); window.TribeMoveOver.tell(); }
     return d;
   }
   // Send it, then switch this device over to the host. The local copy is forgotten only after the host has everything.
@@ -222,7 +232,7 @@
     say('Bringing your project over…');
     const d = await sendAll(server, token, say);
     const name = S().get().name, first = (d.projects || [])[0];
-    OFF().forget(); if (window.TribeCloudHome) window.TribeCloudHome.done(server);
+    OFF().forget(d.left.length > 0); window.TribeMoveOver.told(d.left); if (window.TribeCloudHome) window.TribeCloudHome.done(server);
     S().set({ server: { url: server, token }, hosting: !!hosting, ...(hosting ? { hostOff: false, tribeHere: true } : {}), name });
     try { if (first && first.id) localStorage.setItem('tribecode.project:' + server, first.id); sessionStorage.setItem('tribecode.view', 'home'); } catch {}
     say('Done. Opening it…');
@@ -370,11 +380,11 @@
     };
   }
   function guideSheet(d) {
-    const s = sheet(`<header class="ph-h">${back}<div><span class="eyebrow">A GitHub repo</span><h3>Sign in to GitHub first</h3></div></header>
+    const s = sheet(`<header class="ph-h">${back}<div><span class="eyebrow">A GitHub repo</span><h3>Connect GitHub first</h3></div></header>
       <p class="ph-lead">To put ${esc(((OFF() && OFF().state && (OFF().state().projects || []).find(x => x.id === pid())) || {}).name || 'the project')} on GitHub, TribeCode needs a way to write to it. Pick one; each takes a minute.</p>
       ${guideWays(d)}
       <p class="ph-err hidden" id="su-gh-gerr" role="alert"></p>
-      <div class="ph-acts su-gh-acts"><button class="btn" id="su-gh-ro" title="Public repos can be viewed without signing in">Continue read-only</button><button class="btn primary" id="su-gh-recheck">Check again</button></div>`, 'su-gh-guide', 'Sign in to GitHub');
+      <div class="ph-acts su-gh-acts"><button class="btn" id="su-gh-ro" title="Public repos can be viewed without signing in">Continue read-only</button><button class="btn primary" id="su-gh-recheck">Check again</button></div>`, 'su-gh-guide', 'Connect GitHub');
     const err = t => { const e = s.querySelector('#su-gh-gerr'); e.textContent = t; e.classList.toggle('hidden', !t); };
     const recheck = async (quiet) => {
       const b = s.querySelector('#su-gh-recheck'); if (!quiet) { b.disabled = true; b.textContent = 'Checking…'; }
@@ -507,7 +517,7 @@
 
   // feat/easy-start: another screen's attempt failed (the dashboard's Put this tribe online): the same calm screen.
   function showFailed(msg) { syncing('Putting your tribe on this computer'); failed(msg, computer); }
-  const api = { start, where, choose, close, failed: showFailed, host: { computer: hostComputer, importTo, sendAll, desktopApp, phoneLike }, github: { connect, live, mirror, files, guide: { detect: detectGitHub, html: guideWays, bind: bindWays, checks: guideSheetChecks } }, state: () => ({ open: el ? el.id : null, pid: pid(), home: homeOf() }), pid };
+  const api = { start, where, choose, close, bring, failed: showFailed, host: { computer: hostComputer, importTo, sendAll, desktopApp, phoneLike }, github: { connect, live, mirror, files, guide: { detect: detectGitHub, html: guideWays, bind: bindWays, checks: guideSheetChecks } }, state: () => ({ open: el ? el.id : null, pid: pid(), home: homeOf() }), pid };
   window.TribeLocalSetup = api;
   // Also on window.TribeSetup (setup.js owns that name for the role cards): TribeSetup.start() / .where() for other screens.
   const alias = () => { const t = window.TribeSetup; if (!t) return; if (!t.start) t.start = start; if (!t.where) t.where = where; };

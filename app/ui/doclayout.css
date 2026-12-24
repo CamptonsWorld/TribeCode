@@ -24,7 +24,7 @@ body.dl-wide .window .main { padding-top: 24px; }
 .dl-where { overflow: hidden; text-overflow: ellipsis; max-width: 260px; color: var(--muted); }
 .dl-status { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .dl-meta .doc-peers { margin-left: 6px; font-family: var(--font); }
-.dl-meta .co-av { box-shadow: 0 0 0 2px var(--main, var(--canvas)); }
+.dl-meta .ce-av { box-shadow: 0 0 0 2px var(--main, var(--canvas)); }
 .doc-toolbar.dl-acts { flex: none; margin: 0; gap: 4px; font-size: 13px; }
 .dl-acts .btn { height: 34px; }
 .dl-acts .dx-tool { width: 34px; padding: 0; }

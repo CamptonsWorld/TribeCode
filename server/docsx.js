@@ -91,6 +91,14 @@ module.exports = function docsx({ store, id, str, slug: slugify, broadcast, docs
   const threads = s => store.readJSON(cRel(s), []);
   const saveThreads = (s, list) => { store.writeJSON(cRel(s), list); broadcast({ type: 'doc-comments', slug: s, threads: list }); return list; };
 
+  // The threads of a page that moves here (server/soloimport.js). They are all one person's, and nobody is told: nothing new was said.
+  function bring(s, list, me) {
+    const at = v => (Date.parse(v) ? new Date(v).toISOString() : new Date().toISOString()), rows = v => (Array.isArray(v) ? v : []).filter(x => x && typeof x === 'object' && str(x.body, 4000)).slice(0, 200);
+    const out = rows(list).map(t => ({ id: 'c' + id(8), quote: str(t.quote, 500), offset: Math.max(0, Number(t.offset) || 0), by: me.id, at: at(t.at), body: str(t.body, 4000), resolved: !!t.resolved, ...(t.resolved ? { resolvedBy: me.id } : {}),
+      replies: rows(t.replies).map(r => ({ id: 'r' + id(8), by: me.id, at: at(r.at), body: str(r.body, 4000) })) }));
+    if (out.length) saveThreads(s, out);
+  }
+
   // ---------- meta: pin + parent ----------
   function setMeta(s, { pinned, parent }) {
     const r = store.readMd(`docs/${s}.md`); if (!r) return null;
@@ -169,5 +177,5 @@ module.exports = function docsx({ store, id, str, slug: slugify, broadcast, docs
       bus.notify({ type: 'mention', to: [mid], from: me.id, priority: 'normal', view: 'docs', ref: d.slug, title: `${me.name} mentioned you in a comment on ${d.title}`, body: text.slice(0, 160) });
   }
 
-  return { route, templates, backlinks, history, onWrite, setMeta, mentioned };
+  return { route, templates, backlinks, history, onWrite, setMeta, mentioned, bring };
 };

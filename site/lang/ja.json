@@ -811,7 +811,7 @@
 "{0}{1} with nothing to install. Join a friend's tribe from their link, or try the {2}.": "{0}{1}、インストール不要。友だちのリンクからトライブに参加するか、{2}を試せます。",
 "In your browser": "ブラウザで",
 "demo tribe": "デモトライブ",
-"{0}With Node 20+ and git: clone the repository and run {1}, then open {2}.": "{0}Node 20 以上と git があれば、リポジトリをクローンして {1} を実行し、{2} を開きます。",
+"{0}With Node 22+ and git: clone the repository and run {1}, then open {2}.": "{0}Node 22 以上と git があれば、リポジトリをクローンして {1} を実行し、{2} を開きます。",
 "From the code": "コードから",
 "{0}A {1} and {2} come with the repository for an always-on tribe. See {3}.": "{0}常時稼働のトライブ用に、{1} と {2} がリポジトリに入っています。{3} を参照。",
 "On your own server": "自分のサーバーで",

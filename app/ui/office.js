@@ -142,7 +142,7 @@
   }
   function boardHtml(b) {
     if (!b) return '';
-    const sum = [b.todo ? `${b.todo} ${tr('to do')}` : '', b.doing ? `${b.doing} ${tr('in progress')}` : '', b.requests ? `${b.requests} ${tr('waiting for an OK')}` : ''].filter(Boolean).join(' · ') || tr('Nothing waiting');
+    const n = (k, s) => (k ? tr(s).replace('{n}', k) : ''), sum = [n(b.todo, '{n} to do'), n(b.doing, '{n} in progress'), n(b.requests, '{n} waiting for an OK')].filter(Boolean).join(' · ') || tr('Nothing waiting');
     return `<p class="of-sum">${esc(sum)}</p>${(b.top || []).length ? `<ul class="of-cards">${b.top.map(t => `<li data-task="${esc(t.id)}"><span>${esc(t.title)}</span>${t.who ? `<em>${esc(t.who)}</em>` : ''}</li>`).join('')}</ul>` : ''}`;
   }
   function floor(d, full) {

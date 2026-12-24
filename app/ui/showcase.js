@@ -385,7 +385,7 @@
     document.querySelectorAll('.sc-cele').forEach(x => x.remove());
     const el = document.createElement('div'); el.className = 'sc-cele'; el.id = 'sc-cele'; el.setAttribute('role', 'status');
     el.innerHTML = `<span class="sc-cele-mark" aria-hidden="true"><svg class="i"><use href="#i-flag"/></svg></span><div class="sc-cele-t"><span class="eyebrow">Milestone shipped</span><b>${esc(m.version)} shipped 🎉</b><small>${esc(m.short || m.title)} · ${p.total} tasks · ${esc(db().tribe.name)}</small></div>
-      <button class="btn sm" data-sc-go>See the board</button><button class="sc-x" data-sc-x aria-label="Dismiss">×</button>`;
+      <button class="btn sm" data-sc-go>See the board</button><button class="sc-close" data-sc-x aria-label="Dismiss">×</button>`;
     document.body.appendChild(el);
     el.querySelector('[data-sc-go]').onclick = () => { el.remove(); A() && A().show('board'); };
     el.querySelector('[data-sc-x]').onclick = () => el.remove();

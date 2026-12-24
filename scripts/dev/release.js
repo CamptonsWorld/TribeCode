@@ -45,6 +45,7 @@ const files = {
   'app/package.json': s => s.replace(/("version":\s*")[^"]+(")/, `$1${next}$2`),
   'app/src-tauri/tauri.conf.json': s => s.replace(/("version":\s*")[^"]+(")/, `$1${next}$2`),
   'app/src-tauri/Cargo.toml': s => s.replace(/^(version\s*=\s*")[^"]+(")/m, `$1${next}$2`),
+  'app/src-tauri/Cargo.lock': s => s.replace(/(name = "tribecode"\r?\nversion = ")[^"]+(")/, `$1${next}$2`),   // the app's own line in the list of parts
 };
 let swFrom = null, swTo = null, buildId = '';
 if (!CHECK && next !== cur) {
@@ -93,7 +94,7 @@ if (!argv.includes('--skip-tests')) {
 // ---- 4. next steps ----
 console.log(problems.length ? `\n${problems.length} problem(s): fix them before releasing.` : '\nReady. Nothing was pushed. To ship it:');
 if (!problems.length) console.log(`
-  git add -A package.json app/package.json app/src-tauri/tauri.conf.json app/src-tauri/Cargo.toml app/ui/sw.js app/ui/index.html CHANGELOG.md
+  git add -A package.json app/package.json app/src-tauri/tauri.conf.json app/src-tauri/Cargo.toml app/src-tauri/Cargo.lock app/ui/sw.js app/ui/index.html CHANGELOG.md
   git add -A docs site app/ui     # the pages made above
   git commit -m "v${next}: <one line>"          # with the Co-Authored-By / Claude-Session trailers
   git checkout dev && git merge --no-ff <your-branch> && git push origin dev

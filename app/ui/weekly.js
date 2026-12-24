@@ -38,7 +38,7 @@
   function page(d, o = {}) {
     close();
     const el = document.createElement('div'); el.id = 'wk-page'; el.className = 'wk-scrim'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'wk-title');
-    el.innerHTML = `<article class="wk-card"><header class="wk-head"><div><span class="eyebrow">${esc(o.preview ? t('This week so far') : t('Your week'))}</span><h2 id="wk-title">${esc(d.title)}</h2><small class="faint">${esc(when(d.at))}</small></div><button type="button" class="btn sm icon" id="wk-x" aria-label="${esc(t('Close'))}">${ic('x', 16)}</button></header>
+    el.innerHTML = `<article class="wk-card"><header class="wk-top"><div><span class="eyebrow">${esc(o.preview ? t('This week so far') : t('Your week'))}</span><h2 id="wk-title">${esc(d.title)}</h2><small class="faint">${esc(when(d.at))}</small></div><button type="button" class="btn sm icon" id="wk-x" aria-label="${esc(t('Close'))}">${ic('x', 16)}</button></header>
       <div class="wk-body">${d.ai ? `<div class="wk-ai">${facts(d.ai)}<p class="wk-via faint">${ic('sparkle', 13)}${esc(t('Rewritten by'))} ${esc(d.aiVia || 'AI')} · <button type="button" class="linkish" id="wk-facts-t">${esc(t('Show the facts'))}</button></p></div><div class="wk-facts" id="wk-facts" hidden>${facts(d.text)}</div>` : `<div class="wk-facts">${facts(d.text)}</div>`}</div>
       <footer class="wk-foot"><span class="faint">${esc(t('Every Monday at 9:00, your time. Change it in Settings › Notifications.'))}</span>${o.preview ? '' : `<button type="button" class="btn sm" id="wk-now">${esc(t('This week so far'))}</button>`}</footer></article>`;
     document.body.appendChild(el);

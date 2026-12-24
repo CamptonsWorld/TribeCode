@@ -64,14 +64,19 @@ Turning it on adds to the person's GitHub project:
   as a Trusted Web Activity.
 - `android/assetlinks.template.json`, `android/README.md`.
 
-The build: JDK 17, Gradle 8.10.2 (`gradle/actions/setup-gradle`), Android Gradle plugin 8.7.3, compile and target
-SDK 35, `gradle assembleRelease` (and `bundleRelease` with the person's own key), then `gh release create` with
-`app.apk` and `assetlinks.json` (and `app.aab`).
+The build: JDK 17, Gradle 8.11.1 (`gradle/actions/setup-gradle`), Android plugin 8.9.1, made for Android 16 (API 36),
+runs on Android 7 and newer. `gradle assembleRelease` (and `bundleRelease` with the person's own key), then
+`gh release create` with `app.apk` and `assetlinks.json` (and `app.aab`).
 
-**Why not Bubblewrap.** The first version used Google's Bubblewrap CLI. Its own README says the first run "will offer
-to automatically download and install external dependencies", and that on the first build you must "read and accept
-the license agreement before proceeding"; it documents no way to answer those without a person. A build on GitHub
-has nobody to answer, so the project is written out directly instead: plain Gradle asks nothing.
+The manifest also names `ManageDataLauncherActivity`, the helper's page for "Site settings". The helper switches that page
+on at every start, and an app that doesn't name it builds and then closes itself.
+
+The app's id comes from the person's GitHub name and the project's name (`io.github.kim.starhopper`). Android and Java
+refuse an id with a part that starts with a digit or is a Java word, and `.app` at the end breaks the Mac build, so
+`pkgId` writes those another way. An id that is already saved stays: it is what Google Play knows the app by.
+
+**Why not Bubblewrap.** Google's own tool stops at the first build to ask for a licence, and a build on GitHub has nobody
+to answer. So TribeCode writes the project out itself, with the versions Bubblewrap uses.
 
 Signing: with no secrets the build makes a throwaway test key (fine for installing by hand). For Google Play the
 person adds `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD` (key alias `app`) as secrets in **their** GitHub
@@ -84,29 +89,19 @@ add it the app shows a slim address bar. Each release carries the ready `assetli
 Play listing in plain words: a Play developer account, `app.aab` from the release, a name, a description, two
 screenshots and an icon. See `docs/APP-STORE.md`.
 
-Checked against (read on 2026-11-13):
+Sources:
 
-- Bubblewrap CLI README (commands, flags, the prompts): https://unpkg.com/@bubblewrap/cli@1.24.1/README.md
-- Trusted Web Activity integration guide (the dependency, `LauncherActivity`, `DEFAULT_URL`, `asset_statements`,
-  the two intent filters, Java 8 compile options): https://developer.chrome.com/docs/android/trusted-web-activity/integration-guide
-- android-browser-helper README (version 2.4.0): https://android.googlesource.com/platform/external/android-browser-helper/+/refs/tags/android-17.0.0_r1
-- Android Gradle plugin and Gradle versions (8.7 needs Gradle 8.9 or newer): https://developer.android.com/build/releases/about-agp
-- `setup-gradle` (`gradle-version` puts that Gradle on the PATH, no wrapper needed): https://community.gradle.org/github-actions/docs/setup-gradle
-- GitHub's Ubuntu 24.04 image (Java 17 is the default; platform android-35 is installed): https://newreleases.io/project/github/actions/runner-images/release/ubuntu24%2F20260804.265
-
-Dry run here: the files were generated from `pubcore.js`; the manifest and strings pass `xmllint`; the workflow
-parses as YAML; local Gradle 8.14 read `settings.gradle` and reached the plugin line in `build.gradle`, then stopped
-because Google's Maven site is blocked in the build sandbox. **Not run:** resolving the Android plugin, compiling,
-signing, the release step. The first real build in a real GitHub account is still the proof. Two things to watch
-there: that the image still has build-tools the plugin accepts (it installs missing ones when licences are already
-accepted, which they are on GitHub's images), and that android-browser-helper 2.4.0 builds against SDK 35.
+- the versions and the manifest: Bubblewrap 1.28.1 (`npm pack @bubblewrap/core`, `template_project/`), read 2026-12-24
+- Trusted Web Activity guide: https://developer.chrome.com/docs/android/trusted-web-activity/integration-guide
+- Android plugin and Gradle versions that fit together: https://developer.android.com/build/releases/about-agp
+- `setup-gradle` puts Gradle on the PATH: https://community.gradle.org/github-actions/docs/setup-gradle
 
 ## Computer app
 
 Turning it on adds:
 
 - `.github/workflows/tribecode-desktop.yml`: one job makes the release, then Windows, Mac (Apple chip) and Linux
-  jobs build and attach their installers (`.exe`/`.msi`, `.dmg`, `.deb`/`.rpm`/`.AppImage`).
+  jobs build and attach their installers (`.exe`, `.dmg`, `.deb`/`.rpm`/`.AppImage`).
 - `desktop/src-tauri/`: a tiny Tauri v2 project (MIT / Apache-2.0): `tauri.conf.json` with `build.frontendDist` set
   to the live link, `Cargo.toml`, `build.rs`, `src/main.rs`. `desktop/app-icon.png` is turned into every icon size by
   `tauri icon` during the build. `desktop/README.md` says how to open an unsigned app.
@@ -116,16 +111,12 @@ signed.** Windows shows "Windows protected your PC" (More info, Run anyway); a M
 Settings. Removing those warnings needs the person's own Windows certificate and Apple developer account; TribeCode
 never holds them. No Intel Mac build yet.
 
-Checked against (read on 2026-11-13):
+**Names.** People read the project's real name in the window and in the menu, in any language. File names are plain
+letters, because the tools need that: Linux packages take nothing else, and the tool that makes a Windows `.msi` stops at
+a Japanese or Russian name, so Windows gets the `.exe` installer only.
 
-- Tauri v2 config (`identifier` rules, `build.frontendDist` may be "an external URL that should be used as the
-  default application URL", `bundle.active`, `bundle.targets`, `bundle.icon`): https://v2.tauri.app/reference/config/
-- Tauri's GitHub pipeline guide (the Linux packages, the runner list, `contents: write`): https://v2.tauri.app/es/distribute/pipelines/github/
-
-Dry run here: `tauri icon` (CLI 2.12.4) made the full icon set from the 512 icon; `tauri build` accepted
-`tauri.conf.json` and started compiling; `cargo` resolved and compiled Tauri 2.12 up to the GTK system libraries,
-which this sandbox does not have. **Not run:** the link step, the bundlers (NSIS, WiX, DMG, AppImage), the
-Windows and Mac jobs, the release upload.
+Sources: the Tauri config (`frontendDist` may be a link): https://v2.tauri.app/reference/config/ and its GitHub guide:
+https://v2.tauri.app/distribute/pipelines/github/
 
 ## From a phone alone
 
@@ -155,11 +146,34 @@ MIT). It stops with a clear message until the person adds `IOS_CERT_P12_BASE64`,
 - Flint: "publish my site", "put my game on itch", "make an Android app from this" (`publish.to`).
 - Academy: Build track, lessons 7 to 9.
 
-## Not proven from the build sandbox
+## When Google and Apple raise the bar
 
-Tested against a stand-in for GitHub (`app/test/e2e_publish_real.py`, `app/test/security9_test.py`), not the real one:
+Google Play asks for a newer Android every 31 August, Apple for a newer Xcode every April (dates:
+[DEV-TOOLS.md](DEV-TOOLS.md); `doctor` warns two months ahead). TribeCode writes these files new on every publish, so
+people get a raise with their next publish.
+
+1. Raise `ANDROID`, `DESKTOP` or the iPhone build in `app/ui/pubcore.js`. For Android take the whole set that Google's
+   newest Bubblewrap uses, and look at its manifest too.
+2. Build and open the apps for real. A build that passes proves little: on 2026-12-24 the raised Android app built, and
+   closed itself when it was opened.
+
+   ```
+   node scripts/dev/try-app-builds.js write <empty folder>
+   ```
+
+   Push that folder as the branch `try/app-builds`. GitHub builds each app, installs it, opens it and puts a picture of
+   it in the log; a job is red when the app closed itself. Delete the branch afterwards. It has no secrets and can't
+   release anything.
+
+## Proven, and not proven
+
+`app/test/e2e_publish_real.py` and `app/test/security9_test.py` talk to a stand-in for GitHub. The apps were built and
+opened on GitHub's machines on 2026-12-24, with an everyday name and a Japanese one: Windows, a Mac,
+Linux and an Android 16 phone (an emulator). The iPhone app was built with Xcode 26 and opened in Apple's simulator,
+with the everyday name, and its signing steps ran with a stand-in certificate.
+
+Not proven yet:
 
 - a real GitHub Pages publish and the minute it takes to go live;
-- the Android, computer and iPhone builds: none has run on GitHub. What was and was not run locally is listed
-  under each one above;
-- a real itch.io upload; installing on a real phone; a real fine-grained token from a phone.
+- Google Play and the App Store taking an app, and a build with a person's own signing key;
+- a real itch.io upload, a real phone, a real fine-grained token from a phone.

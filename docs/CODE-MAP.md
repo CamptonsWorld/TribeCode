@@ -111,7 +111,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [huddlesum.js](../server/huddlesum.js) | After-huddle summary. A project setting, "Post a summary after each huddle" (off by default; the tribe host or the project's lead switches it in the… |  |
 | [identity.js](../server/identity.js) | Tribe ID: each person's own cryptographic ID, made on their device | [DM-WINDOW-PLAN](DM-WINDOW-PLAN.md) [TRIBE-ID-SAVED](TRIBE-ID-SAVED.md) |
 | [imgcolors.js](../server/imgcolors.js) | The main colors of a picture, on the server, with no dependencies (the inspiration board, server/inspo.js). colors(buffer, k = 6) -&gt; ['#RRGGBB', …]… |  |
-| [index.js](../server/index.js) | TribeCode server: zero dependencies, Node 20+ |  |
+| [index.js](../server/index.js) | TribeCode server: zero dependencies, Node 22+ |  |
 | [insights.js](../server/insights.js) | Insights feed for the Home "AI Insights" panel: GET /api/insights, POST /api/insights/explorer |  |
 | [inspo.js](../server/inspo.js) | The inspiration board (v0.25): drop pictures, Pinterest boards and pins, Dribbble or Behance shots, any gallery or website, Google Fonts links or… |  |
 | [integrator.js](../server/integrator.js) | Master integrator: lets one Claude Code agent (the host's, when "Integrator agent" is on) collect everyone's branches, check them, ask the humans for… |  |

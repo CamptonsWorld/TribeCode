@@ -811,7 +811,7 @@
 "{0}{1} with nothing to install. Join a friend's tribe from their link, or try the {2}.": "{0}{1}，无需安装。用朋友的链接加入他的部落，或者试试{2}。",
 "In your browser": "在浏览器里",
 "demo tribe": "演示部落",
-"{0}With Node 20+ and git: clone the repository and run {1}, then open {2}.": "{0}有 Node 20+ 和 git：克隆仓库，运行 {1}，然后打开 {2}。",
+"{0}With Node 22+ and git: clone the repository and run {1}, then open {2}.": "{0}有 Node 22+ 和 git：克隆仓库，运行 {1}，然后打开 {2}。",
 "From the code": "从源码",
 "{0}A {1} and {2} come with the repository for an always-on tribe. See {3}.": "{0}仓库里附带 {1} 和 {2}，用于常驻在线的部落。见 {3}。",
 "On your own server": "在你自己的服务器上",

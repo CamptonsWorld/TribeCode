@@ -811,7 +811,7 @@
 "{0}{1} with nothing to install. Join a friend's tribe from their link, or try the {2}.": "{0}{1}, 설치할 것 없이. 친구의 링크로 트라이브에 들어가거나 {2}를 써 보세요.",
 "In your browser": "브라우저에서",
 "demo tribe": "데모 트라이브",
-"{0}With Node 20+ and git: clone the repository and run {1}, then open {2}.": "{0}Node 20+와 git으로: 저장소를 클론하고 {1}을 실행한 뒤 {2}를 열어요.",
+"{0}With Node 22+ and git: clone the repository and run {1}, then open {2}.": "{0}Node 22+와 git으로: 저장소를 클론하고 {1}을 실행한 뒤 {2}를 열어요.",
 "From the code": "코드에서",
 "{0}A {1} and {2} come with the repository for an always-on tribe. See {3}.": "{0}상시 켜진 트라이브를 위한 {1}와 {2}가 저장소에 들어 있어요. {3} 참고.",
 "On your own server": "내 서버에서",

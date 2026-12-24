@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TribeCode server: zero dependencies, Node 20+.
+// TribeCode server: zero dependencies, Node 22+.
 //   node server/index.js [--port 4747] [--dir ./tribe] [--name "Campfire Crew"]
 // Serves the UI, invite links, presence + chat over WebSocket, and tasks, all stored as files.
 'use strict';
@@ -2478,6 +2478,7 @@ function start() {
     console.log(`  Open:     http://localhost:${PORT}`);
     if (CLOUD) console.log(`  Cloud:    ${share.publicUrl() || 'your cloud address'} · first visitor claims the tribe with setup code ${members.length ? '(already claimed)' : SETUP_CODE}`);
     if (lan) console.log(`  Friends:  http://${lan.address}:${PORT}  (same network, or use Tailscale)`);
+    if (parseInt(process.versions.node, 10) < 22) console.log(`  Node:     ${process.version} gets no more safety fixes. TribeCode is tested with Node 22 and newer: https://nodejs.org`);
     console.log('');
     // the TribeCode Test app: a test still running goes back online when the window opens again (a new address each time)
     if (isSession() && testLinks.running()) share.start(process.env.TRIBE_TUNNEL || undefined).catch(() => {});   // Tailscale keeps the same address; a quick tunnel gets a new one

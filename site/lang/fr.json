@@ -811,7 +811,7 @@
 "{0}{1} with nothing to install. Join a friend's tribe from their link, or try the {2}.": "{0}{1} sans rien installer. Rejoignez la tribu d’un ami avec son lien, ou essayez la {2}.",
 "In your browser": "Dans votre navigateur",
 "demo tribe": "tribu de démo",
-"{0}With Node 20+ and git: clone the repository and run {1}, then open {2}.": "{0}Avec Node 20+ et git : clonez le dépôt et lancez {1}, puis ouvrez {2}.",
+"{0}With Node 22+ and git: clone the repository and run {1}, then open {2}.": "{0}Avec Node 22+ et git : clonez le dépôt et lancez {1}, puis ouvrez {2}.",
 "From the code": "Depuis le code",
 "{0}A {1} and {2} come with the repository for an always-on tribe. See {3}.": "{0}Un {1} et {2} sont fournis avec le dépôt pour une tribu toujours en ligne. Voir {3}.",
 "On your own server": "Sur votre propre serveur",

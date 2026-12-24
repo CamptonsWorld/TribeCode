@@ -6,7 +6,7 @@ clean up, refresh screenshots, get a release ready. All plain Node or Python, no
 
 | Command | What it does | Time |
 |---|---|---|
-| `npm run dev:doctor` | Is this machine ready? Node 20+, Python + Playwright, Chrome at `/usr/bin/google-chrome`, git identity, the four version files agree, the Tauri config is valid, ports free, leftover test data | 5 s |
+| `npm run dev:doctor` | Is this machine ready? Node 22+, Python + Playwright, Chrome at `/usr/bin/google-chrome`, git identity, the four version files agree, the Tauri config is valid, ports free, leftover test data | 5 s |
 | `npm run dev:seed` | A realistic tribe on a throwaway folder (port 4952): two projects with lanes, a plan, tasks, docs, a vote, an agent, plus two friends with chat, a DM and reactions. Prints a sign-in link per person and the Claude Code command | 10 s, then runs |
 | `npm run dev:test` | The whole `npm test` suite, 4 suites at a time, each on its own ports. Failures re-run once alone (flaky vs real). Prints a table and writes [TEST-REPORT.md](TEST-REPORT.md) | ~10 min |
 | `npm run dev:loop` | Reset/restart soak test of the server (below) | 15 s |
@@ -21,6 +21,20 @@ clean up, refresh screenshots, get a release ready. All plain Node or Python, no
 
 Red rows exit with code 1; yellow rows are warnings (for example a server already on 4747, or screenshots changed by a
 test run). Optional tools (cloudflared, Tailscale, the GitHub CLI) are listed as info.
+
+## When versions run out
+
+`dev:doctor` warns 60 days before a date in this table.
+
+| What | Now | Good until | Then |
+|---|---|---|---|
+| Node inside the desktop app (`release.yml`) and in TribeCode Cloud (`Dockerfile`, `relay.yml`) | 22 | 30 April 2027 | 26, good until April 2029. It no longer runs on macOS 11 and 12, and a cloud tribe takes about 13% more memory (measured 2026-12-24: 100 MB instead of 89) |
+| Node in the tests | 22 on every change (`ci.yml`), 26 at night (`nightly.yml`) | | The night runs on the next one, so it finds what breaks first |
+| Android apps people publish (`ANDROID` in `app/ui/pubcore.js`) | Android 16 (API 36) | 31 August 2027 | Google Play raises it every year ([PUBLISH.md](PUBLISH.md)) |
+| The desktop app's Rust parts | `app/src-tauri/Cargo.lock` | | `cargo update` in `app/src-tauri`, commit the file, and let a night build the Windows app before a release |
+
+**`release.yml` starts a release when it changes on main.** So its own versions (Node 20 in the first job, GitHub's
+build steps) change together with the next release, never alone.
 
 ## dev:seed
 
@@ -135,8 +149,8 @@ npm run dev:release -- --skip-tests
 ```
 
 1. The CHANGELOG must already have `## v<new>` with a **Phones** line (it stops and shows the template otherwise).
-2. Bumps `package.json`, `app/package.json`, `app/src-tauri/tauri.conf.json`, `app/src-tauri/Cargo.toml` and the
-   service worker cache name in `app/ui/sw.js` (so phones load the new shell).
+2. Bumps `package.json`, `app/package.json`, `app/src-tauri/tauri.conf.json`, `app/src-tauri/Cargo.toml` (and the app's
+   line in `Cargo.lock`) and the service worker cache name in `app/ui/sw.js` (so phones load the new shell).
 3. Runs `bundle_test`, the Tauri config check and a smoke subset (ot, security, ui_smoke, smoke_live, guide, updater).
 4. Prints the git commands to commit, merge to `dev` and `main` and push. Nothing is pushed or tagged: CI publishes the
    release when the version in `tauri.conf.json` changes on `main`.

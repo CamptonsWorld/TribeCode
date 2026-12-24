@@ -2,7 +2,7 @@
 // One-time release setup + first release, in one command:
 //   node scripts/setup-release.js            (uses version from app/package.json)
 //   node scripts/setup-release.js 0.2.0
-// Needs: Node 20+, git, and the GitHub CLI logged in (`gh auth login`).
+// Needs: Node 22+, git, and the GitHub CLI logged in (`gh auth login`).
 // It creates the updater signing key, stores it as GitHub secrets, saves the public key as a
 // repo variable (CI injects it), then tags and pushes so GitHub Actions builds the installers.
 'use strict';

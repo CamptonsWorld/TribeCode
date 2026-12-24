@@ -196,7 +196,10 @@
     const key = kitKey(); if (!key || !window.TribeStarterKit) return null;
     if (!kit || kit.key !== key) {
       const dir = kitDir(); let s = null;
-      try { s = JSON.parse((await C.api('/code/file?path=' + encodeURIComponent((dir ? dir + '/' : '') + 'STARTER.json'))).text); } catch {}
+      try {   // most projects have none: look before asking for it
+        const at = (dir ? dir + '/' : '') + 'STARTER.json', here = await C.api('/code/tree?path=' + encodeURIComponent(dir));
+        if ((here.entries || []).some(e => e.name === 'STARTER.json') || here.more) s = JSON.parse((await C.api('/code/file?path=' + encodeURIComponent(at))).text);
+      } catch {}
       kit = { key, dir, id: s && Array.isArray(s.params) && s.params.length ? String(s.id || '') : '', params: (s && s.params) || [] };
     }
     return kit.id ? kit : null;

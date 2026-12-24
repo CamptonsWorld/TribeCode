@@ -110,6 +110,10 @@ def main():
                 A.click(f"[data-hit='{want}'][data-hit-tab='{tab}']")
                 A.wait_for_function(f"!document.querySelector('#set-pane-{tab}').hidden")
                 A.wait_for_function(f"(() => {{ const e = document.querySelector({json.dumps(sel)}); return !!e && !!e.getClientRects().length; }})()", timeout=5000)
+            # picking a result changes the page a moment later: words typed by then stay
+            A.fill("#set-search", "github"); A.wait_for_selector("#set-results [data-hit]")
+            A.evaluate("() => { document.querySelector('#set-results [data-hit]').click(); const s = document.querySelector('#set-search'); s.value = 'quiet'; s.dispatchEvent(new Event('input', { bubbles: true })); }")
+            A.wait_for_timeout(700); assert A.input_value("#set-search") == "quiet" and A.is_visible("#set-results [data-hit]"), "the search was cleared while typing"
             A.fill("#set-search", "zzzz nothing"); A.wait_for_selector("#set-results:not([hidden])"); assert "Nothing found" in A.inner_text("#set-results")
             # Esc clears the search first, then closes
             A.keyboard.press("Escape"); assert opened(A) and A.input_value("#set-search") == ""

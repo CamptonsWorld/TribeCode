@@ -315,12 +315,13 @@
     const box = $('#settings-body'); if (!box || !tabOf(id)) return;
     if (!visibleTabs().some(t => t.id === id)) id = 'profile';
     const main = box.querySelector('.set-main'); if (main) lastScroll[tab] = main.scrollTop;
-    const go = () => {
+    const words = query;
+    const go = () => {   // a moment later (motion.js): words typed into the search since then stay
       tab = id; try { localStorage.setItem(LS_TAB, id); } catch {}
       box.querySelectorAll('.set-tab').forEach(b => { const me = b.dataset.tab === id; b.classList.toggle('on', me); b.setAttribute('aria-selected', String(me)); b.tabIndex = me ? 0 : -1; });
       box.querySelectorAll('.set-pane').forEach(p => { p.hidden = p.dataset.tab !== id; });
       if (opts.pane !== false) { inPane = true; box.classList.add('in-pane'); }
-      const s = $('#set-search'); if (s && s.value && !opts.keepSearch) { s.value = ''; query = ''; showResults(); }
+      const s = $('#set-search'); if (s && s.value && !opts.keepSearch) { if (s.value === words) s.value = query = ''; showResults(); }
       if (main) main.scrollTop = opts.top ? 0 : (lastScroll[id] || 0);
       lazy(id);
       hashFor(id);

@@ -22,6 +22,7 @@ concurrency:
 jobs:
   changed:
     runs-on: ubuntu-latest
+    permissions: { contents: read, actions: write }
     outputs:
       run: ${{ steps.c.outputs.run }}
     steps:
@@ -34,6 +35,10 @@ jobs:
           n=$(git log --since='25 hours ago' --oneline | wc -l)
           echo "$n new commit(s) on main since yesterday"
           if [ "$n" -gt 0 ]; then echo "run=true" >> "$GITHUB_OUTPUT"; else echo "run=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Nothing changed, so nothing is tested (the night then says "cancelled", a green tick would mean "all passed")
+        if: steps.c.outputs.run == 'false'
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh run cancel ${{ github.run_id }} --repo ${{ github.repository }} && sleep 300
 
   tests:
     needs: changed
@@ -52,8 +57,8 @@ jobs:
         with: { python-version: '3.12' }
       - name: Test tools
         run: |
-          pip install playwright cryptography pyyaml
-          npm install --no-save --no-package-lock playwright@1.49.1
+          pip install -r app/test/requirements.txt
+          npm install --no-save --no-package-lock playwright@1.66.1
           npx playwright install --with-deps chromium
           python -m playwright install chromium   # the Python tests that don't use /usr/bin/google-chrome need their own browser
           git config --global user.name "TribeCode CI"; git config --global user.email "ci@tribecode.org"

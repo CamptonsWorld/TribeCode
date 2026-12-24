@@ -54,8 +54,8 @@
 .io-kind.ok::before { background: var(--live); }
 .io-kind.warn::before { background: var(--brand); }
 .io-acts { display: flex; gap: 8px; flex-wrap: wrap; }
-.io-calm { padding: 14px 16px; border: 1px solid var(--edge); border-radius: var(--r-card, 12px); background: var(--surface); font-size: 13.5px; line-height: 1.6; color: var(--text); max-width: 65ch; }
-.io-calm p { margin: 0 0 10px; }
+.io-calm { padding: 14px 16px; border: 1px solid var(--edge); border-radius: var(--r-card, 12px); background: var(--surface); font-size: 13.5px; line-height: 1.6; color: var(--text); }
+.io-calm p { margin: 0 0 10px; max-width: 65ch; }
 .io-flex { flex: 1; }
 /* the signed-out notice (app.js): one calm card with the way back */
 .so-note { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 90; display: flex; align-items: center; gap: 12px; width: min(520px, calc(100vw - 24px));

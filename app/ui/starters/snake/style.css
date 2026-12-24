@@ -1,5 +1,6 @@
 /* Snake theme for TribeCode: flat colors from config.js (--bg, --field, --snake, --food, --ink). */
 body { background: var(--bg, #12151A); color: var(--ink, #E7E9EE); font: 14px/1.4 system-ui, sans-serif; touch-action: manipulation; }
+.snake-link { color: inherit; }
 #mode-wrapper, .snake-panel-component { color: var(--ink, #E7E9EE); font-family: system-ui, sans-serif; font-size: 14px; }
 .snake-playing-field { background-color: var(--field, #1B2028); border: 1px solid #2A313C; }
 .snake-snakebody-block { background-color: var(--snake, #38C6B1); border: 1px solid var(--field, #1B2028); box-sizing: border-box; }

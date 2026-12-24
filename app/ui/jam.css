@@ -12,6 +12,8 @@
 .jam-meta { margin: 0 0 8px; color: var(--muted); font-size: 14px; } .jam-meta b { color: var(--accent); }
 .jam-rules { margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--edge); border-radius: 10px; background: var(--surface-2); font-size: 13.5px; line-height: 1.5; }
 .jam-acts { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 14px; } .jam-acts .btn svg { vertical-align: -3px; margin-right: 4px; }
+.jam-link { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; } .jam-link a { color: var(--text); font: 13px var(--mono); overflow-wrap: anywhere; min-width: 0; }
+.jam-note { font-size: 13px; margin: 0 0 12px; } .jam-form .jam-note { margin: 0; }
 .jam-eh { margin: 8px 0 8px; }
 .jam-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .jam-e { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px; border: 1px solid var(--edge); border-radius: 12px; background: var(--surface-2); }

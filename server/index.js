@@ -222,6 +222,9 @@ const isLocal = req => !sharedHost.shared() && ['127.0.0.1', '::1', '::ffff:127.
   && LOCAL_HOST.test(String(req.headers.host || '')) && (req.headers.origin === undefined
     ? !['cross-site', 'same-site'].includes(String(req.headers['sec-fetch-site'] || ''))   // no Origin (a GET from an <img>, a form): not from another site
     : LOCAL_ORIGIN.test(String(req.headers.origin)));
+// A cloud tribe's own link (server/farm.js), which reads what the relay may keep: it shows the key this server was started with.
+const LINK_KEY = process.env.TRIBE_LINK_KEY || ''; delete process.env.TRIBE_LINK_KEY;
+const isOwnLink = req => { const k = String(req.headers['x-tribe-link'] || ''); return !!LINK_KEY && k.length === LINK_KEY.length && require('node:crypto').timingSafeEqual(Buffer.from(k), Buffer.from(LINK_KEY)); };
 function authed(req) {
   const h = req.headers.authorization || '';
   const u = new URL(req.url, 'http://x');
@@ -1002,7 +1005,8 @@ const publishReal = require('./publishreal')({ files: designFiles, P, W, base: b
 const ghMailbox = require('./ghmailbox')({ P, W, base: baseStore, store, getMembers: () => members, perms, syncLoad: pid => syncHub.load(pid), postChat: (...a) => postChat(...a),
   tasks: { load: () => loadTasks(), save: t => saveTask(t) }, designFiles, broadcast: m => broadcast(m), log: m => console.error('  ' + m) });
 const homeScreen = require('./homescreen')({ P, W, publishReal, publish: publishHub, preview, perms, getMembers: () => members, broadcast, log: m => console.error('  ' + m) });   // Put it on your phone (server/homescreen.js)
-const jamHub = require('./jam')({ P, W, base: baseStore, setupFlow, publish: publishHub, getMembers: () => members, broadcast, postChat, nameOf });
+const jamHub = require('./jam')({ P, W, base: baseStore, setupFlow, publish: publishHub, getMembers: () => members, broadcast, postChat, nameOf,
+  relayAt, dev: process.env.TRIBE_RELAY_DEV || '', tribeName: () => tribe.name, tell: () => relay.jamNow() });
 const widgets = require('./widgets')({ P, store: baseStore, broadcast, preview, showcase, shelf, sense, can: (me, cap, pid) => perms.can(me, cap, pid) });   // feat/sidebar-widgets (server/widgets.js)
 const studios = require('./studios')({ P, base: baseStore, root: require('./tpldir').root(), sense, broadcast, buildKit });   // v0.27: Studios — creative apps beside TribeCode, linked not bundled (server/studios.js)
 const trending = require('./trending')({ store: baseStore, root: require('./tpldir').root() });   // daily "Trending on GitHub" feed (server/trending.js)
@@ -1605,6 +1609,10 @@ async function apiInProject(req, res, url) {
         postChat('general', 'tribecode', `Your copy of **${g.title}** by ${g.by} is ready. Open the **${g.project.name}** project to change it. The original: ${g.url}`, { icon: 'sparkle' });
       } catch (e) { console.error('  remix: ' + e.message); postChat('general', 'tribecode', `The copy you asked for could not be made: ${e.message}. Open the play link and press Remix this to try again.`); }
     }
+    if (body.jam) {   // "Start a tribe and enter" on an open jam's page (docs/OPEN-JAMS.md)
+      try { await jamHub.enter(out.member, { link: String(body.jam) }); }
+      catch (e) { console.error('  jam: ' + e.message); postChat('general', 'tribecode', `This tribe is not in the jam yet: ${e.message}. Open **Jam board** from Search and paste the jam's link to try again.`); }
+    }
     tribeFolder.onTribeMade();   // p13: its folder on the Desktop (server/tribefolder.js)
     return send(res, 200, { member: publicMember(out.member), token: out.token, tribe });
   }
@@ -1781,11 +1789,12 @@ async function apiInProject(req, res, url) {
   if (a === 'work' && b === 'feed.json' && m === 'GET' && !me) return workFeed.route(req, res, ctx());   // feat/build-feeds: the gig feed, readable without sign-in only when the host published it openly
   if (a === 'testlink') return testLinks.route(req, res, { m, b, me, readBody, send, fail });   // feat/test-link (server/testlink.js)
   if (a === 'publish' && b === 'shelf' && m === 'GET') {   // docs/PLAY-LINKS.md: what the relay keeps so play links stay online; only this computer's own relay link asks
-    if (!isLocal(req)) return fail(res, 404, 'not found');
+    if (!isLocal(req) && !isOwnLink(req)) return fail(res, 404, 'not found');
     if (!c) return send(res, 200, publishHub.shelf.shelf());
     const f = publishHub.shelf.file(c); if (!f) return fail(res, 404, 'not found');
     res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store' }); return fs.createReadStream(f).pipe(res);
   }
+  if (a === 'jam' && b === 'shelf' && m === 'GET') return isLocal(req) || isOwnLink(req) ? send(res, 200, jamHub.shelf()) : fail(res, 404, 'not found');   // docs/OPEN-JAMS.md: what this tribe's link tells the relay
   if (a === 'origin' && b === 'progress' && m === 'GET') { const pr = originProgress(); return pr ? send(res, 200, pr) : fail(res, 404, 'no public progress'); }   // docs/TRIBE-ORIGIN.md wave 3: counts only, open to anyone
   if (!need()) return;
   if (a === 'origin' && !b) {   // docs/TRIBE-ORIGIN.md: where this tribe came from; the host decides whether the idea page shows its progress

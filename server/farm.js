@@ -152,7 +152,7 @@ function wake(name, tab = false) {
     if (entry.stopped) throw new Error('this tribe went back to sleep');
     const child = entry.child = spawn(process.execPath, [...LEAN, SERVER, '--port', String(port), '--dir', dir], {
       env: { ...process.env, TRIBE_HOST: '127.0.0.1', TRIBE_CLOUD: '1', TRIBE_RELAY: 'off', TRIBE_RELAY_NAME: '', TRIBE_RELAY_KEY: '', TRIBE_KEEP_AWAKE_HOURS: '0',
-        TRIBE_PUBLIC_URL: `https://${name}.${ROOT_DOMAIN}`, TRIBE_SETUP_CODE: reg.tribes[name] && reg.tribes[name].code || crypto.randomBytes(9).toString('base64url'), TRIBE_FARM: '1',
+        TRIBE_PUBLIC_URL: `https://${name}.${ROOT_DOMAIN}`, TRIBE_SETUP_CODE: reg.tribes[name] && reg.tribes[name].code || crypto.randomBytes(9).toString('base64url'), TRIBE_FARM: '1', TRIBE_LINK_KEY: linkKey(name),
         ...(reg.tribes[name] && reg.tribes[name].session ? SESSION_ENV : {}),
         ...sharedHost.gitEnv(), GIT_CONFIG_GLOBAL: GITCONFIG, ...(uid ? { HOME: homeOf(name), TMPDIR: path.join(homeOf(name), 'tmp') } : {}) },
       ...(uid ? { uid, gid: uid } : {}), stdio: ['ignore', 'pipe', 'pipe', 'ipc'] });   // ipc: tell() below
@@ -399,9 +399,12 @@ if (STORE) setInterval(() => {   // awake tribes that were used since their last
 }, SAVE_MS).unref();
 setInterval(() => { for (const name of [...running.keys()]) { const l = links.get(name); if (!l || l.idleFor() > IDLE_MS) sleep(name); } }, Math.min(60_000, Math.max(1000, IDLE_MS / 4))).unref();
 
+// What a tribe's own link shows its server, to read what the relay may keep (what it published): nothing on this shared
+// machine counts as local (server/sharedhost.js), so the address alone doesn't say who asks.
+const linkSecret = crypto.randomBytes(32), linkKey = name => crypto.createHmac('sha256', linkSecret).update(name).digest('base64url');
 function linkFor(name) {
   if (links.has(name)) return links.get(name);
-  const l = relayLink({ store: keyStore(name), port: tab => wake(name, tab), awake: () => running.has(name), env: false, farm: TOKEN, log: m => log(`${name}: ${m}`) });
+  const l = relayLink({ store: keyStore(name), key: linkKey(name), port: tab => wake(name, tab), awake: () => running.has(name), env: false, farm: TOKEN, log: m => log(`${name}: ${m}`) });
   links.set(name, l);
   return l;
 }
@@ -426,6 +429,7 @@ async function create(req, res) {
   const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
   let b; try { b = await body(req); } catch (e) { return json(res, 400, { error: e.message }); }
   const remix = FROM.test(String(b.remix || '')) ? String(b.remix) : '';   // a copy of something published in another tribe (docs/PLAY-LINKS.md)
+  const jam = NAME.test(String(b.jam || '')) ? String(b.jam) : '';   // the tribe that runs the open jam this one was made for (docs/OPEN-JAMS.md)
   const title = String(b.tribe || '').trim().slice(0, 48), who = String(b.name || '').trim().slice(0, 32), name = slug(b.link || title);
   if (!title || !who) return json(res, 400, { error: 'Give your tribe a name, and tell us yours.' });
   if (!NAME.test(name) || RESERVED.has(name)) return json(res, 400, { error: 'That link can’t be used. Try letters and numbers, 3 to 40 long.' });
@@ -438,7 +442,7 @@ async function create(req, res) {
     l.start(name);
     if (!(await l.whenOnline(10_000))) throw new Error(l.status().error || 'The relay can’t be reached right now. Try again in a minute.');
     const port = await wake(name);
-    const boot = await local(port, '/bootstrap', 'POST', { name: who, setupCode: reg.tribes[name].code, tribe: title, about: b.about, source: b.source, ...(remix ? { remix } : {}) });   // docs/TRIBE-ORIGIN.md: the site's idea, checked by the tribe
+    const boot = await local(port, '/bootstrap', 'POST', { name: who, setupCode: reg.tribes[name].code, tribe: title, about: b.about, source: b.source, ...(remix ? { remix } : {}), ...(jam ? { jam } : {}) });   // docs/TRIBE-ORIGIN.md: the site's idea, checked by the tribe
     const dev = await local(port, '/device-link', 'POST', { label: 'First device' }, boot.token);
     await local(port, '/tribe-link', 'PUT', { slug: name }, boot.token).catch(e => log(`${name}: no tribe link yet (${e.message})`));   // the link the page showed works from the start: friends open it, pick a name and are in
     const url = `https://${name}.${ROOT_DOMAIN}`;
@@ -473,10 +477,12 @@ button[disabled]{opacity:.6;cursor:default}.err{color:var(--alert);margin-top:14
 var root=${JSON.stringify(ROOT_DOMAIN)},t=document.getElementById('t'),l=document.getElementById('l'),b=document.getElementById('b'),e=document.getElementById('e');
 var remix=(/^[a-z0-9-]{1,40}\\/[a-z0-9-]{1,48}$/.exec(new URLSearchParams(location.search).get('remix')||'')||[''])[0];
 if(remix){document.getElementById('h').textContent='Start your own copy';var r=document.getElementById('r');r.hidden=false;r.textContent='“'+remix.split('/')[1].replace(/-/g,' ')+'” will be waiting in your new tribe, ready to change.'}
+var jam=(/^[a-z0-9-]{1,40}$/.exec(new URLSearchParams(location.search).get('jam')||'')||[''])[0];
+if(jam){document.getElementById('h').textContent='Start a tribe for the jam';var q=document.getElementById('r');q.hidden=false;q.textContent='Your new tribe will be in the jam run by “'+jam+'”. Invite friends and make a game together.'}
 var slug=function(s){return s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)};
 t.oninput=function(){var s=slug(t.value);l.textContent=s?'Your link: '+root+'/t/'+s:'';document.getElementById('a').hidden=!s};
 document.getElementById('f').onsubmit=function(ev){ev.preventDefault();e.textContent='';b.disabled=true;b.textContent='Starting your tribe…';
-fetch('api/create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tribe:t.value,name:document.getElementById('n').value,remix:remix||undefined})})
+fetch('api/create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tribe:t.value,name:document.getElementById('n').value,remix:remix||undefined,jam:jam||undefined})})
 .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Something went wrong. Try again.');return j})})
 .then(function(j){b.textContent='Opening it…';location.href=j.signin})
 .catch(function(x){e.textContent=x.message;b.disabled=false;b.textContent='Start my tribe'})};

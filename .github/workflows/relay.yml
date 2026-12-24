@@ -30,7 +30,7 @@ jobs:
         working-directory: relay
       - name: Relay end to end
         env: { TRIBE_NO_DOWNLOAD: '1', TRIBE_TEST: '1', WRANGLER_SEND_METRICS: 'false' }
-        run: node app/test/farm_store_test.js && node app/test/farm_hold_test.js && node app/test/farm_r2_live_test.js && node app/test/cloud_link_test.js && node app/test/relay_live_test.js && node app/test/tribe_progress_relay_test.js && node app/test/farm_live_test.js && node app/test/gh_web_signin_test.js
+        run: node app/test/farm_store_test.js && node app/test/farm_hold_test.js && node app/test/farm_r2_live_test.js && node app/test/cloud_link_test.js && node app/test/relay_live_test.js && node app/test/tribe_progress_relay_test.js && node app/test/play_links_live_test.js && node app/test/farm_live_test.js && node app/test/gh_web_signin_test.js
       # as root, the way the container runs, from a folder other users can read (this runner's own is closed to them)
       - name: Cloud tribes kept apart
         run: |

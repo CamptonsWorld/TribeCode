@@ -6,7 +6,7 @@
 //   Compare      the live app and the copy side by side (stacked with a switch on phones), each sandboxed exactly like
 //                the preview pane. Thumbs-up, or "Not yet" with a note. A change to the copy clears earlier answers.
 //   Its maker    Ready for review · Bring in the latest (from the live app) · Take it back.
-// Ways in: More › Review copies (session view), "Put it up for review" on a creation in the Design Studio, a notification.
+// Ways in: the preview's ⋯ menu, Ctrl K, More › Review copies (phones), asking Flint, "Put it up for review" on a creation in the Design Studio, a notification.
 // Public: window.TribeReview = { open(id?) }
 (function () {
   'use strict';
@@ -137,5 +137,6 @@
   }
 
   C.on('ws', m => { if (sh && m && (m.type === 'reviews' || m.type === 'living') && (!m.project || m.project === pid())) paint(true); });
+  if (window.TribePalette && window.TribePalette.register) window.TribePalette.register(() => [{ kind: 'Action', label: 'Review copies', keys: 'review copy safe copy try a change side by side approve thumbs up', run: () => open() }]);
   window.TribeReview = { open };
 })();

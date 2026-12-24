@@ -213,7 +213,9 @@ const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i;
 // fix/security-review: the Origin must be this server's own page or the desktop app. Not "null" (sandboxed previews, file://
 // pages) and not other localhost ports (a project's dev server): those could otherwise mint invites, host agent keys or tunnels.
 const LOCAL_ORIGIN = new RegExp(`^(http:\\/\\/(localhost|127\\.0\\.0\\.1|\\[::1\\]):${PORT}|tauri:\\/\\/localhost|https?:\\/\\/tauri\\.localhost)$`, 'i');
-const isLocal = req => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress) && !PROXY_HEADERS.some(h => req.headers[h] !== undefined)
+// A cloud tribe has no "this machine": other tribes run on it too, so nothing there counts as local (server/sharedhost.js).
+const sharedHost = require('./sharedhost');
+const isLocal = req => !sharedHost.shared() && ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress) && !PROXY_HEADERS.some(h => req.headers[h] !== undefined)
   && LOCAL_HOST.test(String(req.headers.host || '')) && (req.headers.origin === undefined
     ? !['cross-site', 'same-site'].includes(String(req.headers['sec-fetch-site'] || ''))   // no Origin (a GET from an <img>, a form): not from another site
     : LOCAL_ORIGIN.test(String(req.headers.origin)));
@@ -735,7 +737,7 @@ const ship = shipHub = require('./ship')({ styleOf: pid => perms.styleOf(pid), c
   can: (m, cap) => m.role === 'host' || perms.can(m, cap, P.current()), pushAuth: () => githubAuth.pushAuth(), coord, claims, id, brain });
 // feat/folder-sync: a folder on this computer as the project's home (server/folderhome.js), GitHub as its synced copy (server/sync.js)
 syncHub = require('./sync')({ serial: (pid, fn) => (livingHub ? livingHub.serial(pid, fn) : fn()), loose: (pid, me) => (livingHub ? livingHub.savedNow(pid, null, []) : null), onShipped: (pid, me, entry) => checksHub && checksHub.onShipped(pid, me, entry), onPulled: (pid, me) => requestsHub && requestsHub.onPulled(pid, me), P, W, base: baseStore, getMembers: () => members, approvals, broadcast, postChat, nameOf, perms, pushAuth: () => githubAuth.pushAuth(), brain, resetHub,
-  checkShared: (p, pid) => folderHome.checkShared(p, pid), display: p => folderHome.display(p), tribeName: () => tribe.name, log: m => console.error('  ' + m) });
+  checkShared: sharedHost.shared() ? null : (p, pid) => folderHome.checkShared(p, pid), display: p => folderHome.display(p), tribeName: () => tribe.name, log: m => console.error('  ' + m) });
 folderHome = require('./folderhome')({ P, W, baseStore, isLocal, broadcast, perms, resetHub, postChat, nameOf, str, appRoot: path.join(__dirname, '..'), onSave: (pid, files) => { syncHub.onSave(pid); versionsHub.onSave(pid, files); }, log: m => console.error('  ' + m) });
 versionsHub = require('./versions')({ P, W, perms, broadcast, nameOf, syncLog: pid => syncHub.load(pid).log, plainDir: pid => baseStore.p('projects', String(pid).replace(/[^\w-]/g, '')), canRestore: (me, pid) => !livingHub || livingHub.canMain(me, pid), log: m => console.error('  ' + m) });
 // p15: the living repo: each save a version with its author, and who can change the main version (server/living.js, docs/LIVING-REPO.md)

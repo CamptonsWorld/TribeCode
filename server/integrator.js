@@ -11,6 +11,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const bus = require('./bus');
+const sharedHost = require('./sharedhost');
 
 module.exports = function integrator({ repo, enabled, G, store, settings, board, nameOf, getMembers, listChanges, loadTasks, drift, log, postChat, poll, markPush, pushAuth = () => ({ args: [], env: {} }) }) {
   const fail = (msg, status = 400) => Object.assign(new Error(msg), { status });
@@ -111,6 +112,7 @@ module.exports = function integrator({ repo, enabled, G, store, settings, board,
     return '';
   }
   async function checksIn(dir) {
+    if (sharedHost.shared()) return { ok: null, skipped: true, never: true, command: '', note: sharedHost.SCRIPTS };   // TribeCode Cloud: the people's approval decides
     const cmd = settings().checkCommand || defaultCommand(dir);
     if (!cmd) return { ok: null, skipped: true, command: '', note: 'No check command configured (set one in Repo → Autopilot, or add a "test" script to package.json).' };
     const r = await G.runShell(cmd, { cwd: dir, timeoutMs: (settings().checkTimeoutSec || 600) * 1000 });
@@ -121,7 +123,7 @@ module.exports = function integrator({ repo, enabled, G, store, settings, board,
     const ref = await G.resolveRef(branch || await G.mainBranch()); if (!ref) throw fail(`No branch called "${branch}"`, 404);
     const r = await G.locked(() => G.withWorktree(ref, dir => checksIn(dir)));
     const res = { branch: branch || ref, ...r };
-    log('checks', `Checks on ${res.branch}: ${r.skipped ? 'skipped (no command)' : r.ok ? 'passed' : r.timedOut ? 'timed out' : 'failed'}`, { notify: 'repo', priority: 'low', extra: { detail: r.command } });
+    log('checks', `Checks on ${res.branch}: ${r.never ? 'don’t run in TribeCode Cloud' : r.skipped ? 'skipped (no command)' : r.ok ? 'passed' : r.timedOut ? 'timed out' : 'failed'}`, { notify: 'repo', priority: 'low', extra: { detail: r.command } });
     return res;
   }
 
@@ -136,7 +138,7 @@ module.exports = function integrator({ repo, enabled, G, store, settings, board,
     for (const b of seq) { if (b === main) throw fail(`${main} is the target, not a branch to merge.`); if (!(await G.resolveRef(b))) throw fail(`No branch called "${b}".`, 404); }
     const id = 'int-' + Date.now().toString(36).slice(-5) + crypto.randomBytes(2).toString('hex');
     const title = `Integrate ${seq.length} branch${seq.length > 1 ? 'es' : ''} into ${main}: ${seq.join(', ')}`.slice(0, 160);
-    const body = `Merge these branches into **${main}**, in this order, run the checks, then fast-forward ${main} and push:\n\n${seq.map((b, i) => `${i + 1}. \`${b}\``).join('\n')}\n\n` +
+    const body = `Merge these branches into **${main}**, in this order, ${sharedHost.shared() ? '' : 'run the checks, '}then fast-forward ${main} and push:\n\n${seq.map((b, i) => `${i + 1}. \`${b}\``).join('\n')}\n\n` +
       `${notes ? `## Notes\n${String(notes).slice(0, 4000)}\n\n` : ''}Integration \`${id}\`, requested by ${me.name}. Nothing is merged until this is approved.`;
     const p = board.propose(title, body, me, { kind: 'integration' });
     const rec = { id, proposal: p.id, branches: seq, notes: String(notes || '').slice(0, 4000), by: me.id, created: new Date().toISOString(), status: 'pending', main };
@@ -178,11 +180,11 @@ module.exports = function integrator({ repo, enabled, G, store, settings, board,
               step(`merged ${b}`);
             }
             checks = await checksIn(dir);
-            step(checks.skipped ? 'checks skipped (no command)' : `checks ${checks.ok ? 'passed' : 'failed'}`);
+            step(checks.never ? 'no checks: TribeCode Cloud doesn’t run a project’s scripts' : checks.skipped ? 'checks skipped (no command)' : `checks ${checks.ok ? 'passed' : 'failed'}`);
           }, { branch: name });
         } catch (e) { failed = { stage: 'setup', error: e.message }; mergedOk = false; }
         if (!mergedOk) { await G.gitTry(['branch', '-D', name]); return { ok: false, branch: name, ...failed }; }
-        const green = checks.ok === true || (checks.skipped && settings().allowNoChecks);
+        const green = checks.ok === true || (checks.skipped && (checks.never || settings().allowNoChecks));
         if (!green) return { ok: false, stage: 'checks', branch: name, checks, error: checks.skipped ? checks.note : `checks failed (exit ${checks.exitCode}${checks.timedOut ? ', timed out' : ''})` };
         // Fast-forward main (never a merge commit on main, never forced).
         if ((await G.gitTry(['merge-base', '--is-ancestor', main, name])).code !== 0) return { ok: false, stage: 'fast-forward', branch: name, checks, error: `${main} moved while integrating; propose again.` };

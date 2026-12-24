@@ -6,7 +6,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 
 ## The tribe server
 
-`server/`, 220 files. Plain Node, no packages. `index.js` starts everything and answers `/api`; each other file is one feature or one shared piece. Most features have a screen of the same name in `app/ui`.
+`server/`, 221 files. Plain Node, no packages. `index.js` starts everything and answers `/api`; each other file is one feature or one shared piece. Most features have a screen of the same name in `app/ui`.
 
 | File | What it does | Doc |
 | --- | --- | --- |
@@ -81,7 +81,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [dropzone.js](../server/dropzone.js) | the desktop app's drops. Tauri hands the page real paths (tauri://drag-drop), not File objects, so the page asks the host (this computer, the same… |  |
 | [embeds.js](../server/embeds.js) | Link previews for chat: the host's server fetches a page's title / description / site / image so the chat can show a small card, and proxies preview… |  |
 | [export.js](../server/export.js) | Folders on the host's Desktop: export a project, keep a live copy, and drop a shortcut to its app |  |
-| [farm.js](../server/farm.js) | TribeCode Cloud: one always-on server that hosts everyone's tribes | [ONE-LINK-TRIBE](ONE-LINK-TRIBE.md) |
+| [farm.js](../server/farm.js) | TribeCode Cloud: one always-on server that hosts everyone's tribes | [ONE-LINK-TRIBE](ONE-LINK-TRIBE.md) [CLOUD-TRIBES](CLOUD-TRIBES.md) |
 | [files.js](../server/files.js) | Asset files for the viewers: 3D models (GLB/glTF) and pixel art (PNG sprite sheets, GIFs, Aseprite/TexturePacker JSON sheets) inside the project's… | [VIEWERS](VIEWERS.md) |
 | [flint.js](../server/flint.js) | Flint: TribeCode's built-in helper (app/ui/flint.js) |  |
 | [flintchat.js](../server/flintchat.js) | Flint in chat: anyone can write @flint in a project channel (or in a DM they are in) and Flint answers there as a chat member: his own pixel face… |  |
@@ -182,6 +182,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [sessionmd.js](../server/sessionmd.js) | Session links: SESSION.md, the growing notes of every session, kept in the project's own folder (the host's folder IS the app) | [SESSION-LINKS](SESSION-LINKS.md) |
 | [setup.js](../server/setup.js) | Project setup: the light, deterministic steps after the vision |  |
 | [share.js](../server/share.js) | "Share beyond my Wi-Fi": give the host a public https address for the tribe |  |
+| [sharedhost.js](../server/sharedhost.js) | TribeCode Cloud keeps many tribes on one machine | [CLOUD-TRIBES](CLOUD-TRIBES.md) |
 | [shelf.js](../server/shelf.js) | The starter shelf (templates/shelf.json): open-source tools, libraries and Claude Code skills that fit a project's type |  |
 | [shellbundle.js](../server/shellbundle.js) | The app shell in a handful of files. index.html lists about 340 scripts and 230 stylesheets | [ONE-LINK-TRIBE](ONE-LINK-TRIBE.md) |
 | [ship.js](../server/ship.js) | Ship it: review what changed before it goes to GitHub, decide together, or let Turbo send it at a calm moment |  |
@@ -789,4 +790,4 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [trending-check.js](../scripts/dev/trending-check.js) | Validates templates/trending.json (the "Trending on GitHub" feed) before a daily job commits it |  |
 | [vapid-keys.js](../scripts/dev/vapid-keys.js) | Prints a fresh Web Push (VAPID) key pair as environment variables for hosts whose files get wiped (Render's free plan): set both on the service and… |  |
 
-715 files.
+716 files.

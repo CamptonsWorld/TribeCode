@@ -1,6 +1,6 @@
 # Cloud tribes that sleep: TribeCode Cloud on Cloudflare, no rented server
 
-*Also on this page, further down: [A tribe that lives in the cloud, with the host's PC linked to it](#a-tribe-that-lives-in-the-cloud-with-the-hosts-pc-linked-to-it).*
+*Also on this page, further down: [Kept apart](#kept-apart) and [A tribe that lives in the cloud, with the host's PC linked to it](#a-tribe-that-lives-in-the-cloud-with-the-hosts-pc-linked-to-it).*
 
 Status: live, released in v0.53.0 (2026-12-15); the UCPS tribe lives at ucps.tribecode.org (PR 71) · Owner thread: [Host tribes without a rented server](https://claude.ai/code/project/chan_01XBU1ug4KM6F4c7JNYcz7m3?thread=cmsg_01XBU1ug4KM6F4c7JNYcz7m3Tj2ANzYbHS1u1aPpkaZVhJ)
 
@@ -118,6 +118,48 @@ wakes each tribe (a short reconnect). ORION asked for updates to reach everyone 
 
 Known limits: a friend's open tab keeps a live socket but never wakes the farm by itself; its next request does. If the
 container is killed without warning, up to 5 minutes of a tribe's changes can be lost.
+
+## Kept apart
+
+Added 2026-12-23. This part is also the study plan for the change.
+
+**The problem.** A tribe's server was written for a computer of its own. There it may run a project's scripts, open a
+folder by its path and show what another program on that computer serves, because the people who ask are the friends you
+invited. In TribeCode Cloud many tribes share one machine, and they don't know each other. There, nothing a tribe asks for
+may reach past the tribe.
+
+**The plan: three walls, each good on its own.**
+
+1. **A cloud tribe never does the things that only make sense on your own computer.** `server/farm.js` starts every tribe
+   with `TRIBE_FARM=1`, and `server/sharedhost.js` is the one place that says what follows from it.
+
+   | What | On your own computer | In a cloud tribe |
+   |---|---|---|
+   | A project's scripts: `npm test`, the **Check command**, a `check` in `tribe.json` | Run when you say so | Never run. A web page still gets the check that only reads its files. The **Integrator agent** leaves the decision to the people who approve. |
+   | **Dev server** port in **Preview** | Shows that program | Not offered. The preview shows the project's files. |
+   | A project from a folder or a path, a shared folder for syncing | Yes | No. Drop the files in, or use GitHub. |
+   | Packs, tunnel programs, a model server on localhost | Yes | No. The tribe has its own address already, and Flint uses the model in your browser or one with a key. |
+   | A request from "this computer" | Trusted, for setting up | Nothing counts as this computer. A new tribe needs its setup code, which only the farm has. |
+
+2. **Every tribe is a user of its own on that machine.** The farm gives each one a number (kept in `farm.json`), a folder
+   only it can open, and its own home and temporary files. The list of tribes, the relay keys and the farm's own files are
+   closed to all of them. When a tribe goes to sleep, everything that still runs under its number stops. The farm tries
+   this once when it starts. Where it can't work (a farm on a PC, or not started as root) the tribes share the farm's user
+   as before, and `/api/health` says `apart: false`.
+3. **Only the farm can open the store.** Its requests carry the token its container was started with (`x-farm-token`), the
+   relay checks it, and no tribe is given it. The token is new at every start.
+
+Git gets the same care: in a cloud tribe it runs no hooks and no helper programs, takes no folder for git's own just
+because it looks like it, and talks https only. A file with one of git's own names (`.git`, in any spelling a disk could
+read that way) can't be put into a project, on any computer.
+
+**What it isn't.** Tribes still share the machine's processor and memory, so a busy one can slow the others down. The
+people who run TribeCode Cloud can open what is in it, as with any host. Your own farm (`node server/farm.js`) has the same
+three walls when it runs as root on Linux.
+
+**Tests.** `app/test/farm_apart_test.js`: two tribes on one farm, everything in the table, the names, the store's token on
+both sides, and the users with sleep and wake. The Relay workflow runs it as root, as in the container, on every change.
+After a merge that changes how the farm runs, that workflow also asks the live farm whether every tribe is a user of its own.
 
 ## Decisions
 

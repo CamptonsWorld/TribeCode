@@ -19,6 +19,7 @@ const http = require('node:http');
 const https = require('node:https');
 const { execFile } = require('node:child_process');
 const { isPrivate } = require('./embeds');
+const sharedHost = require('./sharedhost');
 
 const YT = '2026.10.21', YTBASE = `https://github.com/yt-dlp/yt-dlp/releases/download/${YT}/`;
 const HF = 'https://huggingface.co/ggerganov/whisper.cpp/resolve/main/';
@@ -56,7 +57,7 @@ module.exports = function packs({ store, isHost = me => me && me.role === 'host'
   const filesOf = p => p.files || (p.platforms && (p.platforms[plat] || p.platforms[`${process.platform}-x64`])) || null;
   const dirOf = p => path.join(ROOT, `${p.id}@${String(p.version).replace(/[^\w.-]/g, '_')}`);
   const manifest = p => { try { return JSON.parse(fs.readFileSync(path.join(dirOf(p), 'manifest.json'), 'utf8')); } catch { return null; } };
-  const installed = p => { const m = manifest(p); return !!(m && m.version === p.version && (m.files || []).every(f => fs.existsSync(path.join(dirOf(p), f.path)))); };
+  const installed = p => { if (sharedHost.shared()) return false; const m = manifest(p); return !!(m && m.version === p.version && (m.files || []).every(f => fs.existsSync(path.join(dirOf(p), f.path)))); };
   const jobs = new Map();   // id -> { got, total, error, done }
 
   // ---------- finding programs ----------
@@ -173,7 +174,7 @@ module.exports = function packs({ store, isHost = me => me && me.role === 'host'
   function view(p, host) {
     const files = filesOf(p), inst = installed(p), job = jobs.get(p.id), usage = (store.readJSON('.tribe/packs/usage.json', {}) || {})[p.id];
     const engine = p.kind === 'whisper' ? whisperEngine(p) : null;
-    return { id: p.id, title: p.title, what: p.what, license: p.license, version: p.version, kind: p.kind, available: !!files, installed: inst,
+    return { id: p.id, title: p.title, what: p.what, license: p.license, version: p.version, kind: p.kind, available: !!files && !sharedHost.shared(), installed: inst,
       bytes: files ? files.reduce((a, f) => a + (f.bytes || 0), 0) : 0, approx: !!(files && files.some(f => f.approx)), installedBytes: inst ? du(dirOf(p)) : 0,
       ready: inst && (p.kind !== 'whisper' || !!engine), ...(p.kind === 'whisper' ? { engine: !!engine } : {}), terms: p.terms || '', note: p.note || '',
       lastUsed: usage ? usage.last : null, ...(host && job && !job.done ? { downloading: { got: job.got, total: job.total } } : {}), ...(host && job && job.error ? { error: job.error } : {}),
@@ -183,10 +184,11 @@ module.exports = function packs({ store, isHost = me => me && me.role === 'host'
   async function route(req, res, { m, b, c, me, readBody, send, fail }) {
     if (!me) return fail(res, 401, 'not a member of this tribe');
     const host = isHost(me);
-    if (m === 'GET' && !b) return send(res, 200, { packs: index().map(p => view(p, host)), tools: { ffmpeg: !!ffmpeg() }, host });
+    if (m === 'GET' && !b) return send(res, 200, { packs: index().map(p => view(p, host)), tools: { ffmpeg: !!ffmpeg() }, host, ...(sharedHost.shared() ? { why: sharedHost.PACKS } : {}) });
     if (!host) return fail(res, 403, 'only the host can add or remove packs');
     const p = b && byId(b); if (!p) return fail(res, 404, 'no such pack');
     if (m === 'POST' && c === 'install') {
+      if (sharedHost.shared()) return fail(res, 403, sharedHost.PACKS);
       const body = await readBody(req);
       if (p.terms && body.accept !== true) return fail(res, 400, 'please read and accept the note first');
       if (!filesOf(p)) return fail(res, 400, 'this pack has no build for this computer');

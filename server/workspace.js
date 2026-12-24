@@ -10,7 +10,7 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
-const { run } = require('./gitutil');
+const { run, gitName } = require('./gitutil');
 
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', 'out', 'target', '.next', '.nuxt', '.cache', '.venv', 'venv', '__pycache__', '.gradle', '.idea', 'Pods', 'DerivedData', '.trees']);
 const UPLOAD_CAP = 25 * 1024 * 1024;
@@ -102,7 +102,7 @@ module.exports = function workspace({ store, slug }) {
       const rel = String(f && f.path || '').replace(/\\/g, '/').replace(/^\/+/, '');
       const parts = rel.split('/').filter(Boolean);
       if (!parts.length || parts.some(p => p === '..' || p === '.' || p.includes('\0'))) { skipped++; continue; }
-      if (parts.slice(0, -1).some(p => SKIP_DIRS.has(p))) { skipped++; continue; }
+      if (parts.slice(0, -1).some(p => SKIP_DIRS.has(p)) || parts.some(gitName)) { skipped++; continue; }   // a file called .git counts too: it would point git at a folder of its own
       const buf = Buffer.from(String(f.data || ''), 'base64'); total += buf.length;
       if (total > UPLOAD_CAP) throw fail(413, 'That folder is over 25 MB (after skipping node_modules, .git and build folders). Drop it in the desktop app, paste its path on the host, or push it to GitHub and paste the URL.');
       const full = path.resolve(root, ...parts);

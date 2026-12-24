@@ -28,6 +28,7 @@ const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { spawn } = require('node:child_process');
+const { gitName } = require('./gitutil');
 
 const SUB = { site: 'site', app: 'app-web' };
 const DESIGN = { site: 'site.json', app: 'app-design.json' };
@@ -57,7 +58,7 @@ module.exports = function designFiles({ P, base, isLocal = () => false, broadcas
   // a path inside dir, never through a shortcut (symlink), never out
   function inDir(dir, rel) {
     const parts = String(rel).replace(/\\/g, '/').split('/').filter(Boolean);
-    if (!parts.length || parts.some(x => x === '..' || x === '.' || x === '.git')) return null;
+    if (!parts.length || parts.some(x => x === '..' || x === '.' || gitName(x))) return null;
     let cur = dir;
     for (let i = 0; i < parts.length - 1; i++) { cur = path.join(cur, parts[i]); try { if (fs.lstatSync(cur).isSymbolicLink()) return null; } catch { break; } }
     return path.join(dir, ...parts);

@@ -36,7 +36,9 @@ app looks until it is used.
 - **Files (scripts, styles, pictures): stale-while-revalidate** on a real address (phones, tunnels, cloud): instant from
   cache, refreshed in the background. **Network first on `localhost`**, where the dev lane's live reload must show an edit
   at once (and the tests run). `sw.js?strategy=swr|network` overrides it.
-- **Never cached**: `/api`, `/mcp`, `/ws`, `/play`, `/preview` (sandboxed pages), range requests (media).
+- **Never cached**: `/api`, `/mcp`, `/ws`, `/play`, `/preview` (sandboxed pages), range requests (media). A page there is
+  the answer to the navigation preload, handed on: the worker may not leave it alone, because the browser then asks the
+  server a second time, and the links a sign-in goes through work only once.
 - **Precache**: `SHELL` (other features append to it) plus `offline.html`. A file that fails to download no longer leaves
   the whole shell uncached (each file is added on its own). Bump `CACHE` when `SHELL` changes.
 - Inside the desktop app (`tauri.localhost`) the worker still unregisters itself, as before.
@@ -51,7 +53,8 @@ node scripts/dev/pwa-audit.js --json --url http://localhost:4747   # also checks
 It checks the manifest fields, that every icon and screenshot exists at the size the manifest says (PNG headers), the
 shortcuts' icons, every `SHELL` file, and then runs `sw.js` in a simulated service worker (node:vm, fake caches and
 fetch): install, an online navigation, then with the network down: the app page from cache, an uncached page →
-`offline.html`, a shared POST → kept and redirected, and the two file strategies. It's in `npm test`, and
+`offline.html`, a shared POST → kept and redirected, a page under `/api` → asked for once, and the two file strategies. It's
+in `npm test` and in the checks of every pull request, and
 `app/test/e2e_pwa.py` runs it against a live server too.
 
 Install assets (`assets/icon-monochrome.png`, `assets/shortcuts/*.png`, `assets/screens/*.png`) are made by

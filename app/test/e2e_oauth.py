@@ -166,6 +166,9 @@ def href(page):
     try: return page.evaluate("location.href")
     except Exception: return ""   # mid-navigation
 
+def been_here(page):   # the offline worker (sw.js) is in charge, as for anybody who opened the tribe in this browser before
+    page.wait_for_function("() => navigator.serviceWorker && navigator.serviceWorker.controller", timeout=60000); page.wait_for_timeout(300)
+
 
 def stored_token(page):
     return page.evaluate("() => { try { return (JSON.parse(localStorage.getItem('tribecode.settings.v1') || '{}').server || {}).token || '' } catch (e) { return '' } }")
@@ -308,6 +311,14 @@ def main():
             assert any(x["label"] == "Discord sign-in" and x["current"] for x in devs), f"the new sign-in is a revocable device: {devs}"
             assert len(ok(api("/members", token=milo))["members"]) == members_now + 1, "no new account (only Second Friend was added)"
 
+            # the same browser again: the offline worker is in charge now, and the link that works once is still asked for once
+            been_here(s)
+            s1 = sctx.new_page(); watch(s1, "signin again")
+            s1.goto(BASE + "/signin.html"); s1.wait_for_selector('.oa-btn[data-oa="discord"]', timeout=10000)
+            s1.locator('.oa-btn[data-oa="discord"]').click()
+            wait_for(lambda: href(s1).rstrip("/") == BASE, "signed in a second time in the same browser", 20)
+            wait_for(lambda: stored_token(s1) not in (None, stoken), "its own new token"); s1.close()
+
             # an account no one linked can't sign in
             state["discord"] = "stranger"
             s2 = sctx.new_page(); watch(s2, "signin2")
@@ -329,6 +340,7 @@ def main():
             link.wait_for(timeout=10000)
             assert v.locator("#set-oauth .oa-prov").count() == 0, "members don't see the provider setup"
             assert "Not linked" in link.inner_text()
+            been_here(v); v.evaluate("() => { document.querySelectorAll('.ssn-veil').forEach(x => x.click()); window.TribeSettings.open('account') }"); link.wait_for(timeout=10000)
             link.locator('[data-act="link"]').click()
             wait_for(lambda: href(v).rstrip("/") == BASE, "back in the app after linking", 20)
             mine = ok(api("/oauth/me", token=vega))

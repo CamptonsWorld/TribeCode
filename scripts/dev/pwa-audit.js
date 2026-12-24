@@ -99,6 +99,10 @@ async function simulate(host) {
   out.share = await fire('fetch', { request: new Request(`https://${host}/share-target`, { method: 'POST', body: fd }) });
   const rt = stores.get('tribecode-runtime'); out.shareMeta = rt ? await rt.match('__share/meta') : null;
   served = []; out.asset = await get('/pwa.js'); out.assetFromNetworkFirst = served.includes(`https://${host}/pwa.js`);
+  // A page under /api. The browser has asked the server while the worker started (navigation preload), or it hasn't.
+  const page = async first => { served = []; const request = new Request(`https://${host}/api/oauth/go/abc`); Object.defineProperty(request, 'mode', { value: 'navigate' });
+    const r = await fire('fetch', { request, preloadResponse: Promise.resolve(first) }); return { text: r && await r.text(), asked: served.length }; };
+  out.preloaded = await page(new Response('the first answer')); out.asked = await page(); out.question = await get('/api/me');
   return out;
 }
 
@@ -111,6 +115,7 @@ async function main() {
     check('service worker', 'offline: an uncached page shows offline.html', 8, (await text(live.offlineOther)).includes("You're offline"), '', true);
     check('service worker', 'share target: POST kept on the device and redirected', 5, live.share && live.share.status === 303 && /share-target=1/.test(live.share.headers.get('location') || '') && !!live.shareMeta);
     check('service worker', 'files: stale-while-revalidate on a real address', 3, live.asset && live.asset.status === 200);
+    check('service worker', 'a page under /api is asked for once (sign-in links work only once)', 8, live.preloaded.text === 'the first answer' && live.preloaded.asked === 0 && live.asked.asked === 1 && live.question === null, JSON.stringify([live.preloaded, live.asked]), true);
     check('service worker', 'files: network first on localhost (dev live reload)', 2, local.asset && local.asset.status === 200 && local.assetFromNetworkFirst);
   } catch (e) { check('service worker', 'simulated service worker runs', 10, false, e.stack.split('\n').slice(0, 2).join(' '), true); }
 

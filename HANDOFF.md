@@ -190,4 +190,4 @@ What to build next is in the newest dated handoff, and Campton picks. These wait
 - The Tauri side can only be compiled in CI. Check the Release workflow logs after changing Rust.
 - Tests run in parallel can time out under load; re-run failures alone before treating them as real.
 - Real-device features (push, speech, tunnels) are verified only with emulators and mocks.
-- The nightly run of the whole suite has not passed yet, and a green night can mean it was skipped (docs/BATCH-TESTING.md).
+- Every step of the whole suite has passed on 2026-12-24. Once a night was green, a red one is news: read it first (docs/BATCH-TESTING.md).

@@ -528,6 +528,272 @@
    "i": "task.unassigned"
   },
   {
+   "t": "mute this chat",
+   "i": "chan.mute",
+   "s": {
+    "kind": "channel",
+    "on": true,
+    "mins": 0
+   }
+  },
+  {
+   "t": "mute this chat for an hour",
+   "i": "chan.mute",
+   "s": {
+    "on": true,
+    "mins": 60
+   }
+  },
+  {
+   "t": "unmute this channel",
+   "i": "chan.mute",
+   "s": {
+    "kind": "channel",
+    "on": false
+   }
+  },
+  {
+   "t": "mute #general until tomorrow",
+   "i": "chan.mute",
+   "s": {
+    "id": "general",
+    "mins": 1440
+   }
+  },
+  {
+   "t": "mute the art sprites channel",
+   "i": "chan.mute",
+   "s": {
+    "id": "c-art"
+   },
+   "ctx": {
+    "channels": [
+     {
+      "id": "c-art",
+      "name": "art-sprites"
+     }
+    ],
+    "projects": [
+     {
+      "id": "run-club",
+      "name": "Run Club"
+     }
+    ]
+   }
+  },
+  {
+   "t": "unmute art-sprites",
+   "i": "chan.mute",
+   "s": {
+    "id": "c-art",
+    "on": false
+   },
+   "ctx": {
+    "channels": [
+     {
+      "id": "c-art",
+      "name": "art-sprites"
+     }
+    ],
+    "projects": [
+     {
+      "id": "run-club",
+      "name": "Run Club"
+     }
+    ]
+   }
+  },
+  {
+   "t": "mute run club for the night",
+   "i": "chan.mute",
+   "s": {
+    "kind": "project",
+    "id": "run-club",
+    "mins": 480
+   },
+   "ctx": {
+    "channels": [
+     {
+      "id": "c-art",
+      "name": "art-sprites"
+     }
+    ],
+    "projects": [
+     {
+      "id": "run-club",
+      "name": "Run Club"
+     }
+    ]
+   }
+  },
+  {
+   "t": "mute the zebra channel",
+   "i": "chan.mute",
+   "s": {
+    "unknown": "zebra"
+   }
+  },
+  {
+   "t": "mute my chat with Sam for 3 hours",
+   "i": "chan.mute",
+   "s": {
+    "kind": "dm",
+    "id": "m2",
+    "mins": 180
+   }
+  },
+  {
+   "t": "mute sam",
+   "i": "chan.mute",
+   "s": {
+    "kind": "dm",
+    "id": "m2",
+    "on": true
+   }
+  },
+  {
+   "t": "mute this project",
+   "i": "chan.mute",
+   "s": {
+    "kind": "project",
+    "on": true
+   }
+  },
+  {
+   "t": "turn off notifications for this chat",
+   "i": "chan.mute",
+   "s": {
+    "on": true
+   }
+  },
+  {
+   "t": "stop notifying me about this project",
+   "i": "chan.mute",
+   "s": {
+    "kind": "project",
+    "on": true
+   }
+  },
+  {
+   "t": "mute me",
+   "i": "call.mute",
+   "s": {
+    "on": true
+   }
+  },
+  {
+   "t": "unmute",
+   "i": "call.mute",
+   "s": {
+    "on": false
+   }
+  },
+  {
+   "t": "mute my mic",
+   "i": "call.mute",
+   "s": {
+    "on": true
+   }
+  },
+  {
+   "t": "mute everything",
+   "i": "settings.notify",
+   "s": {
+    "on": false
+   }
+  },
+  {
+   "t": "make a test link",
+   "i": "test.link"
+  },
+  {
+   "t": "give me a link to try the app",
+   "i": "test.link"
+  },
+  {
+   "t": "let my friends try the game",
+   "i": "test.link"
+  },
+  {
+   "t": "start a playtest",
+   "i": "test.link"
+  },
+  {
+   "t": "how can people try my app",
+   "i": "test.link"
+  },
+  {
+   "t": "let my friends play the game",
+   "i": "publish"
+  },
+  {
+   "t": "give me a link so people can play the game",
+   "i": "publish"
+  },
+  {
+   "t": "run the tests",
+   "i": "checks.run"
+  },
+  {
+   "t": "make a review copy",
+   "i": "review.copy"
+  },
+  {
+   "t": "put this up for review",
+   "i": "review.copy"
+  },
+  {
+   "t": "show the review copies",
+   "i": "review.copy"
+  },
+  {
+   "t": "sign in on my phone",
+   "i": "device.link"
+  },
+  {
+   "t": "show my devices",
+   "i": "device.link"
+  },
+  {
+   "t": "link my phone",
+   "i": "device.link"
+  },
+  {
+   "t": "use tribecode on my laptop too",
+   "i": "device.link"
+  },
+  {
+   "t": "put my app on my phone",
+   "i": "phone.path"
+  },
+  {
+   "t": "move my tribe to the cloud",
+   "i": "cloud.move"
+  },
+  {
+   "t": "keep my tribe online when my computer is off",
+   "i": "cloud.move"
+  },
+  {
+   "t": "is this on github",
+   "i": "github.status"
+  },
+  {
+   "t": "put my code on github",
+   "i": "github.connect"
+  },
+  {
+   "t": "back this up to github",
+   "i": "github.connect"
+  },
+  {
+   "t": "put my site on github",
+   "i": "publish.to",
+   "s": {
+    "dest": "pages"
+   }
+  },
+  {
    "t": "note: the boss needs a second phase",
    "i": "note.add",
    "s": {
@@ -1310,7 +1576,7 @@
   },
   {
    "t": "ship the game",
-   "i": "publish"
+   "i": "publish.to"
   },
   {
    "t": "make a play link",
@@ -2980,7 +3246,232 @@
    "v": "wrap"
   },
   {
-   "t": "can you note: the boss needs a second phase",
+   "t": "can you mute this chat",
+   "i": "chan.mute",
+   "s": {
+    "kind": "channel",
+    "on": true,
+    "mins": 0
+   },
+   "v": "wrap"
+  },
+  {
+   "t": "unmute this channel please",
+   "i": "chan.mute",
+   "s": {
+    "kind": "channel",
+    "on": false
+   },
+   "v": "wrap"
+  },
+  {
+   "t": "mute #general until tomorow",
+   "i": "chan.mute",
+   "s": {
+    "id": "general",
+    "mins": 1440
+   },
+   "v": "typo"
+  },
+  {
+   "t": "could you mute #general until tomorrow for me",
+   "i": "chan.mute",
+   "s": {
+    "id": "general",
+    "mins": 1440
+   },
+   "v": "wrap"
+  },
+  {
+   "t": "unmute art-sprites thanks",
+   "i": "chan.mute",
+   "s": {
+    "id": "c-art",
+    "on": false
+   },
+   "ctx": {
+    "channels": [
+     {
+      "id": "c-art",
+      "name": "art-sprites"
+     }
+    ],
+    "projects": [
+     {
+      "id": "run-club",
+      "name": "Run Club"
+     }
+    ]
+   },
+   "v": "wrap"
+  },
+  {
+   "t": "flint mute run club for the night",
+   "i": "chan.mute",
+   "s": {
+    "kind": "project",
+    "id": "run-club",
+    "mins": 480
+   },
+   "ctx": {
+    "channels": [
+     {
+      "id": "c-art",
+      "name": "art-sprites"
+     }
+    ],
+    "projects": [
+     {
+      "id": "run-club",
+      "name": "Run Club"
+     }
+    ]
+   },
+   "v": "wrap"
+  },
+  {
+   "t": "can you mute my chat with Sam for 3 hours",
+   "i": "chan.mute",
+   "s": {
+    "kind": "dm",
+    "id": "m2",
+    "mins": 180
+   },
+   "v": "wrap"
+  },
+  {
+   "t": "please mute sam",
+   "i": "chan.mute",
+   "s": {
+    "kind": "dm",
+    "id": "m2",
+    "on": true
+   },
+   "v": "wrap"
+  },
+  {
+   "t": "could you turn off notifications for this chat for me",
+   "i": "chan.mute",
+   "s": {
+    "on": true
+   },
+   "v": "wrap"
+  },
+  {
+   "t": "ok so stop notifying me about this project",
+   "i": "chan.mute",
+   "s": {
+    "kind": "project",
+    "on": true
+   },
+   "v": "wrap"
+  },
+  {
+   "t": "flint unmute",
+   "i": "call.mute",
+   "s": {
+    "on": false
+   },
+   "v": "wrap"
+  },
+  {
+   "t": "hey flint, mute my mic",
+   "i": "call.mute",
+   "s": {
+    "on": true
+   },
+   "v": "wrap"
+  },
+  {
+   "t": "please make a test link",
+   "i": "test.link",
+   "v": "wrap"
+  },
+  {
+   "t": "give me a link to try the app please",
+   "i": "test.link",
+   "v": "wrap"
+  },
+  {
+   "t": "ok so start a playtest",
+   "i": "test.link",
+   "v": "wrap"
+  },
+  {
+   "t": "how can people try my app thanks",
+   "i": "test.link",
+   "v": "wrap"
+  },
+  {
+   "t": "hey flint, give me a link so people can play the game",
+   "i": "publish",
+   "v": "wrap"
+  },
+  {
+   "t": "can you run the tests",
+   "i": "checks.run",
+   "v": "wrap"
+  },
+  {
+   "t": "make a reveiw copy",
+   "i": "review.copy",
+   "v": "typo"
+  },
+  {
+   "t": "put this up for review please",
+   "i": "review.copy",
+   "v": "wrap"
+  },
+  {
+   "t": "show the reveiw copies",
+   "i": "review.copy",
+   "v": "typo"
+  },
+  {
+   "t": "could you show the review copies for me",
+   "i": "review.copy",
+   "v": "wrap"
+  },
+  {
+   "t": "show my devices thanks",
+   "i": "device.link",
+   "v": "wrap"
+  },
+  {
+   "t": "flint link my phone",
+   "i": "device.link",
+   "v": "wrap"
+  },
+  {
+   "t": "can you put my app on my phone",
+   "i": "phone.path",
+   "v": "wrap"
+  },
+  {
+   "t": "please move my tribe to the cloud",
+   "i": "cloud.move",
+   "v": "wrap"
+  },
+  {
+   "t": "could you is this on github for me",
+   "i": "github.status",
+   "v": "wrap"
+  },
+  {
+   "t": "ok so put my code on github",
+   "i": "github.connect",
+   "v": "wrap"
+  },
+  {
+   "t": "flint put my site on github",
+   "i": "publish.to",
+   "s": {
+    "dest": "pages"
+   },
+   "v": "wrap"
+  },
+  {
+   "t": "hey flint, note: the boss needs a second phase",
    "i": "note.add",
    "s": {
     "body": "the boss needs a second phase"
@@ -2988,7 +3479,7 @@
    "v": "wrap"
   },
   {
-   "t": "remember that the demo is at 3 please",
+   "t": "please remember that the demo is at 3",
    "i": "note.add",
    "s": {
     "body": "the demo is at 3"
@@ -2996,7 +3487,7 @@
    "v": "wrap"
   },
   {
-   "t": "could you take a note: ask Maya about colors for me",
+   "t": "take a note: ask Maya about colors please",
    "i": "note.add",
    "s": {
     "body": "ask Maya about colors"
@@ -3004,7 +3495,7 @@
    "v": "wrap"
   },
   {
-   "t": "note to self buy batteries thanks",
+   "t": "ok so note to self buy batteries",
    "i": "note.add",
    "s": {
     "body": "buy batteries"
@@ -3012,12 +3503,12 @@
    "v": "wrap"
   },
   {
-   "t": "flint new note",
+   "t": "new note thanks",
    "i": "note.blank",
    "v": "wrap"
   },
   {
-   "t": "can you write a doc about the launch plan",
+   "t": "hey flint, write a doc about the launch plan",
    "i": "doc.new",
    "s": {
     "topic": "the launch plan"
@@ -3025,7 +3516,7 @@
    "v": "wrap"
   },
   {
-   "t": "please draft a plan for the game jam",
+   "t": "can you draft a plan for the game jam",
    "i": "doc.new",
    "s": {
     "topic": "the game jam"
@@ -3033,7 +3524,7 @@
    "v": "wrap"
   },
   {
-   "t": "could you write a press release about the beta for me",
+   "t": "write a press release about the beta please",
    "i": "doc.new",
    "s": {
     "topic": "the beta"
@@ -3041,12 +3532,12 @@
    "v": "wrap"
   },
   {
-   "t": "ok so draft an email to the venue",
+   "t": "could you draft an email to the venue for me",
    "i": "doc.new",
    "v": "wrap"
   },
   {
-   "t": "flint make a sheet for the budget",
+   "t": "make a sheet for the budget thanks",
    "i": "sheet.new",
    "s": {
     "topic": "the budget"
@@ -3054,17 +3545,12 @@
    "v": "wrap"
   },
   {
-   "t": "craete an expense tracker",
-   "i": "sheet.new",
-   "v": "typo"
-  },
-  {
-   "t": "hey flint, create an expense tracker",
+   "t": "flint create an expense tracker",
    "i": "sheet.new",
    "v": "wrap"
   },
   {
-   "t": "please make a price list for the menu",
+   "t": "can you make a price list for the menu",
    "i": "sheet.new",
    "s": {
     "topic": "the menu"
@@ -3072,7 +3558,7 @@
    "v": "wrap"
   },
   {
-   "t": "set up a sign up sheet for the jam please",
+   "t": "please set up a sign up sheet for the jam",
    "i": "sheet.new",
    "s": {
     "topic": "the jam"
@@ -3080,7 +3566,7 @@
    "v": "wrap"
   },
   {
-   "t": "ok so build a pitch deck for investors",
+   "t": "could you build a pitch deck for investors for me",
    "i": "deck.new",
    "s": {
     "topic": "investors"
@@ -3088,7 +3574,7 @@
    "v": "wrap"
   },
   {
-   "t": "make a presentation on our progress thanks",
+   "t": "ok so make a presentation on our progress",
    "i": "deck.new",
    "s": {
     "topic": "our progress"
@@ -3096,7 +3582,15 @@
    "v": "wrap"
   },
   {
-   "t": "hey flint, pull up the launch plan doc",
+   "t": "opne the doc house rules",
+   "i": "doc.open",
+   "s": {
+    "name": "house rules"
+   },
+   "v": "typo"
+  },
+  {
+   "t": "flint pull up the launch plan doc",
    "i": "doc.open",
    "s": {
     "name": "launch plan"
@@ -3104,27 +3598,22 @@
    "v": "wrap"
   },
   {
-   "t": "can you write the vision",
+   "t": "hey flint, write the vision",
    "i": "vision.write",
    "v": "wrap"
   },
   {
-   "t": "opne our vision",
-   "i": "vision.write",
-   "v": "typo"
-  },
-  {
-   "t": "write a readme please",
+   "t": "please write a readme",
    "i": "draft.readme",
    "v": "wrap"
   },
   {
-   "t": "could you draft the release notes for me",
+   "t": "draft the release notes please",
    "i": "draft.readme",
    "v": "wrap"
   },
   {
-   "t": "post in the chat: demo at 3 thanks",
+   "t": "ok so post in the chat: demo at 3",
    "i": "chat.send",
    "s": {
     "msg": "demo at 3"
@@ -3132,7 +3621,7 @@
    "v": "wrap"
   },
   {
-   "t": "flint announce we ship friday",
+   "t": "announce we ship friday thanks",
    "i": "chat.send",
    "s": {
     "msg": "we ship friday"
@@ -3140,7 +3629,7 @@
    "v": "wrap"
   },
   {
-   "t": "can you tell the tribe pizza is here",
+   "t": "hey flint, tell the tribe pizza is here",
    "i": "chat.send",
    "s": {
     "msg": "pizza is here"
@@ -3148,7 +3637,7 @@
    "v": "wrap"
   },
   {
-   "t": "please tell maya the build is up",
+   "t": "can you tell maya the build is up",
    "i": "dm.send",
    "s": {
     "who": "Maya",
@@ -3157,7 +3646,16 @@
    "v": "wrap"
   },
   {
-   "t": "could you ask maya if she can test tonight for me",
+   "t": "mesage sam about the logo",
+   "i": "dm.send",
+   "s": {
+    "who": "Sam",
+    "msg": "the logo"
+   },
+   "v": "typo"
+  },
+  {
+   "t": "ask maya if she can test tonight please",
    "i": "dm.send",
    "s": {
     "who": "Maya",
@@ -3166,7 +3664,7 @@
    "v": "wrap"
   },
   {
-   "t": "ok so ping sam: are you around?",
+   "t": "could you ping sam: are you around? for me",
    "i": "dm.send",
    "s": {
     "who": "Sam"
@@ -3174,7 +3672,7 @@
    "v": "wrap"
   },
   {
-   "t": "flint text Sam that I am running late",
+   "t": "text Sam that I am running late thanks",
    "i": "dm.send",
    "s": {
     "who": "Sam",
@@ -3183,16 +3681,7 @@
    "v": "wrap"
   },
   {
-   "t": "remnd maya to send the files",
-   "i": "dm.send",
-   "s": {
-    "who": "Maya",
-    "msg": "send the files"
-   },
-   "v": "typo"
-  },
-  {
-   "t": "hey flint, remind maya to send the files",
+   "t": "flint remind maya to send the files",
    "i": "dm.send",
    "s": {
     "who": "Maya",
@@ -3201,15 +3690,16 @@
    "v": "wrap"
   },
   {
-   "t": "dm maya can you reveiw the copy",
+   "t": "send a mesage to Sam saying great work",
    "i": "dm.send",
    "s": {
-    "who": "Maya"
+    "who": "Sam",
+    "msg": "great work"
    },
    "v": "typo"
   },
   {
-   "t": "please dm maya can you review the copy",
+   "t": "can you dm maya can you review the copy",
    "i": "dm.send",
    "s": {
     "who": "Maya"
@@ -3217,7 +3707,7 @@
    "v": "wrap"
   },
   {
-   "t": "tell my claude to look at the bug please",
+   "t": "please tell my claude to look at the bug",
    "i": "dm.send",
    "s": {
     "who": "Camp's Claude"
@@ -3225,15 +3715,7 @@
    "v": "wrap"
   },
   {
-   "t": "opne a dm with maya",
-   "i": "dm.open",
-   "s": {
-    "who": "Maya"
-   },
-   "v": "typo"
-  },
-  {
-   "t": "ok so chat with sam",
+   "t": "could you chat with sam for me",
    "i": "dm.open",
    "s": {
     "who": "Sam"
@@ -3241,17 +3723,27 @@
    "v": "wrap"
   },
   {
-   "t": "summarize the chat thanks",
+   "t": "ok so summarize the chat",
    "i": "chat.summarize",
    "v": "wrap"
   },
   {
-   "t": "hey flint, tldr",
+   "t": "flint tldr",
    "i": "chat.summarize",
    "v": "wrap"
   },
   {
-   "t": "can you schedule a demo friday at 3pm",
+   "t": "shedule a demo friday at 3pm",
+   "i": "event.add",
+   "s": {
+    "what": "demo",
+    "date": "2026-11-13",
+    "time": "15:00"
+   },
+   "v": "typo"
+  },
+  {
+   "t": "hey flint, schedule a demo friday at 3pm",
    "i": "event.add",
    "s": {
     "what": "demo",
@@ -3261,16 +3753,15 @@
    "v": "wrap"
   },
   {
-   "t": "book a playtest tomorow",
+   "t": "ad lunch with sam to the calendar",
    "i": "event.add",
    "s": {
-    "what": "playtest",
-    "date": "2026-11-11"
+    "what": "lunch with sam"
    },
    "v": "typo"
   },
   {
-   "t": "add lunch with sam to the calendar please",
+   "t": "please add lunch with sam to the calendar",
    "i": "event.add",
    "s": {
     "what": "lunch with sam"
@@ -3278,7 +3769,7 @@
    "v": "wrap"
   },
   {
-   "t": "could you set up a call with Maya on thursday at 10am for me",
+   "t": "set up a call with Maya on thursday at 10am please",
    "i": "event.add",
    "s": {
     "what": "call with Maya",
@@ -3288,7 +3779,7 @@
    "v": "wrap"
   },
   {
-   "t": "meet with sam monday at noon thanks",
+   "t": "ok so meet with sam monday at noon",
    "i": "event.add",
    "s": {
     "date": "2026-11-16",
@@ -3297,20 +3788,25 @@
    "v": "wrap"
   },
   {
-   "t": "flint schedule standup every day at 9am",
+   "t": "shedule standup every day at 9am",
+   "i": "event.add",
+   "v": "typo"
+  },
+  {
+   "t": "schedule standup every day at 9am thanks",
    "i": "event.add",
    "v": "wrap"
   },
   {
-   "t": "put the deadline on the calender for the 28th",
+   "t": "craete an event for the jam on saturday",
    "i": "event.add",
    "s": {
-    "date": "2026-11-28"
+    "date": "2026-11-14"
    },
    "v": "typo"
   },
   {
-   "t": "can you create an event for the jam on saturday",
+   "t": "hey flint, create an event for the jam on saturday",
    "i": "event.add",
    "s": {
     "date": "2026-11-14"
@@ -3318,15 +3814,7 @@
    "v": "wrap"
   },
   {
-   "t": "what's on my calender today",
-   "i": "cal.show",
-   "s": {
-    "when": "today"
-   },
-   "v": "typo"
-  },
-  {
-   "t": "please what's on my calendar today",
+   "t": "can you what's on my calendar today",
    "i": "cal.show",
    "s": {
     "when": "today"
@@ -3334,7 +3822,15 @@
    "v": "wrap"
   },
   {
-   "t": "could you am i free tonight for me",
+   "t": "what do i have tomorow",
+   "i": "cal.show",
+   "s": {
+    "when": "tomorrow"
+   },
+   "v": "typo"
+  },
+  {
+   "t": "am i free tonight please",
    "i": "cal.show",
    "s": {
     "when": "tonight"
@@ -3342,7 +3838,15 @@
    "v": "wrap"
   },
   {
-   "t": "ok so what is on the schedule this week",
+   "t": "what is on the shedule this week",
+   "i": "cal.show",
+   "s": {
+    "when": "this week"
+   },
+   "v": "typo"
+  },
+  {
+   "t": "could you what is on the schedule this week for me",
    "i": "cal.show",
    "s": {
     "when": "this week"
@@ -3350,7 +3854,7 @@
    "v": "wrap"
   },
   {
-   "t": "flint make a 3d game called orb run",
+   "t": "make a 3d game called orb run thanks",
    "i": "build.3d",
    "s": {
     "name": "orb run"
@@ -3358,12 +3862,12 @@
    "v": "wrap"
   },
   {
-   "t": "hey flint, build me a three js game",
+   "t": "flint build me a three js game",
    "i": "build.3d",
    "v": "wrap"
   },
   {
-   "t": "please build a pixel game called gem dash",
+   "t": "can you build a pixel game called gem dash",
    "i": "build.2d",
    "s": {
     "name": "gem dash"
@@ -3371,27 +3875,27 @@
    "v": "wrap"
   },
   {
-   "t": "make a game please",
+   "t": "please make a game",
    "i": "build.2d",
    "v": "wrap"
   },
   {
-   "t": "ok so make a checklist app",
+   "t": "could you make a checklist app for me",
    "i": "build.todo",
    "v": "wrap"
   },
   {
-   "t": "make me a habit tracker thanks",
+   "t": "ok so make me a habit tracker",
    "i": "build.todo",
    "v": "wrap"
   },
   {
-   "t": "hey flint, make a clip trimmer",
+   "t": "flint make a clip trimmer",
    "i": "build.video",
    "v": "wrap"
   },
   {
-   "t": "can you make a landing page for Sunrise Bakery",
+   "t": "hey flint, make a landing page for Sunrise Bakery",
    "i": "build.landing",
    "s": {
     "name": "Sunrise Bakery"
@@ -3399,17 +3903,17 @@
    "v": "wrap"
   },
   {
-   "t": "make me a link in bio please",
+   "t": "please make me a link in bio",
    "i": "site.linkbio",
    "v": "wrap"
   },
   {
-   "t": "could you build a linktree for my band for me",
+   "t": "build a linktree for my band please",
    "i": "site.linkbio",
    "v": "wrap"
   },
   {
-   "t": "build an online shop for my candles thanks",
+   "t": "ok so build an online shop for my candles",
    "i": "site.merch",
    "s": {
     "name": "candles"
@@ -3417,7 +3921,7 @@
    "v": "wrap"
   },
   {
-   "t": "flint make a cafe website for Moon Beans",
+   "t": "make a cafe website for Moon Beans thanks",
    "i": "site.cafe",
    "s": {
     "name": "Moon Beans"
@@ -3425,7 +3929,7 @@
    "v": "wrap"
   },
   {
-   "t": "can you build a podcast site for Night Shift",
+   "t": "hey flint, build a podcast site for Night Shift",
    "i": "site.podcast",
    "s": {
     "name": "Night Shift"
@@ -3433,7 +3937,7 @@
    "v": "wrap"
   },
   {
-   "t": "please make a wedding website for Ana and Leo",
+   "t": "can you make a wedding website for Ana and Leo",
    "i": "site.wedding",
    "s": {
     "name": "Ana and Leo"
@@ -3441,17 +3945,17 @@
    "v": "wrap"
   },
   {
-   "t": "could you make me a portfolio for me",
+   "t": "make me a portfolio please",
    "i": "site.portfolio",
    "v": "wrap"
   },
   {
-   "t": "ok so build a photo gallery for my trips",
+   "t": "could you build a photo gallery for my trips for me",
    "i": "site.photography",
    "v": "wrap"
   },
   {
-   "t": "flint make a streamer page for pixelpip",
+   "t": "make a streamer page for pixelpip thanks",
    "i": "site.creator",
    "s": {
     "name": "pixelpip"
@@ -3459,7 +3963,7 @@
    "v": "wrap"
   },
   {
-   "t": "hey flint, make a press kit for Lantern Run",
+   "t": "flint make a press kit for Lantern Run",
    "i": "site.gamepage",
    "s": {
     "name": "Lantern Run"
@@ -3467,7 +3971,7 @@
    "v": "wrap"
   },
   {
-   "t": "please make a salon site for Fade Room",
+   "t": "can you make a salon site for Fade Room",
    "i": "site.service",
    "s": {
     "name": "Fade Room"
@@ -3475,12 +3979,12 @@
    "v": "wrap"
   },
   {
-   "t": "make a waitlist page please",
+   "t": "please make a waitlist page",
    "i": "site.comingsoon",
    "v": "wrap"
   },
   {
-   "t": "ok so make a coming soon page for gem dash in dark mode",
+   "t": "could you make a coming soon page for gem dash in dark mode for me",
    "i": "site.comingsoon",
    "s": {
     "name": "gem dash",
@@ -3489,25 +3993,17 @@
    "v": "wrap"
   },
   {
-   "t": "show me the website tempaltes",
-   "i": "site.gallery",
-   "v": "typo"
-  },
-  {
-   "t": "show me the website templates thanks",
+   "t": "ok so show me the website templates",
    "i": "site.gallery",
    "v": "wrap"
   },
   {
-   "t": "make a login scren for Ember",
-   "i": "canvas.login",
-   "s": {
-    "name": "Ember"
-   },
+   "t": "which tempaltes are there",
+   "i": "site.gallery",
    "v": "typo"
   },
   {
-   "t": "hey flint, make a login screen for Ember",
+   "t": "flint make a login screen for Ember",
    "i": "canvas.login",
    "s": {
     "name": "Ember"
@@ -3515,17 +4011,25 @@
    "v": "wrap"
   },
   {
-   "t": "can you design a sign up page",
+   "t": "desing a sign up page",
+   "i": "canvas.login",
+   "v": "typo"
+  },
+  {
+   "t": "hey flint, design a sign up page",
    "i": "canvas.login",
    "v": "wrap"
   },
   {
-   "t": "mock up an onboarding scren",
-   "i": "canvas.onboarding",
+   "t": "desing a pricing page for Tidy",
+   "i": "canvas.pricing",
+   "s": {
+    "name": "Tidy"
+   },
    "v": "typo"
   },
   {
-   "t": "design a pricing page for Tidy please",
+   "t": "please design a pricing page for Tidy",
    "i": "canvas.pricing",
    "s": {
     "name": "Tidy"
@@ -3533,25 +4037,12 @@
    "v": "wrap"
   },
   {
-   "t": "sketch a setings screen",
-   "i": "canvas.settings",
-   "v": "typo"
-  },
-  {
-   "t": "could you sketch a settings screen for me",
+   "t": "sketch a settings screen please",
    "i": "canvas.settings",
    "v": "wrap"
   },
   {
-   "t": "desing a checkout screen in dark mode",
-   "i": "canvas.checkout",
-   "s": {
-    "mode": "dark"
-   },
-   "v": "typo"
-  },
-  {
-   "t": "design a checkout screen in dark mode thanks",
+   "t": "ok so design a checkout screen in dark mode",
    "i": "canvas.checkout",
    "s": {
     "mode": "dark"
@@ -3559,43 +4050,32 @@
    "v": "wrap"
   },
   {
-   "t": "flint make a dashboard screen",
+   "t": "make a dashboard scren",
+   "i": "canvas.dashboard",
+   "v": "typo"
+  },
+  {
+   "t": "make a dashboard screen thanks",
    "i": "canvas.dashboard",
    "v": "wrap"
   },
   {
-   "t": "desing a chat screen for Ping",
-   "i": "canvas.chat",
-   "s": {
-    "name": "Ping"
-   },
-   "v": "typo"
-  },
-  {
-   "t": "can you make an empty state card",
+   "t": "hey flint, make an empty state card",
    "i": "canvas.empty",
    "v": "wrap"
   },
   {
-   "t": "desing a home feed screen",
-   "i": "canvas.home",
-   "v": "typo"
-  },
-  {
-   "t": "please design a home feed screen",
+   "t": "can you design a home feed screen",
    "i": "canvas.home",
    "v": "wrap"
   },
   {
-   "t": "desing a landing hero section for Tidy",
-   "i": "canvas.hero",
-   "s": {
-    "name": "Tidy"
-   },
+   "t": "make a product card desing",
+   "i": "canvas.product",
    "v": "typo"
   },
   {
-   "t": "could you design a landing hero section for Tidy for me",
+   "t": "design a landing hero section for Tidy please",
    "i": "canvas.hero",
    "s": {
     "name": "Tidy"
@@ -3603,32 +4083,32 @@
    "v": "wrap"
   },
   {
-   "t": "ok so wireframe a feed screen",
+   "t": "wireframe a feed scren",
+   "i": "canvas.feed",
+   "v": "typo"
+  },
+  {
+   "t": "could you wireframe a feed screen for me",
    "i": "canvas.feed",
    "v": "wrap"
   },
   {
-   "t": "flint clean up this frame",
+   "t": "clean up this frame thanks",
    "i": "canvas.tidy",
    "v": "wrap"
   },
   {
-   "t": "ad auto layout",
-   "i": "canvas.tidy",
-   "v": "typo"
-  },
-  {
-   "t": "hey flint, add auto layout",
+   "t": "flint add auto layout",
    "i": "canvas.tidy",
    "v": "wrap"
   },
   {
-   "t": "please give the layers better names",
+   "t": "can you give the layers better names",
    "i": "canvas.rename",
    "v": "wrap"
   },
   {
-   "t": "make a dark mode version of this frame please",
+   "t": "please make a dark mode version of this frame",
    "i": "canvas.dark",
    "s": {
     "mode": "dark"
@@ -3636,27 +4116,22 @@
    "v": "wrap"
   },
   {
-   "t": "ok so make variants",
+   "t": "could you make variants for me",
    "i": "canvas.variants",
    "v": "wrap"
   },
   {
-   "t": "craete some variations of this",
-   "i": "canvas.variants",
-   "v": "typo"
-  },
-  {
-   "t": "create some variations of this thanks",
+   "t": "ok so create some variations of this",
    "i": "canvas.variants",
    "v": "wrap"
   },
   {
-   "t": "hey flint, turn this into code",
+   "t": "flint turn this into code",
    "i": "canvas.send",
    "v": "wrap"
   },
   {
-   "t": "can you export this frame as png",
+   "t": "hey flint, export this frame as png",
    "i": "canvas.export",
    "s": {
     "fmt": "png"
@@ -3664,17 +4139,22 @@
    "v": "wrap"
   },
   {
-   "t": "reload the preview please",
+   "t": "reload the preveiw",
+   "i": "preview.reload",
+   "v": "typo"
+  },
+  {
+   "t": "please reload the preview",
    "i": "preview.reload",
    "v": "wrap"
   },
   {
-   "t": "could you refresh the app for me",
+   "t": "refresh the app please",
    "i": "preview.reload",
    "v": "wrap"
   },
   {
-   "t": "tablet view thanks",
+   "t": "ok so tablet view",
    "i": "preview.device",
    "s": {
     "dev": "tablet"
@@ -3682,7 +4162,7 @@
    "v": "wrap"
   },
   {
-   "t": "flint how does it look on mobile",
+   "t": "how does it look on mobile thanks",
    "i": "preview.device",
    "s": {
     "dev": "phone"
@@ -3690,45 +4170,50 @@
    "v": "wrap"
   },
   {
-   "t": "swich to desktop view",
-   "i": "preview.device",
-   "s": {
-    "dev": "desktop"
-   },
-   "v": "typo"
-  },
-  {
-   "t": "can you turn on edit mode",
+   "t": "hey flint, turn on edit mode",
    "i": "preview.edit",
    "v": "wrap"
   },
   {
-   "t": "please let me pick an element",
+   "t": "can you let me pick an element",
    "i": "preview.edit",
    "v": "wrap"
   },
   {
-   "t": "could you comment mode for me",
+   "t": "comment mode please",
    "i": "comment.mode",
    "v": "wrap"
   },
   {
-   "t": "ok so publish it",
+   "t": "pubish it",
+   "i": "publish",
+   "v": "typo"
+  },
+  {
+   "t": "could you publish it for me",
    "i": "publish",
    "v": "wrap"
   },
   {
-   "t": "flint make a play link",
+   "t": "make a play link thanks",
    "i": "publish",
    "v": "wrap"
   },
   {
-   "t": "hey flint, go live",
+   "t": "flint go live",
    "i": "publish",
    "v": "wrap"
   },
   {
-   "t": "please make the title blue",
+   "t": "make it biger",
+   "i": "edit.picked",
+   "ctx": {
+    "picked": true
+   },
+   "v": "typo"
+  },
+  {
+   "t": "can you make the title blue",
    "i": "edit.picked",
    "ctx": {
     "picked": true
@@ -3736,7 +4221,7 @@
    "v": "wrap"
   },
   {
-   "t": "change the text to order now please",
+   "t": "please change the text to order now",
    "i": "edit.picked",
    "ctx": {
     "picked": true
@@ -3744,7 +4229,7 @@
    "v": "wrap"
   },
   {
-   "t": "ok so center it",
+   "t": "could you center it for me",
    "i": "edit.picked",
    "ctx": {
     "picked": true
@@ -3752,7 +4237,7 @@
    "v": "wrap"
   },
   {
-   "t": "make the button rounder thanks",
+   "t": "ok so make the button rounder",
    "i": "edit.picked",
    "ctx": {
     "picked": true
@@ -3760,7 +4245,7 @@
    "v": "wrap"
   },
   {
-   "t": "hey flint, turn it red",
+   "t": "flint turn it red",
    "i": "edit.picked",
    "ctx": {
     "view": "canvas",
@@ -3771,67 +4256,72 @@
    "v": "wrap"
   },
   {
-   "t": "can you switch to dark mode",
+   "t": "swich to dark mode",
+   "i": "theme.dark-mode",
+   "v": "typo"
+  },
+  {
+   "t": "hey flint, switch to dark mode",
    "i": "theme.dark-mode",
    "v": "wrap"
   },
   {
-   "t": "light mode please please",
+   "t": "please light mode please",
    "i": "theme.light",
    "v": "wrap"
   },
   {
-   "t": "could you turn off dark mode for me",
+   "t": "turn off dark mode please",
    "i": "theme.light",
    "v": "wrap"
   },
   {
-   "t": "swich to midnight",
-   "i": "theme.midnight",
+   "t": "use the nordic thme",
+   "i": "theme.nordic",
    "v": "typo"
   },
   {
-   "t": "switch to midnight thanks",
+   "t": "ok so switch to midnight",
    "i": "theme.midnight",
    "v": "wrap"
   },
   {
-   "t": "flint campfire theme",
+   "t": "campfire thme",
+   "i": "theme.campfire",
+   "v": "typo"
+  },
+  {
+   "t": "campfire theme thanks",
    "i": "theme.campfire",
    "v": "wrap"
   },
   {
-   "t": "change the thme to solar light",
-   "i": "theme.solar-light",
-   "v": "typo"
-  },
-  {
-   "t": "can you high contrast mode",
+   "t": "hey flint, high contrast mode",
    "i": "theme.contrast",
    "v": "wrap"
   },
   {
-   "t": "please try nightshade",
+   "t": "can you try nightshade",
    "i": "theme.nightshade",
    "v": "wrap"
   },
   {
-   "t": "match my system thme",
-   "i": "theme.system",
-   "v": "typo"
-  },
-  {
-   "t": "could you match my system theme for me",
+   "t": "match my system theme please",
    "i": "theme.system",
    "v": "wrap"
   },
   {
-   "t": "ok so use the tribecode dark theme",
+   "t": "use the tribecode dark thme",
+   "i": "theme.dark",
+   "v": "typo"
+  },
+  {
+   "t": "could you use the tribecode dark theme for me",
    "i": "theme.dark",
    "v": "wrap"
   },
   {
-   "t": "flint make the app purple",
+   "t": "make the app purple thanks",
    "i": "accent.set",
    "s": {
     "color": "purple"
@@ -3839,7 +4329,7 @@
    "v": "wrap"
   },
   {
-   "t": "hey flint, teal accent",
+   "t": "flint teal accent",
    "i": "accent.set",
    "s": {
     "color": "teal"
@@ -3847,7 +4337,15 @@
    "v": "wrap"
   },
   {
-   "t": "make the text biger",
+   "t": "can you make the text bigger",
+   "i": "textsize.set",
+   "s": {
+    "size": "l"
+   },
+   "v": "wrap"
+  },
+  {
+   "t": "biger font",
    "i": "textsize.set",
    "s": {
     "size": "l"
@@ -3855,7 +4353,7 @@
    "v": "typo"
   },
   {
-   "t": "please make the text bigger",
+   "t": "please bigger font",
    "i": "textsize.set",
    "s": {
     "size": "l"
@@ -3863,15 +4361,7 @@
    "v": "wrap"
   },
   {
-   "t": "bigger font please",
-   "i": "textsize.set",
-   "s": {
-    "size": "l"
-   },
-   "v": "wrap"
-  },
-  {
-   "t": "ok so make the font smaller",
+   "t": "could you make the font smaller for me",
    "i": "textsize.set",
    "s": {
     "size": "s"
@@ -3879,12 +4369,20 @@
    "v": "wrap"
   },
   {
-   "t": "normal text size thanks",
+   "t": "ok so normal text size",
    "i": "textsize.set",
    "v": "wrap"
   },
   {
-   "t": "hey flint, speak french",
+   "t": "swich the language to spanish",
+   "i": "lang.set",
+   "s": {
+    "lang": "es"
+   },
+   "v": "typo"
+  },
+  {
+   "t": "flint speak french",
    "i": "lang.set",
    "s": {
     "lang": "fr"
@@ -3892,7 +4390,7 @@
    "v": "wrap"
   },
   {
-   "t": "can you german please",
+   "t": "hey flint, german please",
    "i": "lang.set",
    "s": {
     "lang": "de"
@@ -3900,7 +4398,7 @@
    "v": "wrap"
   },
   {
-   "t": "use korean please",
+   "t": "please use korean",
    "i": "lang.set",
    "s": {
     "lang": "ko"
@@ -3908,270 +4406,267 @@
    "v": "wrap"
   },
   {
-   "t": "could you change my avatar for me",
+   "t": "change my avatar please",
    "i": "personalize.open",
    "v": "wrap"
   },
   {
-   "t": "change my profile picture thanks",
+   "t": "ok so change my profile picture",
    "i": "personalize.open",
    "v": "wrap"
   },
   {
-   "t": "flint open versions",
+   "t": "opne versions",
+   "i": "nav.versions",
+   "v": "typo"
+  },
+  {
+   "t": "open versions thanks",
    "i": "nav.versions",
    "v": "wrap"
   },
   {
-   "t": "can you open saved designs",
+   "t": "opne saved designs",
    "i": "nav.designs",
-   "v": "wrap"
-  },
-  {
-   "t": "please where are the website designs",
-   "i": "nav.designs",
-   "v": "wrap"
-  },
-  {
-   "t": "opne calendar",
-   "i": "nav.calendar",
    "v": "typo"
   },
   {
-   "t": "could you open calendar for me",
+   "t": "hey flint, open saved designs",
+   "i": "nav.designs",
+   "v": "wrap"
+  },
+  {
+   "t": "can you where are the website designs",
+   "i": "nav.designs",
+   "v": "wrap"
+  },
+  {
+   "t": "open calendar please",
    "i": "nav.calendar",
    "v": "wrap"
   },
   {
-   "t": "ok so go to the task board",
+   "t": "go to the tsak board",
+   "i": "nav.tasks",
+   "v": "typo"
+  },
+  {
+   "t": "could you go to the task board for me",
    "i": "nav.tasks",
    "v": "wrap"
   },
   {
-   "t": "flint take me to settings",
+   "t": "take me to setings",
+   "i": "nav.settings",
+   "v": "typo"
+  },
+  {
+   "t": "take me to settings thanks",
    "i": "nav.settings",
    "v": "wrap"
   },
   {
-   "t": "opne the marketplace",
-   "i": "nav.market",
-   "v": "typo"
-  },
-  {
-   "t": "hey flint, open the marketplace",
+   "t": "flint open the marketplace",
    "i": "nav.market",
    "v": "wrap"
   },
   {
-   "t": "opne design",
+   "t": "where is the whitboard",
+   "i": "nav.whiteboard",
+   "v": "typo"
+  },
+  {
+   "t": "can you open design",
+   "i": "nav.design",
+   "v": "wrap"
+  },
+  {
+   "t": "opne the canvas",
    "i": "nav.design",
    "v": "typo"
   },
   {
-   "t": "please open design",
+   "t": "please open the canvas",
    "i": "nav.design",
    "v": "wrap"
   },
   {
-   "t": "open the canvas please",
-   "i": "nav.design",
-   "v": "wrap"
+   "t": "opne my inbox",
+   "i": "nav.inbox",
+   "v": "typo"
   },
   {
-   "t": "ok so open my inbox",
+   "t": "could you open my inbox for me",
    "i": "nav.inbox",
    "v": "wrap"
   },
   {
-   "t": "show notifications thanks",
+   "t": "ok so show notifications",
    "i": "nav.inbox",
    "v": "wrap"
   },
   {
-   "t": "hey flint, go to the company page",
+   "t": "opne studios",
+   "i": "nav.studios",
+   "v": "typo"
+  },
+  {
+   "t": "flint go to the company page",
    "i": "nav.company",
    "v": "wrap"
   },
   {
-   "t": "can you open the asset library",
+   "t": "opne the asset library",
+   "i": "nav.assets",
+   "v": "typo"
+  },
+  {
+   "t": "hey flint, open the asset library",
    "i": "nav.assets",
    "v": "wrap"
   },
   {
-   "t": "opne the academy",
-   "i": "nav.academy",
-   "v": "typo"
-  },
-  {
-   "t": "show me the agents hub please",
+   "t": "please show me the agents hub",
    "i": "nav.agents",
    "v": "wrap"
   },
   {
-   "t": "opne the repo",
-   "i": "nav.repo",
-   "v": "typo"
-  },
-  {
-   "t": "could you open the repo for me",
+   "t": "open the repo please",
    "i": "nav.repo",
    "v": "wrap"
   },
   {
-   "t": "opne the website builder",
-   "i": "nav.website",
+   "t": "opne the guide",
+   "i": "nav.guide",
    "v": "typo"
   },
   {
-   "t": "open the website builder thanks",
+   "t": "ok so open the website builder",
    "i": "nav.website",
    "v": "wrap"
   },
   {
-   "t": "flint show the preview",
+   "t": "show the preveiw",
+   "i": "nav.preview",
+   "v": "typo"
+  },
+  {
+   "t": "show the preview thanks",
    "i": "nav.preview",
    "v": "wrap"
   },
   {
-   "t": "opne the secretary",
-   "i": "nav.secretary",
-   "v": "typo"
-  },
-  {
-   "t": "can you go home",
+   "t": "hey flint, go home",
    "i": "nav.home",
    "v": "wrap"
   },
   {
-   "t": "please dashboard",
+   "t": "can you dashboard",
    "i": "nav.home",
    "v": "wrap"
   },
   {
-   "t": "opne the bug list",
-   "i": "nav.bugs",
+   "t": "opne keyboard shortcuts",
+   "i": "nav.shortcuts",
    "v": "typo"
   },
   {
-   "t": "could you open the bug list for me",
+   "t": "open the bug list please",
    "i": "nav.bugs",
    "v": "wrap"
   },
   {
-   "t": "ok so show my dms",
+   "t": "could you show my dms for me",
    "i": "nav.dms",
    "v": "wrap"
   },
   {
-   "t": "opne my notes",
-   "i": "nav.notes",
+   "t": "opne money",
+   "i": "nav.money",
    "v": "typo"
   },
   {
-   "t": "flint open money",
+   "t": "open money thanks",
    "i": "nav.money",
    "v": "wrap"
   },
   {
-   "t": "opne the command palette",
-   "i": "nav.search",
-   "v": "typo"
-  },
-  {
-   "t": "hey flint, open the command palette",
+   "t": "flint open the command palette",
    "i": "nav.search",
    "v": "wrap"
   },
   {
-   "t": "opne the task board",
-   "i": "nav.tasks",
+   "t": "opne trending repos",
+   "i": "nav.trending",
    "v": "typo"
   },
   {
-   "t": "please open the task board",
+   "t": "can you open the task board",
    "i": "nav.tasks",
    "v": "wrap"
   },
   {
-   "t": "open my tasks please",
+   "t": "opne my tasks",
+   "i": "nav.tasks",
+   "v": "typo"
+  },
+  {
+   "t": "please open my tasks",
    "i": "nav.tasks",
    "v": "wrap"
   },
   {
-   "t": "setings",
-   "i": "nav.settings",
+   "t": "calender",
+   "i": "nav.calendar",
    "v": "typo"
   },
   {
-   "t": "ok so calendar",
+   "t": "could you calendar for me",
    "i": "nav.calendar",
    "v": "wrap"
   },
   {
-   "t": "where do i find the tempaltes",
-   "i": "nav.templates",
-   "v": "typo"
-  },
-  {
-   "t": "where do i find the templates thanks",
+   "t": "ok so where do i find the templates",
    "i": "nav.templates",
    "v": "wrap"
   },
   {
-   "t": "invte a friend",
-   "i": "invite",
+   "t": "opne mcp",
+   "i": "nav.mcp",
    "v": "typo"
   },
   {
-   "t": "hey flint, invite a friend",
+   "t": "flint invite a friend",
    "i": "invite",
    "v": "wrap"
   },
   {
-   "t": "can you share the invite link",
-   "i": "invite",
-   "v": "wrap"
-  },
-  {
-   "t": "invte maya",
+   "t": "share the invte link",
    "i": "invite",
    "v": "typo"
   },
   {
-   "t": "start hosting please",
+   "t": "hey flint, share the invite link",
+   "i": "invite",
+   "v": "wrap"
+  },
+  {
+   "t": "please start hosting",
    "i": "host.start",
    "v": "wrap"
   },
   {
-   "t": "could you host here for me",
+   "t": "host here please",
    "i": "host.start",
    "v": "wrap"
   },
   {
-   "t": "connect my ai thanks",
+   "t": "ok so connect my ai",
    "i": "invite.agent",
    "v": "wrap"
   },
   {
-   "t": "flint how do i add cursor",
-   "i": "invite.agent",
-   "s": {
-    "kind": "cursor"
-   },
-   "v": "wrap"
-  },
-  {
-   "t": "can you disconnect it",
-   "i": "agent.disconnect",
-   "v": "wrap"
-  },
-  {
-   "t": "please disconnect my ai",
-   "i": "agent.disconnect",
-   "v": "wrap"
-  },
-  {
-   "t": "invte my cursor",
+   "t": "how do i ad cursor",
    "i": "invite.agent",
    "s": {
     "kind": "cursor"
@@ -4179,7 +4674,7 @@
    "v": "typo"
   },
   {
-   "t": "could you invite my cursor for me",
+   "t": "how do i add cursor thanks",
    "i": "invite.agent",
    "s": {
     "kind": "cursor"
@@ -4187,11 +4682,52 @@
    "v": "wrap"
   },
   {
-   "t": "ok so invite my claude",
+   "t": "hey flint, disconnect it",
+   "i": "agent.disconnect",
+   "v": "wrap"
+  },
+  {
+   "t": "can you disconnect my ai",
+   "i": "agent.disconnect",
+   "v": "wrap"
+  },
+  {
+   "t": "invte my agent",
+   "i": "invite.agent",
+   "v": "typo"
+  },
+  {
+   "t": "invite my cursor please",
+   "i": "invite.agent",
+   "s": {
+    "kind": "cursor"
+   },
+   "v": "wrap"
+  },
+  {
+   "t": "invte my claude",
    "i": "invite.agent",
    "s": {
     "kind": "claude"
    },
+   "v": "typo"
+  },
+  {
+   "t": "could you invite my claude for me",
+   "i": "invite.agent",
+   "s": {
+    "kind": "claude"
+   },
+   "v": "wrap"
+  },
+  {
+   "t": "connect gemini thanks",
+   "i": "connect.ai",
+   "v": "wrap"
+  },
+  {
+   "t": "flint hook up claude code",
+   "i": "connect.ai",
    "v": "wrap"
   },
   {
@@ -4200,27 +4736,17 @@
    "v": "typo"
   },
   {
-   "t": "flint connect gemini",
-   "i": "connect.ai",
-   "v": "wrap"
-  },
-  {
-   "t": "hey flint, hook up claude code",
-   "i": "connect.ai",
-   "v": "wrap"
-  },
-  {
-   "t": "please give flint a brain",
+   "t": "can you give flint a brain",
    "i": "brain.pick",
    "v": "wrap"
   },
   {
-   "t": "use the local model please",
+   "t": "please use the local model",
    "i": "brain.pick",
    "v": "wrap"
   },
   {
-   "t": "ok so autopilot off",
+   "t": "could you autopilot off for me",
    "i": "helper.toggle",
    "s": {
     "what": "autopilot",
@@ -4229,42 +4755,47 @@
    "v": "wrap"
   },
   {
-   "t": "start a jam thanks",
+   "t": "ok so start a jam",
    "i": "jam.start",
    "v": "wrap"
   },
   {
-   "t": "hey flint, start a huddle",
+   "t": "flint start a huddle",
    "i": "huddle.start",
    "v": "wrap"
   },
   {
-   "t": "can you join the voice chat",
+   "t": "hey flint, join the voice chat",
    "i": "huddle.start",
    "v": "wrap"
   },
   {
-   "t": "record meeting notes please",
+   "t": "record meting notes",
+   "i": "capture.toggle",
+   "v": "typo"
+  },
+  {
+   "t": "please record meeting notes",
    "i": "capture.toggle",
    "v": "wrap"
   },
   {
-   "t": "could you give feedback for me",
+   "t": "give feedback please",
    "i": "feedback",
    "v": "wrap"
   },
   {
-   "t": "show me around thanks",
+   "t": "ok so show me around",
    "i": "tour",
    "v": "wrap"
   },
   {
-   "t": "flint i'm new",
+   "t": "i'm new thanks",
    "i": "tour",
    "v": "wrap"
   },
   {
-   "t": "can you find a ui library",
+   "t": "hey flint, find a ui library",
    "i": "market.search",
    "s": {
     "q": "ui"
@@ -4272,7 +4803,7 @@
    "v": "wrap"
   },
   {
-   "t": "please recommend a physics library for 3d games",
+   "t": "can you recommend a physics library for 3d games",
    "i": "market.search",
    "s": {
     "q": "physics"
@@ -4280,22 +4811,38 @@
    "v": "wrap"
   },
   {
-   "t": "what's trendng",
+   "t": "search the marketplce for icons",
+   "i": "market.search",
+   "s": {
+    "q": "icons"
+   },
+   "v": "typo"
+  },
+  {
+   "t": "what's trending please",
+   "i": "trending",
+   "v": "wrap"
+  },
+  {
+   "t": "show trendng repos",
    "i": "trending",
    "v": "typo"
   },
   {
-   "t": "could you what's trending for me",
+   "t": "could you show trending repos for me",
    "i": "trending",
    "v": "wrap"
   },
   {
-   "t": "ok so show trending repos",
-   "i": "trending",
-   "v": "wrap"
+   "t": "opne blender",
+   "i": "studio.open",
+   "s": {
+    "app": "blender"
+   },
+   "v": "typo"
   },
   {
-   "t": "flint open blender",
+   "t": "open blender thanks",
    "i": "studio.open",
    "s": {
     "app": "blender"
@@ -4303,7 +4850,7 @@
    "v": "wrap"
   },
   {
-   "t": "hey flint, download krita",
+   "t": "flint download krita",
    "i": "studio.open",
    "s": {
     "app": "krita"
@@ -4311,17 +4858,22 @@
    "v": "wrap"
   },
   {
-   "t": "please get me a coin sprite",
+   "t": "ad a jump sound",
+   "i": "asset.add",
+   "v": "typo"
+  },
+  {
+   "t": "can you get me a coin sprite",
    "i": "asset.add",
    "v": "wrap"
   },
   {
-   "t": "find a heart icon please",
+   "t": "please find a heart icon",
    "i": "asset.add",
    "v": "wrap"
   },
   {
-   "t": "ok so search for parking",
+   "t": "could you search for parking for me",
    "i": "find",
    "s": {
     "q": "parking"
@@ -4329,77 +4881,87 @@
    "v": "wrap"
   },
   {
-   "t": "what's new thanks",
+   "t": "ok so what's new",
    "i": "status",
    "v": "wrap"
   },
   {
-   "t": "hey flint, who's online",
+   "t": "flint who's online",
    "i": "people.online",
    "v": "wrap"
   },
   {
-   "t": "can you what should i do next",
+   "t": "hey flint, what should i do next",
    "i": "focus",
    "v": "wrap"
   },
   {
-   "t": "what can you do please",
+   "t": "please what can you do",
    "i": "tiers",
    "v": "wrap"
   },
   {
-   "t": "could you what is free for me",
+   "t": "what is free please",
    "i": "tiers",
    "v": "wrap"
   },
   {
-   "t": "how does publishing work thanks",
+   "t": "how do i invte a friend",
+   "i": "invite",
+   "v": "typo"
+  },
+  {
+   "t": "ok so how does publishing work",
    "i": "help.kb",
    "v": "wrap"
   },
   {
-   "t": "flint what is the secretary",
+   "t": "what is the secretary thanks",
    "i": "help.kb",
    "v": "wrap"
   },
   {
-   "t": "can you why is the preview blank",
+   "t": "why is the preveiw blank",
+   "i": "help.kb",
+   "v": "typo"
+  },
+  {
+   "t": "hey flint, why is the preview blank",
    "i": "help.kb",
    "v": "wrap"
   },
   {
-   "t": "please explain how cloud save works",
+   "t": "can you explain how cloud save works",
    "i": "help.kb",
    "v": "wrap"
   },
   {
-   "t": "could you abre el calendario for me",
+   "t": "abre el calendario please",
    "i": "nav.calendar",
    "v": "wrap"
   },
   {
-   "t": "ok so modo oscuro",
+   "t": "could you modo oscuro for me",
    "i": "theme.dark-mode",
    "v": "wrap"
   },
   {
-   "t": "flint modo escuro",
+   "t": "modo escuro thanks",
    "i": "theme.dark-mode",
    "v": "wrap"
   },
   {
-   "t": "hey flint, ouvre le calendrier",
+   "t": "flint ouvre le calendrier",
    "i": "nav.calendar",
    "v": "wrap"
   },
   {
-   "t": "please dunkles Thema",
+   "t": "can you dunkles Thema",
    "i": "theme.dark-mode",
    "v": "wrap"
   },
   {
-   "t": "why does my shader flicker on safari when the canvas resizes please",
+   "t": "please why does my shader flicker on safari when the canvas resizes",
    "i": "help.kb",
    "v": "wrap"
   },

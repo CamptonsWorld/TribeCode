@@ -598,15 +598,16 @@
         const q = new URLSearchParams({ name, scope: pid() ? 'project' : 'me' });
         const r = await fetch(`${C.base()}/api/uploads?${q}`, { method: 'POST', headers: { ...authH(), 'Content-Type': 'application/octet-stream' }, body: await it.get() });
         const d = await r.json().catch(() => ({})); if (!r.ok) { toast(d.error || 'Upload failed'); continue; }
-        url = `${C.base()}/api/uploads/${encodeURIComponent(d.file.id)}/raw`; if (window.TribeMedia && !pic) url = window.TribeMedia.url(url);   // a picture's link is signed each time the doc draws it (md.js), so it never expires in the doc
+        url = `${C.base()}/api/uploads/${encodeURIComponent(d.file.id)}/raw`;   // signed each time the doc draws it (md.js link), so it never expires in the doc
       } else if (pic && it.size < 1.5 * 1048576) url = (await shrink(await it.get(), 1200, 0.84)).src;
       else { toast(`${name}: connect to a tribe to link files in docs.`); continue; }
       lines.push(pic ? `![${name.replace(/[[\]]/g, '')}](${url})` : `[${name.replace(/[[\]]/g, '')}](${url})`);
     }
     if (!lines.length) return 0;
-    const text = '\n' + lines.join('\n') + '\n';
     ta.focus();
-    if (typeof ta.setRangeText === 'function' && ta.selectionStart != null) ta.setRangeText(text, ta.selectionStart, ta.selectionEnd, 'end'); else ta.value = (ta.value || '') + text;
+    // under the line the cursor is in: put into the middle of it, a link or **bold** there would be cut in two
+    const v = ta.value || '', nl = v.indexOf('\n', ta.selectionEnd == null ? v.length : ta.selectionEnd), at = nl < 0 ? v.length : nl, text = (at && v[at - 1] !== '\n' ? '\n' : '') + lines.join('\n') + '\n';
+    if (typeof ta.setRangeText === 'function' && ta.selectionStart != null) ta.setRangeText(text, at, at, 'end'); else ta.value = v + text;
     ta.dispatchEvent(new Event('input', { bubbles: true }));
     toast(lines.length === 1 ? 'Added to the doc.' : `Added ${lines.length} files to the doc.`);
     return lines.length;

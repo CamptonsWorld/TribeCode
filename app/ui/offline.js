@@ -16,7 +16,9 @@
 // Solo mode (db.mode === 'solo', docs/MOBILE.md): your own tribe, kept in this browser. Same backend, but
 // no pretend people and no demo data: you, Flint and an empty first project. exportSolo() packs it for the move to a
 // real host (POST /api/import/solo, server/soloimport.js); app/ui/phonehost.js draws the chooser and the move sheet.
-//   window.TribeOffline = { options(anchor), active(), start(mode), choose(), leave(), exit(), end(), reset(), hostForReal(), socket(url), mediaUrl(u), ephemeral(), state(), _k }
+// Joining another tribe, logging out or starting one more never deletes it: it waits on this device (aside(), open(id)).
+//   window.TribeOffline = { options(anchor), active(), start(mode), choose(), leave(), exit(), end(), reset(), hostForReal(), socket(url), mediaUrl(u), ephemeral(), state(), _k,
+//     aside() -> [{ id, tribe, projects }], open(id), reading(id, fn), drop(id), losing() }
 (function () {
   'use strict';
   const S = window.TribeStore;
@@ -49,8 +51,60 @@
   let eph = !!ss.get(KEY);
   let db = eph ? ss.get(KEY) : ls.get(KEY);
   const active = () => !!(db && db.on && ((S.get().server || {}).token === TOKEN));
-  const save = () => { if (!db) return; if (eph) ss.set(KEY, db); else ls.set(KEY, db); };
+  const save = () => { if (!db) return; if (eph) ss.set(KEY, db); else ls.set(db.on === false ? ASIDE + db.id : KEY, db); };
   const S0 = { get: S.get, set: S.set };
+  // Your own tribes on this device that aren't open right now: you joined another tribe, logged out, or opened another one.
+  // Each waits under its own key, with its pictures, and opens again from Switch account (accounts.js). "Where is my
+  // stuff?" (mystuff.js) brings it into the tribe you are in. Only "Delete this tribe" and forgetting this device remove it.
+  const ASIDE = 'tribecode.solo.';
+  const asideKeys = () => { try { return Object.keys(localStorage).filter(k => k.startsWith(ASIDE)); } catch { return []; } };
+  const sizes = (d, pid) => ({ tasks: ((d.tasks || {})[pid] || []).length, docs: ((d.docs || {})[pid] || []).length });
+  const brief = d => ({ id: d.id, tribe: (d.tribe || {}).name || '', name: ((d.members || []).find(m => m.id === 'me') || {}).name || '', color: ((d.members || []).find(m => m.id === 'me') || {}).color || '', at: d.aside || d.created || '', projects: (d.projects || []).map(p => ({ id: p.id, name: p.name, ...sizes(d, p.id) })) });
+  const aside = () => asideKeys().map(k => ls.get(k)).filter(d => d && d.id && !(db && db.on && !eph && db.id === d.id)).map(brief).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  // From one key to another. Both at once may not fit in this browser's storage, so then the old one goes first; it comes back if even that fails.
+  function moveKey(from, to, d) {
+    const raw = JSON.stringify(d), put = () => { try { localStorage.setItem(to, raw); return true; } catch { return false; } };
+    if (put()) { ls.del(from); return true; }
+    let old = null; try { old = localStorage.getItem(from); } catch {}
+    ls.del(from); if (put()) return true;
+    try { if (old != null) localStorage.setItem(from, old); } catch {} return false;
+  }
+  // a first project nobody has touched is nothing to keep
+  function worth(d) {
+    const p = (d.projects || [])[0], l = d.local || {}; if (!p) return false;
+    return d.projects.length > 1 || p.name !== 'My first project' || !!p.bio || !!(d.vision || {})[p.id] || !!((d.tasks || {})[p.id] || []).length || !!((d.docs || {})[p.id] || []).length || !!(d.uploads || []).length || !!(d.scratch || []).length || !!Object.keys(d.company || {}).length
+      || ((d.chat || {})[p.id] || []).some(m => m.by === 'me') || ['site', 'app', 'motion', 'code'].some(k => Object.keys(l[k] || {}).length)
+      || [[d.whiteboard, 'elements'], [d.canvas, 'nodes']].some(([m, k]) => Object.values((m || {})[p.id] || {}).some(x => Object.values(x[k] || {}).some(e => !e.del))) || !!((d.shelf || {}).archived || []).length
+      || [d.proposals, d.pins, l.ledger, l.calendar].some(m => Object.values(m || {}).some(x => (Array.isArray(x) ? x : x.entries || []).length));
+  }
+  // the one that is open steps aside; true when nothing of it is left under KEY
+  function putAside() {
+    const d = db; if (!d || eph || d.mode !== 'solo') return false;
+    if (!d.id) d.id = 'd-' + rid(12);
+    if (worth(d)) { if (!moveKey(KEY, ASIDE + d.id, { ...d, on: false, aside: iso() })) return false; } else ls.del(KEY);
+    ls.del(BKEY); db = null; return true;
+  }
+  // Open one that waits. The caller reloads the page: a clean start.
+  function open(id) {
+    const d = ls.get(ASIDE + id); if (!d) return false;
+    if (eph) { endDemo(true); db = ls.get(KEY); }
+    if (db && db.on && db.mode === 'solo') { if (!putAside()) return false; } else if ((S0.get().server || {}).token) ls.set(BKEY, backup());
+    delete d.aside; d.on = true; if (!moveKey(ASIDE + id, KEY, d)) return false;
+    db = d; S0.set({ server: { url: ORIGIN, token: TOKEN }, hosting: false }); return true;
+  }
+  // Read one that waits as if it were open while fn runs (exportSolo, the designs, a download); the app stays in the tribe it is in.
+  async function reading(id, fn) {
+    if (active() || eph) return null;
+    const d = ls.get(ASIDE + id); if (!d) return null;
+    db = d; try { return await fn(d); } finally { if (db === d) db = null; }
+  }
+  function drop(id) { ls.del(ASIDE + id); return blobClear(); }   // its copy has another home now, or you said so
+  // For every button that clears this device: the projects that are nowhere else, in one sentence ('' when there are none).
+  function losing() {
+    const names = [...(active() && !eph && db.mode === 'solo' && worth(db) ? db.projects : []), ...aside().flatMap(d => d.projects)].map(p => p.name); if (!names.length) return '';
+    const s = names.length === 1 ? '“{names}” is only on this device. This deletes it for good.' : 'These are only on this device: {names}. This deletes them for good.', I = window.TribeI18n;
+    return ((I && I.t && I.t(s, s)) || s).split('{names}').join(names.join(', '));
+  }
   // fix/desk-demo: the hands-off tour shows Flint's blank slate, never who is signed in on this device (name, colour, folder)
   const WATCHER = { name: 'Flint', color: '#F26B1D', folder: '', staleServer: null, tribeHere: false };
   S.get = () => { const st = S0.get(); if (!(eph && db && db.on)) return st; return { ...st, ...(db.mode === 'watch' ? WATCHER : {}), server: { url: ORIGIN, token: TOKEN }, hosting: false }; };
@@ -181,15 +235,20 @@
   // draftId (feat/setup-local): the host remembers it, so sending the same draft twice makes no second copy.
   // a repository brought in on this device (ghphone.js) is the project's code on the host too
   const codeRepo = pid => { const g = (((db.local || {}).code || {})[pid] || {}).github; return g && g.repo ? { repo: g.repo } : null; };
-  function exportSolo({ again = false } = {}) {   // again: a new draft, because this one changed after a host took it
+  // all: for a move, everything one person alone can have in a project, archived ones too (the rest follows in moveover.js)
+  function exportSolo({ again = false, all = false } = {}) {   // again: a new draft, because this one changed after a host took it
     if (!db) return null;
-    if (!db.id || again) { db.id = 'd-' + rid(12); save(); }
-    return { draftId: db.id, tribe: { name: db.tribe.name }, projects: db.projects.map(p => ({
+    if (!db.id) { db.id = 'd-' + rid(12); save(); }
+    if (again) { db.draft = 'd-' + rid(12); save(); }
+    const put = o => (all ? Object.fromEntries(Object.entries(o).filter(([, v]) => v && (!Array.isArray(v) || v.length))) : {}), away = all ? ((db.shelf || {}).archived || []).map(x => ({ ...x.project, archived: true })) : [];
+    const heard = pid => { const l = ((((db.local || {}).secretary || {})[pid] || {}).notes || []).map(n => `- ${String(n.at).slice(0, 10)}: ${n.text}`); return all && l.length ? [{ title: 'Notes for the Secretary', body: `# Notes for the Secretary\n\n${l.join('\n')}\n` }] : []; };
+    return { draftId: db.draft || db.id, tribe: { name: db.tribe.name }, projects: [...db.projects, ...away].map(p => ({
       key: p.id, name: p.name, emoji: p.emoji || '', color: p.color, bio: p.bio || '', vision: db.vision[p.id] || '',
       company: (db.company || {})[p.id] || null, github: ((db.homes || {})[p.id] || {}).github || codeRepo(p.id),
-      tasks: (db.tasks[p.id] || []).map(t => ({ title: t.title, status: t.status, body: t.body || '', due: t.due || null, type: t.type, subtasks: t.subtasks })),
-      docs: (db.docs[p.id] || []).map(d => ({ title: d.title, body: d.body || '', ...(d.kind ? { kind: d.kind } : {}) })),
-      chat: (db.chat[p.id] || []).filter(m => m.text).map(m => ({ by: m.by === 'me' ? 'me' : m.by === 'tribecode' ? 'tribecode' : m.by, name: nameOf(m.by), at: m.at, text: m.text })),
+      ...put({ archived: p.archived, pins: (db.pins || {})[p.id], ideas: (db.proposals || {})[p.id], milestones: (db.milestones || {})[p.id] }),
+      tasks: (db.tasks[p.id] || []).map(t => ({ title: t.title, status: t.status, body: t.body || '', due: t.due || null, type: t.type, subtasks: t.subtasks, ...put({ mine: t.assignee === 'me' }) })),
+      docs: (db.docs[p.id] || []).map(d => ({ title: d.title, body: d.body || '', ...(d.kind ? { kind: d.kind } : {}), ...put({ pinned: d.pinned, comments: (db.comments || {})[p.id + '|' + d.slug] || (db.comments || {})[d.slug] }) })).concat(heard(p.id)),
+      chat: (db.chat[p.id] || []).filter(m => m.text || (all && (m.media || m.images))).map(m => ({ by: m.by === 'me' ? 'me' : m.by === 'tribecode' ? 'tribecode' : m.by, name: nameOf(m.by), at: m.at, text: m.text, ...put({ media: m.media, images: m.images }) })),
     })) };
   }
 
@@ -493,7 +552,12 @@
   async function blobPut(id, blob) { const d = await store(); if (!d) return mem.set(id, blob); await new Promise(res => { const tx = d.transaction('blobs', 'readwrite'); tx.objectStore('blobs').put(blob, id); tx.oncomplete = tx.onerror = () => res(); }); }
   async function blobGet(id) { if (mem.has(id)) return mem.get(id); const d = await store(); if (!d) return null; return new Promise(res => { const r = d.transaction('blobs').objectStore('blobs').get(id); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); }); }
   async function blobDel(id) { mem.delete(id); const d = await store(); if (d) d.transaction('blobs', 'readwrite').objectStore('blobs').delete(id); }
-  async function blobClear() { mem.clear(); const d = await store(); if (d) d.transaction('blobs', 'readwrite').objectStore('blobs').clear(); }
+  async function blobClear() {   // the pictures of a tribe that waits on this device stay
+    mem.clear(); const d = await store(); if (!d) return;
+    const kept = asideKeys().map(k => rawGet(k) || '').join('\n'), s = d.transaction('blobs', 'readwrite').objectStore('blobs');
+    if (!kept) return void s.clear();
+    s.getAllKeys().onsuccess = e => e.target.result.forEach(k => { if (!kept.includes(String(k))) s.delete(k); });
+  }
   const KIND = n => { const e = (String(n).split('.').pop() || '').toLowerCase(); return /^(png|jpe?g|gif|webp|avif|bmp|svg)$/.test(e) ? 'image' : /^(mp3|wav|ogg|m4a|flac)$/.test(e) ? 'audio' : /^(webm|mp4|mov)$/.test(e) ? 'video' : e === 'pdf' ? 'pdf' : /^(md|txt|csv|log)$/.test(e) ? 'text' : /^(js|ts|py|json|html|css)$/.test(e) ? 'code' : 'file'; };
   const MAX_UPLOAD = 8 * 1024 * 1024;
 
@@ -1054,7 +1118,8 @@
         }
         if (!c && DEL) { db.docs[pid] = list.filter(x => x !== d); sessions.delete(b); save(); push({ type: 'doc-removed', slug: b }); return ok({ ok: true }); }
         if (c === 'comments') {   // comment threads, like server/docsx.js (a pretend friend answers the first one)
-          const all = (db.comments = db.comments || {}), list2 = all[b] = all[b] || [], tid = parts[3];
+          const all = (db.comments = db.comments || {}), at = pid + '|' + b, tid = parts[3]; if (!all[at]) { all[at] = all[b] || []; delete all[b]; }   // [b]: from before two projects could have a doc of the same name
+          const list2 = all[at];
           const out = () => { save(); push({ type: 'doc-comments', slug: b, threads: list2 }); };
           if (GET) return ok({ comments: [], threads: list2 });
           if (POST && !tid) { const text = String(body.body || '').trim().slice(0, 4000); if (!text) return no(400, 'empty comment');
@@ -1064,7 +1129,7 @@
           const t = list2.find(x => x.id === tid); if (!t) return no(404, 'thread not found');
           if (POST) { const text = String(body.body || '').trim().slice(0, 4000); if (!text) return no(400, 'empty reply'); t.replies.push({ id: 'r' + rid(8), by: 'me', at: iso(), body: text }); t.resolved = false; out(); return ok({ thread: t }); }
           if (PATCH) { if (body.resolved !== undefined) { t.resolved = !!body.resolved; t.resolvedBy = t.resolved ? 'me' : undefined; } if (body.offset !== undefined) t.offset = Math.max(0, Number(body.offset) || 0); out(); return ok({ thread: t }); }
-          if (DEL) { all[b] = list2.filter(x => x !== t); save(); push({ type: 'doc-comments', slug: b, threads: all[b] }); return ok({ ok: true }); }
+          if (DEL) { all[at] = list2.filter(x => x !== t); save(); push({ type: 'doc-comments', slug: b, threads: all[at] }); return ok({ ok: true }); }
         }
         if (c === 'backlinks' && GET) return ok({ backlinks: [] });
         if (c === 'history' && GET && !parts[3]) return ok({ history: [] });
@@ -1345,6 +1410,7 @@
     if (active() && (db?.mode || 'quiet') === mode && !draft) { enterUi(); return; }
     const wasReal = !active() && !!(C() && C().hasToken()), wasDemo = active();
     if (mode === 'solo') {   // your own tribe in this browser: kept in localStorage, the old settings backed up
+      if (!eph && db && db.on && solo()) { if (active()) restore(); if (!putAside()) return toast('This browser has no room for one more project. Download a copy of this one first: “Where is my stuff?”.'); }   // one more, beside the one that is open
       endDemo(true);
       if (!ls.get(BKEY)) ls.set(BKEY, backup());
       db = seedSolo(draft); save(); blobClear();
@@ -1403,16 +1469,29 @@
     try { dispatchEvent(new CustomEvent('tribe-demo-end')); } catch {}
   }
   function leave() { endDemo(); location.reload(); }
+  // Something else opens in its place: a demo is over, your own tribe on this device steps aside.
+  function end(keepBlobs) {
+    if (eph || !db || !db.on || !solo()) return endDemo(keepBlobs);
+    closePop(); for (const s of [...sockets]) s.close();
+    if (active()) restore(); if (putAside()) paint();
+  }
   function reset() {
     closePop(); if (!active()) return;
     db = seed(db?.mode); save(); blobClear();
     try { sessionStorage.setItem('tribecode.view', 'home'); } catch {}
     location.reload();
   }
-  // A demo whose token was replaced (you joined a tribe of your own meanwhile) is over: forget it, keep the new sign-in.
-  if (db && db.on && !eph && (S0.get().server || {}).token !== TOKEN) { ls.del(KEY); ls.del(BKEY); db = null; }
+  // Another tribe was opened meanwhile, or you logged out: your own tribe on this device steps aside (a demo is over), the new sign-in stays.
+  if (db && db.on && !eph && (S0.get().server || {}).token !== TOKEN) { if (db.mode === 'solo') putAside(); else { ls.del(KEY); ls.del(BKEY); db = null; } }
   // A pretend tribe saved by an older version (localStorage, not this tab): the real app comes back, clean.
   if (db && db.on && !eph && db.mode !== 'solo') { restore(); ls.del(KEY); db = null; blobClear(); cleanKeys(); }
+  // In no tribe any more (you left it, or were taken off it): your own on this device opens again. Not after Log out, and
+  // not where the desktop app has a tribe on this computer, which starts by itself (app.js).
+  if (!db) {
+    const st = S0.get(), sv = st.server || {}; let m = ''; try { m = (JSON.parse(rawGet('tribecode.accounts.v1') || '{}') || {}).mode || ''; } catch {}
+    const mine = !sv.token && !(DESK && st.tribeHere) && (!m || m === 'signedin') ? aside()[0] : null;
+    if (mine) open(mine.id); else if (sv.url === ORIGIN) S0.set({ server: { url: '', token: '' } });   // a leftover of a tribe that isn't here
+  }
   if (!db) cleanKeys();
   if (db && db.on) setTimeout(() => mediaWarm().catch(() => {}), 700);
 
@@ -1527,18 +1606,20 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
 
   window.TribeOffline = {
-    options,
+    options, aside, open, reading, drop, losing,
     active, start, choose, boot, leave, reset, hostForReal,
     solo: () => active() && solo(), exportSolo, realFetch: (i, o) => realFetch(i, o),
+    blob: id => blobGet(id), keep: save,   // for moveover.js: a file's bytes, and what has arrived is written down
     // feat/setup-local: where each draft project lives (github: { repo, branch, synced }), kept in the draft itself
     planDesign: demoPlan,   // polish: Flint's free screen templates for designs kept on this device (canvas/flint.js)
-    homes: () => (db && db.homes) || {}, setHome: (pid, h) => { if (!db) return; db.homes = db.homes || {}; db.homes[pid] = { ...(db.homes[pid] || {}), ...h }; save(); try { dispatchEvent(new CustomEvent('tribe-local-home', { detail: { pid } })); } catch {} if (pill) { pill.remove(); pill = null; } paint(); },
-    // forget the draft after its home confirmed it has everything (keeps your current sign-in as it is)
-    forget: () => { closePop(); for (const s of [...sockets]) s.close(); ls.del(KEY); ss.del(KEY); ls.del(BKEY); eph = false; blobClear(); db = null; paint(); },
+    homes: () => (active() && db.homes) || {}, setHome: (pid, h) => { if (!db) return; db.homes = db.homes || {}; db.homes[pid] = { ...(db.homes[pid] || {}), ...h }; save(); try { dispatchEvent(new CustomEvent('tribe-local-home', { detail: { pid } })); } catch {} if (pill) { pill.remove(); pill = null; } paint(); },
+    // forget the draft after its home confirmed it has everything (keeps your current sign-in as it is). part: something stayed
+    // here, so the whole tribe waits on this device like any other (aside)
+    forget: part => { closePop(); for (const s of [...sockets]) s.close(); if (!part || !putAside()) ls.del(KEY); ss.del(KEY); ls.del(BKEY); eph = false; blobClear(); db = null; paint(); },
     // After a move: forget the phone copy and sign in to the real host (no restore of the old settings).
-    finishMove: (server, token, name, go) => { closePop(); ls.del(KEY); ss.del(KEY); eph = false; ls.del(BKEY); blobClear(); try { sessionStorage.setItem('tribecode.view', 'home'); } catch {} if (go) { try { const k = 'tribecode.settings.v1', v = JSON.parse(localStorage.getItem(k) || '{}'); localStorage.setItem(k, JSON.stringify({ ...v, name, server: { url: '', token: '' }, hosting: false })); } catch {} location.href = go; return; } for (const s of [...sockets]) s.close(); db = null; S.set({ name, server: { url: server, token }, hosting: false }); location.reload(); },   // go: a web page on another origin opens the host's own page (a device link signs it in there)
+    finishMove: (server, token, name, go, part) => { closePop(); if (!part || !putAside()) ls.del(KEY); ss.del(KEY); eph = false; ls.del(BKEY); blobClear(); try { sessionStorage.setItem('tribecode.view', 'home'); } catch {} if (go) { try { const k = 'tribecode.settings.v1', v = JSON.parse(localStorage.getItem(k) || '{}'); localStorage.setItem(k, JSON.stringify({ ...v, name, server: { url: '', token: '' }, hosting: false })); } catch {} location.href = go; return; } for (const s of [...sockets]) s.close(); db = null; S.set({ name, server: { url: server, token }, hosting: false }); location.reload(); },   // go: a web page on another origin opens the host's own page (a device link signs it in there)
     socket: url => new FakeSocket(url),
-    mediaUrl, ephemeral: () => active() && eph, exit: () => leave(), end: endDemo, needsReal,
+    mediaUrl, ephemeral: () => active() && eph, exit: () => leave(), end, needsReal,
     saved: k => rawGet(k),   // what is really stored (the tour masks your identity from the app's own raw reads)
     wake: () => { if (db) { delete db.blank; save(); } for (const s of [...sockets]) s._open(); },   // fix/desk-demo: the blank slate's tribe exists now
     state: () => db,

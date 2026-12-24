@@ -119,8 +119,24 @@ module.exports = function chatx({ onUpdate = null, store, id, str, getMembers, p
     if (buf.length > MAX_FILE) throw Object.assign(new Error('files up to 8 MB in chat; bigger ones go in the repo'), { status: 413 });
     const file = `${Date.now().toString(36)}-${id(8).replace(/[^A-Za-z0-9]/g, 'x')}.bin`;
     fs.writeFileSync(store.p('chat', 'media', file), buf);
-    const clean = String(name || 'file').replace(/[\u0000-\u001f\\/:*?"<>|]+/g, '_').trim().slice(0, 120) || 'file';
-    return { kind: 'file', file, name: clean, mime: /^[\w.+-]+\/[\w.+-]+$/.test(String(mime || '')) ? String(mime).slice(0, 100) : 'application/octet-stream', size: buf.length };
+    return { kind: 'file', file, name: cleanName(name), mime: cleanMime(mime), size: buf.length };
+  }
+  const cleanName = v => String(v || 'file').replace(/[\u0000-\u001f\\/:*?"<>|]+/g, '_').trim().slice(0, 120) || 'file';
+  const cleanMime = v => (/^[\w.+-]+\/[\w.+-]+$/.test(String(v || '')) ? String(v).slice(0, 100) : 'application/octet-stream');
+  // A chat that moves here (server/soloimport.js): moved() is what a message says about its picture, voice note or file, and
+  // bring() keeps the bytes that follow, under the name it has there. No name made here looks like that.
+  const MOVED = /^d[a-z0-9]{6,20}\.(webm|ogg|m4a|mp3|png|jpg|gif|webp|bin)$/;
+  function moved(x) {
+    const file = String((x && x.file) || ''), ext = (MOVED.exec(file) || [])[1]; if (!ext) return null;
+    const kind = ext === 'bin' ? 'file' : MIME[ext].startsWith('audio/') ? 'voice' : 'image';
+    return { file, mime: kind === 'file' ? cleanMime(x.mime) : MIME[ext], size: Math.max(0, Math.round(Number(x.size) || 0)), kind,
+      ...(kind === 'file' ? { name: cleanName(x.name) } : kind === 'voice' ? { dur: Math.max(0, Math.min(Number(x.dur) || 0, 125)) } : {}) };
+  }
+  function bring(file, buf) {
+    const ext = (MOVED.exec(String(file || '')) || [])[1]; if (!ext) throw Object.assign(new Error('bad file name'), { status: 400 });
+    if (!buf.length) throw Object.assign(new Error('empty file'), { status: 400 });
+    if (ext !== 'bin' && MIME[ext].startsWith('image/') && !sniffImage(buf, ext)) throw Object.assign(new Error('that file is not the picture it says it is'), { status: 415 });
+    fs.writeFileSync(store.p('chat', 'media', file), buf);
   }
 
   // ---------- daily notes ----------
@@ -476,5 +492,5 @@ module.exports = function chatx({ onUpdate = null, store, id, str, getMembers, p
     const t = str(text, 4000);
     return images.length === 1 ? postChat(ch, me.id, t, { media: images[0], ...extra }) : postChat(ch, me.id, t, { images, ...extra });
   }
-  return { postAs, postImages, route, onPost, command, askBrain, approvalAsked, mcpTools, appendNotes, receipt, votes, search, EMOJI };
+  return { postAs, postImages, route, onPost, command, askBrain, approvalAsked, mcpTools, appendNotes, receipt, votes, search, EMOJI, moved, bring, hasMedia, MAX_FILE };
 };

@@ -43,13 +43,18 @@
   }
 
   // ---------- state of the current project ----------
-  let cur = { pid: null, folder: null, sync: null, can: {}, at: 0 };
+  let cur = { pid: null, folder: null, sync: null, can: {}, at: 0 }, way = null;   // way: the question that is out, for whoever doesn't need a newer answer than that
   async function load(force) {
     const p = pid(); if (!p || !live() || !((C().state().projects || []).some(x => x.id === p))) { cur = { pid: null }; return cur; }   // a project the host knows (no 404s mid-switch)
     if (!force && cur.pid === p && Date.now() - cur.at < 1500) return cur;
-    const [f, s] = await Promise.all([srv(`/projects/${encodeURIComponent(p)}/folder`).catch(() => null), srv(`/projects/${encodeURIComponent(p)}/sync`).catch(() => null)]);
-    cur = { pid: p, folder: f && f.folder, folderCan: (f && f.can) || {}, sync: s, at: Date.now() };
-    return cur;
+    if (!force && way && way.pid === p) return way.done;
+    const mine = way = { pid: p, done: (async () => {
+      const [f, s] = await Promise.all([srv(`/projects/${encodeURIComponent(p)}/folder`).catch(() => null), srv(`/projects/${encodeURIComponent(p)}/sync`).catch(() => null)]);
+      if (way === mine) way = null;
+      if (p === pid()) cur = { pid: p, folder: f && f.folder, folderCan: (f && f.can) || {}, sync: s, at: Date.now() };   // not when another project is open by now
+      return cur;
+    })() };
+    return mine.done;
   }
   function statusText(folder, sync) {
     const st = sync && sync.status, gh = !!(st && st.connected);
@@ -524,5 +529,5 @@
   hook(); if (S() && S().on) S().on(soon);
   document.addEventListener('DOMContentLoaded', registerSettings);
 
-  window.TribeHome = { refresh, open, close, where, folder, sharedFolder, connectShared, SHARED_LINE, pickFolder, canPickFolder, github, sync, renderSync, ship, share, statusText, closeSheet, load, state: () => ({ ...cur }) };
+  window.TribeHome = { refresh, open, close, where, folder, sharedFolder, connectShared, SHARED_LINE, pickFolder, canPickFolder, github, sync, renderSync, ship, share, statusText, closeSheet, load, state: () => (cur.pid === pid() ? { ...cur } : { pid: null }) };
 })();

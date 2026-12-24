@@ -111,11 +111,13 @@
     return `${details}${qs}<div class="nf-actions">${a.kind === 'living-merge' ? '' : risk}${undoBtn}<span class="nf-state ${esc(a.status)}">${a.status === 'closed' ? 'Closed' : a.status === 'approved' ? 'Approved' : 'Denied'}${a.decidedByName ? ' by ' + esc(a.decidedByName) : ''}${a.note ? ` · “${esc(a.note)}”` : ''}</span></div>`;
   }
   // feat/tasks-company: a task offered to you answers right here (Accept, or Decline with a reason)
+  const declining = new Set();
   function offerBlock(i) {
     const T = window.TribeTasks, t = T && T.all ? T.all().find(x => x.id === i.ref) : null;
     if (t && t.accept !== 'pending') return `<div class="nf-actions"><span class="nf-state">${t.accept === 'accepted' ? 'Accepted' : t.declined ? 'Declined' : 'No longer waiting'}</span></div>`;
-    return `<div class="nf-actions nf-offer" data-offer="${esc(i.ref)}" data-proj="${esc(i.project || '')}"><input class="input nf-why hidden" maxlength="300" placeholder="Why not? (sent to whoever assigned it)" aria-label="Reason for declining">
-      <button class="btn nf-deny" data-tkans="decline">Decline</button><button class="btn primary nf-approve" data-tkans="accept">Accept</button></div>`;
+    const no = declining.has(i.ref);   // asked why not: the field stays open
+    return `<div class="nf-actions nf-offer" data-offer="${esc(i.ref)}" data-proj="${esc(i.project || '')}"><input class="input nf-why${no ? '' : ' hidden'}" maxlength="300" placeholder="Why not? (sent to whoever assigned it)" aria-label="Reason for declining">
+      <button class="btn nf-deny" data-tkans="decline">${no ? 'Send decline' : 'Decline'}</button><button class="btn primary nf-approve" data-tkans="accept">Accept</button></div>`;
   }
   const itemHtml = (i, extra = '') => `
       <article class="nf-item ${isUnread(i) ? 'unread' : ''} ${i.priority === 'high' ? 'hi' : ''} ${extra}" data-id="${esc(i.id)}" data-view="${esc(i.view || '')}" data-ref="${esc(i.ref || '')}" data-type="${esc(i.type)}">
@@ -154,6 +156,7 @@
     $('#nf-sub').textContent = countUnread() ? `${countUnread()} new` : '';
     const groups = grouped(list);
     const bulk = filter !== 'mentions' && lowPending.length > 1 ? `<div class="nf-bulk"><span>${lowPending.length} low-risk requests waiting</span><button class="btn" id="nf-bulk">Approve all low-risk</button></div>` : '';
+    const back = window.TribeUI.typed($('#nf-list'));   // a note you are writing stays, whatever comes in meanwhile
     $('#nf-list').innerHTML = awayCard() + rqHtml + bulk + (list.length || rqHtml ? groups.map(g => {
       if (g.items.length === 1) return itemHtml(g.items[0]);
       const key = g.items[0].id, open = openGroups.has(key), un = g.items.filter(isUnread).length;
@@ -163,6 +166,7 @@
     }).join('')
       : window.TribeUI.emptyHTML({ kind: 'inbox', cls: 'nf-empty', center: true, title: filter === 'needs' ? 'Nothing needs you right now' : filter === 'mentions' ? 'No mentions yet' : 'You’re all caught up', line: filter === 'needs' ? 'Approvals and reviews show up here.' : filter === 'mentions' ? 'When someone @mentions you, it lands here.' : 'Approvals, mentions, bugs and DMs land here.', action: { label: 'Choose what pings you', quiet: true, attr: 'id="nf-empty-settings"' } }))
       + `<div class="nf-foot"><button class="linkish" id="nf-history">Approvals history</button>${countUnread() ? '<button class="linkish" id="nf-allread">Mark all read</button>' : ''}</div>`;
+    back();
     const es = $('#nf-empty-settings'); if (es) es.onclick = settingsTab;
     $('#nf-history').onclick = () => { meta.history = true; render(); };
     const ar = $('#nf-allread'); if (ar) ar.onclick = markAllRead;
@@ -218,13 +222,13 @@
     const ans = e.target.closest('[data-tkans]');
     if (ans) {
       e.stopPropagation(); const box = ans.closest('[data-offer]'), why = box.querySelector('.nf-why'), act = ans.dataset.tkans;
-      if (act === 'decline' && (why.classList.contains('hidden') || !why.value.trim())) { why.classList.remove('hidden'); why.focus(); ans.textContent = 'Send decline'; return; }
+      if (act === 'decline' && (why.classList.contains('hidden') || !why.value.trim())) { declining.add(box.dataset.offer); why.classList.remove('hidden'); why.focus(); ans.textContent = 'Send decline'; return; }
       ans.disabled = true;
       try {
         const r = await C.api(`/tasks/${encodeURIComponent(box.dataset.offer)}/${act}`, { method: 'POST', body: act === 'decline' ? { reason: why.value.trim() } : {}, ...(box.dataset.proj ? { project: box.dataset.proj } : {}) });
         if (window.TribeTasks && window.TribeTasks.load) window.TribeTasks.load();
         toast(act === 'accept' ? `Accepted: ${r.task.title}. It's yours and in progress.` : 'Declined. They get it back with your reason.');
-        box.outerHTML = `<div class="nf-actions"><span class="nf-state">${act === 'accept' ? 'Accepted' : 'Declined'}</span></div>`;
+        declining.delete(box.dataset.offer); box.outerHTML = `<div class="nf-actions"><span class="nf-state">${act === 'accept' ? 'Accepted' : 'Declined'}</span></div>`;
       } catch (err) { toast(err.message); ans.disabled = false; }
       return;
     }
@@ -232,7 +236,7 @@
     if (ask) {
       e.stopPropagation(); const inp = document.querySelector(`[data-cm="${CSS.escape(ask.dataset.ask)}"]`);
       if (!inp.value.trim()) { inp.focus(); inp.placeholder = 'Type your question, then Ask'; return; }
-      try { const { approval } = await C.api(`/approvals/${ask.dataset.ask}/question`, { method: 'POST', body: { text: inp.value.trim() } }); approvals.set(approval.id, approval); toast('Question sent'); render(); } catch (err) { toast(err.message); }
+      try { const { approval } = await C.api(`/approvals/${ask.dataset.ask}/question`, { method: 'POST', body: { text: inp.value.trim() } }); approvals.set(approval.id, approval); toast('Question sent'); inp.value = ''; render(); } catch (err) { toast(err.message); }
       return;
     }
     const more = e.target.closest('[data-more]');

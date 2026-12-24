@@ -101,7 +101,7 @@
   }
   function paint() {
     const slot = document.getElementById('pj-board-slot'); if (!slot) return;
-    slot.innerHTML = html();
+    const h = html(); if (slot._ib === h && slot.firstElementChild) return; slot._ib = h; slot.innerHTML = h;   // the same again: a link you are typing stays
     const drop = slot.querySelector('#ib-drop'), form = slot.querySelector('#ib-form');
     ['dragenter', 'dragover'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); ev.stopPropagation(); drop.classList.add('over'); }));
     ['dragleave', 'drop'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); ev.stopPropagation(); drop.classList.remove('over'); }));

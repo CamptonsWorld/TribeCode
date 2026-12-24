@@ -241,7 +241,7 @@
   function settingsRows() {
     const box = $('#settings-body'); if (!box || box.querySelector('#pz-set') || !C.connected()) return;
     const sp = $('#set-profile'), prof = sp ? sp.closest('.set-row') : null;
-    const sw = (id, on, l, hint) => `<div class="set-row"><div class="set-l"><b>${l}</b><small>${hint}</small></div><div class="set-c"><label class="pz-sw"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}><span class="sr">${l}</span></label></div></div>`;
+    const sw = (id, on, l, hint) => `<div class="set-row"><div class="set-l"><b>${l}</b><small>${hint}</small></div><div class="set-c"><label class="pz-switch"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}><span class="sr">${l}</span></label></div></div>`;
     const el = document.createElement('div'); el.id = 'pz-set';
     el.innerHTML = sw('pz-show', myPrefs.show, 'Show where I am', 'Your tribe sees the doc, chat or task you have open. DMs only show as “in messages”.')
       + sw('pz-away', myPrefs.away, 'Appear away', 'You look away and your place is hidden. You still get everything.');

@@ -187,9 +187,9 @@
     P.open({ kind, items, host: api.host && api.host(), onApply: picked => {
       const r = P.apply(api.design(), picked); if (!r.done.length) { api.say(tr('Nothing changed.')); return; }
       api.commit(r.design);
-      api.say(`${tr('Polished')}: ${r.done.length === 1 ? r.done[0] : `${r.done.length} ${tr('changes')}`}.`, r.done.length > 1 ? `<ul class="stu-done fc-done">${r.done.map(d => `<li>${esc(d)}</li>`).join('')}</ul>` : '', true);
+      api.say(`${tr('Polished')}: ${r.done.length === 1 ? r.done[0] : tr('{n} changes').replace('{n}', r.done.length)}.`, r.done.length > 1 ? `<ul class="stu-done fc-done">${r.done.map(d => `<li>${esc(d)}</li>`).join('')}</ul>` : '', true);
     } });
-    return fixes.length ? tr(fixes.length === 1 ? 'I found one thing to tidy. It is listed for you: nothing changes until you press Apply.' : `I found ${fixes.length} things to tidy. They are listed for you: nothing changes until you press Apply.`) : tr('Nothing to fix automatically. A few things are worth a look by hand: they are listed for you.');
+    return fixes.length ? tr(fixes.length === 1 ? 'I found one thing to tidy. It is listed for you: nothing changes until you press Apply.' : 'I found {n} things to tidy. They are listed for you: nothing changes until you press Apply.').replace('{n}', fixes.length) : tr('Nothing to fix automatically. A few things are worth a look by hand: they are listed for you.');
   }
 
   // ---------- the website designer: the steps the rules hand to this file ----------
@@ -198,11 +198,11 @@
     const id = step.intent;
     if (id === 'site.polish') return polish('site', api);
     if (id === 'site.help') { const h = help('site'); api.say(tr(h.text), '', false, h.chips); return ''; }
-    if (id === 'site.check') { api.panel('check'); const n = api.core().check(api.design()).filter(x => x.level === 'fix').length; return n ? tr(`Opened Check: ${n} ${n === 1 ? 'thing' : 'things'} to fix. Say “fix what is safe” and I do the safe ones in one step.`) : tr('Opened Check. Nothing needs fixing.'); }
+    if (id === 'site.check') { api.panel('check'); const n = api.core().check(api.design()).filter(x => x.level === 'fix').length; return n ? tr(n === 1 ? 'Opened Check: 1 thing to fix. Say “fix what is safe” and I do it in one step.' : 'Opened Check: {n} things to fix. Say “fix what is safe” and I do the safe ones in one step.').replace('{n}', n) : tr('Opened Check. Nothing needs fixing.'); }
     if (id === 'site.fixall') {
       const S = api.core(), list = S.check(api.design()).filter(x => x.fix && x.level === 'fix'), r = S.applyOps(api.design(), list.flatMap(x => x.fix.ops));
       if (!r.done.length) return tr('Nothing safe to fix automatically. Open Check to see what is left to do by hand.');
-      api.commit(r.cfg); api.say(`${tr('Fixed what is safe')}: ${r.done.length === 1 ? r.done[0] : `${r.done.length} ${tr('changes')}`}.`, r.done.length > 1 ? `<ul class="stu-done fc-done">${r.done.map(d => `<li>${esc(d)}</li>`).join('')}</ul>` : '', true); return '';
+      api.commit(r.cfg); api.say(`${tr('Fixed what is safe')}: ${r.done.length === 1 ? r.done[0] : tr('{n} changes').replace('{n}', r.done.length)}.`, r.done.length > 1 ? `<ul class="stu-done fc-done">${r.done.map(d => `<li>${esc(d)}</li>`).join('')}</ul>` : '', true); return '';
     }
     if (id === 'site.el.colorname') { const n = (step.slots.color && step.slots.color.name) || 'that colour'; api.say(tr(`Words can be the main colour, quiet or strong. To use ${n} here, make it the site’s main colour, then give these words the main colour.`), '', false, [`Make the main colour ${n}`, 'Make this the main colour']); return ''; }
     if (id === 'site.beautify') { const r = await beautify('site', { pid: api.pid(), outline: api.outline(), ask: '' }); api.say(r.text, '', false, r.chips, r.sent ? 'agent' : 'rules'); return ''; }

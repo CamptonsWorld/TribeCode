@@ -231,7 +231,7 @@ async def main():
             maya = await open_as(b, "Maya", maya_tok)
             await open_doc(maya, "Lantern level plan")
             await host.wait_for_function("document.querySelector('#doc-peers').textContent.includes('Maya')", timeout=8000)
-            assert await host.locator(".dl-meta #doc-peers .co-av").count() >= 1, "who's editing shows in the top bar"
+            assert await host.locator(".dl-meta #doc-peers .ce-av").count() >= 1, "who's editing shows in the top bar"
             await select(host, "Ship the", collapse="end")
             await select(maya, "Party at the", collapse="start")
             async def maya_bold():

@@ -59,6 +59,14 @@ const ROOT = path.resolve(__dirname, '..', '..'), PORT = 7700 + Math.floor(Math.
     assert.match(g('for-each-ref', '--format=%(refname)', 'refs/tribe/promoted'), /bigger-stage/, 'the copy is kept aside, not lost');
     r = await api(D, rv('vote'), 'POST', { vote: 'up' }); assert.equal(r.s, 404, 'a live copy is done');
 
+    // a plain folder without git: the copy starts from the files as they are now, also before anything was saved in the app
+    const plain = path.join(dir, 'plain'); fs.mkdirSync(plain); fs.writeFileSync(path.join(plain, 'index.html'), '<h1>one owl</h1>\n'); fs.writeFileSync(path.join(plain, '.env'), 'KEY=1');
+    const P2 = { ...H, 'X-Project': (await (await fetch(B + '/api/projects', { method: 'POST', headers: H, body: JSON.stringify({ name: 'Lantern', path: plain }) })).json()).project.id };
+    const copy = async title => { const c = await (await fetch(B + `/api/projects/${P2['X-Project']}/reviews`, { method: 'POST', headers: P2, body: JSON.stringify({ title }) })).json(); const t = await (await fetch(B + '/api/preview/token', { method: 'POST', headers: P2, body: JSON.stringify({ line: c.id }) })).json(); return (await fetch(B + (t.path || new URL(t.url).pathname))).text(); };
+    assert.match(await copy('One'), /one owl/, 'not an empty page');
+    fs.writeFileSync(path.join(plain, 'index.html'), '<h1>two owls</h1>\n'); assert.match(await copy('Two'), /two owls/, 'with what another editor changed since');
+    assert.ok(!execFileSync('git', ['--git-dir', path.join(plain, '.tribe', 'history'), 'ls-tree', '-r', '--name-only', 'main']).toString().includes('.env'), 'and never a key');
+
     // bring in the latest, and the same lines changed on both sides
     r = await api(D, '/reviews', 'POST', { title: 'Lights' }); const id2 = r.j.id, [, k2, s2] = id2.split('/'), rv2 = op => `/reviews/${k2}/${s2}/${op}`;
     await api(D, `/living/makes/${k2}/${s2}/file`, 'PUT', { path: 'lights.js', text: 'on()' });

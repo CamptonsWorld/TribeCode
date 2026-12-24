@@ -40,7 +40,6 @@
 
 .fl-av { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--chip); color: var(--accent-ink); }
 .fl-av.sm { width: 20px; height: 20px; margin-top: 2px; }
-.fl-glyph { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 /* the composer: the main chat bar's shape, smaller */
 .fl-bar { flex: none; display: flex; align-items: center; gap: 2px; height: 40px; padding: 0 4px 0 6px; border: 1px solid var(--edge); border-radius: 20px; background: var(--raised, var(--surface-2)); }

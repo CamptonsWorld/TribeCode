@@ -7,7 +7,7 @@
 // a copy stays in localStorage for offline, and changes made offline are sent when the tribe is back.
 // The server applies them to pushes, the inbox and in-app notifications (server/notify.js groupVerdict); this file
 // mirrors the same rules for what only the app draws: unread dots, the circle's muted look, sounds, pop-ups, the title count.
-// window.TribeNotifGroups = { verdict, allows, countsChat, isMuted, level, chanLevel, projectMenu, channelMenu, dmMenu,
+// window.TribeNotifGroups = { verdict, allows, countsChat, isMuted, mute, mutedFor, level, chanLevel, projectMenu, channelMenu, dmMenu,
 //   chatBell, settingsRows, wireSettings, setApp, mentions, clearMentions, refOf, projectOfRef, load, state }
 (function () {
   'use strict';
@@ -60,7 +60,7 @@
       const o = { ...(groups[kind][k] || {}) };
       if (v === null) { delete groups[kind][k]; continue; }
       if ('level' in v) { if (v.level === 'default' || v.level === null) delete o.level; else o.level = v.level; }
-      if ('mute' in v) { if (!v.mute || v.mute === 'off') delete o.until; else o.until = v.mute === 'forever' ? -1 : now() + ({ '15m': 15, '1h': 60, '3h': 180, '8h': 480, '24h': 1440 }[v.mute] || 0) * 60000; }
+      if ('mute' in v) { if (!v.mute || v.mute === 'off') delete o.until; else o.until = v.mute === 'forever' ? -1 : now() + (MINS[v.mute] || 0) * 60000; }
       for (const f of ['noEveryone', 'noRoles', 'muteNew']) if (f in v) { if (v[f]) o[f] = true; else delete o[f]; }
       if ('push' in v) { if (v.push === false) o.push = false; else delete o.push; }
       if (Object.keys(o).length) groups[kind][k] = o; else delete groups[kind][k];
@@ -74,6 +74,14 @@
     catch (e) { pending.push(body); keep(); }
   }
   const setApp = patch => put({ app: patch });
+  // Flint: "mute this chat for an hour". kind: project or channel. mins: 0 until you turn it back on, null loud again. Returns the words for how long.
+  const MINS = { '15m': 15, '1h': 60, '3h': 180, '8h': 480, '24h': 1440 };
+  function mute(kind, id, mins) {
+    const d = mins === null ? null : DURS.find(([k]) => k === 'forever' || (mins && mins <= MINS[k]));
+    put({ groups: { [kind + 's']: { [id]: { mute: d && d[0] } } } });
+    return d ? d[1] : '';
+  }
+  const mutedFor = (kind, id) => { const u = (groups[kind + 's'][id] || {}).until; return !mutedNow(u) ? null : u === -1 ? 0 : Math.ceil((u - now()) / 60000); };
   C.on('hello', () => { load(); });
   C.on('ws', m => { if (m && m.type === 'notify-prefs') take(m.prefs, m.now); });   // your other devices changed something
 
@@ -431,6 +439,6 @@
     el.querySelectorAll('[data-ng-reset]').forEach(b => b.onclick = () => { put({ groups: { channels: { [b.dataset.ngReset]: null } } }); b.closest('.set-row') && b.closest('.set-row').remove(); });
   }
 
-  window.TribeNotifGroups = { circleState, verdict, allows, countsChat, isMuted, level, chanLevel, defaultOf, projectMenu, channelMenu, dmMenu, chatBell, settingsRows, wireSettings, setApp, mentions, clearMentions, refOf, projectOfRef, load, close, paint: paintAll,
+  window.TribeNotifGroups = { circleState, verdict, allows, countsChat, isMuted, mute, mutedFor, level, chanLevel, defaultOf, projectMenu, channelMenu, dmMenu, chatBell, settingsRows, wireSettings, setApp, mentions, clearMentions, refOf, projectOfRef, load, close, paint: paintAll,
     state: () => ({ groups: JSON.parse(JSON.stringify(groups)), defaults: { ...defaults }, skew, pending: pending.length, mentions: { ...mentionN } }) };
 })();

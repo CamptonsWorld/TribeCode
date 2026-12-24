@@ -53,7 +53,7 @@ module.exports = function ship({ P, store, hubFor, approvals, getMembers, loadTa
     const base = { mode: s.mode, modeText: MODE_TEXT[s.mode], turbo: s.turbo, log: s.log.slice(0, 12), lastShip: s.lastShip, request: view(s.current) };
     if (!repo) return { ...base, enabled: false, canShip: false, blocker: 'No code repository yet. Create one from the dashboard’s Getting started steps.' };
     const G = gitutil(repo);
-    const branch = (await G.gitTry(['rev-parse', '--abbrev-ref', 'HEAD'])).out || '';
+    const branch = await G.headBranch() || (await G.gitTry(['rev-parse', '--abbrev-ref', 'HEAD'])).out || '';
     const headSha = (await G.gitTry(['rev-parse', 'HEAD'])).out || '';
     if (!headSha) return { ...base, enabled: true, branch, canShip: false, blocker: 'No saved changes yet.', commits: [], files: [], people: [], tasks: [], waiting: [] };
     let upstream = null;

@@ -19,7 +19,7 @@ const portFree = port => new Promise(res => { const s = net.createServer(); s.on
 (async () => {
   // node
   const major = parseInt(process.versions.node, 10);
-  major >= 20 ? ok('node', process.version) : bad('node', `${process.version}: TribeCode needs Node 20 or newer`);
+  major >= 22 ? ok('node', process.version) : bad('node', `${process.version}: TribeCode is tested with Node 22 and newer`);
 
   // python + playwright
   const py = run('python3', ['-c', 'import playwright, sys; from importlib.metadata import version; print(sys.version.split()[0], version("playwright"))']);
@@ -58,6 +58,12 @@ const portFree = port => new Promise(res => { const s = net.createServer(); s.on
   // tauri config
   const tc = run('python3', [path.join(ROOT, 'scripts', 'check-tauri-config.py')]);
   tc.code === 0 ? ok('tauri.conf.json', (tc.out.split('\n').pop() || 'valid').slice(0, 100)) : bad('tauri.conf.json', tc.out.split('\n').slice(-3).join(' | ').slice(0, 300));
+
+  // what stops being good on a day (docs/DEV-TOOLS.md, When versions run out)
+  for (const [what, day, then] of [
+    ['Node 22 inside', '2027-04-30', 'the app and the cloud move to Node 26'],
+    ['Android apps', '2027-08-31', 'Google Play asks for the next Android: ANDROID.sdk in app/ui/pubcore.js'],
+  ]) { const left = Math.round((Date.parse(day) - Date.now()) / 864e5); left > 60 ? ok(what, `good until ${day}`) : warn(what, `${left > 0 ? `${left} days left` : 'too old'} (${day}): ${then}`); }
 
   // ports
   const busy = [];

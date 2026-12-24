@@ -65,7 +65,7 @@
           <li>${T('History with everyone’s name on their changes.')}</li>
           <li>${T('Friends can get the latest even when your computer is off.')}</li></ul>
         <div id="ghc-sign"></div>
-        <div class="ghc-new" id="ghc-new"><p class="ph-note">${T('No GitHub account? It’s free.')} <a id="ghc-signup" href="https://github.com/signup" target="_blank" rel="noopener noreferrer">${T('Make one')}</a>, ${T('then come back here.')}</p>
+        <div class="ghc-new" id="ghc-new"><p class="ph-note">${T('No GitHub account? It’s free. {link}, then come back here.', { link: `<a id="ghc-signup" href="https://github.com/signup" target="_blank" rel="noopener noreferrer">${T('Make one')}</a>` })}</p>
           <button type="button" class="linkish" id="ghc-back" hidden>${T('I made one. Connect now')}</button></div>
         <p class="ph-note ghc-keep">${T('Your sign-in stays on the computer that runs this tribe. Nobody else can use it.')}</p></div>`;
       // feat/agents-office: no account yet → GitHub's sign-up in a new tab; coming back to this window offers the sign-in again
@@ -117,7 +117,7 @@
     async function resolve() {
       const v = value();
       if (st.local) { if (!v.repo) throw new Error('Type where it is on GitHub as owner/name.'); return { repo: v.repo, token: v.token, created: false }; }
-      if (!st.signedIn) throw new Error('Sign in to GitHub first.');
+      if (!st.signedIn) throw new Error('Connect GitHub first.');
       if (v.create) {
         if (!st.name) throw new Error('Give it a name.');
         const r = (await C().api('/github/repos', { method: 'POST', body: { name: st.name, private: st.priv, description: o.name ? `${o.name}: built together in TribeCode` : '' } })).repo;
@@ -198,7 +198,7 @@
   }
 
   if (window.TribePalette && window.TribePalette.register) window.TribePalette.register(() => [
-    { kind: 'Action', label: 'Connect GitHub', keys: 'github connect backup repo repository code online copy', run: () => open() },
+    { kind: 'Action', label: 'Connect GitHub', keys: 'github connect sign in log in login account push token backup repo repository code online copy', run: () => open() },
   ]);
   // p10: the one GitHub status, the same words everywhere (Where it lives, Publish, Code, Settings): "Connected as @name"
   // or "Not connected · Connect", and Connect always opens this sheet. A tribe kept only in this browser says so.

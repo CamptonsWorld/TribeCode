@@ -162,7 +162,11 @@ def main():
 
             # approve with a comment, from the inbox
             sel = f".nf-item[data-type='approval'] input[data-cm='{med['id']}']"
-            hp.fill(sel, "ok, after the demo")
+            hp.fill(sel, "ok, after"); hp.focus(sel); hp.keyboard.press("End")
+            # something new comes in while the note is half written: the list is drawn again, the note and the cursor stay
+            late = mcp(hagent, "request_approval", {"title": "Use a new icon set", "risk": "medium"})
+            hp.wait_for_selector(f"#nf-list input[data-cm='{late['id']}']", timeout=8000)
+            hp.keyboard.type(" the demo"); assert hp.input_value(sel) == "ok, after the demo", hp.input_value(sel)
             hp.click(f"[data-decide='approve'][data-ap='{med['id']}']")
             r = wait(lambda: (lambda x: x if x["status"] == "approved" else None)(mcp(hagent, "check_approval", {"id": med["id"]})), what="comment approve")
             assert r["note"] == "ok, after the demo" and r["decidedBy"] == "Milo"

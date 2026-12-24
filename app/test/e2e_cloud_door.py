@@ -72,7 +72,7 @@ def main():
                 pg.wait_for_selector("#form:not(.hidden) #name"); assert "Join Lantern Crew" in pg.inner_text("#title"), pg.inner_text("#title")
                 assert pg.input_value("#name") == "", "nobody joins as Me"
                 pg.fill("#name", name); pg.click("#go")
-                pg.wait_for_function("window.TribeClient && TribeClient.connected()")
+                pg.wait_for_function("!!(window.TribeClient && TribeClient.connected() && TribeClient.state().me)")   # in, and the tribe has answered
 
             # ---------- 1. a newcomer opens the link they were sent ----------
             maya = page(); maya.goto(AT + "/?door=1"); joins(maya, "Maya")

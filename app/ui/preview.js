@@ -36,6 +36,7 @@
     site: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
     download: '<path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/>',
     zoom: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2M8.5 11h5"/>',
+    vote: '<path d="M4 21h16M6 21V10l6-6 6 6v11"/><path d="m9 14 2 2 4-4"/>',
   };
   // quick jumps from the focused preview back into the app (TribeShell.go keys); badges come from the sidebar's counters
   const JUMPS = [{ key: 'chat', label: 'Chat', icon: 'i-chat', n: '#nn-chat' }, { key: 'ws-tasks', label: 'Tasks', icon: 'i-check', n: '#nn-tasks' }, { key: 'docs', label: 'Docs & files', icon: 'i-doc' }, { key: 'repo', label: 'Code', icon: 'i-git' }];
@@ -153,6 +154,7 @@
         <button class="pvw-btn pvw-saved" data-act="shelf" title="Saved designs of the website: compare and restore" aria-label="Saved designs" aria-pressed="false">${ico(I.saved)}<span>Saved</span></button>
         <span class="pvw-morew"><button class="pvw-btn" data-act="more" title="More" aria-label="More" aria-haspopup="menu" aria-expanded="false">${ico(I.more)}</button>
           <span class="pvw-more hidden" id="pvw-more" role="menu">
+            ${window.TribeReview ? `<button class="pvw-btn" role="menuitem" data-act="review" title="Try a change beside the live app; it goes live when everyone says yes" aria-label="Review copies">${ico(I.vote)}<span>Review copies</span></button>` : ''}
             <button class="pvw-btn" role="menuitem" data-act="shot" title="Screenshot to Visuals" aria-label="Screenshot to Visuals">${ico(I.shot)}<span>Screenshot to Visuals</span></button>
             <button class="pvw-btn" role="menuitem" data-act="savecopy" title="Download the app as one HTML file that opens offline" aria-label="Download a copy">${ico(I.download)}<span>Download a copy</span></button>
             <button class="pvw-btn" role="menuitem" data-act="home" title="${isPhone() ? 'Add to Home Screen' : 'Desktop shortcut / Home Screen'}" aria-label="Add to Home Screen">${ico(I.home)}<span>${isPhone() ? 'Add to Home Screen' : 'Desktop shortcut'}</span></button>
@@ -173,7 +175,7 @@
       const j = e.target.closest('[data-jump]'); if (j) return jump(j.dataset.jump);
       const a = e.target.closest('[data-act]'); if (!a) return;
       if (a.dataset.act !== 'more') moreMenu(false);
-      ({ design: () => window.TribeSiteDesigner && window.TribeSiteDesigner.open({ pid: C.project() }), sitecomment: () => window.TribeSiteDesigner && window.TribeSiteDesigner.open({ pid: C.project(), comment: true }), back: exit, proj: () => projMenu(a), more: () => moreMenu(), edit: toggleEdit, reload: () => reload(true), tab: openTab, savecopy: () => { moreMenu(false); if (window.TribeSession && window.TribeSession.saveCopy) window.TribeSession.saveCopy(); }, share: copyShare, shot: screenshot, gear: toggleSettings, ask: askClaude, shelf: () => toggleShelf(), builder: toBuilder, tosite: () => setSource('site'), toapp: () => setSource('app'), unzoom: resetZoom, repo: () => { close(); window.TribeApp && window.TribeApp.show('repo'); },
+      ({ review: () => window.TribeReview.open(), design: () => window.TribeSiteDesigner && window.TribeSiteDesigner.open({ pid: C.project() }), sitecomment: () => window.TribeSiteDesigner && window.TribeSiteDesigner.open({ pid: C.project(), comment: true }), back: exit, proj: () => projMenu(a), more: () => moreMenu(), edit: toggleEdit, reload: () => reload(true), tab: openTab, savecopy: () => { moreMenu(false); if (window.TribeSession && window.TribeSession.saveCopy) window.TribeSession.saveCopy(); }, share: copyShare, shot: screenshot, gear: toggleSettings, ask: askClaude, shelf: () => toggleShelf(), builder: toBuilder, tosite: () => setSource('site'), toapp: () => setSource('app'), unzoom: resetZoom, repo: () => { close(); window.TribeApp && window.TribeApp.show('repo'); },
         home: () => window.TribeFolders && window.TribeFolders.home() })[a.dataset.act]?.();   // Home Screen / desktop shortcut (app/ui/folders.js)
     });
     return el;

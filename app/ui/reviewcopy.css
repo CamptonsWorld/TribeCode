@@ -2,8 +2,8 @@
 #rv-sheet.rv-wide { width: min(1280px, calc(100vw - 32px)); max-width: none; }
 .rv-lead, .rv-empty { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 0 0 14px; }
 .rv-list { display: grid; gap: 8px; margin-bottom: 14px; }
-.rv-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; text-align: left; border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--canvas); color: var(--text); font: inherit; cursor: pointer; transition: background-color var(--dur-quick) var(--ease-out), border-color var(--dur-quick) var(--ease-out); }
-.rv-row:hover, .rv-row:focus-visible { background: var(--surface-2); border-color: var(--muted); }
+.rv-copy { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; text-align: left; border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--canvas); color: var(--text); font: inherit; cursor: pointer; transition: background-color var(--dur-quick) var(--ease-out), border-color var(--dur-quick) var(--ease-out); }
+.rv-copy:hover, .rv-copy:focus-visible { background: var(--surface-2); border-color: var(--muted); }
 .rv-rt { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .rv-rt b { font-size: 15px; }
 .rv-rt small { color: var(--muted); font-size: 12.5px; }

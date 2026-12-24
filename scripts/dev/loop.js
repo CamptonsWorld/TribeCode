@@ -11,7 +11,7 @@
 //   the friend's key still works, that nobody and nothing is duplicated, that the port is free after each stop,
 //   and that the folder and the server's memory stay bounded. Each restart adds more data on top.
 // Then a "reset" phase: stop, wipe the folder, start again: a brand-new tribe, old keys refused.
-// Exit code 0 when every check passed. Zero dependencies (plain Node 20+).
+// Exit code 0 when every check passed. Zero dependencies (plain Node 22+).
 'use strict';
 const { spawn } = require('child_process');
 const fs = require('fs');

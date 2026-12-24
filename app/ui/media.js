@@ -97,6 +97,9 @@
     document.querySelectorAll('[style*="mt=pending"]').forEach(el => el.setAttribute('style', el.getAttribute('style').replace(/url\((["']?)([^"')]+mt=pending[^"')]*)\1\)/g, (all, qt, u) => `url(${qt}${url(u.replace(/&amp;/g, '&'))}${qt})`)));
   }
 
+  // A link on a page that has been open for an hour is signed again when it is pressed.
+  for (const k of ['pointerdown', 'click']) addEventListener(k, e => { const a = e.target.closest && e.target.closest('a[href*="mt=mt1."]'); if (a) a.setAttribute('href', url(a.href)); }, true);
+
   // Have a key ready before the first picture renders, and keep it fresh while the page is open.
   const warm = () => { if (token() && !current()) refresh(); };
   if (C() && C().on) { C().on('hello', warm); C().on('status', s => { if (s && s.status === 'online') warm(); }); }

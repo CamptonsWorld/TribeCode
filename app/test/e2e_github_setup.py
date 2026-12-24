@@ -80,7 +80,7 @@ def main():
             # 1. signed out: the guide, with what was found and three ways
             pg.click("#su-where [data-su='github']"); pg.wait_for_selector("#su-gh-guide", timeout=10000)
             txt = pg.inner_text("#su-gh-guide")
-            assert "Sign in to GitHub first" in txt and "GitHub CLI installed, not signed in" in txt and "git " in txt, txt
+            assert "Connect GitHub first" in txt and "GitHub CLI installed, not signed in" in txt and "git " in txt, txt
             assert pg.get_attribute("#su-way-token a", "href") == "https://github.com/settings/personal-access-tokens/new"
             assert "Contents" in txt and "Read and write" in txt and "gh auth login" in txt and "cli.github.com" in pg.inner_html("#su-way-cli")
             assert pg.locator("#su-way-oauth").count() == 0, "no Sign in with GitHub without a tribe that turned it on"

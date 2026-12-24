@@ -12,7 +12,7 @@ Output: docs/screenshots/readme-*.png (256-colour PNGs, 1600px wide for desktop,
 site/assets/og-image.png (1200x630).
 
 Usage: python3 scripts/readme-shots.py [--only dashboard,chat,...] [--keep]   (npm run readme-shots; npm run dev:shots runs it too)
-Needs: Python Playwright + Pillow, Google Chrome at /usr/bin/google-chrome, Node 20+, git.
+Needs: Python Playwright + Pillow, Google Chrome at /usr/bin/google-chrome, Node 22+, git.
 """
 import base64, json, os, shutil, subprocess, sys, tempfile, threading, time, traceback, urllib.request, urllib.error, struct, zlib
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'dev'))

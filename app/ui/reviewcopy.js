@@ -6,7 +6,7 @@
 //   Compare      the live app and the copy side by side (stacked with a switch on phones), each sandboxed exactly like
 //                the preview pane. Thumbs-up, or "Not yet" with a note. A change to the copy clears earlier answers.
 //   Its maker    Ready for review · Bring in the latest (from the live app) · Take it back.
-// Ways in: More › Review copies (session view), "Put it up for review" on a creation in the Design Studio, a notification.
+// Ways in: the preview's ⋯ menu, Ctrl K, More › Review copies (phones), asking Flint, "Put it up for review" on a creation in the Design Studio, a notification.
 // Public: window.TribeReview = { open(id?) }
 (function () {
   'use strict';
@@ -33,13 +33,13 @@
   }
   const statusLine = c => c.status === 'promoted' ? t('Live now. Everyone said yes.')
     : c.conflict ? t('Everyone said yes, but the live app changed the same lines. Its maker brings in the latest, then it goes live.')
-    : c.status === 'open' ? (c.everyone ? t('Everyone said yes.') : `${c.ups} ${t('of')} ${c.need} ${t('said yes. It goes live when everyone does.')}`)
+    : c.status === 'open' ? (c.everyone ? t('Everyone said yes.') : t('{n} of {all} said yes. It goes live when everyone does.').replace('{n}', c.ups).replace('{all}', c.need))
     : t('Still being made. Its maker puts it up for review when it’s ready.');
 
   function listHtml() {
     const cs = (data && data.copies) || [];
-    const rows = cs.map(c => `<button type="button" class="rv-row" data-rv-open="${esc(c.id)}">
-        <span class="rv-rt"><b>${esc(c.title)}</b><small>${esc(c.byName || '')}${c.status === 'promoted' ? '' : ` · ${c.files.length} ${c.files.length === 1 ? t('file changed') : t('files changed')}`}</small><small class="rv-st">${esc(statusLine(c))}</small></span>
+    const rows = cs.map(c => `<button type="button" class="rv-copy" data-rv-open="${esc(c.id)}">
+        <span class="rv-rt"><b>${esc(c.title)}</b><small>${esc(c.byName || '')}${c.status === 'promoted' ? '' : ` · ${c.files.length === 1 ? t('1 file changed') : t('{n} files changed').replace('{n}', c.files.length)}`}</small><small class="rv-st">${esc(statusLine(c))}</small></span>
         <span class="rv-faces">${c.votes.map(face).join('')}</span></button>`).join('');
     const start = writing === 'new' ? `<form class="rv-new" data-rv-new><input class="input" name="t" maxlength="60" placeholder="${esc(t('What are you trying? e.g. Bigger stage'))}" aria-label="${esc(t('Name the copy'))}" required>
         <button type="submit" class="btn primary sm">${esc(t('Make the copy'))}</button><button type="button" class="btn sm" data-rv="cancel">${esc(t('Cancel'))}</button></form>`
@@ -110,6 +110,7 @@
   function open(id) {
     cur = id || ''; side = 'copy'; writing = ''; src = null;
     if (sh) { paint(); return; }
+    if (window.TribeNextOpts && window.TribeOffline && window.TribeOffline.solo && window.TribeOffline.solo()) { window.TribeNextOpts.sheet('generic'); return; }
     sh = window.TribeUI.sheet({ id: 'rv-sheet', eyebrow: 'Review', title: 'Review copies', wide: true, body: '<p class="rv-empty">…</p>', onClose: () => { sh = null; } });
     sh.body.addEventListener('click', e => {
       const o = e.target.closest('[data-rv-open]'); if (o) { cur = o.dataset.rvOpen; side = 'copy'; writing = ''; src = null; paint(); return; }
@@ -136,5 +137,6 @@
   }
 
   C.on('ws', m => { if (sh && m && (m.type === 'reviews' || m.type === 'living') && (!m.project || m.project === pid())) paint(true); });
+  if (window.TribePalette && window.TribePalette.register) window.TribePalette.register(() => [{ kind: 'Action', label: 'Review copies', keys: 'review copy safe copy try a change side by side approve thumbs up', run: () => open() }]);
   window.TribeReview = { open };
 })();

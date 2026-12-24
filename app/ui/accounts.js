@@ -43,18 +43,27 @@
     { id: 'test:guest', name: 'Guest', color: '#94A3B8', emoji: '👤', tribes: [] },
   ];
 
+  const T = (s, v) => { let t = window.TribeI18n && window.TribeI18n.t ? window.TribeI18n.t(s, s) || s : s; if (v) for (const k in v) t = t.split('{' + k + '}').join(v[k]); return t; };
+
   // ---------- state ----------
   function read() {
     let d = null; try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch {}
     d = d && typeof d === 'object' ? d : {};
     if (!Array.isArray(d.accounts)) d.accounts = [];
+    d.accounts = d.accounts.filter(a => a && !(a.server && a.server.token === 'offline-demo'));   // a pretend tribe is no sign-in
     return d;
   }
   let st = read();
+  const O = () => window.TribeOffline, soloId = () => (O() && O().solo && O().solo() ? O().state().id || '' : ''), demo = () => !!(O() && O().active && O().active() && !O().solo());
   const write = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
-  const mode = () => st.mode || (C.hasToken() ? 'signedin' : '');
-  const current = () => st.accounts.find(a => a.id === st.current) || null;
-  const list = () => st.accounts.slice();
+  const mode = () => (demo() ? 'signedin' : st.mode || (C.hasToken() ? 'signedin' : ''));
+  const current = () => (demo() ? null : st.accounts.find(a => a.id === st.current) || null);
+  // Your own tribes on this device (offline.js) stand here as long as they are on it, by the names of their projects.
+  function list() {
+    const mine = O() && O().aside ? O().aside() : [], on = soloId(), out = st.accounts.filter(a => !a.local || a.local === on || mine.some(x => x.id === a.local));
+    for (const x of mine) if (!out.some(a => a.local === x.id)) out.push({ id: 'local:' + x.id, kind: 'device', local: x.id, name: x.name || S.get().name || 'You', color: x.color, tribes: [], server: { url: '', token: '' }, seen: x.at });
+    return out.map(a => { const x = a.local && a.local !== on && mine.find(y => y.id === a.local); return x ? { ...a, tribes: [x.projects.map(p => p.name).join(', ') || x.tribe] } : a; });
+  }
   const isTest = a => !!a && a.kind === 'test';
 
   function mountTests(on) {
@@ -69,11 +78,12 @@
   // The person signed in on this device becomes a "device" account: switching away and back keeps their key.
   function syncDevice() {
     const me = (C.state() || {}).me; if (!me || me.role === 'agent' || !C.hasToken()) return;
-    const s = S.get(), base = C.base(), id = `dev:${base}:${me.id}`, tribe = ((C.state() || {}).tribe || {}).name || 'My Tribe';
-    const tok = (s.server && s.server.token) || '';
+    if (demo()) return paint();
+    const own = soloId(), s = S.get(), base = C.base(), id = own ? 'local:' + own : `dev:${base}:${me.id}`, tribe = ((C.state() || {}).tribe || {}).name || 'My Tribe';
+    const tok = own ? '' : (s.server && s.server.token) || '';
     let a = st.accounts.find(x => x.id === id) || st.accounts.find(x => x.kind === 'server' && tok && x.server && x.server.token === tok);   // a server account signed this member in
     if (!a) { a = { id, kind: 'device', tribes: [] }; st.accounts.unshift(a); }
-    Object.assign(a, { name: me.name, color: me.color, member: me.id, server: { url: (s.server && s.server.url) || base, token: (s.server && s.server.token) || '' }, avatar: s.pendingAvatar || a.avatar || null, seen: new Date().toISOString() });
+    Object.assign(a, { name: me.name, color: me.color, member: me.id, server: own ? { url: '', token: '' } : { url: (s.server && s.server.url) || base, token: tok }, ...(own ? { local: own } : {}), avatar: s.pendingAvatar || a.avatar || null, seen: new Date().toISOString() });
     if (!a.tribes.includes(tribe)) a.tribes = [tribe, ...a.tribes].slice(0, 6);
     st.current = a.id; st.mode = 'signedin'; write(); paint();
   }
@@ -161,16 +171,16 @@
   // ---------- leaving this device's session ----------
   const PER_TRIBE = /^tribecode\.(project|last|cop(y|ies)|chatcache|ovcache|cloudsave|outbox|pins|recents|drafts?|tab\.|coordTab|wsTab|helpers|notes\.|flowMin\.)/;
   async function clearSession(forget) {
-    const s = S.get(), token = s.server && s.server.token;
+    const s = S.get(), token = s.server && s.server.token, own = soloId();
     const ca = current(); if (ca && ca.kind === 'server' && ca.acct) { try { await acctApi('/logout', { method: 'POST', token: ca.acct }); } catch {} ca.acct = ''; }   // ends this session on the server
     if (token) { try { await C.api('/session', { method: 'DELETE' }); } catch {} }   // the HttpOnly sign-in cookie
     const cur = current();
     if (cur && cur.kind === 'device') cur.server = { url: cur.server && cur.server.url || '', token: '' };
-    S.set({ server: { url: forget ? '' : ((s.server && s.server.url) || ''), token: '' } });
+    S.set({ server: { url: forget || own ? '' : ((s.server && s.server.url) || ''), token: '' } });   // a tribe that is only on this device steps aside at the next load (offline.js)
     ['tribecode.mediaKey', 'tribecode.afterJoin', 'tribecode.fresh'].forEach(lsDel);
     try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (/^tribecode\.device/.test(k) || (forget && PER_TRIBE.test(k))) localStorage.removeItem(k); } } catch {}
     try { sessionStorage.removeItem('tribecode.view'); } catch {}
-    if (forget) st.accounts = st.accounts.filter(a => a.kind !== 'device');
+    if (forget) { st.accounts = st.accounts.filter(a => a.kind !== 'device'); if (O()) { if (own) O().forget(); for (const x of O().aside()) O().drop(x.id); } }
   }
   function reloadHome(after) {
     try { if (after) sessionStorage.setItem('tribecode.acc.after', after); } catch {}
@@ -191,24 +201,30 @@
     if (C.hasToken()) { clearSession(false).then(() => reloadHome('guest')); return; }
     paint(); banner(); toast('You are a guest on this device. Start a project or join one whenever you like.');
   }
+  // the key of the tribe you are in stays on this device, for switching back
+  function keepKey() {
+    const s = S.get(), cur = current(); if (!cur || cur.kind !== 'device' || cur.local) return;
+    cur.server = { url: (s.server && s.server.url) || '', token: (s.server && s.server.token) || '' }; cur.avatar = s.pendingAvatar || cur.avatar || null;
+  }
   // Switch to another account on this device (one click from the menu, the sheet or Settings).
   async function switchTo(id) {
-    const a = st.accounts.find(x => x.id === id); if (!a) return;
+    const a = list().find(x => x.id === id); if (!a) return;
     if (a.id === st.current && mode() !== 'signedout') { closeSheet(); return; }
     // a recent account with no tribe key here: its account session if it is still live, else Log in with its name filled in
     if (a.kind === 'server' && !(a.server && a.server.token)) {
       if (a.acct) { try { await acctApi('/me', { token: a.acct }); st.current = a.id; st.mode = 'account'; a.seen = new Date().toISOString(); write(); closeSheet(); paint(); banner(); toast(`Signed in as ${a.username || a.name}`); return; } catch { a.acct = ''; write(); } }
       return login({ prefill: a.username || a.name });
     }
-    const s = S.get(), cur = current();
-    if (cur && cur.kind === 'device') cur.server = { url: (s.server && s.server.url) || '', token: (s.server && s.server.token) || '' };   // keep my key for switching back
-    if (cur && cur.kind === 'device') cur.avatar = s.pendingAvatar || cur.avatar || null;
-    if (s.server && s.server.token && !(a.kind === 'device' && a.server && a.server.token === s.server.token)) { try { await C.api('/session', { method: 'DELETE' }); } catch {} }
-    if (a.kind === 'test') {
+    const s = S.get(); keepKey();
+    if (s.server && s.server.token && !(a.kind === 'device' && a.server && a.server.token === s.server.token)) { await Promise.race([C.api('/session', { method: 'DELETE' }).catch(() => {}), new Promise(r => setTimeout(r, 1500))]); }   // a tribe whose computer is off never answers
+    if (a.local) {   // a tribe that is only on this device
+      if (!O().open(a.local)) return toast('This browser has no room to open it. Download a copy first: “Where is my stuff?”.');
+      st.mode = 'signedin';
+    } else if (a.kind === 'test') {
       S.set({ name: a.name, color: a.color, pendingAvatar: a.avatar, onboarded: true, server: { url: (s.server && s.server.url) || '', token: '' } });
       st.mode = 'test';
     } else {
-      S.set({ name: a.name, color: a.color, ...(a.avatar ? { pendingAvatar: a.avatar } : {}), onboarded: true, server: { url: (a.server && a.server.url) || '', token: (a.server && a.server.token) || '' } });
+      S.set({ name: a.name, color: a.color, ...(a.avatar ? { pendingAvatar: a.avatar } : {}), onboarded: true, server: { url: (a.server && a.server.url) || '', token: (a.server && a.server.token) || '' } });   // the one on this computer starts again by itself (app.js)
       st.mode = a.server && a.server.token ? 'signedin' : 'signedout';
     }
     try { if (!localStorage.getItem('tribecode.personalized')) localStorage.setItem('tribecode.personalized', '1'); } catch {}
@@ -226,12 +242,12 @@
   let sheet = null;
   function closeSheet() { if (sheet) { sheet.remove(); sheet = null; } }
   const face = (a, cls = '') => `<span class="ac-face ${cls}" style="--ac:${esc(a.color || 'var(--surface-2)')}">${a.avatar && a.avatar.emoji ? esc(a.avatar.emoji) : esc(([...(a.name || '?').trim()][0] || '?').toUpperCase())}</span>`;
-  const sub = a => isTest(a) ? (a.tribes.length ? a.tribes.join(' · ') : 'No tribes yet') : a.server && a.server.token ? (a.tribes.join(' · ') || 'Signed in') : 'Signed out · ' + (a.tribes.join(' · ') || 'this device');
+  const sub = a => isTest(a) ? (a.tribes.length ? a.tribes.join(' · ') : 'No tribes yet') : a.local ? `${a.tribes[0] || 'Your project'} · ${T('only on this device')}` : a.server && a.server.token ? (a.tribes.join(' · ') || 'Signed in') : 'Signed out · ' + (a.tribes.join(' · ') || 'this device');
   const acctRow = a => `<button class="ac-row ${a.id === st.current && mode() !== 'signedout' ? 'on' : ''}" data-acc="${esc(a.id)}">${face(a)}<span class="ac-t"><b>${esc(a.name)}${isTest(a) ? ' <i class="ac-test">TEST</i>' : ''}</b><small>${esc(sub(a))}</small></span>${a.id === st.current && mode() !== 'signedout' ? ico('i-tick', 14) : ''}</button>`;
   const local = () => /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || !!(window.TribeHost && window.TribeHost.isDesktop);
   function login({ add = false, prefill = '' } = {}) {
     closeSheet();
-    const saved = st.accounts.filter(a => !(add && a.id === st.current)).sort((x, y) => String(y.seen || '').localeCompare(String(x.seen || ''))).slice(0, 6);
+    const saved = list().filter(a => !(add && a.id === st.current)).sort((x, y) => String(y.seen || '').localeCompare(String(x.seen || ''))).slice(0, 6);
     sheet = document.createElement('div'); sheet.className = 'ac-scrim'; sheet.id = 'ac-login';
     sheet.innerHTML = `<div class="ac-sheet" role="dialog" aria-modal="true" aria-labelledby="ac-title">
       <button class="ac-x" data-ac="close" aria-label="Close">${ico('i-x', 16)}</button>
@@ -303,19 +319,22 @@
   // computer starts the tribe in its folder first (app.js hostHere: the host is signed back in), then reloads.
   const localUp = async () => { const c = new AbortController(), t = setTimeout(() => c.abort(), 1500);
     try { return (await net(base() + '/api/health', { signal: c.signal, cache: 'no-store', credentials: 'omit' })).ok; } catch { return false; } finally { clearTimeout(t); } };
-  const desktopLocal = () => !!(window.TribeHost && window.TribeHost.isDesktop && window.TribeApp && window.TribeApp.hostHere)
-    && !(/^https?:$/.test(location.protocol) && !/tauri\.localhost$/i.test(location.hostname))   // the bundled page, not one a server serves
-    && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?$/.test(base());
+  const ownApp = () => !!(window.TribeHost && window.TribeHost.isDesktop && window.TribeApp && window.TribeApp.hostHere)
+    && !(/^https?:$/.test(location.protocol) && !/tauri\.localhost$/i.test(location.hostname));   // the bundled page, not one a server serves
+  const atHome = () => /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?$/.test(base());
+  const desktopLocal = () => ownApp() && atHome();
   async function hostSignIn(btn) {
     btn.disabled = true;
-    const prev = { mode: st.mode, current: st.current };
+    const prev = { mode: st.mode, current: st.current }, away = ownApp() && !atHome();   // away: in a friend's tribe, whose key stays here for switching back
     st.mode = 'signedin'; write();
-    if (desktopLocal() && !(await localUp())) {
+    if (away || (desktopLocal() && !(await localUp()))) {
       btn.querySelector('small') && (btn.querySelector('small').textContent = 'Starting your tribe on this computer…');
-      if (OFF() && OFF().active && OFF().active() && OFF().end) { try { OFF().end(true); } catch {} }   // a demo or a device-only project gives way to the real tribe
-      if (S.get().server && S.get().server.token) await clearSession(false);
+      const was = S.get();
+      if (OFF() && OFF().active && OFF().active() && OFF().end) { try { OFF().end(true); } catch {} }   // a demo is over; a project that is only on this device steps aside
+      if (away) { keepKey(); S.set({ server: { url: '', token: '' } }); } else if (S.get().server && S.get().server.token) await clearSession(false);
       const r = await window.TribeApp.hostHere({ silent: true }).catch(e => ({ ok: false, error: String(e && e.message || e) }));
       if (r && r.ok) { reloadHome('signedin'); return; }
+      if (away) S.set({ server: was.server, hosting: was.hosting });
       st.mode = prev.mode; st.current = prev.current; write(); btn.disabled = false;
       const sm = btn.querySelector('small'); if (sm) sm.textContent = 'As the host of the tribe that runs here';
       toast((r && r.error ? r.error.split('\n')[0] + ' ' : '') + 'Your tribe on this computer did not start. Try again, or check Settings › Hosting.');
@@ -340,7 +359,7 @@
       <span class="eyebrow">Log out</span><h2 id="ac-lo-t">Log out${cur ? ' of ' + esc(cur.name) : ''} on this device?</h2>
       <p class="ac-lead">${test ? 'This TEST account is only on this device. You can sign back in to it from Log in.' : 'Your tribe key and sign-in cookie leave this device. Your tribes, chats and files stay where they are, and you can log back in any time.'}</p>
       ${upgradable() && srv.on && window.TribeSignup ? `<div class="ac-save" id="ac-save"><span><b>Save your work first?</b><small>An account keeps your projects and tribes when you leave this device.</small></span><button class="btn" data-lo="signup">Create an account</button></div>` : ''}
-      ${test ? '' : `<label class="ac-check"><input type="checkbox" id="ac-forget"><span><b>Also forget this device's tribes</b><small>Drops the saved tribe address and this device's copies of chat, pins and drafts. Nothing is deleted from the tribe.</small></span></label>`}
+      ${test ? '' : `<label class="ac-check"><input type="checkbox" id="ac-forget"><span><b>Also forget this device's tribes</b><small>Drops the saved tribe address and this device's copies of chat, pins and drafts. Nothing is deleted from the tribe.${O() && O().losing && O().losing() ? ` <b class="ac-gone">${esc(O().losing())}</b>` : ''}</small></span></label>`}
       <div class="ac-foot"><button class="btn" data-lo="cancel">Cancel</button><button class="btn primary" data-lo="go" id="ac-lo-go">Log out</button></div></div>`;
     document.body.appendChild(confirmEl);
     confirmEl.addEventListener('click', e => {
@@ -398,10 +417,10 @@
 
   // ---------- the profile menu: accounts, Add account, Log out ----------
   function menuHtml() {
-    const m = mode(), others = st.accounts.filter(a => a.id !== st.current || m === 'signedout').slice(0, 5);
+    const m = mode(), others = list().filter(a => demo() ? !a.local : a.id !== st.current || m === 'signedout').slice(0, 5);
     const item = (act, icon, label, extra = '') => `<button role="menuitem" class="pf-item" data-act="${act}"${extra}>${ico(icon)}<span>${label}</span></button>`;
     const as = signedAs();
-    return `<div class="pf-sep"></div>${as ? `<div class="ac-menu-eye ac-as" id="ac-as">Signed in as <b>${esc(as)}</b></div>` : ''}${upgradable() && srv.on && window.TribeSignup ? item('acc-signup', 'i-sparkle', 'Save your work: create an account') : ''}${others.length ? `<div class="ac-menu-eye">Switch account</div>${others.map(a => `<button role="menuitem" class="pf-item ac-mi" data-act="acc-switch" data-acc="${esc(a.id)}">${face(a, 'sm')}<span>${esc(a.name)}${isTest(a) ? ' <i class="ac-test">TEST</i>' : ''}</span></button>`).join('')}` : ''}
+    return `<div class="pf-sep"></div>${as ? `<div class="ac-menu-eye ac-as" id="ac-as">Signed in as <b>${esc(as)}</b></div>` : ''}${upgradable() && srv.on && window.TribeSignup ? item('acc-signup', 'i-sparkle', 'Save your work: create an account') : ''}${others.length ? `<div class="ac-menu-eye">Switch account</div>${others.map(a => `<button role="menuitem" class="pf-item ac-mi" data-act="acc-switch" data-acc="${esc(a.id)}">${face(a, 'sm')}<span>${esc(a.name)}${isTest(a) ? ' <i class="ac-test">TEST</i>' : ''}<small>${esc(sub(a))}</small></span></button>`).join('')}` : ''}
       ${item('acc-add', 'i-plus', m === 'signedout' ? 'Log in' : 'Add account')}
       ${m === 'signedout' ? '' : item('logout', 'i-logout', 'Log out')}`;
   }
@@ -421,7 +440,7 @@
     const m = mode(), a = current(), s = S.get();
     const who = m === 'signedout' ? 'Signed out' : m === 'guest' ? 'Guest on this device' : a ? `${a.name}${isTest(a) ? ' (TEST)' : ''}` : (s.name || 'You');
     const acc = document.createElement('div'); acc.className = 'set-row set-account'; acc.id = 'set-account';
-    acc.innerHTML = `<div class="set-l"><b>Account</b><small>${esc(who)}${st.accounts.length > 1 ? ` · ${st.accounts.length} on this device` : ''}</small></div>
+    acc.innerHTML = `<div class="set-l"><b>Account</b><small>${esc(who)}${list().length > 1 ? ` · ${list().length} on this device` : ''}</small></div>
       <div class="set-c ac-set-c">${m === 'signedout' ? '<button class="btn primary" data-ac-set="login">Log in</button>' : `<button class="btn" data-ac-set="switch">Switch account</button><button class="btn" data-ac-set="logout" id="set-logout">${ico('i-logout', 15)} Log out</button>`}</div>`;
     const head = box.querySelector('.set-head'); if (head) head.after(acc); else box.prepend(acc);
     const more = box.querySelector('#set-more');

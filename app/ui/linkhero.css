@@ -1,6 +1,7 @@
 /* The invite link, front and center (linkhero.js): the create sheet's last step and the Dashboard's Sharing card.
    Flat matte: 1px borders, luminance steps, tokens only. */
 .lh { display: grid; gap: 10px; margin: 0 0 16px; padding: 16px; border: 1px solid var(--border); border-radius: var(--r); background: var(--surface); }
+.lh[hidden] { display: none; }   /* until the link is here: an empty row beside the words left them no room at all */
 .lh-eye { display: block; }
 .lh-box { padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--canvas); }
 .lh-link { display: block; font-family: var(--code, var(--mono)); font-size: 18px; line-height: 1.35; color: var(--text); text-decoration: none; overflow-wrap: anywhere; }

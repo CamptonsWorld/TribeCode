@@ -475,14 +475,15 @@
   async function sendPhoto(f) {
     if (!/^image\//.test(f.type)) return toast('That is not an image.');
     if (f.size > 3 * 1024 * 1024) return toast('Images up to 3 MB.');
-    const inp = $('#chat-input'), text = inp ? inp.value.trim() : '';
-    try { await C.api(`/chat/${chan()}/image`, { method: 'POST', body: { data: await toB64(f), mime: f.type, text } }); if (inp) { inp.value = ''; inp.dispatchEvent(new Event('input')); } }
+    const inp = $('#chat-input'), ch = chan(), words = window.TribeE2E.withMedia(ch, inp ? inp.value.trim() : '');
+    try { await C.api(`/chat/${ch}/image`, { method: 'POST', body: { data: await toB64(f), mime: f.type, text: words.text } }); words.sent(); if (inp) { inp.value = ''; inp.dispatchEvent(new Event('input')); } }
     catch (e) { toast(e.message); }
   }
   async function sendFile(f) {
+    const ch = chan();
     try {
-      if (/\.(md|markdown|txt)$/i.test(f.name)) { await window.TribeDocs.importFiles([f]); await C.api('/chat/' + chan(), { method: 'POST', body: { text: `📎 Shared **${f.name}** in Files` } }); toast('Added to Files'); }
-      else { if (f.size > 8 * 1024 * 1024) return toast('Files up to 8 MB.'); await C.api(`/chat/${chan()}/file`, { method: 'POST', body: { data: await toB64(f), name: f.name, mime: f.type || 'application/octet-stream' } }); }   // keeps the bytes (a download chip in chat)
+      if (/\.(md|markdown|txt)$/i.test(f.name)) { await window.TribeDocs.importFiles([f]); window.TribeApp.sendQueued(ch, `/chat/${ch}/send`, { text: `📎 Shared **${f.name}** in Files` }); toast('Added to Files'); }
+      else { if (f.size > 8 * 1024 * 1024) return toast('Files up to 8 MB.'); await C.api(`/chat/${ch}/file`, { method: 'POST', body: { data: await toB64(f), name: f.name, mime: f.type || 'application/octet-stream' } }); }   // keeps the bytes (a download chip in chat)
     }
     catch (e) { toast(e.message); }
   }

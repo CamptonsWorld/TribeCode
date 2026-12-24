@@ -18,8 +18,9 @@
   const ic = (n, sz = 15) => (window.TribeIcons && window.TribeIcons.has && window.TribeIcons.has(n) ? window.TribeIcons.svg(n, sz) : '');
   const SANDBOX = 'allow-scripts allow-forms allow-pointer-lock allow-popups';
   const ago = iso => { const s = (Date.now() - Date.parse(iso)) / 1000; if (!(s >= 0)) return ''; if (s < 90) return t('just now'); if (s < 3600) return `${Math.round(s / 60)} min`; if (s < 86400) return `${Math.round(s / 3600)} h`; return `${Math.round(s / 86400)} d`; };
-  const todayKey = () => 'tribecode.home.today:' + (C.project() || '');
-  const appKey = () => 'tribecode.home.app:' + (C.project() || '');   // this project had something to run, last time
+  const here = () => C.lastProject() || '';   // the project on screen, also before the tribe has said so
+  const todayKey = () => 'tribecode.home.today:' + here();
+  const appKey = () => 'tribecode.home.app:' + here();   // this project had something to run, last time
   const kept = k => { try { return localStorage.getItem(k) === '1'; } catch { return false; } };
   const keep = (k, on) => { try { on ? localStorage.setItem(k, '1') : localStorage.removeItem(k); } catch {} };
 
@@ -27,7 +28,7 @@
   const watching = () => ((C.state().me) || {}).role === 'spectator';   // somebody who only watches can't invite
   const live = new Set();   // every mounted home (the Dashboard's and the Studio's): each repaints on its own
   function make(slot, hub, opts) {
-  let who = '', info = null, living = null, news = [], gen = 0, shown = '', tab = '', makes = { mine: [], shared: [] }, adding = false;   // tab: the Studio's open creation (mine/<key>/<slug>), '' = the tribe's app
+  let who = '', info = null, living = null, news = [], gen = 0, shown = '', tab = '', makes = { mine: [], shared: [] }, adding = false, waits = false;   // tab: the Studio's open creation (mine/<key>/<slug>), '' = the tribe's app
 
   async function token() {
     try { info = await C.api('/preview/token', { method: 'POST', body: (tab || who) ? { line: tab || who } : {} }); }
@@ -42,6 +43,7 @@
     let st = null; try { st = (await C.api('/preview')).preview; } catch { st = null; }
     if (mine !== gen) return undefined;
     if (!st || !st.hasRepo || !st.hasIndex) { if (st) keep(appKey(), false); return null; }   // nothing to run: the old Home stays as it was
+    if (slot.hidden) { keep(appKey(), true); shown = ''; place(); }   // something to run: its place at once, not when the app is here
     const [tk, lv, vs] = await Promise.all([token().catch(() => null), C.api(`/projects/${encodeURIComponent(pid())}/living`).catch(() => null), C.api(`/projects/${encodeURIComponent(pid())}/versions`).catch(() => null)]);
     if (mine !== gen) return undefined;
     if (!tk) return null;
@@ -70,15 +72,15 @@
     const m = curMake(); if (!m) return '';
     const own = !!m.mine;
     const state = m.asked ? t('Asked to add to the main app') : m.shared ? t('Shared with the tribe') : t('Just you');
-    return `<section class="ph-card ph-make"><h3>${esc(t('This creation'))}</h3><p><b>${esc(m.title)}</b> · ${esc(own ? state : t('by') + ' ' + (m.byName || ''))}</p>
+    return `<section class="ph-card ph-make"><h3>${esc(t('This creation'))}</h3><p><b>${esc(m.title)}</b> · ${esc(own ? state : t('by {name}').replace('{name}', () => m.byName || ''))}</p>
       ${own ? `<span class="ph-acts ph-make-acts"><button type="button" class="linkish" data-ph-mk="share">${esc(m.shared ? t('Keep it to me') : t('Share with the tribe'))}</button><button type="button" class="linkish" data-ph-mk="ask">${esc(t('Ask to add to the main app'))}</button>${window.TribeReview ? `<button type="button" class="linkish" data-ph-mk="review">${esc(m.review && m.review.status === 'open' ? t('See the review') : t('Put it up for review'))}</button>` : ''}<button type="button" class="linkish" data-ph-mk="remove">${esc(t('Remove'))}</button></span>
-      <p class="ph-hint">${esc(t('Your agent can build it: ask it to use creation_write with'))} <code>${esc(m.id)}</code>.</p>` : ''}</section>`;
+      <p class="ph-hint">${esc(t('Your agent can build it: ask it to use creation_write with {id}.')).replace('{id}', () => `<code>${esc(m.id)}</code>`)}</p>` : ''}</section>`;
   }
   function bandHtml() {
-    const p = ((window.TribeProjects && window.TribeProjects.list && window.TribeProjects.list()) || []).find(x => x.id === pid()) || {};
+    const P = window.TribeProjects, p = [...(P ? P.list() : []), ...(P ? P.cachedList() : [])].find(x => x.id === here()) || {};
     const waiting = (living.waiting || []).filter(w => w.key);
     const chip = (key, name, sub) => `<button type="button" role="tab" class="ph-who" data-ph-who="${esc(key)}" aria-selected="${String(key === who)}"><b>${esc(name)}</b><small>${esc(sub)}</small></button>`;
-    const whoRow = waiting.length && !tab ? `<div class="ph-whos" role="tablist" aria-label="${esc(t('Whose version'))}">${chip('', t('Everyone'), t('shared'))}${waiting.map(w => chip(w.key, w.mine ? t('Mine') : (w.byName || w.key), `${w.files} ${w.files === 1 ? t('change waiting') : t('changes waiting')}`)).join('')}</div>` : '';
+    const whoRow = waiting.length && !tab ? `<div class="ph-whos" role="tablist" aria-label="${esc(t('Whose version'))}">${chip('', t('Everyone'), t('shared'))}${waiting.map(w => chip(w.key, w.mine ? t('Mine') : (w.byName || w.key), w.files === 1 ? t('1 change waiting') : t('{n} changes waiting').replace('{n}', w.files))).join('')}</div>` : '';
     const copy = window.__TAURI__ && window.TribeDesktopFolder ? `<button type="button" class="btn sm" data-ph="copy">${esc(t('Keep a copy'))}</button>` : '';
     const n = (window.TribeDigest && window.TribeDigest.facts) ? window.TribeDigest.facts().length : 0;
     return `<div class="ph-band"><h2 class="ph-name">${esc(p.name || t('This project'))}</h2>${whoRow}<span class="ph-sp"></span>
@@ -103,16 +105,16 @@
   // Another project than the one on screen: its own place at once, empty until its app is here. So the rest of the
   // dashboard doesn't show for a moment and fold away again, and one project's app never stands under another's name.
   function place() {
-    if (shown === pid()) return; shown = pid();
+    if (shown === here()) return; shown = here();
     const had = kept(appKey()); living = { waiting: [], can: {} };
     slot.hidden = !had; slot.innerHTML = had ? `<div class="ph" aria-busy="true">${bandHtml()}<div class="ph-body"><div class="ph-stage"><div class="ph-frame is-empty"></div></div><aside class="ph-side"></aside></div></div>` : '';
     fold(had);
   }
   async function paint() {
     if (!slot || !slot.isConnected) return;
-    if (!pid()) { slot.hidden = true; return; }
-    if (hub && hub.dataset.ovPid !== pid()) return;   // the page is still the last project's: it's about to be drawn anew, with its own place (projects.js)
-    place();
+    if (!here()) { slot.hidden = true; return; }
+    if (hub && hub.dataset.ovPid !== here()) return;   // the page is still the last project's: it's about to be drawn anew, with its own place (projects.js)
+    place(); waits = !pid(); if (waits) return;   // the tribe hasn't answered yet: the app comes into its place then
     const tk = await load();
     if (!slot.isConnected || tk === undefined) return;
     if (!tk) { slot.innerHTML = ''; slot.hidden = true; fold(false); return; }
@@ -175,7 +177,7 @@
     paint();
   }
 
-  const me = { paint, slot, today, reset() { who = ''; } };
+  const me = { paint, slot, today, reset() { who = ''; }, wake() { if (waits && pid()) paint(); } };
   wire(); return me;
   }
   function mount(el, hubEl, opts = {}) {
@@ -185,6 +187,7 @@
   }
   const each = fn => { for (const h of [...live]) { if (!h.slot.isConnected) live.delete(h); else fn(h); } };
   C.on('project', () => each(h => { h.reset(); h.paint(); }));
+  C.on('presence', () => each(h => h.wake()));   // the tribe's first answer
   C.on('ws', m => {
     if (!m || (m.project && m.project !== pid())) return;
     if (m.type === 'living' || m.type === 'versions' || (m.type === 'repo' && m.local)) each(h => h.paint());   // local: a file changed in this browser (a host's page reloads itself)

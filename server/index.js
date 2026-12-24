@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TribeCode server: zero dependencies, Node 20+.
+// TribeCode server: zero dependencies, Node 22+.
 //   node server/index.js [--port 4747] [--dir ./tribe] [--name "Campfire Crew"]
 // Serves the UI, invite links, presence + chat over WebSocket, and tasks, all stored as files.
 'use strict';
@@ -304,7 +304,7 @@ const ENDPOINT_LIMITS = [
   ['GET', /^captures(\/ask)?$/, 60, 'search-captures'], ['GET', /^talent\/public$/, 30, 'talent-public'],
   ['GET', /^thumb(\/|$)/, 60, 'thumb'], ['*', /^(export|flint\/proof\/save|flint\/blender|projects\/[^/]+\/site-config\/publish)(\/|$)/, 12, 'export'],
   ['POST', /^(ai\/(refine|extract|tags)|llm\/(ask|chat|stream)|askai|flint\/(ask|chat)|canvasai\/(ask|plan))(\/|$)/, 40, 'ai'],
-  ['POST', /^(uploads|visuals|captures|media)(\/|$)/, 40, 'upload'], ['POST', /^snap$/, 20, 'snap'], ['POST', /^invites?(\/|$)/, 20, 'invite'],
+  ['POST', /^(uploads|visuals|captures|media)(\/|$)/, 40, 'upload'], ['POST', /^import\/media$/, 120, 'import-media'], ['POST', /^snap$/, 20, 'snap'], ['POST', /^invites?(\/|$)/, 20, 'invite'],
   ['POST', /^moved$/, 20, 'moved'],   // docs/CLOUD-TRIBES.md
   ['POST', /^premium\/(checkout|portal)$/, 10, 'pay'], ['POST', /^premium\/webhook$/, 240, 'pay-hook'], ['*', /^premium\/(admin|history)$/, 30, 'pay-admin'],   // feat/auth3-pay
 ];
@@ -969,7 +969,7 @@ function connectRepo(pid, gh) {   // bind owner/name as the project's code repos
   })().finally(() => repoBinding.delete(pid));
   repoBinding.set(pid, job); return job;
 }
-const soloImport = require('./soloimport')({ P, docs, postChat, store, str, saveTask, createTask, rooms, base: baseStore, company: () => company, connectRepo });   // phone tribe -> host (docs/MOBILE.md)
+const soloImport = require('./soloimport')({ P, docs, postChat, store, str, saveTask, createTask, rooms, base: baseStore, company: () => company, connectRepo, chatx, docsx, board, pins: { bring: (...a) => pinsHub.bring(...a) } });   // phone tribe -> host (docs/MOBILE.md)
 const siteTpl = require('./sitetemplates')({ P, base: baseStore, siteDir: pid => showcase.siteDir(pid), postChat, nameOf, isManager: (pid, me) => !!me && me.role !== 'agent' && (me.role === 'host' || ((P.get(pid) || {}).members || {})[me.id] === 'host') });   // v0.25: site templates
 talent = require('./talent')({ P, base: baseStore, id, getMembers: () => members, nameOf, postChat, broadcast, bus, dms, approvals, askai, workshop, perms, makeInvite, linkFor, tribeName: () => tribe.name, ledger, loadTasks: () => loadTasks(), saveTask: t => saveTask(t), createTask: o => createTask(o), taskFlow,   // v0.27 company: Work (gigs, hiring, time bank, compute)
   joinProject: (mid, pid) => { const mem = memberById(mid); if (!mem) return; if (Array.isArray(mem.projects) && !mem.projects.includes(pid)) mem.projects.push(pid); P.addMember(pid, mid, P.scoped(mem) ? 'builder' : mem.role); saveMembers(); pushPresence(); rooms.pushProjects(); } });
@@ -2092,7 +2092,7 @@ async function apiInProject(req, res, url) {
   if (a === 'flint' && b === 'model') return flintModel.route(req, res, ctx());   // feat/build-feeds: where the browser gets Flint's small local model (server/flintmodel.js)
   if (a === 'flint' && b === 'kb') return flintKB.route(req, res, ctx());   // flint-local: how-to answers from the docs, no model (server/flintkb.js)
   if (a === 'flint' && ['memory', 'skills', 'vocab', 'draft', 'learned'].includes(b)) return flintMem.route(req, res, ctx());   // v0.27.1; flint-local: phrases people taught Flint
-  if (a === 'import' && (b === 'solo' || b === 'more')) { const r = await soloImport.route(req, res, { ...ctx(), isBoss: x => x.role === 'host' || perms.can(x, 'project.create') }); if (res.statusCode === 200) tribeFolder.onImported(); return r; }   // p13: a tribe moved here gets its Desktop folder   // a phone tribe moves to this host (server/soloimport.js)
+  if (a === 'import' && ['solo', 'more', 'media'].includes(b)) { const r = await soloImport.route(req, res, { ...ctx(), isBoss: x => x.role === 'host' || perms.can(x, 'project.create') }); if (b !== 'media' && res.statusCode === 200) tribeFolder.onImported(); return r; }   // p13: a tribe moved here gets its Desktop folder   // a phone tribe moves to this host (server/soloimport.js)
   if (a === 'flint') return flint.route(req, res, ctx());   // feat/flint: GET status, POST /ask streams the local model's reply
   if (a === 'look') return look.route(req, res, ctx());   // feat/customize: Settings › Look + the project menu's Customize (server/look.js)
   if (a === 'llm') return llm.route(req, res, ctx());   // feat/any-llm: Settings › Flint's brain (host sets provider + key; key never leaves the host)
@@ -2481,6 +2481,7 @@ function start() {
     console.log(`  Open:     http://localhost:${PORT}`);
     if (CLOUD) console.log(`  Cloud:    ${share.publicUrl() || 'your cloud address'} · first visitor claims the tribe with setup code ${members.length ? '(already claimed)' : SETUP_CODE}`);
     if (lan) console.log(`  Friends:  http://${lan.address}:${PORT}  (same network, or use Tailscale)`);
+    if (parseInt(process.versions.node, 10) < 22) console.log(`  Node:     ${process.version} gets no more safety fixes. TribeCode is tested with Node 22 and newer: https://nodejs.org`);
     console.log('');
     // the TribeCode Test app: a test still running goes back online when the window opens again (a new address each time)
     if (isSession() && testLinks.running()) share.start(process.env.TRIBE_TUNNEL || undefined).catch(() => {});   // Tailscale keeps the same address; a quick tunnel gets a new one

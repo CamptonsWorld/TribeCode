@@ -1,12 +1,12 @@
 /* Your look (feat/office-looks): the character creator. Flat matte chrome around the pixel art: tokens, 1px borders,
    luminance steps. The art is drawn at whole-number zooms into canvases (officelooks.js) and never smoothed. */
-#olk-sheet.ui-card.wide { width: min(1000px, calc(100vw - 32px)); height: min(700px, 90dvh); }
+#olk-sheet.ui-card.wide { width: min(1000px, calc(100vw - 32px)); height: min(750px, 90dvh); }
 #olk-sheet .ui-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding-bottom: 0; }
 .olk { flex: 1; min-height: 0; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; }
 .olk canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 
 /* the preview */
-.olk-stage { min-height: 0; overflow-y: auto; display: grid; align-content: start; justify-items: center; gap: 10px; }
+.olk-stage { min-height: 0; overflow-y: auto; display: grid; grid-auto-rows: max-content; align-content: start; justify-items: center; gap: 10px; }   /* max-content: with a long description the row of poses shrank to a line */
 .olk-floor { width: 100%; display: grid; place-items: end center; padding: 12px 0 8px; border: 1px solid var(--edge); border-radius: var(--r-card); background: var(--surface-2); }
 .olk-prev { display: block; width: 128px; height: 256px; }
 .olk-turn { display: flex; align-items: center; gap: 8px; }
@@ -58,18 +58,18 @@
 
 /* phones: a sheet; preview on top, tabs scroll sideways, 40px targets */
 @media (max-width: 700px) {
-  #olk-sheet.ui-card.wide { height: 92dvh; }
+  #olk-sheet.ui-card.wide { width: 100%; height: 92dvh; }
   .olk { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); gap: 10px; }
   .olk-stage { grid-template-columns: auto 1fr; justify-items: start; align-items: center; gap: 8px 12px; }
-  .olk-floor { grid-row: span 3; width: auto; padding: 26px 10px 6px; }
-  .olk-name { grid-column: 1 / -1; }
+  .olk-floor { grid-row: span 3; width: auto; padding: 26px 10px 6px; }   /* the name, turning and the poses stand beside it, so every pose fits on a narrow screen */
   .olk-name .input { font-size: 16px; min-height: 40px; }
   .olk-tag { top: 4px; font-size: 11px; }
   .olk-prev { width: 64px; height: 128px; }
   .olk-dirs, .olk-desc { display: none; }
   .olk-tabs { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
   #olk-sheet .olk-tab { flex: none; min-height: 40px; height: 40px; }
-  #olk-sheet .olk-pose { min-height: 40px; min-width: 44px; }
+  .olk-poses { flex-wrap: wrap; }
+  #olk-sheet .olk-pose { min-height: 40px; min-width: 44px; padding: 0 8px; }
   #olk-sheet .olk-turn .btn { min-width: 40px; width: 40px; min-height: 40px; height: 40px; }
   .olk-chip { width: 40px; height: 40px; }
   .olk-sws { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }

@@ -180,7 +180,7 @@
     if (App() && App().show) App().show('chat');
     const host = (st.members || []).find(x => x.role === 'host');
     const el = document.createElement('section'); el.id = 'fr-hi'; el.className = 'fr-hi'; el.setAttribute('role', 'status');
-    el.innerHTML = `<span class="fr-hi-e" aria-hidden="true">👋</span><div class="fr-hi-t"><b>${esc(t('Welcome to'))} ${esc(p.name)}</b><small>${esc(host ? host.name : '')} ${esc(t('is building it right now. Watch it in the preview and say hi.'))}</small></div>
+    el.innerHTML = `<span class="fr-hi-e" aria-hidden="true">👋</span><div class="fr-hi-t"><b>${esc(t('Welcome to {name}').replace('{name}', () => p.name))}</b><small>${esc(host ? t('{name} is building it right now. Watch it in the preview and say hi.').replace('{name}', () => host.name) : t('Watch it in the preview and say hi.'))}</small></div>
       <button class="btn sm primary" id="fr-sayhi">${esc(t('Say hi'))}</button><button class="linkish" id="fr-hi-all">${esc(t('Show everything'))}</button>`;
     document.body.appendChild(el);
     if (window.TribePreview && window.TribePreview.open) setTimeout(() => { if (el.isConnected) try { window.TribePreview.open(); } catch {} }, 300);

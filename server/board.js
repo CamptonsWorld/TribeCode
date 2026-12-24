@@ -159,5 +159,19 @@ module.exports = function board({ store, id, slug, str, getMembers, broadcast, p
   }
   const open = () => all().filter(p => p.status === 'open');
 
-  return { route, tally, propose, open, all };
+  // The ideas and milestones of a project that moves here (server/soloimport.js): decided there already, so nobody votes again
+  // and no task is made twice.
+  function bring(ideas, list, me) {
+    const at = v => (Date.parse(v) ? new Date(v).toISOString() : new Date().toISOString()), arr = (v, n) => (Array.isArray(v) ? v : []).filter(x => x && typeof x === 'object').slice(0, n), version = v => (/^v\d{1,4}(\.\d{1,4}){1,2}$/.test(v) ? v : ''), ids = new Map();
+    for (const x of arr(ideas, 200)) {
+      const title = str(x.title, 160); if (!title) continue;
+      const p = { id: `p-${Date.now().toString(36)}-${id(6).toLowerCase()}`, title, kind: 'feature', status: ['open', 'approved', 'parked'].includes(x.status) ? x.status : 'parked', by: me.id, created: at(x.created), votes: Object.keys(x.votes || {}).length ? { [me.id]: Object.values(x.votes)[0] === 'no' ? 'no' : 'yes' } : {}, body: str(x.body, 20000),
+        ...(x.closed ? { closed: at(x.closed) } : {}), ...(version(x.milestone) ? { milestone: x.milestone } : {}), comments: arr(x.comments, 50).map(c => ({ by: me.id, text: str(c.text, 1000), at: at(c.at) })).filter(c => c.text) };
+      ids.set(x.id, p.id); save(p);
+    }
+    const ms = milestones(), more = arr(list, 200).filter(x => version(x.version) && !ms.some(y => y.version === x.version)).map(x => ({ version: x.version, title: str(x.title, 160) || x.version, ...(ids.has(x.proposal) ? { proposal: ids.get(x.proposal) } : {}), created: at(x.created), status: x.status === 'released' ? 'released' : 'planned', ...(x.status === 'released' ? { released: at(x.released), releasedBy: me.id } : {}), tasks: [] }));
+    if (more.length) saveMilestones([...ms, ...more]);
+  }
+
+  return { route, tally, propose, open, all, bring };
 };

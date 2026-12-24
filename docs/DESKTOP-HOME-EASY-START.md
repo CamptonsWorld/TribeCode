@@ -59,6 +59,10 @@ the feat/setup-local rule ("nothing starts until you press Start"). Host switche
 start fails, the start card's Start building is still there and says what went wrong. (`autoStartFirst` in `app.js`,
 after `TribePersonalize.then`.)
 
+The start takes a while the first time. What somebody makes or opens in those seconds stays: a first project moves
+into the new tribe once it runs, and joining a friend's tribe meanwhile stops the start (2026-12-24, before that the
+project was gone; `e2e_first_start.py`).
+
 ## Gaps filled
 
 - **No AI:** nothing here needs one.
@@ -72,8 +76,8 @@ after `TribePersonalize.then`.)
   Your helper's room under the start card; Right now steps aside; the Home sidebar has Messages and it opens the
   Messages window; the bottom-left status is one line, a short word, no underline; the simulated desktop app starts
   its tribe by itself once Make it yours is done.
-- `e2e_desktop_login`: a cleared app now starts its tribe by itself (no Log in needed); the leftover device-only case
-  is unchanged. `e2e_hub`: Home's rows now include Messages.
+- `e2e_desktop_login`: a cleared app now starts its tribe by itself (no Log in needed), and so does one
+  with a leftover address of a device-only tribe; with Host switched off, Log in says so and starts it. `e2e_hub`: Home's rows now include Messages.
 - Tests that read the old status words updated (`e2e_online_modes`, `e2e_local_first`, `e2e_polish_wave`).
 - Screenshots `docs/screenshots/home-easy-*.png` at 1400x900 and 390x844.
 

@@ -149,7 +149,7 @@ Off, and hidden, until `TRIBE_PAYMENTS=1`. Only for someone who sells hosting or
 
 ## An always-on Claude
 
-A tribe can have a Claude that works while nobody is at the keyboard. It needs a copy of the code (`git clone`), Node 20+, and Claude Code installed and signed in on the computer that runs the tribe. The desktop app doesn't have a button for it yet.
+A tribe can have a Claude that works while nobody is at the keyboard. It needs a copy of the code (`git clone`), Node 22+, and Claude Code installed and signed in on the computer that runs the tribe. The desktop app doesn't have a button for it yet.
 
 1. In the app, open the project's **Code** page and press **Create the code repository**, if it has none. The helper only works in a project's code folder.
 2. In your copy of the code, on the same computer, run:

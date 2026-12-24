@@ -87,7 +87,8 @@
 .tlv-qi { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--edge); display: grid; place-items: center; color: var(--text); background: var(--surface-2); }
 .tlv-qt h4 { margin: 0 0 2px; font-size: 15px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .tlv-qt p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; max-width: 60ch; }
-.tlv-qa:empty { display: none; }
+.tlv-qa { display: flex; flex-wrap: wrap; gap: 8px; } .tlv-qa:empty { display: none; }
+.tlv-now2 p .linkish { margin-left: 6px; }
 .tlv-qb { grid-column: 2 / -1; }
 .tlv-qb:empty { display: none; }
 .tlv-qb .tlv-opts { margin-top: 8px; }

@@ -107,7 +107,7 @@
         </div>
         ${w && inst.adding ? addForm(L, cur) : ''}
         <div class="lg-list" id="lg-list">${L.entries.length ? L.entries.slice(0, inst.all ? L.entries.length : 8).map(e => row(e, w)).join('') + (!inst.all && L.entries.length > 8 ? `<button class="lg-showall" id="lg-showall">Show all ${L.entries.length}</button>` : '') : `<p class="lg-emptyrow">${nFilt ? 'Nothing matches these filters.' : w ? 'No entries this month. Add one, drop a CSV export below, or connect Stripe.' : 'No entries this month.'}</p>`}</div>
-        ${L.total > L.entries.length ? `<p class="lg-more">Showing ${L.entries.length} of ${L.total}. Export CSV for all of them.</p>` : ''}
+        ${L.total > L.entries.length ? `<p class="lg-shown">Showing ${L.entries.length} of ${L.total}. Export CSV for all of them.</p>` : ''}
       </section>
 
       ${aiBlock(S, L)}

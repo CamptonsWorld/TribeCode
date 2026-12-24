@@ -132,20 +132,21 @@
 
   const TEXTY = /\.(md|markdown|txt|text|csv|json|ya?ml|js|ts|py|css|html?)$/i;
   function pick() {
+    const ch = chan();   // where it was pressed, also when you move on to another chat while it uploads
     const i = document.createElement('input'); i.type = 'file'; i.multiple = true;
     i.onchange = async () => {
       const pics = [...(i.files || [])].filter(f => /^image\/(png|jpeg|gif|webp)$/.test(f.type) && f.size <= 6 * 1024 * 1024);   // feat/chat2: pictures go together as one grid
-      if (pics.length && window.TribeChatRich) { await window.TribeChatRich.sendImages(pics, chan()); }
+      if (pics.length && window.TribeChatRich) { await window.TribeChatRich.sendImages(pics, ch); }
       for (const f of i.files || []) {
         if (pics.includes(f) && window.TribeChatRich) continue;
         try {
           if (/^image\/(png|jpeg|gif|webp)$/.test(f.type) && f.size <= 3 * 1024 * 1024) {
-            await C.api(`/chat/${chan()}/image`, { method: 'POST', body: { data: await toB64(f), mime: f.type, text: draft() } }); clearDraft();
+            const words = window.TribeE2E.withMedia(ch, draft()); await C.api(`/chat/${ch}/image`, { method: 'POST', body: { data: await toB64(f), mime: f.type, text: words.text } }); words.sent(); clearDraft();
           } else if (TEXTY.test(f.name) && f.size < 2_000_000 && window.TribeDocs) {   // text stays editable: it becomes a doc
             await window.TribeDocs.importFiles([f]);
-            await C.api(`/chat/${chan()}`, { method: 'POST', body: { text: `📎 Shared **${f.name}** in Files` } });
+            window.TribeApp.sendQueued(ch, `/chat/${ch}/send`, { text: `📎 Shared **${f.name}** in Files` });
           } else if (f.size <= 8 * 1024 * 1024) {   // anything else (PDF, zip, big photo…) is kept as a file to download
-            await C.api(`/chat/${chan()}/file`, { method: 'POST', body: { data: await toB64(f), name: f.name, mime: f.type, text: draft() } }); clearDraft();
+            const words = window.TribeE2E.withMedia(ch, draft()); await C.api(`/chat/${ch}/file`, { method: 'POST', body: { data: await toB64(f), name: f.name, mime: f.type, text: words.text } }); words.sent(); clearDraft();
           } else toast(`${f.name} is over 8 MB: put it in the code repository instead`);
         } catch (e) { toast(e.message); }
       }

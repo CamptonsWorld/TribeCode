@@ -95,8 +95,8 @@
   }
   // Signed in to a host with a token: bring the tribe kept on this phone over (when there is one) and switch to the host.
   async function land(server, token, name) {
-    const o = OFF(), moved = !!(o && o.solo && o.solo());
-    if (moved) await window.TribeLocalSetup.host.sendAll(server, token);   // with the website, app, game and motion graphics made here
+    const o = OFF(), moved = !!(o && o.solo && o.solo()); let left = [];
+    if (moved) { ({ left } = await window.TribeLocalSetup.host.sendAll(server, token)); window.TribeMoveOver.told(left); }   // everything made here
     // A web page (the PWA) can't use the host from another origin: open the host's own page, signed in with a device link.
     let go = null;
     const web = /^https?:$/.test(location.protocol) && !/(^|\.)tauri\.localhost$/i.test(location.hostname);
@@ -106,7 +106,7 @@
     }
     if (window.TribeCloudHome) window.TribeCloudHome.done(server);
     close(); toast(tr(moved ? 'Moved. Welcome to your host!' : 'Your cloud tribe is ready.'));
-    if (o && o.finishMove) return o.finishMove(server, token, name, go);
+    if (o && o.finishMove) return o.finishMove(server, token, name, go, left.length > 0);
     if (go) { location.href = go; return; }
     S().set({ name, server: { url: server, token }, hosting: false }); location.reload();
   }

@@ -26,7 +26,9 @@
   // selectors are tried in the order written (the first is the preferred target), not document order
   const find = sel => { for (const one of sel.split(',')) { const el = [...document.querySelectorAll(one.trim())].find(visible); if (el) return el; } return null; };
   const inProject = () => !!(C() && C().connected && C().connected() && ((C().state() || {}).projects || []).length);
-  const busy = () => !!($('#pz') || $('#fr-start') || $('#fg-intro') || $('#wl') || $('#intro') || (window.TribePersonalize && window.TribePersonalize.isOpen && window.TribePersonalize.isOpen()));
+  // Not over what you type (the next key would press his button), and not while your own first tribe opens (app.js): it brings its own guide.
+  const typing = () => { const a = document.activeElement; return !!(a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && !/^(button|submit|checkbox|radio|range)$/.test(a.type)) || a.isContentEditable)); };
+  const busy = () => typing() || !!(window.TribeApp && window.TribeApp.starting && window.TribeApp.starting()) || !!($('#pz') || $('#fr-start') || $('#fg-intro') || $('#wl') || $('#intro') || (window.TribePersonalize && window.TribePersonalize.isOpen && window.TribePersonalize.isOpen()));
 
   // ---------- the stops ----------
   // [selector(s), sentence, try-it, needs a project?]. Project places point at the small frame when there is none yet.

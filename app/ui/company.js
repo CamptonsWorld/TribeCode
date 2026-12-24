@@ -643,7 +643,8 @@
     const c = co(); if (!c) return null;
     const goals = st.d.company.goals || [], pct = goals.length ? Math.round(goals.reduce((a, g) => a + g.progress, 0) / goals.length) : 0;
     const need = c.seats.filter(x => x.status === 'needs-you' || x.status === 'blocked').length, open = c.seats.filter(x => !x.who.person && !x.who.agent).length;
-    return { k: 'company', label: 'Company goals', icon: 'i-flag', n: `${pct}%`, pct, line: need ? `${need} role${need === 1 ? '' : 's'} need${need === 1 ? 's' : ''} you` : open ? `${open} role${open === 1 ? '' : 's'} with nobody yet` : `${goals.length} goal${goals.length === 1 ? '' : 's'} · everyone is moving`, act: 'Open Company', go: 'company', hot: need > 0, c: '#F26B1D' };
+    const say = s => (window.TribeI18n ? window.TribeI18n.t(s) : s);
+    return { k: 'company', label: say('Company goals'), icon: 'i-flag', n: `${pct}%`, pct, line: say(need ? `${need} role${need === 1 ? '' : 's'} need${need === 1 ? 's' : ''} you` : open ? `${open} role${open === 1 ? '' : 's'} with nobody yet` : `${goals.length} goal${goals.length === 1 ? '' : 's'} · everyone is moving`), act: say('Open Company'), go: 'company', hot: need > 0, c: '#F26B1D' };
   }
 
   // ---------- Flint ----------

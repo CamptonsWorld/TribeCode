@@ -8,7 +8,7 @@ A. The website (app/ui served as plain files: no TribeCode behind the page, like
    "For whom / Done for v1 / Out of scope" template). A second idea (a website) and Motion Studio save on the device
    too. Bringing an AI in says it needs the tribe online, with the one button.
 B. The desktop app (the bundled page at tauri.localhost under its CSP, window.__TAURI__ stubbed, a real server):
-   the same sentence makes the first version without starting anything. "Put this tribe online" with a server that
+   the same sentence makes the first version at once, before the tribe has to run. "Put this tribe online" with a server that
    will not start shows the new screen (what happened, what to try, details, nothing lost); Keep working here closes
    it and the project is untouched; Try again with the first spot busy starts on the next one and the project, with
    the app that was designed, is on this computer.
@@ -202,10 +202,10 @@ def desktop(p, tmp):
         pg.goto("http://tauri.localhost/?screenintro=0"); until(pg, "!!document.querySelector('#hub-idea')", 40, "the desktop app's fresh Home")
         assert pg.evaluate("TribeHost.isDesktop")   # ?screenintro=0: the stub hides webdriver, so Home's intro would race the first click
 
-        # 1. the sentence makes the first version without starting anything on this computer
+        # 1. the sentence makes the first version on this device, whether or not a start was on its way (e2e_first_start.py)
         pg.fill("#hub-idea", "An app that tracks our habits"); pg.click("#hub-idea-go")
         until(pg, "!!document.querySelector('#fpv .fpv-acts')", 40, "the first version in the desktop app"); time.sleep(0.8)
-        assert pg.evaluate("TribeOffline.solo()") and not pg.evaluate("window.__inv.some(x => x[0] === 'host_start')"), "nothing was started, so nothing could fail"
+        assert pg.evaluate("TribeOffline.solo()"), "made on this device, so nothing could fail"
         pid = pg.evaluate("TribeFirstLook.state().pid")
         pg.evaluate("document.querySelector('#fpv [data-fpv=\"edit\"]').click()"); until(pg, "!!document.querySelector('#apc-name')", 20, "App Creator")
         time.sleep(0.8)
@@ -217,7 +217,7 @@ def desktop(p, tmp):
         until(pg, "!!document.querySelector('#pj-check, #ns-card')", 10, "a next step in the desktop app")
 
         # 2. the server will not start: the new screen, and it never traps
-        pg.evaluate("document.querySelector('#sc-online').click()")
+        pg.evaluate("window.__inv.length = 0; document.querySelector('#sc-online').click()")
         until(pg, "!!document.querySelector('#su-fail #su-retry')", 60, "the failure screen")
         t = pg.evaluate("document.querySelector('#su-computer').innerText")
         assert "still on this device" not in t and "Nothing was lost" in t, t

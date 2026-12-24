@@ -2,7 +2,7 @@
 // npm run prove: TribeCode's promises, checked on your own computer (docs/OVERHAUL-PLAN.md §0, site/proof.html).
 // Each promise is one short test in app/test/prove/ that anyone can read. They start the real server in a throwaway
 // folder with no test switches, use it, and look at what actually happened. Nothing is sent anywhere; your own tribes
-// are never touched. Needs Node 20+; the "nothing leaves" check also opens the app in a browser (Playwright) and is
+// are never touched. Needs Node 22+; the "nothing leaves" check also opens the app in a browser (Playwright) and is
 // skipped, and says so, when there is none.
 //   node scripts/prove.js            the scorecard
 //   node scripts/prove.js --json     the same as JSON (for the website's Proof page)

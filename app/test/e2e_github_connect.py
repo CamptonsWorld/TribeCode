@@ -55,7 +55,7 @@ def main():
         sam = api("/join", "POST", {"code": api("/invites", "POST", {"hours": 1, "maxUses": 1}, token=camp)[1]["invite"]["code"], "name": "Sam"})[1]["token"]
 
         # before anyone signs in: nothing to list, nothing to create, and that is said in words
-        st, d = api("/github/repos", token=camp); assert st == 401 and "Sign in" in d["error"], (st, d)
+        st, d = api("/github/repos", token=camp); assert st == 401 and "Connect GitHub" in d["error"], (st, d)
         st, d = api("/github/repos", "POST", {"name": "x"}, token=camp); assert st == 401, (st, d)
         g = api("/github", token=camp)[1]["github"]; assert not g["configured"] and not g["signedIn"] and g["canConfigure"], g
         assert not api("/github", token=sam)[1]["github"]["canConfigure"], "only the owner switches one-click sign-in on"

@@ -218,8 +218,9 @@
 .co-sugg { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 .co-sg { font-size: 11.5px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--edge); background: none; color: var(--faint); cursor: pointer; }
 .co-sg:hover { color: var(--text); border-color: var(--accent); }
-.co-more { border-top: 1px solid var(--edge); padding-top: 10px; display: flex; flex-direction: column; gap: 10px; }
+.co-more { margin-top: 8px; border-top: 1px solid var(--edge); padding-top: 10px; display: flex; flex-direction: column; gap: 10px; }
 .co-more summary { cursor: pointer; color: var(--faint); font-size: 13px; margin-bottom: 6px; }
+.co-more > summary { padding: 10px 0; color: var(--body); }
 .co-more > .co-f, .co-more > .co-two { margin-top: 8px; }
 .co-foot { margin-top: 16px; display: flex; gap: 8px; align-items: center; }
 .co-del { color: var(--ember, #FF6F8E) !important; }

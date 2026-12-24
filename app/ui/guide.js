@@ -129,7 +129,7 @@
         <span class="eyebrow gd-eye">${T('Paths')}</span><div class="gd-navs">${PATHS.map(([id, t]) => `<a href="#/guide/path/${id}" class="gd-nav ${cur === '@' + id ? 'on' : ''}" data-gdp="${id}"><b>${esc(T(t))}</b></a>`).join('')}</div>`);
     box.innerHTML = nav + `<span class="eyebrow gd-eye">${q ? `${list.length} match${list.length === 1 ? '' : 'es'}` : 'Pages'}</span>` + (list.length ? `<ol class="gd-items">${list.map(p => {
       const n = pages.indexOf(p) + 1;
-      return `<li><a href="#/guide/${esc(p.slug)}" class="gd-item ${p.slug === cur ? 'on' : ''}" data-gd="${esc(p.slug)}" ${p.slug === cur ? 'aria-current="page"' : ''}><span class="gd-n">${String(n).padStart(2, '0')}</span><span class="gd-t"><b>${esc(p.title)}</b><small>${snippet(p)}</small></span></a></li>`;
+      return `<li><a href="#/guide/${esc(p.slug)}" class="gd-item ${p.slug === cur ? 'on' : ''}" data-gd="${esc(p.slug)}" ${p.slug === cur ? 'aria-current="page"' : ''}><span class="gd-n">${String(n).padStart(2, '0')}</span><span class="gd-txt"><b>${esc(p.title)}</b><small>${snippet(p)}</small></span></a></li>`;
     }).join('')}</ol>` : `<div class="gd-empty"><p>Nothing about "${esc(q)}". Try another word, or press Ctrl K.</p></div>`);
   }
 

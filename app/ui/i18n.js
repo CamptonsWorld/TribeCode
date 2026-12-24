@@ -1231,7 +1231,6 @@
     "Live": ["En línea","No ar","En ligne","Online","公開中","已上线","공개 중"],
     "A zip with everything in it. Drop it on any web place and it works.": ["Un zip con todo dentro. Súbelo a cualquier sitio web y funciona.","Um zip com tudo dentro. Coloque em qualquer lugar da web e funciona.","Un zip avec tout dedans. Déposez-le sur n'importe quel espace web et ça marche.","Ein Zip mit allem drin. Lade es irgendwo im Web hoch und es läuft.","すべて入ったzipです。どのウェブ置き場に置いても動きます。","包含全部内容的 zip。放到任何网络空间都能用。","모든 것이 담긴 zip입니다. 어느 웹 공간에 올려도 작동합니다."],
     "Download the zip": ["Descargar el zip","Baixar o zip","Télécharger le zip","Zip herunterladen","zipをダウンロード","下载 zip","zip 다운로드"],
-    "Sign in to GitHub": ["Iniciar sesión en GitHub","Entrar no GitHub","Se connecter à GitHub","Bei GitHub anmelden","GitHubにサインイン","登录 GitHub","GitHub에 로그인"],
     "Free. Your page lives in your own GitHub account.": ["Gratis. Tu página vive en tu propia cuenta de GitHub.","Grátis. Sua página fica na sua própria conta do GitHub.","Gratuit. Votre page vit dans votre propre compte GitHub.","Kostenlos. Deine Seite liegt in deinem eigenen GitHub-Konto.","無料。ページはあなた自身のGitHubアカウントに置かれます。","免费。页面放在你自己的 GitHub 账号里。","무료. 페이지는 내 GitHub 계정에 있습니다."],
     "The first time, GitHub takes about a minute before the link opens.": ["La primera vez, GitHub tarda cerca de un minuto en abrir el enlace.","Na primeira vez, o GitHub leva cerca de um minuto até o link abrir.","La première fois, GitHub met environ une minute avant que le lien s'ouvre.","Beim ersten Mal braucht GitHub etwa eine Minute, bis der Link öffnet.","初回はリンクが開くまでGitHub側で1分ほどかかります。","第一次时，GitHub 大约需要一分钟链接才能打开。","처음에는 링크가 열리기까지 GitHub에서 1분쯤 걸립니다."],
     "One more step: turn the page on. Open the settings, pick \"Deploy from a branch\", branch main, and Save.": ["Un paso más: activa la página. Abre los ajustes, elige \"Deploy from a branch\", rama main, y Save.","Mais um passo: ative a página. Abra as configurações, escolha \"Deploy from a branch\", branch main, e Save.","Encore une étape : activez la page. Ouvrez les réglages, choisissez « Deploy from a branch », branche main, puis Save.","Noch ein Schritt: Seite einschalten. Öffne die Einstellungen, wähle „Deploy from a branch“, Branch main, und Save.","あと一歩：ページをオンにします。設定を開き、「Deploy from a branch」、ブランチ main を選んで Save。","还差一步：开启页面。打开设置，选择“Deploy from a branch”，分支 main，然后 Save。","한 단계 더: 페이지를 켜세요. 설정을 열고 \"Deploy from a branch\", 브랜치 main을 고른 뒤 Save."],
@@ -1904,6 +1903,8 @@
       // half-translated line ("Añadir a link for…"): no match, the whole line stays as it is.
       // A slot in quote marks (“{quote}”) is somebody's words, kept as written, so it never counts.
       if (cur !== 'en' && p.keys.some((k, i) => !RAW.test(k) && !/^(n|count|num|total)\d*$/.test(k) && !p.en.includes('“{' + k + '}”') && !p.en.includes('"{' + k + '}"') && !p.en.includes('«{' + k + '}»') && /\s/.test(m[i + 1].trim()) && !D[m[i + 1]])) continue;
+      // the same for one plain English word without a row ("Add pronouns" would be "Añadir pronouns")
+      if (cur !== 'en' && p.keys.some((k, i) => k === 'what' && /^\p{Ll}+…?$/u.test(m[i + 1]) && !D[m[i + 1].replace('…', '')])) continue;
       const vars = {}; p.keys.forEach((k, i) => { vars[k] = m[i + 1]; }); hit = { p, vars }; break;
     }
     if (patCache.size > 4000) patCache.clear();
@@ -1929,7 +1930,7 @@
     let out = tr(en);
     if (!out && cur !== 'en') {
       if (vars) { const h = PAT.find(p => p.en === en); if (h) out = h.row[col()]; }
-      else { const u = undecorate(en); if (u) return withTerms(decorated(u)); const h = matchPattern(en); if (h) return withTerms(trPattern(h)); }   // a sentence built elsewhere ("Opened Tasks.")
+      else { const u = undecorate(en); if (u) return withTerms(decorated(u)); const h = sentence(en); if (h) return withTerms(h); }   // a sentence built elsewhere ("Opened Tasks.")
     }
     return withTerms(fill(out || en, vars));
   }
@@ -1946,7 +1947,26 @@
     const en = count === 1 && f.one ? f.one : f.other;
     return withTerms(fill(cur === 'en' ? en : (tr(en) || en), v));
   }
-  const has = en => !!(D[en] || undecorate(en) || matchPattern(en));
+  const has = en => !!(D[en] || undecorate(en) || matchPattern(en) || facts(en));
+  // Facts side by side ("Nobody yet · just now", "Owner · Your profile"): each one is looked up by itself. A name, a
+  // number or a time stays. A piece in English words that has no row leaves the whole line as it is: half is worse.
+  const ASIS = /^(?:[^\p{L}]*|(?:[\p{Lu}\p{N}@#“"(][^\s]*(?:\s+|$))+)$/u;
+  function facts(s) {
+    if (cur === 'en' || s.length > 200 || !s.includes('·')) return null;
+    let hit = false; const out = [];
+    for (const p of s.split(/(\s*·(?:\s+|$))/)) {
+      if (!p || /^\s*·\s*$/.test(p)) { out.push(p); continue; }
+      const u = undecorate(p), h = D[p] || u ? null : matchPattern(p), r = D[p] ? tr(p) : u ? decorated(u) : h ? trPattern(h) : '';
+      if (r) hit = true; else if (!ASIS.test(p)) return null;
+      out.push(r || p);
+    }
+    return hit ? out.join('') : null;
+  }
+  // A sentence with gaps, or facts side by side. ("Task: Fix the door · Doing" is two facts, not a task with a long name.)
+  function sentence(s) {
+    const h = matchPattern(s);
+    return (h && (!s.includes('·') || h.p.en.includes('·')) ? trPattern(h) : facts(s)) || (h ? trPattern(h) : null);
+  }
   const orig = new WeakMap();   // text node -> English
   const ATTRS = ['placeholder', 'title', 'aria-label'];
   // #ss-name is the tribe or project name in the sidebar switcher: a name, like .pj-name and .pc-name (a project called "Tasks" stays "Tasks")
@@ -1955,7 +1975,7 @@
   function resolve(s) {
     if (D[s]) return { en: s, out: withTerms(tr(s) || s) };
     const u = undecorate(s); if (u) return { en: s, out: withTerms(decorated(u)) };
-    const h = matchPattern(s); if (h) return { en: s, out: withTerms(trPattern(h)) };
+    const h = sentence(s); if (h) return { en: s, out: withTerms(h) };
     if (termRe && cur === 'en') { const w = withTerms(s); if (w !== s) return { en: s, out: w }; }
     return null;
   }
@@ -2037,12 +2057,15 @@
       if (v !== r.out) { if (cur !== 'en' && storm(el, r.en)) return; el.setAttribute(a, r.out); }
     }
   }
+  // What is typed into a text box is somebody's words. The hint in it and its label are ours.
+  const REST = SKIP.split(',').filter(x => x !== 'textarea').join(','), box = x => x.matches('textarea') && !x.closest(REST);
   function walk(root) {
+    if (root && root.nodeType === 1 && box(root)) return swapAttrs(root);
     if (!root || (root.nodeType === 1 && root.closest && root.closest(SKIP))) return;
     if (root.nodeType === 3) return swapText(root);
     if (root.nodeType !== 1 && root.nodeType !== 9 && root.nodeType !== 11) return;
     if (root.nodeType === 1) swapAttrs(root);
-    const w = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, { acceptNode: x => (x.nodeType === 1 && x.matches(SKIP) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, { acceptNode: x => { if (x.nodeType !== 1 || !x.matches(SKIP)) return NodeFilter.FILTER_ACCEPT; if (box(x)) swapAttrs(x); return NodeFilter.FILTER_REJECT; } });
     let x; while ((x = w.nextNode())) { if (x.nodeType === 3) swapText(x); else swapAttrs(x); }
   }
   let mo = null, busy = false;

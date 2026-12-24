@@ -66,7 +66,7 @@ def main():
                     print("STATE", pg.evaluate("[!!window.TribeClient, window.TribeClient && TribeClient.connected(), !!window.TribeOffice, !!window.TribeAgentsDash]"), errors[:3]); raise
                 return pg
             cp = page(host, "Camp")
-            pid = cp.evaluate("TribeClient.project()")
+            cp.wait_for_function("!!TribeClient.project()", timeout=20000); pid = cp.evaluate("TribeClient.project()")
 
             # ---------- Agents hub, state 1: connect ----------
             cp.evaluate("TribeShell.go('agents')"); cp.wait_for_selector("#ad-dash[class*='ad-connectflow']", timeout=15000)

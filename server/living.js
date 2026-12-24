@@ -458,7 +458,8 @@ module.exports = function living({ P, W, base, perms, approvals, broadcast, post
     const t = String(title || '').replace(/[\r\n<>]/g, ' ').trim().slice(0, 60) || 'My idea', key = keyOf(me), list = makesLoad(pid);
     let sl = slug(t), i = 2; while (list.some(x => x.id === `mine/${key}/${sl}`)) sl = `${slug(t).slice(0, 28)}-${i++}`;
     const id = `mine/${key}/${sl}`, wh = { ...who(me), key };
-    let head = (await git(w, ['rev-parse', '--verify', '--quiet', 'HEAD^{commit}'])).out || null;
+    if (from !== 'blank' && w.kind === 'history') await savedNow(pid, null, []);   // a plain folder: its files as they are now, also before anything was saved here
+    const head = (await git(w, ['rev-parse', '--verify', '--quiet', 'HEAD^{commit}'])).out || null;
     let c;
     if (from === 'blank' || !head) {
       const blob = await must(w, ['hash-object', '-w', '--stdin'], { input: BLANK_PAGE(t) });
@@ -604,5 +605,5 @@ module.exports = function living({ P, W, base, perms, approvals, broadcast, post
 
   // the same rule Company's first question sets (companysetup.js), for setups that answer it up front (the TribeCode Test app)
   function setRule(pid, { rule, vote }) { const st = load(pid); if (RULES.includes(rule)) st.rule = rule; if (vote !== undefined) st.vote = vote === true; save(pid, st); broadcast({ type: 'living', project: pid }); return st; }
-  return { setRule, route, makesList: makesLoad, makeOk, makeCreate, makeWrite, makeFiles, makeWriteMany, makeAsk, makesState, makeOf, makePatch, ownsMake, saved, savedNow, write, peek, serial, canMain, isLead, state, onDecided, load, keyOf, sendNow, mineOf, external, patchRec, titleOf: (me, n, pid) => titleOf(who(me), n, pid) };
+  return { setRule, route, where, makesList: makesLoad, makeOk, makeCreate, makeWrite, makeFiles, makeWriteMany, makeAsk, makesState, makeOf, makePatch, ownsMake, saved, savedNow, write, peek, serial, canMain, isLead, state, onDecided, load, keyOf, sendNow, mineOf, external, patchRec, titleOf: (me, n, pid) => titleOf(who(me), n, pid) };
 };

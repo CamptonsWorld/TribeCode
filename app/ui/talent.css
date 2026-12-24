@@ -51,7 +51,7 @@
 .tl-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 4px; flex-wrap: wrap; }
 .tl-foot small { color: var(--faint); font-size: 12px; }
 .tl-ok { color: #3BD16F; font-size: 12.5px; font-weight: 600; }
-.tl-done summary, .tl-more summary { cursor: pointer; color: var(--muted); font-size: 14px; padding: 4px 0; }
+.tl-done summary, .tl-outside summary { cursor: pointer; color: var(--muted); font-size: 14px; padding: 4px 0; }
 .tl-done .tl-grid { margin-top: 10px; }
 .tl-done .tl-gig { opacity: .75; }
 .tl-empty { padding: 22px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
@@ -125,8 +125,8 @@
 .tl-chip.on { color: var(--seat, var(--accent)); border-color: var(--seat, var(--accent)); background: var(--surface-2); }
 .tl-sh-foot { display: flex; justify-content: flex-end; gap: 8px; padding-top: 4px; }
 .tl-read { color: var(--text); font-size: 14px; line-height: 1.6; max-width: 65ch; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.tl-more { border-top: 1px solid var(--edge); padding-top: 10px; }
-.tl-more .tl-form { margin-top: 10px; }
+.tl-outside { border-top: 1px solid var(--edge); padding-top: 10px; }
+.tl-outside .tl-form { margin-top: 10px; }
 .tl-inv { padding: 14px; display: flex; flex-direction: column; gap: 8px; }
 .tl-inv p { margin: 0; color: var(--muted); font-size: 13px; }
 .tl-copy { display: flex; gap: 8px; }

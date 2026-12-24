@@ -3,18 +3,29 @@
 // Pictures (feat/calm-parity): ![alt](url) shows only for a safe address: the tribe's own /api links (signed again
 // each time they are drawn, so a picture dropped in a doc keeps showing), a small data:image (png, jpeg, gif, webp)
 // and https. Anything else (javascript:, http: elsewhere, SVG data, a relative path) stays as the text you typed.
+// A file of this tribe, as a picture or as a link, opens for everybody: link(url).
 (function () {
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const DATA_MAX = 2000000;
+  // The text holds the address its writer had (localhost, a friend's address, last week's tunnel), an old signature, or no
+  // address at all. The file is read from where this tribe is now. Any other address stays as it is.
+  const FILE = /^(?:https?:\/\/[^/?#]+)?(\/api\/uploads\/(?:[a-f0-9]{16}|u-[a-z0-9]{6,20})\/raw)(?:\?(dl=1)?[^#]*)?$/;
+  function link(u) {
+    const m = FILE.exec(u), C = window.TribeClient; if (!m) return u;
+    const at = `${(C && C.base && C.base()) || location.origin}${m[1]}${m[2] ? '?dl=1' : ''}`;
+    return window.TribeMedia ? window.TribeMedia.url(at) : at;
+  }
   function imgSrc(raw) {
     const u = String(raw).replace(/&amp;/g, '&');
     if (/^data:image\/(?:png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(u)) return u.length <= DATA_MAX ? u : null;
+    if (FILE.test(u)) return link(u);
     let x; try { x = new URL(u); } catch { return null; }
     const C = window.TribeClient; let own = [location.origin];
     try { if (C && C.base) own.push(new URL(C.base(), location.href).origin); } catch {}
     if (own.includes(x.origin) && /^\/api\/[\w./%~-]+$/.test(x.pathname) && !/(^|\/)\.\.(\/|$)/.test(x.pathname)) { x.searchParams.delete('mt'); x.searchParams.delete('token'); return window.TribeMedia ? window.TribeMedia.url(x.href) : x.href; }
     return x.protocol === 'https:' && !x.username && !x.password ? x.href : null;
   }
+  const href = u => esc(link(u.replace(/&amp;/g, '&')));
   function inline(t) {
     const codes = [], imgs = [];
     t = esc(t).replace(/`([^`]+)`/g, (_, c) => `\u0000${codes.push(c) - 1}\u0000`);
@@ -26,14 +37,14 @@
       .replace(/\+\+(?=\S)(.*?\S)\+\+/g, '<u>$1</u>')
       .replace(/==(?:\{(ember|teal|indigo|amber|rose|green)\})?([^=]+?)==/g, (_, c, x) => `<mark class="hl hl-${c || 'amber'}">${x}</mark>`)
       .replace(/\{(ember|teal|indigo|amber|rose|green)\}(.*?)\{\/\}/g, '<span class="tc tc-$1">$2</span>')
-      .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+|\/api\/uploads\/[^\s)]+\/raw)\)/g, (_, name, u) => `<a href="${href(u)}" target="_blank" rel="noopener noreferrer">${name}</a>`)
       .replace(/(^|\s|\()(https?:\/\/[^\s<]+)/g, (all, pre, u) => {   // feat/chat2: trailing punctuation (and an unmatched ")") stays outside the link
         let tail = '';
         for (;;) {
           const m = /(&quot;|&#39;|[.,;:!?\]}*_~])$/.exec(u) || (u.endsWith(')') && (u.match(/\(/g) || []).length < (u.match(/\)/g) || []).length ? [')'] : null);
           if (!m) break; tail = m[0] + tail; u = u.slice(0, -m[0].length);
         }
-        return /^https?:\/\/[^/?#]/.test(u) ? `${pre}<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>${tail}` : all;
+        return /^https?:\/\/[^/?#]/.test(u) ? `${pre}<a href="${href(u)}" target="_blank" rel="noopener noreferrer">${u}</a>${tail}` : all;
       });
     return t.replace(/\u0001(\d+)\u0001/g, (_, i) => imgs[i]).replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codes[i]}</code>`);
   }
@@ -78,5 +89,5 @@
     }
     return out.join('\n');
   }
-  window.TribeMD = { render, inline, esc };
+  window.TribeMD = { render, inline, esc, link };
 })();

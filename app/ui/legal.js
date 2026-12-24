@@ -73,11 +73,11 @@
     el.innerHTML = `<button class="btn ghost ac-back" id="lg-back">← All templates</button>
       <div class="lg-split">
         <form class="card lg-form" id="lg-form" autocomplete="off">
-          <span class="eyebrow">${esc(t.emoji)} ${esc(t.category)}</span><h3>${esc(t.title)}</h3><p class="ac-lead">${esc(t.blurb)}</p>
+          <span class="eyebrow">${esc(t.emoji)} ${esc(t.category)}</span><h3>${esc(t.title)}</h3><p class="ac-blurb">${esc(t.blurb)}</p>
           ${reqd.map(field).join('')}
           ${opt.length ? `<details class="lg-more"><summary>More options <small>${opt.length}</small></summary>${opt.map(field).join('')}</details>` : ''}
           <label class="lg-check"><input type="checkbox" id="lg-sign"><span>Ask the tribe to approve sending it for signature <small>(no e-signing: it just marks it ready)</small></span></label>
-          <div class="ac-row"><button class="btn primary" id="lg-create" type="submit" ${canDraft() ? '' : 'disabled title="Spectators can read but not draft"'}>Create doc</button><span class="ac-meta" id="lg-miss"></span></div>
+          <div class="ac-btns"><button class="btn primary" id="lg-create" type="submit" ${canDraft() ? '' : 'disabled title="Spectators can read but not draft"'}>Create doc</button><span class="ac-meta" id="lg-miss"></span></div>
           ${t.credit ? `<p class="ac-note">${esc(t.credit)}</p>` : ''}
         </form>
         <section class="lg-prev-wrap" aria-label="Preview">
@@ -102,8 +102,8 @@
     try {
       const out = await api(`/projects/${encodeURIComponent(pid())}/legal/draft`, { method: 'POST', body: { template: cur.id, fields: vals, signature: host.querySelector('#lg-sign').checked } });
       host.innerHTML = `${bannerHtml()}<section class="card ac-hero lg-done" id="lg-done"><div class="ac-hero-b"><span class="eyebrow">Saved to Files</span><h3>${esc(out.doc.title)}</h3>
-        <p class="ac-lead">${out.draft.approval ? 'An approval to send it for signature is waiting in Requests. ' : ''}${out.decision ? `Logged in the company's decisions: “${esc(out.decision)}”. ` : ''}Read it through, replace anything in [square brackets], and have a lawyer review it.</p>
-        <div class="ac-row"><button class="btn primary" id="lg-open">Open the doc</button><button class="btn ghost" id="lg-another">Draft another</button></div></div></section>`;
+        <p class="ac-blurb">${out.draft.approval ? 'An approval to send it for signature is waiting in Requests. ' : ''}${out.decision ? `Logged in the company's decisions: “${esc(out.decision)}”. ` : ''}Read it through, replace anything in [square brackets], and have a lawyer review it.</p>
+        <div class="ac-btns"><button class="btn primary" id="lg-open">Open the doc</button><button class="btn ghost" id="lg-another">Draft another</button></div></div></section>`;
       host.querySelector('#lg-open').onclick = () => openDoc(out.doc.slug);
       host.querySelector('#lg-another').onclick = () => { cur = null; cards(); };
       toast('Draft saved to Files');

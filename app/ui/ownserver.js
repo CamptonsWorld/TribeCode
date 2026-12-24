@@ -31,7 +31,7 @@
     if (!UI() || !UI().sheet) return;
     if (sh && sh.close) sh.close();
     const code = makeCode(), cmd = commands(code), D = window.TribeStatus && window.TribeStatus.now();
-    const body = `<div class="os">
+    const body = `<div class="osv">
       ${D ? `<p class="os-now"><span class="ts-dot" data-tone="${esc(D.tone)}" aria-hidden="true"></span><span><b>${esc(T('Right now'))}:</b> ${esc(D.label)}</span></p>` : ''}
       <section class="os-sec" id="os-stay">
         <span class="eyebrow">${esc(T('Option 1'))}</span><h4>${esc(T('On a computer that stays on'))}</h4>
@@ -49,7 +49,7 @@
         <label class="ph-lab" for="os-setup">${esc(T('Setup code'))}</label>
         <input class="input" id="os-setup" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(code)}">
         <p class="os-err hidden" id="os-err" role="alert"></p>
-        <div class="os-acts"><button type="button" class="btn primary" id="os-go">${esc(T('Connect'))}</button></div>
+        <div class="osv-acts"><button type="button" class="btn primary" id="os-go">${esc(T('Connect'))}</button></div>
         <p class="os-small">${esc(T('For friends outside your home network, put it behind HTTPS (Caddy works) or use Tailscale below. Voice on phones needs HTTPS.'))}</p>
       </section>
       <section class="os-sec" id="os-p2p">
@@ -109,7 +109,7 @@
       box.querySelector('#os-ts-copy').onclick = async () => { try { await navigator.clipboard.writeText(ts.url); toast(T('Copied')); } catch { toast(ts.url); } };
     } else {
       box.innerHTML = `<p class="os-small">${esc(T('Tailscale isn’t running on the computer that runs this tribe. Install it from tailscale.com, run tailscale up, then open this again.'))}</p>
-        <div class="os-acts"><a class="btn" href="https://tailscale.com/download" target="_blank" rel="noopener">${esc(T('Get Tailscale'))}</a></div>`;
+        <div class="osv-acts"><a class="btn" href="https://tailscale.com/download" target="_blank" rel="noopener">${esc(T('Get Tailscale'))}</a></div>`;
     }
   }
 

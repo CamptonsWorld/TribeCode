@@ -148,7 +148,7 @@ module.exports = function publishReal({ files = null, P, W, base, publish, getMe
 
   async function pages(pid, me, body) {
     if (!canSend(me, pid)) throw err(403, me.role === 'agent' ? 'Agents can\'t publish outside the tribe. Ask your owner to press Publish.' : 'you can\'t publish this project');
-    const token = tokenOf(me); if (!token) throw err(401, 'Sign in to GitHub first (Settings › GitHub). It takes a minute and is free.', { needGithub: true });
+    const token = tokenOf(me); if (!token) throw err(401, 'Connect GitHub first (Settings › GitHub). It takes a minute and is free.', { needGithub: true });
     const ch = checkOf(pid); if (ch.blocked) throw err(409, 'The safety check found something that must be fixed before this goes public.', { findings: ch.findings });
     const d = destOf(pid), { files, meta } = finished(pid, body);
     const total = files.reduce((n, x) => n + (x.size || 0), 0);

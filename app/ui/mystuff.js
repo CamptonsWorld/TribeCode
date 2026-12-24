@@ -69,6 +69,13 @@
     const z = zipRow(p); if (me.role === 'host') z.acts.push(['backup', T('Download the whole tribe')]); rows.push(z);
     return rows;
   }
+  // Your own projects that wait on this device beside the tribe that is open (offline.js aside()): no copies of this one.
+  function waiting() {
+    const tribe = live() ? (C.state().tribe || {}).name || '' : '';
+    return (OFF() && OFF().aside ? OFF().aside() : []).map(d => ({ id: 'aside', icon: 'device', title: d.projects.map(p => p.name).join(', ') || d.tribe,
+      text: T('Only on this device.') + (tribe ? ' ' + T('Bring it in and everyone in {tribe} can see it.', { tribe }) : ''),
+      acts: [...(tribe && LS() && LS().bring ? [['bring:' + d.id, T('Bring it into this tribe')]] : []), ['reopen:' + d.id, T('Open it')]] }));
+  }
   function zipRow(p) {
     const at = zipAt(p.id);
     return { id: 'zip', icon: 'download', title: T('A download'), text: at ? T('A zip of this project. Work since then is not in it.') : T('A zip of this project’s notes, tasks and files, to keep anywhere.'), at, safe: fresh(at, 30), missing: !at, acts: [['zip', T('Download as a zip'), true]] };
@@ -158,7 +165,7 @@
       <p class="stuff-note">${esc(T('Sign-ins, keys and private messages are never in a download.'))}</p>
       <div class="stuff-foot"><button class="btn ghost" data-stuff="close">${esc(T('Close'))}</button></div>`;
   }
-  async function redraw() { if (!st) return; const rows = await copies(); if (st) st.el.innerHTML = html(rows); }
+  async function redraw() { if (!st) return; const rows = [...(await copies()), ...waiting()]; if (st) st.el.innerHTML = html(rows); }
   async function run(k, btn) {
     const p = project();
     if (k === 'close') return close();
@@ -167,7 +174,17 @@
     if (k === 'again') { try { const r = await BF().again(p.id); if (r) toast(T('Saved {n} files to {folder}', { n: r.files, folder: r.folder }), 'ok'); } catch (e) { toast(e.message, 'err'); } return redraw(); }
     if (k === 'openfolder') { try { await C.api('/tribe/folder/open', { method: 'POST' }); } catch (e) { toast(e.message, 'err'); } return; }
     if (k === 'opendesktop') { try { await C.api('/tribe/desktop/open', { method: 'POST', body: {} }); } catch (e) { toast(e.message, 'err'); } return; }
+    if (k.startsWith('bring:')) {
+      btn.disabled = true;
+      try {
+        const d = await LS().bring(k.slice(6), t => { btn.textContent = t; }), to = ((d && d.projects) || [])[0]; close();
+        toast(T('{name} is in {tribe} now.', { name: d.projects.map(x => x.name).join(', '), tribe: (C.state().tribe || {}).name || '' }), 'ok');
+        if (to && window.TribeProjects) window.TribeProjects.switchTo(to.id, 'home');
+      } catch (e) { toast(e.message || String(e), 'err'); redraw(); }
+      return;
+    }
     close();   // the rest open the screen that owns that copy
+    if (k.startsWith('reopen:')) return window.TribeAccounts && window.TribeAccounts.switchTo('local:' + k.slice(7));
     if (k === 'bfolder') return LS() && LS().choose('bfolder');
     if (k === 'ghsolo') return LS() && LS().choose('github');
     if (k === 'cloud') return LS() && !isPhone() ? LS().choose('cloud') : window.TribePhoneHost ? window.TribePhoneHost.open() : window.open('https://tribecode.org/start', '_blank', 'noopener');

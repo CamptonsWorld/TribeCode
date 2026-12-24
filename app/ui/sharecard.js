@@ -46,7 +46,7 @@
     if (sy.state === 'conflict') return { where: hostHere() ? 'computer' : 'tribe', tone: 'conflict', primary: 'fix', line: T('The copy on GitHub and the one here changed the same lines. Nothing was lost.') };
     const copy = gh ? (sy.kind === 'folder' ? T('with a copy in your shared folder') : T('with a copy on GitHub')) : '';
     if (hostHere()) return { where: 'computer', tone: gh ? sy.state || 'ok' : 'ok', primary: 'invite',
-      line: `${who}, ${folder ? `${T('and it’s saved in')} ${folder.display} ${T('on this computer')}` : T('and it’s saved on this computer')}${copy ? `, ${copy}` : ''}.` };
+      line: `${who}, ${folder ? T('and it’s saved in {folder} on this computer').replace('{folder}', () => folder.display) : T('and it’s saved on this computer')}${copy ? `, ${copy}` : ''}.` };
     return { where: 'tribe', tone: 'ok', primary: (me().role === 'host' || me().role === 'lead' || me().role === 'builder') ? 'invite' : '',
       line: `${who}, ${T('and it’s saved where the tribe lives')}${copy ? `, ${copy}` : ''}.` };
   }
@@ -56,13 +56,14 @@
     const slot = $('#pj-share-slot'); if (!slot) return null;
     if (document.body.classList.contains('global')) { slot.innerHTML = ''; return null; }
     const s = status();
-    if (!s) { slot.innerHTML = ''; return null; }
+    if (!s) { if (!slot.closest('.from-cache')) slot.innerHTML = ''; return null; }   // the page as it was last time keeps its card until the tribe answers
     const key = JSON.stringify(s);
     if (slot.dataset.k === key && slot.firstElementChild) return slot.firstElementChild;
     slot.dataset.k = key;
     const btn = s.primary === 'online' ? `<button type="button" class="btn primary" id="sc-online">${esc(T('Share this tribe'))}</button>`
       : s.primary === 'invite' ? `<button type="button" class="btn" id="sc-invite">${esc(T('Invite friends'))}</button>`
       : s.primary === 'fix' ? `<button type="button" class="btn primary" id="sc-fix">${esc(T('Sort it out'))}</button>` : '';
+    const link = $('#sc-link', slot);   // stays until its new answer is here, or the page below would move twice
     slot.innerHTML = `<section class="card share-card" id="share-card" data-where="${s.where}" data-tone="${esc(s.tone)}" aria-labelledby="sc-h">
       <span class="sc-ic" aria-hidden="true">${ic(s.where === 'browser' ? 'eye' : s.where === 'computer' ? 'box' : 'users', 18)}</span>
       <div class="sc-t"><h3 id="sc-h">${esc(T('Sharing and backup'))}</h3><p id="sc-line">${esc(s.line)}</p></div>
@@ -73,7 +74,7 @@
     on('#sc-invite', () => (A() && A().openInvite ? A().openInvite({ who: 'friend' }) : null));
     on('#sc-fix', () => H() && H().ship && H().ship());
     on('#sc-more', b => more(b));
-    const lk = $('#sc-link', slot); if (lk) window.TribeLinkHero.mount(lk, { compact: true });
+    const lk = $('#sc-link', slot); if (lk) { if (link) lk.replaceWith(link); window.TribeLinkHero.mount(link || lk, { compact: true }); }
     return slot.firstElementChild;
   }
   // "More options": the lists the pills used to open (livingrepo.js for a tribe that is online, offline.js for one in

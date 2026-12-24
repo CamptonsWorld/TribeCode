@@ -9,7 +9,7 @@
 //   Honest   a device that joined later has no sealed copy of older messages, so it says so instead of guessing.
 //            agent chats are never sealed (the agent must read them), and they say that too.
 //
-// Public: window.TribeE2E = { supported, ready, publish, status(ch), seal(ch, body), view(m, ch), open(m, ch),
+// Public: window.TribeE2E = { supported, ready, publish, status(ch), seal(ch, body), withMedia(ch, text), view(m, ch), open(m, ch),
 //                             headHtml(withId), check(withId), safety(withId), withOf(ch) }
 (function () {
   'use strict';
@@ -144,6 +144,13 @@
     return out;
   }
 
+  // Words typed with a picture or a file. Those aren't locked yet, words are: in a private chat they follow as a message of
+  // their own. const w = withMedia(ch, text); send the picture with w.text; once it is sent, w.sent().
+  function withMedia(ch, text) {
+    const apart = !!text && status(ch) === 'private';
+    return { text: apart ? '' : text, sent: () => { if (apart) window.TribeApp.sendQueued(ch, `/chat/${ch}/send`, { text }); } };
+  }
+
   // ---------- opening ----------
   //   view(m) -> { s: 'ok', text } | { s: 'wait' } | { s: 'nokey' } | { s: 'bad' }   (sync; 'wait' means open() is running)
   const views = new Map(), opening = new Map();
@@ -228,6 +235,6 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else setTimeout(boot, 0);
 
-  window.TribeE2E = { supported, ready, publish, device, status, seal, view, open, lockedLine, headHtml, check, safety, withOf, fetchKeys,
+  window.TribeE2E = { supported, ready, publish, device, status, seal, withMedia, view, open, lockedLine, headHtml, check, safety, withOf, fetchKeys,
     peekPlain: cid => plain.get('cid:' + cid) };
 })();

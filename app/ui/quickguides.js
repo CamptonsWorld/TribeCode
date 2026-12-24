@@ -40,6 +40,7 @@
   const W = window, $ = (s, r) => (r || document).querySelector(s);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const T = s => (W.TribeI18n && W.TribeI18n.t ? W.TribeI18n.t(s, s) || s : s);
+  const say = (s, v) => T(s).replace(/\{(\w+)\}/g, (m, k) => (k in v ? String(v[k]) : m));
   const ic = (n, z) => (W.TribeIcons && W.TribeIcons.svg ? W.TribeIcons.svg(n, z || 16) : '');
   const toast = t => W.TribeApp && W.TribeApp.toast && W.TribeApp.toast(T(t));
   const ls = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
@@ -232,18 +233,18 @@
     if (!kind) return null;
     await load();
     const c = counts();
-    if (kind === 'list') { open(); return { text: `${T('Quick guides are open:')} ${c.quickAll} ${T('one-screen answers. Type what you want to do in the search box.')}`, acts: [[T('What should I learn next?'), 'ask', 'what should I learn next']] }; }
+    if (kind === 'list') { open(); return { text: say('Quick guides are open: {n} answers, one screen each. Type what you want to do in the search box.', { n: c.quickAll }), acts: [[T('What should I learn next?'), 'ask', 'what should I learn next']] }; }
     if (kind === 'named') {
       const name = RX.named.exec(t)[1], m = match(all(), name, 0.4) || (search(name)[0] ? { guide: search(name)[0] } : null);
       if (m) { mark('quick', m.guide.id, 'seen'); return cardMsg(m.guide, T('Here it is:')); }
       const L = W.TribeFlintLessons, f = L && Object.keys(L.LESSONS).find(k => k === name || L.LESSONS[k].title.toLowerCase().includes(name));
-      if (f && L.open(f)) { mark('lesson', f, 'seen'); return { text: `${T('Here is the lesson:')} ${L.LESSONS[f].title}.`, acts: [] }; }
+      if (f && L.open(f)) { mark('lesson', f, 'seen'); return { text: say('Here is the lesson: {title}.', { title: T(L.LESSONS[f].title) }), acts: [] }; }
       return { text: T('I do not have a guide by that name. Quick guides has a search box.'), acts: [[T('Quick guides'), 'quick', '']] };
     }
     if (kind === 'resume') { const r = resume(); if (r) return cardMsg(r, T('Carrying on:')); }
     const n = await next();
-    const tally = `${T('You have done')} ${c.quick} ${T('of')} ${c.quickAll} ${T('quick guides')}.`;
-    if (kind === 'prog') return { text: `${tally}${c.lessons ? ` ${c.lessons} ${T('lessons opened')}.` : ''}`, acts: [...(n.guide ? [[T('What should I learn next?'), 'ask', 'what should I learn next']] : []), [T('Open Learn'), 'guide', '']] };
+    const tally = say('You have done {n} of {all} quick guides.', { n: c.quick, all: c.quickAll });
+    if (kind === 'prog') return { text: `${tally}${c.lessons ? ` ${say(c.lessons === 1 ? '1 lesson opened.' : '{n} lessons opened.', { n: c.lessons })}` : ''}`, acts: [...(n.guide ? [[T('What should I learn next?'), 'ask', 'what should I learn next']] : []), [T('Open Learn'), 'guide', '']] };
     if (!n.guide) return { text: `${tally} ${T('The skills lessons are next: how to find people who want what you made, and how to run it.')}`, acts: [[T('Open Learn'), 'guide', '']] };
     const lead = n.why === 'resume' ? T('You left this one open:') : n.why === 'project' ? T('Your project is ready for this:') : `${tally} ${T('Next:')}`;
     const msg = cardMsg(n.guide, lead), LS = W.TribeLessons, ln = LS && LS.next();

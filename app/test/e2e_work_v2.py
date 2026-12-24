@@ -122,7 +122,7 @@ def main():
             fr.context.close()
 
             # ---------- 2. a tribe that lives in this tab (offline.js): local data, never "Loading…" or "own tribe" ----------
-            dm = page("Milo", q="&freshopen=1"); dm.evaluate("TribeOffline.start('quiet')"); dm.wait_for_function("TribeClient.connected()", timeout=20000)
+            dm = page("Milo", q="&freshopen=1"); dm.evaluate("TribeOffline.start('quiet')"); dm.wait_for_function("TribeClient.connected() && document.body.dataset.view === 'home'", timeout=20000)   # it opens on Home first
             dm.evaluate("TribeTalent.open()"); dm.wait_for_selector("#tl-empty #tl-e-start", state="visible", timeout=10000)
             dm.wait_for_timeout(1500); txt = dm.inner_text("body")
             assert "Loading" not in dm.inner_text("#view-work") and "This needs the tribe online" not in txt, txt[:400]
@@ -165,9 +165,11 @@ def main():
             pg.wait_for_function("document.querySelector('#tl-vis-note').textContent.includes('left your gig feed')", timeout=8000); pg.keyboard.press("Escape")
             assert ok(api("/work/feed.json", token=maya))["gigs"] == [], "unshared gigs leave the feed"
             # Gigs › Public (the community board) is a switch, not a tab
-            pg.click("[data-where=public]"); pg.wait_for_selector("#wk-empty-public, #tl-body .tl-grid", timeout=10000); pg.click("[data-where=tribe]")
+            pg.click("[data-where=public]"); pg.wait_for_selector("#wk-empty-public, #tl-body .tl-grid", timeout=10000)
+            pat = __import__("re").compile(r".*/api/talent(\?.*)?$")
+            with pg.expect_response(pat): pg.click("[data-where=tribe]")   # its answer is in: a question asked before that shares it
             # a network error: calm card with Retry (no toast, no endless Loading)
-            pat = __import__("re").compile(r".*/api/talent(\?.*)?$"); pg.route(pat, lambda r: r.abort()); pg.evaluate("TribeTalent.open('people')")
+            pg.wait_for_timeout(200); pg.route(pat, lambda r: r.abort()); pg.evaluate("TribeTalent.open('people')")
             pg.evaluate("TribeTalent.reload()"); pg.wait_for_selector("#wk-err #wk-retry", timeout=10000)
             assert "Work didn’t load" in pg.inner_text("#wk-err")
             pg.unroute(pat); pg.click("#wk-retry"); pg.wait_for_selector("#tl-find-skill", timeout=10000)

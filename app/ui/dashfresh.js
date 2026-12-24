@@ -64,7 +64,7 @@
   function workHtml() {
     const cs = cols(), any = cs.some(c => c.list.length);
     const body = any ? `<div class="dfr-cols">${cs.map(c => `<div class="dfr-col k-${c.k}"><h3 class="dfr-col-h"><span>${esc(c.label)}</span>${c.list.length ? `<b>${c.list.length}</b>` : ''}</h3>
-        ${c.list.length ? `<ul class="dfr-list">${c.list.slice(0, MAX).map(x => rowHtml(x, c.k)).join('')}</ul>${c.list.length > MAX ? `<p class="dfr-more">${esc(t('and') + ' ' + (c.list.length - MAX) + ' ' + t('more'))}</p>` : ''}` : `<p class="dfr-none">${esc(c.none)}</p>`}</div>`).join('')}</div>`
+        ${c.list.length ? `<ul class="dfr-list">${c.list.slice(0, MAX).map(x => rowHtml(x, c.k)).join('')}</ul>${c.list.length > MAX ? `<p class="dfr-more">${esc(t('and {n} more').replace('{n}', c.list.length - MAX))}</p>` : ''}` : `<p class="dfr-none">${esc(c.none)}</p>`}</div>`).join('')}</div>`
       : `<p class="dfr-calm">${esc(t('No tasks yet. Add the first small thing to build.'))}</p>`;
     return `<section class="sec dfr-sec dfr-work" id="dfr-work" aria-labelledby="dfr-work-t"><div class="sec-head"><span class="eyebrow">${esc(t('The work'))}</span><h2 id="dfr-work-t">${esc(t("Who's on what"))}</h2>
       <button type="button" class="linkish dfr-board" id="dfr-board">${esc(any ? t('Open the Work board') : t('Add a task'))}</button></div>${body}</section>`;
@@ -91,10 +91,10 @@
     const fd = root.querySelector('#pj-flint-slot');
     const anchor = fd || root.querySelector('.pj-duo-wrap'); if (!anchor) return;
     let box = root.querySelector('#pj-fresh');
-    if (!box) { box = document.createElement('div'); box.id = 'pj-fresh'; box.className = 'dfr'; anchor.after(box); }
+    if (box) redraw(box);   // this part of the page stood still (dashstill.js)
+    else { box = document.createElement('div'); box.id = 'pj-fresh'; box.className = 'dfr'; anchor.after(box); box.innerHTML = `<div class="dfr-step-slot"></div>${workHtml()}${happeningHtml()}`; }
     if (fd) fd.hidden = true;   // Flint's card: its Do this next is in Flint's pane now
-    box.innerHTML = `<div class="dfr-step-slot"></div>${workHtml()}${happeningHtml()}`;
-    const step = fd && fd.querySelector('#pj-check'); if (step) box.querySelector('.dfr-step-slot').appendChild(step);   // the one next setup step stays
+    const step = fd && fd.querySelector('#pj-check'); if (step) box.querySelector('.dfr-step-slot').replaceChildren(step);   // the one next setup step stays
     // here now, beside the name
     const meta = root.querySelector('.pj-id .pj-meta');
     if (meta) { let h = root.querySelector('#dfr-here-slot'); if (!h) { h = document.createElement('span'); h.id = 'dfr-here-slot'; meta.after(h); } put(h, hereHtml()); }
@@ -121,6 +121,11 @@
 
   const hash = str => { let x = 0; for (let i = 0; i < str.length; i++) x = (x * 31 + str.charCodeAt(i)) | 0; return x; };
   const put = (el, html) => { if (el._dfr !== html) { el.innerHTML = html; el._dfr = html; } };
+  // only what changed is redrawn, so a presence ping doesn't replay the fades
+  function redraw(box) {
+    const w = box.querySelector('#dfr-work'), wh = workHtml(); if (w && w.dataset.h !== String(hash(wh))) { w.outerHTML = wh; const n = box.querySelector('#dfr-work'); if (n) n.dataset.h = String(hash(wh)); }
+    const fe = box.querySelector('#dfr-feed'); if (fe) { const fh = feedHtml(); if ((fe._dfr || '').replace(/ fresh/g, '') !== fh.replace(/ fresh/g, '')) { fe.innerHTML = fh; } fe._dfr = fh; }
+  }
   // live: tasks, presence and changes redraw the parts, not the page
   let busy = false;
   async function refresh() {
@@ -129,15 +134,14 @@
     try { tasks = (await C().api('/tasks')).tasks || tasks; } catch {}
     busy = false;
     const box = root.querySelector('#pj-fresh'); if (!box) return;
-    // only what changed is redrawn, so a presence ping doesn't replay the fades
-    const w = box.querySelector('#dfr-work'), wh = workHtml(); if (w && w.dataset.h !== String(hash(wh))) { w.outerHTML = wh; const n = box.querySelector('#dfr-work'); if (n) n.dataset.h = String(hash(wh)); }
-    const fe = box.querySelector('#dfr-feed'); if (fe) { const fh = feedHtml(); if ((fe._dfr || '').replace(/ fresh/g, '') !== fh.replace(/ fresh/g, '')) { fe.innerHTML = fh; } fe._dfr = fh; }
+    redraw(box);
     const h = root.querySelector('#dfr-here-slot'); if (h) put(h, hereHtml());
     wire(root); tasks.forEach(x => seen.add(x.id));
   }
   let tm = null; const soon = () => { clearTimeout(tm); tm = setTimeout(refresh, 250); };
   const hook = () => { const C0 = C(); if (!C0 || !C0.on) return setTimeout(hook, 300); ['presence', 'task', 'doc', 'claims', 'outbox', 'outbox-sent'].forEach(e => C0.on(e, soon)); };
   hook();
+  addEventListener('tribe-waiting', soon);
   setInterval(() => { if (!document.hidden && $('#pj-fresh')) { const fe = $('#dfr-feed'); if (fe && live) { const fh = feedHtml().replace(/ fresh/g, ''); fe.innerHTML = fh; fe._dfr = fh; } } }, 30000);   // "5 min" stays true
 
   // Flint's pane reads these for the tribe dashboard

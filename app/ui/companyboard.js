@@ -8,6 +8,7 @@
   const C = window.TribeClient; if (!C) return;
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const t = s => (window.TribeI18n && window.TribeI18n.t ? window.TribeI18n.t(s, s) : s);
+  const count = (n, one, many) => t(n === 1 ? one : many).replace('{n}', n);
   const initials = n => String(n || '?').split(/[\s·]+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
   const MOD = ['chat.moderate', 'members.remove', 'members.mute'];
   async function mount(slot, c) {
@@ -24,14 +25,14 @@
       const mod = m.role === 'mod' || m.role === 'admin' || m.role === 'host' || mine.some(r => (r.caps || []).some(k => MOD.includes(k)));
       const doing = tasks.find(x => x.assignee === m.id && x.status === 'doing') || tasks.find(x => x.assignee === m.id && x.status === 'review');
       const wait = ((lv && lv.waiting) || []).find(w => w.by === m.id && w.status !== 'draft');
-      const on = doing ? `${doing.status === 'review' ? t('Waiting for review') + ': ' : ''}${doing.title}` : wait ? `${wait.files} ${wait.files === 1 ? t('change waiting for an OK') : t('changes waiting for an OK')}` : '';
+      const on = doing ? `${doing.status === 'review' ? t('Waiting for review') + ': ' : ''}${doing.title}` : wait ? count(wait.files, '1 change waiting for an OK', '{n} changes waiting for an OK') : '';
       return { m, roles, mod, on, agent: m.role === 'agent' };
     }).sort((a, b) => (b.roles.length > 0) - (a.roles.length > 0) || (b.on ? 1 : 0) - (a.on ? 1 : 0) || a.agent - b.agent);
     const mods = rows.filter(r => r.mod && !r.agent).length;
-    slot.innerHTML = `<section class="cb" aria-labelledby="cb-t"><header class="cb-h"><h2 id="cb-t">${esc(t('Who’s doing what'))}</h2><span class="cb-sub">${rows.length} ${esc(rows.length === 1 ? t('person') : t('people and agents'))}${mods ? ` · ${mods} ${esc(mods === 1 ? t('moderator') : t('moderators'))}` : ''}</span></header>
-      <ul class="cb-list">${rows.map(r => `<li class="cb-row" data-member="${esc(r.m.id)}"><span class="cb-av" style="--c:${esc(r.m.color || 'var(--surface-2)')}" aria-hidden="true">${esc(initials(r.m.name))}</span>
-        <span class="cb-who"><b>${esc(r.m.name)}</b>${r.agent ? `<small>${esc(t('Agent'))}</small>` : ''}${r.mod && !r.agent ? `<em class="cb-mod">${esc(t('Moderator'))}</em>` : ''}${r.roles.map(x => `<em class="cb-role">${esc(x)}</em>`).join('')}</span>
-        <span class="cb-on">${r.on ? esc(r.on) : `<span class="cb-calm">${esc(t('Nothing in progress'))}</span>`}</span></li>`).join('')}</ul></section>`;
+    slot.innerHTML = `<section class="cbo" aria-labelledby="cb-t"><header class="cbo-h"><h2 id="cb-t">${esc(t('Who’s doing what'))}</h2><span class="cbo-sub">${esc(count(rows.length, '1 person', '{n} people and agents'))}${mods ? ` · ${esc(count(mods, '1 moderator', '{n} moderators'))}` : ''}</span></header>
+      <ul class="cbo-list">${rows.map(r => `<li class="cbo-row" data-member="${esc(r.m.id)}"><span class="cbo-av" style="--c:${esc(r.m.color || 'var(--surface-2)')}" aria-hidden="true">${esc(initials(r.m.name))}</span>
+        <span class="cbo-who"><b>${esc(r.m.name)}</b>${r.agent ? `<small>${esc(t('Agent'))}</small>` : ''}${r.mod && !r.agent ? `<em class="cbo-mod">${esc(t('Moderator'))}</em>` : ''}${r.roles.map(x => `<em class="cbo-role">${esc(x)}</em>`).join('')}</span>
+        <span class="cbo-on">${r.on ? esc(r.on) : `<span class="cbo-calm">${esc(t('Nothing in progress'))}</span>`}</span></li>`).join('')}</ul></section>`;
   }
   window.TribeCompanyBoard = { mount };
 })();

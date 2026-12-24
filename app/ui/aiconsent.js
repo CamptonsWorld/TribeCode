@@ -42,12 +42,12 @@
   function sheet(p, via, resolve) {
     const label = LABELS[p] || p;
     const el = document.createElement('div'); el.className = 'aic-dlg'; el.id = 'ai-consent';
-    el.innerHTML = `<div class="aic-scrim" data-aic="no"></div><section class="aic-card" role="dialog" aria-modal="true" aria-labelledby="aic-t" tabindex="-1">
+    el.innerHTML = `<div class="aic-dim" data-aic="no"></div><section class="aic-card" role="dialog" aria-modal="true" aria-labelledby="aic-t" tabindex="-1">
       <span class="eyebrow">Privacy · asked once</span>
       <h2 id="aic-t">Send this to ${esc(label)}?</h2>
       <p class="aic-p">Your tribe's AI is a cloud service the host chose${via ? ` (${esc(via)})` : ''}. To answer, TribeCode sends ${esc(label)} the words you asked about and what's on screen for it. Nothing else, and only when you tap ✦ or ask Flint.</p>
       <p class="aic-p aic-small">Local models (Ollama on the host, or Built in on this device) don't ask: nothing leaves your machines. Change this any time in Settings › Privacy &amp; safety. <a href="privacy.html#ai" target="_blank" rel="noopener">Privacy policy</a></p>
-      <div class="aic-acts"><button type="button" class="btn ghost" data-aic="no">Not now</button><button type="button" class="btn primary" data-aic="yes" id="aic-yes">Allow on this device</button></div></section>`;
+      <div class="aic-btns"><button type="button" class="btn ghost" data-aic="no">Not now</button><button type="button" class="btn primary" data-aic="yes" id="aic-yes">Allow on this device</button></div></section>`;
     document.body.appendChild(el);
     const done = ok => {
       el.remove(); removeEventListener('keydown', key, true);

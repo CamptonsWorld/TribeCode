@@ -421,17 +421,18 @@
   }
   async function summarize() {   // feat/flint-runthrough: works with no AI (extractive, aibasics-core.js); an AI refines it in place
     if (!connected()) return say('There\'s no chat yet: start or join a tribe first.');
-    let msgs = [];
-    try { msgs = ((await C.api('/chat/' + encodeURIComponent((window.TribeChannels && window.TribeChannels.current && window.TribeChannels.current()) || 'general'))).messages || []).filter(x => x.by !== 'tribecode' && x.text).slice(-80); } catch {}
-    if (!msgs.length) try { msgs = ((await C.api('/chat/general')).messages || []).filter(x => x.by !== 'tribecode' && x.text).slice(-80); } catch {}
+    const Ch = window.TribeChannels, read = async id => { try { return ((await C.api('/chat/' + encodeURIComponent(id))).messages || []).filter(x => x.by !== 'tribecode' && x.text).slice(-80); } catch { return []; } };
+    let ch = (Ch && Ch.current()) || 'general', msgs = /^dm-/.test(ch) ? [] : await read(ch);   // the chat that is open; a private one stays between the two of you
+    if (!msgs.length) { ch = 'general'; msgs = await read(ch); }
     if (!msgs.length) return say('The chat is quiet so far: nothing to summarize.');
     const st = C.state(), nm = id => ((st.members || []).find(x => x.id === id) || {}).name || 'someone';
     const lines = msgs.map(x => ({ who: nm(x.by), text: String(x.text).slice(0, 400) }));
     const basic = window.TribeAICore ? window.TribeAICore.summarize(lines) : { lines: [`${msgs.length} messages.`] };
-    const msg = say(`✦ **Chat summary** · Basic · no AI\n${basic.lines.map(l => `- ${l}`).join('\n')}`);
+    const head = `✦ **Chat summary** · ${Ch ? Ch.label(ch) : '#general'}`;
+    const msg = say(`${head} · Basic · no AI\n${basic.lines.map(l => `- ${l}`).join('\n')}`);
     await refreshModel();
     if (model.online || (window.TribeAIBasics && (await window.TribeAIBasics.online()).online)) {
-      try { const r = await C.api('/ai/refine', { method: 'POST', body: { kind: 'chat.summary', input: lines, draft: basic.text } }); if (r && r.text) { msg.text = `✦ **Chat summary** · via ${esc(r.via)}\n${r.text.split('\n').filter(Boolean).map(l => `- ${l.replace(/^\s*[-*•]\s*/, '')}`).join('\n')}`; msg.via = r.via; save(); draw(); } } catch {}
+      try { const r = await C.api('/ai/refine', { method: 'POST', body: { kind: 'chat.summary', input: lines, draft: basic.text } }); if (r && r.text) { msg.text = `${head} · via ${esc(r.via)}\n${r.text.split('\n').filter(Boolean).map(l => `- ${l.replace(/^\s*[-*•]\s*/, '')}`).join('\n')}`; msg.via = r.via; save(); draw(); } } catch {}
     }
     return msg;
   }

@@ -530,14 +530,14 @@
     return { src: cv.toDataURL(blob.type === 'image/png' ? 'image/png' : 'image/jpeg', q || 0.84), w: bmp.width, h: bmp.height, cv };
   }
   async function toChat(set) {
+    const ch = (window.TribeChannels && window.TribeChannels.current()) || 'general';   // the chat it was dropped in, also when you open another one while it uploads
     const pics = images(set);
     if (pics.length === set.items.length && pics.length <= 6 && pics.every(x => x.size <= 6 * 1048576)) {
-      const ch = (window.TribeChannels && window.TribeChannels.current && window.TribeChannels.current()) || 'general';
       const items = await Promise.all(pics.map(async it => { const d = await toData(await it.get()); return { data: d.split(',')[1], mime: it.type || 'image/png' }; }));
       try { if (items.length === 1) await C.api(`/chat/${ch}/image`, { method: 'POST', body: items[0] }); else await C.api(`/chat/${ch}/images`, { method: 'POST', body: { items } }); } catch (e) { toast(e.message); }
       return;
     }
-    set.onDone = async (job, n) => { const ch = (window.TribeChannels && window.TribeChannels.current && window.TribeChannels.current()) || 'general'; try { await C.api(`/chat/${ch}/send`, { method: 'POST', body: { text: `📎 Added ${n === 1 ? job.list[0].it.path.split('/').pop() : `${plural(n, 'file')}${job.set.name ? ` from ${job.set.name}` : ''}`} to Files.` } }); } catch {} };
+    set.onDone = (job, n) => window.TribeApp.sendQueued(ch, `/chat/${ch}/send`, { text: `📎 Added ${n === 1 ? job.list[0].it.path.split('/').pop() : `${plural(n, 'file')}${job.set.name ? ` from ${job.set.name}` : ''}`} to Files.` }, { quiet: true });   // sealed first when the chat is a private one
     return planUpload(set, destFor(null));
   }
   async function pins(set, where) {

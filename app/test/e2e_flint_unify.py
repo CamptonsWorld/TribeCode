@@ -277,6 +277,15 @@ def main():
             msg = next(m for m in ok(api("/chat/general", token=tok))["messages"] if m.get("text") == "the demo build is up")
             assert "👍" in (msg.get("reactions") or {}), msg
             pg.evaluate("TribePreview.close && TribePreview.close()"); pg.wait_for_timeout(300)
+            art = ok(api("/channels", "POST", {"name": "art"}, token=tok))["channel"]["id"]   # with another chat open, that one is meant
+            ok(api("/chat/" + art, "POST", {"text": "new boss sketch"}, token=tok))
+            pg.wait_for_function("c => TribeChannels.get(c)", arg=art, timeout=10000); pg.evaluate("c => TribeDM.openChannel(c)", art)
+            out = gask(pg, "pin the last message"); assert "new boss sketch" in out and "#art" in out, out
+            out = gask(pg, "react with a heart"); assert "#art" in out, out
+            msg = ok(api("/chat/" + art, token=tok))["messages"][-1]; assert msg["text"] == "new boss sketch" and msg.get("reactions"), msg
+            assert [m["text"] for m in ok(api(f"/chat/{art}/pins", token=tok))["pins"]] == ["new boss sketch"]
+            out = gask(pg, "summarize the chat"); assert "#art" in out and "1 message" in out and "boss" in out, out
+            pg.evaluate("TribeDM.back()")
             out = gask(pg, "reopen the logo task")
             assert next(t for t in ok(api("/tasks", token=tok))["tasks"] if t["id"] == logo["id"])["status"] != "done", out
             out = gask(pg, "make the logo task urgent")

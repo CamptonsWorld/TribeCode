@@ -352,8 +352,8 @@ def stage2(pg, host, pid, ups, tmp, b):
     stage3(pg, host, pid, ups, tmp, b)
 
 
-def chat_msgs(host, pid):
-    return ok(api("/chat/general", token=host, project=pid))["messages"]
+def chat_msgs(host, pid, ch="general"):
+    return ok(api("/chat/" + ch, token=host, project=pid))["messages"]
 
 
 def stage3(pg, host, pid, ups, tmp, b):
@@ -380,6 +380,25 @@ def stage3(pg, host, pid, ups, tmp, b):
         if len(chat_msgs(host, pid)) > n0: break
         time.sleep(0.25)
     assert len(chat_msgs(host, pid)) > n0, "the pasted picture went to chat"
+    # the chat that is open gets it, a channel or a private chat, never General instead
+    art = ok(api("/channels", "POST", {"name": "art"}, token=host, project=pid))["channel"]["id"]
+    sam = ok(api("/join", "POST", {"code": ok(api("/invites", "POST", {}, token=host))["invite"]["code"], "name": "Sam"}))["member"]["id"]
+    pg.wait_for_function("([c, s]) => TribeChannels.get(c) && TribeClient.state().members.some(m => m.id === s)", arg=[art, sam], timeout=10000)
+    general = len(chat_msgs(host, pid))
+    for name, there in (("the channel", f"TribeDM.openChannel('{art}')"), ("the private chat", f"TribeDM.open('{sam}')")):
+        pg.evaluate(there); ch = pg.evaluate("TribeDM.current()"); assert ch != "general"
+        pg.evaluate(f"""async () => {{ const dt = new DataTransfer(); dt.items.add(await __file('shot.png', '{DOT}')); document.activeElement.blur(); document.body.dispatchEvent(new ClipboardEvent('paste', {{ clipboardData: dt, bubbles: true, cancelable: true }})); }}""")
+        for _ in range(40):
+            if chat_msgs(host, pid, ch): break
+            time.sleep(0.25)
+        assert len(chat_msgs(host, pid, ch)) == 1, f"the pasted picture went to {name}"
+        pg.evaluate("n => __dropFiles('#view-chat', [[n, 'notes']], 700, 400)", f"for-{ch[:2]}.txt"); pg.wait_for_selector("#dz-go"); pg.click("#dz-go"); upload_done(pg); pg.click("#dz-done")
+        for _ in range(40):
+            if len(chat_msgs(host, pid, ch)) == 2: break
+            time.sleep(0.25)
+        assert f"📎 Added for-{ch[:2]}.txt to Files." in (chat_msgs(host, pid, ch)[-1].get("text") or ""), chat_msgs(host, pid, ch)
+        assert len(chat_msgs(host, pid)) == general, f"nothing of it reached General: {chat_msgs(host, pid)[-1]}"
+    pg.evaluate("TribeDM.back()")
     pg.evaluate("TribeApp.show('home')"); pg.wait_for_timeout(300)
     pg.evaluate("""() => { const dt = new DataTransfer(); dt.setData('text/plain', 'Ideas: a cozy farming game with seasons.'); document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); }""")
     pg.wait_for_selector("#dz-sheet.dz-choose"); assert "pasted" in sheet_text(pg).lower() and "pasted.txt" in sheet_text(pg)

@@ -1,0 +1,12 @@
+// The little of WebSockets a room needs: text messages, pings, a size limit. Node has no server for this built in.
+import crypto from 'node:crypto';
+export function accept(req, sock, { max = 65536 } = {}) {
+  const key = req.headers['sec-websocket-key']; if (!key || !/websocket/i.test(req.headers.upgrade || '')) { sock.destroy(); return null; }
+  sock.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${crypto.createHash('sha1').update(`${key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`).digest('base64')}\r\n\r\n`); sock.setNoDelay(true);
+  let buf = Buffer.alloc(0), parts = [], open = true, alive = true; const ws = { onmessage: null, onclose: null, send(s) { if (!open) return; if (sock.writableLength > 4e6) return end(); frame(1, Buffer.from(s)); }, close: () => end() };
+  function frame(op, d) { const n = d.length, h = n < 126 ? Buffer.from([128 | op, n]) : n < 65536 ? Buffer.from([128 | op, 126, n >> 8, n & 255]) : (() => { const b = Buffer.alloc(10); b[0] = 128 | op; b[1] = 127; b.writeBigUInt64BE(BigInt(n), 2); return b; })(); sock.write(Buffer.concat([h, d])); }
+  function end() { if (!open) return; open = false; clearInterval(beat); try { sock.end(Buffer.from([136, 0])); setTimeout(() => sock.destroy(), 500).unref(); } catch {} ws.onclose?.(); }
+  const beat = setInterval(() => { if (!alive) return end(); alive = false; frame(9, Buffer.alloc(0)); }, 20000); beat.unref?.();
+  sock.on('data', d => { buf = buf.length ? Buffer.concat([buf, d]) : d; while (open) { if (buf.length < 2) return; const op = buf[0] & 15, fin = buf[0] & 128, masked = buf[1] & 128; let n = buf[1] & 127, o = 2; if (!masked) return end(); if (n === 126) { if (buf.length < 4) return; n = buf.readUInt16BE(2); o = 4; } else if (n === 127) { if (buf.length < 10) return; const b = buf.readBigUInt64BE(2); if (b > BigInt(max)) return end(); n = Number(b); o = 10; } if (n > max) return end(); if (buf.length < o + 4 + n) return; const m = buf.subarray(o, o + 4), p = Buffer.from(buf.subarray(o + 4, o + 4 + n)); for (let i = 0; i < n; i++) p[i] ^= m[i & 3]; buf = buf.subarray(o + 4 + n); alive = true; if (op === 8) return end(); if (op === 9) { frame(10, p); continue; } if (op === 10) continue; parts.push(p); if (parts.reduce((a, x) => a + x.length, 0) > max) return end(); if (fin) { const s = Buffer.concat(parts).toString(); parts = []; ws.onmessage?.(s); } } });
+  sock.on('close', end); sock.on('error', end); return ws;
+}

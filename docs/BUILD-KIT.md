@@ -7,13 +7,15 @@ sites from permissively licensed libraries.
 - Catalog: `templates/buildkit.json` (stacks, pinned versions, licenses, CDN import maps, rules).
 - Server: `server/buildkit.js` picks the stack from the project's kind and tags (`server/sense.js`): 3D → `3d-game`,
   game → `2d-game`, a project that sounds like a video editor → `video`, a dashboard → `data-viz`, a site → `site`,
-  everything else → `app-ui`.
+  everything else → `app-ui`. An engine that brings its own stack wins over the kind: picking Flint core gives
+  `flint-game` ([FLINT-CORE.md](FLINT-CORE.md)).
 - Reaches builders through: a "Build kit" section in `TRIBE_CONTEXT.md` (libraries, import map, quality bar), the MCP
   tool `get_build_kit`, a one-line hint on build requests sent from the preview's Flint panel, and the stack chips in
   Studios and in Project setup › Make the starter.
 - Starters: `templates/starter-3d` (three.js + cannon-es: tone mapping, soft shadows, fixed-step physics with
   interpolation, follow camera, sound, loading screen, touch stick) and `templates/starter-video` (clips, trim, split,
-  reorder, titles, export via MediaRecorder, then MP4 through Mediabunny/WebCodecs when available; edits offline).
+  reorder, titles, export via MediaRecorder, then MP4 through Mediabunny/WebCodecs when available; edits offline). `templates/starter-flint` holds the Flint core game and its engine; its stack has a `how` line
+  in place of the import map.
 - API: `GET /api/buildkit` (whole kit), `GET /api/projects/:id/buildkit` (`{ kind, stack, importMap, hint }`).
 
 ## Rules for adding a library

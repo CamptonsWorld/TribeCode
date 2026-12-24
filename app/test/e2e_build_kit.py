@@ -41,7 +41,7 @@ def main():
     # ---- the catalog ----
     kit = json.loads((ROOT / "templates" / "buildkit.json").read_text())
     ids = [s["id"] for s in kit["stacks"]]
-    assert set(ids) == {"3d-game", "2d-game", "video", "app-ui", "site", "data-viz"}, ids
+    assert set(ids) == {"3d-game", "2d-game", "video", "app-ui", "site", "data-viz", "flint-game"}, ids
     for s in kit["stacks"]:
         assert s["title"] and s["what"] and len(s["rules"]) >= 5 and s["libs"], s["id"]
         assert (ROOT / "templates" / s["starter"]).is_dir(), s["starter"]
@@ -72,7 +72,7 @@ def main():
         host = ok(api("/bootstrap", "POST", {"name": "Camp"}))["token"]
 
         # ---- the whole kit ----
-        allk = ok(api("/buildkit", token=host)); assert len(allk["stacks"]) == 6
+        allk = ok(api("/buildkit", token=host)); assert len(allk["stacks"]) == 7
         assert api("/buildkit")[0] == 401
 
         # ---- a 3D project ----

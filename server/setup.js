@@ -6,7 +6,7 @@
 //                a README and the vision, git init, a first commit). An existing folder that isn't a repo yet gets
 //                git init. Pushing to GitHub stays the existing flow (POST /api/flow/github) and is only offered
 //                when GitHub is already set up.
-//   Starter      "Make the starter": files from templates/ (starter-game, tavern-3d or starter-site) copied into the
+//   Starter      "Make the starter": files from templates/ (by kind, or by the engine that was picked) copied into the
 //                repo (never overwriting a file), the palette as CSS variables, then one commit. The Preview opens.
 //
 //   GET  /api/projects/:id/setup            { kind, label, choices, roles: [...], starter: { ready, made, template } }
@@ -41,10 +41,12 @@ const ENGINES = {
     { id: 'littlejs', name: 'LittleJS', why: 'Tiny and fast. Great for arcade and pixel games.' },
     { id: 'phaser', name: 'Phaser', why: 'The big one: lots of examples, plugins and answers online.' },
     { id: 'threejs', name: 'three.js', why: 'When the game is 3D. Pairs with Rapier for physics.' },
+    { id: 'flint-core', name: 'Flint core', why: 'Friends play in one world and it changes while they play. 3D, side or top view, no installs.' },
   ],
   '3d': [
     { id: 'threejs-rapier', name: 'three.js + Rapier', why: 'Walk, slopes and steps with a character controller. The default for 3D.' },
     { id: 'threejs', name: 'three.js', why: 'Just the renderer: scenes, lights and models, no physics yet.' },
+    { id: 'flint-core', name: 'Flint core', why: 'A small 3D world friends play in together. It changes while they play, no installs.' },
   ],
   site: [
     { id: 'pico', name: 'Plain HTML + Pico', why: 'No build step. Plain HTML looks good right away.' },
@@ -93,6 +95,8 @@ const LINES = {
   other: ['Something small we made together.', 'Built in a weekend, kept for good.', 'A tiny thing, done well.', 'Made by friends, for friends.'],
 };
 const STARTER = { game: 'starter-game', '3d': 'starter-3d', video: 'starter-video' };   // everything else: starter-site (video: the sense tag)
+// Engine picks that bring their own starter and build kit stack (docs/FLINT-CORE.md), in the kinds that offer them.
+const PICKED = { 'flint-core': { kinds: ['game', '3d'], starter: 'starter-flint', stack: 'flint-game' } };
 const one = (s, n = 200) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
 
 module.exports = function setup({ P, W, base, sense, buildKit = null, readVision, createTask, broadcast, resetHub, getMembers, siteTpl = () => null, company = () => null }) {
@@ -114,8 +118,15 @@ module.exports = function setup({ P, W, base, sense, buildKit = null, readVision
   const hasVision = v => !!v.replace(/^#.*$/gm, '').replace(/Replace these lines together[\s\S]*/, '').replace(/\s+/g, ' ').trim();
   const gistOf = v => { const m = v.match(/##\s*What\s*\n+([^\n#]+)/i); return one(m ? m[1] : v.replace(/^#.*$/gm, '').trim().split('\n').find(Boolean) || '', 160); };
 
-  // the starter template: by kind, else a video editor when the project sounds like one (sense tag), else the site starter
-  const tplFor = (pid, kind) => STARTER[kind] || (kind !== 'game' && kind !== '3d' && senseOf(pid).tags.includes('video') ? STARTER.video : 'starter-site');
+  // the engineer's pick when it brings its own starter and stack, and the project is still a kind that offers it
+  const pickedFor = (pid, kind) => { const x = PICKED[(((all[pid] || {}).choices || {}).engineer || {}).id]; return x && x.kinds.includes(kind) ? x : null; };
+  // server/buildkit.js asks this. Once a starter is made, the files that are there decide, not a pick changed later.
+  const stackOf = pid => {
+    const made = ((all[pid] || {}).starter || {}).template; if (made) return (Object.values(PICKED).find(x => x.starter === made) || {}).stack || null;
+    const x = pickedFor(pid, senseOf(pid).kind); return x ? x.stack : null;
+  };
+  // the starter template: by the pick, then by kind, else a video editor when the project sounds like one (sense tag), else the site starter
+  const tplFor = (pid, kind) => (pickedFor(pid, kind) || {}).starter || STARTER[kind] || (kind !== 'game' && kind !== '3d' && senseOf(pid).tags.includes('video') ? STARTER.video : 'starter-site');
   function palettesFor(kind, tags) {
     const want = new Set([kind, ...tags].filter(Boolean));
     return PALETTES.map((p, i) => ({ p, s: p.when.filter(w => want.has(w)).length * 10 - i + (p.when.includes('*') ? 5 : 0) }))
@@ -211,7 +222,8 @@ module.exports = function setup({ P, W, base, sense, buildKit = null, readVision
     const { repo } = await ensureRepo(pid, me);
     const p = P.get(pid), e = entry(pid), pal = (e.choices || {}).artist ? PALETTES.find(x => x.id === e.choices.artist.id) : PALETTES[0];
     const tpl = tplFor(pid, o.kind), engine = (e.choices || {}).engineer;
-    const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    // names land in HTML and in JSON files alike, so a backslash and a line break are made safe too
+    const esc = s => String(s).replace(/[\u0000-\u001f\u2028\u2029]+/g, ' ').replace(/[&<>"\\]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\\': '&#92;' }[c]));
     const vars = ['--canvas', '--surface', '--accent', '--second', '--ink'];
     const fill = t => t.replace(/\{\{name\}\}/g, esc(p.name)).replace(/\{\{gist\}\}/g, esc(gistOf(v) || p.bio || ''))
       .replace(/\{\{tagline\}\}/g, esc(((e.choices || {}).writer || {}).name || p.bio || '')).replace(/\{\{engine\}\}/g, esc(engine ? engine.name : 'plain HTML'))
@@ -249,5 +261,5 @@ module.exports = function setup({ P, W, base, sense, buildKit = null, readVision
     } catch (e) { return fail(res, e.status || 500, e.message); }
     return fail(res, 404, 'no such setup route');
   }
-  return { route, view, ensureRepo, PALETTES, ENGINES };
+  return { route, view, ensureRepo, stackOf, PALETTES, ENGINES };
 };

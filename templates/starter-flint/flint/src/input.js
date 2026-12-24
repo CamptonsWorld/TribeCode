@@ -1,0 +1,27 @@
+// Keyboard, mouse, touch and gamepads, turned into the four small numbers the simulation takes.
+import { BTN } from './sim.js';
+const KEYS = { Space: 'jump', KeyJ: 'attack', KeyK: 'shoot', KeyE: 'use', KeyL: 'dash', ShiftLeft: 'dash', ShiftRight: 'dash' };
+export function controls(el, def, { onLook } = {}) {
+  const down = new Set(), look = { yaw: 0, pitch: def.view === 'top' ? undefined : def.view === 'side' ? 0.12 : 0.36, zoom: 1 }, stick = { x: 0, y: 0, id: null }, touch = new Set(), sees = { touch: false, pad: false }; let mouse = 0, drag = null, two = false, typing = false;
+  const off = []; const on = (t, n, f, o) => { t.addEventListener(n, f, o); off.push(() => t.removeEventListener(n, f, o)); }, field = e => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '');
+  on(window, 'keydown', e => { if (field(e) || typing || e.ctrlKey || e.metaKey) return; down.add(e.code); if (/^(Space|Arrow|Tab)/.test(e.code)) e.preventDefault(); }); on(window, 'keyup', e => down.delete(e.code)); on(window, 'blur', () => { down.clear(); mouse = 0; touch.clear(); stick.x = stick.y = 0; });
+  const p = def.kinds[def.playerKind].player;
+  on(el, 'contextmenu', e => e.preventDefault());
+  on(el, 'pointerdown', e => { if (e.pointerType === 'touch') { sees.touch = true; if (e.clientX < innerWidth * 0.45 && stick.id === null) { stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY; return; } } drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; if (e.pointerType === 'mouse') mouse |= e.button === 2 ? (p.shoot ? BTN.shoot : 0) : e.button === 0 ? (p.attack ? BTN.attack : p.shoot ? BTN.shoot : 0) : 0; try { el.setPointerCapture(e.pointerId); } catch {} });
+  on(window, 'pointermove', e => { if (e.pointerId === stick.id) { const dx = e.clientX - stick.ox, dy = e.clientY - stick.oy, l = Math.hypot(dx, dy) || 1, k = Math.min(1, l / 52); stick.x = dx / l * k; stick.y = dy / l * k; return; } const locked = document.pointerLockElement === el; if (def.view === 'third' && (locked || (drag && e.pointerId === drag.id))) { const dx = locked ? e.movementX : e.clientX - drag.x, dy = locked ? e.movementY : e.clientY - drag.y; if (drag) { drag.x = e.clientX; drag.y = e.clientY; } const s = e.pointerType === 'touch' ? 0.007 : 0.0045; look.yaw -= dx * s; look.pitch = Math.max(-0.05, Math.min(1.35, look.pitch + dy * s)); onLook?.(); } });
+  const up = e => { if (e.pointerId === stick.id) { stick.id = null; stick.x = stick.y = 0; } if (drag && e.pointerId === drag.id) drag = null; if (e.pointerType === 'mouse') mouse = 0; }; on(window, 'pointerup', up); on(window, 'pointercancel', up);
+  on(el, 'wheel', e => { e.preventDefault(); look.zoom = Math.max(0.45, Math.min(2, look.zoom * (1 + Math.sign(e.deltaY) * 0.08))); }, { passive: false });
+  const dir = (x, z) => { if (def.view === 'side') return [Math.round(x * 127), 0]; const y = def.view === 'third' ? look.yaw : 0, c = Math.cos(y), s = Math.sin(y); return [Math.round((x * c + z * s) * 127), Math.round((-x * s + z * c) * 127)]; };
+  function pads() { try { return [...(navigator.getGamepads?.() || [])].filter(g => g && g.connected && g.mapping === 'standard'); } catch { return []; } }
+  function padRead(g) { const d = v => Math.abs(v) < 0.2 ? 0 : v, b = i => g.buttons[i]?.pressed; let x = d(g.axes[0]), z = d(g.axes[1]); if (b(14)) x = -1; if (b(15)) x = 1; if (b(12)) z = -1; if (b(13)) z = 1; let k = 0; if (b(0)) k |= BTN.jump; if (b(2)) k |= BTN.attack; if (b(7) || b(5)) k |= BTN.shoot; if (b(1) || b(4)) k |= BTN.dash; if (b(3)) k |= BTN.use; if (def.view === 'third') { look.yaw -= d(g.axes[2]) * 0.05; look.pitch = Math.max(-0.05, Math.min(1.35, look.pitch + d(g.axes[3]) * 0.03)); } return [x, z, k]; }
+  // One entry per player on this device. Player 2 is the arrow keys (or the second gamepad).
+  function read() {
+    let x = 0, z = 0, k = mouse; const h = c => down.has(c); if (h('KeyA')) x--; if (h('KeyD')) x++; if (h('KeyW')) z--; if (h('KeyS')) z++; if (!two) { if (h('ArrowLeft')) x--; if (h('ArrowRight')) x++; if (h('ArrowUp')) z--; if (h('ArrowDown')) z++; }
+    for (const c in KEYS) if (h(c) && !(two && c === 'ShiftRight')) k |= BTN[KEYS[c]]; for (const t of touch) k |= BTN[t]; if (stick.id !== null) { x = stick.x; z = stick.y; }
+    const g = pads(); if (g.length) sees.pad = true; const first = two && g.length < 2 ? null : g[0]; if (first) { const q = padRead(first); if (q[0] || q[1]) { x = q[0]; z = q[1]; } k |= q[2]; } const l = Math.hypot(x, z); if (l > 1) { x /= l; z /= l; }
+    if (def.view === 'side' && z < -0.5 && !(k & BTN.jump) && h('KeyW')) k |= BTN.jump; const a = Math.round(look.yaw / 6.2831853 * 1024) & 1023, all = [[...dir(x, z), k, a]];
+    if (two) { let x2 = 0, z2 = 0, k2 = 0; if (h('ArrowLeft')) x2--; if (h('ArrowRight')) x2++; if (h('ArrowUp')) z2--; if (h('ArrowDown')) z2++; if (h('Enter')) k2 |= BTN.jump; if (h('ShiftRight')) k2 |= BTN.attack; if (h('Slash')) k2 |= BTN.shoot; if (h('Period')) k2 |= BTN.use; if (h('Comma')) k2 |= BTN.dash; const q = g[g.length > 1 ? 1 : 0]; if (q) { const v = padRead(q); if (v[0] || v[1]) { x2 = v[0]; z2 = v[1]; } k2 |= v[2]; } const m = Math.hypot(x2, z2); if (m > 1) { x2 /= m; z2 /= m; } all.push([...dir(x2, z2), k2, a]); }
+    return typing ? all.map(() => [0, 0, 0, a]) : all;
+  }
+  return { read, look, stick, touch, sees, set two(v) { two = v; }, get two() { return two; }, set typing(v) { typing = v; down.clear(); }, close: () => off.forEach(f => f()) };
+}

@@ -41,7 +41,7 @@
   async function probeBrain() {
     probe = { state: 'checking', models: [] }; draw();
     let models = [];
-    try { const b = C().connected() ? (await C().api('/brain')).brain : null; if (b && b.online) { probe = { state: 'host', models: [b.model] }; draw(); return; } } catch {}
+    try { const b = C().connected() ? await C().api('/llm') : null; if (b && b.online) { probe = { state: 'host', models: [b.via || b.model] }; draw(); return; } } catch {}
     // Only look for Ollama on this device when it could be the host (no tribe yet, or this page is served by this computer).
     const here = /^(localhost|127\.0\.0\.1|\[::1\]|tauri\.localhost)$/.test(location.hostname) || location.protocol === 'tauri:';
     if (C().connected() && !here) { probe = { state: 'missing', models: [] }; draw(); return; }

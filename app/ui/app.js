@@ -314,9 +314,9 @@
   async function refreshBrain() {
     if (!C.connected()) return;
     try {
-      const { brain } = await C.api('/brain');
-      serverBrain = brain; refresh();
-      $('#brain-status').title = brain.online ? 'Local brain running on the tribe host' : brain.error;
+      const b = await C.api('/llm');   // is the tribe's AI on? (/brain is the project's What we know)
+      serverBrain = { online: b.online, model: b.cloud ? b.via : (b.ollama || {}).model || b.model }; refresh();
+      $('#brain-status').title = b.online ? 'Local brain running on the tribe host' : 'The tribe\'s AI is off';
     } catch {}
   }
   $('#standup-go').addEventListener('click', async () => {

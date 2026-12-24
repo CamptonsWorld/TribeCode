@@ -1918,7 +1918,12 @@ async function apiInProject(req, res, url) {
   if (a === 'chan2') return chan2.route(req, res, ctx());   // p16-chan
   if (a === 'embeds') return embeds.route(req, res, ctx());    // feat/chat2
   if (a === 'captures') return captures.route(req, res, ctx());   // feat/captures
-  if (a === 'brain') return brainHub.route(req, res, ctx());   // p13 Files · What we know (server/brainhub.js)
+  if (a === 'brain' && b === 'standup' && m === 'POST') {   // "Write today's standup": in front of What we know, which answers everything else here
+    if (me.role === 'spectator') return fail(res, 403, 'Spectators can read, not write the standup.');
+    const text = await standup().catch(e => { console.error(e); return null; });
+    return text ? send(res, 200, { text }) : fail(res, 503, brain.status().error || 'local brain is off');
+  }
+  if (a === 'brain') return brainHub.route(req, res, ctx());   // p13 Files · What we know (server/brainhub.js). Is the AI on? GET /api/llm
   if (a === 'packs') return packs.route(req, res, ctx());   // feat/captures: Settings › Packs (host only)
   if (a === 'gifs') return gifs.route(req, res, ctx());        // feat/chat2
   if (a === 'files') return assetFiles.route(req, res, ctx());   // feat/viewers: repo assets for the 3D / pixel-art viewers
@@ -2088,13 +2093,6 @@ async function apiInProject(req, res, url) {
   if (a === 'flint') return flint.route(req, res, ctx());   // feat/flint: GET status, POST /ask streams the local model's reply
   if (a === 'look') return look.route(req, res, ctx());   // feat/customize: Settings › Look + the project menu's Customize (server/look.js)
   if (a === 'llm') return llm.route(req, res, ctx());   // feat/any-llm: Settings › Flint's brain (host sets provider + key; key never leaves the host)
-  if (a === 'brain') {
-    if (m === 'GET') return send(res, 200, { brain: await brain.refresh() });
-    if (m === 'POST' && b === 'standup') {
-      const text = await standup().catch(e => { console.error(e); return null; });
-      return text ? send(res, 200, { text }) : fail(res, 503, brain.status().error || 'local brain is off');
-    }
-  }
   if (a === 'bugs') {
     const handled = await bugs.route(req, res, { m, b, c, parts, me, readBody, send, fail });
     if (handled !== null) return;

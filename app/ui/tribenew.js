@@ -317,7 +317,7 @@
     const show = () => { const h = $('#tn-help', el); if (h) h.hidden = !helpOk; };
     if (helpOk !== null) return show();
     helpOk = false;
-    if (inTribe() && !solo()) { try { const r = await C().api('/brain'); helpOk = !!(r && r.brain && r.brain.online); } catch { helpOk = false; } }
+    if (inTribe() && !solo()) { try { const r = await C().api('/llm'); helpOk = !!(r && r.online); } catch { helpOk = false; } }
     show();
   }
   async function helpWrite() {

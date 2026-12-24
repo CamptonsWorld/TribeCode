@@ -19,7 +19,7 @@
       { kind: 'Action', label: 'Dictate into chat', keys: 'voice speech mic talk type', hint: 'Ctrl Shift D', run: () => window.TribeSpeech && window.TribeSpeech.dictate(document.querySelector('#chat-input')) },
       { kind: 'Action', label: 'Connect your AI', keys: 'agent mcp ai claude codex gemini cursor qwen', run: () => A.connectClaude() },
       { kind: 'Action', label: 'Report a bug', keys: 'issue problem crash', hint: 'Ctrl Shift B', run: () => window.TribeBugs.capture() },
-      { kind: 'Action', label: "Write today's standup", keys: 'brain recap summary', run: () => { A.show('home'); document.querySelector('#standup-go').click(); } },
+      { kind: 'Action', label: "Write today's standup", keys: 'brain recap summary', run: () => { A.show('home'); const b = document.querySelector('#standup-go'); b.click(); setTimeout(() => { const more = b.closest('details'); if (more) more.open = true; b.scrollIntoView({ block: 'center' }); }, 250); } },   // it is under More: open it, or nothing seems to happen
       { kind: 'Action', label: 'Toggle dark / light', keys: 'theme mode', hint: 'Ctrl Shift L', run: () => { const st = S.get(), next = document.body.classList.contains('dark') ? (st.themeLight || 'light') : (st.themePicked && st.themeDark ? st.themeDark : (st.themeDark && st.themeDark !== 'dark' ? st.themeDark : 'campfire')); S.set(window.TribeThemes ? { ...window.TribeThemes.pick(next), themeSystem: false } : { theme: next }); A.refresh(); } },
       { kind: 'Action', label: 'Tour with Flint', keys: 'help tutorial tour guide look around show me', run: () => window.TribeFlintTour && window.TribeFlintTour.start() },
       // the demo only ever starts when someone asks for it (never on open)
@@ -68,7 +68,7 @@
     const raw = $('#pal-input').value, cmds = /^\s*>/.test(raw), q = raw.replace(/^\s*>/, '').trim().toLowerCase();
     const extra = providers.flatMap(f => { try { return f(q) || []; } catch (e) { console.error(e); return []; } }).filter(it => !cmds || CMD.has(it.kind));
     const dests = new Set([...items, ...extra].filter(it => it.dest).map(it => norm(it.label)));
-    const ranked = [...items.filter(it => !cmds || CMD.has(it.kind)), ...extra].filter(it => it.dest || it.kind !== 'Go to' || !dests.has(norm(it.label))).map(it => [it.score !== undefined ? it.score : score(q, it), it]).filter(([s]) => s >= 0).sort((a, b) => b[0] - a[0]).map(([, it]) => it);
+    const ranked = [...items.filter(it => !cmds || CMD.has(it.kind)), ...extra].filter(it => it.dest || it.kind !== 'Go to' || !dests.has(norm(it.label))).map(it => [q && it.label.toLowerCase() === q ? 1e6 : it.score !== undefined ? it.score : score(q, it), it]).filter(([s]) => s >= 0).sort((a, b) => b[0] - a[0]).map(([, it]) => it);
     const grouped = ranked.filter(it => it.group).slice(0, 6);   // p16: a group (Messages) keeps its rows together, after the rest
     shown = [...ranked.filter(it => !it.group).slice(0, 12 - grouped.length), ...grouped];
     sel = Math.min(sel, Math.max(0, shown.length - 1));

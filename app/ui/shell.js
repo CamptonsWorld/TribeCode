@@ -283,7 +283,6 @@
     const k = st.dataset.stream; closeDrawer();
     const lit = () => drawStreams();   // the lit row follows the conversation that is open, not the last view change
     if (k === 'general') return go('chat');
-    if (k === 'agents') { coord('agents'); setTimeout(() => { const t = $('#talk-input'); if (t) { t.scrollIntoView({ block: 'center' }); t.focus(); } }, 400); return; }
     if (k.startsWith('dm:') && window.TribeDM) Promise.resolve(window.TribeDM.open(k.slice(3))).then(lit, lit);
     if (k.startsWith('ch:') && window.TribeDM) Promise.resolve(window.TribeDM.openChannel(k.slice(3))).then(lit, lit);   // feat/chat2
   });

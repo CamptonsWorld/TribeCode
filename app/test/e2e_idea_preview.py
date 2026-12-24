@@ -11,7 +11,8 @@ Then the dashboard: the band shows what was made (Website / Phone app / App), ON
 Getting started strip over the chat. Change it remakes it from new words; "Make it an app instead" switches the kind;
 Keep editing opens the right creator. A save the tribe refuses still shows the preview ("Shown here only"); a preview
 that cannot be made lands on the dashboard with one honest line and Try again. Back while it is being made is back:
-it doesn't open again when it's done. Phone 390: no sideways scroll, 40px buttons. No console errors.
+it doesn't open again when it's done. "Turn on edit mode" said to Flint: Select is on for the game, and with nothing made
+he says so. Phone 390: no sideways scroll, 40px buttons. No console errors.
 Usage: python app/test/e2e_idea_preview.py [--shots DIR]
 """
 import os, subprocess, sys, tempfile, time, json, pathlib
@@ -37,6 +38,12 @@ def create(pg, idea):
     pg.wait_for_selector("#fpv .fpv-acts", timeout=40000); pg.wait_for_timeout(800)
     return pg.evaluate("TribeFirstLook.state()")
 
+def edit_mode(pg):
+    """'Turn on edit mode' said to Flint: what he answers"""
+    n = pg.locator("#flint .fl-msg.fl").count(); pg.evaluate("void TribeFlint.ask('turn on edit mode')")
+    pg.wait_for_function("n => document.querySelectorAll('#flint .fl-msg.fl').length > n && !document.querySelector('#flint .fl-msg.streaming')", arg=n, timeout=20000)
+    return pg.locator("#flint .fl-msg.fl").last.text_content()
+
 def frame_text(pg):
     pg.wait_for_function("(() => { const f = document.querySelector('#fpv-frame'); try { return f && f.contentDocument === null || (f.contentWindow && f.contentWindow.length >= 0); } catch { return true; } })()")
     for fr in pg.frames:
@@ -59,6 +66,9 @@ def main():
             pg = b.new_page(viewport={"width": 1440, "height": 900}); watch(pg, "1440")
             pg.goto(BASE + "/?skipIntro=1"); pg.wait_for_function("window.TribeFirstLook && TribeClient.connected()", timeout=20000); pg.wait_for_timeout(1200)
             shot(pg, "1440-home")
+            said = edit_mode(pg); assert "nothing in the preview to pick yet" in said, ("no preview, no edit mode", said)
+            pg.evaluate("TribePreview.close()"); pg.evaluate("TribeApp.show('home')"); pg.wait_for_timeout(400)
+
             # ---------- 1: a website ----------
             pg.evaluate("TribeProjects.gallery()"); pg.wait_for_selector("#np-idea"); shot(pg, "1440-create")
             pg.fill("#np-idea", "A website for my friend's bakery"); pg.click("#np-idea-go")
@@ -128,6 +138,10 @@ def main():
             assert "/preview/" in src, ("the game runs from the project's code in the preview", src)
             assert pg.locator('#fpv [data-fpv="better"]').count() == 0, "no Polish for a game"
             pg.wait_for_timeout(1500); shot(pg, "1440-game")
+            pg.click('#fpv [data-fpv="close"]'); pg.wait_for_timeout(600)
+            said = edit_mode(pg); assert "Edit is on" in said, said
+            pg.wait_for_selector("#pvw .pvw-edit[aria-pressed=true]", timeout=5000)   # it said so for months, and nothing was on
+            pg.evaluate("TribePreview.close()"); pg.evaluate(f"TribeFirstLook.open('{st['pid']}')"); pg.wait_for_selector("#fpv .fpv-acts", timeout=20000)
             # switch the kind
             pg.click('#fpv [data-fpv="as"][data-as="site"]'); pg.wait_for_function("TribeFirstLook.state() && TribeFirstLook.state().kind === 'site'", timeout=30000)
             pg.wait_for_selector("#fpv .fpv-acts"); assert "Make it a game instead" in pg.inner_text("#fpv")

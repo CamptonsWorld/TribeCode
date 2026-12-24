@@ -116,7 +116,12 @@ def main():
             pg.evaluate("TribePreview.open()"); until(pg, lambda: "habits" in shown(pg).lower(), "the app in Preview")
             assert pg.evaluate("TribePreview.source()") == "app" and "App Creator" in pg.inner_text("#pvw-meta") and pg.is_disabled(".pvw-edit")
             assert pg.locator("#pvf button:has-text('Open App Creator')").count() == 1, pg.inner_text("#pvf")
+            # "turn on edit mode" goes where it is changed: App Creator here, the designer for the website below
+            pg.evaluate("void TribeFlint.ask('turn on edit mode')"); pg.wait_for_function("!!document.querySelector('#apc') && !document.querySelector('#pvw')", timeout=8000)
+            pg.evaluate("TribeAppCreator.close()"); pg.wait_for_timeout(400); pg.evaluate("TribePreview.open()"); until(pg, lambda: "habits" in shown(pg).lower(), "the app in Preview again")
             shot(pg, "1440-app"); pg.click('#pvw [data-src="site"]'); until(pg, lambda: "Fresh bread by six" in shown(pg), "the website, one tap away")
+            pg.evaluate("void TribeFlint.ask('turn on edit mode')"); pg.wait_for_function("document.body.classList.contains('wdz-open') && !document.querySelector('#pvw')", timeout=8000)
+            pg.evaluate("TribeSiteDesigner.close()"); pg.wait_for_timeout(400); pg.evaluate("TribePreview.open()"); until(pg, lambda: "Fresh bread by six" in shown(pg), "the website in Preview again")
 
             # ---------- the code's first page comes before what was made, also in a Preview that is already open ----------
             pg.click('#pvw [data-src="app"]'); until(pg, lambda: "habits" in shown(pg).lower(), "the app again")

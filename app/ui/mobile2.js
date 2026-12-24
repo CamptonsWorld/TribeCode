@@ -654,7 +654,7 @@
     if (k === 'brain') { if (DM() && DM().current() !== 'general') DM().back(); App().show('chat'); setTimeout(() => { const i = inp(); if (i) { if (!/^@brain\b/.test(i.value)) i.value = '@brain ' + i.value.replace(/^@brain\s*/, ''); i.dispatchEvent(new Event('input')); i.focus(); } talkLabel(); }, 60); return; }
     if (k === 'manage') return window.TribeAgentsHub && window.TribeAgentsHub.open(document.body.classList.contains('global') ? { global: true } : undefined);
     if (k === 'desktop') { if (window.TribeRepo && window.TribeRepo.sendToDesktop) return window.TribeRepo.sendToDesktop({}); return App().show('repo'); }
-    if (k === 'agents') { if (window.TribeCoord) window.TribeCoord.open('agents'); else App().show('coord'); setTimeout(() => { const t = $('#talk-input'); if (t) t.scrollIntoView({ block: 'center' }); }, 400); return; }
+    if (k === 'agents') return window.TribeCoord ? window.TribeCoord.open('agents') : App().show('coord');
     if (k.startsWith('dm:') && DM()) { DM().open(k.slice(3)); setTimeout(talkLabel, 0); }
     if (k.startsWith('ch:') && DM()) { DM().openChannel(k.slice(3)); setTimeout(talkLabel, 0); }   // feat/chat2
     if (k === 'newch' && window.TribeChannels) window.TribeChannels.create();
@@ -721,12 +721,7 @@
       if (k === 'notify') return window.TribeNotify && (window.TribeNotify.settingsTab || window.TribeNotify.openSettings)();
       if (k === 'settings') return window.TribeSettings && window.TribeSettings.open();
       if (k === 'guide') return window.TribeGuide && window.TribeGuide.open();
-      if (k === 'ask' && ag) {
-        if (window.TribeCoord) window.TribeCoord.open('agents'); else App().show('coord');
-        const handle = '@' + ag.name + ' ';
-        const fill = n => { const t = $('#talk-input'); if (t) { t.value = handle; t.focus(); t.scrollIntoView({ block: 'center' }); } else if (n) setTimeout(() => fill(n - 1), 150); };
-        setTimeout(() => fill(12), 120);
-      }
+      if (k === 'ask' && ag) return window.TribePeople && window.TribePeople.open(m.id, { ask: true, stay: true });
     });
   }
   // Tap someone's avatar in chat (or in the people lists) for their profile.

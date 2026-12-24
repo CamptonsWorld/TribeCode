@@ -2,6 +2,7 @@
 // to the desktop" on a friend's agent sheet, which fills the pet's name and pixel portrait and opens it.
 // Usage: node app/test/deskpet_link_test.js   (TRIBE_SHOTS_DIR=<dir> keeps screenshots)
 'use strict';
+process.env.TRIBE_LOOK_STILL ??= '0';   // about what opens by itself (docs/BATCH-TESTING.md)
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const { spawn } = require('node:child_process'); const fs = require('node:fs'), os = require('node:os'), path = require('node:path');

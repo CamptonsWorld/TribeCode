@@ -8,6 +8,7 @@ zip, and one note after real work, once. No sideways scroll at 390px.
 
 Usage: python app/test/e2e_my_stuff.py
 """
+import os; os.environ.setdefault("TRIBE_LOOK_STILL", "0")   # about what opens by itself (docs/BATCH-TESTING.md)
 import base64, functools, http.server, io, json, os, shutil, subprocess, sys, tarfile, tempfile, threading, time, urllib.request, zipfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright

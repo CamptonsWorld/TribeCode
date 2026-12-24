@@ -8,6 +8,7 @@ this browser: the same archive, delete and restore. No sideways scroll and 44px 
 
 Usage: python app/test/e2e_tidy_projects.py
 """
+import os; os.environ.setdefault("TRIBE_LOOK_STILL", "0")   # about what opens by itself (docs/BATCH-TESTING.md)
 import functools, http.server, json, os, shutil, subprocess, sys, tempfile, threading, time, urllib.error, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright

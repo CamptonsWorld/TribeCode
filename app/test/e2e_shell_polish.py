@@ -16,6 +16,7 @@ pop-out, Connect GitHub on Home › Code, the sidebar's foot rows, the Workshop 
      and the pill is centred on its tile (within 1px); in every theme, at 100%, 125% and 150% zoom.
 Usage: python app/test/e2e_shell_polish.py   (writes docs/screenshots/rail-active.png, home-header.png, plans-popout.png,
 home-code-github.png, rail-aligned.png)"""
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import base64, json, os, subprocess, tempfile, time, urllib.request, urllib.error
 from pathlib import Path
 from playwright.sync_api import sync_playwright

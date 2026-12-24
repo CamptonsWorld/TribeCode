@@ -7,6 +7,7 @@
           (note, checklist, poll, Accept); a spectator only looks; empty and error states (Retry); 390px layout.
 Usage: python app/test/e2e_widgets_v2.py [--shots]   (--shots saves docs/screenshots/widgets-picker.png, widgets-sidebar.png)
 """
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import json, os, shutil, subprocess, sys, tempfile, time, urllib.request, urllib.error
 from datetime import datetime, timedelta
 from pathlib import Path

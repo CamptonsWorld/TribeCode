@@ -7,6 +7,7 @@
 - The leftovers are gone: no "Most active" chip, no second Invite button, At a glance is one slim line.
 - fleet.js's old Connect tabs are gone; their links open Agents's Add an agent.
 """
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import os, subprocess, tempfile, time, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright

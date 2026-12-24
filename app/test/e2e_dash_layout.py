@@ -9,6 +9,7 @@
 5. "Share link" with nothing to share opens Publish instead of a dead-end toast.
 6. A website's suggested tasks are website tasks (no "order").
 Usage: python app/test/e2e_dash_layout.py   (screenshots: /tmp/dash-layout-1440.png, -1440-busy.png, -390.png)"""
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import os, re, subprocess, sys, tempfile, time, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright

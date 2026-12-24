@@ -17,6 +17,7 @@ send lands live for the host AND on disk -> the server restarts -> everything is
   10. An existing member opening a second project's invite gets that project (no second account).
 Usage: python app/test/e2e_friend_flow.py
 """
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import base64, json, os, re, signal, subprocess, sys, tempfile, threading, time, urllib.request, urllib.error
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path

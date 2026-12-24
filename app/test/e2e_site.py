@@ -1,6 +1,7 @@
 """GitHub Pages friend link: go.html#s=<host>&c=<code> checks the host, then hands off to its /join page.
 Also: the server's quick invite builds site links for public hosts, and the installed app offers notifications.
 Usage: python app/test/e2e_site.py"""
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import json, os, subprocess, sys, tempfile, time, urllib.request, http.server, threading, functools
 from pathlib import Path
 from playwright.sync_api import sync_playwright

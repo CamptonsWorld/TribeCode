@@ -14,6 +14,7 @@
 Usage: python app/test/e2e_preview_polish.py [--shots]   (--shots saves docs/screenshots/preview-desktop.png,
        preview-flint-edit.png, preview-phone.png)
 """
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import base64, json, os, struct, subprocess, sys, tempfile, threading, time, urllib.request, urllib.error, zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path

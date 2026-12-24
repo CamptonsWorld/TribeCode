@@ -1,5 +1,6 @@
 """Phone test: host shows the invite QR, an iPhone-sized browser scans it (decoded from a screenshot),
 joins, uses the bottom tab bar, chats and moves a task by tap. Usage: python app/test/e2e_mobile.py [--shots]"""
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import json, subprocess, sys, tempfile, time, urllib.request
 from pathlib import Path
 import cv2

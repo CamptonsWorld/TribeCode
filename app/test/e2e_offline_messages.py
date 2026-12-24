@@ -13,6 +13,7 @@ A host, a friend on a computer (1300px) and a friend on a phone (/m/<key>/, 390p
   - A refusal (a channel the friend may not post in) shows "Didn't send · Try again · Delete".
   - Project icons are drawn in full colour (no filter on .pj-face.emo).
 Usage: python app/test/e2e_offline_messages.py [--shots DIR]"""
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import base64, json, os, subprocess, sys, tempfile, time, urllib.request, urllib.error
 from pathlib import Path
 from playwright.sync_api import sync_playwright

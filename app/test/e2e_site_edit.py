@@ -8,6 +8,7 @@ Site templates (server/sitetemplates.js): save a project's website as a template
 start a new project from it in the setup guide's starter and with POST /projects/:id/site-template (nothing overwritten).
 Usage: python app/test/e2e_site_edit.py
 """
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import json, os, subprocess, tempfile, threading, time, urllib.request, urllib.error
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path

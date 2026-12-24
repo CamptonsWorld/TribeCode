@@ -14,6 +14,7 @@ and suggestion panel are gone from the app. The server checks below are unchange
   Phone 390px: the preview fits, no sideways scroll. Overview: a small "Website" link once the page exists.
 Usage: python app/test/e2e_website.py [--shots]
 """
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import json, os, struct, subprocess, sys, tempfile, time, urllib.request, urllib.error, zlib, base64
 from pathlib import Path
 from playwright.sync_api import sync_playwright

@@ -12,6 +12,7 @@ the people button no longer covers the Agents tab and the huddle button is in th
 a Show me that finds nothing says so honestly (not "Open a project first") as a warning.
 Usage: python app/test/e2e_demo_rings.py
 """
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import os, subprocess, sys, tempfile, time, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright

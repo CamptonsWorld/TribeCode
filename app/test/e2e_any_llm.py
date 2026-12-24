@@ -11,6 +11,7 @@
   5. Phone at 390px: Settings and Flint's brain fit. No console errors anywhere.
 Usage: python app/test/e2e_any_llm.py [--shots]   (--shots writes docs/screenshots/any-llm-*.png)
 """
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import json, os, re, subprocess, sys, tempfile, threading, time, urllib.request, urllib.error
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path

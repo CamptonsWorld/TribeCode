@@ -10,6 +10,7 @@ UI: the new shell (circle rail, nest, More menu, breadcrumbs, right panel, previ
 its deep views, the bug board with its ⋯ menu, the "+" new project dialog, and the phone drawer.
 Usage: python app/test/e2e_coord.py [--shots]
 """
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import base64, json, os, subprocess, sys, tempfile, time, urllib.request, urllib.error
 from pathlib import Path
 from playwright.sync_api import sync_playwright

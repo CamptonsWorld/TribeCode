@@ -12,6 +12,7 @@ Host Camp (a lead), builder Maya, in the project "Game" (a folder, rule "Leads a
 Screenshots: docs/screenshots/board-desktop.png, board-phone.png, board-save.png (or TRIBE_SHOTS).
 Usage: python3 app/test/e2e_board.py
 """
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import json, os, subprocess, tempfile, time, urllib.request, urllib.error
 from pathlib import Path
 from playwright.sync_api import sync_playwright

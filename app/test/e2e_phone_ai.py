@@ -12,6 +12,7 @@
   7. Never: @ai falls back to the queue. With the local model on (mock Ollama), @ai answers right away.
 Usage: python app/test/e2e_phone_ai.py
 """
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import json, os, re, signal, subprocess, sys, tempfile, time, urllib.request, urllib.error
 from pathlib import Path
 from playwright.sync_api import sync_playwright

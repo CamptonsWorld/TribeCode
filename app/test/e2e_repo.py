@@ -4,6 +4,7 @@ Sets up a temp project repo in /tmp with a bare "origin", main and two feature b
 with each other, starts the server with --repo, and drives a desktop host + an iPhone-sized friend.
 Usage: python app/test/e2e_repo.py [--shots]
 """
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import json, os, subprocess, sys, tempfile, time, urllib.request, urllib.error
 from pathlib import Path
 from playwright.sync_api import sync_playwright

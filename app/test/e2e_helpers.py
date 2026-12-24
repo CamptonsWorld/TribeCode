@@ -2,6 +2,7 @@
 its steps are Flint's steps on the dashboard). Meet Flint → Give Flint an AI (or keep simple rules) →
 Bring your own AI (or later); then the card is gone for good. Flint's dock shows only the Ask box until a conversation
 starts, and the project faces (emoji and pictures) are true squares."""
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import json, os, subprocess, tempfile, time, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright

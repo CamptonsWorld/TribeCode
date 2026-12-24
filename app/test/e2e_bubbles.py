@@ -7,6 +7,7 @@ bubble, the voice note's "0:09 · 35.5 KB" meta, a tick on yours, the conversati
 pill on desktop, and no horizontal overflow at 390px. Screenshots: docs/screenshots/chat-bubbles*.png.
 Usage: python app/test/e2e_bubbles.py
 """
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import base64, glob, json, os, struct, subprocess, sys, tempfile, time, urllib.request, urllib.error, zlib
 from datetime import datetime, timedelta, timezone
 from pathlib import Path

@@ -8,6 +8,7 @@ tree; traversal (../, absolute, symlinks to outside) is 400/404; Docs lists the 
 nested file (keyboard: / then Enter); the choice is remembered; phones (390px) drill down with no page overflow.
 Usage: python app/test/e2e_files_code.py [--shots]
 """
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import json, os, subprocess, sys, tempfile, time, urllib.parse, urllib.request, urllib.error
 from pathlib import Path
 from playwright.sync_api import sync_playwright

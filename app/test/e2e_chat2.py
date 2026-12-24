@@ -10,6 +10,7 @@ shows Your GIFs + paste a link. Pin / unpin from the message menu and the header
 highlight spans the line, and a 390px phone has no sideways scroll (switcher + GIF picker as sheets, long-press pin).
 Usage: python app/test/e2e_chat2.py
 """
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import base64, http.server, json, os, struct, subprocess, sys, tempfile, threading, time, urllib.request, urllib.error, zlib
 from pathlib import Path
 from playwright.sync_api import sync_playwright

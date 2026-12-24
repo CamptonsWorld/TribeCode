@@ -18,6 +18,7 @@ and a next step on every screen (no dead ends).
      emoji-only / RTL names, a huge paste, and sw.js (every shell file listed once, nothing missing).
 Screenshots go to $FIRST_RUN_SHOTS (default: a temp folder). Usage: python app/test/e2e_first_run.py
 """
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import base64, json, os, re, struct, subprocess, sys, tempfile, time, urllib.request, urllib.error, zlib
 from pathlib import Path
 from playwright.sync_api import sync_playwright

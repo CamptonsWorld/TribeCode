@@ -3,6 +3,7 @@ Tribe & Agents, Project Stream, Repo & Tools. Checks section order, the checklis
 collapse being remembered, Who is here / Agents, the standup + drop zone moved in, and the phone at 390px.
 Usage: python app/test/e2e_overview2.py   (writes docs/screenshots/overview2-desktop.png and overview2-phone.png)
 """
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import json, os, subprocess, sys, tempfile, time, urllib.request, urllib.error
 from pathlib import Path
 from playwright.sync_api import sync_playwright

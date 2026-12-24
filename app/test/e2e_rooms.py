@@ -8,6 +8,7 @@ branch" worktrees and commits attributed to the right member; per-member GitHub 
 project scoping; and the mobile project switcher.
 Usage: python app/test/e2e_rooms.py [--shots]
 """
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import json, os, stat, subprocess, sys, tempfile, time, urllib.request, urllib.error
 from pathlib import Path
 from playwright.sync_api import sync_playwright

@@ -10,6 +10,7 @@
         sideways scroll. No console errors.
 Usage: python app/test/e2e_whiteboard.py [--shots]   (--shots saves docs/screenshots/whiteboard-*.png)
 """
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import json, os, subprocess, sys, tempfile, time, urllib.request, urllib.error
 from pathlib import Path
 from playwright.sync_api import sync_playwright

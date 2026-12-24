@@ -2,6 +2,7 @@
 Three steps (you: name + icon, look: theme + accent, last touches: language + text size) with a live preview; choices
 apply as you click and persist; Skip/Esc leave at any point; it hands off to the first run so only one onboarding thing
 shows at a time; it reopens from Settings and the profile menu; never with ?skipIntro. Screenshots go to $PZ_SHOTS."""
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import json, os, struct, subprocess, tempfile, time, urllib.request, zlib
 from pathlib import Path
 from playwright.sync_api import sync_playwright

@@ -18,6 +18,7 @@ phone 390px: the repo hero's Home Screen button opens the Add to Home Screen she
 the Folder sheet on desktop.
 Usage: python app/test/e2e_export.py [--shots]
 """
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import base64, http.server, json, os, shutil, struct, subprocess, sys, tempfile, threading, time, urllib.request, urllib.error
 from pathlib import Path
 from playwright.sync_api import sync_playwright

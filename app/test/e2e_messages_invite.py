@@ -3,6 +3,7 @@
   - Just you in the tribe: a line under the header says so, with Invite someone; it opens the same sheet.
   - 390px phone: the header's Invite keeps its icon, nothing scrolls sideways.
 Usage: python app/test/e2e_messages_invite.py [--shots DIR]"""
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import os, subprocess, sys, tempfile, time, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright

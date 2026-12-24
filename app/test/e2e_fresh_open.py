@@ -4,6 +4,7 @@ beside it), Make it yours comes first, then Flint offers a quick look around and
 places on a small "Inside a project" frame). Pause keeps your place and the Dashboard's link resumes it. The demo runs
 only when asked: Ctrl K "Start demo" or ?demo=showcase. Start your first project makes it on this device; This computer then makes the tribe (you're host).
 Screenshots go to $FO_SHOTS."""
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import json, os, subprocess, tempfile, time, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright

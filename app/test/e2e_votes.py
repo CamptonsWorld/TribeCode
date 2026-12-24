@@ -8,6 +8,7 @@ poll with its rate limit, deadlines with a Decided item in Updates, nudges, "see
 (long-press opens the emoji bar above the action menu).
 Usage: python app/test/e2e_votes.py [--shots]
 """
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import json, os, subprocess, sys, tempfile, time, urllib.request, urllib.error
 from datetime import datetime, timedelta, timezone
 from pathlib import Path

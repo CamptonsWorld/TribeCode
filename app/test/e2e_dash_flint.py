@@ -4,6 +4,7 @@ drawing; a project started as a phone app lists the app kinds first; each kind o
 Dashboard: the preview, then Flint's card with "Do this next" (a suggestion that adds a task) and "Living updates"
 (which change when a friend arrives), with the one next step inside the card and no repeated next blocks; 390px.
 Usage: python app/test/e2e_dash_flint.py [--shots DIR]"""
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import os, subprocess, sys, tempfile, time, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright

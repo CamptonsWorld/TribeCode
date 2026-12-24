@@ -11,6 +11,7 @@
 //   9. The phone window is full screen, list then thread, with 36px targets; unread shows on the button.
 // Usage: node app/test/msgwin_test.js      (MSGWIN_SHOTS=<folder> saves screenshots)
 'use strict';
+process.env.TRIBE_FEATURES_OFF ??= 'look';   // written for the classic look (docs/BATCH-TESTING.md)
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const { spawn } = require('node:child_process'); const fs = require('node:fs'), os = require('node:os'), path = require('node:path');

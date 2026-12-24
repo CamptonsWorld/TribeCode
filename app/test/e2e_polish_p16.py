@@ -14,6 +14,7 @@
 Also: the phone chat header: the tribe status pill never overlaps the top-bar icons at 390 and 360.
 Usage: python app/test/e2e_polish_p16.py
 """
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import json, os, subprocess, sys, tempfile, time, urllib.request, urllib.error
 from datetime import datetime, timedelta, timezone
 from pathlib import Path

@@ -11,6 +11,7 @@ read TribeCode's localStorage, the screenshot button saving to Visuals, the empt
 ask, the repo hero "Preview app" button and the phone full-screen sheet.
 Usage: python app/test/e2e_preview.py [--shots]   (--shots saves docs/screenshots/preview-*.png)
 """
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import base64, hashlib, hmac, http.client, http.server, json, os, re, shutil, subprocess, sys, tempfile, threading, time, urllib.request, urllib.error
 from pathlib import Path
 from playwright.sync_api import sync_playwright

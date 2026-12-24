@@ -11,6 +11,7 @@ in to; the tour plays to the end at 4x; Exit brings back your own tribe with the
 demo data in storage. Wait agents poll with evaluate: the CSP (rightly) blocks the eval Playwright's waits use.
 Usage: python app/test/e2e_demo_desktop.py
 """
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import base64, hashlib, json, mimetypes, os, re, subprocess, tempfile, time, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright

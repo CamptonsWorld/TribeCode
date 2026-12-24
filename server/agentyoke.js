@@ -418,12 +418,12 @@ module.exports = function agentYoke({ base, P, getMembers, nameOf = x => x, send
       },
     },
     ai_changes: {
-      description: 'What agents changed in the code, and where each change stands: went in, waiting for an OK, sent back, or needs a person. It is the list people see under Agents Hub, Changes. By default only your own; all: true shows every AI.',
-      inputSchema: S({ all: { type: 'boolean', description: 'Every AI, not only you' }, state: s('Optional: in, waiting, back or clash') }),
+      description: 'What agents changed in the code, and where each change stands: went in, waiting for an OK, sent back, needs a person, or undone. It is the list people see under Agents Hub, Changes. By default only your own; all: true shows every AI.',
+      inputSchema: S({ all: { type: 'boolean', description: 'Every AI, not only you' }, state: s('Optional: in, waiting, back, clash or undone') }),
       run: async (a, me, ctx = {}) => {
         const no = needAgent(me); if (no) return no;
         const r = await callApi(ctx, 'GET', `ai-changes${a.all ? '' : `?agent=${encodeURIComponent(me.id)}`}`);
-        const WORD = { in: 'went in', waiting: 'waiting for an OK', back: 'sent back', clash: 'needs a person' };
+        const WORD = { in: 'went in', waiting: 'waiting for an OK', back: 'sent back', clash: 'needs a person', undone: 'undone by a person' };
         const rows = (r.changes || []).filter(c => !a.state || c.state === a.state).slice(0, 30);
         if (!rows.length) return text(a.all ? 'No AI has changed anything yet.' : 'You have not changed anything yet.');
         return text(rows.map(c => `- ${WORD[c.state] || c.state}: ${clip(c.title, 120)} (${a.all ? `${c.agentName}, ` : ''}${c.projectName || 'project'}, ${c.files || 0} file${c.files === 1 ? '' : 's'}, ${String(c.at || '').slice(0, 16)})`).join('\n'));

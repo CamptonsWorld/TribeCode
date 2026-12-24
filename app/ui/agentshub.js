@@ -105,7 +105,7 @@
     return window.TribeFleet.render(root, { scope: 'all', alive: () => open, extra: () => (AO ? AO.setup() : '') + officeSec() + (window.TribeAIBridge ? window.TribeAIBridge.guideHtml() : ''), after: () => { wireOffice(); if (AO) AO.fill(sec).catch(() => {}); if (C.hasToken && C.hasToken()) C.api('/openspace').then(o => { office = o; drawOffice(); }).catch(() => {}); } });
   }
   const head = () => fleet ? `<header class="sec-head ah-head"><span class="eyebrow">Every project</span><h1>Agents</h1></header>`
-    : `<header class="sec-head ah-head"><button type="button" class="linkish ah-back" data-ah-back>← Agents</button><span class="eyebrow">Agents</span><h1>Your AI tools</h1></header>`;
+    : `<header class="sec-head ah-head"><button type="button" class="linkish ah-back" data-ah-back>← Agents</button><h1>Your AI tools</h1></header>`;
 
   // ---------- constellation: this computer in the middle, agents and models around it ----------
   function constellation(nodes) {
@@ -122,12 +122,12 @@
     const k = a.kind;
     return `<article class="ah-card${a.live ? ' live' : ''}" style="--k:${COLOR[k] || COLOR.mcp}" data-agent="${esc(a.id)}">
       <div class="ah-card-top"><span class="ah-glyph">${glyph(k)}</span>
-        <div class="ah-id"><b data-person="${esc(a.id)}">${esc(TOOLK.has(k) ? a.name : a.label || a.name)}</b><span>${esc(a.kindLabel)}${a.ownerName ? ` · ${a.yours ? 'yours' : esc(a.ownerName) + "'s"}` : ''}</span></div>
-        <span class="ah-st ${a.live ? 'live' : ''}"><i></i>${a.live ? 'live' : 'idle'}</span></div>
+        <div class="ah-id"><b data-person="${esc(a.id)}">${esc(a.name)}</b><span>${esc(a.kindLabel)}${a.ownerName ? ` · ${a.yours ? 'yours' : esc(a.ownerName) + "'s"}` : ''}</span></div>
+        <span class="ah-st ${a.live ? 'live' : ''}"><i></i>${a.live ? 'here' : 'away'}</span></div>
       <p class="ah-doing">${a.doing ? esc(a.doing) : `<span class="faint">${a.live ? 'Working' : a.since ? `Last seen ${ago(a.since)} ago` : 'Not connected yet'}</span>`}</p>
       ${a.lane && a.lane.length ? `<div class="ah-lane">${a.lane.map(l => `<code>${esc(l)}</code>`).join('')}</div>` : ''}
       ${a.last ? `<p class="ah-last"><span class="eyebrow">Last gist</span>${esc(a.last.text)} <time>${ago(a.last.at)}</time></p>` : ''}
-      ${a.yours ? `<div class="ah-acts"><button class="btn ghost ah-revoke" data-revoke="${esc(a.id)}">Revoke key</button></div>` : ''}
+      <div class="ah-acts"><button type="button" class="btn" data-ah-view="${esc(a.id)}">Its page</button>${a.yours ? `<button class="btn ghost ah-revoke" data-revoke="${esc(a.id)}">Revoke key</button>` : ''}</div>
     </article>`;
   }
   function secretaryCard(s) {
@@ -159,7 +159,8 @@
     const nodes = [...ag.map(a => ({ kind: a.kind, color: COLOR[a.kind] || COLOR.mcp, live: a.live, title: `${a.label || a.name} · ${a.live ? 'live' : 'idle'}` })),
       ...(s ? [{ kind: 'secretary', color: COLOR.secretary, live: s.enabled && !s.quiet, title: `Secretary · ${s.enabled ? 'on' : 'off'}` }] : []),
       ...models.list.slice(0, 4).map(m => ({ kind: 'model', color: COLOR.model, live: models.online, title: `${m} · local model` }))];
-    const line = [live.length ? `${live.map(a => esc(a.label || a.name)).slice(0, 2).join(' and ')}${live.length > 2 ? ` and ${live.length - 2} more` : ''} ${live.length === 1 ? 'is' : 'are'} working` : ag.length ? 'Your agents are idle' : 'No agents connected yet',
+    const nm = live.map(a => esc(String(a.name || a.label || '').split(' · ')[0]));   // connected is not the same as working: say here
+    const line = [live.length ? `${live.length > 2 ? `${nm.slice(0, 2).join(', ')} and ${live.length - 2} more` : nm.join(' and ')} ${live.length === 1 ? 'is' : 'are'} here` : ag.length ? 'Your agents are away' : 'No agents connected yet',
       s ? (s.enabled ? 'the secretary is keeping notes' : 'the secretary is off') : '', models.online ? `${esc(models.default)} runs at home` : ''].filter(Boolean).join(', ') + '.';
     sec.innerHTML = `<div class="ah">${head()}
       <section class="hero-card ah-hero"><div class="ah-hero-t"><span class="eyebrow">Solo or together</span><h2>Everything that works with you, in one place</h2><p>${line}</p>
@@ -295,6 +296,7 @@
       const st = $('#ah-status'); if (st) { if (stopWatch) stopWatch(); stopWatch = window.TribeConnectAI.watch(result.r.agent.id, st, () => open); }
     }
     const cc = sec.querySelector('[data-copy-cfg]'); if (cc) cc.onclick = () => copy($('#ah-cfg').textContent, 'Config copied. Paste it into the file and restart Claude Desktop.');
+    sec.querySelectorAll('[data-ah-view]').forEach(b => b.onclick = () => window.TribeAgentView && window.TribeAgentView.open(b.dataset.ahView));
     sec.querySelectorAll('[data-revoke]').forEach(b => b.onclick = async () => {
       const a = (data.agents || []).find(x => x.id === b.dataset.revoke);
       if (!confirm(`Revoke the key for ${a ? a.label || a.name : 'this agent'}? It stops working at once.`)) return;

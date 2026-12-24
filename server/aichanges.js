@@ -5,6 +5,7 @@
 //              server/living.js writes on every save names the agent)
 //   waiting    an agent's line that asks to be added (server/living.js waiting, agent: true)
 //   sent back  the same line after a lead asked for changes
+//   undone     a version that went in and was taken back later (versions.js undo; the history says so)
 //   clash      the same line when it could not be added by itself and needs a person
 // Each row says which agent, whose it is, which project, when, and how many files. The app opens the real differences
 // in the Versions sheet (app/ui/versions.js), where Restore and Approve already live.
@@ -32,19 +33,20 @@ module.exports = function aiChanges({ P, versions, living, store, getMembers = (
       if (project && p.id !== project) continue;
       let had = false;
       const row = o => { had = true; changes.push({ project: p.id, projectName: p.name || 'Project', ...o }); };
+      let line = {}; try { line = (await living.state(p.id, me)) || {}; } catch {}
+      const can = { main: person(me) && !['spectator', 'guest'].includes(me.role) && !!(line.can && line.can.main), decide: person(me) && !!(line.can && line.can.decide) };
       let list = []; try { list = (await versions.list(p.id)).list || []; } catch { list = []; }
       for (const v of list) {
         if (v.merge) continue;
         const ag = byKey.get(v.by) || null;
         if (!ag && !AI_MAIL.test(v.email || '')) continue;   // a person's save
-        row({ id: `v:${p.id}:${v.sha}`, kind: 'version', state: 'in', agent: ag ? ag.id : '', agentName: ag ? ag.name : String(v.author || 'An agent').replace(/\s*\(.*$/, ''), ownerName: ag ? nameOf(ag.owner) : '', at: v.at, title: String(v.message || '').slice(0, 160), files: v.files || 0, sha: v.sha });
+        row({ id: `v:${p.id}:${v.sha}`, kind: 'version', state: v.undone ? 'undone' : 'in', agent: ag ? ag.id : '', agentName: ag ? ag.name : String(v.author || 'An agent').replace(/\s*\(.*$/, ''), ownerName: ag ? nameOf(ag.owner) : '', at: v.at, title: String(v.message || '').slice(0, 160), files: v.files || 0, sha: v.sha, canUndo: (can.main || can.decide) && !v.undone && !v.first });
       }
-      let waiting = []; try { waiting = (await living.state(p.id, me)).waiting || []; } catch { waiting = []; }
-      for (const w of waiting) {
+      for (const w of line.waiting || []) {
         if (!w.agent || w.status === 'draft') continue;
         const ag = all.find(a => a.id === w.by) || null;
         row({ id: `w:${p.id}:${w.key}`, kind: 'waiting', state: w.status === 'changes' ? 'back' : w.status === 'conflict' ? 'clash' : 'waiting', agent: w.by, agentName: ag ? ag.name : w.byName, ownerName: ag ? nameOf(ag.owner) : '', at: w.last || w.at,
-          title: w.message ? String(w.message).slice(0, 160) : `Asks to add ${w.files} change${w.files === 1 ? '' : 's'}`, files: w.files, add: w.add, del: w.del, key: w.key, names: (w.names || []).slice(0, 6), note: w.note || '', waitingOn: w.waitingOn || [] });
+          title: w.message || w.said ? String(w.message || w.said).slice(0, 160) : `Asks to add ${w.files} change${w.files === 1 ? '' : 's'}`, ...(w.message || w.said ? {} : { bare: true }), files: w.files, add: w.add, del: w.del, key: w.key, names: (w.names || []).slice(0, 6), note: w.note || '', waitingOn: w.waitingOn || [], canDecide: can.decide });
       }
       if (had) projects.push({ id: p.id, name: p.name || 'Project' });
     }

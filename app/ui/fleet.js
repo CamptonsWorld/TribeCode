@@ -12,7 +12,7 @@
 // "Open in tribe"; nothing switches project by itself.
 // Server: GET /api/agents/fleet[?scope=all], POST /api/agents/fleet/<id>/task, POST /api/agents/channel { to },
 // POST /api/agents { kind, label } (keys), POST /api/coord/agents/<id>/control, DELETE /api/agents/mine?id=.
-//   window.TribeFleet = { render, load, hero, rows, list, how, wire, openAgent, copy, state }
+//   window.TribeFleet = { render, load, hero, rows, list, how, wire, openAgent, copy, commandOf, state }
 (function () {
   'use strict';
   const C = window.TribeClient;
@@ -20,6 +20,7 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const toast = m => window.TribeApp && window.TribeApp.toast ? window.TribeApp.toast(m) : console.log(m);
   const ago = iso => { const s = (Date.now() - Date.parse(iso)) / 1000; if (!Number.isFinite(s)) return ''; if (s < 60) return 'just now'; if (s < 3600) return `${Math.floor(s / 60)}m ago`; if (s < 86400) return `${Math.floor(s / 3600)}h ago`; return `${Math.floor(s / 86400)}d ago`; };
+  const T = (s, v) => { let t = window.TribeI18n && window.TribeI18n.t ? window.TribeI18n.t(s, s) || s : s; if (v) for (const k in v) t = t.split('{' + k + '}').join(v[k]); return t; };
   const pidNow = () => (window.TribeProjects && window.TribeProjects.current && window.TribeProjects.current()) || (C && C.project && C.project()) || 'default';
   const kfmt = n => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1000 ? `${Math.round(n / 1000)}k` : String(n));
   const hasTribe = () => !!(C && C.hasToken && C.hasToken());
@@ -56,6 +57,8 @@
     else if (window.TribeApp && window.TribeApp.show) window.TribeApp.show('agents');
     if (AO && AO.pick && !document.querySelector('.ao-add')) return AO.pick('other');
   }
+  // the one line to run, from what POST /agents answers (a new key)
+  function commandOf(r) { const { pick } = places(r), x = (r.setup || {})[pick] || {}, b = (x.blocks || []).filter(y => !y.alt)[0]; return (b && b.text) || r.command || ''; }
   const glyph = (k, size = 18) => (window.TribeAgentsHub && window.TribeAgentsHub.glyph ? window.TribeAgentsHub.glyph(k, size) : '');
   const PLACES = [['here', 'This computer'], ['wifi', 'Same Wi-Fi'], ['anywhere', 'Anywhere']];
 
@@ -149,28 +152,29 @@
       ${open ? `<div class="fl-drawer">${drawer(a, open, d)}</div>` : ''}</article>`;
   }
   // Agents's Working on: one calm line per agent ("Claude  Camp's", what it is doing in plain words, a live
-  // dot and when). A click on the line or ⋯ opens it in place: its task, files, last steps and every action.
+  // dot and when). A click on the line opens its page (agentview.js); ⋯ opens the quick actions in place.
   const base = f => String(f || '').split('/').filter(Boolean).pop() || f;
   const plain = t => String(t || '').replace(/\btask\/t-[\w-]+/gi, '').replace(/\s*\((?:the|a)\b[^)]*\)?\s*$/i, '').replace(/^Claimed\s+/i, 'Working on ').replace(/\s{2,}/g, ' ').trim();
   const since = iso => { const s = (Date.now() - Date.parse(iso)) / 1000; if (!Number.isFinite(s) || s < 90) return 'now'; if (s < 3600) return `${Math.round(s / 60)} min`; if (s < 86400) return `${Math.round(s / 3600)} h`; return `${Math.round(s / 86400)} d`; };
   function doingLine(a) {
-    const f = (a.files || [])[0];
-    if (a.status === 'paused') return 'Paused';
-    if (a.task) return [plain(a.task.title), f ? base(f) : ''].filter(Boolean).join(' · ');
-    if (f) return `Working on ${base(f)}`;
+    const f = (a.files || [])[0], q = (a.queue || []).length, on = a.task && a.task.status === 'doing' ? a.task : null;
+    if (a.status === 'paused') return T('Paused');
+    if (on) return [plain(on.title), f ? base(f) : ''].filter(Boolean).join(' · ');
+    if (f) return T('Working on {file}', { file: base(f) });
+    if (q) return T(a.status === 'offline' ? 'Away · next: {t}' : 'Next: {t}', { t: plain(a.queue[0].title) });
     const r = (a.recent || [])[0]; if (r && a.status === 'working') return plain(r.text);
-    return a.status === 'offline' ? (a.lastSeen ? 'Away' : 'Not connected yet') : a.status === 'idle' ? 'Waiting for a task' : 'Working';
+    return T(a.status === 'offline' ? (a.lastSeen ? 'Away' : 'Not connected yet') : a.status === 'idle' ? 'Waiting for a task' : 'Working');
   }
   function listRow(a, d, acts, open) {
     const on = !!st.more[a.id] || !!open, [nm] = String(a.name).split(' · ');
-    const who = a.yours ? 'yours' : a.ownerName ? `${a.ownerName.split(' ')[0]}'s` : '';
+    const who = a.yours ? T('yours') : a.ownerName ? T('{name}\'s', { name: a.ownerName.split(' ')[0] }) : '';
     const files = (a.files || []).length ? `<div class="fl-lk"><span>Files</span><span class="fl-files">${a.files.slice(0, 4).map(f => `<code title="${esc(f)}">${esc(base(f))}</code>`).join('')}${a.files.length > 4 ? `<span class="fl-n">+${a.files.length - 4}</span>` : ''}</span></div>` : '';
     const steps = (a.recent || []).length ? `<ol class="fl-recent" aria-label="Last things it did">${a.recent.slice(0, 3).map(x => `<li><span>${esc(plain(x.text))}</span><time>${esc(since(x.at))}</time></li>`).join('')}</ol>` : '';
     return `<article class="fl-lrow s-${esc(a.status)}${on ? ' open' : ''}" data-fl-agent="${esc(a.id)}">
-      <div class="fl-lline"><button type="button" class="fl-lhead" data-fl-expand="${esc(a.id)}" aria-expanded="${on}"><span class="fl-lav" aria-hidden="true">${glyph(a.kind, 18)}</span>
+      <div class="fl-lline"><button type="button" class="fl-lhead" data-fl-open="${esc(a.id)}"><span class="fl-lav" aria-hidden="true">${glyph(a.kind, 18)}</span>
         <span class="fl-lt"><span class="fl-lname"><b>${esc(nm)}</b>${who ? `<small>${esc(who)}</small>` : ''}</span><span class="fl-ldo">${esc(doingLine(a))}</span></span>
-        <span class="fl-lst st-${esc(a.status)}"><i aria-hidden="true"></i>${esc(a.status === 'offline' ? (a.lastSeen ? since(a.lastSeen) : '') : since(a.lastSeen))}</span></button>
-        <button type="button" class="fl-lmore" data-fl-expand="${esc(a.id)}" aria-label="More for ${esc(a.name)}" title="More">⋯</button></div>
+        ${(a.queue || []).length > 1 ? `<span class="fl-lq" title="${esc(T('{n} jobs waiting', { n: a.queue.length }))}">${a.queue.length}</span>` : ''}<span class="fl-lst st-${esc(a.status)}"><i aria-hidden="true"></i>${esc(a.status === 'offline' ? (a.lastSeen ? since(a.lastSeen) : '') : since(a.lastSeen))}</span></button>
+        <button type="button" class="fl-lmore" data-fl-expand="${esc(a.id)}" aria-expanded="${on}" aria-label="${esc(T('More for {name}', { name: a.name }))}" title="${esc(T('More'))}">⋯</button></div>
       ${on ? `<div class="fl-lbody"><div class="fl-lk"><span>Tool</span><span>${esc(a.kindLabel || '')}${a.tokens ? ` · ${esc(kfmt(a.tokens))} tokens` : ''}</span></div>${a.task ? `<div class="fl-lk"><span>Task</span><b>${esc(plain(a.task.title))}</b></div>` : ''}${files}${steps}
         ${acts ? `<div class="fl-r-acts">${acts}</div>` : ''}${open ? `<div class="fl-drawer">${drawer(a, open, d)}</div>` : ''}</div>` : ''}</article>`;
   }
@@ -294,7 +298,8 @@
         .then(r => { st.cmd[a.id] = r; paintRow(root, a.id); }, err => { toast(err.message); b.disabled = false; });
       return;
     }
-    if (b && b.dataset.flExpand) { const id = b.dataset.flExpand; st.more[id] = !st.more[id]; if (!st.more[id]) st.open[id] = null; paintRow(root, id); const h = root.querySelector(`[data-fl-agent="${CSS.escape(id)}"] .fl-lhead`); if (h) h.focus({ preventScroll: true }); return; }
+    if (b && b.dataset.flOpen) return openAgent(b.dataset.flOpen);
+    if (b && b.dataset.flExpand) { const id = b.dataset.flExpand; st.more[id] = !st.more[id]; if (!st.more[id]) st.open[id] = null; paintRow(root, id); const h = root.querySelector(`[data-fl-agent="${CSS.escape(id)}"] .fl-lmore`); if (h) h.focus({ preventScroll: true }); return; }
     if (b && b.dataset.flRowcopy) { const pre = root.querySelector(`[data-fl-rowcmd="${CSS.escape(b.dataset.flRowcopy)}"]`); if (pre) copy(pre.textContent).then(ok => copied(ok)); return; }
     if (b && b.dataset.flAct) {
       const a = find(b.dataset.id), mode = b.dataset.flAct; if (!a) return;
@@ -323,24 +328,12 @@
     } catch (e) { toast(e.message); btn.disabled = false; }
   }
 
-  // ---------- an agent's preview in the right panel ----------
-  // Inside a project: the shell's own agent detail. In the global fleet: a summary with "Open in tribe" (tap only).
+  // ---------- an agent's page (agentview.js) ----------
+  // In the global fleet the agent may work in another project: its page says which, with a way to go there (nothing
+  // switches project by itself).
   function openAgent(id) {
-    const S = window.TribeShell, a = find(id);
-    // inside a project: the same card as the office's floor and desks (office.js), with "Its page" for the details
-    const O = window.TribeOffice;
-    if (st.scope !== 'all' && O && O.openCard && (O.everyone() || []).some(x => x.id === id)) return O.openCard(id);
-    if (st.scope !== 'all' && S && S.previewAgent) return S.previewAgent(id);
-    if (!a || !S || !S.preview) return;
-    const sec = (eyebrow, inner) => `<section class="fl-pv-sec"><span class="eyebrow">${esc(eyebrow)}</span>${inner}</section>`;
-    const html = `<div class="fl-pv"><div class="fl-pv-top"><span class="fl-glyph">${glyph(a.kind)}</span><div><b>${esc(a.name)}</b><small>${esc(a.yours ? 'Yours' : a.ownerName + "'s")} · ${esc(a.kindLabel)}</small></div></div>
-      <p class="fl-st st-${esc(a.status)}"><i aria-hidden="true"></i>${esc(statusText(a))}</p>
-      ${sec('Project', `<p>${esc(a.projectName || 'Not in a project yet')}</p>`)}
-      ${sec('Now', a.task ? `<p><b>${esc(a.task.title)}</b>${a.branch ? ` <code>${esc(a.branch)}</code>` : ''}</p>` : '<p class="faint">No task</p>')}
-      ${a.files.length ? sec('Files claimed', `<p class="fl-files">${a.files.slice(0, 6).map(f => `<code>${esc(f)}</code>`).join('')}</p>`) : ''}
-      ${sec('Lately', a.recent.length ? `<ol class="fl-recent">${a.recent.map(x => `<li><span>${esc(x.text)}</span><time>${esc(ago(x.at))}</time></li>`).join('')}</ol>` : '<p class="faint">Nothing yet.</p>')}</div>`;
-    S.preview({ kind: 'Agent', title: a.name, html, actions: a.project ? [{ label: 'Open in tribe', primary: true, run: () => openInTribe(a) }] : [] });
-    const room = $('#tour-room'); if (room) room.dataset.agent = id;
+    const a = find(id), V = window.TribeAgentView; if (!V) return;
+    return st.scope === 'all' && a ? V.open(id, { project: a.project, name: a.name, go: () => openInTribe(a) }) : V.open(id);
   }
   async function openInTribe(a) {
     const S = window.TribeShell, PJ = window.TribeProjects;
@@ -369,5 +362,5 @@
       if (n === seq) { const h = el.querySelector('.fl-hero .fl-title'); if (h) h.textContent = 'The fleet could not load'; toast(e.message); } }
   }
 
-  window.TribeFleet = { render, load, hero, rows, list, how, wire, openAgent, copy, connect: addHelper, state: () => st, setData: d => { st.data = d; } };
+  window.TribeFleet = { render, load, hero, rows, list, how, wire, openAgent, copy, commandOf, connect: addHelper, state: () => st, setData: d => { st.data = d; } };
 })();

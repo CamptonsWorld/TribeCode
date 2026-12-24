@@ -331,12 +331,12 @@ def main():
             host.click("#nest-chat"); host.wait_for_selector("#view-chat:not(.hidden)")
             host.wait_for_selector(f"#room-agents [data-agent='{ag['agent']['id']}']", timeout=10000)
             host.click(f"#room-agents [data-agent='{ag['agent']['id']}']")
-            host.wait_for_selector("#tour-room.previewing .ad-head")
+            host.wait_for_selector("#tour-room.previewing .agv")
             wait_text(host, "#preview-kind", "Agent")
-            host.wait_for_function("ts => ts.every(t => document.querySelector('#preview-body').textContent.includes(t))", arg=["Now", "Hand-offs", "Conflict radar", "Review queue", "Timeline"])
+            host.wait_for_function("ts => ts.every(t => document.querySelector('#preview-body').textContent.includes(t))", arg=["Doing now", "Next", "What it changed", "Talk", "About it"])
             assert host.locator("#view-chat:not(.hidden)").count() == 1, "the detail opens beside chat"
             host.mouse.move(720, 600); shot(host, "nav-agent-detail")
-            host.click("#preview-body [data-ad='0']"); host.wait_for_selector("#person-panel:not(.hidden)")
+            host.evaluate("i => TribePeople.open(i, { stay: true })", ag['agent']['id']); host.wait_for_selector("#person-panel:not(.hidden)")
             host.keyboard.press("Escape")
 
             # ---- Roles: only for flow projects, a tab in Tasks & Board

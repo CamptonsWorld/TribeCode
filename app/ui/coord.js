@@ -77,16 +77,16 @@
 
   // ---------- conflicts ----------
   async function conflicts(el) {
-    el.innerHTML = '<div class="faint">Comparing branches…</div>';
+    el.innerHTML = '<div class="faint">Comparing everyone’s work…</div>';
     const d = await C.api('/coord/conflicts');
     if (tab !== 'conflicts') return;   // comparing branches is slow: the tab may have changed meanwhile
-    if (!d.enabled) { el.innerHTML = empty('No code repository to compare', esc(d.reason || 'Attach a code repository to this project (+ → drop a folder or paste a GitHub URL).')); return; }
-    el.innerHTML = `<p class="coord-lead">${d.branches} branch${d.branches === 1 ? '' : 'es'} compared with <code>${esc(d.main)}</code>. Pairs that change the same files will collide when they merge.</p>
+    if (!d.enabled) { el.innerHTML = empty('Nothing to compare yet', 'This looks for two people changing the same files. It starts once the project has a code folder and more than one person or agent working in it.'); return; }
+    el.innerHTML = `<p class="coord-lead">Two people changing the same files get in each other’s way later. Ask both to catch up and it sorts itself out early.</p>
       ${d.pairs.length ? d.pairs.map(p => `<article class="cf-card"><div class="cf-pair"><span><code>${esc(p.a.branch)}</code><small>${esc(p.a.ownerName || '')}${p.a.behind ? ` · ${p.a.behind} behind` : ''}</small></span>${ico('i-merge', 18)}<span><code>${esc(p.b.branch)}</code><small>${esc(p.b.ownerName || '')}${p.b.behind ? ` · ${p.b.behind} behind` : ''}</small></span></div>
           <div class="cf-files">${p.files.map(f => `<code>${esc(f)}</code>`).join('')}${p.count > p.files.length ? `<span class="faint">+${p.count - p.files.length} more</span>` : ''}</div>
           <footer>${p.asked ? `<span class="faint">Asked ${esc(ago(p.asked))}</span>` : ''}<button class="btn ${p.asked ? '' : 'primary'}" data-sync data-a="${esc(p.a.branch)}" data-b="${esc(p.b.branch)}">Ask both to catch up</button></footer></article>`).join('')
-        : empty('No overlaps', 'No two branches touch the same files right now.')}`;
-    act(el, '[data-sync]', async b => { const r = await C.api('/coord/conflicts/sync', { method: 'POST', body: { a: b.dataset.a, b: b.dataset.b } }); toast(`Asked ${r.asked.join(' and ')} to sync`); draw(); });
+        : empty('No conflicts', 'Nobody is changing the same files as someone else right now.')}`;
+    act(el, '[data-sync]', async b => { const r = await C.api('/coord/conflicts/sync', { method: 'POST', body: { a: b.dataset.a, b: b.dataset.b } }); toast(`Asked ${r.asked.join(' and ')} to catch up`); draw(); });
   }
 
   // ---------- hand-offs ----------
@@ -102,7 +102,7 @@
     el.innerHTML = `<details class="coord-new"><summary class="btn">${ico('i-hand')}Park work for someone</summary>
         <form id="ho-form" class="coord-form col"><input class="input" id="ho-title" placeholder="What is being handed off" maxlength="160"><textarea class="input" id="ho-ctx" placeholder="What's done, what's left, gotchas" rows="3"></textarea>
         <div class="coord-form"><select id="ho-to"><option value="">Anyone</option>${members().filter(m => m.id !== me().id && m.role !== 'spectator').map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')}</select><select id="ho-task"><option value="">No task</option>${tasks.filter(t => t.status !== 'done').map(t => `<option value="${esc(t.id)}">${esc(t.title)}</option>`).join('')}</select><button class="btn primary">Hand off</button></div></form></details>
-      ${open.length ? open.map(row).join('') : empty('Nothing waiting', 'When someone parks work for a teammate (or an agent calls handoff), it lands here with its context.')}
+      ${open.length ? open.map(row).join('') : empty('Nothing waiting', 'When someone leaves work for a teammate, it waits here with what is done and what is left.')}
       ${rest.length ? `<h6 class="coord-h">Earlier</h6>${rest.map(row).join('')}` : ''}`;
     el.querySelector('#ho-form').onsubmit = async e => { e.preventDefault(); const title = $('#ho-title').value.trim(); if (!title) return $('#ho-title').focus(); try { await C.api('/coord/handoffs', { method: 'POST', body: { title, context: $('#ho-ctx').value, to: $('#ho-to').value || null, task: $('#ho-task').value || null } }); toast('Handed off'); draw(); } catch (err) { toast(err.message); } };
     act(el, '[data-take]', async b => { await C.api(`/coord/handoffs/${b.closest('[data-ho]').dataset.ho}/take`, { method: 'POST', body: {} }); toast('It\'s yours'); draw(); });
@@ -115,7 +115,7 @@
     const pend = list.filter(r => r.status === 'pending'), done = list.filter(r => r.status !== 'pending').slice(0, 10);
     const row = r => `<article class="rv-row ${r.status}" data-rv="${esc(r.id)}"><div class="rv-main"><b>${esc(r.title)}</b><span class="faint"><code>${esc(r.branch || '')}</code> · ${esc(r.byName)}${r.fromBoard ? ' · moved to Review on the board' : ''}${r.created ? ' · ' + esc(ago(r.created)) : ''}${r.status !== 'pending' ? ` · ${esc(r.status)}${r.decidedByName ? ' by ' + esc(r.decidedByName) : ''}` : ''}</span>${r.summary ? `<p>${esc(r.summary.split('\n')[0].slice(0, 200))}</p>` : ''}</div>
         ${r.status === 'pending' ? (r.canDecide ? '<div class="rv-act"><button class="btn primary" data-rv-do="approve">Approve</button><button class="btn" data-rv-do="deny">Deny</button></div>' : `<span class="faint">waiting on ${esc((r.askedOf || []).join(', ') || 'a human')}</span>`) : `<span class="pj-chip ${r.status === 'approved' ? 'ok' : ''}">${esc(r.status)}</span>`}</article>`;
-    el.innerHTML = `${pend.length ? pend.map(row).join('') : empty('Nothing to review', 'Agents call request_review when a branch is ready; tasks moved to Review on the board show up here too.')}${done.length ? `<h6 class="coord-h">Decided</h6>${done.map(row).join('')}` : ''}`;
+    el.innerHTML = `${pend.length ? pend.map(row).join('') : empty('Nothing to review', 'When an agent finishes something and asks for a look, it waits here. Tasks moved to Review on the board show up too.')}${done.length ? `<h6 class="coord-h">Decided</h6>${done.map(row).join('')}` : ''}`;
     act(el, '[data-rv-do]', async b => {
       const id = b.closest('[data-rv]').dataset.rv, d = b.dataset.rvDo;
       await C.api(`/coord/reviews/${encodeURIComponent(id)}/${d}`, { method: 'POST', body: {} }); toast(d === 'approve' ? 'Approved: task moved to Done' : 'Sent back to doing'); draw();
@@ -148,8 +148,8 @@
     if (!C.connected()) { box.innerHTML = ''; return; }
     try {
       const { agents: list } = await C.api('/coord/agents');
-      const working = list.filter(a => a.online).length;
-      box.innerHTML = list.length ? `<div class="ra-head"><span class="ra-t">${(window.TribeIcons ? window.TribeIcons.svg('agent', 14) : '')}Agents</span><span class="ra-n">${working ? `${working} working` : 'none working'}</span></div>
+      const working = list.filter(a => a.online && ((a.task && a.task.status === 'doing') || (a.files || []).length)).length, here = list.filter(a => a.online).length;
+      box.innerHTML = list.length ? `<div class="ra-head"><span class="ra-t">${(window.TribeIcons ? window.TribeIcons.svg('agent', 14) : '')}Agents</span><span class="ra-n">${working ? `${working} working` : here ? `${here} ready` : 'all away'}</span></div>
         <div class="ra-key" aria-hidden="true"><i class="k-work"></i>Working<i class="k-review"></i>Reviewing<i class="k-ask"></i>Needs you</div>
         ${list.slice(0, 6).map(a => agentCard(a, true)).join('')}${list.length > 6 ? `<button class="linkish" data-ra-all>All ${list.length} agents</button>` : ''}` : '';
       box.querySelectorAll('[data-agent], [data-ra-all]').forEach(r => r.onclick = () => open('agents'));

@@ -152,8 +152,11 @@ def main():
             host.click("#wt-agents"); host.wait_for_selector("#fl-agents")
             assert tabs(host) == [], tabs(host)   # p10: one tab, no tab row
 
-            # ---- + pins a tab; it stays across a reload; × unpins it
-            host.click("#ad-views"); host.wait_for_selector("#ad-menu [data-ad-pin='reviews']")
+            # ---- More views lists them all under Working on; one opens as a tab for now, and + pins it for good
+            more = host.evaluate("[...document.querySelectorAll('#ad-more [data-ad-open]')].map(b => b.querySelector('b').textContent)")
+            assert more == ["Changes", "Reviews", "Hand-offs", "Conflicts", "Ownership", "Daily plan", "Your AI tools", "Secretary", "MCP"], more
+            host.click("#ad-more [data-ad-open='conflicts']"); host.wait_for_selector("#wt-conflicts.on .wt-x.temp")
+            host.click("#wt-plus"); host.wait_for_selector("#ad-menu [data-ad-pin='reviews']")
             labels = host.evaluate("[...document.querySelectorAll('#ad-menu [data-ad-pin]')].map(b => b.querySelector('b').textContent)")
             assert labels == ["Your AI tools", "Changes", "Ownership", "Conflicts", "Hand-offs", "Reviews", "Daily plan", "Secretary", "MCP"], labels
             shot(host, "agents-dash-plus")
@@ -194,7 +197,9 @@ def main():
             boxes = phone.evaluate("[...document.querySelectorAll('#ao-work > *')].map(c => { const r = c.getBoundingClientRect(); return [r.left, r.right]; })")
             assert boxes and all(l >= 0 and r <= 391 for l, r in boxes), boxes
             shot(phone, "agents-dash-phone")
-            phone.click("#ad-views"); phone.wait_for_selector("#ad-menu.sheet")
+            phone.locator("#ad-more [data-ad-open='conflicts']").tap(); phone.wait_for_selector("#wt-conflicts.on")
+            phone.wait_for_selector("#ofl-scrim", state="detached")   # the sheet closes with the screen it was on
+            phone.click("#wt-plus"); phone.wait_for_selector("#ad-menu.sheet")
             phone.wait_for_timeout(350); bx = phone.locator("#ad-menu").bounding_box()
             assert bx["width"] >= 380 and abs(bx["y"] + bx["height"] - 844) < 6, bx
             assert phone.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")

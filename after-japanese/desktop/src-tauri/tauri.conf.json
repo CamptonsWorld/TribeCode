@@ -1,0 +1,34 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "星の冒険",
+  "version": "1.0.3",
+  "identifier": "io.github.example.star-hopper",
+  "build": {
+    "frontendDist": "https://tribecode.org/app/"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "星の冒険",
+        "width": 1100,
+        "height": 760,
+        "minWidth": 360,
+        "minHeight": 480
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
+  }
+}

@@ -1,0 +1,38 @@
+# Made by TribeCode (Publish > iPhone app). PREPARED, NOT ONE CLICK: Apple only lets an app be signed with a paid Apple
+# Developer account, and the build needs a Mac (GitHub lends one here). This wraps your published page with Capacitor
+# (MIT) and sends it to TestFlight. It does nothing until you add these repository secrets:
+#   IOS_CERT_P12_BASE64, IOS_CERT_PASSWORD   your Apple Distribution certificate (.p12, base64) and its password
+#   IOS_PROFILE_BASE64                       an App Store provisioning profile for the bundle id below (base64)
+#   IOS_TEAM_ID                              your Apple team id
+#   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8    an App Store Connect API key (the .p8 text)
+# Apple may refuse an app that is only a web page in a shell; add something the page can't do alone before you submit.
+name: iPhone app (before)
+on:
+  push:
+    branches: ['try/app-builds']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    env:
+      APP_NAME: "Kim's Star Hopper & Co"
+      BUNDLE_ID: "io.github.example.star_hopper"
+      IOS_CERT_P12_BASE64: ''
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Wrap the page
+        run: |
+          mkdir -p ios-build/www && rsync -a --exclude .git --exclude .github --exclude android --exclude desktop --exclude ios-build ./ ios-build/www/
+          cd ios-build && npm init -y >/dev/null && npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/ios@6
+          npx cap init "$APP_NAME" "$BUNDLE_ID" --web-dir www && npx cap add ios && npx cap sync ios
+      - name: Build without a signature
+        run: |
+          xcodebuild -version; ls ios-build/ios/App; cd ios-build/ios/App
+          if [ -d App.xcworkspace ]; then W="-workspace App.xcworkspace"; else W="-project App.xcodeproj"; fi
+          xcodebuild $W -list || true
+          xcodebuild $W -scheme App -configuration Release -archivePath "$RUNNER_TEMP/App.xcarchive" CODE_SIGNING_ALLOWED=NO archive 2>&1 | tail -25
+          ls "$RUNNER_TEMP/App.xcarchive/Products/Applications"; plutil -p "$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app/Info.plist" | grep -E "DTXcode|DTSDKName|MinimumOS|CFBundleIdentifier|CFBundleDisplayName|ShortVersion"

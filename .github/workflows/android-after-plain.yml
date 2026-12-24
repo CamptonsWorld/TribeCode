@@ -1,0 +1,68 @@
+# Made by TribeCode (Publish > Android app). Builds an installable Android app that opens your published page full
+# screen (a Trusted Web Activity, through Google's android-browser-helper, Apache-2.0). It runs in YOUR GitHub account;
+# TribeCode never sees your signing key.
+#   - No secrets set: a TEST build, signed with a throwaway key made during the run. Good for trying it on your phone.
+#     Each test build has a new identity, so remove the old one before installing a new one.
+#   - For the store: add two repository secrets, ANDROID_KEYSTORE_BASE64 (your keystore file, base64) and
+#     ANDROID_KEYSTORE_PASSWORD (key alias "app", same password for the key). Then every build has the same identity
+#     and also makes an .aab for Google Play.
+name: Android app (after-plain)
+on:
+  push:
+    branches: ['try/app-builds']
+permissions:
+  contents: read
+concurrency:
+  group: android-app-after-plain
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '8.11.1'
+      - name: Signing key
+        env:
+          KEYSTORE_B64: ''
+          KEYSTORE_PW_SECRET: ''
+        run: |
+          KS="$RUNNER_TEMP/android.keystore"
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PW_SECRET" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$KS"
+            echo "::add-mask::$KEYSTORE_PW_SECRET"
+            echo "KEYSTORE_PW=$KEYSTORE_PW_SECRET" >> "$GITHUB_ENV"; echo "KIND=release" >> "$GITHUB_ENV"
+          else
+            keytool -genkeypair -keystore "$KS" -storetype PKCS12 -alias app -keyalg RSA -keysize 2048 -validity 9125 -storepass tribecode-test -keypass tribecode-test -dname "CN=Test build"
+            echo "KEYSTORE_PW=tribecode-test" >> "$GITHUB_ENV"; echo "KIND=test" >> "$GITHUB_ENV"
+          fi
+          echo "KEYSTORE_FILE=$KS" >> "$GITHUB_ENV"
+      - name: Build
+        working-directory: after-plain/android
+        run: |
+          gradle --no-daemon assembleRelease
+          gradle --no-daemon bundleRelease
+          cp app/build/outputs/apk/release/app-release.apk app.apk
+          FP=$(keytool -list -v -keystore "$KEYSTORE_FILE" -alias app -storepass "$KEYSTORE_PW" | sed -n 's/^.*SHA256: //p' | head -1)
+          PKG=$(node -p "require('./app.json').packageId")
+          printf '[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"%s","sha256_cert_fingerprints":["%s"]}}]\n' "$PKG" "$FP" > assetlinks.json
+          echo "### Android app ($KIND build)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Signing fingerprint (SHA-256): $FP" >> "$GITHUB_STEP_SUMMARY"
+      - name: Release
+        working-directory: after-plain/android
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(node -p "require('./app.json').versionName")
+          TAG="android-v$V-${{ github.run_number }}"
+          FILES="app.apk assetlinks.json"
+          if [ "$KIND" = "release" ] && [ -f app/build/outputs/bundle/release/app-release.aab ]; then cp app/build/outputs/bundle/release/app-release.aab app.aab; FILES="$FILES app.aab"; fi
+          echo "no release in this test: $TAG $FILES"; ls -la app.apk app/build/outputs/bundle/release/; A=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1); $A/aapt2 dump badging app.apk | grep -E "^package|sdkVersion|targetSdk|application-label:|launchable"; $A/apksigner verify --print-certs app.apk | head -3
+      - uses: actions/upload-artifact@v7
+        with: { name: apk-after-plain, path: after-plain/android/app.apk, retention-days: 3 }

@@ -221,7 +221,8 @@
   function boot() {
     paintPanel();
     const c = C();
-    if (c && c.on) { c.on('hello', () => { tasksAt = 0; refresh(); }); c.on('presence', () => paintPanel()); }
+    if (c && c.on) { c.on('hello', () => { tasksAt = 0; refresh(); }); c.on('presence', () => paintPanel()); c.on('me', refresh); }
+    addEventListener('tribe-local-profile', refresh);   // the name you gave on the first screen
     setInterval(() => { if (document.visibilityState === 'visible') refresh(); }, 60000);
     addEventListener('tribe:stage', () => paintPanel());
     refresh(); startup();

@@ -217,6 +217,16 @@
   }
   if (token()) setTimeout(() => { if (!state.me) { standIn(); if (state.me) emit('status', state); } }, 4000);   // a computer that is off can take a minute to not answer
 
+  // Your own name, color, picture or role changed while you are in (here, on your other device, or a host made you an admin):
+  // `me` takes it from the list of people at once, not after the next reload.
+  const MINE = ['name', 'color', 'role', 'mode', 'projects', 'guest', 'guestUntil', 'testLink', 'avatar', 'mutedUntil'];   // server/index.js publicMember()
+  function freshMe() {
+    const me = state.me, now = me && (state.members || []).find(m => m.id === me.id); if (!now) return;
+    const was = JSON.stringify(MINE.map(k => me[k]));
+    for (const k of MINE) if (now[k] === undefined) delete me[k]; else me[k] = now[k];
+    if (JSON.stringify(MINE.map(k => me[k])) !== was) setTimeout(() => emit('me', me), 0);   // after everybody has the new list
+  }
+
   let seenEra = '';   // which life of the tribe this page shows (hello.era)
   let seenBoot = 0;   // fix/dev-refresh: the dev server's boot stamp (hello.boot), only sent by `--dev`
   function devReload() {
@@ -249,7 +259,7 @@
       if (m.type === 'project-switched') { setProject(m.project); emit('project', state.project); }
       if (m.type === 'projects' || m.type === 'project-pulse') emit(m.type, m);
       if (m.type === 'hello') { state.huddle = m.huddle || []; emit('huddle', state.huddle); state.me = m.member; state.tribe = m.tribe; state.members = m.members; state.stoodIn = false; rememberTribe(); emit('hello', m); emit('presence', state.members); }
-      if (m.type === 'presence') { state.members = m.members; rememberTribe(); emit('presence', state.members); }
+      if (m.type === 'presence') { state.members = m.members; freshMe(); rememberTribe(); emit('presence', state.members); }
       if (m.type === 'tribe' && m.tribe) { state.tribe = m.tribe; rememberTribe(); emit('tribe', m.tribe); }
       if (m.type === 'chat') emit('chat', m);
       if (m.type === 'task') emit('task', m.task);

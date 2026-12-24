@@ -136,6 +136,8 @@ def server_tribe(p):
         # a game sentence: a game frame with the project's name
         dash(pg, jumper)
         assert pg.get_attribute(BAND, "data-kind") == "game" and "Sky Jumper" in pg.inner_text(f"{BAND} .db-game")
+        assert pg.evaluate("""band => { const r = e => e.getBoundingClientRect(), t = r(document.querySelector(band + ' .db-sk-tag'));
+          return [...document.querySelectorAll(band + ' .db-game :is(b, .db-game-top i, .db-game-top em, .db-game-go, u)')].filter(e => { const x = r(e); return x.left < t.right && x.right > t.left && x.top < t.bottom && x.bottom > t.top; }).length; }""", BAND) == 0, "the tag Sketch covers nothing of the game"
         # no sentence: the calm card asks for it, and its button opens the one line under the name (no second box)
         dash(pg, blank)
         assert pick(pg) == "none" and "Set up your preview" in pg.inner_text(BAND) and "one sentence" in pg.inner_text(BAND)

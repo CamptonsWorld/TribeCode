@@ -83,6 +83,7 @@
   C.on('hello', () => { load(true); scratch.sync(); setTimeout(fromHash, 30); });
   setTimeout(() => { if (connected() && !data) load(true); }, 0);   // the hello can come before this script runs (a fast reload): the agents still need the data
   C.on('status', () => { if (document.body.dataset.view === 'hub') render(); panel(); });
+  C.on('me', () => { if (document.body.dataset.view === 'hub') render(); panel(); });   // your name or your role changed
   C.on('projects', () => { if (document.body.dataset.view === 'hub') setTimeout(render, 300); });
   addEventListener('tribe-projects-loaded', () => { if (document.body.dataset.view === 'hub' && mode === 'home') render(); });   // feat/p10-home: the list arrived after Home drew
   setInterval(() => { if (!document.hidden && connected()) load(true); }, 90_000);

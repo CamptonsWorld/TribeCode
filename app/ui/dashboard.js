@@ -256,11 +256,16 @@
     if (document.querySelector('.si-wrap:not(.hidden), .modal:not(.hidden), #m2-sheet.open, .m2-sheet.open')) return true;
     return false;
   }
+  // something lies over the flame (your first preview fills the screen): a tip would point at nothing and cover its buttons
+  function covered(a) {
+    const r = a.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return !!top && !a.contains(top) && !top.contains(a);
+  }
   function coach(force) {
     if (coachEl || (!force && ls.get(CKEY, false))) return false;
     if (!force && /[?&]skipIntro=1/.test(location.search) && !ls.get('tribecode.coach.allow', false)) return false;   // tests and demos opt in
     if (!C.hasToken() || document.body.dataset.view === 'hub' || !((PJ() && PJ().list()) || []).length) return false;
-    const a = anchor(); if (!a || blocked()) return false;
+    const a = anchor(); if (!a || blocked() || covered(a)) return false;
     ls.set(CKEY, true);
     const ph = phone();
     coachEl = document.createElement('div'); coachEl.className = 'dash-coach' + (ph ? ' up' : ''); coachEl.id = 'dash-coach'; coachEl.setAttribute('role', 'status');

@@ -52,6 +52,7 @@ details.fx-more { position: relative; flex: none; }
 .fx-more-c { width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg) translateY(-2px); }
 .fx-more[open] .fx-more-c { transform: rotate(225deg) translateY(-1px); }
 .fx-more-m { position: fixed; z-index: 1200; min-width: 200px; display: flex; flex-direction: column; gap: 2px; padding: 6px; border: 1px solid var(--edge); border-radius: var(--r-lg, 12px); background: var(--raised, var(--surface-2)); }
+.fx-more-m:not([style]) { visibility: hidden; }   /* until filesview.js has put it under its button */
 .fx-tabs .fx-more-m [data-dk] { width: 100%; justify-content: flex-start; height: 36px; border: 0; border-radius: 8px; }
 .fx-tabs .fx-more-m [data-dk] .fx-tn { margin-left: auto; }
 .fx-tabs .fx-more-m [data-dk]:hover, .fx-tabs .fx-more-m [data-dk].on { background: var(--surface-2); }

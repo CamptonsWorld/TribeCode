@@ -7,7 +7,7 @@
 Screenshot: docs/screenshots/versions.png
 Usage: python3 app/test/e2e_versions.py
 """
-import io, json, os, subprocess, tempfile, time, urllib.request, urllib.error, zipfile
+import io, json, os, shutil, subprocess, tempfile, time, urllib.request, urllib.error, zipfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -36,7 +36,9 @@ def wait(fn, what, t=15):
 def main():
     tmp = Path(tempfile.mkdtemp(prefix="tribe-versions-", dir="/tmp")); errors = []
     home = tmp / "home"; plain = home / "Sketch"; plain.mkdir(parents=True); (plain / "index.html").write_text("<h1>v1</h1>\n")
-    env = {**os.environ, "TRIBE_TEST": "1", "TRIBE_NO_DOWNLOAD": "1", "TRIBE_NO_GH": "1", "NO_PROXY": "127.0.0.1,localhost", "HOME": str(home), "TRIBE_VERSIONS_SAVE_MS": "300", "TRIBE_WATCH_DEBOUNCE_MS": "100"}
+    real, slow = shutil.which("git"), tmp / "slow"; (tmp / "bin").mkdir(); wrap = tmp / "bin" / "git"
+    wrap.write_text(f'#!/bin/sh\n"{real}" "$@"; r=$?\ncase " $* " in *" read-tree -u --reset "*) [ -f "{slow}" ] && sleep 1;; esac\nexit $r\n'); wrap.chmod(0o755)
+    env = {**os.environ, "PATH": f"{tmp / 'bin'}{os.pathsep}{os.environ['PATH']}", "TRIBE_TEST": "1", "TRIBE_NO_DOWNLOAD": "1", "TRIBE_NO_GH": "1", "NO_PROXY": "127.0.0.1,localhost", "HOME": str(home), "TRIBE_VERSIONS_SAVE_MS": "300", "TRIBE_WATCH_DEBOUNCE_MS": "100"}
     srv = subprocess.Popen(["node", str(ROOT / "server" / "index.js"), "--port", str(PORT), "--dir", str(tmp / "tribe"), "--ollama", "http://localhost:9"], stdout=open(tmp / "log", "w"), stderr=subprocess.STDOUT, env=env)
     try:
         wait(lambda: api("/health")[0] == 200, "server")
@@ -68,6 +70,11 @@ def main():
         assert not (plain / "style.css").exists() and (plain / "index.html").read_text() == "<h1>v1</h1>\n", "the whole project as it was"
         lst = api(V, token=host)[1]["list"]; assert len(lst) > n and lst[0]["message"].startswith("Restore the project"), "a new version on top"
         assert any(v["sha"] == v3 for v in lst), "nothing after it was thrown away"
+        # an outside edit is saved by itself a moment later. When somebody puts an earlier version back right then, the two take
+        # turns: the restore stays in the list under its own name. (git here is slow to answer once the files are back.)
+        slow.touch(); (plain / "style.css").write_text("h1 { color: pink }\n"); time.sleep(0.15)
+        st, d = api(f"{V}/{v1}/restore", "POST", {}, token=host); slow.unlink(); assert st == 200, d
+        top = api(V, token=host)[1]["list"][0]; assert top["message"].startswith("Restore the project") and top["author"] == "Camp", (top["message"], top["author"])
         st, d = api(f"{V}/{v2}/tag", "POST", {"name": "v1 demo"}, token=host); assert st == 200 and d["ref"] == "v1-demo", d
         assert next(v for v in api(V, token=host)[1]["list"] if v["sha"] == v2)["tags"] == ["v1 demo"]
         c = api(f"{V}/compare?a={v1}&b={v3}", token=host)[1]; assert {f["path"] for f in c["files"]} == {"index.html", "style.css"}, c["files"]

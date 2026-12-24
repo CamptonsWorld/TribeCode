@@ -289,7 +289,7 @@ def device_part(b):
     for cb in pg.query_selector_all("#vr-list [data-cmp]"): cb.check()
     pg.wait_for_function("document.querySelector('#vr-detail .eyebrow').textContent.trim().toLowerCase() === 'compare'", timeout=60000)
     # restore the first one: a new version on top, the doc is back as it was
-    pg.click("#vr-list [data-sha] >> nth=1"); pg.wait_for_selector("#vr-restore"); pg.click("#vr-restore")
+    pg.click("#vr-list [data-sha] >> nth=1"); pg.wait_for_selector("#vr-restore"); pg.click("#vr-restore"); pg.click(".ui-ask [data-ask='yes']")
     pg.wait_for_function("document.querySelectorAll('#vr-list [data-sha]').length === 3", timeout=45000)
     assert "Restored to" in pg.inner_text("#vr-list [data-sha] >> nth=0"), pg.inner_text("#vr-list [data-sha] >> nth=0")   # rows now start with the author's avatar
     assert pg.evaluate(f"TribeClient.api('/docs/{slug}').then(r => r.doc.body)") == "Open on Saturday\nBake bread\n"

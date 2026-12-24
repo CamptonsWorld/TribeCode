@@ -113,7 +113,7 @@
   async function menuAct(act, m, ch) {
     if (act === 'th-open') return open(ch, m.id);
     const u = await link(m, ch);
-    try { await navigator.clipboard.writeText(u); toast(T('Link copied')); } catch { prompt(T('Copy this link'), u); }
+    try { await navigator.clipboard.writeText(u); toast(T('Link copied')); } catch { window.TribeUI.copy(u, 'Copy this link'); }
   }
   window.TribeThreads = { open, close, mark, go, menuItems, menuAct, link };
 })();

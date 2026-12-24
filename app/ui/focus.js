@@ -72,7 +72,7 @@
   }
   async function act(k, d) {
     const D = window.TribeDocs;
-    if (k === 'prompt') { const p = prompt(d); try { await navigator.clipboard.writeText(p); toast('Copied. Paste it into your agent (Claude Code, Codex, Cursor…).', 'ok'); } catch { window.prompt('Copy this for your agent:', p); } return; }
+    if (k === 'prompt') { const p = prompt(d); try { await navigator.clipboard.writeText(p); toast('Copied. Paste it into your agent (Claude Code, Codex, Cursor…).', 'ok'); } catch { window.TribeUI.copy(p, 'Copy this for your agent'); } return; }
     if (k === 'task' || k === 'review' || k === 'pick') return A().show('tasks');
     if (k === 'ship') { A().show('repo'); return setTimeout(() => window.TribeShip && window.TribeShip.refresh(), 60); }   // feat/ship-flow
     if (k === 'share') return window.TribeShip && window.TribeShip.share();

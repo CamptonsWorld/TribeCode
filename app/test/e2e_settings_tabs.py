@@ -114,6 +114,11 @@ def main():
             A.fill("#set-search", "github"); A.wait_for_selector("#set-results [data-hit]")
             A.evaluate("() => { document.querySelector('#set-results [data-hit]').click(); const s = document.querySelector('#set-search'); s.value = 'quiet'; s.dispatchEvent(new Event('input', { bubbles: true })); }")
             A.wait_for_timeout(700); assert A.input_value("#set-search") == "quiet" and A.is_visible("#set-results [data-hit]"), "the search was cleared while typing"
+            # a picked setting takes the cursor, unless somebody is back in the search by then (the words went into the name)
+            for back in (False, True):
+                A.fill("#set-search", "Name"); A.wait_for_selector("#set-results [data-hit]")
+                A.evaluate("back => { const hit = [...document.querySelectorAll('#set-results [data-hit]')].find(b => b.querySelector('b').textContent === 'Name'); hit.focus(); hit.click(); if (back) document.querySelector('#set-search').focus(); }", back)
+                A.wait_for_timeout(500); assert A.evaluate("document.activeElement.id") == ("set-search" if back else "set-name"), (back, A.evaluate("document.activeElement.id"))
             A.fill("#set-search", "zzzz nothing"); A.wait_for_selector("#set-results:not([hidden])"); assert "Nothing found" in A.inner_text("#set-results")
             # Esc clears the search first, then closes
             A.keyboard.press("Escape"); assert opened(A) and A.input_value("#set-search") == ""
@@ -185,8 +190,7 @@ def main():
             with B.expect_download() as dl: B.click("#set-export-settings")
             path = dl.value.path(); data = json.loads(Path(path).read_text())
             assert data["kind"] == "settings" and data["settings"]["theme"] == "nordic" and data["settings"]["prefs"]["contrast"] is True and "server" not in data["settings"]
-            B.on("dialog", lambda d: d.accept())
-            B.click("#set-reset-settings"); B.wait_for_function("TribeStore.get().theme !== 'nordic' && !TribePrefs.get().contrast")
+            B.click("#set-reset-settings"); B.click(".ui-ask [data-ask='yes']"); B.wait_for_function("TribeStore.get().theme !== 'nordic' && !TribePrefs.get().contrast")
             assert B.evaluate("!!TribeStore.get().server.token"), "reset keeps you signed in"
             B.set_input_files("#set-import-file", path)
             B.wait_for_function("TribeStore.get().theme === 'nordic' && TribePrefs.get().contrast === true && document.documentElement.dataset.contrast === 'more'", timeout=8000)
@@ -255,7 +259,7 @@ def main():
             B.evaluate("TribeSettings.close(); TribeSettings.open('account')"); B.wait_for_selector("#set-devices [data-dev]", timeout=10000)
             # audit 2026-11-13: a second browser signed in with the SAME key must lose its live connection too, and be told
             Bx = page("Ben", btok); Bx.goto(BASE + "/?skipIntro=1"); Bx.wait_for_function("TribeClient.connected()", timeout=20000)
-            B.click("#set-signout-others"); B.wait_for_function("!document.querySelector('#set-devices [data-dev]')", timeout=10000)
+            B.click("#set-signout-others"); B.click(".ui-ask [data-ask='yes']"); B.wait_for_function("!document.querySelector('#set-devices [data-dev]')", timeout=10000)
             Bx.wait_for_function("!TribeClient.connected()", timeout=15000)
             Bx.wait_for_function("document.body.innerText.includes('This device was signed out of the tribe')", timeout=40000)
             assert Bx.evaluate("TribeClient.state().status") == "offline", "the signed-out browser stops reconnecting"

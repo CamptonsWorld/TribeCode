@@ -680,7 +680,7 @@ ${canEdit ? `        <section class="pj-context pj-files-slim${filesOpen ? ' ope
     act('#pj-gitinit', async () => { await C.api(`/projects/${pid}/git-init`, { method: 'POST' }); toast('It’s a code repository now, with its first saved version.'); refresh(); });
     act('#pj-mkrepo', async () => { await createRepo(p); if (window.TribeRepo && window.TribeRepo.load) window.TribeRepo.load(); });   // feat/tasks-company
     act('#pj-mybranch', async () => { const r2 = await C.api(`/projects/${pid}/branch`, { method: 'POST' }); toast(`Your branch ${r2.branch.branch} is ready`); });
-    act('#pj-commit', async () => { const msg = prompt('Commit message', 'Work in progress'); if (msg === null) return; await C.api(`/projects/${pid}/branch/commit`, { method: 'POST', body: { message: msg } }); toast('Committed as you'); });
+    act('#pj-commit', async () => { const msg = await window.TribeUI.ask('Commit message', { value: 'Work in progress', yes: 'Commit' }); if (msg === null) return; await C.api(`/projects/${pid}/branch/commit`, { method: 'POST', body: { message: msg } }); toast('Committed as you'); });
     act('#pj-push', async () => { const r2 = await C.api(`/projects/${pid}/branch/push`, { method: 'POST' }); toast(`Pushed ${r2.branch} with ${r2.as}`); });
     const idb = box.querySelector('#pj-ident'); if (idb) idb.onclick = () => box.querySelector('#pj-ident-form').classList.toggle('hidden');
     act('#pj-ident-save', async () => { const body = { email: box.querySelector('#pj-email').value.trim() }; const t = box.querySelector('#pj-token').value.trim(); if (t) body.githubToken = t; await C.api('/me/git', { method: 'PUT', body }); toast('Saved'); });
@@ -902,7 +902,7 @@ ${canEdit ? `        <section class="pj-context pj-files-slim${filesOpen ? ' ope
     inp.value = /^https?:/.test(repo) ? repo : 'https://github.com/' + repo; inp.dataset.touched = '1';
     inp.dispatchEvent(new Event('input')); inp.focus();
   }
-  const toastMsg = t => { if (App() && App().toast) App().toast(t); else alert(t); };
+  const toastMsg = t => { if (App() && App().toast) App().toast(t); };
   const joinFoot = () => `<div class="ns-foot"><b>Have an invite already?</b><div class="np-row"><input class="input" id="np-link" placeholder="https://…/join/k7Qx2" autocomplete="off" spellcheck="false" aria-label="Invite link"><button class="btn" id="np-join-go">Join</button></div></div>`;
   function wireStart() {
     const x = body().querySelector('[data-close]'); if (x) x.onclick = close;

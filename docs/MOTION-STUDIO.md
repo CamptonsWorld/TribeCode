@@ -61,7 +61,7 @@ The person picks a song. The browser decodes it, `analyze(samples, rate)` finds 
 
 ## Export
 
-- **MP4**: Mediabunny 1.62.1 (MPL-2.0) from jsdelivr, only when someone exports; frames go in one by one with exact timestamps, with sound rendered offline. Falls back to WebM.
+- **MP4**: Mediabunny 1.62.1 (MPL-2.0) from jsdelivr, only when someone exports, and checked before it runs (`checkedcode.js`); frames go in one by one with exact timestamps, with sound rendered offline (AAC, or Opus where the browser can't make AAC, like Chrome on Linux). Falls back to WebM.
 - **WebM**: `MediaRecorder` on the canvas, paced in real time, with sound.
 - **GIF**: a small encoder in motionstudio.js (one shared palette, LZW, loops forever), 600 px wide, 20 fps.
 - **PNG**: the current frame.

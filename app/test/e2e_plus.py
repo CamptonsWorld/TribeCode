@@ -29,7 +29,7 @@ with sync_playwright() as p:
         pg.click('[data-pl="propose"]'); pg.wait_for_timeout(400); pg.fill("#pl-title", "Level select screen"); pg.click("#pl-prop [type=submit]"); pg.wait_for_function("[...document.querySelectorAll('.vt-q')].some(e => e.textContent.includes('Level select screen'))", timeout=8000)
         # a note written in a private chat goes into the notes, and not a word of it is posted anywhere
         pg.evaluate("i => TribeDM.open(i)", maya_id); pg.wait_for_function("TribeDM.current().startsWith('dm-')")
-        note=f"The surprise is a cake ({name})"; pg.once("dialog", lambda d: d.accept(note)); pg.click(sel); pg.click('[data-pl="note"]')
+        note=f"The surprise is a cake ({name})"; pg.click(sel); pg.click('[data-pl="note"]'); pg.fill(".ui-ask input", note); pg.keyboard.press("Enter")
         pg.wait_for_function("n => TribeClient.api('/secretary').then(d => JSON.stringify(d).includes(n))", arg=note, timeout=10000, polling=300)
         assert not any("cake" in (x.get("text") or "") or "@secretary" in (x.get("text") or "") for x in api("/chat/general",tok=host)["messages"]), "the note was posted in General"
         assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")

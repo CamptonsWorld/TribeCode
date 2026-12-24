@@ -107,14 +107,17 @@
   const markdown = (rec, url) => `> 🎙 **Voice note** · ${dur(rec.dur)}${url ? ` · [listen](${url})` : ''}\n> ${(rec.transcript || '_No transcript yet._').replace(/\n+/g, ' ')}\n`;
 
   // ---------- on-device transcription (opt-in): Whisper tiny via transformers.js (Apache-2.0) ----------
-  // Loaded from jsDelivr at a pinned version only when someone asks; the model (~40 MB) is cached by the browser.
-  const TJS = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2';
+  // Fetched from jsDelivr only when someone asks, and checked before it runs (checkedcode.js): the library (0.7 MB) and its
+  // engine (22 MB). The speech model (about 40 MB) comes from Hugging Face. The browser keeps all three.
+  const TJS = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2/dist/';
+  const LIBRARY = { url: TJS + 'transformers.min.js', sri: 'sha384-1ADlDqSOVQN+xbi6802sdzjukvR/CFMYsTmIFcJaOFxvgS2m9qTq+czAgXaIbnKc' };
+  const ENGINE = { url: TJS + 'ort-wasm-simd-threaded.jsep.wasm', sri: 'sha384-YwmCW7GU1BTwgrsrUCkNkrjIS+MaWJagggJu/w4TBm57XrSs22XKinsV+yEu90CO' };
   let asr = null;
   async function transcribe(blob) {
     if (!asr) {
-      const ok = window.confirm('Make a transcript on this device? The first time downloads a small speech model (about 40 MB) and uses some battery. Nothing leaves your device.');
-      if (!ok) return '';
-      const mod = await import(/* webpackIgnore: true */ TJS);
+      if (!await window.TribeUI.sure('Make a transcript on this device? The first time downloads a small speech model (about 60 MB) and uses some battery. Nothing leaves your device.', { yes: 'Start', calm: true })) return '';
+      const [mod, wasm] = await Promise.all([window.TribeChecked.load(LIBRARY), window.TribeChecked.bytes(ENGINE)]);
+      mod.env.backends.onnx.wasm.wasmBinary = wasm;   // without it the library fetches the engine by itself, unchecked
       asr = await mod.pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny.en');
     }
     const ctx = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 16000 * 1, 16000);

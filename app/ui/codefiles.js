@@ -335,7 +335,7 @@
   // ---------- the viewer ----------
   async function openFile(path) {
     if (file && file.path === path && file.editing) return;
-    if (!dropOk()) return;
+    if (dirty() && !await dropOk()) return;
     sel = path; file = { path, loading: true };
     document.querySelectorAll('#cf-tree .cf-row').forEach(r => r.classList.toggle('on', r.dataset.path === path));
     drawView();
@@ -439,7 +439,7 @@
       if (done) { e.preventDefault(); e.stopPropagation(); }   // the editor's key: not also Help's Ctrl / or a view's shortcut
     };
     gutter(); status();
-    const cancel = () => { if (f.draft !== (f.text || '') && !confirm('Drop your changes?')) return; f.editing = false; drawView(); };
+    const cancel = async () => { if (f.draft !== (f.text || '') && !await window.TribeUI.sure('Drop your changes?', { yes: 'Drop them' })) return; f.editing = false; drawView(); };
     async function save() {
       const b = $('#cf-ed-save'); if (!b || b.disabled) return; b.disabled = true; b.textContent = 'Saving…';
       try {
@@ -513,10 +513,10 @@
   }
   // feat/editor-keys: never lose an edit by closing the file, opening another one or leaving the page
   const dirty = () => !!(file && file.editing && file.draft !== (file.text || ''));
-  const dropOk = () => !dirty() || confirm(`Drop your changes to ${file.path.split('/').pop()}?`);
+  const dropOk = () => window.TribeUI.sure('Drop your changes to {file}?', { file: file.path.split('/').pop(), yes: 'Drop them' });
   addEventListener('beforeunload', e => { if (dirty()) { e.preventDefault(); e.returnValue = ''; } });
-  function closeFile() {
-    if (!dropOk()) return;
+  async function closeFile() {
+    if (dirty() && !await dropOk()) return;
     const p = file && file.path; file = null; drawView();
     if (p) { const r = document.querySelector(`#cf-tree .cf-row[data-path="${CSS.escape(p)}"]`); if (r) r.focus({ preventScroll: true }); }
   }

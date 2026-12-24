@@ -779,10 +779,10 @@
       const b = e.target.closest('[data-board]'); if (b) { closePop(); if (b.dataset.board !== boardId) { commitEdit(); C.send({ type: 'wbd-leave', board: boardId }); boardId = b.dataset.board; loadedFor = ''; load(); } return; }
       const m = e.target.closest('[data-m]'); if (!m) return; closePop();
       try {
-        if (m.dataset.m === 'new') { const name = prompt('Name the new board', 'Ideas'); if (name == null) return; const r = await C.api('/whiteboard', { method: 'POST', body: { name } }); C.send({ type: 'wbd-leave', board: boardId }); boardId = r.board.id; loadedFor = ''; load(); toast('🖍️ New board'); }
-        if (m.dataset.m === 'rename') { const name = prompt('Rename the board', boardName); if (!name || !name.trim()) return; const r = await C.api('/whiteboard/' + encodeURIComponent(boardId), { method: 'PATCH', body: { name } }); boardName = r.board.name; $('#wbd-name-t').textContent = boardName; }
-        if (m.dataset.m === 'clear') { if (!confirm(`Clear everything on “${boardName}” for everyone? This can't be undone.`)) return; await C.api(`/whiteboard/${encodeURIComponent(boardId)}/clear`, { method: 'POST', body: {} }); toast('Board cleared'); }
-        if (m.dataset.m === 'delete') { if (!confirm(`Delete “${boardName}” for everyone?`)) return; await C.api('/whiteboard/' + encodeURIComponent(boardId), { method: 'DELETE' }); boardId = 'main'; loadedFor = ''; load(); }
+        if (m.dataset.m === 'new') { const name = await window.TribeUI.ask('Name the new board', { value: 'Ideas', yes: 'Create' }); if (name == null) return; const r = await C.api('/whiteboard', { method: 'POST', body: { name } }); C.send({ type: 'wbd-leave', board: boardId }); boardId = r.board.id; loadedFor = ''; load(); toast('🖍️ New board'); }
+        if (m.dataset.m === 'rename') { const name = await window.TribeUI.ask('Rename the board', { value: boardName, yes: 'Rename' }); if (!name || !name.trim()) return; const r = await C.api('/whiteboard/' + encodeURIComponent(boardId), { method: 'PATCH', body: { name } }); boardName = r.board.name; $('#wbd-name-t').textContent = boardName; }
+        if (m.dataset.m === 'clear') { if (!await window.TribeUI.sure('Clear everything on “{name}” for everyone? This can’t be undone.', { name: boardName, yes: 'Clear the board' })) return; await C.api(`/whiteboard/${encodeURIComponent(boardId)}/clear`, { method: 'POST', body: {} }); toast('Board cleared'); }
+        if (m.dataset.m === 'delete') { if (!await window.TribeUI.sure('Delete “{name}” for everyone?', { name: boardName, yes: 'Delete' })) return; await C.api('/whiteboard/' + encodeURIComponent(boardId), { method: 'DELETE' }); boardId = 'main'; loadedFor = ''; load(); }
       } catch (err) { toast(err.message); }
     });
   }

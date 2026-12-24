@@ -80,7 +80,7 @@ def main():
             pg.keyboard.press("Control+Shift+K"); pg.keyboard.press("Control+Shift+K")
             assert val().endswith("<!-- edited in TribeCode -->"), repr(val()[-40:])
             # closing with unsaved changes asks first (dismissed: the edit stays)
-            pg.once("dialog", lambda d: d.dismiss()); pg.click("#cf-close"); assert pg.query_selector("#cf-ed"), "kept the draft"
+            pg.click("#cf-close"); assert "Drop your changes to index.html?" in pg.inner_text(".ui-ask"); pg.click(".ui-ask [data-ask='no']"); pg.wait_for_selector(".ui-ask", state="detached"); assert pg.query_selector("#cf-ed"), "kept the draft"
             pg.click("#cf-ed"); pg.keyboard.press("Control+s")
             pg.wait_for_selector("#cf-edit", timeout=10000)
             assert "edited in TribeCode" in (repo / "index.html").read_text()

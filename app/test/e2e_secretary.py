@@ -297,9 +297,8 @@ def main():
                 page.locator("#ah-connect").scroll_into_view_if_needed(); page.wait_for_timeout(200)
                 page.screenshot(path=str(SHOTS / "agents-hub-desktop-connect.png"))
                 # revoke from the card
-                page.once("dialog", lambda d: d.accept())
                 studio = [a for a in ok(api("/agents/mine", token=milo, project=pq))["agents"] if a["label"] == "Studio Mac"][0]
-                page.click(f"[data-revoke='{studio['id']}']")
+                page.click(f"[data-revoke='{studio['id']}']"); page.click(".ui-ask [data-ask='yes']")
                 page.wait_for_function(f"!document.querySelector(\"#view-agents-hub [data-agent='{studio['id']}']\")")
                 # the app's own nav closes the hub
                 page.evaluate("TribeApp.show('tasks')")

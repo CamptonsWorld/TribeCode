@@ -299,7 +299,7 @@
     sec.querySelectorAll('[data-ah-view]').forEach(b => b.onclick = () => window.TribeAgentView && window.TribeAgentView.open(b.dataset.ahView));
     sec.querySelectorAll('[data-revoke]').forEach(b => b.onclick = async () => {
       const a = (data.agents || []).find(x => x.id === b.dataset.revoke);
-      if (!confirm(`Revoke the key for ${a ? a.label || a.name : 'this agent'}? It stops working at once.`)) return;
+      if (!await window.TribeUI.sure('Revoke the key for {name}? It stops working at once.', { name: a ? a.label || a.name : 'this agent', yes: 'Revoke' })) return;
       try { const o = await C.api('/agents/mine?id=' + encodeURIComponent(b.dataset.revoke), { method: 'DELETE' }); toast(`Revoked. ${o.remove}`); if (result && result.r.agent.id === b.dataset.revoke) result = null; load(true); } catch (e) { toast(e.message); }
     });
     sec.querySelectorAll('[data-model]').forEach(b => b.onclick = async () => {

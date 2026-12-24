@@ -102,6 +102,37 @@
     return { el, scrim, body, foot, close, setTitle: t => { el.querySelector('h3').textContent = tr(t); } };
   }
 
+  // ---------- questions ----------
+  //   if (!await TribeUI.sure('Delete “{name}”? It goes for everyone.', { name: doc.title, yes: 'Delete' })) return;
+  //   const name = await TribeUI.ask('Rename the board', { value: 'Ideas', yes: 'Rename' });      // null: never mind
+  //   TribeUI.copy(text, 'Copy this link');      // where the clipboard is closed: the text, selected, to copy by hand
+  //     The app's own "Are you sure?". The browser's confirm() and prompt() are not to be used: in the desktop app
+  //     confirm() answers later, so `if (!confirm(…)) return` went on before anybody had said a word, and the Mac app
+  //     shows neither. What stands after the question mark is the small print. { calm: true }: a yes loses nothing.
+  function question(text, o, field) {
+    return new Promise(done => {
+      const whole = tr(text), [, title, line] = /^(.*?[?？])\s*(\S.*)$/s.exec(whole) || ['', whole, o.line || ''], say = s => esc(tr(s).replace(/\{(\w+)\}/g, (gap, k) => o[k] ?? gap));
+      const d = document.createElement('dialog'), id = 'ui-ask-' + Math.random().toString(36).slice(2, 8); let down = null;
+      d.className = 'ui-ask'; d.setAttribute('aria-labelledby', id); if (!field) d.setAttribute('role', 'alertdialog'); if (line) d.setAttribute('aria-describedby', id + 'p');
+      d.innerHTML = `<form method="dialog"><h3 id="${id}">${say(title)}</h3>${line ? `<p id="${id}p">${say(line)}</p>` : ''}${field || ''}
+        <div class="ui-foot">${o.only ? '' : `<button type="button" class="btn" data-ask="no">${esc(tr(o.no || 'Cancel'))}</button>`}<button class="btn ${o.calm ? 'primary' : 'danger'}" data-ask="yes" value="yes">${esc(tr(o.yes || 'OK'))}</button></div></form>`;
+      const box = d.querySelector('input, textarea'), no = d.querySelector('[data-ask="no"]'), HEARD = ['keydown', 'keyup', 'pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'];
+      // the page below hears nothing of it: no shortcut goes off, and no menu shuts because of a tap beside it
+      const hold = e => {
+        if (d !== [...document.querySelectorAll('.ui-ask')].pop()) return;
+        e.stopImmediatePropagation(); if (e.type === 'pointerdown') down = e.target;
+        if (e.type === 'click' ? (no && no.contains(e.target)) || (e.target === d && down === d) : e.type === 'keydown' && e.key === 'Escape') { e.preventDefault(); d.close(); }
+      };
+      HEARD.forEach(t => addEventListener(t, hold, true));
+      d.onclose = () => { HEARD.forEach(t => removeEventListener(t, hold, true)); d.remove(); done(!d.returnValue ? null : box ? box.value : true); };
+      document.body.append(d); d.showModal();
+      if (box) { box.setAttribute('aria-labelledby', id); box.select(); } (box || (o.calm ? d.querySelector('[data-ask="yes"]') : no)).focus();
+    });
+  }
+  const sure = async (text, o = {}) => !!await question(text, o);
+  const ask = (text, o = {}) => question(text, { calm: true, yes: 'Save', ...o }, `<input class="input" maxlength="${o.max || 200}" value="${esc(o.value)}" placeholder="${esc(tr(o.hint || ''))}" autocomplete="off">`);
+  const copy = (text, title = 'Copy this') => question(title, { calm: true, yes: 'Done', only: true }, `<textarea class="input" rows="${text.length > 90 || text.includes('\n') ? 8 : 2}" readonly>${esc(text)}</textarea>`);
+
   // ---------- one Esc rule ----------
   // Layers Esc should close when their own code did not. Each entry: a selector, and how to close it.
   const click = sel => el => { const b = el.querySelector(sel); if (b) { b.click(); return true; } return false; };
@@ -139,5 +170,5 @@
     return () => { if (had.size) all().forEach(x => { const h = had.get(name(x)); if (!h) return; if (tick(x)) x.checked = h.v; else x.value = h.v; if (h.on && x !== document.activeElement) { x.focus({ preventScroll: true }); try { x.setSelectionRange(h.s, h.e); } catch {} } }); };
   }
 
-  const TribeUI = window.TribeUI = { empty, emptyHTML, bindEmpty, typed, layers, sheet, adopt, dismiss, emptyAction: null, emptyHow: (window.TribeUI && window.TribeUI.emptyHow) || null };
+  const TribeUI = window.TribeUI = { empty, emptyHTML, bindEmpty, typed, layers, sheet, adopt, dismiss, sure, ask, copy, emptyAction: null, emptyHow: (window.TribeUI && window.TribeUI.emptyHow) || null };
 })();

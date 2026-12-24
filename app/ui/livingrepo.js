@@ -347,7 +347,7 @@
     const c = q('#lr-s-connect'); if (c) c.onclick = () => { closeSheet(true); github(); };
     const c2 = q('#lr-s-shared'); if (c2) c2.onclick = () => { closeSheet(true); sharedFolder(); };
     const u = q('#lr-undo'); if (u && !u.disabled) u.onclick = async () => {
-      if (!confirm('Undo the last backup? TribeCode adds a commit that reverses it and pushes that.')) return;
+      if (!await window.TribeUI.sure('Undo the last backup? TribeCode adds a commit that reverses it and pushes that.', { yes: 'Undo it', calm: true })) return;
       u.disabled = true; try { await srv(`/projects/${encodeURIComponent(p)}/sync/undo`, { method: 'POST' }); toast('Undone: a revert commit is on GitHub.'); renderSync(el, p); refresh(); } catch (e) { u.disabled = false; toast(e.message); }
     };
     const read = () => ({ ...(v.kind === 'folder' ? {} : { repo: q('#lr-repo').value.trim() }), branch: q('#lr-branch').value.trim() || 'main', mode: (el.querySelector('[data-mode][aria-checked="true"]') || {}).dataset?.mode || 'manual',
@@ -364,7 +364,7 @@
     const f = await renderSync($('#lr-sync-body', s)); if (!f || !sh) return s;
     const save = $('#lr-save', s), disc = $('#lr-disc', s);
     if (!f.can.edit) { save.hidden = true; }
-    if (f.can.edit && f.data.status.connected) { disc.hidden = false; if (f.data.status.kind === 'folder') disc.textContent = 'Stop sharing'; disc.onclick = async () => { if (!confirm(f.data.status.kind === 'folder' ? 'Stop sharing through the folder? The shared copy stays where it is.' : 'Disconnect GitHub? Nothing on GitHub is deleted.')) return; await srv(`/projects/${encodeURIComponent(pid())}/sync`, { method: 'DELETE' }).catch(e => toast(e.message)); closeSheet(); refresh(); }; }
+    if (f.can.edit && f.data.status.connected) { disc.hidden = false; if (f.data.status.kind === 'folder') disc.textContent = 'Stop sharing'; disc.onclick = async () => { const folder = f.data.status.kind === 'folder'; if (!await window.TribeUI.sure(folder ? 'Stop sharing through the folder? The shared copy stays where it is.' : 'Disconnect GitHub? Nothing on GitHub is deleted.', { yes: folder ? 'Stop sharing' : 'Disconnect', calm: true })) return; await srv(`/projects/${encodeURIComponent(pid())}/sync`, { method: 'DELETE' }).catch(e => toast(e.message)); closeSheet(); refresh(); }; }
     save.onclick = async () => { save.disabled = true; try { await f.save(); closeSheet(); toast('Saved.'); } catch (e) { save.disabled = false; const x = $('#lr-sync-err', s); x.textContent = e.message; x.hidden = false; } };
     return s;
   }

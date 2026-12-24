@@ -58,7 +58,16 @@ html:not(.ui-still) .modal:not(.hidden) { transition: none; }
   .ui-card.ui-steps { left: 0; right: 0; top: auto; bottom: 0; transform: none; width: 100%; max-height: 92dvh; border-radius: var(--r-lg, 12px) var(--r-lg, 12px) 0 0; border-bottom: 0;
     padding-bottom: env(safe-area-inset-bottom); animation-name: ui-in-bottom; }
 }
-@media (prefers-reduced-motion: reduce) { .ui-scrim, .ui-veil, .ui-card, .ui-sheet { animation: none; } .ui-out { transition: none; } }
+/* a question (TribeUI.sure, .ask, .copy): a real dialog, so it lies above every sheet, whatever its z-index */
+.ui-ask { width: min(420px, calc(100vw - 32px)); max-height: 86dvh; margin: auto; padding: 0; overflow: visible; border: 1px solid var(--edge); border-radius: var(--r-lg, 12px); background: var(--surface); color: var(--text); animation: tm-rise var(--dur-quick) var(--ease-out); }
+.ui-ask::backdrop { background: var(--scrim, rgba(11, 13, 16, .6)); }
+.ui-ask form { display: grid; gap: 12px; padding: 20px; }
+.ui-ask h3 { margin: 0; font: 650 17px/1.35 var(--font, inherit); overflow-wrap: anywhere; }
+.ui-ask p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.ui-ask .input { width: 100%; box-sizing: border-box; }
+.ui-ask textarea.input { height: auto; resize: none; font: 13px/1.5 var(--code); }
+.ui-ask .ui-foot { padding: 6px 0 0; justify-content: flex-end; }
+@media (prefers-reduced-motion: reduce) { .ui-scrim, .ui-veil, .ui-card, .ui-sheet, .ui-ask { animation: none; } .ui-out { transition: none; } }
 
 /* ---------- 2. type floors ---------- */
 /* mono uppercase labels: 11px */

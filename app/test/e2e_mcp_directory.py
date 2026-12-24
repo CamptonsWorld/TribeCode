@@ -57,7 +57,6 @@ def page_for(b, name, token, **ctx):
     c = b.new_context(**(ctx or {"viewport": {"width": 1440, "height": 900}}))
     c.add_init_script(f"if (!localStorage.getItem('tribecode.settings.v1')) localStorage.setItem('tribecode.settings.v1', JSON.stringify({{name: '{name}', server: {{url: '{BASE}', token: '{token}'}}}}))")
     pg = c.new_page(); watch(pg, name)
-    pg.on("dialog", lambda d: d.accept())
     pg.goto(BASE + "/?skipIntro=1"); pg.wait_for_function("TribeClient.connected()", timeout=15000)
     return pg
 
@@ -169,7 +168,7 @@ def main():
             vs = next(a for a in mine if a["kind"] == "vscode")
             assert host.locator(f".mcd-conn[data-agent='{vs['id']}']").count() == 1
             assert host.text_content("#mcd-count").strip() == str(len(mine))
-            host.click(f".mcd-conn[data-agent='{vs['id']}'] [data-remove]")
+            host.click(f".mcd-conn[data-agent='{vs['id']}'] [data-remove]"); host.click(".ui-ask [data-ask='yes']")
             host.wait_for_function("id => !document.querySelector(`.mcd-conn[data-agent='${id}']`)", arg=vs["id"], timeout=10000)
             assert mcp_init(tokens["vscode"])[0] == 401, "removed key still works"
             assert mcp_init(tokens["zed"])[0] == 200

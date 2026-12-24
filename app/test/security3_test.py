@@ -448,6 +448,17 @@ def page_checks(host, pa, A, ma):
         msg = page.evaluate("""async () => { try { await TribeViewers.open({ name: 'cube.glb', src: 'data:application/octet-stream;base64,AA==' }); } catch (e) {}
             await new Promise(r => setTimeout(r, 1500)); const e = document.querySelector('#vw .vw-err'); return e ? e.textContent : ''; }""")
         assert "integrity" in msg and not page.evaluate("!!TribeViewers.threeVerified"), f"tampered three.js must be refused: {msg}"
+        page.evaluate("document.querySelector('#vw') && document.querySelector('#vw').remove()")
+        # so do MP4 export and speech to text (checkedcode.js)
+        res = page.evaluate("""async () => { await TribeMotionStudio.open({ template: 'logo-reveal' }); const r = await TribeMotionStudio.exportAs('mp4', { seconds: 0.4, fps: 5, scale: 0.1 }); TribeMotionStudio.close(); return [r.ext, r.fallback, TribeMotionStudio.mp4State()]; }""")
+        assert res == ["webm", "helper", "failed"], f"tampered Mediabunny must be refused: {res}"
+        page.evaluate("() => { window.__tx = null; TribeVoiceNote.transcribe(new Blob(['x'])).then(t => { window.__tx = 'ran: ' + t; }, e => { window.__tx = e.message; }); }")
+        page.click(".ui-ask [data-ask='yes']"); until(page, "window.__tx", 15000); assert "integrity" in page.evaluate("window.__tx"), f"tampered transformers.js must be refused: {page.evaluate('window.__tx')}"
+        # and the file we know runs in the desktop window, and still finds the files beside it
+        lib = b"export const at = import.meta.url; export default 42;"; at = "https://cdn.jsdelivr.net/npm/known@1.0.0/lib.js"
+        ctx.route(at, lambda r: r.fulfill(status=200, body=lib, headers={"Content-Type": "text/javascript", "Access-Control-Allow-Origin": "*"}))
+        res = page.evaluate("async file => { const m = await TribeChecked.load(file); return [m.default, m.at]; }", {"url": at, "sri": "sha384-" + base64.b64encode(hashlib.sha384(lib).digest()).decode()})
+        assert res == [42, at], res
         violations = page.evaluate("window.__csp")
         assert not violations, "the app breaks the desktop CSP:\n" + "\n".join(violations[:20])
         ctx.close(); b.close()

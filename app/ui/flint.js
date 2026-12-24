@@ -91,7 +91,7 @@
     company: () => window.TribeCompany && window.TribeCompany.go(),   // v0.27 company
     flintmem: arg => window.TribeFlintMem && window.TribeFlintMem.act(arg),   // v0.27.1
     feedback: () => window.TribeFeedback && window.TribeFeedback.open(),   // feat/reviews
-    prompt: async () => { const p = window.TribeFocus && window.TribeFocus.prompt(); if (!p) return; try { await navigator.clipboard.writeText(p); toast('Copied. Paste it into your agent.'); } catch { window.prompt('Copy this for your agent:', p); } },   // feat/focus
+    prompt: async () => { const p = window.TribeFocus && window.TribeFocus.prompt(); if (!p) return; try { await navigator.clipboard.writeText(p); toast('Copied. Paste it into your agent.'); } catch { window.TribeUI.copy(p, 'Copy this for your agent'); } },   // feat/focus
     preview: () => (window.TribePreview && window.TribePreview.open ? window.TribePreview.open() : App().show('docs')),
     // feat/flint-local: the recommended local brain, the local model, project memory, plan and search chips
     flintsetup: arg => window.TribeFlintSetup && window.TribeFlintSetup.act(arg),
@@ -101,7 +101,7 @@
     flintdevice: () => window.TribeFlintPage && window.TribeFlintPage.open('', 'device'),
     dupadd: text => window.TribeFlintLocal && window.TribeFlintLocal.addAnyway(text),
     semhit: i => window.TribeFlintModel && window.TribeFlintModel.openHit(i),
-    copytext: async t => { try { await navigator.clipboard.writeText(String(t || '')); toast('Copied.'); } catch { window.prompt('Copy this:', String(t || '')); } },
+    copytext: async t => { try { await navigator.clipboard.writeText(String(t || '')); toast('Copied.'); } catch { window.TribeUI.copy(String(t || '')); } },
     dm: id => window.TribeDM && window.TribeDM.open && window.TribeDM.open(id),   // flint-local
     meant: arg => window.TribeFlintLocal && window.TribeFlintLocal.meant(arg),
     res: key => window.TribeFlintGrow && window.TribeFlintGrow.run('res', key),   // feat/flint-ai: open a resource (Academy, Guide, Legal, Marketplace, templates, docs)

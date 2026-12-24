@@ -61,7 +61,7 @@ social layout looks different at three moments and that share clips loop. The se
 
 ## Not done
 
-- MP4 export from the app depends on Mediabunny from a CDN, which this sandbox cannot load; WebM is what the tests export.
+- MP4 export from the app depends on Mediabunny from a CDN; `e2e_motion_mp4` makes a real one with it, the other tests export WebM.
 - Captions are drafted in English; Better wording answers in the language of the input.
 - Timelapses use Visuals, so they need screenshots taken over time (the preview's camera button, or an agent's
   `add_visual`). There is no automatic capture of the preview yet.

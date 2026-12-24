@@ -521,7 +521,7 @@
     $('#note-undo').onclick = () => hist('undo');
     $('#note-redo').onclick = () => hist('redo');
     const close = () => { ov.remove(); if (mode === 'docs') refreshFiles(); else if (document.body.dataset.view === 'hub') render(); };
-    const del = async () => { if (src) { if (!confirm(`Delete “${ti.value.trim() || 'this doc'}” from this device?`)) return; clearTimeout(srcT); srcT = null; await src.remove(); } else scratch.remove(id); ov.remove(); if (mode === 'docs') refreshFiles(); else render(); toast(src ? 'Deleted' : 'Note deleted'); };
+    const del = async () => { if (src) { if (!await window.TribeUI.sure('Delete “{name}” from this device?', { name: ti.value.trim() || 'Untitled', yes: 'Delete' })) return; clearTimeout(srcT); srcT = null; await src.remove(); } else scratch.remove(id); ov.remove(); if (mode === 'docs') refreshFiles(); else render(); toast(src ? 'Deleted' : 'Note deleted'); };
     let ol = null, sl = null;
     if (L) {
       sl = L.slash(ta, ta.parentNode);

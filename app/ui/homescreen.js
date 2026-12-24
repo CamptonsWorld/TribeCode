@@ -211,7 +211,7 @@
     const lk = root.querySelector('[data-hs-launch]'); if (lk) lk.onclick = () => { const pid = st.pid; close(); window.TribeLaunchKit.open(pid); };
     const ex = root.querySelector('[data-hs-expo]'); if (ex) ex.onclick = () => { close(); try { window.TribeAppCreator.open(); } catch {} };
     const l = linkOf();
-    const cp = root.querySelector('#hs-copy'); if (cp && l) cp.onclick = async () => { try { await navigator.clipboard.writeText(l.url); toast(T('Copied.')); } catch { window.prompt(T('Copy this:'), l.url); } };
+    const cp = root.querySelector('#hs-copy'); if (cp && l) cp.onclick = async () => { try { await navigator.clipboard.writeText(l.url); toast(T('Copied.')); } catch { window.TribeUI.copy(l.url, 'Copy this link'); } };
     const sh = root.querySelector('#hs-share'); if (sh && l) sh.onclick = () => navigator.share({ title: st.name, url: l.url }).catch(() => {});
     const op = root.querySelector('#hs-opened'); if (op) op.onchange = () => { st.opened = op.checked; draw(); };
     const ad = root.querySelector('#hs-added'); if (ad) ad.onchange = () => { st.added = ad.checked; if (ad.checked) toast(T('Nice. It opens full screen from the icon.')); draw(); };

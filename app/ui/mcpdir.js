@@ -237,7 +237,7 @@
     };
     sec.querySelectorAll('[data-remove]').forEach(b => b.onclick = async () => {
       const a = myAgents().find(x => x.id === b.dataset.remove);
-      if (!confirm(`Remove ${a ? a.name : 'this connection'}? Its key stops working at once.`)) return;
+      if (!await window.TribeUI.sure('Remove {name}? Its key stops working at once.', { name: a ? a.name : 'this connection', yes: 'Remove' })) return;
       try { const o = await C.api('/agents/mine?id=' + encodeURIComponent(b.dataset.remove), { method: 'DELETE' }); toast(`Removed. ${o.remove || ''}`); load(true); } catch (e) { toast(e.message); }
     });
     const rp = $('#mcd-repo', sec); if (rp) rp.onclick = () => window.TribeApp && window.TribeApp.show('repo');
@@ -256,7 +256,7 @@
       cx('/' + encodeURIComponent(b.dataset.save), { method: 'PATCH', body }, 'Saved.');
     });
     sec.querySelectorAll('[data-launch]').forEach(b => b.onclick = () => cx('/' + encodeURIComponent(b.dataset.launch) + '/launch', { method: 'POST' }, 'Opening it on this computer…'));
-    sec.querySelectorAll('[data-cx-remove]').forEach(b => b.onclick = () => { if (confirm('Remove this connection? Files already copied stay in Files.')) cx('/' + encodeURIComponent(b.dataset.cxRemove), { method: 'DELETE' }, 'Removed.'); });
+    sec.querySelectorAll('[data-cx-remove]').forEach(b => b.onclick = async () => { if (await window.TribeUI.sure('Remove this connection? Files already copied stay in Files.', { yes: 'Remove' })) cx('/' + encodeURIComponent(b.dataset.cxRemove), { method: 'DELETE' }, 'Removed.'); });
     const add = $('#mcd-add', sec); if (add) add.onclick = () => { adding = true; render(); const n = $('#nx-name'); if (n) n.focus(); };
     const cancel = $('#mcd-add-cancel', sec); if (cancel) cancel.onclick = () => { adding = false; render(); };
     const form = $('#mcd-form', sec); if (form) form.onsubmit = async e => {

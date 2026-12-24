@@ -189,7 +189,7 @@
   }
   async function answer(gid, rid, yes) {
     let reason = '';
-    if (!yes) { reason = prompt('A short reason (optional)') ; if (reason === null) return; }
+    if (!yes) { reason = await window.TribeUI.ask('Decline this request?', { hint: 'A short reason (optional)', yes: 'Decline' }); if (reason === null) return; }
     try { const r = await C.api(`/talent/gigs/${encodeURIComponent(gid)}/requests/${encodeURIComponent(rid)}/${yes ? 'accept' : 'decline'}`, { method: 'POST', body: { reason } });
       toast(yes ? `Accepted: "${r.task.title}" is on your task board` : 'Declined'); refresh(); if (yes && window.TribeTasks && window.TribeTasks.load) window.TribeTasks.load(); }
     catch (e) { toast(e.message); }

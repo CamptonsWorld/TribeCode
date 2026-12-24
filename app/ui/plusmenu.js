@@ -86,7 +86,7 @@
     if (k === 'meet') { close(); return window.TribeMeetings.open({ channel: chan(), title: text.slice(0, 160) }); }   // p14
     if (k === 'poll') return window.TribeVotes.openComposer({ question: text.slice(0, 200), channel: chan() });
     if (k === 'task') {
-      const title = text || prompt('Task');
+      const title = text || await window.TribeUI.ask('New task', { yes: 'Add' });
       if (!title) return;
       try { const { task } = await C.api('/tasks', { method: 'POST', body: { title: title.slice(0, 200) } }); if (text) clearDraft(); toast(`Task added: ${task.title}`); } catch (e) { toast(e.message); }
       return;
@@ -105,7 +105,7 @@
       return;
     }
     if (k === 'remind') {
-      const t = text || prompt('What and when? (e.g. "playtest friday 7pm")'); if (!t) return;
+      const t = text || await window.TribeUI.ask('What and when?', { hint: 'playtest friday 7pm', yes: 'Add' }); if (!t) return;
       try { await window.TribePlan.quickAdd(window.TribePlan.parse(t)); if (text) clearDraft(); toast('Scheduled'); } catch (e) { toast(e.message); }
       return;
     }
@@ -119,7 +119,7 @@
       return;
     }
     if (k === 'note') {
-      const t = text || prompt('Note'); if (!t) return;
+      const t = text || await window.TribeUI.ask('New note', { max: 2000, yes: 'Save' }); if (!t) return;
       try {
         await C.api('/secretary/note', { method: 'POST', body: { text: t } });   // straight into the notes: not a word of it is posted in a chat
         if (text) clearDraft(); toast('Noted');

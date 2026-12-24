@@ -211,7 +211,7 @@
         const lv = await C.api(`/projects/${encodeURIComponent(pid)}/living`), w = (lv.waiting || []).find(x => x.approval === aid);
         if (!w) { toast('Those changes aren’t waiting any more.'); return; }
         if (lvs.dataset.lvSee) { if (window.TribeVersions) window.TribeVersions.open(pid, { waiting: w.key }); return; }
-        if (!confirm('Put these changes aside? They won’t join the main version.')) return;
+        if (!await window.TribeUI.sure('Put these changes aside? They won’t join the main version.', { yes: 'Put aside', calm: true })) return;
         lvs.disabled = true; await C.api(`/projects/${encodeURIComponent(pid)}/living/waiting/${encodeURIComponent(w.key)}/discard`, { method: 'POST', body: {} });
         const r = await C.api('/approvals/' + aid).catch(() => null); if (r) approvals.set(r.approval.id, r.approval); toast('Put aside.'); render();
       } catch (err) { toast(err.message); lvs.disabled = false; }

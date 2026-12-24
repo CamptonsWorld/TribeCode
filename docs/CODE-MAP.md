@@ -235,7 +235,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 
 ## The app people see
 
-`app/ui/`, 368 files. Plain browser JavaScript, loaded by `index.html`. A file ending in `-core` or `core` has no screen: the browser, the server and the tests share it. The styles are in the `.css` file of the same name.
+`app/ui/`, 369 files. Plain browser JavaScript, loaded by `index.html`. A file ending in `-core` or `core` has no screen: the browser, the server and the tests share it. The styles are in the `.css` file of the same name.
 
 | File | What it does | Doc |
 | --- | --- | --- |
@@ -299,6 +299,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [chatsense-core.js](../app/ui/chatsense-core.js) | Chat sensing, the pure part | [CHAT-SENSING](CHAT-SENSING.md) |
 | [chatsense.js](../app/ui/chatsense.js) | Chat sensing: when a new chat message implies an action, one quiet row of chips shows under it for readers who can act ("Report a bug", "Make a… | [CHAT-SENSING](CHAT-SENSING.md) |
 | [chatx.js](../app/ui/chatx.js) | Chat messages, richer: one renderer for #general and DMs with replies, forwards, reactions, pins, edited/deleted states, voice notes (hold the… |  |
+| [checkedcode.js](../app/ui/checkedcode.js) | Code from the internet, checked before it runs |  |
 | [claude-consent.js](../app/ui/claude-consent.js) | claude-consent.html moved to agent-consent.html: carry the request id (#rid=…) across |  |
 | [cloudhome.js](../app/ui/cloudhome.js) | Free cloud, the one way. Every place that offers "Free cloud" shows these same fields and calls connect(): setuplocal.js (Where should it live?)… | [CLOUD](CLOUD.md) [CLOUD-FRONT-DOOR](CLOUD-FRONT-DOOR.md) |
 | [codeedit-core.js](../app/ui/codeedit-core.js) | The code editor's keys, the pure part | [EDITOR-UPGRADE](EDITOR-UPGRADE.md) |
@@ -801,4 +802,4 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [try-app-builds.js](../scripts/dev/try-app-builds.js) | Builds and opens, on GitHub, the apps that TribeCode makes for people (Publish &gt; Android app, Computer app, iPhone app) | [PUBLISH](PUBLISH.md) |
 | [vapid-keys.js](../scripts/dev/vapid-keys.js) | Prints a fresh Web Push (VAPID) key pair as environment variables for hosts whose files get wiped (Render's free plan): set both on the service and… |  |
 
-727 files.
+728 files.

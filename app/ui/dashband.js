@@ -259,7 +259,7 @@
 
   // ---------- actions ----------
   async function inProject(pid, fn) { if (PJ() && C().project && C().project() !== pid) await PJ().switchTo(pid, 'home'); return fn(); }
-  async function copy(text) { try { await navigator.clipboard.writeText(text); toast('Link copied.'); } catch { prompt('Copy this link', text); } }
+  async function copy(text) { try { await navigator.clipboard.writeText(text); toast('Link copied.'); } catch { window.TribeUI.copy(text, 'Copy this link'); } }
   async function act(k, b, where, anchor) {
     const pid = b && b.project.id;
     if (k === 'start') return PJ() && PJ().openNew ? PJ().openNew() : window.TribeLocalSetup && window.TribeLocalSetup.start();
@@ -487,7 +487,7 @@
     if (kind === 'site' && it.body) {   // feat/live-preview: the page itself, live at once
       const f = document.createElement('iframe'); f.className = 'db-frame'; f.dataset.kind = 'page'; f.setAttribute('sandbox', 'allow-scripts'); f.setAttribute('tabindex', '-1'); f.setAttribute('aria-hidden', 'true'); f.title = `${it.title}: live`;
       f.onload = () => { f.classList.add('on'); stage.classList.add('live'); };
-      f.srcdoc = it.body; stage.querySelector('.db-pic').appendChild(f); fit(stage, f); if (ro) ro.observe(stage);
+      f.srcdoc = window.TribeFrameRun ? window.TribeFrameRun.wrap(it.body) : it.body; stage.querySelector('.db-pic').appendChild(f); fit(stage, f); if (ro) ro.observe(stage);
     }
     const live = () => LF.open(it.id);
     stage.onclick = live; stage.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); live(); } };

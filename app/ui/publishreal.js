@@ -117,7 +117,7 @@
     if ((b.state === 'building' || b.state === 'queued') && n < 40) pollT[what] = setTimeout(() => pollBuild(host, pid, what, n + 1), 15000);
   }
   function wireLinks(root) {
-    root.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = T('Copied'); setTimeout(() => { b.textContent = T('Copy'); }, 1500); } catch { prompt(T('Copy this link'), b.dataset.copy); } });
+    root.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = T('Copied'); setTimeout(() => { b.textContent = T('Copy'); }, 1500); } catch { window.TribeUI.copy(b.dataset.copy, 'Copy this link'); } });
     root.querySelectorAll('[data-openurl]').forEach(b => b.onclick = () => window.open(b.dataset.openurl, '_blank', 'noopener'));
     root.querySelectorAll('[data-qr]').forEach(b => b.onclick = () => { const box = b.closest('.pbr-link').nextElementSibling; if (!box) return; if (window.TribeQR) box.innerHTML = window.TribeQR.svg(b.dataset.qr); box.classList.toggle('hidden'); });
   }

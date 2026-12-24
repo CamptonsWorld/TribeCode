@@ -190,7 +190,7 @@
   const opt = (method, body) => ({ method, body, project: (st && st.project) || undefined });
   function askOf(el) { const i = Number(el.closest('.agv-ask').dataset.i); return { i, x: asksOf(st.d, st.d.a)[i] }; }
   const pidOf = x => x.project || (st && st.project) || (C.project && C.project()) || (C.lastProject && C.lastProject());
-  function click(e) {
+  async function click(e) {
     const b = e.target.closest && e.target.closest('[data-agv]'); if (!b || !st) return;
     e.stopPropagation();
     const k = b.dataset.agv, id = b.dataset.id, a = st.d && st.d.a, W = window;
@@ -217,7 +217,7 @@
     if (k === 'newkey') { b.disabled = true; const s = st; return C.api('/agents', opt('POST', { kind: a.kind, ...(a.label ? { label: a.label } : {}) })).then(r => { if (!alive(s)) return; s.key = window.TribeFleet.commandOf(r); paint(); }, err => { toast(err.message); b.disabled = false; }); }
     if (k === 'copykey') return window.TribeFleet.copy(st.key).then(ok => toast(T(ok ? 'Copied.' : 'Press and hold the text to copy it.')));
     if (k === 'remove') {
-      if (!confirm(T('Remove {name}? Its key stops working at once.', { name: short(a.name) }))) return;
+      if (!await window.TribeUI.sure('Remove {name}? Its key stops working at once.', { name: short(a.name), yes: 'Remove' })) return;
       b.disabled = true;
       return C.api('/agents/mine?id=' + enc(a.id), opt('DELETE')).then(r => { toast(`${T('Removed.')} ${r.remove || ''}`); close(); refreshRest(); }, err => { toast(err.message); b.disabled = false; });
     }

@@ -176,8 +176,7 @@ def main():
             # the keys made while browsing the tabs (never connected) fold into one quiet line, not 5 rows
             wait_text(host, "#view-coord #fl-unused summary", "5 keys you made that never connected")
             host.click("#view-coord #fl-unused summary")
-            host.once("dialog", lambda dlg: dlg.accept())
-            host.click(f"#view-coord #fl-unused [data-fl-act='remove'][data-id='{keys['codex']['agent']['id']}']")
+            host.click(f"#view-coord #fl-unused [data-fl-act='remove'][data-id='{keys['codex']['agent']['id']}']"); host.click(".ui-ask [data-ask='yes']")
             wait_text(host, "#view-coord #fl-unused summary", "4 keys", 10000)
             assert mcp_raw(keys["codex"]["token"], "my_lane")[0] == 401, "Remove revoked the key"
             for a in ["msg", "task", "pause", "cmd", "remove"]: assert host.locator(f"{row} [data-fl-act='{a}']").count() == 1, a

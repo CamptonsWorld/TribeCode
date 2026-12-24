@@ -317,7 +317,7 @@
     body.querySelector('#lch-draft').onclick = async () => {
       const d = K().draft(await context()), filled = [];
       for (const f of K().FIELDS) if (!String(t[f.id] || '').trim()) { t[f.id] = d[f.id]; filled.push(f.id); }
-      if (!filled.length && !confirmReplace()) return;
+      if (!filled.length && !await confirmReplace()) return;
       if (!filled.length) Object.assign(t, d);
       save(); tabText(body); toast(T('Draft written. Read it through before you use it.'));
     };
@@ -342,7 +342,7 @@
       save(); showTr(); btn.disabled = false;
     };
   }
-  const confirmReplace = () => window.confirm(T('Every field already has words. Replace them all with a new draft?'));
+  const confirmReplace = () => window.TribeUI.sure('Every field already has words. Replace them all with a new draft?', { yes: 'Replace' });
   function parseJSON(s) { const m = String(s || '').match(/\{[\s\S]*\}/); if (!m) return null; try { return JSON.parse(m[0]); } catch { return null; } }
   async function context() {
     const ctx = { name: st.name, kind: st.kind, features: [] };

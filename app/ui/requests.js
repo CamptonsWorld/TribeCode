@@ -151,7 +151,7 @@
       it.querySelectorAll('[data-rq-open]').forEach(b => b.onclick = () => window.TribeVersions && window.TribeVersions.open(pid, { waiting: key }));
       it.querySelectorAll('[data-rq-act]').forEach(b => b.onclick = async () => {
         const act = b.dataset.rqAct, note = (it.querySelector('.rq-note') || {}).value || '';
-        if (act === 'discard' && !confirm('Put these changes aside? They won’t join the main version.')) return;
+        if (act === 'discard' && !await window.TribeUI.sure('Put these changes aside? They won’t join the main version.', { yes: 'Put aside', calm: true })) return;
         b.disabled = true;
         try { const r = await C.api(`${lv(pid)}/waiting/${encodeURIComponent(key)}/${act}`, { method: 'POST', body: { note } });
           toast(act === 'approve' ? (r.conflict ? 'They changed the same lines. Open it to pick how to put them together.' : 'Added to the main version.') : act === 'changes' ? 'Asked for changes.' : 'Put aside.'); }

@@ -278,8 +278,7 @@ def main():
             tree = ws / ".trees" / fid
             assert tree.exists() and sh("git", "-C", str(tree), "rev-parse", "--abbrev-ref", "HEAD") == f"tribe/{fid}"
             (tree / "fish.js").write_text("export const fish = 3\n")
-            friend.once("dialog", lambda d: d.accept("Add fishing"))
-            friend.click("#pj-commit")
+            friend.click("#pj-commit"); friend.fill(".ui-ask input", "Add fishing"); friend.click(".ui-ask [data-ask='yes']")
             wait_until(lambda: sh("git", "-C", str(tree), "log", "-1", "--format=%s") == "Add fishing", what="friend commit")
             assert sh("git", "-C", str(tree), "log", "-1", "--format=%an <%ae>") == "Maya <maya@users.noreply.tribecode>"
             st, r = api("/me/git", "PUT", {"email": "milo@example.com", "githubToken": "ghp_" + "x" * 36}, token=token)

@@ -115,7 +115,7 @@
     };
     const down = $('#pb-down');
     if (down) down.onclick = async () => {
-      if (!confirm(T(W(pid).down))) return;
+      if (!await window.TribeUI.sure(W(pid).down, { yes: 'Take it down' })) return;
       try { await C.api('/publish/' + encodeURIComponent(cur.slug), { method: 'DELETE' }); toast('Unpublished'); await state(pid, true); s.close(); bump(); } catch (e) { toast(e.message); }
     };
   }
@@ -138,7 +138,7 @@
   function wireLive(root, e) {
     if (!e) return;
     keepNote(root, e);
-    const c = root.querySelector('#pb-copy'); if (c) c.onclick = async () => { try { await navigator.clipboard.writeText(e.url); c.textContent = 'Copied ✓'; setTimeout(() => { c.textContent = 'Copy'; }, 1500); } catch { prompt('Copy this link', e.url); } };
+    const c = root.querySelector('#pb-copy'); if (c) c.onclick = async () => { try { await navigator.clipboard.writeText(e.url); c.textContent = 'Copied ✓'; setTimeout(() => { c.textContent = 'Copy'; }, 1500); } catch { window.TribeUI.copy(e.url, 'Copy this link'); } };
     const o = root.querySelector('#pb-open'); if (o) o.onclick = () => window.open(e.url, '_blank', 'noopener');
     const q = root.querySelector('#pb-qrb'); if (q) q.onclick = () => { const box = root.querySelector('#pb-qr'); if (!box) return; if (window.TribeQR) box.innerHTML = window.TribeQR.svg(e.url); box.classList.toggle('hidden'); };
   }
@@ -169,7 +169,7 @@
       ? `<div class="pb-dash__i" aria-hidden="true">${ROCKET}</div><div class="pb-dash__t"><span class="eyebrow">${esc(T(w.live))}</span><b>${esc(e.title)}</b><a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(String(e.url).replace(/^https?:\/\//, ''))}</a></div><div class="pb-dash__a"><button class="btn sm" data-pb-copy>Copy</button><button class="btn sm primary" data-pb-open>Update</button></div>`
       : `<div class="pb-dash__i" aria-hidden="true">${ROCKET}</div><div class="pb-dash__t"><span class="eyebrow">${esc(T('Share it'))}</span><b>${esc(T(w.title))}</b><small class="faint">Anyone can open it on a phone. A safety check runs first.</small></div><div class="pb-dash__a"><button class="btn sm primary" data-pb-open>Publish</button></div>`;
     card.querySelector('[data-pb-open]').onclick = () => open(pid);
-    const cp = card.querySelector('[data-pb-copy]'); if (cp) cp.onclick = async () => { try { await navigator.clipboard.writeText(e.url); toast('Link copied'); } catch { prompt('Copy this link', e.url); } };
+    const cp = card.querySelector('[data-pb-copy]'); if (cp) cp.onclick = async () => { try { await navigator.clipboard.writeText(e.url); toast('Link copied'); } catch { window.TribeUI.copy(e.url, 'Copy this link'); } };
     if (!card.isConnected) slot.after(card);   // whole, not an empty box first
   }
   const again = () => { const c = document.getElementById('pj-reco-slot'); if (c) delete c.dataset.pb; }, bump = () => { again(); addCard(); };

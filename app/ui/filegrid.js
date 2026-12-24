@@ -196,7 +196,7 @@
         lead: cat => (!at && FB() ? FB().lead(cat) : '') || siteLead(cat), wire: body => { wireSite(body); if (FB()) FB().wire(body); },
         extraCats: !at && FB() ? FB().cats() : null, noCount: cat => !!(FB() && FB().noCount(cat)),
         empty: { links: ['No links yet', 'Paste a link in chat or in the search box above. It is read, summed up and kept here.', 'link', 'Paste a link'] },
-        open: it => (it.src === 'brain' ? FB().open(it) : it.src === 'site' ? openSite() : it.src === 'up' ? act('open', it) : it.src === 'shot' ? (window.TribePreview && window.TribePreview.image ? window.TribePreview.image(it.url, it.title) : window.open(it.url, '_blank', 'noopener')) : o.open(it.slug)),
+        open: it => (it.src === 'brain' ? FB().open(it) : it.src === 'site' ? openSite() : it.src === 'up' ? act('open', it) : it.src === 'shot' ? window.TribeChatRich.viewer([it.url]) : o.open(it.slug)),
         search: v => { q = v; },
         collapse: !at, scopeKey: pidNow(),   // p14b: Jump back in, and long groups show their first few
         opened: it => { if (it.src === 'doc') C.api('/docs/' + encodeURIComponent(it.slug) + '/opened', { method: 'POST', body: {} }).catch(() => {}); },

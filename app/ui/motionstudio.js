@@ -118,7 +118,7 @@
     else if (local && window.TribeLocalFiles) { try { const it = await window.TribeLocalFiles.get(local); d = it && JSON.parse(it.body || 'null'); } catch {} }
     let unsent = false;
     if (key && pid && canEdit !== false && !o.doc) { try { const u = JSON.parse(localStorage.getItem(UNSENTK()) || 'null'); if (u && u.states) { d = u; unsent = true; } } catch {} }   // a change kept while the tribe was away
-    if (!d) d = K().make(o.template || 'ui-reel', { screens: o.screens, name: o.name, caption: o.caption, cta: o.cta, accent: o.accent || brandAccent(), aspect: o.aspect, size: o.size });
+    if (!d) d = K().make(o.template || 'ui-reel', { screens: o.screens, name: o.name, caption: o.caption, cta: o.cta, accent: o.accent || await brandAccent(o.brand), aspect: o.aspect, size: o.size });
     doc = K().normalize(d); doc.rev = (doc.rev || 0) + 1;
     base = JSON.stringify(doc.states) + doc.name;
     if (pid && canEdit === false) { try { const dr = JSON.parse(localStorage.getItem(DRAFTK()) || 'null'); if (dr && dr.states) { doc = K().normalize(dr); pendingDraft = true; } } catch {} }
@@ -132,7 +132,7 @@
     play(o.autoplay !== false && !matchMedia('(prefers-reduced-motion: reduce)').matches && !navigator.webdriver);
     return api.state();
   }
-  function brandAccent() { try { const b = window.TribeBrand && window.TribeBrand.get && window.TribeBrand.get(); return b && b.accent || undefined; } catch { return undefined; } }
+  async function brandAccent(kit) { const B = window.TribeBrandKit; try { return (kit || await B.get(pid)).colors.accent || undefined; } catch { return undefined; } }   // the project's own colour, when it has one
   // Closing saves only what has not been saved yet: a second save would make an unchanged graphic look newer than
   // the things it was made from (the suggestions compare those times).
   function close(fromBack) { if (shell) { shell.destroy(); shell = null; } if (backDone) { const d = backDone; backDone = null; if (fromBack !== true) d(); } if (cw) { cw.detach(); cw = null; } crStrip = null; play(false); stopAudio(); const pending = !!saveT || (doc && !key && !local); clearTimeout(saveT); saveT = 0; if (doc && pending) save(); if (root) root.remove(); root = null; document.body.classList.remove('mos-on'); }

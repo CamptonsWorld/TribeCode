@@ -252,7 +252,7 @@
   }
   function blocked() {
     if (window.TribeIntro && window.TribeIntro.isOpen && window.TribeIntro.isOpen()) return true;
-    if (window.TribeFlintTour && window.TribeFlintTour.isOpen && window.TribeFlintTour.isOpen()) return true;
+    if (window.TribeFlintTour && window.TribeFlintTour.running()) return true;
     if (document.querySelector('.si-wrap:not(.hidden), .modal:not(.hidden), #m2-sheet.open, .m2-sheet.open')) return true;
     return false;
   }

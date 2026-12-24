@@ -57,7 +57,7 @@
     if (acc && S()) { S().set({ look: { ...(S().get().look || {}), accent: acc } }); if (window.TribeLook && window.TribeLook.apply) await window.TribeLook.apply(); done.push(`your accent is ${acc}`); }
     const p = pid();
     if (p && connected()) {
-      try { const r = await api('/inspo/apply', { method: 'POST', body: { project: p, to: 'both', ...(st.board === 'me' ? { from: 'me' } : {}) } }); if (r.changed && r.changed.length) done.push(`${pname() || 'the project'}: ${r.changed.join(', ')}`); if (window.TribePreview && window.TribePreview.reload) try { window.TribePreview.reload(); } catch {} }
+      try { const r = await api('/inspo/apply', { method: 'POST', body: { project: p, to: 'both', ...(st.board === 'me' ? { from: 'me' } : {}) } }); if (r.changed && r.changed.length) done.push(`${pname() || 'the project'}: ${r.changed.join(', ')}`); if (window.TribePreview) window.TribePreview.refresh(); }
       catch (e) { done.push(`the project stayed as it was (${e.message})`); }
     }
     st.applied = done.length ? `Done: ${done.join('; ')}. Fonts to pair: ${v.style.fonts.join(' + ')}.` : 'Nothing to change.';

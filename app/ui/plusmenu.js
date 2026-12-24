@@ -121,8 +121,7 @@
     if (k === 'note') {
       const t = text || prompt('Note'); if (!t) return;
       try {
-        if (window.TribeNotes && window.TribeNotes.add) await window.TribeNotes.add(t);
-        else await C.api('/chat/general', { method: 'POST', body: { text: `@secretary note ${t}` } });
+        await C.api('/secretary/note', { method: 'POST', body: { text: t } });   // straight into the notes: not a word of it is posted in a chat
         if (text) clearDraft(); toast('Noted');
       } catch (e) { toast(e.message); }
       return;

@@ -161,6 +161,18 @@ def main():
             if pg.locator("#ns-card").count(): assert pg.locator("#ns-card [data-ns-run]").count() >= 1
             pg.screenshot(path=str(SHOTS / "help-next-dashboard.png"))
 
+            # 8b. a website that is made and not checked yet: "Check my site" opens its checks, not only a look at it
+            pg.evaluate("""async () => { const api = TribeClient.api, p = (await api('/projects', { method: 'POST', body: { name: 'Corner cafe', kind: 'site' } })).project;
+              await api('/vision', { method: 'PUT', project: p.id, body: { text: '# Corner cafe\\n\\nA page with our hours and the menu.' } });
+              await api('/tasks', { method: 'POST', project: p.id, body: { title: 'Write the menu' } });
+              await api(`/projects/${p.id}/site-config`, { method: 'PUT', body: { config: { pages: [{ blocks: [{ type: 'hero', props: { title: 'Corner cafe', subtitle: 'Open late' } }] }] }, force: true } });
+              await TribeProjects.switchTo(p.id, 'home'); }""")
+            pg.wait_for_function("TribeNextStep.next().then(n => n.best.id === 'check')", timeout=15000, polling=300)
+            pg.evaluate("TribeNextStep.open()"); pg.wait_for_selector("#ns-sheet .ns-best [data-ns-run]", timeout=15000)
+            assert "Check my site" in pg.text_content("#ns-sheet .ns-best"), pg.text_content("#ns-sheet .ns-best")
+            pg.click("#ns-sheet .ns-best [data-ns-run]"); pg.wait_for_selector("#wdz .wdz-ptabs [data-panel=check][aria-selected=true]", timeout=20000)
+            pg.evaluate("TribeSiteDesigner.close()"); pg.wait_for_selector("#wdz", state="hidden", timeout=8000)
+
             # 9. another language: the menu and the sheet are translated
             pg.evaluate("TribeI18n.set('es')"); pg.click("#tb-help"); pg.wait_for_selector("#help-menu [data-help=next]"); time.sleep(0.3)
             assert "¿Qué hago ahora?" in pg.text_content("#help-menu [data-help=next]")

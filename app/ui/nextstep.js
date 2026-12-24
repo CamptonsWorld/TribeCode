@@ -75,7 +75,7 @@
       { id: 'task', stage: 'idea', done: st.tasks > 0, title: 'Add a first small task', why: 'One small thing to build first turns the idea into something you can start today.', act: 'New task', run: 'task' },
       { id: 'design', stage: 'design', done: st.design || st.site || st.built, title: `Sketch how the ${what} looks`, why: 'A quick design gives you and your agent the same picture. Starters make it a two-minute job.', act: 'Open Design', run: 'design' },
       { id: 'build', stage: 'build', done: st.built, title: 'Build a first version', why: 'A rough version you can click beats a perfect plan. Flint builds one from a sentence, with no AI needed.', act: 'Ask Flint to build it', run: 'build', say: what === 'website' ? `make a website for ${name}` : what === 'game' ? `make a game called ${name}` : `build an app called ${name}` },
-      { id: 'check', stage: 'check', done: st.checked, title: 'Check it before anyone sees it', why: 'Open it, try it on a phone size, and fix what looks off. Websites have Check my site.', act: st.site ? 'Check my site' : 'Open the preview', run: 'check' },
+      { id: 'check', stage: 'check', done: st.checked, title: 'Check it before anyone sees it', why: 'Open it, try it on a phone size, and fix what looks off. Websites have Check my site.', act: st.site ? 'Check my site' : 'Open the preview', site: st.site, run: 'check' },
       st.pubNext === 'fix' && !st.published
         ? { id: 'publish', stage: 'publish', done: false, title: 'Fix what the safety check found', why: 'Publish checked the project and found something to fix before it can go out.', act: 'Open Publish', run: 'publish' }
         : { id: 'publish', stage: 'publish', done: st.published, title: 'Publish it', why: 'A link other people can open is the point. Publish runs a safety check first.', act: 'Publish', run: 'publish' },
@@ -123,7 +123,11 @@
     task: () => window.TribeProjects && window.TribeProjects.step('newtask'),
     design: () => { if (window.TribeDesignFlow && window.TribeDesignFlow.open) window.TribeDesignFlow.open(); else go('canvas'); },
     build: s => { const F = window.TribeFlint; if (F && F.prefill) F.prefill(s && s.say ? s.say : 'build it'); else go('home'); },
-    check: () => { const p = proj(); if (p) ls.set(`tribecode.next.${p.id}.checked`, '1'); const SS = window.TribeSiteStudio; if (SS && SS.open && SS.check) { SS.open('check'); return; } if (window.TribePreview && window.TribePreview.open) window.TribePreview.open(); },
+    check: async s => {
+      const p = proj(), D = window.TribeSiteDesigner; if (p) ls.set(`tribecode.next.${p.id}.checked`, '1');
+      if (!s || !s.site || !D) return window.TribePreview && window.TribePreview.open();
+      await D.open({ pid: p && p.id }); const tab = document.querySelector('#wdz .wdz-ptabs [data-panel=check]'); if (tab) tab.click();
+    },
     publish: () => { if (window.TribePublish && window.TribePublish.open) window.TribePublish.open(); else go('website'); },
     invite: () => App() && App().openInvite && App().openInvite(),
     tasks: () => go('tasks'),

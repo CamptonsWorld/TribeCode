@@ -65,9 +65,11 @@ function connect(url, headers = {}) {
 // ---------- the link ----------
 // port: this server's port, or (for server/farm.js) an async function that wakes the tribe and returns its port.
 // env: false when a farm drives this link (the tribe's name and key come from the farm, not this process's environment).
+// key: what the farm gave this tribe's server to know this link by (TRIBE_LINK_KEY).
 // farm: that farm runs in a Cloudflare Container the relay can start (docs/CLOUD-TRIBES.md): its token, to prove it.
-module.exports = function relayLink({ store, port, log = () => {}, onChange = () => {}, relay = process.env.TRIBE_RELAY || 'tribecode.org', dev = process.env.TRIBE_RELAY_DEV || '', env = true, farm = false, awake = null }) {
+module.exports = function relayLink({ store, port, log = () => {}, onChange = () => {}, relay = process.env.TRIBE_RELAY || 'tribecode.org', dev = process.env.TRIBE_RELAY_DEV || '', env = true, farm = false, awake = null, key: linkKey = '' }) {
   const portNow = tab => Promise.resolve(typeof port === 'function' ? port(tab) : port);   // tab: only a live socket asks (an open tab), not a person's request
+  const asLink = { 'x-tribe-ping': '1', ...(linkKey ? { 'x-tribe-link': linkKey } : {}) };   // on a farm the tribe's server knows its own link by this
   let lastUse = Date.now();
   const FILE = '.tribe/relay.json';
   let cfg = store.readJSON(FILE, null) || {};
@@ -190,7 +192,7 @@ module.exports = function relayLink({ store, port, log = () => {}, onChange = ()
   let pubSent, pubTimer = null, pubBusy = false;
   const pubSoon = () => { clearTimeout(pubTimer); pubTimer = setTimeout(() => { pubCheck(); playCheck(); }, Math.min(PUB_MS, 3000)); if (pubTimer.unref) pubTimer.unref(); };
   const readLocal = (p, at) => new Promise(resolve => {
-    const r = http.get({ host: '127.0.0.1', port: p, path: at, headers: { 'x-tribe-ping': '1' }, timeout: 5000 }, res => {
+    const r = http.get({ host: '127.0.0.1', port: p, path: at, headers: asLink, timeout: 5000 }, res => {
       const parts = []; res.on('data', d => parts.push(d));
       res.on('end', () => { if (res.statusCode === 404) return resolve(null); if (res.statusCode !== 200) return resolve(undefined); try { resolve(JSON.parse(Buffer.concat(parts).toString())); } catch { resolve(undefined); } });
     });
@@ -228,7 +230,7 @@ module.exports = function relayLink({ store, port, log = () => {}, onChange = ()
     const fail = () => me.send(JSON.stringify({ t: 'pfile', h, q, fail: 1 }));
     if (!/^[0-9a-f]{64}$/.test(h) || (awake && !awake())) return fail();
     try {
-      const r = http.get({ host: '127.0.0.1', port: await portNow(), path: '/api/publish/shelf/' + h, headers: { 'x-tribe-ping': '1' }, timeout: 30_000 }, res => {
+      const r = http.get({ host: '127.0.0.1', port: await portNow(), path: '/api/publish/shelf/' + h, headers: asLink, timeout: 30_000 }, res => {
         if (res.statusCode !== 200) { res.resume(); return fail(); }
         let hold = [], n = 0; const flush = () => { if (n) me.send(JSON.stringify({ t: 'pfile', h, q, b: Buffer.concat(hold).toString('base64') })); hold = []; n = 0; };
         res.on('data', d => { hold.push(d); n += d.length; if (n >= CHUNK) flush(); });

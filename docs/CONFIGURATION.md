@@ -198,6 +198,7 @@ Good to know:
 | `FARM_PORT_BASE` | `6000` | The first port for the tribes' own servers. |
 | `FARM_APART` | on | Each tribe is a user of its own when the farm runs as root on Linux ([Kept apart](CLOUD-TRIBES.md#kept-apart)). `0` turns that off. |
 | `TRIBE_FARM` | set by the farm | Tells a tribe's server that it shares its machine with other tribes: the farm holds its link, and it runs no project scripts, opens no folders by path and shows no ports. |
+| `TRIBE_LINK_KEY` | set by the farm | How a cloud tribe's server knows its own link, which reads what the tribe published so play links stay online. Nobody else gets that list. |
 | `FARM_CONTAINER`, `FARM_HTTP_PORT`, `FARM_TOKEN`, `FARM_STORE`, `FARM_SAVE_MS` | set by the relay | For running inside the relay's container: how the two talk, where tribe folders are saved, and how often (5 minutes). |
 | `FARM_RETRY_MS`, `FARM_TELL_MS` | `60000`, `600000` | When a tribe can't be saved: how often it is tried again, and when the people in it are told. |
 

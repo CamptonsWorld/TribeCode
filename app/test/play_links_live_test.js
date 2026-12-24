@@ -92,6 +92,7 @@ const kept = async (slug, v, name = NAME) => { const j = (await via(name, '/_rel
     // a cloud tribe's own play link is kept too, through the farm's link
     r = await via(zoe.name, '/api/publish', { method: 'POST', headers: zoe.h, body: { project: mine.id, title: 'Zoe Moss', slug: 'zoe', force: true } }); assert.equal(r.s, 200, r.t);
     await until('kept for the cloud tribe', () => kept('zoe', 1, zoe.name)); r = await via(zoe.name, '/play/zoe/'); assert.match(r.t, new RegExp(`og:url" content="https://${zoe.name}\\.tribecode\\.org/play/zoe/`));
+    for (const x of [{}, { 'x-tribe-link': 'x' }]) assert.equal((await via(zoe.name, '/api/publish/shelf', { headers: x })).s, 404, 'the list is for its own link only');
     // 5 a pair that is no play link is ignored; one that is gone says so and the tribe still starts
     const bad = await make('Bad Pair', 'https://evil.example/x'); assert.doesNotMatch(bad.chat, /copy/i);
     const gone = await make('Gone Pair', `${NAME}/nope`); assert.match(gone.chat, /could not be made/);

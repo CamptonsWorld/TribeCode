@@ -151,7 +151,7 @@ function wake(name, tab = false) {
     if (entry.stopped) throw new Error('this tribe went back to sleep');
     const child = entry.child = spawn(process.execPath, [...LEAN, SERVER, '--port', String(port), '--dir', dir], {
       env: { ...process.env, TRIBE_HOST: '127.0.0.1', TRIBE_CLOUD: '1', TRIBE_RELAY: 'off', TRIBE_RELAY_NAME: '', TRIBE_RELAY_KEY: '', TRIBE_KEEP_AWAKE_HOURS: '0',
-        TRIBE_PUBLIC_URL: `https://${name}.${ROOT_DOMAIN}`, TRIBE_SETUP_CODE: reg.tribes[name] && reg.tribes[name].code || crypto.randomBytes(9).toString('base64url'), TRIBE_FARM: '1',
+        TRIBE_PUBLIC_URL: `https://${name}.${ROOT_DOMAIN}`, TRIBE_SETUP_CODE: reg.tribes[name] && reg.tribes[name].code || crypto.randomBytes(9).toString('base64url'), TRIBE_FARM: '1', TRIBE_LINK_KEY: linkKey(name),
         ...(reg.tribes[name] && reg.tribes[name].session ? SESSION_ENV : {}),
         ...sharedHost.gitEnv(), GIT_CONFIG_GLOBAL: GITCONFIG, ...(uid ? { HOME: homeOf(name), TMPDIR: path.join(homeOf(name), 'tmp') } : {}) },
       ...(uid ? { uid, gid: uid } : {}), stdio: ['ignore', 'pipe', 'pipe', 'ipc'] });   // ipc: tell() below
@@ -334,9 +334,12 @@ if (STORE) setInterval(() => {   // awake tribes that were used since their last
 }, SAVE_MS).unref();
 setInterval(() => { for (const name of [...running.keys()]) { const l = links.get(name); if (!l || l.idleFor() > IDLE_MS) sleep(name); } }, Math.min(60_000, Math.max(1000, IDLE_MS / 4))).unref();
 
+// What a tribe's own link shows its server, to read what the relay may keep (what it published): nothing on this shared
+// machine counts as local (server/sharedhost.js), so the address alone doesn't say who asks.
+const linkSecret = crypto.randomBytes(32), linkKey = name => crypto.createHmac('sha256', linkSecret).update(name).digest('base64url');
 function linkFor(name) {
   if (links.has(name)) return links.get(name);
-  const l = relayLink({ store: keyStore(name), port: tab => wake(name, tab), awake: () => running.has(name), env: false, farm: TOKEN, log: m => log(`${name}: ${m}`) });
+  const l = relayLink({ store: keyStore(name), key: linkKey(name), port: tab => wake(name, tab), awake: () => running.has(name), env: false, farm: TOKEN, log: m => log(`${name}: ${m}`) });
   links.set(name, l);
   return l;
 }

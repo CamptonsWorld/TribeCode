@@ -174,9 +174,9 @@
     drawPreviews(); drawMessages();
     refresh();
   }
-  // live: a new message anywhere you can read redraws the list (cheaply, a moment later)
-  let rt; const soon = () => { clearTimeout(rt); rt = setTimeout(() => { if (slots.m && slots.m.isConnected) refresh(true); }, 600); };
-  C.on('chat', soon);
+  // live: a new message anywhere you can read redraws the list (cheaply, a moment later); one that comes while Home is closed is read when it opens
+  let rt; const soon = () => { lastAt = 0; clearTimeout(rt); rt = setTimeout(() => { if (slots.m && slots.m.isConnected) refresh(true); }, 600); };
+  C.on('chat', soon); C.on('project-pulse', m => { if (m && m.kind === 'chat') soon(); });   // the project you are in, and your other ones
   let ht; C.on('presence', () => { clearTimeout(ht); ht = setTimeout(() => { if (slots.p && slots.p.isConnected) drawPreviews(); }, 500); });   // who is here now
   C.on('status', () => { if (slots.m && slots.m.isConnected) refresh(true); });
   addEventListener('tribe-projects-loaded', () => { if (slots.p && slots.p.isConnected) { cards.clear(); drawPreviews(); } });

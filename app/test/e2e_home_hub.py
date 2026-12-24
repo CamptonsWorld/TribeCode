@@ -83,6 +83,13 @@ def main():
             shot(host, "1440")
             print("ok  Home: preview cards for both projects, messages with unread dots, no first-project card")
 
+            # live: a message in a project you don't have open shows by itself, also one that comes while you look into a chat
+            say("the tulips are in", mtok, ga)
+            host.wait_for_function("/the tulips are in/.test(document.querySelector('#hh-msgs').innerText)", timeout=8000)
+            host.evaluate("TribeApp.show('chat')"); host.wait_for_timeout(200); say("roses are next", mtok, ga); host.wait_for_timeout(400)
+            host.evaluate("TribeApp.show('hub')"); host.wait_for_function("/roses are next/.test(document.querySelector('#hh-msgs').innerText)", timeout=8000)
+            print("ok  Messages is live for the projects you don't have open")
+
             # open a row: Arcade's chat
             row = host.locator("#hh-msgs .hh-row", has_text="4200").first; row.locator(".hh-open").click()
             host.wait_for_function(f"TribeClient.project() === '{ar}' && document.body.dataset.view === 'chat'", timeout=10000)

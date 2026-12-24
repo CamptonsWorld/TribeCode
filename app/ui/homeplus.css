@@ -1,0 +1,77 @@
+/* Home, wave 2 (app/ui/homeplus.js, docs/HOME-AND-FLINT-PANE.md): Your tasks, Your helper's room, and who is here now
+   on each project (homehub.js). Flat matte, tokens only, 1px borders, no shadows. */
+
+/* ---------- Your tasks ---------- */
+.hp-task { display: flex; align-items: center; gap: 12px; padding: 8px 14px 8px 10px; transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out); }
+.hp-task.leaving { opacity: 0; transform: translateX(6px); }
+.hp-tick { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; color: transparent; background: transparent; position: relative; }
+.hp-tick::before { content: ''; position: absolute; inset: 8px; border: 1.6px solid var(--edge-pop); border-radius: 50%; transition: border-color var(--dur-quick) var(--ease-out), background var(--dur-quick) var(--ease-out); }
+.hp-tick svg.i { position: relative; }
+.hp-tick:hover::before, .hp-tick:focus-visible::before { border-color: var(--live-ink); background: var(--live-tint); }
+.hp-tick:hover, .hp-tick:focus-visible { color: var(--live-ink); }
+.hp-task.leaving .hp-tick { color: var(--live-ink); }
+.hp-task.leaving .hp-tick::before { border-color: var(--live-ink); background: var(--live-tint); }
+.hp-tick:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+.hp-noface { width: 24px; height: 24px; flex: none; }
+.hp-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; min-height: 36px; justify-content: center; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.hp-tx b { font-size: 14px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hp-tx small { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hp-task.doing .hp-tx small { color: var(--live-ink); }
+.hp-task.late .hp-tx small { color: var(--alert, var(--ember-ink)); }
+.hp-tx:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.hp-open { flex: none; }
+.hp-openline { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 10px 2px 0; font-size: 13px; color: var(--muted); }
+.hp-openline > svg.i { color: var(--faint); }
+.hp-openline .linkish { min-height: 36px; }
+.hp-more { margin: 8px 2px 0; font-size: 13px; }
+.hp-calm { display: flex; align-items: center; gap: 10px; margin: 0; padding: 14px 16px; border: 1px solid var(--edge); border-radius: var(--r-lg); background: var(--surface); font-size: 14px; color: var(--muted); }
+.hp-calm > svg.i { color: var(--live-ink); flex: none; }
+
+/* ---------- Your helper's room ---------- */
+.hp-room-card { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1px solid var(--edge); border-radius: var(--r-lg); background: var(--surface); }
+.hp-room-face { flex: none; width: 56px; height: 56px; display: grid; place-items: center; border: 1px solid var(--edge); border-radius: var(--r); background: var(--surface-2); color: var(--faint); transition: border-color var(--dur-base) var(--ease-out); }
+.hp-room-face.on { border-color: var(--live-ink); }
+.hp-room-face .hp-room-av, .hp-room-face > .pf-av { width: 40px; height: 40px; border-radius: 10px; font-size: 16px; display: grid; place-items: center; }
+.hp-room-face img { image-rendering: pixelated; }
+.hp-room-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.hp-room-tx b { font-size: 15px; font-weight: 600; color: var(--text); }
+.hp-room-tx small { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); min-width: 0; }
+.hp-room-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--edge-pop); }
+.k-work .hp-room-dot { background: var(--live); }
+.k-work .hp-room-st { color: var(--live-ink); }
+.k-wait .hp-room-dot { background: var(--accent); }
+.k-wait .hp-room-st { color: var(--accent-ink); }
+.hp-room-last { margin: 4px 0 0; padding-left: 10px; border-left: 2px solid var(--edge); font-size: 13px; line-height: 1.5; color: var(--muted); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.hp-room-acts { flex: none; display: flex; gap: 8px; }
+.hp-room-acts .btn { min-height: 36px; }
+
+/* ---------- who is here now, on each project (homehub.js) ---------- */
+.hh-here { flex: none; display: inline-flex; align-items: center; margin-left: auto; padding-left: 8px; }
+.hh-meta .hh-here { align-self: center; }
+.hh-here-f { position: relative; display: inline-grid; margin-left: -6px; border: 2px solid var(--surface); border-radius: 50%; animation: hp-arrive var(--dur-base) var(--ease-out) both; }
+.hh-here-f:first-child { margin-left: 0; }
+.hh-here-f::after { content: ''; position: absolute; right: -2px; bottom: -2px; width: 8px; height: 8px; border: 2px solid var(--surface); border-radius: 50%; background: var(--online, var(--live)); }
+.hh-here-f.ai { outline: 1.5px solid var(--live-ink); outline-offset: 0; }
+.hh-here-f.ai::after { display: none; }
+.hh-here-f .hh-here-av, .hh-here-f > .pf-av { width: 22px; height: 22px; border-radius: 50%; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+.hh-here-more { margin-left: 6px; font-size: 12px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+@keyframes hp-arrive { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+@media (max-width: 820px) {
+  .hp-task { padding: 8px 12px 8px 6px; gap: 10px; }
+  .hp-open { display: none; }   /* the row opens it */
+  .hp-room-card { flex-wrap: wrap; padding: 12px 14px; }
+  .hp-room-acts { width: 100%; }
+  .hp-room-acts .btn { flex: 1; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hp-task, .hp-tick::before, .hp-room-face { transition: none; }
+  .hh-here-f { animation: none; }
+}
+
+/* spacing in Home's column (hub.js slots) */
+#hub-tasks-slot { margin-bottom: 32px; }
+#hub-tasks-slot:empty { display: none; }
+#hub-tasks-slot .sec { margin: 0; }
+.hh-stack + .dash-more:not(:empty) { margin-top: 24px; }
+@media (max-width: 820px) { #hub-tasks-slot { margin-bottom: 22px; } .hh-stack + .dash-more:not(:empty) { margin-top: 14px; } }

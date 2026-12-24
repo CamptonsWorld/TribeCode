@@ -1,0 +1,95 @@
+/* A tribe's dashboard, freshened (app/ui/dashfresh.js, wave 3 of docs/HOME-AND-FLINT-PANE.md). Test look only.
+   Here now beside the name, the work in three columns, What's happening. Flat matte, tokens only, 1px borders,
+   no shadows; the only motion is a short fade and 4px move when something new arrives, once. */
+
+/* Flint's card leaves the page with the Test look; its Do this next is in Flint's pane */
+html.session-tribe #pj-flint-slot[hidden] { display: none; }
+/* Recent changes and Up next say again what What's happening and Who's on what show (meetings are on Home's Today) */
+#pj-overview:has(#pj-fresh) #pj-sec-stream { display: none; }
+
+.dfr { display: flex; flex-direction: column; gap: 28px; margin: 20px 0 8px; }
+.dfr-step-slot:empty { display: none; }
+.dfr > .sec { margin: 0; }
+.dfr-sec .sec-head { display: flex; flex-wrap: wrap; align-items: flex-end; column-gap: 12px; margin: 0 0 12px; }
+.dfr-sec .sec-head .eyebrow { flex: 1 0 100%; margin: 0 0 4px; }
+.dfr-sec .sec-head h2 { margin: 0 auto 0 0; font-size: 19px; font-weight: 700; letter-spacing: -.01em; color: var(--text); }
+.dfr-board { min-height: 36px; font-size: 13px; }
+.dfr-calm { margin: 0; padding: 14px 16px; border: 1px solid var(--edge); border-radius: var(--r-lg); background: var(--surface); font-size: 14px; color: var(--muted); }
+
+/* the one next setup step, out of Flint's card: one slim row */
+#pj-fresh #pj-check.hero { margin: 0; padding: 0; border: 0; background: transparent; }   /* the hero's own padding is for the old page */
+#pj-fresh #pj-check.hero::before { display: none; }
+#pj-fresh #pj-check.hero .ock-head { margin: 0 0 6px; }
+#pj-fresh #pj-check.hero .ock-bar { display: none; }
+#pj-fresh #pj-check.hero .ock-card { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--edge); border-left: 3px solid var(--ember); border-radius: var(--r); background: var(--surface); }
+#pj-fresh #pj-check.hero .ock-card .ock-box { display: none; }
+#pj-fresh #pj-check.hero.one .ock-card:not(.ock-next) { display: none; }   /* one step at a time; See all steps has the rest */
+#pj-fresh #pj-check.hero .ock-card .ock-main { flex: 1; min-width: 0; }
+/* what comes with a step (first tasks from the vision) gets a line of its own under the step */
+#pj-fresh #pj-check.hero .ock-card { flex-wrap: wrap; }
+#pj-fresh #pj-check.hero .ock-card .ock-inline { flex: 1 0 100%; }
+#pj-fresh #pj-check.hero .ock-l { font-size: 14px; }
+#pj-fresh #pj-check.hero .ock-sub { font-size: 13px; margin: 2px 0 0; }
+
+/* ---------- here now ---------- */
+#dfr-here-slot:empty { display: none; }
+.dfr-here { display: inline-flex; align-items: center; gap: 2px; margin-top: 8px; }
+.dfr-here-l { margin-right: 8px; font: 600 11px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.dfr-here-f { position: relative; display: inline-grid; place-items: center; width: 36px; height: 36px; margin-left: -6px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; animation: dfr-in var(--dur-base) var(--ease-out) both; }
+.dfr-here-f:first-of-type { margin-left: 0; }
+.dfr-here-f > .pf-av { width: 28px; height: 28px; border: 2px solid var(--page); border-radius: 50%; font-size: 12px; font-weight: 700; display: grid; place-items: center; transition: border-color var(--dur-base) var(--ease-out); }
+.dfr-here-f .dfr-on { position: absolute; right: 3px; bottom: 3px; width: 9px; height: 9px; border: 2px solid var(--page); border-radius: 50%; background: var(--online); }
+.dfr-here-f.ai .dfr-on { display: none; }
+.dfr-here-f.ai > .pf-av { border-color: var(--edge-pop); }
+.dfr-here-f.work > .pf-av { border-color: var(--live-ink); }   /* teal ring = working */
+.dfr-here-f:hover > .pf-av { border-color: var(--accent); }
+.dfr-here-f:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+.dfr-here-more { margin-left: 6px; font-size: 12px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* ---------- the work ---------- */
+.dfr-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.dfr-col { min-width: 0; padding: 12px 12px 10px; border: 1px solid var(--edge); border-radius: var(--r-lg); background: var(--surface); }
+.dfr-col-h { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font: 600 11px/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.dfr-col-h::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--edge-pop); }
+.dfr-col.k-doing .dfr-col-h::before { background: var(--live); }
+.dfr-col.k-next .dfr-col-h::before { background: var(--accent); }
+.dfr-col.k-done .dfr-col-h::before { background: var(--faint); }
+.dfr-col-h b { margin-left: auto; font-weight: 600; color: var(--faint); font-variant-numeric: tabular-nums; }
+.dfr-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.dfr-task { display: flex; align-items: center; gap: 8px; min-height: 40px; border-top: 1px solid var(--edge); }
+.dfr-task:first-child { border-top: 0; }
+.dfr-task.fresh { animation: dfr-in var(--dur-base) var(--ease-out) both; }
+.dfr-tt { flex: 1; min-width: 0; min-height: 36px; display: flex; align-items: center; gap: 6px; padding: 0; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.dfr-tt span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dfr-tt:hover span { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--edge-pop); }
+.dfr-tt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.k-done .dfr-tt { color: var(--muted); }
+.k-done .dfr-tt svg.i { flex: none; color: var(--live-ink); }
+.dfr-who { flex: none; display: inline-flex; align-items: center; gap: 6px; max-width: 45%; font-size: 12px; color: var(--muted); }
+.dfr-who span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dfr-who > .pf-av { width: 20px; height: 20px; border-radius: 50%; font-size: 10px; font-weight: 700; display: grid; place-items: center; flex: none; }
+.dfr-take { flex: none; min-height: 36px; }
+.dfr-none { margin: 4px 0 6px; font-size: 13px; color: var(--faint); }
+.dfr-more { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
+
+/* ---------- what's happening ---------- */
+.dfr-feed { list-style: none; margin: 0; padding: 4px 16px; border: 1px solid var(--edge); border-radius: var(--r-lg); background: var(--surface); }
+.dfr-ev { display: flex; align-items: center; gap: 10px; min-height: 40px; border-top: 1px solid var(--edge); font-size: 14px; }
+.dfr-ev:first-child { border-top: 0; }
+.dfr-ev.fresh { animation: dfr-in var(--dur-base) var(--ease-out) both; }
+.dfr-ev-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--t, var(--muted)); }
+.dfr-ev-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.dfr-ev time { flex: none; font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
+
+@keyframes dfr-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+@media (max-width: 820px) {
+  .dfr { gap: 24px; margin-top: 16px; }
+  .dfr-cols { grid-template-columns: minmax(0, 1fr); }
+  .dfr-col.k-done:not(:has(.dfr-task)) { display: none; }   /* phones: an empty Done this week waits */
+  .dfr-feed { padding: 2px 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dfr-here-f, .dfr-task.fresh, .dfr-ev.fresh { animation: none; }
+  .dfr-here-f > .pf-av { transition: none; }
+}

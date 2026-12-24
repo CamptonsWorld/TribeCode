@@ -1,0 +1,266 @@
+/* Session links (app/ui/session.js): the guide, Your agent and the host's control panel. Flat matte: luminance
+   steps and 1px borders, tokens only. */
+.ssn-veil { position: fixed; inset: 0; z-index: 900; display: grid; place-items: center; padding: 16px; background: color-mix(in srgb, var(--canvas) 72%, transparent); }
+.ssn { width: min(460px, 100%); max-height: calc(100dvh - 32px); overflow: auto; padding: 22px; border: 1px solid var(--edge); border-radius: var(--r-lg); background: var(--surface); color: var(--text); }
+.ssn h2 { margin: 0 0 8px; font-size: 20px; }
+.ssn h3 { margin: 18px 0 8px; font-size: 13px; text-transform: none; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.ssn p { margin: 0; color: var(--muted); line-height: 1.5; }
+.ssn-lead { margin-bottom: 14px !important; }
+.ssn-acts { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+.ssn-acts .btn { min-height: 40px; }
+.ssn-guide { text-align: center; }
+.ssn-guide .ssn-acts { justify-content: center; }
+.ssn-guide .ssn-acts .btn { flex: 1; max-width: 180px; }
+.ssn-ico { width: 52px; height: 52px; margin: 4px auto 14px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--edge); background: var(--surface-2); color: var(--accent); }
+.ssn-ico svg.i { width: 24px; height: 24px; }
+.ssn-dots { display: flex; justify-content: center; gap: 6px; margin-top: 16px; }
+.ssn-dots span { width: 6px; height: 6px; border-radius: 50%; background: var(--edge); }
+.ssn-dots span.on { background: var(--accent); }
+.ssn-f { display: grid; gap: 12px; }
+.ssn-row { display: flex; align-items: center; gap: 12px; }
+.ssn-row .input { flex: 1; }
+.ssn-av { width: 56px; height: 56px; flex: none; border-radius: 50%; border: 1px solid var(--edge); display: grid; place-items: center; font-size: 20px; color: var(--text); background-size: cover; background-position: center; cursor: pointer; }
+.ssn-l { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; }
+.ssn-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ssn-chips button { height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--edge); background: var(--canvas); color: var(--text); font: inherit; font-size: 13.5px; cursor: pointer; }
+.ssn-chips button[aria-pressed="true"], .ssn-brains button[aria-pressed="true"] { background: var(--surface-2); border-color: var(--accent); }
+.ssn-brains { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.ssn-brains button { display: grid; gap: 2px; padding: 10px; text-align: left; border-radius: var(--r-sm); border: 1px solid var(--edge); background: var(--canvas); color: var(--text); font: inherit; cursor: pointer; }
+.ssn-brains small { color: var(--muted); font-size: 11.5px; }
+.ssn-key { display: grid; gap: 6px; }
+.ssn-key small { color: var(--muted); font-size: 12px; line-height: 1.45; }
+.ssn-key a, .ssn-lnk { color: var(--accent); }
+.ssn-lnk { border: 0; background: none; padding: 0; font: inherit; cursor: pointer; text-decoration: underline; }
+.ssn-err { color: var(--danger, var(--ember)); font-size: 13px; min-height: 1em; }
+.ssn-panel { width: min(560px, 100%); }
+.ssn-ph { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ssn-link { display: flex; gap: 8px; margin-top: 8px; }
+.ssn-link .input { flex: 1; min-width: 0; }
+.ssn-meta { font-size: 13px; margin-top: 6px !important; }
+.ssn-n { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; display: inline-grid; place-items: center; background: var(--surface-2); color: var(--text); font-size: 12px; }
+.ssn-reqs, .ssn-helpers { display: grid; gap: 6px; }
+.ssn-req { display: flex; align-items: center; gap: 8px; padding: 10px; border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--canvas); }
+.ssn-req > div { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.ssn-req b { font-size: 14px; overflow-wrap: anywhere; }
+.ssn-req small, .ssn-hl small { color: var(--muted); font-size: 12px; }
+.ssn-req.done { opacity: .7; }
+.ssn-hl { display: flex; gap: 10px; align-items: flex-start; }
+.ssn-dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; flex: none; }
+.ssn-bio { display: block; }
+.ssn-out { margin-top: 8px; padding: 10px; border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--canvas); }
+.ssn-out pre { margin: 0; white-space: pre-wrap; font: inherit; font-size: 13.5px; line-height: 1.5; }
+.ssn-ta { width: 100%; margin-top: 6px; resize: vertical; min-height: 96px; box-sizing: border-box; }
+.ssn-file { cursor: pointer; display: inline-flex; align-items: center; }
+/* transfer brain */
+.ssn-steps { margin: 0; padding-left: 20px; display: grid; gap: 14px; }
+.ssn-steps li { padding-left: 2px; }
+.ssn-steps li > b { display: block; margin-bottom: 6px; font-size: 14px; }
+.ssn-steps small { color: var(--muted); font-size: 12.5px; line-height: 1.45; display: block; }
+.ssn-row2 { display: flex; flex-wrap: wrap; gap: 8px; }
+.ssn-row2 .btn { min-height: 40px; text-decoration: none; display: inline-flex; align-items: center; }
+.ssn-peek { margin-top: 8px; }
+.ssn-peek summary { cursor: pointer; color: var(--muted); font-size: 12.5px; }
+.ssn-peek pre { margin: 6px 0 0; max-height: 160px; overflow: auto; padding: 10px; border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--canvas); white-space: pre-wrap; font-size: 12px; line-height: 1.45; }
+.ssn-ok { color: var(--ok, var(--accent)) !important; margin-top: 6px; }
+.ssn-ta.ssn-ta-s { height: 64px; min-height: 56px; }
+.ssn-files { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; align-items: center; }
+.ssn-file-chip { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 4px 0 10px; border: 1px solid var(--edge); border-radius: 999px; background: var(--canvas); font-size: 12.5px; max-width: 100%; overflow: hidden; }
+.ssn-file-chip button { width: 24px; height: 24px; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; font: inherit; }
+.ssn-acts-l { justify-content: flex-start; margin-top: 8px; }
+.ssn-person { flex-wrap: wrap; }
+.ssn-person .ssn-dot { margin-top: 0; }
+.ssn-role { width: auto; min-width: 0; max-width: 100%; height: 36px; font-size: 13px; }
+/* recommended next, on the Board */
+.ssn-recs { margin: 0 0 14px; padding: 12px; border: 1px solid var(--edge); border-radius: var(--r-lg); background: var(--surface); }
+.ssn-recs h3 { margin: 0 0 8px; font-size: 14px; }
+.ssn-recs h3 small { color: var(--muted); font-weight: 400; font-size: 12.5px; }
+.ssn-req .btn { min-height: 36px; white-space: nowrap; }
+/* the bar above Messages: one slim row that never wraps, quiet ghost buttons (docs/SESSION-PANEL-PLAN.md) */
+.ssn-bar { display: flex; flex-wrap: nowrap; align-items: center; gap: 2px; height: 44px; min-height: 44px; box-sizing: border-box; padding: 0 6px; border-bottom: 1px solid var(--edge); background: transparent; overflow: hidden; }
+.ssn-sp { flex: 1; min-width: 8px; }
+.ssn-chip { display: inline-flex; align-items: center; gap: 6px; height: 32px; min-width: 36px; justify-content: center; padding: 0 10px; border-radius: var(--r-sm); border: 1px solid transparent; background: none; color: var(--muted); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap; flex: none; transition: background-color var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out); }
+.ssn-chip:hover, .ssn-chip:focus-visible, .ssn-chip[aria-expanded="true"] { background: var(--surface-2); color: var(--text); }
+.ssn-chip svg.i { width: 16px; height: 16px; flex: none; }
+.ssn-chip .ssn-dot { margin: 0; width: 8px; height: 8px; }
+.ssn-chip.ssn-me { color: var(--text); border-color: var(--edge); background: var(--surface); }
+.ssn-chip.ssn-me svg.i { color: var(--accent); }
+.ssn-chip.ssn-ic { width: 32px; padding: 0; font-weight: 700; }
+.ssn-chip .ssn-dn { width: 12px; height: 12px; opacity: .7; }
+.ssn-chip .ssn-back { width: 14px; height: 14px; transform: rotate(90deg); }
+.ssn-chip.ssn-panelb { color: var(--text); border-color: var(--edge); }
+.ssn-chip.ssn-panelb svg.i { color: var(--accent); }
+.ssn-chip.primary-soft { border-color: var(--accent); }
+.ssn-bar .ssn-n { height: 18px; min-width: 18px; font-size: 11px; }
+.ssn-n.hot { background: var(--accent); color: #FFFFFF; }
+.ssn-bar-dm { gap: 6px; }
+/* chat-header mock-up, option B: on a computer the bar tops the sidebar. The app's name opens its menu (see it, full
+   screen, a copy, how this works) and the host's Session button sits beside it; the chat header keeps the channel. */
+.ssn-bar.ssn-side { flex-direction: column; align-items: stretch; gap: 6px; height: auto; min-height: 0; padding: 0 0 8px; margin: 0 0 8px; border-bottom: 1px solid var(--edge); overflow: visible; }
+.ssn-sh { display: flex; align-items: center; gap: 6px; min-height: 52px; padding: 6px 8px 0 4px; box-sizing: border-box; }
+.ssn-sh-app { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 8px; border: 0; border-radius: var(--r-sm); background: none; color: var(--text); font: inherit; font-size: 15px; font-weight: 650; text-align: left; cursor: pointer; transition: background-color var(--dur-quick) var(--ease-out); }
+.ssn-sh-app:hover, .ssn-sh-app:focus-visible { background: var(--surface-2); outline: none; }
+.ssn-sh-tile { width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 7px; background: var(--accent); color: #FFFFFF; }
+.ssn-sh-tile svg.i { width: 13px; height: 13px; }
+.ssn-sh-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ssn-sh-app .ssn-dn { width: 14px; height: 14px; flex: none; color: var(--faint); }
+.ssn-sh-panel { position: relative; width: 36px; height: 36px; flex: none; display: grid; place-items: center; border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--surface); color: var(--accent); cursor: pointer; transition: background-color var(--dur-quick) var(--ease-out); }
+.ssn-sh-panel:hover, .ssn-sh-panel:focus-visible { background: var(--surface-2); outline: none; }
+.ssn-sh-panel svg.i { width: 16px; height: 16px; }
+.ssn-sh-panel .ssn-n { position: absolute; top: -7px; right: -7px; height: 18px; min-width: 18px; padding: 0 5px; font-size: 11px; }
+.ssn-bar.ssn-side > .ssn-chip { align-self: stretch; justify-content: flex-start; margin: 0 8px; }
+html.ssn-side-on #tour-side .side-switch, html.ssn-side-on #nest-head { display: none; }
+@media (min-width: 821px) { html.session-tribe:not(.ssn-ready) #nest { margin-top: 69px; } }   /* the bar's place, until session.js draws it: the sections don't jump down */
+.ssn-dmt { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13.5px; }
+.ssn-dmt small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+.ssn-amenu { position: fixed; z-index: 960; display: grid; gap: 2px; width: 260px; padding: 6px; border: 1px solid var(--edge); border-radius: var(--r-lg); background: var(--surface-2); }
+.ssn-amenu button { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 6px 10px; border: 0; border-radius: var(--r-sm); background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.ssn-amenu button:hover, .ssn-amenu button:focus-visible { background: var(--surface-3); outline: none; }
+.ssn-amenu svg.i { width: 18px; height: 18px; color: var(--muted); flex: none; }
+.ssn-amenu span { display: grid; gap: 1px; }
+.ssn-amenu b { font-size: 13.5px; font-weight: 600; }
+.ssn-amenu small { font-size: 12px; color: var(--muted); }
+
+/* the Session panel: a hero card for the link, Simple | Advanced, and sections that fold away */
+.ssn-panel .ssn-ph { margin-bottom: 14px; }
+.ssn-pt { flex: 1; min-width: 0; }
+.ssn-pt small { display: block; font-size: 11.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.ssn-pt h2 { margin: 2px 0 0; }
+.ssn-x { width: 36px; height: 36px; padding: 0; display: inline-grid; place-items: center; }
+.ssn-x svg.i { width: 16px; height: 16px; }
+.ssn-mode { display: inline-flex; padding: 2px; border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--canvas); }
+.ssn-mode button { height: 30px; padding: 0 12px; border: 0; border-radius: calc(var(--r-sm) - 2px); background: none; color: var(--muted); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.ssn-mode button[aria-pressed="true"] { background: var(--surface-2); color: var(--text); }
+.ssn-hero { padding: 14px; border: 1px solid var(--edge); border-radius: var(--r-lg); background: var(--surface-2); margin-bottom: 14px; }
+.ssn-hero .ssn-link { margin-top: 10px; }
+.ssn-live { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--live); }
+.ssn-live .ssn-dot { margin: 0; width: 8px; height: 8px; background: var(--live); }
+.ssn-sec { border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--surface); }
+.ssn-sec + .ssn-sec { margin-top: 8px; }
+.ssn-sec > summary { list-style: none; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px; cursor: pointer; border-radius: var(--r-sm); }
+.ssn-sec > summary::-webkit-details-marker { display: none; }
+.ssn-sec > summary:hover { background: var(--surface-2); }
+.ssn-sec > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ssn-si { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: var(--r-sm); border: 1px solid var(--edge); background: var(--canvas); color: var(--accent); }
+.ssn-si svg.i { width: 16px; height: 16px; }
+.ssn-st { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.ssn-st b { font-size: 14.5px; font-weight: 600; color: var(--text); }
+.ssn-st small { font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ssn-chev { width: 16px; height: 16px; flex: none; color: var(--muted); transform: rotate(-90deg); transition: transform var(--dur-quick) var(--ease-out); }
+.ssn-sec[open] > summary .ssn-chev { transform: none; }
+.ssn-sec[open] > summary { border-bottom: 1px solid var(--edge); border-radius: var(--r-sm) var(--r-sm) 0 0; }
+.ssn-sb { padding: 12px; display: grid; gap: 8px; }
+.ssn-sb > .ssn-acts { margin-top: 0; }
+/* The idea this tribe was made for (docs/TRIBE-ORIGIN.md): its words, quoted, and the link back */
+.ssn-idea-q { margin: 0; padding: 2px 0 2px 12px; border-left: 1px solid var(--edge); color: var(--muted); font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 9em; overflow: auto; }
+a.ssn-chip, .ssn-sb a.btn { text-decoration: none; }
+.ssn-l-top { margin: 6px 0 0; }
+.ssn-adv-k { margin: 18px 0 8px !important; font-size: 11.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.ssn-panel:not(.adv) [data-adv] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { .ssn-chip, .ssn-chev, .ssn-sh-app, .ssn-sh-panel { transition: none; } }
+html.session-guest #pj-plus, html.session-guest #dash-coach { display: none !important; }   /* one tribe, one project */
+@media (max-width: 560px) {
+  .ssn-veil { align-items: end; padding: 0; }
+  .ssn { width: 100%; border-radius: var(--r-lg) var(--r-lg) 0 0; padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
+  .ssn-brains { grid-template-columns: 1fr; }
+  .ssn-req { flex-wrap: wrap; }
+  .ssn-req > div { flex-basis: 100%; }
+  .ssn-req .btn { flex: 1; }
+  .ssn-dmt small { display: none; }
+  .ssn-role { flex: 1 1 100%; }
+}
+
+/* the host window (#host): the whole operation in one window. The app (Messages, everyone in it, the preview) on the
+   left, the Session panel docked on the right: requests, push-through, people and roles, helpers and their brains. */
+html.ssn-hostwin body { padding-right: min(440px, 46vw); }
+html.ssn-hostwin .ssn-veil { left: auto; width: min(440px, 46vw); padding: 0; background: none; place-items: stretch; z-index: 950; }
+html.ssn-hostwin .ssn.ssn-panel { width: 100%; max-height: 100dvh; height: 100dvh; border: 0; border-left: 1px solid var(--edge); border-radius: 0; padding: 22px 22px 28px; background: var(--surface); }
+html.ssn-hostwin .ssn.ssn-panel [data-x] { display: none; }
+.ssn-brain { margin-top: 6px; }
+.ssn-brain summary { cursor: pointer; font-size: 12.5px; color: var(--muted); }
+.ssn-brain pre { margin: 6px 0 0; padding: 10px; max-height: 260px; overflow: auto; white-space: pre-wrap; font: 12px/1.45 var(--mono, ui-monospace, monospace); color: var(--text); background: var(--canvas); border: 1px solid var(--edge); border-radius: var(--r-sm); }
+@media (max-width: 760px) { html.ssn-hostwin body { padding-right: 0; } html.ssn-hostwin .ssn-veil { width: 100%; } }
+
+/* phones and small tablets: one top bar, one row of labelled tabs at the bottom, the rest under More (session.js tabs()) */
+.ssn-tabs { display: none; }
+.ssn-menu { display: grid; gap: 2px; margin-top: 10px; }
+.ssn-mi { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 8px 10px; border: 0; border-radius: var(--r-sm); background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.ssn-mi:hover, .ssn-mi:focus-visible { background: var(--surface-2); }
+.ssn-mi svg.i { width: 20px; height: 20px; flex: none; color: var(--muted); }
+.ssn-mi span:not(.ssn-n) { display: grid; gap: 2px; min-width: 0; }
+.ssn-mi b { font-size: 15px; font-weight: 600; }
+.ssn-mi small { color: var(--muted); font-size: 12.5px; }
+.ssn-mi .ssn-n { margin-left: auto; }
+html.session-tribe :is(#dash-coach, #tst-strip) { display: none !important; }   /* the Session panel has the link; no second strip */
+@media (max-width: 820px) {
+  /* z-index: as low as the app's own bar, so a sheet lies over it; its buttons are at the bottom */
+  html.session-tribe .ssn-tabs { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; height: calc(58px + env(safe-area-inset-bottom)); padding: 0 calc(6px + env(safe-area-inset-right)) env(safe-area-inset-bottom) calc(6px + env(safe-area-inset-left)); background: var(--nest, var(--surface)); border-top: 1px solid var(--edge); }
+  .ssn-tabs button { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer; }
+  .ssn-tabs button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ssn-tabs button { font-size: 12px; min-width: max-content; padding: 0 2px; }   /* all the same width, unless a word needs more (Aufgabenboard) */
+  .ssn-tabs button svg.i { width: 24px; height: 24px; }
+  .ssn-tabs .ssn-n { position: absolute; top: 5px; left: calc(50% + 5px); height: 18px; min-width: 18px; padding: 0 5px; font-size: 11px; font-weight: 600; font-style: normal; }
+  .ssn-tabs .ssn-n.dot { top: 8px; width: 9px; min-width: 9px; height: 9px; padding: 0; }   /* something new, nothing to count */
+  .ssn-tabs .ssn-n[hidden] { display: none; }
+  .ssn-tabs button.on { color: var(--text); }
+  .ssn-tabs button.on svg.i { color: var(--accent); }
+  html.session-tribe body.phone-preview .window > .panel { bottom: calc(58px + env(safe-area-inset-bottom)); }   /* App: the preview ends above the tabs, or its own row (Page, Edit) lies behind them */
+  html.session-tribe .pvw-ph { padding-bottom: 6px; }
+  html.session-tribe body.kb-open .ssn-tabs, html.session-tribe body.drawer-open .ssn-tabs, html.session-tribe body:has(#invite-modal:not(.hidden)) .ssn-tabs { display: none; }   /* an open sheet reaches the bottom: its buttons are there */
+  /* the app's own tab rack gives way to these tabs */
+  html.session-tribe #tabbar, html.session-tribe #m2-homebar { display: none !important; }
+  html.session-tribe :is(.shell, .shell .window) { height: calc(100dvh - 58px - env(safe-area-inset-bottom)) !important; min-height: 0 !important; }
+  html.session-tribe .shell .window { grid-template-rows: 0 minmax(0, 1fr) !important; }
+  html.session-tribe body.kb-open :is(.shell, .shell .window) { height: var(--vvh, 100dvh) !important; }
+  /* no second bar on top: the channel row is the header (notifications are under More) */
+  html.session-tribe header.titlebar { display: none !important; }
+  html.session-tribe #main { padding-top: env(safe-area-inset-top); }
+  /* one clean header: the channel and the call stay, the rest is under More */
+  html.session-tribe #view-chat :is(#tlv-chat, .ab-spark, [data-ms-chan], .cb-inv, #ng-chat-bell, .cb-pins) { display: none !important; }
+  html.session-tribe :is(#bug-top, #m2-pane, #tlv-line) { display: none !important; }
+  html.session-tribe .ssn-bar:not(.ssn-bar-dm) { display: none; }
+  /* the live app: back, reload, comment and select stay; the project switch, sources, sizes and publishing go */
+  html.session-tribe #pvw :is(.pvw-proj, .pvw-src, .pvw-seg, .pb-tool) { display: none !important; }
+  /* the Board is for this session's cards: no repo ideas or principles card */
+  html.session-tribe #view-tasks :is(#ln-principles, .as-ideas) { display: none !important; }
+  html.session-tribe .toast { bottom: calc(132px + env(safe-area-inset-bottom)); }
+  html, body { overflow-x: hidden; }
+  /* the Session panel and More fill the phone like a page */
+  html.session-tribe .ssn.ssn-panel { width: 100%; max-height: 100dvh; height: 100dvh; border-radius: 0; border: 0; padding-top: calc(18px + env(safe-area-inset-top)); }
+  .ssn-panel .ssn-req, .ssn-panel .ssn-link { min-width: 0; }
+  .ssn-panel .ssn-link { flex-wrap: wrap; }
+  .ssn-panel .ssn-link .btn { flex: 1; }
+}
+
+/* get the app: one small banner above the tabs, once */
+html.session-tribe .ios-hint { display: none !important; }   /* the session's own banner replaces it */
+.ssn-get { position: fixed; left: 50%; transform: translateX(-50%); bottom: 24px; z-index: 60; display: flex; align-items: center; gap: 10px; width: min(460px, calc(100vw - 24px)); padding: 10px 10px 10px 14px; border: 1px solid var(--edge); border-radius: var(--r-lg); background: var(--surface-2); color: var(--text); font-size: 13.5px; }
+.ssn-get span { flex: 1; min-width: 0; }
+.ssn-get .btn { min-height: 36px; }
+.ssn-get-x { width: 36px; height: 36px; flex: none; border: 0; border-radius: 50%; background: none; color: var(--muted); font: inherit; cursor: pointer; }
+@media (max-width: 820px) { .ssn-get { bottom: calc(126px + env(safe-area-inset-bottom)); } }   /* above the composer and the tabs */
+
+/* the project brain in the Session panel */
+.ssn-pb { padding: 12px 14px; border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--canvas); font-size: 13.5px; line-height: 1.5; max-height: 340px; overflow: auto; }
+.ssn-pb h4 { margin: 10px 0 4px; font-size: 12.5px; color: var(--muted); font-weight: 700; }
+.ssn-pb h4:first-child { margin-top: 0; }
+.ssn-pb ul { margin: 0; padding-left: 18px; display: grid; gap: 2px; }
+.ssn-pb p { margin: 0 0 4px; color: var(--text); }
+.ssn h3 small { font-weight: 400; color: var(--muted); font-size: 12px; }
+html.ssn-hostwin .ssn-pb { max-height: none; }
+.ssn-hl > div { flex: 1; min-width: 0; }
+.ssn-hl > .btn { flex: none; }
+/* chat-header mock-up, option B: one header row for the channel and its tools, edge to edge like the sidebar's top,
+   no box. The channel and its topic (or who is here) read on one line; Invite is the one filled button, last. */
+@media (min-width: 821px) {
+  html.ssn-side-on #view-chat .chat-col > #chat-head.cb { min-height: 54px; margin: 0 0 4px; padding: 0 4px 0 6px; gap: 10px; border: 0; border-bottom: 1px solid var(--edge); border-radius: 0; background: transparent; }
+  html.ssn-side-on #view-chat #chat-head .cb-av.cb-emo { display: none; }
+  html.ssn-side-on #view-chat #chat-head .cb-tt { flex-direction: row; align-items: center; gap: 10px; min-width: 0; }
+  html.ssn-side-on #view-chat #chat-head .cb-sub { font-size: 13px; color: var(--muted); max-width: 40ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html.ssn-side-on #view-chat #chat-head .cb-acts { align-items: center; gap: 2px; }
+  html.ssn-side-on #view-chat #chat-head .cb-inv { order: 99; margin: 0 0 0 8px; height: 34px; background: var(--action, var(--accent)); border-color: var(--action, var(--accent)); color: var(--on-action, #FFFFFF); }
+  html.ssn-side-on #view-chat #chat-head .cb-inv:hover { background: var(--action-hover, var(--accent)); border-color: var(--action-hover, var(--accent)); }
+}
+/* wave 5: where a made helper thinks (the tribe's brain, or this device) */
+.ssn-think { grid-template-columns: 1fr 1fr; }
+.ssn-think button { min-height: 44px; }
+@media (max-width: 560px) { .ssn-think { grid-template-columns: 1fr; } }

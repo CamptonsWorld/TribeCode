@@ -1,0 +1,1245 @@
+{
+ "about": "Every doc under one topic, with a status. docs/DOCS-INDEX.md is made from this by node scripts/dev/docs-index.js. status: current (matches the app), plan (being built), done (a finished plan, kept as the record), report (a dated review or research), generated (a script writes it).",
+ "topics": [
+  {
+   "id": "start",
+   "title": "Start here",
+   "start": "README.md",
+   "docs": [
+    {
+     "file": "README.md",
+     "what": "What TribeCode is, how to get it, a short feature list, connecting your AI, security",
+     "status": "current"
+    },
+    {
+     "file": "docs/FEATURES.md",
+     "what": "The full tour: how it flows, every feature with pictures, the roadmap (the long middle of the README until 2026-12-16)",
+     "status": "current"
+    },
+    {
+     "file": "CONTRIBUTING.md",
+     "what": "How to help, with and without code: run it, test it, which script makes which file, sending a change",
+     "status": "current"
+    },
+    {
+     "file": "HANDOFF.md",
+     "what": "How to run, test and ship; map of the code; state and next steps",
+     "status": "current"
+    },
+    {
+     "file": "docs/CONFIGURATION.md",
+     "what": "Every setting for running a tribe: start options, environment variables, per-tribe switches, an always-on Claude",
+     "status": "current"
+    },
+    {
+     "file": "docs/CODE-MAP.md",
+     "what": "Every code file in one line, made from the comment at the top of each",
+     "status": "generated"
+    },
+    {
+     "file": "AGENTS.md",
+     "what": "Rules for AI coding agents working on the repo",
+     "status": "current"
+    },
+    {
+     "file": "CLAUDE.md",
+     "what": "One line that sends an AI coding agent to AGENTS.md",
+     "status": "current"
+    },
+    {
+     "file": "CAMPTON_PHILOSOPHY.md",
+     "what": "How Campton makes products across Lens, TribeCode and ThumbDesk: beliefs, look, AI tiers, workflow",
+     "status": "current"
+    },
+    {
+     "file": "CHANGELOG.md",
+     "what": "Every release",
+     "status": "current"
+    },
+    {
+     "file": "SECURITY.md",
+     "what": "What is protected, how to report a problem",
+     "status": "current"
+    },
+    {
+     "file": "docs/HANDOFF-2026-12-23.md",
+     "what": "The latest dated handoff: what shipped since v0.54, the plan in progress, known problems, things that mislead",
+     "status": "current"
+    },
+    {
+     "file": "docs/HANDOFF-2026-12-15.md",
+     "what": "The dated handoff before the latest one: v0.53, the cloud, the Test look for every tribe",
+     "status": "done"
+    },
+    {
+     "file": "docs/HANDOFF-2026-12-06.md",
+     "what": "An older dated handoff: the test and session links, v0.52",
+     "status": "done"
+    },
+    {
+     "file": "docs/SESSION-HANDOFF.md",
+     "what": "What the owner wants every time, how releases are done, and how two sessions share the repo",
+     "status": "current"
+    },
+    {
+     "file": "docs/CONTEXT.md",
+     "what": "The living vision, user requests and decisions",
+     "status": "current"
+    },
+    {
+     "file": "docs/VISION.md",
+     "what": "The product's vision (not a tribe's own VISION.md, which the Board votes on)",
+     "status": "current"
+    },
+    {
+     "file": "docs/DOCS-INDEX.md",
+     "what": "This page",
+     "status": "generated"
+    },
+    {
+     "file": "docs/DOCS-AUDIT.md",
+     "what": "The 2026-12-16 check of every doc, guide page, quick guide and lesson: keep, update, merge or archive",
+     "status": "report"
+    },
+    {
+     "file": "docs/TEST-TO-REAL-APP.md",
+     "what": "The plan in progress: the Test/UCPS version becomes the real app",
+     "status": "plan"
+    },
+    {
+     "file": "docs/OVERHAUL-PLAN.md",
+     "what": "The overhaul study plan: stage 0 (launch week) mostly done, stages 1 to 6 wait for Campton",
+     "status": "plan"
+    },
+    {
+     "file": "docs/ONE-PAGER.md",
+     "what": "The one-page plan to a product that works start to finish",
+     "status": "current"
+    },
+    {
+     "file": "docs/FEATURES-NEXT.md",
+     "what": "Features wanted next, written during the v0.4 audit (2026-11-06)",
+     "status": "report"
+    },
+    {
+     "file": "docs/archive/SESSION-HANDOFF-2026-12-15.md",
+     "what": "the session handoff before 2026-12-23, with its notes on v0.46 to v0.53",
+     "status": "done",
+     "archived": true
+    }
+   ]
+  },
+  {
+   "id": "design",
+   "title": "Design, words and brand",
+   "start": "docs/DESIGN-PHILOSOPHY.md",
+   "docs": [
+    {
+     "file": "docs/DESIGN-PHILOSOPHY.md",
+     "what": "TribeCode's look, feel, words and rules on one page, with the check to run before finishing (§14)",
+     "status": "current"
+    },
+    {
+     "file": "docs/DESIGN-SYSTEM.md",
+     "what": "The exact design values: colors, radii, fonts, motion, components",
+     "status": "current"
+    },
+    {
+     "file": "docs/BRAND.md",
+     "what": "The logo, wordmark, icon and Flint art, and how to regenerate them",
+     "status": "current"
+    },
+    {
+     "file": "docs/NAVIGATION.md",
+     "what": "Where every button goes, and the one router that keeps it consistent",
+     "status": "current"
+    },
+    {
+     "file": "docs/I18N-GLOSSARY.md",
+     "what": "The words TribeCode uses in each language",
+     "status": "current"
+    },
+    {
+     "file": "docs/I18N-REPORT.md",
+     "what": "Language report: what is translated and what is missing",
+     "status": "generated"
+    },
+    {
+     "file": "docs/I18N-REPORT-NOTES.md",
+     "what": "Notes kept beside the language report",
+     "status": "report"
+    },
+    {
+     "file": "docs/AD-PLAYBOOK.md",
+     "what": "How TribeCode's short video ads are made, so every cut follows the same rules",
+     "status": "current"
+    },
+    {
+     "file": "docs/SCREENSHOT-PERMISSIONS.md",
+     "what": "Screenshots of other people's tools: what we may use, and who to ask",
+     "status": "current"
+    },
+    {
+     "file": "docs/archive/ART-CONTINUITY.md",
+     "what": "Art continuity: the website against the app",
+     "status": "report",
+     "archived": true
+    },
+    {
+     "file": "docs/UI-CLEANUP.md",
+     "what": "Old screens and files removed in v0.31 and what replaced them",
+     "status": "report"
+    },
+    {
+     "file": "docs/SETTINGS-AUDIT.md",
+     "what": "Settings audit (feat/settings-tabs, 2026-11-12)",
+     "status": "report"
+    },
+    {
+     "file": "docs/archive/WIDGETS-AUDIT.md",
+     "what": "Widgets audit (feat/widgets-v2, 2026-11-12)",
+     "status": "report",
+     "archived": true
+    },
+    {
+     "file": "docs/UX-SWEEP-P13.md",
+     "what": "UX sweep, pass 13",
+     "status": "report"
+    },
+    {
+     "file": "docs/POLISH-AUDIT.md",
+     "what": "Ranked polish gaps against best-in-class editors and builders",
+     "status": "report"
+    }
+   ]
+  },
+  {
+   "id": "ai",
+   "title": "Agents",
+   "start": "docs/ai/LIVING.md",
+   "docs": [
+    {
+     "file": "docs/ai/LIVING.md",
+     "what": "All of TribeCode on one page for an AI: every part, its tools, and what is not an AI's to do",
+     "status": "current"
+    },
+    {
+     "file": "docs/ai/README.md",
+     "what": "TribeCode for AI agents: start here",
+     "status": "current"
+    },
+    {
+     "file": "docs/ai/AGENTS.md",
+     "what": "Working in a tribe: the guide for AI agents",
+     "status": "current"
+    },
+    {
+     "file": "docs/ai/TOOLS.md",
+     "what": "Tools for agents, by feature",
+     "status": "generated"
+    },
+    {
+     "file": "docs/ai/WEBSITE.md",
+     "what": "Building a website in TribeCode: the guide for AI agents",
+     "status": "generated"
+    },
+    {
+     "file": "docs/ai/APP.md",
+     "what": "Designing a phone app in TribeCode: the guide for AI agents",
+     "status": "generated"
+    },
+    {
+     "file": "docs/ai/MOTION.md",
+     "what": "Making a motion graphic in TribeCode: the guide for AI agents",
+     "status": "generated"
+    },
+    {
+     "file": "docs/ANY-LLM.md",
+     "what": "Any AI works: how each tool connects (Claude Code, Codex, Gemini CLI, Cursor, VS Code, local models), with what was checked in its docs",
+     "status": "current"
+    },
+    {
+     "file": "docs/AGENTS-AREA.md",
+     "what": "Study plan, built 2026-12-24: one page per agent, handing out several jobs at once, what needs you in sight, undo one change",
+     "status": "plan"
+    },
+    {
+     "file": "docs/AI-HELPERS-AND-OVERSIGHT.md",
+     "what": "Study plan, waves 1 to 9 built: connect an AI with no terminal, Flint's default brain, a helper of your own, LIVING.md, GitHub for every member, Changes, and this docs check",
+     "status": "plan"
+    },
+    {
+     "file": "docs/AI-HELPERS-RESEARCH.md",
+     "what": "Agents in TribeCode: what MCP can really do (research, 2026-11-30)",
+     "status": "report"
+    },
+    {
+     "file": "docs/AI-CAN.md",
+     "what": "\"What your AI can do here\": one card with six plain rows, awake or asleep, on the AI's profile and from Flint (USER-JOURNEY item 5)",
+     "status": "done"
+    },
+    {
+     "file": "docs/TAKE-IT.md",
+     "what": "Take it: claiming work and handing it to an AI",
+     "status": "done"
+    },
+    {
+     "file": "docs/CLAUDE-HOOKS.md",
+     "what": "How a stronger AI reads a website or app design and proposes changes a person approves",
+     "status": "current"
+    },
+    {
+     "file": "docs/TRIBE-AGENTS-SEAMLESS.md",
+     "what": "Seamless agents and tribes: study plan (waves 1 to 3 shipped, the super wave planned)",
+     "status": "plan"
+    },
+    {
+     "file": "docs/archive/SEAMLESS-PLAN.md",
+     "what": "An old plan, kept for the record. Seamless plan: build with friends and your own AI, with nothing to set up",
+     "status": "done",
+     "archived": true
+    },
+    {
+     "file": "docs/OPEN-SPACE.md",
+     "what": "The Office: Open Space, a pixel-art office for Claude Code sessions, inside TribeCode",
+     "status": "current"
+    },
+    {
+     "file": "docs/OFFICE-SPACE.md",
+     "what": "Office Space: the office view of who is working where",
+     "status": "current"
+    },
+    {
+     "file": "docs/SHARED-COMPUTE.md",
+     "what": "Friends lend their computers to the tribe for heavy work: builds, test runs, code analysis",
+     "status": "current"
+    }
+   ]
+  },
+  {
+   "id": "flint",
+   "title": "Flint, the built-in helper",
+   "start": "docs/FLINT-TIERS.md",
+   "docs": [
+    {
+     "file": "docs/FLINT-TIERS.md",
+     "what": "Flint's tiers: what is free, and what needs a stronger AI",
+     "status": "current"
+    },
+    {
+     "file": "docs/FLINT-CAPABILITY.md",
+     "what": "Flint's scores by editor and skill type, with no model and with a model (generated)",
+     "status": "generated"
+    },
+    {
+     "file": "docs/FLINT-MEANING.md",
+     "what": "Flint: search by meaning",
+     "status": "current"
+    },
+    {
+     "file": "docs/FLINT-HONEST.md",
+     "what": "Flint with no AI says \"I don't know\" instead of guessing, reads a glossary, and hands a question to your AI (USER-JOURNEY item 4)",
+     "status": "done"
+    },
+    {
+     "file": "docs/FLINT-CAMERA.md",
+     "what": "Flint's camera: study plan",
+     "status": "done"
+    },
+    {
+     "file": "docs/FLINT-RESEARCH.md",
+     "what": "How far Flint goes with no AI, and which models to add on top",
+     "status": "report"
+    },
+    {
+     "file": "docs/FLINT-APP-KNOWLEDGE.md",
+     "what": "Flint's app-building knowledge: what was read, and what it became",
+     "status": "report"
+    },
+    {
+     "file": "docs/FLINT-CREATORS.md",
+     "what": "A plan, not built: Flint driving Blender, Photoshop and other creative apps",
+     "status": "plan"
+    },
+    {
+     "file": "docs/HOME-AND-FLINT-PANE.md",
+     "what": "Home, tribe dashboards and Flint's pane: study plan",
+     "status": "done"
+    },
+    {
+     "file": "docs/TELEGRAM.md",
+     "what": "Flint in a Telegram group: token, one-tap group link, @flint answers, mirror, and the waves after",
+     "status": "plan"
+    },
+    {
+     "file": "docs/archive/GROK-SCOPE.md",
+     "what": "Grok's scope, and how TribeCode gives each ability as a basic feature",
+     "status": "report",
+     "archived": true
+    },
+    {
+     "file": "docs/SOLO.md",
+     "what": "Solo mode and the Secretary: TribeCode with zero friends",
+     "status": "current"
+    },
+    {
+     "file": "docs/VOICE-VIDEO.md",
+     "what": "Voice, video and the Secretary: how it works locally",
+     "status": "current"
+    },
+    {
+     "file": "docs/DESK-PET-PLAN.md",
+     "what": "The desk pet study plan: research, Rust or web, the feature set, waves, what is built",
+     "status": "plan"
+    }
+   ]
+  },
+  {
+   "id": "online",
+   "title": "Where a tribe lives: this computer, the cloud, links",
+   "start": "docs/HOSTING.md",
+   "docs": [
+    {
+     "file": "docs/HOSTING.md",
+     "what": "Hosting a tribe: the tribe's computer, and how friends reach it",
+     "status": "current"
+    },
+    {
+     "file": "docs/CLOUD.md",
+     "what": "A tribe in the cloud: TribeCode Cloud with nothing to set up, or your own free server on Render",
+     "status": "current"
+    },
+    {
+     "file": "docs/CLOUD-TRIBES.md",
+     "what": "Cloud tribes that sleep: TribeCode Cloud on Cloudflare, no rented server",
+     "status": "current"
+    },
+    {
+     "file": "relay/README.md",
+     "what": "The relay at Cloudflare: permanent links, GitHub sign-in and TribeCode Cloud, how to try it and how it goes live",
+     "status": "current"
+    },
+    {
+     "file": "docs/archive/CLOUD-HOME-PC-LINK.md",
+     "what": "Now part of CLOUD-TRIBES.md. A tribe that lives in the cloud, with the host's PC linked to it",
+     "status": "done",
+     "archived": true
+    },
+    {
+     "file": "docs/DOWNLOAD-NOTES.md",
+     "what": "Download notes on the site: Browser or desktop, what to know first (the Mac notes), what happens next (USER-JOURNEY item 10)",
+     "status": "done"
+    },
+    {
+     "file": "docs/SMALL-JOURNEY-FIXES.md",
+     "what": "Small journey fixes: Skip leaves the welcome, and a game's suggested next things are game things (USER-JOURNEY item 11)",
+     "status": "done"
+    },
+    {
+     "file": "docs/SCAN-FIXES.md",
+     "what": "Fixes from the 2026-12-23 scan: a game made before sharing is kept, moving to the free cloud, a cloud save that fails, leaving and GitHub, GitHub asks first",
+     "status": "done"
+    },
+    {
+     "file": "docs/FIRST-VISIT.md",
+     "what": "A friend's first visit: a faster start on a phone, one welcome at a time, mentions on the tab bar",
+     "status": "done"
+    },
+    {
+     "file": "docs/SIGN-IN-PLAIN.md",
+     "what": "Sign-in made plain: \"Who am I here?\" (four rows, yes or no), Log in on the website (\"Which tribe?\"), and GitHub sign-in with no setup through the relay (USER-JOURNEY item 9)",
+     "status": "done"
+    },
+    {
+     "file": "docs/CLOUD-FRONT-DOOR.md",
+     "what": "A free cloud tribe from the website and the app, and Connect your AI never dead-ends (USER-JOURNEY items 2 and 3)",
+     "status": "done"
+    },
+    {
+     "file": "docs/TRIBE-ORIGIN.md",
+     "what": "A tribe that starts knowing its idea: a site that makes a cloud tribe (World of Ideas) sends the idea's summary and link; the tribe starts with VISION.md and a chat line, links back to the idea, and shares counts-only progress the idea page reads through the relay",
+     "status": "done"
+    },
+    {
+     "file": "docs/GITHUB-CARDS.md",
+     "what": "GitHub links in chat as cards: what they show, why no sign-in is used, how they work",
+     "status": "done"
+    },
+    {
+     "file": "docs/OPEN-JAMS.md",
+     "what": "Open game jams between tribes: the page, entering, one vote for each tribe, what keeps it honest",
+     "status": "done"
+    },
+    {
+     "file": "docs/RESTORE-POINTS.md",
+     "what": "Restore points for cloud tribes: what is kept, what does not go back, how it stays safe",
+     "status": "done"
+    },
+    {
+     "file": "docs/REPLY-THREADS.md",
+     "what": "Reply threads and links to a message: what they do, what was left out on purpose, how they work",
+     "status": "done"
+    },
+    {
+     "file": "docs/PLAY-LINKS.md",
+     "what": "Play links that stay online with the computer off, and Remix this for anyone: what the relay keeps, the limits, safety",
+     "status": "done"
+    },
+    {
+     "file": "docs/ONE-LINK-TRIBE.md",
+     "what": "One link and the tribe is live: stable links, the app from the CDN, first run (study plan, waves 0 to 2 live)",
+     "status": "plan"
+    },
+    {
+     "file": "docs/LIGHT-HOSTING.md",
+     "what": "Light hosting: local first, GitHub as the shared truth",
+     "status": "current"
+    },
+    {
+     "file": "docs/ONLINE-MODES.md",
+     "what": "Online and offline, in plain words",
+     "status": "current"
+    },
+    {
+     "file": "docs/archive/ONLINE-AND-SHARING.md",
+     "what": "Now part of ONLINE-MODES.md. Online and sharing, one simple model",
+     "status": "done",
+     "archived": true
+    },
+    {
+     "file": "docs/archive/WHERE-IT-LIVES.md",
+     "what": "Now part of ONLINE-MODES.md. Where it lives: a folder, your friends, online",
+     "status": "done",
+     "archived": true
+    },
+    {
+     "file": "docs/WHERE-IS-MY-STUFF.md",
+     "what": "\"Where is my stuff?\": every copy on one sheet with its last save, Download as a zip, and a note for a project that lives only in a browser (USER-JOURNEY item 6)",
+     "status": "done"
+    },
+    {
+     "file": "docs/DATA.md",
+     "what": "Where a tribe's data lives: one folder on the tribe's computer",
+     "status": "current"
+    },
+    {
+     "file": "docs/COPIES.md",
+     "what": "Every friend keeps a copy (p12)",
+     "status": "current"
+    },
+    {
+     "file": "docs/SESSION-LINKS.md",
+     "what": "Session links: work on a folder from your PC with anyone, for a while",
+     "status": "current"
+    },
+    {
+     "file": "docs/TEST-LINK.md",
+     "what": "Test link, temporary mode, the TribeCode Test app and calls that work anywhere",
+     "status": "current"
+    },
+    {
+     "file": "docs/TRIBECODE-GUEST.md",
+     "what": "TribeCode Guest",
+     "status": "current"
+    },
+    {
+     "file": "docs/UPDATES.md",
+     "what": "How TribeCode updates itself, for people using it and for whoever cuts a release",
+     "status": "current"
+    },
+    {
+     "file": "docs/WEB-AND-DESKTOP.md",
+     "what": "The web app and the desktop app: what is the same and what is different",
+     "status": "current"
+    },
+    {
+     "file": "docs/WINDOWS-SIGNING.md",
+     "what": "Signing the Windows installer with Azure Artifact Signing",
+     "status": "done"
+    },
+    {
+     "file": "docs/DESKTOP-HOME-EASY-START.md",
+     "what": "Desktop Home and an easy start: study plan",
+     "status": "done"
+    },
+    {
+     "file": "docs/DEMO-TRIBE.md",
+     "what": "A ready-made tribe for testing with friends",
+     "status": "current"
+    }
+   ]
+  },
+  {
+   "id": "github",
+   "title": "GitHub and versions",
+   "start": "docs/LIVING-REPO.md",
+   "docs": [
+    {
+     "file": "docs/LIVING-REPO.md",
+     "what": "The living repo: a project is a folder on this computer with GitHub or a shared folder as its copy",
+     "status": "current"
+    },
+    {
+     "file": "docs/GITHUB-CONNECT.md",
+     "what": "Connect GitHub: the sign-in, what it may do, and the Backup card",
+     "status": "current"
+    },
+    {
+     "file": "docs/GITHUB-AND-FOLDERS.md",
+     "what": "GitHub sign-in, Desktop folders and Home Screen apps, with no terminal",
+     "status": "current"
+    },
+    {
+     "file": "docs/archive/GITHUB-COLLAB.md",
+     "what": "Now part of GITHUB-CONNECT.md. Instant GitHub collaboration: friends added to the repository as they join",
+     "status": "done",
+     "archived": true
+    },
+    {
+     "file": "docs/archive/GITHUB-WEB-SIGNIN.md",
+     "what": "Now part of GITHUB-CONNECT.md. GitHub web sign-in and least privilege",
+     "status": "done",
+     "archived": true
+    },
+    {
+     "file": "docs/GITHUB-MAILBOX.md",
+     "what": "Keep the tribe going on GitHub when everyone's offline",
+     "status": "current"
+    },
+    {
+     "file": "docs/archive/GITHUB-MAILBOX-RESEARCH.md",
+     "what": "Now part of GITHUB-MAILBOX.md. GitHub as the tribe's mailbox: research and design",
+     "status": "done",
+     "archived": true
+    },
+    {
+     "file": "docs/GITHUB-PLAIN-WORDS.md",
+     "what": "The lesson \"GitHub in plain words\" and the small GitHub word tags on History, Backup and Suggested changes (USER-JOURNEY item 7)",
+     "status": "done"
+    },
+    {
+     "file": "docs/REVIEW-COPIES.md",
+     "what": "Review copies: study plan",
+     "status": "done"
+    },
+    {
+     "file": "docs/REQUESTS-RESEARCH.md",
+     "what": "Requests: how other tools make \"propose, review, accept\" feel simple",
+     "status": "report"
+    },
+    {
+     "file": "docs/PATH-AUDIT.md",
+     "what": "Path audit: a folder, then friends, then GitHub (pass 4)",
+     "status": "report"
+    },
+    {
+     "file": "docs/MERGE-FLOW.md",
+     "what": "How pull requests merge themselves once checks pass (automerge.yml)",
+     "status": "current"
+    },
+    {
+     "file": "docs/BATCH-TESTING.md",
+     "what": "How testing runs in launch week: the essentials on every change, the whole suite at night",
+     "status": "current"
+    }
+   ]
+  },
+  {
+   "id": "people",
+   "title": "Signing in, people and roles",
+   "start": "docs/ACCOUNTS.md",
+   "docs": [
+    {
+     "file": "docs/ACCOUNTS.md",
+     "what": "Accounts: the per-tribe member key, Tribe ID, and what an account adds",
+     "status": "current"
+    },
+    {
+     "file": "docs/SIGN-IN.md",
+     "what": "Sign in with Discord, GitHub or Google from an invite",
+     "status": "current"
+    },
+    {
+     "file": "docs/archive/SIGN-IN-ANOTHER-DEVICE.md",
+     "what": "Now part of SIGN-IN.md. Sign in on another device",
+     "status": "done",
+     "archived": true
+    },
+    {
+     "file": "docs/archive/AUTH-PLAN.md",
+     "what": "An old plan, kept for the record. Auth plan: where real sign-in plugs in",
+     "status": "done",
+     "archived": true
+    },
+    {
+     "file": "docs/SIGNUP-FLOWS.md",
+     "what": "Sign-up flows: every way in, and what happens when it fails",
+     "status": "current"
+    },
+    {
+     "file": "docs/TRIBE-ID-SAVED.md",
+     "what": "Keep your Tribe ID with no account: kept in the browser, a locked backup file, restore",
+     "status": "done"
+    },
+    {
+     "file": "docs/ROLES-AND-PERMISSIONS.md",
+     "what": "Who can do what, how a group decides (one lead, a council, open, own roles), Ask them, folders",
+     "status": "current"
+    },
+    {
+     "file": "docs/NOTIFICATIONS.md",
+     "what": "Notifications for each project, channel and DM",
+     "status": "current"
+    },
+    {
+     "file": "docs/archive/PRESENCE-SIDEBAR.md",
+     "what": "Where everyone is: calm \"here now\" and the sidebar",
+     "status": "done",
+     "archived": true
+    },
+    {
+     "file": "docs/TRIBE-TYPE-RESEARCH.md",
+     "what": "What kind of group? (feat/tribetype research)",
+     "status": "report"
+    },
+    {
+     "file": "docs/archive/FIRST-RUN-WAYFINDING.md",
+     "what": "First run: fewer tours, an obvious invite",
+     "status": "done",
+     "archived": true
+    },
+    {
+     "file": "docs/archive/SIMPLICITY-PASS-PEOPLE.md",
+     "what": "Simplicity pass: people, joining and chat",
+     "status": "report",
+     "archived": true
+    }
+   ]
+  },
+  {
+   "id": "work",
+   "title": "Messages, work and planning",
+   "start": "docs/PROJECTS.md",
+   "docs": [
+    {
+     "file": "docs/PROJECTS.md",
+     "what": "Project rooms: a tribe has projects, each with its own chat, tasks, docs and code",
+     "status": "current"
+    },
+    {
+     "file": "docs/DM-WINDOW-PLAN.md",
+     "what": "Messages window, Tribe ID and flat emoji: study plan",
+     "status": "done"
+    },
+    {
+     "file": "docs/MESSAGES-ASSEMBLER.md",
+     "what": "Messages assembler: study plan",
+     "status": "done"
+    },
+    {
+     "file": "docs/archive/CHAT-HEADER-B.md",
+     "what": "Chat header, option B (session tribes such as UCPS)",
+     "status": "done",
+     "archived": true
+    },
+    {
+     "file": "docs/SESSION-PANEL-PLAN.md",
+     "what": "The Tribe panel and the bar above Messages: the calmer design (study plan, shipped)",
+     "status": "done"
+    },
+    {
+     "file": "docs/CHAT-SENSING.md",
+     "what": "Chat sensing: suggestion chips under messages",
+     "status": "current"
+    },
+    {
+     "file": "docs/archive/CHAT-SENSING-RESEARCH.md",
+     "what": "Chat sensing: how others suggest actions without being noisy",
+     "status": "report",
+     "archived": true
+    },
+    {
+     "file": "docs/SUGGESTIONS.md",
+     "what": "Suggestions: the tribe's ever-evolving ideas",
+     "status": "current"
+    },
+    {
+     "file": "docs/WORK-BOARD-PLAN.md",
+     "what": "Work board: every chip true, and the board as the project's storehouse",
+     "status": "current"
+    },
+    {
+     "file": "docs/archive/WORK-BOARD-DASHBOARD.md",
+     "what": "Now part of WORK-BOARD-PLAN.md. Work board as a dashboard (Overview)",
+     "status": "done",
+     "archived": true
+    },
+    {
+     "file": "docs/archive/WORK-BACKEND.md",
+     "what": "Now part of WORK-BOARD-PLAN.md. Work: the backend plan",
+     "status": "done",
+     "archived": true
+    },
+    {
+     "file": "docs/BOARD-RESEARCH.md",
+     "what": "Board: how small groups capture and sort without process",
+     "status": "report"
+    },
+    {
+     "file": "docs/COMPANY.md",
+     "what": "Company mode: seats, charters, money, rituals, autopilot and approvals",
+     "status": "current"
+    },
+    {
+     "file": "docs/archive/SIMPLICITY-PASS-WORK.md",
+     "what": "Simplicity pass: work screens (2026-11-30)",
+     "status": "report",
+     "archived": true
+    },
+    {
+     "file": "docs/LINK-READER.md",
+     "what": "Link reader, voice notes and summaries (plan, built)",
+     "status": "done"
+    },
+    {
+     "file": "docs/CRAFTS.md",
+     "what": "Docs, Sheets and Slides: the three light editors",
+     "status": "current"
+    },
+    {
+     "file": "docs/EXPORT.md",
+     "what": "Exporting docs, sheets and slides",
+     "status": "current"
+    },
+    {
+     "file": "docs/TIDY-PROJECTS.md",
+     "what": "Tidy projects: Archive, Recently deleted with Restore, and Flint's Tidy up",
+     "status": "done"
+    }
+   ]
+  },
+  {
+   "id": "make",
+   "title": "Making things: websites, apps, designs, games, motion",
+   "start": "docs/WEBSITE.md",
+   "docs": [
+    {
+     "file": "docs/WEBSITE.md",
+     "what": "Every project gets its own public website: how it is made, edited and published",
+     "status": "current"
+    },
+    {
+     "file": "docs/WEBSITE-GENERATOR.md",
+     "what": "The website generator and Customize: how a project becomes a page that does not look generated",
+     "status": "current"
+    },
+    {
+     "file": "docs/SITE-CREATOR.md",
+     "what": "The website designer's layout (one row, More, four tabs), zoom, code and your own CSS, spacing handles, shortcuts, and how fast it is",
+     "status": "current"
+    },
+    {
+     "file": "docs/SITE-TEMPLATES.md",
+     "what": "The sixteen website templates",
+     "status": "current"
+    },
+    {
+     "file": "docs/SITE-3D.md",
+     "what": "Moving and 3D backgrounds for websites",
+     "status": "current"
+    },
+    {
+     "file": "docs/archive/SITE-EDITOR-ASSESSMENT.md",
+     "what": "Website editor: what was broken, what changed, what is left",
+     "status": "report",
+     "archived": true
+    },
+    {
+     "file": "docs/OPENPAGE-PORT.md",
+     "what": "What was ported from OpenPage (MIT) into the website designer, and what we do differently",
+     "status": "report"
+    },
+    {
+     "file": "docs/APP-CREATOR.md",
+     "what": "App Creator: designing a phone app screen by screen",
+     "status": "current"
+    },
+    {
+     "file": "docs/APP-BUILDING.md",
+     "what": "Building apps: common questions",
+     "status": "current"
+    },
+    {
+     "file": "docs/EDITOR-PARITY.md",
+     "what": "The design canvas compared with Figma, Figma Make and Grok Build, and the phased build plan",
+     "status": "current"
+    },
+    {
+     "file": "docs/EDITOR-UPGRADE.md",
+     "what": "Study plan: what VS Code, Cursor, Zed, Sublime and JetBrains do best, the MIT projects checked, the editor keys and palette matching built in wave 1",
+     "status": "done"
+    },
+    {
+     "file": "docs/archive/CREATORS-VS-RIVALS.md",
+     "what": "The website creator and App Creator next to Figma and Lovable",
+     "status": "report",
+     "archived": true
+    },
+    {
+     "file": "docs/MOTION-STUDIO.md",
+     "what": "Motion Studio",
+     "status": "current"
+    },
+    {
+     "file": "docs/GAME-STUDIO.md",
+     "what": "Game Studio: the plan for building a multiplayer browser game together",
+     "status": "plan"
+    },
+    {
+     "file": "docs/STUDIO-SCOPING.md",
+     "what": "Open-source code to build on, per kind of project (research)",
+     "status": "report"
+    },
+    {
+     "file": "docs/ASSETS.md",
+     "what": "Assets, inspiration and site templates: what can be pulled into a project and where it comes from",
+     "status": "current"
+    },
+    {
+     "file": "docs/archive/ASSET-LIBRARY.md",
+     "what": "Now part of ASSETS.md. The design library",
+     "status": "done",
+     "archived": true
+    },
+    {
+     "file": "docs/VIEWERS.md",
+     "what": "Asset viewers: 3D models and pixel art open where you see them",
+     "status": "current"
+    },
+    {
+     "file": "docs/STARTERS.md",
+     "what": "Starters to remix",
+     "status": "current"
+    },
+    {
+     "file": "docs/BUILD-KIT.md",
+     "what": "What every builder (Flint, the preview loop, each AI) is given so results match",
+     "status": "current"
+    },
+    {
+     "file": "docs/FLINT-CORE.md",
+     "what": "The Flint core: a small multiplayer game engine offered as a starter, how to use it, its limits and next steps",
+     "status": "current"
+    },
+    {
+     "file": "docs/archive/LIVE-PREVIEW.md",
+     "what": "Live preview and tribe-first setup (feat/live-preview)",
+     "status": "done",
+     "archived": true
+    },
+    {
+     "file": "docs/PUBLISH.md",
+     "what": "One Publish sheet: zip, a link that stays up, itch.io, installable, Android and iPhone builds",
+     "status": "current"
+    },
+    {
+     "file": "docs/SHARE-CLIPS.md",
+     "what": "Share a clip, social posts and the website's creator demos",
+     "status": "current"
+    },
+    {
+     "file": "docs/WORKSHOP.md",
+     "what": "The Workshop: the tribe's shared library of skills, recipes, templates and assets",
+     "status": "current"
+    },
+    {
+     "file": "docs/MARKETPLACE.md",
+     "what": "Modules and the Marketplace: making things for TribeCode and sharing them",
+     "status": "current"
+    },
+    {
+     "file": "docs/TRENDING.md",
+     "what": "The Marketplace's daily Trending on GitHub shelf",
+     "status": "current"
+    },
+    {
+     "file": "docs/archive/PASS3-AUDIT.md",
+     "what": "Pass 3 audit: the creator area",
+     "status": "report",
+     "archived": true
+    },
+    {
+     "file": "docs/archive/PASS4-POLISH.md",
+     "what": "Pass 4 polish: what a beginner's walk through the two creators found",
+     "status": "report",
+     "archived": true
+    }
+   ]
+  },
+  {
+   "id": "phones",
+   "title": "Phones",
+   "start": "docs/MOBILE.md",
+   "docs": [
+    {
+     "file": "docs/MOBILE.md",
+     "what": "TribeCode on phones: joining, the phone layout, what works",
+     "status": "current"
+    },
+    {
+     "file": "docs/MOBILE-COMPLETE.md",
+     "what": "Mobile, feature complete",
+     "status": "current"
+    },
+    {
+     "file": "docs/archive/MOBILE-TRIBES.md",
+     "what": "Now part of MOBILE.md. Starting a tribe from a phone, and sharing hosting",
+     "status": "done",
+     "archived": true
+    },
+    {
+     "file": "docs/archive/PHONE-HOSTING.md",
+     "what": "Now part of MOBILE.md. Hosting a tribe from a phone",
+     "status": "done",
+     "archived": true
+    },
+    {
+     "file": "docs/PHONE-APP-MODE.md",
+     "what": "Phone app mode: a per-project switch for building an iPhone and Android app",
+     "status": "current"
+    },
+    {
+     "file": "docs/PHONE-JOIN-OFFER.md",
+     "what": "After joining on a phone: Home Screen and notifications",
+     "status": "done"
+    },
+    {
+     "file": "docs/PHONE-REPORT.md",
+     "what": "Every phone feature exercised with saved data (generated by tests)",
+     "status": "generated"
+    },
+    {
+     "file": "docs/HOMESCREEN-PATH.md",
+     "what": "Put it on your phone: from a project to an icon on the home screen",
+     "status": "current"
+    },
+    {
+     "file": "docs/BROWSER-APP.md",
+     "what": "TribeCode as an installable browser app (PWA)",
+     "status": "current"
+    },
+    {
+     "file": "docs/APP-STORE.md",
+     "what": "TribeCode in the App Store and Google Play: store rules, packaging, the review checklist",
+     "status": "plan"
+    },
+    {
+     "file": "docs/LAUNCH-KIT.md",
+     "what": "The Launch kit: from a working app to the App Store and Google Play",
+     "status": "current"
+    },
+    {
+     "file": "docs/REAL-DEVICE-CHECK.md",
+     "what": "Real-device check (about 15 minutes)",
+     "status": "current"
+    }
+   ]
+  },
+  {
+   "id": "learn",
+   "title": "Learning and help",
+   "start": "docs/LESSONS.md",
+   "docs": [
+    {
+     "file": "docs/LESSONS.md",
+     "what": "Lessons: from nothing to a published website and an app on your home screen",
+     "status": "current"
+    },
+    {
+     "file": "docs/LEARN-ASSESSMENT.md",
+     "what": "Learning in TribeCode: is it worth having?",
+     "status": "report"
+    },
+    {
+     "file": "docs/HELP-NEXT.md",
+     "what": "Help, guide and \"what next\" (feat/help-next)",
+     "status": "current"
+    },
+    {
+     "file": "docs/USER-JOURNEY.md",
+     "what": "The whole journey walked step by step, from the site to a linked AI, with a ranked list of fixes",
+     "status": "report"
+    }
+   ]
+  },
+  {
+   "id": "test",
+   "title": "Testing, tools and releases",
+   "start": "docs/DEV-TOOLS.md",
+   "docs": [
+    {
+     "file": "docs/VERSION-JUMP.md",
+     "what": "Why the app seemed to jump between versions (late Test look, desktop/browser/Cloud at different versions) and the fixes",
+     "status": "current"
+    },
+    {
+     "file": "docs/DEV-TOOLS.md",
+     "what": "Developer tools: the small scripts for checking, seeding, testing and soaking",
+     "status": "current"
+    },
+    {
+     "file": "docs/EXPLORER.md",
+     "what": "The Explorer and self-heal: TribeCode clicks through itself like a curious friend",
+     "status": "current"
+    },
+    {
+     "file": "docs/EXPLORE-REPORT.md",
+     "what": "Explore report (generated by npm run explore)",
+     "status": "generated"
+    },
+    {
+     "file": "docs/TEST-REPORT.md",
+     "what": "Test report, made by npm run dev:test",
+     "status": "generated"
+    },
+    {
+     "file": "docs/TRUTH-TEST.md",
+     "what": "Every screen reaches the backend without errors (generated)",
+     "status": "generated"
+    },
+    {
+     "file": "docs/COMMS-SMOKE.md",
+     "what": "The communications smoke test: every way people and their AIs talk, end to end",
+     "status": "current"
+    },
+    {
+     "file": "docs/CLAIMS.md",
+     "what": "Claims ledger: every claim the site and README make, and the test behind it",
+     "status": "current"
+    },
+    {
+     "file": "docs/LOOPS-REPORT.md",
+     "what": "End-to-end journeys walked, what was broken and fixed, and what still needs real devices",
+     "status": "report"
+    },
+    {
+     "file": "docs/NIGHTLY-UPGRADE.md",
+     "what": "The nightly self-upgrade as a scheduled task",
+     "status": "current"
+    },
+    {
+     "file": "docs/LAUNCH.md",
+     "what": "Launch guide: what has to be true before TribeCode is called launched",
+     "status": "current"
+    },
+    {
+     "file": "docs/BETA-KIT.md",
+     "what": "Beta kit: what to send testers and what to ask them",
+     "status": "current"
+    },
+    {
+     "file": "docs/PREMIUM.md",
+     "what": "What is free, what Premium adds, and how it is checked",
+     "status": "current"
+    },
+    {
+     "file": "docs/REVIEWS.md",
+     "what": "Reviews and feedback: every review shown is from a real person",
+     "status": "current"
+    }
+   ]
+  },
+  {
+   "id": "history",
+   "title": "Reviews and reports, by date",
+   "docs": [
+    {
+     "file": "docs/archive/RESEARCH-2026-11.md",
+     "what": "Research: the vibe-coding landscape, November 2026",
+     "status": "report",
+     "archived": true
+    },
+    {
+     "file": "docs/REVIEW-2026-11-11.md",
+     "what": "Review after v0.29.0 (2026-11-11)",
+     "status": "report"
+    },
+    {
+     "file": "docs/REVIEW-2026-11-12.md",
+     "what": "Hardening pass (2026-11-12)",
+     "status": "report"
+    },
+    {
+     "file": "docs/APP-AUDIT-2026-11-13.md",
+     "what": "App audit, 2026-11-13",
+     "status": "report"
+    },
+    {
+     "file": "docs/archive/CLEANUP-REPORT.md",
+     "what": "Cleanup report (2026-11-12, after v0.31.2)",
+     "status": "report",
+     "archived": true
+    },
+    {
+     "file": "docs/archive/REPO-CLEANUP.md",
+     "what": "Repository clean-up (2026-11-13)",
+     "status": "report",
+     "archived": true
+    },
+    {
+     "file": "docs/archive/board-tab-icons.md",
+     "what": "Board tab icons (handoff)",
+     "status": "done",
+     "archived": true
+    },
+    {
+     "file": "docs/milestones/2026-11-07-explorer.md",
+     "what": "Milestone check 2026-11-07 (v0.5.0 release → feat/explorer)",
+     "status": "report"
+    },
+    {
+     "file": "docs/archive/README.md",
+     "what": "What the archive is",
+     "status": "current",
+     "archived": true
+    },
+    {
+     "file": "docs/archive/EASY-EVERYTHING.md",
+     "what": "Easy everything: one tap for every part of TribeCode",
+     "status": "report",
+     "archived": true
+    },
+    {
+     "file": "docs/archive/FEATURE-ASSESSMENT-SHIP-FLOW.md",
+     "what": "Feature assessment: sharing, sending and working together",
+     "status": "report",
+     "archived": true
+    },
+    {
+     "file": "docs/archive/FEATURE_SPEC.md",
+     "what": "The v0.0.1 feature spec",
+     "status": "report",
+     "archived": true
+    },
+    {
+     "file": "docs/archive/NEXT-PHASE.md",
+     "what": "The plan written after v0.25",
+     "status": "report",
+     "archived": true
+    },
+    {
+     "file": "docs/archive/PHONE-APPS.md",
+     "what": "Phone apps (plan), replaced by APP-STORE.md and PHONE-HOSTING.md",
+     "status": "report",
+     "archived": true
+    },
+    {
+     "file": "docs/archive/README-2026-12-16.md",
+     "what": "The README as it was before it was shortened",
+     "status": "done",
+     "archived": true
+    }
+   ]
+  }
+ ]
+}

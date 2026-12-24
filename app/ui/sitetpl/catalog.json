@@ -1,0 +1,888 @@
+{
+ "about": "Website templates for the designer (scripts/dev/site-gallery.py). Sources and licenses: docs/SITE-TEMPLATES.md. retired: no longer offered (its file still loads); alias: the closest offered one.",
+ "categories": [
+  "Link in bio",
+  "Projects",
+  "Business",
+  "Portfolio",
+  "Personal",
+  "Blog",
+  "Shop",
+  "Food & drink",
+  "Music",
+  "Events",
+  "Learning",
+  "Community"
+ ],
+ "templates": [
+  {
+   "id": "linkbio",
+   "title": "Link in bio",
+   "summary": "For anyone with one link to give: a potter, a baker, a tutor. A photo, a line and a stack of buttons.",
+   "category": "Link in bio",
+   "tags": [
+    "linktree",
+    "link tree",
+    "links",
+    "social",
+    "bio",
+    "instagram",
+    "tiktok"
+   ],
+   "source": "TribeCode",
+   "license": "MIT",
+   "order": 1,
+   "kind": "linkbio",
+   "thumb": "sitetpl/thumbs/linkbio.webp"
+  },
+  {
+   "id": "creator",
+   "title": "Creator tiles",
+   "summary": "For streamers, musicians and makers with a lot going on: your links as a grid of tiles, the big ones first.",
+   "category": "Link in bio",
+   "tags": [
+    "creator",
+    "streamer",
+    "twitch",
+    "youtube",
+    "musician",
+    "bento",
+    "links",
+    "bio"
+   ],
+   "source": "TribeCode",
+   "license": "MIT",
+   "order": 2,
+   "kind": "linkbio",
+   "thumb": "sitetpl/thumbs/creator.webp"
+  },
+  {
+   "id": "gh-project",
+   "title": "Open-source project",
+   "summary": "For a tool that lives on GitHub: what it does, how to install it in one line, what changed, where the code is.",
+   "category": "Projects",
+   "tags": [
+    "github",
+    "open source",
+    "project",
+    "developer",
+    "cli",
+    "library",
+    "readme",
+    "docs"
+   ],
+   "source": "TribeCode",
+   "license": "MIT",
+   "order": 3,
+   "kind": "app",
+   "thumb": "sitetpl/thumbs/gh-project.webp"
+  },
+  {
+   "id": "app-download",
+   "title": "App download page",
+   "summary": "For a phone or desktop app: one claim on a band of colour, the store buttons, a look inside, and the questions people ask.",
+   "category": "Projects",
+   "tags": [
+    "app",
+    "download",
+    "app store",
+    "google play",
+    "iphone",
+    "android",
+    "mobile"
+   ],
+   "source": "TribeCode",
+   "license": "MIT",
+   "order": 4,
+   "kind": "app",
+   "thumb": "sitetpl/thumbs/app-download.webp"
+  },
+  {
+   "id": "app-redirect",
+   "title": "Send people to my app",
+   "summary": "For a short link you print or post: one small page that sends visitors on to your app store page, a download or any address.",
+   "category": "Projects",
+   "tags": [
+    "redirect",
+    "short link",
+    "app store",
+    "download",
+    "qr code",
+    "forward"
+   ],
+   "source": "TribeCode",
+   "license": "MIT",
+   "order": 5,
+   "kind": "app",
+   "thumb": "sitetpl/thumbs/app-redirect.webp"
+  },
+  {
+   "id": "saas",
+   "title": "Product page",
+   "summary": "For a web product with plans: the real screen up front, what it does in uneven tiles, what it does not do yet, prices.",
+   "category": "Projects",
+   "tags": [
+    "startup",
+    "saas",
+    "product",
+    "software",
+    "pricing",
+    "landing page",
+    "app"
+   ],
+   "source": "TribeCode",
+   "license": "MIT",
+   "order": 6,
+   "kind": "app",
+   "thumb": "sitetpl/thumbs/saas.webp"
+  },
+  {
+   "id": "gamepage",
+   "title": "Indie game page",
+   "summary": "For a game: the key art edge to edge with the title on it, the facts press ask for, screenshots and a devlog.",
+   "category": "Projects",
+   "tags": [
+    "game",
+    "indie",
+    "steam",
+    "itch",
+    "wishlist",
+    "press kit",
+    "devlog",
+    "pixel"
+   ],
+   "source": "TribeCode",
+   "license": "MIT",
+   "order": 7,
+   "kind": "app",
+   "thumb": "sitetpl/thumbs/gamepage.webp"
+  },
+  {
+   "id": "docs",
+   "title": "Docs or handbook",
+   "summary": "For instructions people come back to: a guide, a handbook, a manual. The contents stay down the side; pages for each part.",
+   "category": "Projects",
+   "tags": [
+    "docs",
+    "documentation",
+    "guide",
+    "handbook",
+    "manual",
+    "wiki",
+    "help",
+    "knowledge base"
+   ],
+   "source": "TribeCode",
+   "license": "MIT",
+   "order": 8,
+   "kind": "app",
+   "thumb": "sitetpl/thumbs/docs.webp"
+  },
+  {
+   "id": "comingsoon",
+   "title": "Coming soon",
+   "summary": "For something not open yet: one card that says what is coming and when, and a way to hear about it.",
+   "category": "Projects",
+   "tags": [
+    "coming soon",
+    "waitlist",
+    "launch",
+    "pre-launch",
+    "under construction",
+    "sign up"
+   ],
+   "source": "TribeCode",
+   "license": "MIT",
+   "order": 9,
+   "kind": "app",
+   "thumb": "sitetpl/thumbs/comingsoon.webp"
+  },
+  {
+   "id": "service",
+   "title": "Local service",
+   "summary": "For a trade that comes to you: plumber, electrician, cleaner, gardener. The phone number first, prices in a table, where you work.",
+   "category": "Business",
+   "tags": [
+    "plumber",
+    "electrician",
+    "cleaner",
+    "gardener",
+    "handyman",
+    "local",
+    "service",
+    "trade",
+    "repair",
+    "quote"
+   ],
+   "source": "TribeCode",
+   "license": "MIT",
+   "order": 10,
+   "kind": "business",
+   "thumb": "sitetpl/thumbs/service.webp"
+  },
+  {
+   "id": "cafe",
+   "title": "Caf\u00e9 or restaurant",
+   "summary": "For a place people walk into: a picture across the top, the menu in two columns, a map beside the hours.",
+   "category": "Food & drink",
+   "tags": [
+    "cafe",
+    "caf\u00e9",
+    "coffee",
+    "restaurant",
+    "bakery",
+    "bar",
+    "food",
+    "menu",
+    "hours",
+    "map"
+   ],
+   "source": "TribeCode",
+   "license": "MIT",
+   "order": 11,
+   "kind": "business",
+   "thumb": "sitetpl/thumbs/cafe.webp"
+  },
+  {
+   "id": "menu",
+   "title": "Menu card",
+   "summary": "For a restaurant that only needs its menu online: courses and prices like a printed card, then hours and how to book.",
+   "category": "Food & drink",
+   "tags": [
+    "menu",
+    "restaurant",
+    "prices",
+    "price list",
+    "dinner",
+    "bistro",
+    "takeaway",
+    "bar"
+   ],
+   "source": "TribeCode",
+   "license": "MIT",
+   "order": 12,
+   "kind": "business",
+   "thumb": "sitetpl/thumbs/menu.webp"
+  },
+  {
+   "id": "merch",
+   "title": "Store front",
+   "summary": "For selling a handful of things: the products first with their prices, how delivery works, and one honest way to order.",
+   "category": "Shop",
+   "tags": [
+    "shop",
+    "store",
+    "merch",
+    "products",
+    "sell",
+    "ecommerce",
+    "prints",
+    "t-shirts",
+    "handmade"
+   ],
+   "source": "TribeCode",
+   "license": "MIT",
+   "order": 13,
+   "kind": "business",
+   "thumb": "sitetpl/thumbs/merch.webp"
+  },
+  {
+   "id": "club",
+   "title": "Club or group",
+   "summary": "For a running club, a choir, a book group: when you next meet, set out like a timetable, and how a newcomer joins.",
+   "category": "Community",
+   "tags": [
+    "club",
+    "group",
+    "community",
+    "meetup",
+    "society",
+    "team",
+    "choir",
+    "running",
+    "cycling",
+    "join"
+   ],
+   "source": "TribeCode",
+   "license": "MIT",
+   "order": 14,
+   "kind": "business",
+   "thumb": "sitetpl/thumbs/club.webp"
+  },
+  {
+   "id": "nonprofit",
+   "title": "Nonprofit or cause",
+   "summary": "For a charity or a campaign: the mission in very large type, three real numbers, what the money does, how to help.",
+   "category": "Community",
+   "tags": [
+    "nonprofit",
+    "charity",
+    "donate",
+    "cause",
+    "campaign",
+    "volunteer",
+    "fundraiser",
+    "community"
+   ],
+   "source": "TribeCode",
+   "license": "MIT",
+   "order": 15,
+   "kind": "business",
+   "thumb": "sitetpl/thumbs/nonprofit.webp"
+  },
+  {
+   "id": "portfolio",
+   "title": "Portfolio",
+   "summary": "For designers, illustrators and studios: one sentence about what you do, then each project with its picture and its story.",
+   "category": "Portfolio",
+   "tags": [
+    "portfolio",
+    "designer",
+    "illustrator",
+    "studio",
+    "agency",
+    "case study",
+    "work",
+    "freelance",
+    "creative"
+   ],
+   "source": "TribeCode",
+   "license": "MIT",
+   "order": 16,
+   "kind": "portfolio",
+   "thumb": "sitetpl/thumbs/portfolio.webp"
+  },
+  {
+   "id": "photography",
+   "title": "Photography",
+   "summary": "For photographers: the pictures fill the first screen in a mosaic, the words wait underneath.",
+   "category": "Portfolio",
+   "tags": [
+    "photography",
+    "photographer",
+    "photos",
+    "gallery",
+    "wedding photographer",
+    "pictures",
+    "images"
+   ],
+   "source": "TribeCode",
+   "license": "MIT",
+   "order": 17,
+   "kind": "portfolio",
+   "thumb": "sitetpl/thumbs/photography.webp"
+  },
+  {
+   "id": "resume",
+   "title": "Resume",
+   "summary": "For job hunting: your name beside a short profile, your experience as a timeline, your skills as a plain list. Prints on one sheet.",
+   "category": "Personal",
+   "tags": [
+    "resume",
+    "cv",
+    "curriculum vitae",
+    "job",
+    "personal",
+    "about me",
+    "experience",
+    "career"
+   ],
+   "source": "TribeCode",
+   "license": "MIT",
+   "order": 18,
+   "kind": "portfolio",
+   "thumb": "sitetpl/thumbs/resume.webp"
+  },
+  {
+   "id": "letter",
+   "title": "Personal letter",
+   "summary": "For a personal page, an about page or an open letter: one quiet column of writing with a signature, and nothing else in the way.",
+   "category": "Personal",
+   "tags": [
+    "personal",
+    "about me",
+    "letter",
+    "bio",
+    "writer",
+    "one page",
+    "simple",
+    "now page"
+   ],
+   "source": "TribeCode",
+   "license": "MIT",
+   "order": 19,
+   "kind": "portfolio",
+   "thumb": "sitetpl/thumbs/letter.webp"
+  },
+  {
+   "id": "band",
+   "title": "Band or musician",
+   "summary": "For a band, a DJ, a choir on tour: the name across a stage photo like a gig poster, the dates as a list, the records.",
+   "category": "Music",
+   "tags": [
+    "band",
+    "musician",
+    "music",
+    "tour",
+    "gigs",
+    "dj",
+    "singer",
+    "album",
+    "concert"
+   ],
+   "source": "TribeCode",
+   "license": "MIT",
+   "order": 20,
+   "kind": "portfolio",
+   "thumb": "sitetpl/thumbs/band.webp"
+  },
+  {
+   "id": "wedding",
+   "title": "Wedding or party",
+   "summary": "For a wedding, a big birthday, a reunion: an invitation card, the day as a timeline, travel notes and an RSVP form.",
+   "category": "Events",
+   "tags": [
+    "wedding",
+    "rsvp",
+    "party",
+    "birthday",
+    "invitation",
+    "anniversary",
+    "reunion",
+    "event"
+   ],
+   "source": "TribeCode",
+   "license": "MIT",
+   "order": 21,
+   "kind": "event",
+   "thumb": "sitetpl/thumbs/wedding.webp"
+  },
+  {
+   "id": "conference",
+   "title": "Conference or meetup",
+   "summary": "For a conference, a meetup, a festival day: the name huge, date and place under it, the programme by the hour, speakers, tickets.",
+   "category": "Events",
+   "tags": [
+    "conference",
+    "meetup",
+    "summit",
+    "festival",
+    "event",
+    "speakers",
+    "schedule",
+    "tickets",
+    "agenda"
+   ],
+   "source": "TribeCode",
+   "license": "MIT",
+   "order": 22,
+   "kind": "event",
+   "thumb": "sitetpl/thumbs/conference.webp"
+  },
+  {
+   "id": "course",
+   "title": "Class or course",
+   "summary": "For teaching something: a workshop, evening classes, an online course. The next start date in a card, week by week, the price.",
+   "category": "Learning",
+   "tags": [
+    "course",
+    "class",
+    "workshop",
+    "lessons",
+    "teacher",
+    "tutor",
+    "school",
+    "learn",
+    "training"
+   ],
+   "source": "TribeCode",
+   "license": "MIT",
+   "order": 23,
+   "kind": "event",
+   "thumb": "sitetpl/thumbs/course.webp"
+  },
+  {
+   "id": "blog",
+   "title": "Blog or magazine",
+   "summary": "For writing regularly: the newest piece large with its picture, the rest in a column beside it, and a way to subscribe.",
+   "category": "Blog",
+   "tags": [
+    "blog",
+    "magazine",
+    "newsletter",
+    "writing",
+    "articles",
+    "posts",
+    "journal",
+    "news"
+   ],
+   "source": "TribeCode",
+   "license": "MIT",
+   "order": 24,
+   "kind": "blog",
+   "thumb": "sitetpl/thumbs/blog.webp"
+  },
+  {
+   "id": "podcast",
+   "title": "Podcast",
+   "summary": "For a show: the cover and where to listen up top, then every episode as a plain running log.",
+   "category": "Blog",
+   "tags": [
+    "podcast",
+    "show",
+    "episodes",
+    "audio",
+    "radio",
+    "listen",
+    "interview"
+   ],
+   "source": "TribeCode",
+   "license": "MIT",
+   "order": 25,
+   "kind": "blog",
+   "thumb": "sitetpl/thumbs/podcast.webp"
+  },
+  {
+   "id": "h5-dimension",
+   "title": "Dimension",
+   "category": "Personal",
+   "license": "CC BY 3.0",
+   "kind": "portfolio",
+   "retired": true,
+   "alias": "letter"
+  },
+  {
+   "id": "h5-eventually",
+   "title": "Eventually",
+   "category": "Coming soon",
+   "license": "CC BY 3.0",
+   "kind": "app",
+   "retired": true,
+   "alias": "comingsoon"
+  },
+  {
+   "id": "h5-forty",
+   "title": "Forty",
+   "category": "Portfolio",
+   "license": "CC BY 3.0",
+   "kind": "portfolio",
+   "retired": true,
+   "alias": "photography"
+  },
+  {
+   "id": "h5-identity",
+   "title": "Identity",
+   "category": "Link in bio",
+   "license": "CC BY 3.0",
+   "kind": "linkbio",
+   "retired": true,
+   "alias": "linkbio"
+  },
+  {
+   "id": "h5-landed",
+   "title": "Landed",
+   "category": "Startup",
+   "license": "CC BY 3.0",
+   "kind": "app",
+   "retired": true,
+   "alias": "saas"
+  },
+  {
+   "id": "h5-massively",
+   "title": "Massively",
+   "category": "Blog",
+   "license": "CC BY 3.0",
+   "kind": "blog",
+   "retired": true,
+   "alias": "blog"
+  },
+  {
+   "id": "h5-miniport",
+   "title": "Miniport",
+   "category": "Portfolio",
+   "license": "CC BY 3.0",
+   "kind": "portfolio",
+   "retired": true,
+   "alias": "portfolio"
+  },
+  {
+   "id": "h5-photon",
+   "title": "Photon",
+   "category": "Startup",
+   "license": "CC BY 3.0",
+   "kind": "app",
+   "retired": true,
+   "alias": "saas"
+  },
+  {
+   "id": "h5-read-only",
+   "title": "Read Only",
+   "category": "Personal",
+   "license": "CC BY 3.0",
+   "kind": "portfolio",
+   "retired": true,
+   "alias": "letter"
+  },
+  {
+   "id": "h5-stellar",
+   "title": "Stellar",
+   "category": "Startup",
+   "license": "CC BY 3.0",
+   "kind": "app",
+   "retired": true,
+   "alias": "saas"
+  },
+  {
+   "id": "lb-artist",
+   "title": "Artist links",
+   "category": "Link in bio",
+   "license": "MIT",
+   "kind": "linkbio",
+   "retired": true,
+   "alias": "creator"
+  },
+  {
+   "id": "lb-coach",
+   "title": "Coach or teacher links",
+   "category": "Link in bio",
+   "license": "MIT",
+   "kind": "linkbio",
+   "retired": true,
+   "alias": "linkbio"
+  },
+  {
+   "id": "lb-dev",
+   "title": "Developer links",
+   "category": "Link in bio",
+   "license": "MIT",
+   "kind": "linkbio",
+   "retired": true,
+   "alias": "linkbio"
+  },
+  {
+   "id": "lb-musician",
+   "title": "Musician links",
+   "category": "Link in bio",
+   "license": "MIT",
+   "kind": "linkbio",
+   "retired": true,
+   "alias": "creator"
+  },
+  {
+   "id": "lb-shop",
+   "title": "Shop links",
+   "category": "Link in bio",
+   "license": "MIT",
+   "kind": "linkbio",
+   "retired": true,
+   "alias": "linkbio"
+  },
+  {
+   "id": "lb-writer",
+   "title": "Writer links",
+   "category": "Link in bio",
+   "license": "MIT",
+   "kind": "linkbio",
+   "retired": true,
+   "alias": "linkbio"
+  },
+  {
+   "id": "sb-agency",
+   "title": "Agency",
+   "category": "Business",
+   "license": "MIT",
+   "kind": "business",
+   "retired": true,
+   "alias": "portfolio"
+  },
+  {
+   "id": "sb-business-casual",
+   "title": "Business Casual",
+   "category": "Food & drink",
+   "license": "MIT",
+   "kind": "business",
+   "retired": true,
+   "alias": "cafe"
+  },
+  {
+   "id": "sb-business-frontpage",
+   "title": "Business Frontpage",
+   "category": "Business",
+   "license": "MIT",
+   "kind": "business",
+   "retired": true,
+   "alias": "service"
+  },
+  {
+   "id": "sb-clean-blog",
+   "title": "Clean Blog",
+   "category": "Blog",
+   "license": "MIT",
+   "kind": "blog",
+   "retired": true,
+   "alias": "blog"
+  },
+  {
+   "id": "sb-coming-soon",
+   "title": "Coming Soon",
+   "category": "Coming soon",
+   "license": "MIT",
+   "kind": "app",
+   "retired": true,
+   "alias": "comingsoon"
+  },
+  {
+   "id": "sb-creative",
+   "title": "Creative",
+   "category": "Business",
+   "license": "MIT",
+   "kind": "business",
+   "retired": true,
+   "alias": "portfolio"
+  },
+  {
+   "id": "sb-freelancer",
+   "title": "Freelancer",
+   "category": "Portfolio",
+   "license": "MIT",
+   "kind": "portfolio",
+   "retired": true,
+   "alias": "portfolio"
+  },
+  {
+   "id": "sb-grayscale",
+   "title": "Grayscale",
+   "category": "Startup",
+   "license": "MIT",
+   "kind": "app",
+   "retired": true,
+   "alias": "saas"
+  },
+  {
+   "id": "sb-landing-page",
+   "title": "Landing Page",
+   "category": "Startup",
+   "license": "MIT",
+   "kind": "app",
+   "retired": true,
+   "alias": "saas"
+  },
+  {
+   "id": "sb-modern-business",
+   "title": "Modern Business",
+   "category": "Business",
+   "license": "MIT",
+   "kind": "business",
+   "retired": true,
+   "alias": "service"
+  },
+  {
+   "id": "sb-new-age",
+   "title": "New Age",
+   "category": "Startup",
+   "license": "MIT",
+   "kind": "app",
+   "retired": true,
+   "alias": "app-download"
+  },
+  {
+   "id": "sb-one-page-wonder",
+   "title": "One Page Wonder",
+   "category": "Startup",
+   "license": "MIT",
+   "kind": "app",
+   "retired": true,
+   "alias": "saas"
+  },
+  {
+   "id": "sb-personal",
+   "title": "Personal",
+   "category": "Personal",
+   "license": "MIT",
+   "kind": "portfolio",
+   "retired": true,
+   "alias": "letter"
+  },
+  {
+   "id": "sb-resume",
+   "title": "Resume",
+   "category": "Personal",
+   "license": "MIT",
+   "kind": "portfolio",
+   "retired": true,
+   "alias": "resume"
+  },
+  {
+   "id": "sb-small-business",
+   "title": "Small Business",
+   "category": "Business",
+   "license": "MIT",
+   "kind": "business",
+   "retired": true,
+   "alias": "service"
+  },
+  {
+   "id": "sb-stylish-portfolio",
+   "title": "Stylish Portfolio",
+   "category": "Portfolio",
+   "license": "MIT",
+   "kind": "portfolio",
+   "retired": true,
+   "alias": "portfolio"
+  },
+  {
+   "id": "tt-app-landing",
+   "title": "App Landing",
+   "category": "Startup",
+   "license": "MIT",
+   "kind": "app",
+   "retired": true,
+   "alias": "app-download"
+  },
+  {
+   "id": "tt-ghostwind",
+   "title": "Ghostwind",
+   "category": "Blog",
+   "license": "MIT",
+   "kind": "blog",
+   "retired": true,
+   "alias": "blog"
+  },
+  {
+   "id": "tt-landing-page",
+   "title": "Tailwind Landing",
+   "category": "Startup",
+   "license": "MIT",
+   "kind": "app",
+   "retired": true,
+   "alias": "saas"
+  },
+  {
+   "id": "tt-minimal-blog",
+   "title": "Minimal Blog",
+   "category": "Blog",
+   "license": "MIT",
+   "kind": "blog",
+   "retired": true,
+   "alias": "blog"
+  },
+  {
+   "id": "tt-nordic-store",
+   "title": "Nordic Store",
+   "category": "Shop",
+   "license": "MIT",
+   "kind": "business",
+   "retired": true,
+   "alias": "merch"
+  },
+  {
+   "id": "tt-profile-card",
+   "title": "Profile Card",
+   "category": "Link in bio",
+   "license": "MIT",
+   "kind": "linkbio",
+   "retired": true,
+   "alias": "linkbio"
+  }
+ ]
+}

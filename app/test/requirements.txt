@@ -1,0 +1,9 @@
+# What the Python tests use besides Python itself: pip install -r app/test/requirements.txt (docs/BATCH-TESTING.md)
+playwright
+cryptography
+pyyaml
+pillow
+python-docx
+openpyxl
+python-pptx
+opencv-contrib-python-headless

@@ -1,0 +1,59 @@
+name: Try the desktop app
+on:
+  push:
+    branches: ['try/app-builds']
+permissions:
+  contents: read
+concurrency: { group: try-desktop, cancel-in-progress: true }
+jobs:
+  try:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v7
+        with: { python-version: '3.12' }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: app/src-tauri -> target
+          save-if: true
+      - name: Build
+        shell: bash
+        run: |
+          node -e "const f='app/src-tauri/tauri.conf.json',c=require('./'+f);c.bundle.createUpdaterArtifacts=false;require('fs').writeFileSync(f,JSON.stringify(c,null,2))"
+          node scripts/build-sidecar.js
+          cd app && npm install --no-audit --no-fund && if [ "$RUNNER_OS" = macOS ]; then npx tauri build --debug --bundles app; else npx tauri build --debug --no-bundle; fi
+      - name: Tools
+        shell: bash
+        run: pip install pillow $([ "$RUNNER_OS" = macOS ] && echo pyobjc-framework-Quartz)
+      - name: A bigger screen
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        shell: pwsh
+        run: Set-DisplayResolution -Width 1920 -Height 1080 -Force; Get-DisplayResolution
+      - name: The app
+        shell: bash
+        timeout-minutes: 7
+        env: { PYTHONUTF8: '1' }
+        run: |
+          if [ "$RUNNER_OS" = macOS ]; then A=$(ls -d app/src-tauri/target/debug/bundle/macos/*.app | head -1); /usr/libexec/PlistBuddy -c Print "$A/Contents/Info.plist" | grep -i "usage\|Transport" ; else A=$(ls app/src-tauri/target/debug/*.exe | grep -vi "server" | head -1); fi
+          echo "app: $A"; python desktop-try/drive.py "$A" || true
+      - name: The app as it was, for the drags
+        if: always()
+        shell: bash
+        timeout-minutes: 4
+        env: { PYTHONUTF8: '1' }
+        run: |
+          if [ "$RUNNER_OS" = macOS ]; then A=$(ls -d app/src-tauri/target/debug/bundle/macos/*.app | head -1); else A=$(ls app/src-tauri/target/debug/*.exe | grep -vi "server" | head -1); fi
+          python desktop-try/drive.py "$A" --native || true
+      - name: Pictures
+        if: always()
+        shell: bash
+        run: python desktop-try/show.py out

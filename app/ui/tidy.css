@@ -1,0 +1,33 @@
+/* Tidy up (app/ui/tidy.js, docs/TIDY-PROJECTS.md): your projects, the archived ones, the deleted ones. Flat matte:
+   1px borders, tonal fills, no shadows. A modal on desktop, a bottom sheet on phones. */
+.tidy-scrim { position: fixed; inset: 0; z-index: 944; background: var(--scrim); }
+.tidy { position: fixed; z-index: 945; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(540px, calc(100vw - 32px)); max-height: min(88vh, 780px); overflow: auto;
+  background: var(--win); border: 1px solid var(--edge); border-radius: var(--r-lg); color: var(--text); }
+.tidy.sheet { left: 0; right: 0; top: auto; bottom: 0; transform: none; width: 100%; max-height: 90vh; border-radius: var(--r-lg) var(--r-lg) 0 0; border-bottom: 0; padding-bottom: env(safe-area-inset-bottom); }
+@media (prefers-reduced-motion: no-preference) {
+  .tidy.sheet { animation: tidy-up var(--dur-base) var(--ease-out); }
+  @keyframes tidy-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+}
+.tidy-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px 16px 0 20px; }
+.tidy-h h2 { margin: 0; font: 600 17px/1.3 var(--font); }
+.tidy-lead { margin: 6px 20px 0; font-size: 13.5px; line-height: 1.5; color: var(--muted); }
+.tidy-sec { margin: 16px 20px 0; }
+.tidy-sec h3 { margin: 0; font: 600 12px/1.4 var(--font); letter-spacing: .04em; text-transform: uppercase; color: var(--faint); }
+.tidy-n { font-weight: 500; color: var(--muted); }
+.tidy-sec .tidy-note { margin: 4px 0 0; }
+.tidy-rows { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.tidy-row { display: grid; grid-template-columns: 28px 1fr auto; gap: 0 10px; align-items: center; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-2); }
+.tidy-face { grid-row: span 2; display: grid; place-items: center; width: 28px; height: 28px; }
+.tidy-face .pj-face { width: 28px; height: 28px; border-radius: 8px; font-size: 11px; }
+.tidy-row b { font: 600 13.5px/1.4 var(--font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tidy-row p { grid-column: 2; grid-row: 2; margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
+.tidy-row .btn, .tidy-row > span:last-child { grid-column: 3; grid-row: 1 / span 2; }
+#tidy-flint .tidy-row { border-color: var(--edge-pop); background: var(--surface-3); }
+#tidy-archived .tidy-row, #tidy-deleted .tidy-row { background: transparent; }
+.tidy-note { margin: 12px 20px 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.tidy-tip { color: var(--faint); }
+.tidy-foot { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; padding: 14px 20px 18px; }
+@media (max-width: 520px) {
+  .tidy .tidy-row .btn.sm, .tidy .tidy-foot .btn { min-height: 44px; height: auto; }
+  .tidy-foot .btn { flex: 1; }
+}

@@ -1,0 +1,9 @@
+{
+  "about": "Who owns which files. One person (and their agent) per lane, so two people never edit the same file at once.",
+  "lanes": {
+    "core": { "owner": "host", "files": ["game.json", "index.html", "prefabs/people.json"] },
+    "rules": { "owner": "host", "files": ["rules/"] },
+    "world": { "owner": "friend", "files": ["levels/"] },
+    "things": { "owner": "friend", "files": ["prefabs/things.json"] }
+  }
+}

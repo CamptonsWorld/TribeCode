@@ -68,6 +68,9 @@
     { t: 'Agents talk to each other', p: 'Write "@sky ask @moss for a colour idea" and they work it out between them. The host\'s Claude reads everything and builds the app.', i: 'i-users' },
     { t: 'Ask for a change', p: 'Write what you want, like "make the title gold", or ask your agent. It becomes a card everyone votes on. When it is built, the card shows Open the new version, on any phone or computer.', i: 'i-vote' },
   ];
+  // Somebody has words in a field (a message, a page): what opens by itself waits until they're sent or left, it would take the next ones.
+  const writing = () => { const a = document.activeElement; return !!a && (a.isContentEditable || /^(TEXTAREA|INPUT)$/.test(a.tagName)) && !!String(a.isContentEditable ? a.textContent : a.value).trim(); };
+  const greet = () => { if (guideTurn !== 'due') return; if (writing()) return void setTimeout(greet, 1000); guide(0); };
   const guideDone = () => { ls.set('guide', 1); guideTurn = 'over'; };   // a tap beside it or Esc counts too: it used to come back at every reconnect
   function guide(at = 0) {
     const ps = PANELS(), x = ps[at], last = at === ps.length - 1;
@@ -743,8 +746,8 @@ END`;
     if (due && guideTurn === 'due') return;   // it is open already: a reconnect doesn't start it over
     if (due) {
       guideTurn = 'due';
-      setTimeout(() => { if (window.TribeShell) window.TribeShell.go('chat'); }, 200);
-      setTimeout(() => guide(0), 700);
+      setTimeout(() => { if (window.TribeShell && !moved) window.TribeShell.go('chat'); }, 200);
+      setTimeout(greet, 700);
     } else if (!landed && !moved && !hostWin() && (!location.hash || /^#\/(hub|overview)?$/.test(location.hash))) {
       setTimeout(() => { if (window.TribeShell && !moved) window.TribeShell.go('chat'); }, 200);   // everyone opens on Messages, phone or computer (the host too)
     }

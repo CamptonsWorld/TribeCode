@@ -4,7 +4,8 @@ localhost, as a friend has.
 - The join page: from the first tap in the form it fetches the app, so after Join nothing of it is fetched again. Not with
   Data Saver on. The app opens with the tribe's look, never the classic one first.
 - One welcome at a time: the newcomer's guide alone; the "You're in" card on a computer waits until the guide is closed;
-  a tap beside the guide closes it for good, also after the line dropped and after a reload. Flint's daily hello
+  a tap beside the guide closes it for good, also after the line dropped and after a reload. On a slow line it waits for
+  somebody who is writing already, until the message is sent. Flint's daily hello
   ("Nothing new since yesterday.") begins the day after somebody joined, so the first messages stay in the clear.
 - Until the tribe has answered, the chat says Loading and the status Connecting: never "Offline", "Just you here so far" or
   "Start a tribe server to chat", which are for somebody with no tribe. With the tribe's computer off it says so instead.
@@ -14,6 +15,7 @@ localhost, as a friend has.
   is counted on More, whose first row is the inbox, opened up; a tap there opens the channel it came from, and the count goes.
 No page errors.
 Usage: python3 app/test/e2e_first_visit.py"""
+import os; os.environ.setdefault("TRIBE_LOOK_STILL", "0")   # about what opens by itself (docs/BATCH-TESTING.md)
 import json, os, re, subprocess, tempfile, time, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -37,6 +39,8 @@ WATCH = """(() => {
   }, 100);
   const ask = window.fetch; window.fetch = (u, o) => /\\/api\\/me$/.test(String((u && u.url) || u)) ? new Promise(r => setTimeout(r, 900)).then(() => ask(u, o)) : ask(u, o);   // a slow answer to the first question
 })();"""
+# a slow answer to "which look does this tribe have?", the question before the welcome
+LATE = "(() => { const ask = window.fetch; window.fetch = (u, o) => /\\/api\\/testlink$/.test(String((u && u.url) || u)) ? new Promise(r => setTimeout(r, 2500)).then(() => ask(u, o)).then(a => { window.__late = true; return a; }) : ask(u, o); })()"
 # the page a day later
 TOMORROW = "(() => { const D = Date, by = 864e5; window.Date = class extends D { constructor(...a) { super(...(a.length ? a : [D.now() + by])); } static now() { return D.now() + by; } }; })()"
 CLEAR = "(() => { const m = [...document.querySelectorAll('#chat-list .msg')].find(e => e.textContent.includes('snake game')), r = m.getBoundingClientRect(); return m.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); })()"
@@ -136,7 +140,12 @@ def main():
             ctx = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, user_agent=IPHONE)
             ctx.add_init_script("Object.defineProperty(navigator, 'connection', { configurable: true, value: { saveData: true, addEventListener() {} } });")
             pg = join(ctx.new_page(), code, "Noor"); pg.fill("#name", "Noor"); pg.wait_for_timeout(1200); assert pg.evaluate(SHELL) == [], "Data Saver: nothing is fetched early"
-            pg.click("#go"); pg.wait_for_function("/^\\/m\\//.test(location.pathname)", timeout=30000); ctx.close()
+            # ... and a slow line: Noor writes her first message before the welcome is due. It doesn't take her words, it waits until they're sent
+            ctx.add_init_script(LATE); pg.click("#go"); pg.wait_for_function("/^\\/m\\//.test(location.pathname)", timeout=30000)
+            pg.locator("#chat-input").tap(); pg.keyboard.type("Hi all, "); pg.wait_for_function("window.__late", timeout=30000); pg.wait_for_timeout(1500); pg.keyboard.type("I am in")
+            assert pg.locator(".ssn-guide").count() == 0 and pg.input_value("#chat-input") == "Hi all, I am in", pg.input_value("#chat-input")
+            pg.locator("#m2-send").tap(); pg.wait_for_selector(".ssn-guide", timeout=8000); ctx.close()
+            assert any(m["text"] == "Hi all, I am in" for m in api("/chat/general", token=host)["messages"]), "and it arrived"
 
             # ---------------- a computer: the guide, then the card ----------------
             ctx = b.new_context(viewport={"width": 1280, "height": 800}, locale="en-US"); ctx.add_init_script(WATCH)

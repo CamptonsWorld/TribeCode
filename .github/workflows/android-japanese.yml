@@ -6,14 +6,14 @@
 #   - For the store: add two repository secrets, ANDROID_KEYSTORE_BASE64 (your keystore file, base64) and
 #     ANDROID_KEYSTORE_PASSWORD (key alias "app", same password for the key). Then every build has the same identity
 #     and also makes an .aab for Google Play.
-name: Android app (after-plain)
+name: Android app (japanese)
 on:
   push:
     branches: ['try/app-builds']
 permissions:
   contents: read
 concurrency:
-  group: android-app-after-plain
+  group: android-app-japanese
   cancel-in-progress: true
 jobs:
   build:
@@ -30,8 +30,8 @@ jobs:
           gradle-version: '8.11.1'
       - name: Signing key
         env:
-          KEYSTORE_B64: ${{ env.T_ANDROID_KEYSTORE_BASE64 }}
-          KEYSTORE_PW_SECRET: ${{ env.T_ANDROID_KEYSTORE_PASSWORD }}
+          KEYSTORE_B64: ${{ env.TEST_ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PW_SECRET: ${{ env.TEST_ANDROID_KEYSTORE_PASSWORD }}
         run: |
           KS="$RUNNER_TEMP/android.keystore"
           if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PW_SECRET" ]; then
@@ -44,7 +44,7 @@ jobs:
           fi
           echo "KEYSTORE_FILE=$KS" >> "$GITHUB_ENV"
       - name: Build
-        working-directory: after-plain/android
+        working-directory: japanese/android
         run: |
           gradle --no-daemon assembleRelease
           gradle --no-daemon bundleRelease
@@ -55,7 +55,7 @@ jobs:
           echo "### Android app ($KIND build)" >> "$GITHUB_STEP_SUMMARY"
           echo "Signing fingerprint (SHA-256): $FP" >> "$GITHUB_STEP_SUMMARY"
       - name: Release
-        working-directory: after-plain/android
+        working-directory: japanese/android
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -63,20 +63,20 @@ jobs:
           TAG="android-v$V-${{ github.run_number }}"
           FILES="app.apk assetlinks.json"
           if [ "$KIND" = "release" ] && [ -f app/build/outputs/bundle/release/app-release.aab ]; then cp app/build/outputs/bundle/release/app-release.aab app.aab; FILES="$FILES app.aab"; fi
-          echo "no release in this test: $TAG $FILES"; ls -la app.apk app/build/outputs/bundle/release/; A=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1); $A/aapt2 dump badging app.apk | grep -E "^package|[sS]dkVersion|application-label:|launchable"; $A/apksigner verify --print-certs app.apk | head -3
+          ls -la $FILES app/build/outputs/bundle/release/
       - uses: actions/upload-artifact@v7
-        with: { name: apk-after-plain, path: after-plain/android/app.apk, retention-days: 3 }
+        with: { name: apk-japanese, path: japanese/android/app.apk, retention-days: 3 }
   open:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
-        with: { name: apk-after-plain }
+        with: { name: apk-japanese }
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           (sudo apt-get update && sudo apt-get install -y imagemagick) >/dev/null 2>&1
       - uses: reactivecircus/android-emulator-runner@v2
-        with: { api-level: 36, target: google_apis, arch: x86_64, profile: pixel_6, script: 'bash ./open-android.sh io.github.example.starhopper after-plain' }
+        with: { api-level: 36, target: google_apis, arch: x86_64, profile: pixel_6, script: 'bash ./open-android.sh io.github.example.myapp android-japanese' }

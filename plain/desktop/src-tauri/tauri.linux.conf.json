@@ -1,0 +1,14 @@
+{
+  "productName": "Kims Star Hopper Co",
+  "bundle": {
+    "shortDescription": "Kim's Star Hopper & Co",
+    "linux": {
+      "deb": {
+        "desktopTemplate": "./app.desktop"
+      },
+      "rpm": {
+        "desktopTemplate": "./app.desktop"
+      }
+    }
+  }
+}

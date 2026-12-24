@@ -1,6 +1,7 @@
 {
   "productName": "example-myapp",
   "bundle": {
+    "shortDescription": "星の冒険",
     "linux": {
       "deb": {
         "desktopTemplate": "./app.desktop"

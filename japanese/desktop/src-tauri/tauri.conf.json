@@ -1,16 +1,16 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Kims Star Hopper Co",
-  "mainBinaryName": "example-starhopper",
+  "productName": "星の冒険",
+  "mainBinaryName": "example-myapp",
   "version": "1.0.3",
-  "identifier": "io.github.example.starhopper",
+  "identifier": "io.github.example.myapp",
   "build": {
     "frontendDist": "https://tribecode.org/app/"
   },
   "app": {
     "windows": [
       {
-        "title": "Kim's Star Hopper & Co",
+        "title": "星の冒険",
         "width": 1100,
         "height": 760,
         "minWidth": 360,
@@ -24,6 +24,7 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "publisher": "example",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

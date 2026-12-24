@@ -1,0 +1,8 @@
+[Desktop Entry]
+Categories={{categories}}
+Exec={{exec}}
+StartupWMClass={{exec}}
+Icon={{icon}}
+Name=Kim's Star Hopper & Co
+Terminal=false
+Type=Application

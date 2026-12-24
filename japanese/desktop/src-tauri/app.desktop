@@ -1,6 +1,7 @@
 [Desktop Entry]
 Categories={{categories}}
 Exec={{exec}}
+StartupWMClass={{exec}}
 Icon={{icon}}
 Name=星の冒険
 Terminal=false

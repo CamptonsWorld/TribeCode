@@ -189,7 +189,8 @@ def main():
             host.click("#nest-overview")
             host.evaluate("TribeStage && TribeStage.set(TribeProjects.current(), {vision:true, task:true, friend:true, agent:true, repo:true}, {pin:true})")   # past setup: the panel shows everything
             host.wait_for_selector("#room-helpers [data-helper='flint']", state="attached", timeout=45000)
-            host.wait_for_selector("#cc-connect", state="visible")
+            host.wait_for_function("document.body.dataset.calmAi === 'wait'"); assert not host.is_visible("#cc-connect"), "Connect your AI waits until its step is up"
+            host.evaluate("delete document.body.dataset.calmAi"); host.wait_for_selector("#cc-connect", state="visible")   # its step: now it is there too
             assert host.locator("#room-helpers .hp-pill").count() >= 2, "helpers are pills"
             assert host.locator("#room-helpers .what").count() == 0, "no second status lines under agents"
             assert "basic mode" in host.text_content("#room-helpers [data-helper='flint']"), "the status stays for screen readers and tooltips"

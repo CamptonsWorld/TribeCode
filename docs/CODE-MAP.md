@@ -235,7 +235,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 
 ## The app people see
 
-`app/ui/`, 364 files. Plain browser JavaScript, loaded by `index.html`. A file ending in `-core` or `core` has no screen: the browser, the server and the tests share it. The styles are in the `.css` file of the same name.
+`app/ui/`, 365 files. Plain browser JavaScript, loaded by `index.html`. A file ending in `-core` or `core` has no screen: the browser, the server and the tests share it. The styles are in the `.css` file of the same name.
 
 | File | What it does | Doc |
 | --- | --- | --- |
@@ -318,6 +318,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [dashband.js](../app/ui/dashband.js) | The dashboard's top: a large preview band of the main project, then "Needs attention" |  |
 | [dashboard.js](../app/ui/dashboard.js) | p15: your dashboard (the personal Home, #/hub), one calm page in order of what needs you: · "Right now" (the one hero): the 1-3 things that need you… |  |
 | [dashfresh.js](../app/ui/dashfresh.js) | A tribe's dashboard, freshened | [HOME-AND-FLINT-PANE](HOME-AND-FLINT-PANE.md) |
+| [dashstill.js](../app/ui/dashstill.js) | The dashboard stands still. projects.js writes a project's page as one text and other files fill places in it (the preview, Needs attention, Sharing… |  |
 | [deck.js](../app/ui/deck.js) | Slides: a light deck maker inside Files | [CRAFTS](CRAFTS.md) |
 | [demointro.js](../app/ui/demointro.js) | The intro before "See how TribeCode works": a few full-screen slides that say what the tour shows, how to drive it and that it's all pretend, before… |  |
 | [demowatch.js](../app/ui/demowatch.js) | "See how TribeCode works": a hands-off, ~2-minute tour that starts from a BLANK SLATE |  |
@@ -796,4 +797,4 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [trending-check.js](../scripts/dev/trending-check.js) | Validates templates/trending.json (the "Trending on GitHub" feed) before a daily job commits it |  |
 | [vapid-keys.js](../scripts/dev/vapid-keys.js) | Prints a fresh Web Push (VAPID) key pair as environment variables for hosts whose files get wiped (Render's free plan): set both on the service and… |  |
 
-722 files.
+723 files.

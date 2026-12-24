@@ -37,7 +37,7 @@
   async function state(pid = pidNow(), fresh) {
     if (!pid) return { published: [], canPublish: false };
     if (cache[pid] && !fresh) return cache[pid];
-    try { cache[pid] = await C.api('/publish?project=' + encodeURIComponent(pid)); } catch { cache[pid] = { published: [], canPublish: false }; }
+    try { cache[pid] = await C.api('/publish?project=' + encodeURIComponent(pid)); } catch { return { published: [], canPublish: false }; }
     return cache[pid];
   }
 
@@ -158,25 +158,24 @@
   // 2) the project dashboard: a "Share it" card under Recommended next
   let cardSeq = 0;
   async function addCard() {
-    const slot = document.getElementById('pj-reco-slot'); if (!slot) return;
-    const pid = pidNow(); if (!pid) return;
-    let card = document.getElementById('pb-dash');
-    if (card && card.dataset.pid === pid && card.dataset.fresh === '1') return;
-    if (!card) { card = document.createElement('section'); card.id = 'pb-dash'; card.className = 'card pb-dash'; card.setAttribute('aria-label', 'Share it'); slot.after(card); }
-    card.dataset.pid = pid; card.dataset.fresh = '1';
-    const n = ++cardSeq, [st] = await Promise.all([state(pid), kindOf(pid)]); if (n !== cardSeq) return;
+    const slot = document.getElementById('pj-reco-slot'), pid = pidNow(); if (!slot || !pid || slot.dataset.pb === pid) return;
+    slot.dataset.pb = pid;   // asked, also when the answer is "no card for you": taking it off is a change of the page too, and that would never end
+    const n = ++cardSeq, [st] = await Promise.all([state(pid), kindOf(pid)]); if (n !== cardSeq || !slot.isConnected) return;
     const e = (st.published || [])[0], w = W(pid);
-    if (!e && !st.canPublish) { card.remove(); return; }
+    let card = document.getElementById('pb-dash');
+    if (!e && !st.canPublish) { if (card) card.remove(); return; }
+    if (!card) { card = document.createElement('section'); card.id = 'pb-dash'; card.className = 'card pb-dash'; card.setAttribute('aria-label', 'Share it'); }
     card.innerHTML = e
       ? `<div class="pb-dash__i" aria-hidden="true">${ROCKET}</div><div class="pb-dash__t"><span class="eyebrow">${esc(T(w.live))}</span><b>${esc(e.title)}</b><a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(String(e.url).replace(/^https?:\/\//, ''))}</a></div><div class="pb-dash__a"><button class="btn sm" data-pb-copy>Copy</button><button class="btn sm primary" data-pb-open>Update</button></div>`
       : `<div class="pb-dash__i" aria-hidden="true">${ROCKET}</div><div class="pb-dash__t"><span class="eyebrow">${esc(T('Share it'))}</span><b>${esc(T(w.title))}</b><small class="faint">Anyone can open it on a phone. A safety check runs first.</small></div><div class="pb-dash__a"><button class="btn sm primary" data-pb-open>Publish</button></div>`;
     card.querySelector('[data-pb-open]').onclick = () => open(pid);
     const cp = card.querySelector('[data-pb-copy]'); if (cp) cp.onclick = async () => { try { await navigator.clipboard.writeText(e.url); toast('Link copied'); } catch { prompt('Copy this link', e.url); } };
+    if (!card.isConnected) slot.after(card);   // whole, not an empty box first
   }
-  const bump = () => { const c = document.getElementById('pb-dash'); if (c) c.dataset.fresh = '0'; addCard(); };
+  const again = () => { const c = document.getElementById('pj-reco-slot'); if (c) delete c.dataset.pb; }, bump = () => { again(); addCard(); };
   let t; new MutationObserver(() => { clearTimeout(t); t = setTimeout(() => { addToolbar(); addCard(); }, 60); }).observe(document.body, { childList: true, subtree: true });
   C.on('ws', m => { if (m && m.type === 'publish' && m.project) { delete cache[m.project]; bump(); } });
-  C.on('project', () => { const c = document.getElementById('pb-dash'); if (c) c.dataset.fresh = '0'; });
+  C.on('project', again); C.on('hello', bump);
   // 3) Ctrl K
   if (window.TribePalette && window.TribePalette.register) window.TribePalette.register(() => [
     { kind: 'Action', label: T(W().title), keys: 'publish share play link site link app link put online deploy ship public live url', run: () => open() },

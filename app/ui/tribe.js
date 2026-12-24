@@ -26,17 +26,22 @@
   const T = s => (window.TribeI18n && window.TribeI18n.t ? window.TribeI18n.t(s, s) || s : s);
   const noAnswer = () => Object.assign(new Error(T('Your tribe can’t be reached right now. Try again when it’s back.')), { offline: true });
   // Several parts of the page ask for the same thing at the same moment (opening a project asked for its changes 16 times).
-  // The same question shares one answer while that is on its way, as long as this device sent nothing and the tribe said
-  // nothing in between. Everybody reads it for themselves, so one part can't change what another one got.
-  const asked = new Map(), WHERE = /^(place|typing|cursor|presence)$/;   // messages about where people are, not about what the tribe has
-  function share(key, ask) {
-    const a = asked.get(key); if (a && Date.now() - a.at < 4000) return a.res;
+  // The same question shares one answer while that is on its way. When this device sent something or the tribe said something
+  // in between, the answer may be from before that: whoever joined later asks again. Everybody reads it for themselves, so one
+  // part can't change what another one got.
+  const asked = new Map(); let turn = 0;
+  const moved = () => { turn++; asked.clear(); };
+  async function share(key, ask) {
+    for (let i = 0; i < 3; i++) {
+      const a = asked.get(key), t = turn; if (!a || Date.now() - a.at > 4000) break;
+      const r = await a.all; if (t === turn) return r;
+    }
     const it = { at: Date.now(), res: ask() }, over = () => { if (asked.get(key) === it) asked.delete(key); };
-    asked.set(key, it); it.res.then(r => r.said.then(over, over), over);
+    it.all = it.res.then(r => r.said.then(() => r, () => r)); it.all.then(over, over); asked.set(key, it);
     return it.res;
   }
   // A project that opens asks about sixty things, and a browser sends six at a time: what you look at goes first.
-  const FRONT = /^\/(chat\/|channels|docs\b|dash\/band|preview|(projects|tasks)(\?|$)|projects\/[^/]+\/(pulse|site-config|app-config)(\?|$))/;
+  const FRONT = /^\/(chat\/|channels|docs\b|dash\/band|coord\/plan|lanes$|preview|(projects|tasks)(\?|$)|projects\/[^/]+\/(pulse|sync|living|versions|company|site-config|app-config)(\?|$))/;
   let opened = 0;   // when this project was opened
   async function api(path, { method = 'GET', body, project: pj, keepalive, now } = {}) {
     const pid = pj || project();
@@ -54,7 +59,7 @@
       body: text, ...(keepalive && (!text || text.length < 60000) ? { keepalive: true } : {}),   // feat/site-v2: a save that outlives the page
       ...(method === 'GET' && Date.now() - opened < 3000 && !FRONT.test(path) ? { priority: 'low' } : {}),
     }).then(r => { const said = r.text(); said.catch(() => {}); return { ok: r.ok, status: r.status, statusText: r.statusText, said }; });
-    if (method !== 'GET') asked.clear();
+    if (method !== 'GET') moved();
     let res, said;
     try {
       const ask = method === 'GET' && !now ? share([base(), token(), pid, path].join(' '), send) : send();
@@ -64,7 +69,7 @@
     } catch { const c = copy(); if (c) return c; if (AW) return AW.wait(method, path, body, pid); throw noAnswer(); }
     if (res.status === 502 || res.status === 503 || res.status === 504 || res.status === 530) { const c = copy(); if (c) return c; if (AW) return AW.wait(method, path, body, pid); throw Object.assign(noAnswer(), { status: res.status }); }   // a tunnel answering for a computer that is off
     let data = {}; try { data = JSON.parse(said); } catch {}
-    if (method !== 'GET') asked.clear();   // asked while this was on its way: that answer may not have it yet
+    if (method !== 'GET') moved();   // asked while this was on its way: that answer may not have it yet
     if (res.ok && window.TribeCopies) { if (CP) CP.keep(base(), pid, path, data); else if (method !== 'GET') window.TribeCopies.touch(); }
     if (res.status === 402 && data && data.need) { try { window.dispatchEvent(new CustomEvent('tribe-402', { detail: data })); } catch {} }   // harden: the server's plan/credits gate -> the plans pop-out (premium.js)
     if (res.status === 403 && data && data.need) { try { window.dispatchEvent(new CustomEvent('tribe-403', { detail: data })); } catch {} }   // feat/group-styles: the refusal says who can do it -> the "Ask them" bar (groupstyle.js)
@@ -266,7 +271,8 @@
     sock.onopen = () => { retry = 0; setStatus('online'); sendActivity(); };
     sock.onmessage = e => {
       let m; try { m = JSON.parse(e.data); } catch { return; }
-      if (!WHERE.test(m.type)) asked.clear();
+      // who is where, or typing: nothing the tribe has. Your own move to another project comes back as `presence`.
+      if (!/^(place|typing|cursor)$/.test(m.type) && !(m.type === 'presence' && Date.now() - opened < 1000)) moved();
       emit('ws', m);   // every message, for feature modules (captions, typing, DMs…)
       // the tribe went back to a restore point (server/goback.js): this page still shows what was undone, so it starts again
       if (m.type === 'hello' && m.tribe) { const e = m.tribe.id + ':' + (m.era || 0); if (seenEra && seenEra !== e && seenEra.startsWith(m.tribe.id + ':')) { location.reload(); return; } seenEra = e; }

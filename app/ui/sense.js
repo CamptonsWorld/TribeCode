@@ -31,7 +31,7 @@
     if (forPid !== p.id) { offset = 0; open = ''; }
     load(p.id).then(() => draw());
   }
-  function draw() {
+  function draw(again) {
     const slot = $('#pj-insp-slot'); if (!slot) return;
     if (!st || forPid !== pid()) { slot.innerHTML = ''; return; }
     const items = st.inspiration || [];
@@ -42,13 +42,15 @@
     const title = k ? `Ideas for your ${esc(noun)}` : 'Ideas to get going';
     const fix = st.canEdit ? `<button class="linkish sx-fix" id="sx-fix" aria-expanded="${open === 'kind'}">${k ? `Not ${an(noun)} ${esc(noun)}?` : 'What is it?'}</button>` : '';
     const why = (st.signals || []).length ? `<button class="linkish sx-whyb" id="sx-whyb" aria-expanded="${open === 'why'}">Why?</button>` : '';
-    slot.innerHTML = `<section class="card sx-card" id="pj-insp" data-kind="${esc(k)}">
+    const html = `<section class="card sx-card" id="pj-insp" data-kind="${esc(k)}">
       <div class="sx-head"><div class="sx-ttl"><span class="eyebrow"><span class="emo" aria-hidden="true">💡</span>Inspiration${k ? ` · ${KIND_EMO[k] || ''} ${esc(noun)}` : ''}</span><h3>${title}</h3></div>
         ${items.length > n ? '<button class="btn sm sx-more" id="sx-more" title="Show other ideas">More</button>' : ''}</div>
       <p class="sx-sum">${esc(st.summary || '')} ${why}${fix}</p>
       ${open === 'why' ? `<ul class="sx-why" id="sx-why">${st.signals.map(s => `<li><span class="sx-from">${esc(s.from)}</span>${esc(s.text)}</li>`).join('')}</ul>` : ''}
       ${open === 'kind' && st.canEdit ? kindRow() : ''}
       <div class="sx-list">${shown.map(item).join('') || '<p class="sx-none">No more ideas right now. They come back as the project grows.</p>'}</div></section>`;
+    const drawn = slot.firstElementChild; if (!again && drawn && drawn._was === forPid + html) return;   // a friend did something, the ideas are the same: they stay as they stand
+    slot.innerHTML = html; slot.firstElementChild._was = forPid + html;
     wire(slot);
   }
   function kindRow() {
@@ -79,7 +81,7 @@
     slot.querySelectorAll('[data-dismiss]').forEach(b => b.onclick = async () => {
       const el = b.closest('.sx-item'); if (el) el.classList.add('gone');
       try { st = await C.api(`/projects/${encodeURIComponent(p)}/sense/dismiss`, { method: 'POST', body: { id: b.dataset.dismiss } }); } catch (e) { toast(e.message); }
-      draw();
+      draw(true);
     });
     slot.querySelectorAll('[data-task]').forEach(b => b.onclick = async () => {
       const it = (st.inspiration || []).find(x => x.id === b.dataset.task); if (!it) return;
@@ -95,7 +97,7 @@
   }
 
   // ---------- live ----------
-  let rt; const soon = () => { clearTimeout(rt); rt = setTimeout(() => { const p = pid(); if (p && $('#pj-insp-slot')) load(p).then(draw); }, 300); };
+  let rt; const soon = () => { clearTimeout(rt); rt = setTimeout(() => { const p = pid(); if (p && $('#pj-insp-slot')) load(p).then(() => draw()); }, 300); };
   C.on('ws', m => { if (m && m.type === 'sense' && (!m.project || m.project === pid())) soon(); });
   C.on('project', () => { st = null; });
   let wasPhone = isPhone(); addEventListener('resize', () => { if (isPhone() !== wasPhone) { wasPhone = isPhone(); draw(); } });

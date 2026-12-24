@@ -24,7 +24,8 @@ PAGES = [a for a in sys.argv[1:] if not a.startswith("-")] or ["tasks", "docs", 
 errors = []
 
 # A made-up list, answered here as a tribe would (what it held when the question came in). Three ask at once; one changes what
-# it got. Then: asked, something is sent, asked again while the first answer is still on its way.
+# it got. Then: two ask, something is sent, a third asks while the first answer is still on its way: only the one who asked
+# first gets what was there before.
 ONCE = """async () => {
   const api = TribeClient.api, real = window.fetch, out = {}, list = ['one']; let sent = 0, hold = null;
   window.fetch = async (u, o) => { if (!String(u).endsWith('/api/made-up')) return real(u, o);
@@ -32,8 +33,9 @@ ONCE = """async () => {
     const answer = JSON.stringify({ list }); if (hold) await hold; return new Response(answer, { status: 200 }); };
   try {
     const [a, b, c] = await Promise.all([api('/made-up'), api('/made-up'), api('/made-up')]); out.once = sent; a.list.length = 0; out.own = b.list.length + c.list.length;
-    let go; hold = new Promise(ok => { go = ok; }); const early = api('/made-up'); hold = null;
-    await api('/made-up', { method: 'POST', body: {} }); out.after = (await api('/made-up')).list.length; go(); await early;
+    let go; hold = new Promise(ok => { go = ok; }); const early = api('/made-up'), joined = api('/made-up'); hold = null;
+    await api('/made-up', { method: 'POST', body: {} }); out.after = (await api('/made-up')).list.length; go();
+    out.early = (await early).list.length; out.joined = (await joined).list.length;
   } finally { window.fetch = real; }
   return out; }"""
 # Each frame: are words of the project before on the page (WRONG, from GRACE after the switch on), and of the new one (RIGHT)?
@@ -107,7 +109,7 @@ def main():
             print("ok: the page you are on follows the project at once")
 
             # ---------------- one question, one answer ----------------
-            got = pc.evaluate(ONCE); assert got == {"once": 1, "own": 2, "after": 2}, got
+            got = pc.evaluate(ONCE); assert got == {"once": 1, "own": 2, "after": 2, "early": 1, "joined": 2}, got
             sent, back = [], []; here = lambda r: "/api/" in r.url and r.method == "GET"; path = lambda r: r.url.split("/api", 1)[1].split("?")[0]
             pc.on("request", lambda r: here(r) and sent.append(path(r))); pc.on("requestfinished", lambda r: here(r) and back.append(path(r)))
             pid = next(i for i in ids.values() if i != pc.evaluate("TribeClient.project()")); slow(LATE)

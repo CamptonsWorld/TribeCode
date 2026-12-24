@@ -43,7 +43,7 @@
     if (refreshing) { again = true; return refreshing; }
     refreshing = (async () => {
       try { const r = await C.api('/projects'); projects = r.projects || []; C.setProjects(projects); loaded = true; render(); remember(); } catch {}
-      { const ov = $('#pj-overview'); if (ov && !ov.firstElementChild && App() && App().view && App().view() === 'home' && curP()) overviewSoon(); }   // the dashboard was shown before the list arrived: draw it now
+      { const ov = $('#pj-overview'); if (ov && loaded && !curP()) { ov.removeAttribute('data-wait'); if (ov.classList.contains('from-cache')) overview(); } if (ov && (!ov.firstElementChild || ov.classList.contains('from-cache')) && App() && App().view && App().view() === 'home' && curP()) overview(); }   // the dashboard was shown before the list arrived: draw it now
       refreshing = null; if (again) { again = false; refresh(); }
     })();
     return refreshing;
@@ -60,6 +60,7 @@
   const hadProject = () => { if (projects.length) return true; try { return localStorage.getItem(HK()) === '1'; } catch { return false; } };
   const cachedList = () => { try { return JSON.parse(localStorage.getItem(PK()) || '[]') || []; } catch { return []; } };
   let rt; const soon = (ms = 250) => { clearTimeout(rt); rt = setTimeout(refresh, ms); };
+  setTimeout(() => { const rail = $('#pj-rail'); if (rail && !rail.firstElementChild) rail.innerHTML = circles('rail'); }, 0);
 
   // ---------- project circles (rail) + the project's nest (second column) ----------
   // A project's face: its image, else its emoji, else its initials on its color.
@@ -77,9 +78,11 @@
     const k = p.counts || {}, g = ngOf(p), n = (k.requests || 0) + (g.mentions || 0);
     return (pulses[p.id] && g.dot ? '<span class="pj-unread" aria-label="unread messages"></span>' : '') + (n ? `<span class="pj-badge" aria-label="${n} waiting">${n > 99 ? '99+' : n}</span>` : '');
   }
+  // The first moment, before the tribe has answered: the circles as this device last saw them, so nothing jumps when they come.
+  const early = () => (loaded || projects.length || !C.last() ? null : cachedList());
   function circles(where) {
-    const c = cur(), pin = window.TribeShell && window.TribeShell.pins ? window.TribeShell.pins() : [];
-    const order = [...projects].sort((a, b) => (pin.includes(b.id) - pin.includes(a.id)));   // pinned first (right-click a bubble)
+    const soonList = early(), c = soonList ? C.lastProject() : cur(), pin = window.TribeShell && window.TribeShell.pins ? window.TribeShell.pins() : [];
+    const order = [...(soonList || projects)].sort((a, b) => (pin.includes(b.id) - pin.includes(a.id)));   // pinned first (right-click a bubble)
     return order.map(p => `<button class="pj-circle ${p.id === c ? 'on' : ''}${ngOf(p).muted ? ' ng-muted' : ''}" role="listitem" data-pj-open="${esc(p.id)}" title="${esc(p.name)}" aria-label="${esc(p.name)}${p.id === c ? ' (current project)' : ''}${ngOf(p).muted ? ' (muted)' : ''}" aria-current="${p.id === c}">
         ${face(p)}${p.id === c ? '' : badge(p)}${ngOf(p).icon}${here(p.id).some(m => m.id !== me().id) ? '<span class="pj-live-dot" title="People are here"></span>' : ''}</button>`).join('') +
       (where === 'strip' && !scopedMe() ? '<button class="pj-circle pj-plus" data-pj-new title="Start a project" aria-label="Start a project">+</button>' : '');
@@ -198,16 +201,15 @@
   }
   async function overviewNow() {
     const el = $('#pj-overview'); if (!el) return;
-    // The first paint, or another project than the one on screen: what this device saw of it last time draws at once (still,
-    // with its app in place), then the fresh data replaces it. Never the last project's page under this one's name.
-    { const cp = curP(); if (cp && el.dataset.ovPid !== cp.id) {
-      let c = ''; try { c = localStorage.getItem('tribecode.ovcache:' + cp.id) || ''; } catch {}
-      if (el.firstElementChild) stash(); el.innerHTML = c; el.dataset.ovPid = cp.id; lastOv = ''; el.classList.toggle('from-cache', !!c);
+    // The first moment, or another project than the one on screen: the page as this device last saw it, at once (dashstill.js),
+    // then the fresh data replaces it. Never the last project's page under this one's name.
+    { const cp = curP() || (early() || []).find(x => x.id === C.lastProject()); if (cp && el.dataset.ovPid !== cp.id) {
+      if (el.firstElementChild) stash(); window.TribeDashStill.open(el, cp.id); lastOv = '';
       const ph = el.querySelector('#pj-home-slot'); if (ph && window.TribeProjectHome) window.TribeProjectHome.mount(ph, el);
     } }
     const seq = ++ovSeq;   // the latest call wins: an older, slower render never paints over a newer one
     const p = curP();
-    if (!p) { stash(); el.innerHTML = ''; return; }
+    if (!p) { if (!early()) { stash(); el.innerHTML = ''; delete el.dataset.ovPid; el.classList.remove('from-cache'); } return; }
     // all at once: one after the other they took five trips to the tribe, and on a slow line you looked at an empty page
     const soft = path => C.api(path, { project: p.id }).catch(() => ({}));
     const rest = Promise.all([soft('/coord/plan'), soft('/tasks'), soft(`/projects/${encodeURIComponent(p.id)}/sync`), soft('/dash/band')]);
@@ -353,11 +355,9 @@ ${canEdit ? `        <section class="pj-context pj-files-slim${filesOpen ? ' ope
         <div id="pj-tools-slot"></div>`)}
       </details>`;
     if (html === lastOv && el.dataset.ovPid === p.id && el.firstElementChild && !el.querySelector('.pj-name-in, .pj-bio-in')) { if (wantVisEdit && visEdit) { wantVisEdit = false; editVision(p, visText, canVis); } return; }   // nothing changed: keep the page as it is (nothing you're using gets replaced)
-    lastOv = html; el.dataset.ovPid = p.id; stash();   // only now: a page that stays as it is keeps its standup and its place to drop files
-    const keepPh = el.querySelector('#pj-home-slot[data-on]');   // the live preview survives a redraw (no reload, no lost place)
-    el.innerHTML = html; el.classList.remove('from-cache');
-    { const ph = el.querySelector('#pj-home-slot'); if (ph && window.TribeProjectHome) { if (keepPh) ph.replaceWith(keepPh); else window.TribeProjectHome.mount(ph, el); } }
-    try { localStorage.setItem('tribecode.ovcache:' + p.id, html); } catch {}   // instant first paint next time
+    const all = !lastOv; lastOv = html; stash();   // only now: a page that stays as it is keeps its standup and its place to drop files
+    window.TribeDashStill.put(el, html, p.id, all);   // only the parts that changed; the live preview and the other files' places stay (dashstill.js)
+    { const ph = el.querySelector('#pj-home-slot'); if (ph && window.TribeProjectHome) window.TribeProjectHome.mount(ph, el); }
     // The standup button/text and the drop zone are wired in app.js: move the live nodes in (stash() moves them back before a redraw).
     const sfBtn = $('#standup-go'), sfText = $('#standup-text'), dzn = $('#dropzone'), drops = $('#drops');
     if (sfBtn) { sfBtn.classList.add('sm'); $('#pj-sf-btn').appendChild(sfBtn); }
@@ -430,19 +430,21 @@ ${canEdit ? `        <section class="pj-context pj-files-slim${filesOpen ? ' ope
   C.on('project', () => { if (calmPid !== cur()) { delete document.body.dataset.calm; delete document.body.dataset.calmAi; } });
   // Toolbox: a few checked tools, libraries and Claude skills that fit this project (server/shelf.js). Tucked in: only picks, one row.
   const KIND_L = { skill: 'Claude skill', library: 'Library', tool: 'Tool', mcp: 'Agent tool' };
-  async function toolbox(p) {
+  async function toolbox(p, again) {
     if (!$('#pj-tools-slot')) return;
     let d; try { d = await C.api(`/shelf?project=${encodeURIComponent(p.id)}`); } catch { return; }
     const slot = $('#pj-tools-slot'); if (!slot) return;   // the overview may have redrawn while we waited
     if (!d.picks || !d.picks.length || (C.project && C.project() !== p.id)) { slot.innerHTML = ''; return; }
     const what = d.types && d.types.length ? `picks for a ${d.types[0]}` : 'picks for this project';
-    slot.innerHTML = `<section class="card pj-tools" id="pj-tools"><div class="pt-head"><span class="eyebrow"><span class="emo" aria-hidden="true">🧰</span>Toolbox · ${esc(what)}</span><button class="linkish" id="pj-tools-all">All tools</button></div>
+    const html = `<section class="card pj-tools" id="pj-tools"><div class="pt-head"><span class="eyebrow"><span class="emo" aria-hidden="true">🧰</span>Toolbox · ${esc(what)}</span><button class="linkish" id="pj-tools-all">All tools</button></div>
       <div class="pt-grid">${d.picks.map(it => `<div class="pt-tile"><span class="pt-kind">${esc(KIND_L[it.kind] || it.kind)} · ${esc(it.license)}</span><b>${esc(it.title)}</b><small>${esc(it.summary)}</small>
-        <div class="pt-acts"><button class="btn sm" data-shelf-add="${esc(it.id)}">Add</button><a class="linkish" href="${esc(it.url || `https://github.com/${it.repo}`)}" target="_blank" rel="noopener noreferrer">Open</a></div></div>`).join('')}</div></section>`;
+        <div class="pt-acts"><button class="btn sm" data-shelf-add="${esc(it.id)}">Add</button><a class="linkish" href="${esc(it.url || `https://github.com/${it.repo}`)}" target="_blank" rel="noopener noreferrer">Open</a></div></div>`).join('')}</div></section>`, drawn = slot.firstElementChild;
+    if (!again && drawn && drawn._was === p.id + html) return;   // the same picks: they stay as they stand
+    slot.innerHTML = html; slot.firstElementChild._was = p.id + html;
     slot.querySelector('#pj-tools-all').onclick = () => window.TribeWorkshop && window.TribeWorkshop.open ? window.TribeWorkshop.open('shelf') : null;
     slot.querySelectorAll('[data-shelf-add]').forEach(b => b.onclick = async () => {
       b.disabled = true; b.textContent = 'Adding…';
-      try { const r = await C.api(`/shelf/${encodeURIComponent(b.dataset.shelfAdd)}/add`, { method: 'POST', body: { project: p.id } }); toast(r.where ? `${r.item.title}: Claude Code reads it from ${r.where}` : `${r.item.title} is in the Toolbox`); toolbox(p); }
+      try { const r = await C.api(`/shelf/${encodeURIComponent(b.dataset.shelfAdd)}/add`, { method: 'POST', body: { project: p.id } }); toast(r.where ? `${r.item.title}: Claude Code reads it from ${r.where}` : `${r.item.title} is in the Toolbox`); toolbox(p, true); }
       catch (e) { toast(e.message); b.disabled = false; b.textContent = 'Add'; }
     });
   }

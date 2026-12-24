@@ -257,26 +257,28 @@
     paint(box);
     if (!providers.size || [...providers.values()].some(v => v.dirty)) schedule(200);
   }
-  function paint(box) {
+  function paint(box, again) {
     if (!box.isConnected) { boxes.delete(box); return; }
     const opt = box.__sgx || {}, items = list(opt.provider), busy = [...providers.values()].some(v => v.busy || v.dirty), m = mode();
     const done = opt.compact ? [] : [...undos.entries()].filter(([, u]) => !opt.provider || u.item.provider === opt.provider).slice(-3);
     const ce = canEdit();
-    box.innerHTML = `<div class="sgx-head"><span class="eyebrow">${esc(tr(opt.title || 'Suggestions'))}${items.length ? ` · ${items.length}` : ''}</span>${opt.compact ? '' : `<button type="button" class="btn sm ghost" data-sgx="again">${ico('refresh', 13)}${esc(tr('Look again'))}</button>`}</div>
+    const html = `<div class="sgx-head"><span class="eyebrow">${esc(tr(opt.title || 'Suggestions'))}${items.length ? ` · ${items.length}` : ''}</span>${opt.compact ? '' : `<button type="button" class="btn sm ghost" data-sgx="again">${ico('refresh', 13)}${esc(tr('Look again'))}</button>`}</div>
       ${opt.compact ? '' : `<p class="sgx-hint">${esc(tr(m === 'off' ? 'Suggestions are off. Look again still works when you ask.' : 'Ideas drawn from what your tribe adds and does: files, photos, edits, chat, tasks and docs. Nothing changes until you tap Apply.'))}</p>`}
       ${done.map(([id, u]) => `<p class="sgx-done">${ico('check', 13)}<span>${esc(tr('Applied'))}: ${esc(u.title)}</span>${u.undo ? `<button type="button" class="btn sm" data-sgx="undo" data-id="${esc(id)}">${esc(tr('Undo'))}</button>` : ''}</p>`).join('')}
       ${items.length ? `<ol class="sg-list">${items.slice(0, opt.max || 30).map(x => card({ id: x.id, title: x.title, before: x.before, after: x.after, why: x.why, from: x.from, row: [ce ? ['data-sgx', 'apply', tr('Apply'), true] : ['data-sgx', 'ask', tr('Ask'), true], ['data-sgx', 'later', tr('Not now')], ...(ce ? [['data-sgx', 'notlike', tr('Not like this')]] : []), ['data-sgx', 'why', tr('Why?'), 0]] })).join('')}</ol>${opt.compact && items.length > (opt.max || 30) ? `<p class="sgx-row"><button type="button" class="btn sm" data-sgx="all">${esc(tr('See all'))} (${items.length})</button></p>` : ''}`
         : `<p class="sgx-hint">${esc(tr(busy ? 'Looking quietly when your device is idle…' : 'Nothing to suggest right now. Ideas show up as your tribe adds photos, files, edits and plans.'))}</p>`}
       ${!opt.compact && srv && srv.ai && ce ? `<p class="sgx-row"><button type="button" class="btn sm" data-sgx="ai">${ico('sparkle', 13)}${esc(tr('Ask the AI for ideas'))}</button></p>` : ''}
       <p class="sgx-why-out" aria-live="polite" hidden></p>`;
+    if (!again && box.__html === html && box.firstElementChild) return;   // looked again and found the same: the list stays as it stands, with the "Why?" somebody is reading
+    box.innerHTML = box.__html = html;
   }
   function paintAll() { boxes.forEach(b => paint(b)); paintSlot(); }
   async function click(box, b) {
     const k = b.dataset.sgx, id = b.dataset.id, x = id && list((box.__sgx || {}).provider).find(i => i.id === id);
-    if (k === 'again') { b.disabled = true; await run({ asked: true }); return paint(box); }
+    if (k === 'again') { b.disabled = true; await run({ asked: true }); return paint(box, true); }
     if (k === 'all') return open({ provider: (box.__sgx || {}).provider });
     if (k === 'undo') { try { await undoItem(id); } catch (e) { toast(tr('Could not undo') + ': ' + e.message); } return; }
-    if (k === 'ai') { b.disabled = true; try { const r = await C.api(`/projects/${encodeURIComponent(projectId())}/suggest/ideas`, { method: 'POST' }); await server(true); toast(r && r.ok ? tr('The AI added its ideas to the list.') : (r && r.say) || tr('The AI did not answer just now.')); } catch (e) { toast(e.message); } emit(); return; }
+    if (k === 'ai') { b.disabled = true; try { const r = await C.api(`/projects/${encodeURIComponent(projectId())}/suggest/ideas`, { method: 'POST' }); await server(true); toast(r && r.ok ? tr('The AI added its ideas to the list.') : (r && r.say) || tr('The AI did not answer just now.')); } catch (e) { toast(e.message); } box.__html = ''; emit(); return; }
     if (!x) return;
     if (k === 'apply') { b.disabled = true; try { await applyItem(x); } catch (e) { toast(tr('Could not apply') + ': ' + (e.message || e)); b.disabled = false; } return; }
     if (k === 'ask') return ask(x);
@@ -327,7 +329,7 @@
     const p = provOf(arg), items = await run({ asked: true, provider: p || undefined });
     open({ provider: p || undefined });
     if (!items.length) return p ? tr('Nothing to suggest about that right now. Ideas show up as your tribe adds photos, files, edits and plans.') : tr('Nothing to suggest right now. Ideas show up as your tribe adds photos, files, edits and plans.');
-    return `${items.length === 1 ? tr('One idea') : `${items.length} ${tr('ideas')}`}: ${items.slice(0, 3).map(x => `${x.title.charAt(0).toLowerCase()}${x.title.slice(1)}`).join('; ')}${items.length > 3 ? ', …' : ''}. ${tr('Nothing changes until you tap Apply.')}`;
+    return `${items.length === 1 ? tr('One idea') : tr('{n} ideas').replace('{n}', items.length)}: ${items.slice(0, 3).map(x => `${x.title.charAt(0).toLowerCase()}${x.title.slice(1)}`).join('; ')}${items.length > 3 ? ', …' : ''}. ${tr('Nothing changes until you tap Apply.')}`;
   }
 
   // ---------- live events: only what changed is read again ----------

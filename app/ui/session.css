@@ -109,6 +109,7 @@
 .ssn-sh-panel .ssn-n { position: absolute; top: -7px; right: -7px; height: 18px; min-width: 18px; padding: 0 5px; font-size: 11px; }
 .ssn-bar.ssn-side > .ssn-chip { align-self: stretch; justify-content: flex-start; margin: 0 8px; }
 html.ssn-side-on #tour-side .side-switch, html.ssn-side-on #nest-head { display: none; }
+@media (min-width: 821px) { html.session-tribe:not(.ssn-ready) #nest { margin-top: 69px; } }   /* the bar's place, until session.js draws it: the sections don't jump down */
 .ssn-dmt { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13.5px; }
 .ssn-dmt small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
 .ssn-amenu { position: fixed; z-index: 960; display: grid; gap: 2px; width: 260px; padding: 6px; border: 1px solid var(--edge); border-radius: var(--r-lg); background: var(--surface-2); }

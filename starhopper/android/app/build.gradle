@@ -1,0 +1,46 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'io.github.example.starhopper'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'io.github.example.starhopper'
+        minSdk 24
+        targetSdk 36
+        versionCode 3
+        versionName '3'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    signingConfigs {
+        release {
+            storeFile file(System.getenv('KEYSTORE_FILE') ?: 'android.keystore')
+            storePassword System.getenv('KEYSTORE_PW')
+            keyAlias 'app'
+            keyPassword System.getenv('KEYSTORE_PW')
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            signingConfig signingConfigs.release
+        }
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+}

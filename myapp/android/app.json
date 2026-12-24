@@ -1,0 +1,21 @@
+{
+  "packageId": "io.github.example.myapp",
+  "host": "tribecode.org",
+  "origin": "https://tribecode.org",
+  "startUrl": "https://tribecode.org/app/",
+  "path": "/app/",
+  "name": "星の冒険 \"2048\"",
+  "themeColor": "#F26B1D",
+  "versionCode": 3,
+  "versionName": "3",
+  "minSdk": 24,
+  "targetSdk": 36,
+  "built": {
+    "agp": "8.9.1",
+    "gradle": "8.11.1",
+    "sdk": 36,
+    "minSdk": 24,
+    "helper": "2.8.0",
+    "jdk": "17"
+  }
+}

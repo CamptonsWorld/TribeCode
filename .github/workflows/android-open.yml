@@ -25,7 +25,7 @@ jobs:
         run: |
           export KEYSTORE_FILE="$RUNNER_TEMP/t.keystore" KEYSTORE_PW=tribecode-test
           keytool -genkeypair -keystore "$KEYSTORE_FILE" -storetype PKCS12 -alias app -keyalg RSA -keysize 2048 -validity 9125 -storepass $KEYSTORE_PW -keypass $KEYSTORE_PW -dname "CN=Test build"
-          for v in before nor8 r8; do (cd $v/android && gradle --no-daemon -q assembleRelease && cp app/build/outputs/apk/release/app-release.apk ../../$v.apk); done; ls -la *.apk
-          (cd r8/android && gradle --no-daemon -q :app:dependencies --configuration releaseRuntimeClasspath | grep -E "androidbrowserhelper|browser:|appcompat|core:|kotlin-stdlib" | sort -u | head -12)
+          for v in starhopper myapp; do (cd $v/android && gradle --no-daemon -q assembleRelease && cp app/build/outputs/apk/release/app-release.apk ../../$v.apk); done; ls -la *.apk
+          (cd starhopper/android && gradle --no-daemon -q :app:dependencies --configuration releaseRuntimeClasspath | grep -E "androidbrowserhelper|browser:|appcompat|core:|kotlin-stdlib" | sort -u | head -12)
       - uses: reactivecircus/android-emulator-runner@v2
         with: { api-level: 36, target: google_apis, arch: x86_64, profile: pixel_6, script: 'bash ./open-android.sh' }

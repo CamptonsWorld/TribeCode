@@ -333,7 +333,7 @@ def main():
             host.click(f"#room-agents [data-agent='{ag['agent']['id']}']")
             host.wait_for_selector("#tour-room.previewing .agv")
             wait_text(host, "#preview-kind", "Agent")
-            host.wait_for_function("ts => ts.every(t => document.querySelector('#preview-body').textContent.includes(t))", arg=["Doing now", "Next", "What it changed", "Talk", "About it"])
+            host.wait_for_function("ts => ts.every(t => document.querySelector('#preview-body').textContent.includes(t))", arg=["Doing now", "Up next", "What it changed", "Talk", "About it"])
             assert host.locator("#view-chat:not(.hidden)").count() == 1, "the detail opens beside chat"
             host.mouse.move(720, 600); shot(host, "nav-agent-detail")
             host.evaluate("i => TribePeople.open(i, { stay: true })", ag['agent']['id']); host.wait_for_selector("#person-panel:not(.hidden)")

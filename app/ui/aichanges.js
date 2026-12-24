@@ -16,7 +16,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const T = (s, v) => { let t = window.TribeI18n && window.TribeI18n.t ? window.TribeI18n.t(s, s) || s : s; if (v) for (const k in v) t = t.split('{' + k + '}').join(v[k]); return t; };
   const toast = m => window.TribeApp && window.TribeApp.toast && window.TribeApp.toast(m);
-  const ago = iso => { const s = (Date.now() - Date.parse(iso)) / 1000; if (!isFinite(s)) return ''; if (s < 60) return 'just now'; if (s < 3600) return `${Math.floor(s / 60)} min ago`; if (s < 86400) return `${Math.floor(s / 3600)} h ago`; return `${Math.floor(s / 86400)} d ago`; };
+  const ago = iso => { const s = (Date.now() - Date.parse(iso)) / 1000; if (!isFinite(s)) return ''; if (s < 60) return T('now'); if (s < 3600) return T('{n} min ago', { n: Math.floor(s / 60) }); if (s < 86400) return T('{n} h ago', { n: Math.floor(s / 3600) }); return T('{n} d ago', { n: Math.floor(s / 86400) }); };
   const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
   const STATE = { in: 'Went in', waiting: 'Waiting for an OK', back: 'Sent back', clash: 'Needs a person', undone: 'Undone' };
   const SHOW = [['all', 'All'], ['waiting', 'Waiting'], ['in', 'Went in'], ['back', 'Sent back']];
@@ -29,7 +29,7 @@
     const waitingAll = d.changes.filter(c => c.state === 'waiting' || c.state === 'clash').length;
     const one = (id, name, sub, n, color) => `<button type="button" role="option" class="aich-ai${st.agent === id ? ' on' : ''}" data-aich-ai="${esc(id)}" aria-selected="${st.agent === id}">
       <span class="aich-dot" style="${color ? `background:${esc(color)}` : ''}" aria-hidden="true"></span><span class="aich-ai-t"><b>${esc(name)}</b><small>${esc(sub)}</small></span>${n ? `<span class="aich-n" title="${n} waiting">${n}</span>` : ''}</button>`;
-    return `<div class="aich-who" role="listbox" aria-label="Agents">${one('', 'All agents', plural(d.agents.length, 'agent'), waitingAll, '')}
+    return `<div class="aich-who" role="listbox" aria-label="Agents">${one('', 'All agents', d.agents.length === 1 ? T('1 agent') : T('{n} agents', { n: d.agents.length }), waitingAll, '')}
       ${d.agents.map(a => one(a.id, a.name, `${whose(a)}${a.removed ? ' · removed' : a.paused ? ' · paused' : ''}`, a.counts.waiting, a.color)).join('')}</div>`;
   }
   function headHtml(d) {
@@ -64,7 +64,7 @@
     if (anyNew) out.push(`<li class="aich-mark" data-aich-mark="new" role="presentation">New since you last looked</li>`);
     for (const c of rows) {
       if (anyNew && !marked && !(Date.parse(c.at) > seen)) { marked = true; out.push('<li class="aich-mark" data-aich-mark="old" role="presentation">Earlier</li>'); }
-      const sub = [st.agent ? '' : `${c.agentName}${c.ownerName ? ` (${c.ownerName}'s)` : ''}`, d.projects.length > 1 || !st.project ? c.projectName : '', plural(c.files || 0, 'file'), ago(c.at)].filter(Boolean).join(' · ');
+      const sub = [st.agent ? '' : `${c.agentName}${c.ownerName ? ` (${c.ownerName}'s)` : ''}`, d.projects.length > 1 || !st.project ? c.projectName : '', T(c.files === 1 ? '1 file' : '{n} files', { n: c.files || 0 }), ago(c.at)].filter(Boolean).join(' · ');
       out.push(`<li><button type="button" class="aich-row" data-aich-i="${i++}" data-aich-id="${esc(c.id)}" data-aich-state="${c.state}">
         <span class="aich-pill" data-s="${c.state}">${STATE[c.state] || c.state}</span>
         <span class="aich-row-t"><b>${esc(window.TribeAgentView ? window.TribeAgentView.titleOf(c) : c.title || 'A change')}</b><small>${esc(sub)}${c.note ? ` · “${esc(c.note)}”` : ''}</small></span>

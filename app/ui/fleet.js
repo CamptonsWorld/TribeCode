@@ -160,7 +160,7 @@
     const f = (a.files || [])[0], q = (a.queue || []).length, on = a.task && a.task.status === 'doing' ? a.task : null;
     if (a.status === 'paused') return T('Paused');
     if (on) return [plain(on.title), f ? base(f) : ''].filter(Boolean).join(' · ');
-    if (f) return T('Working on {file}', { file: base(f) });
+    if (f) return T(a.status === 'offline' ? 'Away · holds {file}' : 'Working on {file}', { file: base(f) });
     if (q) return T(a.status === 'offline' ? 'Away · next: {t}' : 'Next: {t}', { t: plain(a.queue[0].title) });
     const r = (a.recent || [])[0]; if (r && a.status === 'working') return plain(r.text);
     return T(a.status === 'offline' ? (a.lastSeen ? 'Away' : 'Not connected yet') : a.status === 'idle' ? 'Waiting for a task' : 'Working');

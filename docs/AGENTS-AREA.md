@@ -22,9 +22,17 @@ Study plan, 2026-12-24. Campton asked: "upgrade, expand, and smooth out the agen
 
 **D. Hand out work** (`app/ui/handout.js`). One job per line, typed or pasted, and the open tasks nobody took. TribeCode proposes who does what with a plain rule and no AI: an agent named at the start of a line gets that line; the rest go to whoever has least to do, those who are here first. You change any of it and press Give. `POST /api/agents/fleet/handout` gives them all, and says which ones it could not give.
 
-**E. Changes can be decided on the spot.** Approve, Ask for changes and Undo on the row. Undo takes back one change and keeps everything after it (`POST /api/projects/:id/versions/:sha/undo`). It is saved as a new version, so it can be undone too. When the same lines changed since, it changes nothing and says so. Who may undo: who may put back an earlier version. At the top: what happened since you last looked.
+**E. Changes can be decided on the spot.** Approve, Ask for changes and Undo on the row. Undo takes back one change and keeps everything after it (`POST /api/projects/:id/versions/:sha/undo`). It is saved as a new version, so it can be undone too. When the same lines changed since, it changes nothing and says so. Who may undo: who may put back an earlier version, or who gives the OK where every change waits for one. At the top: what happened since you last looked.
+
+A change that waits says what its agent wrote about it, or names its files when it wrote nothing.
 
 **F. Honest counts, plain words.** "Working" means it has started a task or holds a file; the others are "ready". More views is a list on the page that says what is waiting in each.
+
+## Found on the way and fixed
+
+- On a phone, opening a view from Working on left the dark layer of the closed sheet over it.
+- A job in Working on opened its details on a screen that was not showing, so nothing happened. It opens on the Work board now.
+- "See the differences" could show the newest version in place of the one you picked, when the newest answered last. And the keys went to the page under the sheet, so Escape closed the wrong thing.
 
 ## Rules it follows
 

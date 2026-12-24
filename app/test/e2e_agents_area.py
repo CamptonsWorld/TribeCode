@@ -101,7 +101,7 @@ def main():
             # ---------- one page per agent ----------
             pg.click(row(claude)); pg.wait_for_selector("#ao-agent .agv #agv-made .agv-list")
             t = text(pg, "#ao-agent")
-            for w in ("Claude", "Working", "Doing now", "title.js", "Next", "Build the title screen", "What it changed", "Add the title screen", "Lately", "Talk", "About it"): assert w in t, (w, t)
+            for w in ("Claude", "Working", "Doing now", "title.js", "Up next", "Build the title screen", "What it changed", "Add the title screen", "Lately", "Talk", "About it"): assert w in t, (w, t)
             for w in ("code write", "merge", "commit", "repo", "sync", "undefined", "null"): assert w not in t.lower(), (w, t)
             assert pg.evaluate("document.activeElement.tagName") == "H2", "the page takes the focus, so a screen reader starts at its name"
             assert not small(pg, "#ao-agent button"), small(pg, "#ao-agent button")

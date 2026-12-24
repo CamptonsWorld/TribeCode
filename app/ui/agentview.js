@@ -89,7 +89,7 @@
   }
   function nextHtml(a, d) {
     const q = a.queue || [], can = d.can, sug = d.open.slice(0, 3);
-    return sec('next', 'Next', `${q.length ? `<ol class="agv-q">${q.map(t => `<li><button type="button" class="agv-row" data-agv="task" data-id="${esc(t.id)}">${esc(clean(t.title))}</button>${can ? `<button type="button" class="agv-x" data-agv="unassign" data-id="${esc(t.id)}" aria-label="${esc(T('Take this job back'))}" title="${esc(T('Take this job back'))}">${ico('x', 14)}</button>` : ''}</li>`).join('')}</ol>` : ''}
+    return sec('next', 'Up next', `${q.length ? `<ol class="agv-q">${q.map(t => `<li><button type="button" class="agv-row" data-agv="task" data-id="${esc(t.id)}">${esc(clean(t.title))}</button>${can ? `<button type="button" class="agv-x" data-agv="unassign" data-id="${esc(t.id)}" aria-label="${esc(T('Take this job back'))}" title="${esc(T('Take this job back'))}">${ico('x', 14)}</button>` : ''}</li>`).join('')}</ol>` : ''}
       ${can ? `<form class="agv-add" data-agv-form="job"><input class="input" data-agv-in="job" maxlength="200" autocomplete="off" placeholder="${esc(T('Add a job…'))}" aria-label="${esc(T('A job for {name}', { name: short(a.name) }))}"><button class="btn">${esc(T('Add'))}</button></form>` : q.length ? '' : quiet('Nothing planned.')}
       ${can && sug.length ? `<div class="agv-sug"><span>${esc(T('From the board'))}</span>${sug.map(t => `<button type="button" class="agv-chip" data-agv="give" data-id="${esc(t.id)}" title="${esc(t.title)}">${ico('plus', 12)}<span>${esc(t.title)}</span></button>`).join('')}</div>` : ''}`);
   }

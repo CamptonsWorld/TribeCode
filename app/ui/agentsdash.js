@@ -252,12 +252,12 @@
       <span class="fl-lst st-working"><i aria-hidden="true"></i>now</span></button></div></article>`).join('');
   }
   function upNext() {
-    const T = window.TribeTasks, all = T && T.all ? T.all() : [];
+    const TT = window.TribeTasks, all = TT && TT.all ? TT.all() : [];
     let list = all.filter(t => t.status === 'doing').slice(0, 5);
     if (!list.length) list = all.filter(t => t.status === 'todo' || t.status === 'backlog').slice(0, 1);
     if (!list.length) return '';
     const ms = C.state().members || [], nameOf = id => ((ms.find(m => m.id === id) || {}).name || '').split(' · ')[0];
-    return sec('ao-doing', 'Up next', `<ul class="ofl-list">${list.map(t => `<li><button type="button" class="ofl-row" data-ao-task="${esc(t.id)}"><span class="ofl-row-t"><b>${esc(t.title)}</b><small>${esc([t.status === 'doing' ? 'In progress' : 'Next', nameOf(t.assignee)].filter(Boolean).join(' · '))}</small></span></button></li>`).join('')}</ul>`);
+    return sec('ao-doing', 'Up next', `<ul class="ofl-list">${list.map(t => `<li><button type="button" class="ofl-row" data-ao-task="${esc(t.id)}"><span class="ofl-row-t"><b>${esc(t.title)}</b><small>${esc([T(t.status === 'doing' ? 'In progress' : 'Not started'), nameOf(t.assignee)].filter(Boolean).join(' · '))}</small></span></button></li>`).join('')}</ul>`);
   }
   // fix/p13b-office2: offline (the office shows what this device saw), nobody is "here" or "working now" for real
   const offlineOf = () => { const O = window.TribeOffice, od = O && O.state(); return od && od.local && od.local !== 'wait' ? od : null; };

@@ -74,6 +74,7 @@ Start with [ai/LIVING.md](ai/LIVING.md).
 | [ai/APP.md](ai/APP.md) | Designing a phone app in TribeCode: the guide for AI agents | made by a script |
 | [ai/MOTION.md](ai/MOTION.md) | Making a motion graphic in TribeCode: the guide for AI agents | made by a script |
 | [ANY-LLM.md](ANY-LLM.md) | Any AI works: how each tool connects (Claude Code, Codex, Gemini CLI, Cursor, VS Code, local models), with what was checked in its docs | current |
+| [AGENTS-AREA.md](AGENTS-AREA.md) | Study plan, built 2026-12-24: one page per agent, handing out several jobs at once, what needs you in sight, undo one change | being built |
 | [AI-HELPERS-AND-OVERSIGHT.md](AI-HELPERS-AND-OVERSIGHT.md) | Study plan, waves 1 to 9 built: connect an AI with no terminal, Flint's default brain, a helper of your own, LIVING.md, GitHub for every member, Changes, and this docs check | being built |
 | [AI-HELPERS-RESEARCH.md](AI-HELPERS-RESEARCH.md) | Agents in TribeCode: what MCP can really do (research, 2026-11-30) | report |
 | [AI-CAN.md](AI-CAN.md) | "What your AI can do here": one card with six plain rows, awake or asleep, on the AI's profile and from Flint (USER-JOURNEY item 5) | built |
@@ -298,4 +299,4 @@ Start with [DEV-TOOLS.md](DEV-TOOLS.md).
 
 In the archive: [archive/RESEARCH-2026-11.md](archive/RESEARCH-2026-11.md) (Research: the vibe-coding landscape, November 2026) · [archive/CLEANUP-REPORT.md](archive/CLEANUP-REPORT.md) (Cleanup report (2026-11-12, after v0.31.2)) · [archive/REPO-CLEANUP.md](archive/REPO-CLEANUP.md) (Repository clean-up (2026-11-13)) · [archive/board-tab-icons.md](archive/board-tab-icons.md) (Board tab icons (handoff)) · [archive/README.md](archive/README.md) (What the archive is) · [archive/EASY-EVERYTHING.md](archive/EASY-EVERYTHING.md) (Easy everything: one tap for every part of TribeCode) · [archive/FEATURE-ASSESSMENT-SHIP-FLOW.md](archive/FEATURE-ASSESSMENT-SHIP-FLOW.md) (Feature assessment: sharing, sending and working together) · [archive/FEATURE_SPEC.md](archive/FEATURE_SPEC.md) (The v0.0.1 feature spec) · [archive/NEXT-PHASE.md](archive/NEXT-PHASE.md) (The plan written after v0.25) · [archive/PHONE-APPS.md](archive/PHONE-APPS.md) (Phone apps (plan), replaced by APP-STORE.md and PHONE-HOSTING.md) · [archive/README-2026-12-16.md](archive/README-2026-12-16.md) (The README as it was before it was shortened)
 
-221 docs.
+222 docs.

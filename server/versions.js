@@ -21,7 +21,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
-const { run } = require('./gitutil');
+const { run, gitName } = require('./gitutil');
 
 const SAVE_MS = Number(process.env.TRIBE_VERSIONS_SAVE_MS) || 3000;
 const fail = (status, msg) => Object.assign(new Error(msg), { status });
@@ -101,7 +101,7 @@ module.exports = function versions({ P, W, perms, broadcast, nameOf, syncLog = (
     const r = await git(w, base ? ['diff', '--numstat', base, sha, '--', '.', ':(exclude).tribe'] : ['show', '--numstat', '--format=', '--root', sha]);
     return r.out.split('\n').filter(Boolean).map(l => { const [a, d, ...p] = l.split('\t'); return { path: p.join('\t'), add: Number(a) || 0, del: Number(d) || 0 }; }).slice(0, 500);
   }
-  const relOk = rel => { const r = String(rel || '').replace(/\\/g, '/'); if (!r || r.includes('\0') || r.startsWith('/') || r.split('/').some(x => x === '..' || x === '.git' || x === '.tribe')) throw fail(400, 'bad path'); return r; };
+  const relOk = rel => { const r = String(rel || '').replace(/\\/g, '/'); if (!r || r.includes('\0') || r.startsWith('/') || r.split('/').some(x => x === '..' || gitName(x) || x === '.tribe')) throw fail(400, 'bad path'); return r; };
   async function diff(w, sha, rel, base) {
     const args = base ? ['diff', base, sha] : ['show', '--format=', '--root', sha];
     const r = await git(w, [...args, '--', ...(rel ? [relOk(rel)] : ['.', ':(exclude).tribe'])]);

@@ -43,6 +43,7 @@ Your own Claude Code, Codex or Cursor connects as always and works from your com
 | --- | --- | --- |
 | Friends can get in | Any time | While it's on |
 | Files | On TribeCode's servers | In a folder you own |
+| Checks that run your code | No, use GitHub | When you say so |
 | Costs | Free while it's new | Nothing |
 
 There are more ways to keep a tribe online: see **The tribe's computer and sharing**.

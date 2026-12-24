@@ -7,10 +7,10 @@ on:
   push:
     branches: [main]
     # also everything the Cloud image copies (Dockerfile), so Cloud tribes never fall behind main (docs/VERSION-JUMP.md)
-    paths: ['server/**', 'app/ui/**', 'templates/**', 'docs/guide/**', 'package.json', 'app/package.json', 'scripts/mcp-stdio.js', 'scripts/dev/relay-key.js', 'relay/**', 'server/relaylink.js', 'server/farm.js', 'Dockerfile', 'app/test/farm_store_test.js', 'app/test/cloud_link_test.js', 'server/cloudlink.js', 'app/test/farm_live_test.js', 'server/github-auth.js', 'app/test/relay_live_test.js', 'app/test/tribe_progress_relay_test.js', 'app/test/gh_web_signin_test.js', '.github/workflows/relay.yml']
+    paths: ['server/**', 'app/ui/**', 'templates/**', 'docs/guide/**', 'package.json', 'app/package.json', 'scripts/mcp-stdio.js', 'scripts/dev/relay-key.js', 'relay/**', 'server/relaylink.js', 'server/farm.js', 'Dockerfile', 'app/test/farm_store_test.js', 'app/test/farm_apart_test.js', 'app/test/cloud_link_test.js', 'server/cloudlink.js', 'app/test/farm_live_test.js', 'server/github-auth.js', 'app/test/relay_live_test.js', 'app/test/tribe_progress_relay_test.js', 'app/test/gh_web_signin_test.js', '.github/workflows/relay.yml']
   pull_request:
     branches: [main]
-    paths: ['relay/**', 'server/relaylink.js', 'server/farm.js', 'Dockerfile', 'app/test/farm_store_test.js', 'app/test/cloud_link_test.js', 'server/cloudlink.js', 'app/test/farm_live_test.js', 'server/github-auth.js', 'app/test/relay_live_test.js', 'app/test/tribe_progress_relay_test.js', 'app/test/gh_web_signin_test.js', '.github/workflows/relay.yml']
+    paths: ['relay/**', 'server/relaylink.js', 'server/farm.js', 'server/sharedhost.js', 'Dockerfile', 'app/test/farm_store_test.js', 'app/test/farm_apart_test.js', 'app/test/cloud_link_test.js', 'server/cloudlink.js', 'app/test/farm_live_test.js', 'server/github-auth.js', 'app/test/relay_live_test.js', 'app/test/tribe_progress_relay_test.js', 'app/test/gh_web_signin_test.js', '.github/workflows/relay.yml']
   workflow_dispatch:
 
 concurrency:
@@ -31,14 +31,20 @@ jobs:
       - name: Relay end to end
         env: { TRIBE_NO_DOWNLOAD: '1', TRIBE_TEST: '1', WRANGLER_SEND_METRICS: 'false' }
         run: node app/test/farm_store_test.js && node app/test/cloud_link_test.js && node app/test/relay_live_test.js && node app/test/tribe_progress_relay_test.js && node app/test/farm_live_test.js && node app/test/gh_web_signin_test.js
+      # as root, the way the container runs, from a folder other users can read (this runner's own is closed to them)
+      - name: Cloud tribes kept apart
+        run: |
+          sudo mkdir -p /opt/tribecode && git archive HEAD | sudo tar -x -C /opt/tribecode
+          cd /opt/tribecode && sudo env "PATH=$PATH" TRIBE_NO_DOWNLOAD=1 FARM_APART_MUST=1 node app/test/farm_apart_test.js
 
   deploy:
     needs: test
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 2 }   # what the merge changed, for the last step
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm install --no-audit --no-fund
@@ -63,3 +69,19 @@ jobs:
           if [ -n "$GH_CLIENT_ID" ] && [ -n "$GH_CLIENT_SECRET" ] && [ -n "$GH_STATE_KEY" ]; then
             for k in GH_CLIENT_ID GH_CLIENT_SECRET GH_STATE_KEY; do printf '%s' "${!k}" | npx wrangler secret put "$k"; done
           else echo "::notice::GitHub web sign-in is off: add GH_APP_CLIENT_ID, GH_APP_CLIENT_SECRET and GH_STATE_KEY to turn it on."; fi
+      # This workflow can't see into the container, so after a merge that changed how the farm runs, ask the farm itself. It
+      # moves to the new version within about 3 minutes (docs/CLOUD-TRIBES.md, Updates). The deploy is done either way.
+      - name: Ask the live farm
+        timeout-minutes: 8
+        continue-on-error: true
+        env: { CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}' }
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || git diff --quiet HEAD^1 HEAD -- server/farm.js server/sharedhost.js relay/src relay/wrangler.toml Dockerfile; then echo "Nothing to ask."; exit 0; fi
+          for i in $(seq 18); do
+            case "$(curl -fsS -m 40 https://start.tribecode.org/api/health || true)" in
+              *'"apart":true'*) echo "::notice::The live farm answers: every tribe is a user of its own."; exit 0;;
+              *'"apart":false'*) echo "::warning::The live farm answers: its tribes share one user (docs/CLOUD-TRIBES.md, Kept apart)."; exit 0;;
+            esac
+            sleep 20
+          done
+          echo "::warning::The live farm didn't say yet."

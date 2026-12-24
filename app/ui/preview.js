@@ -643,8 +643,8 @@
     f.innerHTML = `<span class="eyebrow">How it runs</span>
       <label><span>Web root</span><select name="root">${opts.map(o => `<option value="${esc(o)}" ${o === pinned ? 'selected' : ''}>${o === 'auto' ? `Auto${info.root ? ' (' + esc(info.root === '.' ? 'top folder of the code' : info.root) + ')' : ''}` : o === '.' ? 'Top folder' : esc(o) + '/'}</option>`).join('')}<option value="__custom">Another folder…</option></select></label>
       <label class="pvw-custom hidden"><span>Folder</span><input name="custom" placeholder="site/" maxlength="120" autocomplete="off"></label>
-      <label><span>Dev server</span><input name="port" inputmode="numeric" placeholder="port, e.g. 5173" value="${info.port || ''}" maxlength="5" autocomplete="off"></label>
-      <p class="pvw-hint">Leave the port empty to serve files straight from the code repository. With a port, the preview shows the project's own dev server (<code>npm run dev</code>) running on the host.</p>
+      ${info.noPort ? '' : `<label><span>Dev server</span><input name="port" inputmode="numeric" placeholder="port, e.g. 5173" value="${info.port || ''}" maxlength="5" autocomplete="off"></label>
+      <p class="pvw-hint">Leave the port empty to serve files straight from the code repository. With a port, the preview shows the project's own dev server (<code>npm run dev</code>) running on the host.</p>`}
       <div class="pvw-set-acts"><button type="button" class="btn" data-set="cancel">Cancel</button><button class="btn primary">Save</button></div>`;
     f.classList.remove('hidden');
     const sel = f.querySelector('[name=root]');
@@ -653,7 +653,7 @@
     f.onsubmit = async e => {
       e.preventDefault();
       const root = sel.value === '__custom' ? f.querySelector('[name=custom]').value.trim() : sel.value;
-      const port = f.querySelector('[name=port]').value.trim();
+      const port = info.noPort ? '' : f.querySelector('[name=port]').value.trim();   // a cloud tribe shows its files, never a program on a computer
       try {
         const r = await C.api('/preview/settings', { method: 'PUT', body: { root, port: port ? Number(port) : null } });
         Object.assign(info, r.preview); f.classList.add('hidden'); frame = null; render();

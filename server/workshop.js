@@ -34,6 +34,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { gitName } = require('./gitutil');
 
 const KINDS = ['module', 'skill', 'recipe', 'template', 'asset', 'script'];   // v0.26 'module': a TribeCode add-on (docs/MARKETPLACE.md)
 const LICENSES = ['CC0-1.0', 'CC-BY-4.0', 'MIT', 'Apache-2.0'];
@@ -68,7 +69,7 @@ function safeRel(p) {
   if (s.startsWith('/') || /^[a-zA-Z]:/.test(s)) return null;
   const parts = s.split('/').filter(x => x !== '');
   if (!parts.length || parts.length > 12) return null;
-  for (const x of parts) if (x === '.' || x === '..' || x === '.git' || x.length > 100 || /[\x00-\x1f<>:"|?*]/.test(x) || /[. ]$/.test(x) || RESERVED.test(x)) return null;
+  for (const x of parts) if (x === '.' || x === '..' || gitName(x) || x.length > 100 || /[\x00-\x1f<>:"|?*]/.test(x) || /[. ]$/.test(x) || RESERVED.test(x)) return null;
   return parts.join('/');
 }
 const extOf = rel => ((String(rel).match(/\.([a-z0-9]+)$/i) || [])[1] || '').toLowerCase();

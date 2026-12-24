@@ -249,12 +249,14 @@ export class TribeRelay {
 // host starts it; after FARM_IDLE_MS with no use in any tribe it is asked to save everything and stopped. Its disk is
 // wiped on every stop, so tribe folders are kept in R2 through FarmStore.
 
-// http://store.internal/<key> inside the container: tribe archives in the TRIBES bucket. Only these keys exist.
+// http://store.internal/<key> inside the container: tribe archives in the TRIBES bucket. Only these keys exist, and only
+// the farm itself may ask: it sends the token its container was started with (x-farm-token), which no tribe is given.
 // import/<name>.tar.gz: a tribe moved in from someone's PC (docs/CLOUD-HOME-PC-LINK.md), put in the bucket by hand; GET import/
 // lists them, and the farm deletes each once it is moved in.
 const STORE_KEY = /^(farm\.tar\.gz|(?:tribes|import)\/[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?\.tar\.gz|import\/[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?\.tar\.gz\.part[1-9]of[1-9])$/;
 export class FarmStore extends WorkerEntrypoint {
   async fetch(req) {
+    if (!(await this.fromFarm(req.headers.get('x-farm-token') || ''))) return new Response('only for the farm', { status: 403 });
     const key = decodeURIComponent(new URL(req.url).pathname.slice(1));
     if (key === 'import/' && req.method === 'GET') {
       const l = await this.env.TRIBES.list({ prefix: 'import/', limit: 100 });
@@ -265,6 +267,12 @@ export class FarmStore extends WorkerEntrypoint {
     if (req.method === 'PUT') { await this.env.TRIBES.put(key, await req.arrayBuffer(), { httpMetadata: { contentType: 'application/gzip' } }); return new Response(null, { status: 204 }); }
     if (req.method === 'DELETE' && key.startsWith('import/')) { await this.env.TRIBES.delete(key); return new Response(null, { status: 204 }); }
     return new Response('GET, PUT or DELETE', { status: 405 });
+  }
+  async fromFarm(token) {   // the object that started the farm knows its token; it is asked again if a deploy just replaced it
+    for (let i = 0; ; i++) {
+      try { return (await this.env.FARM.get(this.env.FARM.idFromName('farm')).fetch('https://farm/store', { headers: { 'x-farm-token': token } })).ok; }
+      catch (e) { if (i === 2) throw e; await pause(300 * 3 ** i); }
+    }
   }
 }
 
@@ -280,6 +288,13 @@ export class TribeFarm {
       if (p === '/wake' || !this.box.running) await this.ensure();
       return Response.json({ ok: true, running: this.box.running });
     }
+    if (p === '/store') {   // is this the farm asking for its store (FarmStore)?
+      // A farm from before the token sends none and keeps saving until it is replaced. Once this container's farm has sent
+      // it (its first act is to read the store, before any tribe runs), nothing else gets in without it.
+      const { token, strict } = Object.fromEntries(await this.state.storage.get(['token', 'strict'])), given = req.headers.get('x-farm-token') || '', right = !!token && given === token;
+      if (right && !strict) await this.state.storage.put('strict', true);
+      return new Response(null, { status: right || (!given && !strict) ? 204 : 403 });
+    }
     if (p === '/state') return Response.json({ running: this.box.running, last: (await this.state.storage.get('last')) || 0 });
     return new Response('not found', { status: 404 });
   }
@@ -290,7 +305,7 @@ export class TribeFarm {
     this.starting = (async () => {
       try { await this.box.interceptOutboundHttp('store.internal', this.state.exports.FarmStore); } catch (e) { if (!/already/i.test(String(e && e.message))) throw e; }
       const token = b64(crypto.getRandomValues(new Uint8Array(24)));
-      await this.state.storage.put('token', token);
+      await this.state.storage.put({ token, strict: false });
       console.log('farm: starting (' + (this.env.FARM_INSTANCE || 'basic') + ', version ' + this.version() + ')');
       this.box.start({
         image: this.box.images.base,

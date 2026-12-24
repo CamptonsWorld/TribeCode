@@ -30,7 +30,7 @@ Your sign-in stays on the computer that runs the tribe. Keys, sign-ins and priva
 
 ## Bring everyone's work together
 
-Each person's agent works on its own copy. On **Code**, the host's AI can be the **Integrator agent**: it collects the copies, runs your **Check command** (like `npm test`) and proposes one combined version. Once people approve, tap **Integrate now**.
+Each person's agent works on its own copy. On **Code**, the host's AI can be the **Integrator agent**: it collects the copies, runs your **Check command** (like `npm test`; not in a cloud tribe) and proposes one combined version. Once people approve, tap **Integrate now**.
 
 **Autopilot**, on the same page, is off until you turn it on. It can pull new work from GitHub, send saved changes and label released milestones. It never overwrites history and logs every action.
 

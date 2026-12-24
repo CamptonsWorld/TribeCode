@@ -6,7 +6,9 @@
 //   PUT  /api/flint/llm          { share: bool }          host only: let members use this computer's local model
 //   POST /api/flint/llm/chat     { url, model, messages, json?, max? }  -> text/plain stream of the reply
 // Who may use it: the host and admins; members only when the host turned sharing on (.tribe/flint-llm.json).
+// In TribeCode Cloud there is no model server, and localhost belongs to every tribe on that machine (server/sharedhost.js).
 'use strict';
+const sharedHost = require('./sharedhost');
 const KNOWN = [['http://127.0.0.1:11434', 'Ollama'], ['http://127.0.0.1:1234', 'LM Studio'], ['http://127.0.0.1:8080', 'llama.cpp'], ['http://127.0.0.1:1337', 'Jan']];
 const FILE = '.tribe/flint-llm.json';
 function loopback(u) { try { const x = new URL(u); return /^https?:$/.test(x.protocol) && /^(?:localhost|127(?:\.\d{1,3}){3}|\[::1\])$/i.test(x.hostname) && !x.username && !x.password ? x.origin : null; } catch { return null; } }
@@ -14,7 +16,7 @@ function loopback(u) { try { const x = new URL(u); return /^https?:$/.test(x.pro
 module.exports = function flintLLM({ base, perms }) {
   const cfg = () => base.readJSON(FILE, {}) || {};
   const extra = () => String(process.env.TRIBE_FLINT_LLM_URLS || '').split(',').map(s => s.trim()).filter(Boolean).map(loopback).filter(Boolean).map(u => [u, 'Local server']);
-  const may = me => !!me && me.role !== 'agent' && me.role !== 'spectator' && (me.role === 'host' || (perms && perms.atLeast && perms.atLeast(me, 'admin')) || !!cfg().share);
+  const may = me => !sharedHost.shared() && !!me && me.role !== 'agent' && me.role !== 'spectator' && (me.role === 'host' || (perms && perms.atLeast && perms.atLeast(me, 'admin')) || !!cfg().share);
   async function get(url, ms = 1200) { const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms); try { const r = await fetch(url, { signal: ctl.signal, redirect: 'error' }); return r.ok ? await r.json() : null; } catch { return null; } finally { clearTimeout(t); } }
   async function detect() {
     const out = [], seen = new Set();

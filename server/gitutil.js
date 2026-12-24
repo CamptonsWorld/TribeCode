@@ -34,6 +34,11 @@ function runShell(line, { cwd, timeoutMs = 600_000, env } = {}) {
   });
 }
 
+// Is this file or folder name git's own? Windows and Mac disks read more than ".git" as that folder: any letter case, the
+// short name git~1, trailing dots or spaces, a ":stream", invisible characters inside. A project's files never use one,
+// because what is written there decides what git runs. (.gitignore, .gitattributes and .github are ordinary names.)
+const gitName = name => /^(?:\.git|git~1)[ .]*(?::.*)?$/i.test(String(name).replace(/[\u200c-\u200f\u202a-\u202e\u206a-\u206f\ufeff]/g, ''));
+
 const tail = (s, lines = 40, chars = 4000) => { const t = String(s || '').split('\n').slice(-lines).join('\n'); return t.length > chars ? t.slice(-chars) : t; };
 
 const CHAINS = new Map();   // one write queue per code repository folder
@@ -103,3 +108,4 @@ module.exports = function gitutil(repo) {
 module.exports.run = run;
 module.exports.runShell = runShell;
 module.exports.tail = tail;
+module.exports.gitName = gitName;

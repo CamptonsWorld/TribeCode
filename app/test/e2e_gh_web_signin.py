@@ -2,7 +2,7 @@
 relay/src/ghauth.mjs). GitHub (fakegithub.js) and the relay's broker (ghbroker.js) are local stand-ins.
 In Settings > GitHub, Connect GitHub shows no code: a "Approve TribeCode on the GitHub tab" line, and a new tab goes
 tribe -> broker -> GitHub -> broker -> tribe, says "GitHub is linked", and the settings row turns into @web-user by
-itself. When GitHub no longer knows the sign-in, a notification says so, and a tap on it opens that row, which says why
+itself, also with the offline worker (sw.js) in charge. When GitHub no longer knows the sign-in, a notification says so, and a tap on it opens that row, which says why
 and offers Connect GitHub again. No page errors.
 Usage: python app/test/e2e_gh_web_signin.py"""
 import json, os, subprocess, tempfile, time, urllib.request
@@ -47,6 +47,7 @@ def main():
             pg.goto(BASE + "/?skipIntro=1", wait_until="domcontentloaded", timeout=90000)
             pg.wait_for_function("window.TribeClient && TribeClient.connected() && window.TribeSettings && window.TribeGitHub", timeout=30000)
             pg.evaluate("TribeSettings.open('projects', 'set-github')"); pg.wait_for_selector("#set-github [data-gh='start']", timeout=15000)
+            pg.wait_for_function("navigator.serviceWorker && navigator.serviceWorker.controller", timeout=60000)   # the offline worker is in charge, as from anybody's second visit on
             with ctx.expect_page() as pop:
                 pg.click("#set-github [data-gh='start']")
             tab = pop.value

@@ -52,6 +52,14 @@
     defaults: DEFAULTS,
   };
 
+  // This device was cleared in another tab (Delete from this device, Start fresh). This one still holds the old sign-in in
+  // memory and would save it with the next change: it saves nothing more and starts over too.
+  window.addEventListener('storage', e => {
+    if (!(e.key === null || (e.key === KEY && e.newValue === null)) || e.storageArea === window.sessionStorage) return;
+    try { Storage.prototype.setItem = () => {}; } catch {}
+    location.reload();
+  });
+
   // Tauri bridge (present only inside the desktop app with withGlobalTauri: true)
   window.TribeHost = {
     isDesktop: !!(window.__TAURI__ && window.__TAURI__.core),

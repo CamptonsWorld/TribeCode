@@ -251,3 +251,9 @@ MIT-licensed projects, credited with thanks (docs/EDITOR-UPGRADE.md): CodeJar by
 (https://github.com/fregante/indent-textarea), fzy by John Hawthorn (https://github.com/jhawthorn/fzy), command-score
 by Superhuman (https://github.com/superhuman/command-score), cmdk by Paco Coursey (https://github.com/pacocoursey/cmdk)
 and the default key map of Visual Studio Code by Microsoft (https://github.com/microsoft/vscode).
+
+-------------------------------------------------------------------------------
+Flint core, MIT License, Copyright (c) 2026 CamptonsWorld
+-------------------------------------------------------------------------------
+The game engine in templates/starter-flint/flint (docs/FLINT-CORE.md), by TribeCode's owner. It uses no third-party
+code. Its license is templates/starter-flint/flint/LICENSE and is copied into every project made from that starter.

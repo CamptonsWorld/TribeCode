@@ -139,7 +139,7 @@ The features and how they fit together. For one line on every file, see [docs/CO
 - `app/src-tauri`:
   - `main.rs`: sidecar `host_start`/`host_log`; reuses a server already on the port.
   - `tauri.conf.json`: frameless, resizable window, `deep-link tribecode://`, updater.
-- `templates/starter-game`: the Pixel Quest starter.
+- `templates/starter-game`: the Pixel Quest starter. `templates/starter-flint`: the Flint core game with its engine in `flint/`, which is made elsewhere and never edited here (docs/FLINT-CORE.md).
 - `templates/`: everything the server offers to start from (starters, `sites/`, `canvas/`, `legal/`, the marketplace, company and studio catalogs, the demo tribe's two projects).
 - `site/`: the marketing website (the front page on Pages; `app/ui` is published under `/app/`).
 - `scripts/`: run and build (`live.js`, `invite-friend.js`, `mcp-stdio.js`, `build-sidecar.js`, `bundle-server.js`, `setup-release.js`, `check-tauri-config.py`, `explore.py`, the shot and brand generators).
@@ -148,7 +148,7 @@ The features and how they fit together. For one line on every file, see [docs/CO
 - `Tools/`: double-click launchers for a source checkout (Clean-Slate-Dev, Live-Test, Invite-Friend, Start-Test-Project; `.bat` and `.command`).
 - `assets/brand/`: master logo and icon files. `design/inspiration/`: reference pictures. `promo/`: ad pages, stills and their soundtrack scripts (`promo/sound/`). `mobile/`: store packaging notes.
 - `docs/`: DESIGN-SYSTEM, PROJECTS, HOSTING, MOBILE, GAME-STUDIO (game plan); `guide/` ships in the app; `screenshots/`; `archive/` holds replaced plans. What was cleaned up and a full "what lives where" table: docs/archive/REPO-CLEANUP.md.
-- `templates/`: starters (starter-game, starter-site, starter-3d, starter-video, tavern-3d, lantern-run), `sites/` (website templates), `canvas/` (screen templates), `recipes/`, `buildkit.json`, `marketplace.json`, `trending.json`, `legal/`.
+- `templates/`: starters (starter-game, starter-site, starter-3d, starter-video, starter-flint, tavern-3d, lantern-run), `sites/` (website templates), `canvas/` (screen templates), `recipes/`, `buildkit.json`, `marketplace.json`, `trending.json`, `legal/`.
 - `site/`: the public website (tribecode.org). `promo/`: ads, not published.
 - `docs/`: see docs/DOCS-INDEX.md.
 

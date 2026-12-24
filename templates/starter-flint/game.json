@@ -1,0 +1,15 @@
+{
+  "name": "{{name}}",
+  "gist": "{{gist}}",
+  "view": "third",
+  "players": { "max": 4 },
+  "prefabs": ["prefabs/people.json", "prefabs/things.json"],
+  "levels": ["levels/one.json"],
+  "rules": ["rules/welcome.js"],
+  "show": ["gems"],
+  "look": { "hour": "golden", "music": "calm" },
+  "goals": [
+    { "id": "gems", "say": "Find 3 gems", "when": "gems >= 3", "at": "gem" },
+    { "id": "home", "say": "Reach the light", "when": "home == 1", "at": "light" }
+  ]
+}

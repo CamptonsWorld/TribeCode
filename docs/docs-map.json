@@ -917,6 +917,11 @@
      "status": "current"
     },
     {
+     "file": "docs/FLINT-CORE.md",
+     "what": "The Flint core: a small multiplayer game engine offered as a starter, how to use it, its limits and next steps",
+     "status": "current"
+    },
+    {
      "file": "docs/archive/LIVE-PREVIEW.md",
      "what": "Live preview and tribe-first setup (feat/live-preview)",
      "status": "done",

@@ -1,0 +1,10 @@
+{
+  "gem": { "look": "gem", "size": [0.7, 0.9, 0.7], "pickup": { "add": { "gems": 1 } } },
+  "heart": { "look": "heart", "size": [0.7, 0.8, 0.7], "pickup": { "heal": 1 }, "life": 20 },
+  "light": {
+    "look": "exit",
+    "size": [1.4, 2, 1.4],
+    "goal": { "set": "home", "when": "gems >= 3" },
+    "light": { "color": "#ffe2a0", "range": 6 }
+  }
+}

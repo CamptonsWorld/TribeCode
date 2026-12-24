@@ -1,0 +1,16 @@
+{
+  "hero": {
+    "look": "hero",
+    "size": [0.7, 1.6, 0.7],
+    "hp": 3,
+    "player": { "speed": 6, "jump": 10.5, "airJumps": 1, "dash": 15, "attack": { "damage": 1, "range": 1.5 } }
+  },
+  "shade": {
+    "look": "shade",
+    "size": [0.8, 1.2, 0.8],
+    "hp": 2,
+    "ai": { "mode": "patrol", "speed": 2, "path": [[2.5, 0], [0, 2]] },
+    "hurt": { "damage": 1 },
+    "drop": "heart"
+  }
+}

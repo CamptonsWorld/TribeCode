@@ -34,7 +34,7 @@
   // to an icon; a trailing emoji is dropped (people's messages are untouched)
   const SYS_IC = { '✅': 'check', '⛔': 'x', '🐞': 'bug', '📝': 'notes', '📎': 'link', '🎙': 'mic', '📦': 'git', '🙋': 'hand', '🏁': 'flag', '🧾': 'notes', '🎒': 'assets', '🔥': 'flame', '👋': 'hand', '🎉': 'sparkle', '🚀': 'bolt', '🤖': 'agent', '🎨': 'palette', '⚠': 'flag', '📌': 'pin', '🗳': 'vote' };
   const EMO_LEAD = /^((?:\p{Extended_Pictographic}|[\u2600-\u27BF])\uFE0F?)\s*/u, EMO_TAIL = /\s*(?:(?:\p{Extended_Pictographic}|[\u2600-\u27BF])\uFE0F?)+\s*$/u;
-  const sysText = m => { let t = String(m.text || ''); const l = EMO_LEAD.exec(t); if (l) t = t.slice(l[0].length); return t.replace(EMO_TAIL, ''); };
+  const sysText = m => { let t = String(m.text || ''); const l = EMO_LEAD.exec(t); if (l) t = t.slice(l[0].length); t = t.replace(EMO_TAIL, ''); const I = window.TribeI18n; return I && I.lang() !== 'en' ? I.t(t) : t; };   // the tribe's own lines, in your language
   const sysIcon = m => { if (!window.TribeIcons) return ''; let k = m.icon && /^[a-z-]{2,20}$/.test(m.icon) ? m.icon : ''; if (!k) { const l = EMO_LEAD.exec(String(m.text || '')); if (l) k = SYS_IC[l[1].replace('\uFE0F', '')] || 'sparkle'; } return k ? window.TribeIcons.svg(k, 13, 'sys-i') : ''; };
   const nameOf = id => (id === 'tribecode' ? 'TribeCode' : id === 'brain' ? 'Local Brain' : id === 'flint' ? 'Flint' : (member(id) || {}).name || 'someone');
   const AP = () => window.TribeAgentProf;   // feat/p15-agents-chat: Flint and agents as chat members (agentprof.js)
@@ -189,7 +189,8 @@
       body = parts.length > 1 ? parts.slice(0, -1).join('') + meta + parts[parts.length - 1] : body + `<div class="mt-row">${meta}</div>`;
     }
     const day = new Date(m.at), today = new Date().toDateString() === day.toDateString(), yest = new Date(Date.now() - 864e5).toDateString() === day.toDateString();
-    const stamp = `${today ? 'Today' : yest ? 'Yesterday' : day.toLocaleDateString([], { month: 'short', day: 'numeric' })} at ${when}`;
+    const stamp = window.TribeI18n ? window.TribeI18n.t(today ? 'Today at {when}' : yest ? 'Yesterday at {when}' : '{day} at {when}', { when, day: day.toLocaleDateString([], { month: 'short', day: 'numeric' }) })
+      : `${today ? 'Today' : yest ? 'Yesterday' : day.toLocaleDateString([], { month: 'short', day: 'numeric' })} at ${when}`;
     const nm = `<b class="nm" style="--nc:${esc(nameInk(tintOf(m.by)))}"${ai ? ` title="${esc(AP().owner(m.by))}"` : ''}>${esc(nameOf(m.by))}${ai ? AP().tags(m.by) : agent ? icon('i-sparkle', 'nm-g') : ''}${window.TribeRoles && !sys && !ai ? window.TribeRoles.badge(member(m.by)) : ''}<time class="nm-t">${esc(stamp)}</time></b>`;
     const gut = `<time class="gut-t" aria-hidden="true">${esc(when)}</time>`;   // continuation lines: the time shows in the gutter on hover
     const kind = m.deleted ? '' : m.vote ? 'has-vote' : m.media && m.media.kind === 'voice' ? 'has-vn' : m.media && m.media.kind === 'image' ? (m.text ? 'has-img' : 'has-img img-solo')
@@ -209,8 +210,9 @@
   const dayKey = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   function dayLabel(d) {
     const now = new Date(), y = new Date(now); y.setDate(now.getDate() - 1);
-    if (dayKey(d) === dayKey(now)) return 'Today';
-    if (dayKey(d) === dayKey(y)) return 'Yesterday';
+    const say = s => (window.TribeI18n ? window.TribeI18n.t(s) : s);
+    if (dayKey(d) === dayKey(now)) return say('Today');
+    if (dayKey(d) === dayKey(y)) return say('Yesterday');
     return d.toLocaleDateString([], d.getFullYear() === now.getFullYear() ? { month: 'long', day: 'numeric' } : { month: 'long', day: 'numeric', year: 'numeric' });
   }
   function regroup(list) {

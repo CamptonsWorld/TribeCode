@@ -10,6 +10,7 @@
   const C = window.TribeClient;
   const $ = s => document.querySelector(s);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const T = (s, v) => (window.TribeI18n ? window.TribeI18n.t(s, v) : v ? s.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m)) : s);
   const initials = n => (n || '?').trim().split(/\s+/).map(w => [...w][0]).slice(0, 2).join('').toUpperCase() || '?';
   const ink = c => (['#FFB86B', '#38C6B1', '#3DD6D0', '#9AE66E', '#E7E9EE'].includes(c) ? '#0B0C10' : '#fff');
   const ico = (k, cls = '') => `<svg class="i ${cls}" aria-hidden="true"><use href="#${k}"/></svg>`;
@@ -124,10 +125,10 @@
   // ---------- render ----------
   function presenceLine(d) {
     const p = d.presence, m = d.member;
-    if (m.agent) return p.online ? 'active now' : p.since ? `last active ${esc(ago(p.since))}` : 'not connected yet';
-    if (!p.online) return p.since ? `last seen ${esc(ago(p.since))}` : 'away';
+    if (m.agent) return p.online ? T('active now') : p.since ? esc(T('last active {when}', { when: T(ago(p.since)) })) : T('not connected yet');
+    if (!p.online) return p.since ? esc(T('last seen {when}', { when: T(ago(p.since)) })) : T('away');
     const w = (p.where || 'Home').replace(/^Docs · /, 'Docs · editing ');
-    return `in ${esc(w)}`;
+    return esc(T('in {where}', { where: T(w) }));
   }
   function agentLine(d) {
     const a = d.now.agent; if (!a) return '';
@@ -173,7 +174,7 @@
     const pct = c.usedPct;
     return `<div class="pp-ctx" title="${pct !== null && pct !== undefined ? `Context window ${pct}% used · ` : ''}reported ${esc(ago(c.at))}">
       ${pct !== null && pct !== undefined ? `<div class="pp-bar" role="meter" aria-label="Context window used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%" class="${pct >= 85 ? 'hot' : ''}"></i></div>` : ''}
-      ${c.focus ? `<p class="pp-focus">${esc(c.focus)}</p>` : ''}</div>`;
+      ${c.focus ? `<p class="pp-focus" data-l="${esc(T('Focus'))}">${esc(c.focus)}</p>` : ''}</div>`;
   }
   function item(x) {
     const t = `<time datetime="${esc(x.at)}" title="${esc(new Date(x.at).toLocaleString())}">${esc(ago(x.at))}</time>`;
@@ -195,7 +196,7 @@
   }
   function timeline(d) {
     const k = d.timeline.kinds, total = Object.values(k).reduce((a, b) => a + b, 0);
-    const chips = KINDS.filter(([v]) => v === 'all' || k[v]).map(([v, l]) => `<button class="pp-chip ${kind === v ? 'on' : ''}" data-kind-f="${v}" aria-pressed="${kind === v}" title="${v === 'all' ? '' : `${k[v]} ${l.toLowerCase()}`}">${l}</button>`).join('');
+    const chips = KINDS.filter(([v]) => v === 'all' || k[v]).map(([v, l]) => `<button class="pp-chip ${kind === v ? 'on' : ''}" data-kind-f="${v}" aria-pressed="${kind === v}" title="${v === 'all' ? '' : esc(`${T(l)}: ${k[v]}`)}">${l}</button>`).join('');
     const items = d.timeline.items;
     return `<section class="pp-sec pp-tl"><span class="eyebrow">Timeline</span>${total ? `<div class="pp-filter" role="group" aria-label="Filter">${chips}</div>` : ''}
       ${items.length ? `<ol class="pp-list">${items.map(item).join('')}</ol>` : `<p class="pp-none">${total ? 'Nothing here yet.' : `Quiet so far. Commits, ${d.member.agent ? 'prompts' : 'their AI’s prompts'}, chat and notes show up here.`}</p>`}
@@ -203,8 +204,8 @@
   }
   function foot(d) {
     const c = d.counters, bits = [];
-    if (d.member.host && c.uptimeSec !== null) bits.push(`<span title="This computer hosts the tribe. Running since ${esc(new Date(c.startedAt).toLocaleString())}" data-up="${esc(c.startedAt)}">up ${span(c.uptimeSec)}</span>`);
-    else if (d.presence.online && d.presence.since && !d.member.agent) bits.push(`<span title="Online since ${esc(clock(d.presence.since))}">here ${span((Date.now() - Date.parse(d.presence.since)) / 1000)}</span>`);
+    if (d.member.host && c.uptimeSec !== null) bits.push(`<span title="This computer hosts the tribe. Running since ${esc(new Date(c.startedAt).toLocaleString())}" data-up="${esc(c.startedAt)}">${esc(T('up {time}', { time: span(c.uptimeSec) }))}</span>`);
+    else if (d.presence.online && d.presence.since && !d.member.agent) bits.push(`<span title="Online since ${esc(clock(d.presence.since))}">${esc(T('here {time}', { time: span((Date.now() - Date.parse(d.presence.since)) / 1000) }))}</span>`);
     if (c.commits) bits.push(`<span title="${c.commits} saved change${c.commits === 1 ? '' : 's'} in this project${c.commitsToday ? `, ${c.commitsToday} today` : ''}">${c.commitsToday ? `${c.commitsToday} saved change${c.commitsToday === 1 ? '' : 's'} today` : `${c.commits} saved change${c.commits === 1 ? '' : 's'}`}</span>`);
     return bits.length ? `<footer class="pp-foot">${bits.join('<span class="pp-sep">·</span>')}</footer>` : '';
   }
@@ -361,7 +362,7 @@
   function drawLine(el) {
     if (!status) { el.textContent = ''; return; }
     const up = status.uptimeSec + (Date.now() - statusAt) / 1000;
-    const parts = [`<span>up ${span(up)}</span>`];
+    const parts = [`<span>${esc(T('up {time}', { time: span(up) }))}</span>`];
     if (status.repo && status.commitsToday) parts.push(`<span>${status.commitsToday} saved change${status.commitsToday === 1 ? '' : 's'} today</span>`);
     el.innerHTML = parts.join('<span class="pp-sep">·</span>');
     el.title = `Host running since ${new Date(status.startedAt).toLocaleString()}${status.repo ? ` · ${status.commitsTotal} saved change${status.commitsTotal === 1 ? '' : 's'} in this project` : ''}`;

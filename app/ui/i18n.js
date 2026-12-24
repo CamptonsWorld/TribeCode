@@ -1903,6 +1903,8 @@
       // half-translated line ("Añadir a link for…"): no match, the whole line stays as it is.
       // A slot in quote marks (“{quote}”) is somebody's words, kept as written, so it never counts.
       if (cur !== 'en' && p.keys.some((k, i) => !RAW.test(k) && !/^(n|count|num|total)\d*$/.test(k) && !p.en.includes('“{' + k + '}”') && !p.en.includes('"{' + k + '}"') && !p.en.includes('«{' + k + '}»') && /\s/.test(m[i + 1].trim()) && !D[m[i + 1]])) continue;
+      // the same for one plain English word without a row ("Add pronouns" would be "Añadir pronouns")
+      if (cur !== 'en' && p.keys.some((k, i) => k === 'what' && /^\p{Ll}+…?$/u.test(m[i + 1]) && !D[m[i + 1].replace('…', '')])) continue;
       const vars = {}; p.keys.forEach((k, i) => { vars[k] = m[i + 1]; }); hit = { p, vars }; break;
     }
     if (patCache.size > 4000) patCache.clear();
@@ -1928,7 +1930,7 @@
     let out = tr(en);
     if (!out && cur !== 'en') {
       if (vars) { const h = PAT.find(p => p.en === en); if (h) out = h.row[col()]; }
-      else { const u = undecorate(en); if (u) return withTerms(decorated(u)); const h = matchPattern(en); if (h) return withTerms(trPattern(h)); }   // a sentence built elsewhere ("Opened Tasks.")
+      else { const u = undecorate(en); if (u) return withTerms(decorated(u)); const h = sentence(en); if (h) return withTerms(h); }   // a sentence built elsewhere ("Opened Tasks.")
     }
     return withTerms(fill(out || en, vars));
   }
@@ -1945,7 +1947,26 @@
     const en = count === 1 && f.one ? f.one : f.other;
     return withTerms(fill(cur === 'en' ? en : (tr(en) || en), v));
   }
-  const has = en => !!(D[en] || undecorate(en) || matchPattern(en));
+  const has = en => !!(D[en] || undecorate(en) || matchPattern(en) || facts(en));
+  // Facts side by side ("Nobody yet · just now", "Owner · Your profile"): each one is looked up by itself. A name, a
+  // number or a time stays. A piece in English words that has no row leaves the whole line as it is: half is worse.
+  const ASIS = /^(?:[^\p{L}]*|(?:[\p{Lu}\p{N}@#“"(][^\s]*(?:\s+|$))+)$/u;
+  function facts(s) {
+    if (cur === 'en' || s.length > 200 || !s.includes('·')) return null;
+    let hit = false; const out = [];
+    for (const p of s.split(/(\s*·(?:\s+|$))/)) {
+      if (!p || /^\s*·\s*$/.test(p)) { out.push(p); continue; }
+      const u = undecorate(p), h = D[p] || u ? null : matchPattern(p), r = D[p] ? tr(p) : u ? decorated(u) : h ? trPattern(h) : '';
+      if (r) hit = true; else if (!ASIS.test(p)) return null;
+      out.push(r || p);
+    }
+    return hit ? out.join('') : null;
+  }
+  // A sentence with gaps, or facts side by side. ("Task: Fix the door · Doing" is two facts, not a task with a long name.)
+  function sentence(s) {
+    const h = matchPattern(s);
+    return (h && (!s.includes('·') || h.p.en.includes('·')) ? trPattern(h) : facts(s)) || (h ? trPattern(h) : null);
+  }
   const orig = new WeakMap();   // text node -> English
   const ATTRS = ['placeholder', 'title', 'aria-label'];
   // #ss-name is the tribe or project name in the sidebar switcher: a name, like .pj-name and .pc-name (a project called "Tasks" stays "Tasks")
@@ -1954,7 +1975,7 @@
   function resolve(s) {
     if (D[s]) return { en: s, out: withTerms(tr(s) || s) };
     const u = undecorate(s); if (u) return { en: s, out: withTerms(decorated(u)) };
-    const h = matchPattern(s); if (h) return { en: s, out: withTerms(trPattern(h)) };
+    const h = sentence(s); if (h) return { en: s, out: withTerms(h) };
     if (termRe && cur === 'en') { const w = withTerms(s); if (w !== s) return { en: s, out: w }; }
     return null;
   }
@@ -2036,12 +2057,15 @@
       if (v !== r.out) { if (cur !== 'en' && storm(el, r.en)) return; el.setAttribute(a, r.out); }
     }
   }
+  // What is typed into a text box is somebody's words. The hint in it and its label are ours.
+  const REST = SKIP.split(',').filter(x => x !== 'textarea').join(','), box = x => x.matches('textarea') && !x.closest(REST);
   function walk(root) {
+    if (root && root.nodeType === 1 && box(root)) return swapAttrs(root);
     if (!root || (root.nodeType === 1 && root.closest && root.closest(SKIP))) return;
     if (root.nodeType === 3) return swapText(root);
     if (root.nodeType !== 1 && root.nodeType !== 9 && root.nodeType !== 11) return;
     if (root.nodeType === 1) swapAttrs(root);
-    const w = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, { acceptNode: x => (x.nodeType === 1 && x.matches(SKIP) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, { acceptNode: x => { if (x.nodeType !== 1 || !x.matches(SKIP)) return NodeFilter.FILTER_ACCEPT; if (box(x)) swapAttrs(x); return NodeFilter.FILTER_REJECT; } });
     let x; while ((x = w.nextNode())) { if (x.nodeType === 3) swapText(x); else swapAttrs(x); }
   }
   let mo = null, busy = false;

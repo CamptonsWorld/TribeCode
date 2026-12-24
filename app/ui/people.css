@@ -68,7 +68,7 @@
 .pp-bar i { display: block; height: 100%; background: var(--live); border-radius: 2px; transition: width .3s var(--ease); }
 .pp-bar i.hot { background: var(--amber); }
 .pp-focus { margin: 8px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
-.pp-focus::before { content: 'Focus  '; font-family: var(--mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--live-ink); }
+.pp-focus::before { content: attr(data-l) '  '; font-family: var(--mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--live-ink); }
 
 /* timeline */
 .pp-filter { display: flex; gap: 4px; margin: 2px 0 8px; flex-wrap: wrap; }

@@ -42,7 +42,7 @@
 .pf-mention:not([style]) { color: var(--people-ink, #9AA6FF); }
 .msg[data-by] > .avatar, .msg[data-by] .mb > .nm { cursor: pointer; }
 .msg.pf-muted:not(.pf-show) .mb > :not(.nm) { display: none; }
-.msg.pf-muted:not(.pf-show) .mb::after { content: 'Muted message. Tap to show.'; display: block; color: var(--faint); font-size: 12.5px; font-style: italic; padding: 2px 0; cursor: pointer; }
+.msg.pf-muted:not(.pf-show) .mb::after { content: attr(data-muted); display: block; color: var(--faint); font-size: 12.5px; font-style: italic; padding: 2px 0; cursor: pointer; }
 .msg.pf-muted:not(.pf-show) > .avatar { opacity: .5; }
 
 /* ---------- the popout card ---------- */

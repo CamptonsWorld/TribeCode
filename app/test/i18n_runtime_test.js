@@ -45,12 +45,21 @@ const ok = (cond, what) => { n++; if (!cond) { fails++; console.error(`  ✗ ${w
   I.addPatterns({ 'Give the {role} role to someone': ['Dale el rol de {role} a alguien', 'Dê a função de {role} a alguém', 'Donnez le rôle {role} à quelqu’un', 'Gib jemandem die Rolle {role}', '{role}の役割を誰かに任せる', '把{role}角色交给某人', '{role} 역할을 누군가에게 주기'],
     'Welcome to {name}': ['Te damos la bienvenida a {name}', 'Boas-vindas a {name}', 'Bienvenue dans {name}', 'Willkommen bei {name}', '{name}へようこそ', '欢迎来到{name}', '{name}에 오신 것을 환영해요'],
     '{n} of {total} done': ['{n} de {total} hechas', '{n} de {total} feitas', '{n} sur {total} terminées', '{n} von {total} erledigt', '{total}件中{n}件完了', '已完成 {n}/{total}', '{total}개 중 {n}개 완료'] });
-  eq(I.t('Give the {role} role to someone', { role: 'Community' }), 'Dale el rol de Community a alguien', 'a pattern, called with its values');
-  eq(I.t('Give the Community role to someone'), 'Dale el rol de Community a alguien', 'a pattern matched from a sentence built elsewhere');
+  eq(I.t('Give the {role} role to someone', { role: 'Librarian' }), 'Dale el rol de Librarian a alguien', 'a pattern, called with its values');
+  eq(I.t('Give the Librarian role to someone'), 'Dale el rol de Librarian a alguien', 'a pattern matched from a sentence built elsewhere');
   eq(I.t('Give the Lead role to someone'), 'Dale el rol de Líder a alguien', 'a captured value that is itself a UI word is translated too');
   eq(I.t('Welcome to Pixel Quest'), 'Te damos la bienvenida a Pixel Quest', 'a name is kept as written');
   eq(I.t('3 of 12 done'), '3 de 12 hechas', 'numbers in a pattern');
   ok(I.has('Welcome to Anything'), 'has() knows patterns');
+  // one plain English word without a row is no better than several: "Añadir pronouns" helps nobody
+  I.addPatterns({ 'Put {what} in': ['Poner {what}', 'Pôr {what}', 'Mettre {what}', '{what} einsetzen', '{what}を入れる', '放入{what}', '{what} 넣기'] });
+  eq(I.t('Put widgets in'), 'Put widgets in', 'a pattern leaves a line alone when its one word has no translation');
+  eq(I.t('Put Save in'), 'Poner Guardar', 'and uses the word when it has one');
+  // facts side by side, each with a row, a pattern or a name of its own
+  eq(I.t('Hello there · Save'), 'Hola · Guardar', 'two facts side by side');
+  eq(I.t('Maya · 3 of 12 done'), 'Maya · 3 de 12 hechas', 'a name stays, the count beside it is translated');
+  eq(I.t('Welcome to Pixel Quest · Save'), 'Te damos la bienvenida a Pixel Quest · Guardar', 'a name at the end of a sentence stops at the dot');
+  eq(I.t('Save · nobody translated this'), 'Save · nobody translated this', 'a fact nobody translated leaves the whole line as it is, never half');
   // a name inside a sentence stays as the person wrote it, even when it equals a UI word that has a row
   eq(I.t('Welcome to My Tribe'), 'Te damos la bienvenida a My Tribe', 'a tribe called "My Tribe" is not renamed inside a sentence');
   eq(I.t('Welcome to Tasks'), 'Te damos la bienvenida a Tasks', 'a project called "Tasks" keeps its name');

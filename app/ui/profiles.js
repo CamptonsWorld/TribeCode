@@ -302,7 +302,8 @@
         const n = displayName(m), tn = [...nm.childNodes].find(x => x.nodeType === 3 && x.nodeValue.trim());
         if (tn && tn.nodeValue !== n && (tn.nodeValue === m.name || nm.dataset.pfNick)) { tn.nodeValue = n; nm.dataset.pfNick = '1'; }
       }
-      row.classList.toggle('pf-muted', mine.muted.has(m.id) && m.id !== meId());
+      const hush = mine.muted.has(m.id) && m.id !== meId(), mb = row.querySelector('.mb');
+      row.classList.toggle('pf-muted', hush); if (hush && mb) mb.dataset.muted = window.TribeI18n ? window.TribeI18n.t('Muted message. Tap to show.') : 'Muted message. Tap to show.';
       mentions(row.querySelector('.mb'));
     }
     // member rows (room list, the people in the right panel)

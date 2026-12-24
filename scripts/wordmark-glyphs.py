@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Traces the "TribeCode" wordmark from Inter Bold (app/ui/assets/fonts/Inter-Bold.otf, SIL OFL) into
+"""Traces the "TribeCode" wordmark from Inter Bold (scripts/fonts/Inter-Bold.otf, SIL OFL) into
 scripts/wordmark-glyphs.json, which scripts/wordmark.js turns into every logo file (no font needed at runtime).
 Run only when the wordmark's typeface or spacing changes:  python3 scripts/wordmark-glyphs.py && node scripts/wordmark.js
 Needs fontTools (pip install fonttools)."""
@@ -11,7 +11,7 @@ from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.boundsPen import BoundsPen
 
 ROOT = Path(__file__).resolve().parents[1]
-f = TTFont(ROOT / 'app/ui/assets/fonts/Inter-Bold.otf')
+f = TTFont(ROOT / 'scripts/fonts/Inter-Bold.otf')
 gs, cmap, hmtx, upm = f.getGlyphSet(), f.getBestCmap(), f['hmtx'], f['head'].unitsPerEm
 TRACK = -0.005 * upm
 bp = BoundsPen(gs)

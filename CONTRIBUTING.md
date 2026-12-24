@@ -54,6 +54,7 @@ Change the one on the left, then run the command and commit both.
 | A color, size or timing token | `node scripts/dev/design-tokens.js` |
 | The website designer, App Creator or Motion Studio | `node scripts/dev/ai-guides.js` |
 | An agent tool | `node scripts/dev/ai-tools-doc.js` |
+| A font of the app, in `scripts/fonts` | `python3 scripts/app-fonts.py` |
 | A doc, added, moved or retired | its line in `docs/docs-map.json`, then `node scripts/dev/docs-index.js` |
 | A code file, added or renamed | `node scripts/dev/code-map.js` |
 | A setting the server reads | its line in [docs/CONFIGURATION.md](docs/CONFIGURATION.md) |

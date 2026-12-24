@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "app" / "src-tauri" / "installer"
 ICON = ROOT / "app" / "ui" / "assets" / "icon-512.png"
 WORDMARK = ROOT / "assets" / "brand" / "logo-text-dark.png"     # white "Tribe" + Ember "Code", transparent
-FONT = ROOT / "app" / "ui" / "assets" / "fonts" / "Inter-Medium.otf"
+FONT = ROOT / "scripts" / "fonts" / "Inter-Medium.otf"
 CANVAS, SURFACE, BORDER, EMBER, BODY, WHITE = "#12151A", "#1B2028", "#2A313C", "#F26B1D", "#94A3B8", "#FFFFFF"
 X = 4   # draw at 4x, then scale down: crisp edges without any blur effects in the art itself
 

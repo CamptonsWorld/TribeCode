@@ -169,11 +169,11 @@ people get a raise with their next publish.
 
 `app/test/e2e_publish_real.py` and `app/test/security9_test.py` talk to a stand-in for GitHub. The apps were built and
 opened on GitHub's machines on 2026-12-24, with an everyday name and a Japanese one: Windows, a Mac,
-Linux and an Android 16 phone (an emulator).
+Linux and an Android 16 phone (an emulator). The iPhone app was built with Xcode 26 and opened in Apple's simulator,
+with the everyday name, and its signing steps ran with a stand-in certificate.
 
 Not proven yet:
 
-- the iPhone build (GitHub had no free Mac for it that day);
 - a real GitHub Pages publish and the minute it takes to go live;
 - Google Play and the App Store taking an app, and a build with a person's own signing key;
 - a real itch.io upload, a real phone, a real fine-grained token from a phone.

@@ -48,6 +48,14 @@ jobs:
         continue-on-error: true
         shell: pwsh
         run: Set-DisplayResolution -Width 1920 -Height 1080 -Force; Get-DisplayResolution
+      - name: The service alone
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          ls -la app/src-tauri/target/debug | head -40; ls app/src-tauri/target/debug/ui | wc -l
+          (app/src-tauri/target/debug/tribecode-server.exe --port 4790 --dir "$RUNNER_TEMP/t1" --ui "$(pwd -W)/app/src-tauri/target/debug/ui" > "$RUNNER_TEMP/s.txt" 2>&1 &) ; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do sleep 1; curl -s -m 2 http://localhost:4790/api/health | head -c 300 && break; done; echo; echo "after $i s"; head -c 3000 "$RUNNER_TEMP/s.txt"; taskkill //F //IM tribecode-server.exe || true
       - name: The app
         shell: bash
         timeout-minutes: 10

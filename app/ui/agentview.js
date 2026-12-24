@@ -126,8 +126,8 @@
 
   // ---------- loading and painting ----------
   const spot = b => (b.tagName === 'H2' ? 'h2' : b.dataset.agv ? `[data-agv="${b.dataset.agv}"]${b.dataset.id ? `[data-id="${CSS.escape(b.dataset.id)}"]` : ''}` : '');
-  function paint() {
-    if (!st || !st.d) return;
+  function paint() { const s = st; if (s && s.d) window.TribeUI.calm(s.host, () => { if (st === s) draw(); }); }   // never under a press
+  function draw() {
     const h = st.host, a = st.d.a, act = document.activeElement, box = act && h.contains(act) && act.matches('input') ? act : null;
     const key = box && (box.dataset.agvIn || 'note'), at = box ? [box.selectionStart, box.selectionEnd] : null, keep = {};
     h.querySelectorAll('input').forEach(i => { keep[i.dataset.agvIn || 'note'] = i.value; });

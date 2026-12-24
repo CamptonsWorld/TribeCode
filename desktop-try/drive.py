@@ -187,6 +187,7 @@ if not NATIVE or os.environ.get("HOSTED"):
     def _():
         js("const x = document.querySelector('.ui-ask [data-ask=no]'); if (x) x.click(); document.querySelectorAll('#zz-b').forEach(x => x.remove()); TribeApp.show('home'); return 1"); t = time.time(); until("!!document.querySelector('#sc-online') || !!(TribeClient.connected() && window.TribeOffline && !TribeOffline.active() && TribeClient.state().tribe)", 25, "the way online"); js("const b = document.querySelector('#sc-online'); if (b) b.click(); return 1")
         try: until("!!(TribeClient.connected() && window.TribeOffline && !TribeOffline.active() && TribeClient.state().tribe)", 100, "the tribe runs here")
+        except AssertionError: fact("why the tribe did not start here", js("const i = window.__TAURI__.core.invoke; document.querySelectorAll('details').forEach(d => { d.open = true; }); return { log: await i('host_log').catch(String), status: await i('host_status').catch(String), diag: await i('host_diag').catch(String), says: [...document.querySelectorAll('details')].filter(d => /support/i.test(d.innerText)).map(d => d.innerText).join(' | '), folder: (JSON.parse(localStorage.getItem('tribecode.settings.v1') || '{}')).folder }", 20)); raise
         finally: picture("hosted")
         s = round(time.time() - t); time.sleep(6); H.answer(); until("!!(window.TribeClient && TribeClient.connected() && TribeClient.state().me && window.TribeProjects && TribeProjects.list().length)", 60, "settled"); picture("settled"); return [f"{s} s", js("return [TribeClient.base(), TribeClient.state().me.role, TribeProjects.list().map(p => p.name).join()]")]
     @step("a folder on the + becomes a project in its own place")
@@ -203,9 +204,9 @@ if not NATIVE or os.environ.get("HOSTED"):
     def _():
         js("document.querySelectorAll('.modal:not(.hidden) [data-close]').forEach(b => b.click()); TribeApp.show('home'); return 1"); time.sleep(1); d = (OUT / "outside" / "book club").resolve(); shutil.rmtree(d, ignore_errors=True); d.mkdir(parents=True); (d / "notes.md").write_text("# Books")
         js(LOG); x, y = at(js("return [innerWidth - 260, innerHeight - 320]")); q = H.files_window(int(x), int(y), [str(d)])
-        try: H.drag(x + 70, y + 35, *at(js("return [innerWidth * .45, innerHeight * .5]"))); time.sleep(3); picture("folder-sheet"); js("const b = document.querySelector('#dz-sheet [data-dz-choice=home]'); if (b) b.click(); return !!b"); time.sleep(3); picture("folder-home")
+        try: H.drag(x + 70, y + 35, *at(js("return [innerWidth * .45, innerHeight * .5]"))); time.sleep(3); picture("folder-sheet"); had = js("return { sheet: (document.querySelector('#dz-sheet') || {}).innerText || 'no sheet', drop: window.__drop, events: window.__ev, layers: [...document.querySelectorAll('.modal:not(.hidden), dialog[open], .ui-card')].map(x => x.innerText.slice(0, 80)) }"); js("const b = document.querySelector('#dz-sheet [data-dz-choice=home]'); if (b) b.click(); return !!b"); time.sleep(3); picture("folder-home")
         finally: q.terminate()
-        return js("return { chosen: (document.querySelector('#lr-chosen') || {}).textContent || 'nothing', sheet: (document.querySelector('#lr-folder') || {}).innerText || 'no sheet' }")
+        return had, js("return { chosen: (document.querySelector('#lr-chosen') || {}).textContent || 'nothing', sheet: (document.querySelector('#lr-folder') || {}).innerText || 'no sheet' }")
 fact("what the page complained about", logs[:12]); proc.terminate()
 try: proc.wait(10)
 except Exception: proc.kill()

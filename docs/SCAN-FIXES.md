@@ -2,7 +2,8 @@
 
 The scan found nine known problems ([HANDOFF-2026-12-23.md](HANDOFF-2026-12-23.md#known-problems-found-on-2026-12-23)).
 Number 1 was fixed the same day (#130). Campton's word on the rest: park the money part, do the others. This page is the
-study plan for numbers 2 to 5, written before each one was built (CAMPTON_PHILOSOPHY.md §12).
+study plan for numbers 2 to 5, written before each one was built (CAMPTON_PHILOSOPHY.md §12). Part 6 comes from the same
+scan. So does one more, which has its own page: cloud tribes are kept apart ([CLOUD-TRIBES.md](CLOUD-TRIBES.md#kept-apart)).
 
 ## 1. A game made before the tribe is shared is kept (known problem 2)
 

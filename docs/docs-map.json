@@ -432,8 +432,8 @@
     },
     {
      "file": "docs/SCAN-FIXES.md",
-     "what": "Fixes from the 2026-12-23 scan: a game made before sharing is kept, moving to the free cloud, a cloud save that fails, leaving and GitHub",
-     "status": "plan"
+     "what": "Fixes from the 2026-12-23 scan: a game made before sharing is kept, moving to the free cloud, a cloud save that fails, leaving and GitHub, GitHub asks first",
+     "status": "done"
     },
     {
      "file": "docs/SIGN-IN-PLAIN.md",

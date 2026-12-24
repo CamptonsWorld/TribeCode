@@ -238,13 +238,23 @@ def main():
             pg.add_init_script("try { localStorage.setItem('tribecode.settings.v1', JSON.stringify({name: 'Camp', onboarded: true, tour: {done: true}, server: {url: '%s', token: '%s'}})); localStorage.setItem('tribecode.project:%s', '%s'); localStorage.setItem('tribecode.firstrun.done', '1') } catch (e) {}" % (BASE, host, BASE, pid))
             pg.goto(BASE + "/?skipIntro=1"); pg.wait_for_function("window.TribeClient && TribeClient.connected() && window.TribeHome", timeout=20000)
             pg.evaluate(f"TribeProjects.switchTo && TribeProjects.switchTo('{pid}', 'home')")
+            pg.click("#pj-home-slot .ph-band [data-ph=today]", timeout=15000)   # the dashboard starts with the project's preview; Today opens the rest, and stays open
             pg.wait_for_selector("#share-card", state="visible", timeout=15000)
             assert pg.locator("#home-pill:visible, #demo-pill:visible").count() == 0, "no pill in the header"
             wait(lambda: "copy on GitHub" in pg.inner_text("#sc-line") and "on this computer" in pg.inner_text("#sc-line"), "one sentence for the folder and GitHub")
-            pg.click("#sc-more"); pg.wait_for_selector("#home-pop")
+            def folder_menu():   # docs/ONLINE-MODES.md: More options is the one Sharing sheet; the folder's own list is under Backup and more
+                pg.click("#sc-more"); pg.click("#tlv-more > summary"); pg.click("#tlv-sheet [data-tlv='folder']"); pg.wait_for_selector("#home-pop")
+            folder_menu()
             acts = pg.inner_text("#home-pop")
             for t in ["Move to", "GitHub", "Back up now", "Backup settings", "Share"]: assert t in acts, (t, acts)
             assert "phone" not in acts.lower(), "desktop wording: no phone"
+            # the same list from the corner ("Online"), while the card with its button is out of sight below: all of it on the screen
+            pg.keyboard.press("Escape"); pg.wait_for_selector("#home-pop", state="detached"); pg.set_viewport_size({"width": 1360, "height": 640})
+            pg.evaluate("(() => { let e = document.querySelector('#sc-more'); while ((e = e.parentElement)) e.scrollTop = 0; })()")
+            assert pg.evaluate("document.querySelector('#sc-more').getBoundingClientRect().top > innerHeight"), "the card is further down"
+            pg.click("#ub-st"); pg.click("#tlv-more > summary"); pg.click("#tlv-sheet [data-tlv='folder']"); pg.wait_for_selector("#home-pop")
+            r = pg.evaluate("(() => { const r = document.querySelector('#home-pop').getBoundingClientRect(); return [r.top, r.bottom, innerHeight]; })()"); assert 0 <= r[0] and r[1] <= r[2], f"the list opens off the screen: {r}"
+            pg.set_viewport_size({"width": 1360, "height": 860})
             pg.click("#hp-sync"); pg.wait_for_selector("#lr-sync #lr-repo")
             for t in ["Manual", "Automatic", "pull request", "Commit message", "Pull before backup", "Pause sync", "Undo last backup"]: assert t in pg.inner_text("#lr-sync"), t
             pg.click("#lr-sync [data-mode='auto']"); pg.wait_for_selector("#lr-sync [data-trigger='save']")
@@ -252,8 +262,8 @@ def main():
             pg.wait_for_timeout(300); SHOTS.mkdir(parents=True, exist_ok=True); pg.screenshot(path=str(SHOTS / "ship-settings.png"))
             pg.click("#lr-sync [data-mode='manual']"); pg.click("#lr-save"); pg.wait_for_selector("#lr-sync", state="detached")
             st, d = call(f"/projects/{pid}/sync", token=host); assert d["settings"]["mode"] == "manual"
-            # sharing: three paths from the pill
-            pg.click("#sc-more"); pg.click("#hp-share"); pg.wait_for_selector("#lr-share")
+            # sharing: the paths from the folder's list
+            folder_menu(); pg.click("#hp-share"); pg.wait_for_selector("#lr-share")
             ways = pg.locator("#lr-share [data-share]").evaluate_all("els => els.map(e => e.dataset.share)"); assert ways == ["anywhere", "network", "folder", "solo"], ways
             assert "Recommended" in pg.text_content("#lr-share [data-share='anywhere']")
             pg.click("#lr-share [data-share='network']"); pg.wait_for_function("(document.querySelector('#lr-share-link') || {}).value && document.querySelector('#lr-share-link').value.includes('/join/')", timeout=15000)
@@ -265,7 +275,7 @@ def main():
             # the 4th path: share through a folder you already sync (start a new shared copy in ~/Dropbox/Tribes)
             pg.click("#lr-share [data-share='folder']"); pg.click("#lr-share-folder"); pg.wait_for_selector("#lr-folder .lr-dir")
             pg.click("#lr-folder [data-open$='Dropbox']"); pg.wait_for_selector("#lr-folder [data-dir$='Tribes']"); pg.click("#lr-folder [data-dir$='Tribes']")
-            pg.wait_for_selector("#lr-found [data-join]"); assert "Join camp" in pg.inner_text("#lr-found"), "copies already there can be joined"
+            pg.wait_for_function("/Join camp/.test(document.querySelector('#lr-found').innerText)", timeout=10000)   # copies already there can be joined (the folder you open is looked at too, so wait for this one)
             pg.check("#lr-found [data-join][value='']"); assert pg.inner_text("#lr-folder-go") == "Share through this folder"
             pg.click("#lr-folder-go"); pg.wait_for_selector("#lr-folder", state="detached")
             wait(lambda: call(f"/projects/{pid}/sync", token=host)[1]["status"]["kind"] == "folder", "now synced through the shared folder")

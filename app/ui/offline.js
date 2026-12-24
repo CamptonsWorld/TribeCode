@@ -1493,8 +1493,8 @@
     placePop();
   }
   function placePop() {
-    const a = popAnchor && popAnchor.isConnected && popAnchor.offsetParent ? popAnchor : pill && pill.offsetParent ? pill : null;
-    const r = a ? a.getBoundingClientRect() : { top: 56, bottom: 56, left: Math.max(8, (innerWidth - 340) / 2) };
+    const a = popAnchor && popAnchor.isConnected && popAnchor.offsetParent ? popAnchor : pill && pill.offsetParent ? pill : null, at = a && a.getBoundingClientRect();
+    const r = at && at.bottom > 0 && at.top < innerHeight ? at : { top: 56, bottom: 56, left: Math.max(8, (innerWidth - 340) / 2) };   // its button isn't in sight: the top of the screen
     pop.style.top = (r.bottom + 8 + pop.offsetHeight > innerHeight ? Math.max(8, r.top - 8 - pop.offsetHeight) : r.bottom + 8) + 'px'; pop.style.left = Math.max(8, Math.min(innerWidth - pop.offsetWidth - 8, r.left)) + 'px';
     if (pill) pill.setAttribute('aria-expanded', 'true');
     setTimeout(() => document.addEventListener('click', outside, true), 0);

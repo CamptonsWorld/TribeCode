@@ -1,0 +1,5 @@
+/* Tasks and pages while the tribe's computer is off (awaywork.js): the "Waits to send" mark, and the line that offers what is only on this device */
+.aw-wait { color: var(--muted); display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.aw-left { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--edge); border-radius: 12px; background: var(--surface); font-size: 14px; }
+.aw-left > span { flex: 1 1 200px; min-width: 0; }
+@media (max-width: 480px) { .aw-left { margin-top: 12px; } .aw-left > span { flex-basis: 100%; } }   /* phones: the words, then both buttons side by side */

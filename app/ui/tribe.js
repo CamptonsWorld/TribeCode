@@ -16,22 +16,36 @@
     return (S.get().server && S.get().server.url) || 'http://localhost:4747';
   }
   const token = () => (S.get().server && S.get().server.token) || '';
+  // a short mark of this sign-in: what a device keeps (copies.js, chatkeep.js, standIn below) is only for the sign-in that saw it
+  function signMark() { let h = 5381; for (const c of token()) h = (h * 33 ^ c.charCodeAt(0)) >>> 0; return h.toString(36); }
 
   // Project rooms: every call says which project it is about (the server scopes tasks, docs, chat… to it).
   const projKey = () => 'tribecode.project:' + base();
   const project = () => state.project || null;
-  async function api(path, { method = 'GET', body, project: pj, keepalive } = {}) {
-    const pid = pj || project(), text = body ? JSON.stringify(body) : undefined;
+  const lastProject = () => { try { return state.project || (token() && localStorage.getItem(projKey())) || null; } catch { return null; } };   // the one that was open last, until the tribe has said which one it is now
+  const T = s => (window.TribeI18n && window.TribeI18n.t ? window.TribeI18n.t(s, s) || s : s);
+  const noAnswer = () => Object.assign(new Error(T('Your tribe can’t be reached right now. Try again when it’s back.')), { offline: true });
+  async function api(path, { method = 'GET', body, project: pj, keepalive, now } = {}) {
+    const pid = pj || project();
+    // awaywork.js: a task or a page the tribe can't take right now waits in the outbox; whoever asked gets it back as it will be
+    const AW = method !== 'GET' && !now && token() && window.TribeAway && window.TribeAway.takes(method, path) ? window.TribeAway : null;
+    if (AW && method === 'POST') body = { cid: cid(), ...body };   // the tribe makes it once, also when its answer got lost and it is asked again
+    if (AW && state.status !== 'online') return AW.wait(method, path, body, pid);
+    if (method === 'GET' && /^\/docs\/w-[\w-]+$/.test(path)) { const d = window.TribeAway.doc(path.slice(6), pid); if (d) return { doc: d }; }   // a page that still waits
+    const text = body ? JSON.stringify(body) : undefined;
     // p12 (copies.js): what you can see is kept on this device, and read from there when the tribe can't be reached
-    const CP = method === 'GET' && window.TribeCopies && window.TribeCopies.copyable(path) ? window.TribeCopies : null;
+    const CP = method === 'GET' && !now && window.TribeCopies && window.TribeCopies.copyable(path) ? window.TribeCopies : null;
+    const copy = () => { const c = CP && (CP.read(base(), pid || lastProject(), path) || CP.read(base(), pid, path)); return c && window.TribeAway ? window.TribeAway.over(path, c, pid) : c; };
     let res;
     try {
-      res = await fetch(base() + '/api' + path, {
+      const ask = fetch(base() + '/api' + path, {
         method, headers: { 'Content-Type': 'application/json', ...(token() ? { Authorization: 'Bearer ' + token() } : {}), ...(pid ? { 'X-Project': pid } : {}) },
         body: text, ...(keepalive && (!text || text.length < 60000) ? { keepalive: true } : {}),   // feat/site-v2: a save that outlives the page
       });
-    } catch (e) { const c = CP && CP.read(base(), pid, path); if (c) return c; throw e; }
-    if (CP && (res.status === 502 || res.status === 503 || res.status === 504 || res.status === 530)) { const c = CP.read(base(), pid, path); if (c) return c; }   // a tunnel answering for a computer that is off
+      // out of reach, and there is a copy: a computer that is off can take a minute to not answer, so don't wait for that
+      res = await (CP && state.status !== 'online' && copy() ? Promise.race([ask, new Promise((ok, no) => setTimeout(no, 1500))]) : ask);
+    } catch { const c = copy(); if (c) return c; if (AW) return AW.wait(method, path, body, pid); throw noAnswer(); }
+    if (res.status === 502 || res.status === 503 || res.status === 504 || res.status === 530) { const c = copy(); if (c) return c; if (AW) return AW.wait(method, path, body, pid); throw Object.assign(noAnswer(), { status: res.status }); }   // a tunnel answering for a computer that is off
     const data = await res.json().catch(() => ({}));
     if (res.ok && window.TribeCopies) { if (CP) CP.keep(base(), pid, path, data); else if (method !== 'GET') window.TribeCopies.touch(); }
     if (res.status === 402 && data && data.need) { try { window.dispatchEvent(new CustomEvent('tribe-402', { detail: data })); } catch {} }   // harden: the server's plan/credits gate -> the plans pop-out (premium.js)
@@ -41,29 +55,67 @@
   }
 
   // ---------- the outbox: actions show at once and send in order, even while the server is waking up ----------
-  // Each item is { id, path, method, body, kind, ch, at }. Network trouble (no answer, 5xx, 429) keeps it queued and retries;
+  // Each item is { id, path, method, body, kind, ch, at, of, was }. Network trouble (no answer, 5xx, 429) keeps it queued and retries;
   // a real refusal (4xx) drops it and tells the page ('outbox-failed'). Kept per server in localStorage, so a reload keeps it.
   const OB = () => 'tribecode.outbox:' + base();
-  const obLoad = () => { try { const a = JSON.parse(localStorage.getItem(OB()) || '[]'); return Array.isArray(a) ? a.slice(0, 200) : []; } catch { return []; } };
-  let outbox = null, flushing = false, flushTimer = null;
-  const ob = () => (outbox = outbox || obLoad());
-  function obSave() { try { localStorage.setItem(OB(), JSON.stringify(ob())); } catch {} emit('outbox', ob()); }
+  const obLoad = () => { try { const a = JSON.parse(localStorage.getItem(OB()) || '[]'); return Array.isArray(a) ? a.slice(0, 2000) : []; } catch { return []; } };
+  let outbox = null, others = [], obOf = '', flushing = false, flushTimer = null, refused = 0;
+  // Yours. What somebody else wrote on this device waits until they are signed in again: you don't see it, and it never goes in your name.
+  const who = () => (state.me || (last() || {}).me || {}).id || '';
+  function ob() {
+    const of = who(); if (outbox && obOf === of) return outbox;
+    const all = outbox ? outbox.concat(others).sort((a, b) => a.at - b.at) : obLoad(); obOf = of;
+    others = all.filter(notMine); return (outbox = all.filter(it => !notMine(it)));
+  }
+  const notMine = it => !!it.of && it.of !== obOf;
+  const gone = id => { outbox = ob().filter(x => x.id !== id); others = others.filter(x => x.id !== id); };
+  function obStore() {
+    const text = JSON.stringify(ob().concat(others));
+    try { localStorage.setItem(OB(), text); } catch { try { window.TribeCopies.makeRoom(); localStorage.setItem(OB(), text); } catch {} }   // this device is full: what you wrote goes before copies of what the tribe has
+  }
+  function obSave() { obStore(); emit('outbox', ob()); }
+  // Two windows of the app on one device: both know what waits, and one of them sends it (flush).
+  const wins = window.BroadcastChannel ? new BroadcastChannel('tribecode.outbox') : null;
+  const tell = (what, it, r) => { if (wins) try { wins.postMessage({ at: OB(), what, it, r }); } catch {} };
+  let going = '';   // what the other window is sending right now
+  if (wins) wins.onmessage = ({ data: { at, what, it, r } }) => {
+    if (at !== OB()) return; if (what === 'goes') { going = it.id; return; } if (going === it.id) going = '';
+    const l = ob(), i = l.findIndex(x => x.id === it.id), had = i >= 0;
+    if (what === 'waits') { if (had) l[i] = it; else (notMine(it) ? others : l).push(it); if (!flushing) { clearTimeout(flushTimer); flushTimer = setTimeout(flush, 4000); } }   // that window may be closed before it has sent it
+    else { gone(it.id); if (had && what === 'sent') { made(it, r); emit('outbox-sent', { item: it, result: r }); } }
+    emit('outbox', ob());
+  };
   const cid = () => Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
-  function queue(path, body = {}, { method = 'POST', kind = 'action', ch = null, label = '' } = {}) {
-    const item = { id: body.cid || cid(), path, method, body: { ...body, cid: body.cid || undefined }, kind, ch, at: Date.now(), project: project(), ...(label ? { label: String(label).slice(0, 80) } : {}) };
-    ob().push(item); obSave(); flush(); return item;
+  function queue(path, body = {}, { method = 'POST', kind = 'action', ch = null, label = '', project: pj, was } = {}) {   // was: what a changed page started from (awaywork.js)
+    const item = { id: body.cid || cid(), path, method, body: { ...body, cid: body.cid || undefined }, kind, ch, at: Date.now(), of: who() || undefined, project: pj || lastProject(), ...(label ? { label: String(label).slice(0, 80) } : {}), ...(was ? { was } : {}) };
+    ob().push(item); obSave(); tell('waits', item); flush(); return item;
+  }
+  const sending = id => going === id || (flushing && (ob()[0] || {}).id === id);   // on its way right now: too late to change it
+  function amend(id, body, was) { const it = ob().find(x => x.id === id); if (!it || sending(id)) return false; Object.assign(it.body, body); if (was) it.was = was; obSave(); tell('waits', it); flush(); return true; }
+  // Something made while the tribe was away has a real name now: what waits for it goes to that one.
+  function made(it, r) {
+    const name = it.method === 'POST' && r && ((r.task && r.task.id) || (r.doc && r.doc.slug)), was = '/w-' + it.body.cid;
+    if (name) for (const x of ob()) if (x.path.endsWith(was)) x.path = x.path.slice(0, -was.length) + '/' + name;
   }
   async function flush() {
-    if (flushing || !ob().length || !token()) return; flushing = true; clearTimeout(flushTimer);
+    if (flushing || !ob().length || !token() || revoked === token()) return; flushing = true; clearTimeout(flushTimer);
+    // one window at a time. One that has been at it for this long was put to sleep in the middle of it (a phone does that)
+    try { await (navigator.locks ? navigator.locks.request(OB(), { ifAvailable: true }, mine => { if (mine || ++refused > 10) { refused = 0; return sendAll(); } }) : sendAll()); } catch {}
+    flushing = false; if (ob().length) flushTimer = setTimeout(flush, 4000);
+  }
+  async function sendAll() {
     while (ob().length) {
-      const it = ob()[0];
-      try { const r = await api(it.path, { method: it.method, body: it.body, project: it.project }); ob().shift(); obSave(); emit('outbox-sent', { item: it, result: r }); }
-      catch (e) {
-        if (!e.status || e.status >= 500 || e.status === 429) break;   // offline or waking up: try again soon
-        ob().shift(); obSave(); emit('outbox-failed', { item: it, error: e.message });
+      const it = ob()[0]; tell('goes', it);
+      try {
+        // some of it may have reached the tribe already: look first, then put the two together (awaywork.js settle)
+        if (it.was && it.was.sent) throw Object.assign(new Error('look'), { status: 409, data: await api(it.path, { project: it.project, now: true }) });
+        const r = await api(it.path, { method: it.method, body: it.body, project: it.project, now: true }); gone(it.id); made(it, r); obStore(); tell('sent', it, r); emit('outbox-sent', { item: it, result: r }); emit('outbox', ob());
+        if (retryTimer) connect();   // the tribe is back: no need to wait for the next try
+      } catch (e) {
+        if (!e.status || e.status >= 500 || e.status === 429 || e.status === 401) { tell('waits', it); break; }   // offline or waking up: try again soon. Signed out: it waits until you are back
+        gone(it.id); obStore(); tell('gone', it); emit('outbox-failed', { item: it, error: e.message, status: e.status, data: e.data }); emit('outbox', ob());
       }
     }
-    flushing = false; if (ob().length) flushTimer = setTimeout(flush, 4000);
   }
   addEventListener('online', () => { flush(); if (token() && state.status !== 'online') { retry = 0; connect(); } });   // network back: reconnect now, not after the back-off
 
@@ -123,12 +175,12 @@
     state.tribeId = id; emit('addresses', addresses || []);
   }
   function moveTo(u) {
-    const items = ob().slice(); let pj = ''; try { pj = localStorage.getItem(projKey()) || ''; } catch {}
+    const items = ob().concat(others); let pj = ''; try { pj = localStorage.getItem(projKey()) || ''; } catch {}
     const oldOb = OB(), from = base();
     A().use(u, state.tribeId || (A().entry(null, from) || {}).tribeId, S);
     if (base() === from) return false;
-    outbox = null; const here = ob(), ids = new Set(here.map(x => x.id));
-    items.forEach(x => { if (!ids.has(x.id)) here.push(x); }); obSave();
+    outbox = null; const here = ob(), ids = new Set(here.concat(others).map(x => x.id));
+    items.forEach(x => { if (!ids.has(x.id)) (x.of && x.of !== obOf ? others : here).push(x); }); obSave();
     try { if (oldOb !== OB()) localStorage.removeItem(oldOb); if (pj) localStorage.setItem(projKey(), pj); } catch {}
     emit('address-switched', { from, to: base() });
     return true;
@@ -142,6 +194,28 @@
       else emit('status', state);   // the words may change (moved to a new address)
     }).catch(() => { failing = false; lastFailover = Date.now(); });
   }
+
+  // ---------- opened while the tribe's computer is off ----------
+  // Who you are, who is in the tribe and its name stay on this device from the last hello. When nobody answers, they stand
+  // in with the project that was open last, so a fresh start shows what a page that stayed open would (docs/COPIES.md).
+  const LAST = () => 'tribecode.last:' + base();
+  function rememberTribe() {
+    clearTimeout(rememberTribe.t);
+    rememberTribe.t = setTimeout(() => { if (state.me && !state.stoodIn) try { localStorage.setItem(LAST(), JSON.stringify({ of: signMark(), me: state.me, tribe: state.tribe, members: state.members })); } catch {} }, 1000);
+  }
+  let lastK = null;   // { me, tribe, members }: only for the sign-in it was kept for
+  function last() {
+    if (!token()) return null; if (lastK && lastK.of === signMark()) return lastK;
+    try { const k = JSON.parse(localStorage.getItem(LAST()) || 'null'); lastK = k && k.of === signMark() && k.me && Array.isArray(k.members) ? k : null; } catch { lastK = null; }
+    return lastK;
+  }
+  function standIn() {
+    const k = state.me ? null : last(); if (!k) return;
+    Object.assign(state, { stoodIn: true, me: k.me, tribe: k.tribe, members: k.members.map(m => ({ ...m, online: false })), project: lastProject() });
+    const pj = window.TribeCopies && window.TribeCopies.peek(state.project, '/projects'); if (pj && Array.isArray(pj.projects)) state.projects = pj.projects;
+    emit('presence', state.members);
+  }
+  if (token()) setTimeout(() => { if (!state.me) { standIn(); if (state.me) emit('status', state); } }, 4000);   // a computer that is off can take a minute to not answer
 
   let seenEra = '';   // which life of the tribe this page shows (hello.era)
   let seenBoot = 0;   // fix/dev-refresh: the dev server's boot stamp (hello.boot), only sent by `--dev`
@@ -174,9 +248,9 @@
       else if (cloud && (m.type === 'chat' || m.type === 'task' || m.type === 'doc' || m.type === 'presence')) cloudSoon();
       if (m.type === 'project-switched') { setProject(m.project); emit('project', state.project); }
       if (m.type === 'projects' || m.type === 'project-pulse') emit(m.type, m);
-      if (m.type === 'hello') { state.huddle = m.huddle || []; emit('huddle', state.huddle); state.me = m.member; state.tribe = m.tribe; state.members = m.members; emit('hello', m); emit('presence', state.members); }
-      if (m.type === 'presence') { state.members = m.members; emit('presence', state.members); }
-      if (m.type === 'tribe' && m.tribe) { state.tribe = m.tribe; emit('tribe', m.tribe); }
+      if (m.type === 'hello') { state.huddle = m.huddle || []; emit('huddle', state.huddle); state.me = m.member; state.tribe = m.tribe; state.members = m.members; state.stoodIn = false; rememberTribe(); emit('hello', m); emit('presence', state.members); }
+      if (m.type === 'presence') { state.members = m.members; rememberTribe(); emit('presence', state.members); }
+      if (m.type === 'tribe' && m.tribe) { state.tribe = m.tribe; rememberTribe(); emit('tribe', m.tribe); }
       if (m.type === 'chat') emit('chat', m);
       if (m.type === 'task') emit('task', m.task);
       if (m.type === 'task-removed') emit('task-removed', m.id);
@@ -199,6 +273,7 @@
     };
     sock.onclose = () => {
       if (sock !== me) return;   // an old socket we already replaced
+      standIn();
       setStatus(token() ? 'reconnecting' : 'offline');
       if (!token()) return;
       // The key stopped working (signed out from another device, removed from the tribe): say so once and stop
@@ -287,15 +362,15 @@
   }
 
   window.TribeClient = {
-    api, connect, ensureMember, base, sendActivity, switchProject, project,
+    api, connect, ensureMember, base, sendActivity, switchProject, project, lastProject, last, signMark,
     on(t, fn) { (listeners[t] = listeners[t] || []).push(fn); },
     state: () => state,
     connected: () => state.status === 'online',
     hasToken: () => !!token(),
     send(obj) { if (sock && sock.readyState === 1) { sock.send(JSON.stringify(obj)); return true; } return false; },
-    queue, outbox: () => ob().slice(), flush, newId: cid,
+    queue, outbox: () => ob().slice(), flush, newId: cid, sending, amend,
     // the GitHub mailbox (ghmailbox.js): an item it delivered through GitHub leaves the outbox; what it read shows as if live
-    unqueue(id) { const n = ob().length; outbox = ob().filter(x => x.id !== id); if (outbox.length !== n) obSave(); },
+    unqueue(id) { const it = ob().find(x => x.id === id); if (it) { gone(id); obSave(); tell('gone', it); } },
     inject(m) {
       if (!m || (m.type !== 'chat' && m.type !== 'task')) return;
       emit('ws', m);

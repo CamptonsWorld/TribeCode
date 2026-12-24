@@ -14,7 +14,7 @@ module.exports = function docs({ store, slug, str, broadcast, brain, postChat, o
   function read(s) {
     const r = store.readMd(rel(s)); if (!r) return null;
     let summary = ''; try { summary = fs.readFileSync(store.p(sumRel(s)), 'utf8').trim(); } catch {}
-    return { slug: s, ...r.meta, body: r.body, summary };
+    return { slug: s, ...r.meta, body: r.body.replace(/\r\n?/g, '\n'), summary };   // a page from Windows has two signs for a line end, a text box counts one: what you type would land further up
   }
   // Like read(), but first writes pending live edits so the text and version agree (what API readers want).
   function readFresh(s) {

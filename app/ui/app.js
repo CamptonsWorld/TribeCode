@@ -434,6 +434,7 @@
     return cid;
   }
   C.on('outbox-failed', ({ item, error }) => {
+    if (item.kind === 'task' || item.kind === 'doc') return;   // awaywork.js says what became of it
     if (item.kind !== 'chat') return toast(`Couldn't finish that: ${error}`, 'err');
     const said = item.body.enc ? ((window.TribeE2E && window.TribeE2E.peekPlain(item.body.cid)) || obTr('Private message')) : item.body.text;   // feat/p12-e2ee: the queue holds only the sealed copy
     pendingBubble(said, item.body.cid, 'failed', item.ch); toast(`Message not sent: ${error}`, 'err');

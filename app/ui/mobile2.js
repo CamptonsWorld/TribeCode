@@ -910,7 +910,7 @@
   let sugg = { items: null, at: 0 };
   async function loadSugg() {
     sugg.at = Date.now();
-    let items = [];
+    let items = []; const board = () => (window.TribeAway && window.TribeAway.on() ? window.TribeAway.tasks() : (window.TribeTasks && window.TribeTasks.all()) || []);
     if (C.connected()) {
       try {
         const { plan } = await C.api('/coord/plan');
@@ -919,10 +919,9 @@
       } catch {}
     }
     if (!items.length) {
-      const all = (window.TribeTasks && window.TribeTasks.all()) || [];
-      items = all.filter(t => t.status === 'backlog' && !t.assignee).slice(0, 4).map(t => ({ id: t.id, title: t.title, why: 'open, nobody on it yet' }));
+      items = board().filter(t => t.status === 'backlog' && !t.assignee).slice(0, 4).map(t => ({ id: t.id, title: t.title, why: 'open, nobody on it yet' }));
     }
-    const all = (window.TribeTasks && window.TribeTasks.all()) || [];
+    const all = board();
     sugg.items = items.filter(i => { const t = all.find(x => x.id === i.id); return !t || (t.status !== 'done' && !t.assignee); }).slice(0, 4);
   }
   async function suggested(view, force) {

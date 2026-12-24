@@ -78,13 +78,14 @@
   }
 
   // transform(a, b) for two ops on the same text: returns [a', b'] with
-  // apply(apply(t, a), b') === apply(apply(t, b), a'). On a tie, a's insert goes first.
-  function transform(a, b) {
+  // apply(apply(t, a), b') === apply(apply(t, b), a'). On a tie, a's insert goes first: every window and the server count on
+  // that. Who puts two texts together alone can say it with `first`: does a's insert x go in front of b's insert y?
+  function transform(a, b, first) {
     const len = Math.max(baseLen(a), baseLen(b)); a = pad(a, len); b = pad(b, len);
     const a1 = [], b1 = []; let i = 0, j = 0, x = a[i++], y = b[j++];
     for (;;) {
       if (x === undefined && y === undefined) break;
-      if (isInsert(x)) { push(a1, x); push(b1, x.length); x = a[i++]; continue; }
+      if (isInsert(x) && !(first && isInsert(y) && !first(x, y))) { push(a1, x); push(b1, x.length); x = a[i++]; continue; }
       if (isInsert(y)) { push(a1, y.length); push(b1, y); y = b[j++]; continue; }
       if (x === undefined || y === undefined) throw new Error('transform: ops have different base lengths');
       let m;
@@ -132,6 +133,43 @@
     return normalize([p, b.slice(p, b.length - s), -(a.length - p - s), s]);
   }
 
+  // The lines b has where a's stood: [from, to, lines] for each place where they differ. a and b are lists of lines.
+  function hunks(a, b) {
+    let s = 0, e = 0; while (s < a.length && s < b.length && a[s] === b[s]) s++; while (e < a.length - s && e < b.length - s && a[a.length - 1 - e] === b[b.length - 1 - e]) e++;
+    const A = a.slice(s, a.length - e), B = b.slice(s, b.length - e), n = A.length, m = B.length, out = [];
+    if (!n || !m || n * m > 1e6) return n || m ? [[s, s + n, B]] : out;
+    const L = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    for (let i = 0, j = 0; i < n || j < m;) {
+      if (i < n && j < m && A[i] === B[j]) { i++; j++; continue; }
+      const i0 = i, j0 = j;
+      while ((i < n || j < m) && !(i < n && j < m && A[i] === B[j])) { if (j >= m || (i < n && L[i + 1][j] >= L[i][j + 1])) i++; else j++; }
+      out.push([s + i0, s + i, B.slice(j0, j)]);
+    }
+    return out;
+  }
+
+  // Like diff, for two texts that may differ in several places (somebody else's page): a splice for each, so the words and
+  // the caret of whoever is typing between them stay in their line.
+  function diffLines(a, b) {
+    if (a === b) return [];
+    const A = a.split('\n'), at = [0]; for (const l of A) at.push(at[at.length - 1] + l.length + 1);   // at[i]: where line i starts
+    const op = []; let pos = 0;
+    const put = (x, was, now) => { const d = diff(was, now); op.push(x - pos, ...d, was.length - baseLen(d)); pos = x + was.length; };
+    for (const [f, t, lines] of hunks(A, b.split('\n'))) {
+      const n = f + Math.min(t - f, lines.length), more = lines.slice(n - f); lines.slice(0, n - f).forEach((l, i) => put(at[f + i], A[f + i], l));   // changed ones one by one, then the ones that came or went
+      if (t < A.length) put(at[n], a.slice(at[n], at[t]), more.map(l => l + '\n').join(''));
+      else put(at[n] - 1, a.slice(at[n] - 1), more.map(l => '\n' + l).join(''));                             // at the end: the line break in front goes along
+    }
+    const out = normalize(op); return out.length > 5000 ? diff(a, b) : out;
+  }
+
+  // A page's file has no blanks at its very start and end. bare: the same text but for those. edges: the op that gives `text`
+  // the ones `was` has there back, so the empty line somebody has just begun stays.
+  const bare = (a, b) => a === b || (a != null && b != null && a.trim() === b.trim());
+  const lead = s => s.slice(0, s.length - s.trimStart().length), tail = s => (s.trim() ? s.slice(s.trimEnd().length) : '');
+  const edges = (text, was) => normalize([lead(text) ? '' : lead(was), text.length, tail(text) ? '' : tail(was)]);
+
   // Client state machine (ot.js style): synchronized / awaiting confirm / awaiting with buffer.
   class Client {
     constructor(rev) { this.rev = rev; this.inflight = null; this.buffer = null; }
@@ -172,5 +210,5 @@
     since(rev) { return rev >= this.start && rev <= this.rev ? this.hist.slice(rev - this.start) : null; }
   }
 
-  return { apply, compose, transform, transformIndex, diff, normalize, baseLen, targetLen, isNoop, valid, Client, Server };
+  return { apply, compose, transform, transformIndex, diff, diffLines, hunks, bare, edges, normalize, baseLen, targetLen, isNoop, valid, Client, Server };
 });

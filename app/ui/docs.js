@@ -1,6 +1,8 @@
 // Docs: shared Markdown pages with a Notion-style slash menu, live co-editing (coedit.js), autosave,
-// preview, conflict handling, file import, and local-brain TL;DRs. Works offline on one device.
+// preview, file import, and local-brain TL;DRs.
 // While a live session is open the body syncs as OT ops; the 900 ms PUT autosave is the fallback.
+// With the tribe's computer off: the pages this device has a copy of, and what you write waits and is sent later
+// (awaywork.js). Without a tribe: kept on this device.
 (function () {
   const $ = s => document.querySelector(s);
   const C = window.TribeClient, MD = window.TribeMD;
@@ -13,11 +15,14 @@
     ['table', 'Table', '| Column | Column |\n| --- | --- |\n|  |  |\n'], ['date', 'Today\'s date', null], ['brain', 'Summarize with AI', null],
     ['template', 'Template…', null], ['link', 'Link to page [[…]]', null], ['mention', 'Mention @…', null],   // handled by docsx.js
   ];
-  let list = [], cur = null, dirty = false, saving = false, saveTimer = null, mode = 'write', filter = '', slash = null, loaded = false;
+  let known = [], list = [];   // the pages as the tribe has them; and with what still waits to reach it (awaywork.js)
+  let cur = null, came = null;   // the open page, and the same page as it came: what a change to it starts from
+  let dirty = false, saving = null, saveTimer = null, mode = 'write', filter = '', slash = null, loaded = false;
   let sess = null, liveOn = true, openSeq = 0, peersNow = [], readTimer = null;
-  const inLive = () => !!(sess && !sess.closed && cur && sess.slug === cur.slug);
+  const inLive = () => !!(sess && sess.ready && !sess.closed && cur && sess.slug === cur.slug);   // ready: its text is on the screen (open)
 
-  const remote = () => C.connected();
+  const remote = () => C.connected(), A = window.TribeAway, member = () => remote() || A.on();
+  const T = s => (window.TribeI18n && window.TribeI18n.t ? window.TribeI18n.t(s, s) || s : s);
   const onScreen = () => { const v = document.querySelector('#view-docs'); return v && !v.classList.contains('hidden'); };
   const activity = () => { if (onScreen()) window.TribeClient.sendActivity(cur ? `Docs · ${cur.title}` : 'Docs'); };
   const nameOf = id => { const m = (C.state().members || []).find(x => x.id === id); return m ? m.name : id === (C.state().me || {}).id ? 'you' : 'someone'; };
@@ -29,21 +34,39 @@
   const slugify = t => (t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'untitled');
 
   // ---------- data ----------
+  const take = d => { cur = d; came = d && { ...d }; };
+  const waits = slug => member() && A.waits('doc', slug, pid), onlyHere = slug => /^l-/.test(slug);   // onlyHere: the tribe said no to it (awaywork.js)
+  let heard = null, pid = null;   // heard: pages changed while a list was on its way. It is a picture of an earlier moment, so they are put in
   async function load(openSlug) {
-    const pj = C.project ? C.project() : null, seq0 = openSeq;
-    if (remote()) { try { const got = (await C.api('/docs')).docs; if (C.project && C.project() !== pj) return; list = got; } catch (e) { window.TribeApp.toast('Could not load docs: ' + e.message); } }   // a list for a project we already left: the next load has the right one
-    else list = local.all().map(({ body, ...d }) => ({ ...d, words: (body || '').split(/\s+/).filter(Boolean).length }));
-    loaded = true; renderList();
+    const pj = C.lastProject(), seq0 = openSeq;
+    if (remote()) {
+      const mine = heard = new Map();
+      try {
+        const got = (await C.api('/docs')).docs; if (C.lastProject() !== pj) return;   // a list for a project we already left: the next load has the right one
+        known = got.filter(d => mine.get(d.slug) !== null); for (const d of mine.values()) if (d) put1(d);
+      } catch (e) { window.TribeApp.toast('Could not load docs: ' + e.message); }
+      if (heard === mine) heard = null;
+    } else if (A.on()) { if (!loaded || pid !== pj) known = (window.TribeCopies.peek(pj, '/docs') || {}).docs || []; }
+    else known = local.all().map(({ body, ...d }) => ({ ...d, words: (body || '').split(/\s+/).filter(Boolean).length }));
+    pid = pj; loaded = true; over(); renderList();
     // a doc was opened while this list was on its way (a sheet made from a dropped CSV, a new doc): the list may be
     // older than the doc, so it must not close it and put the file grid back
     if (!openSlug && openSeq !== seq0) return;
     const keep = cur && list.some(d => d.slug === cur.slug) ? cur.slug : null;   // the open doc may belong to the project we just left
-    if (cur && !keep) cur = null;   // …then don't ask the new project for its comments or backlinks either
+    if (cur && !keep) { leavePage(); cur = null; }   // …then don't ask the new project for its comments or backlinks either
     const want = openSlug || keep || (!window.TribeFileGrid && list[0] && list[0].slug);   // Files opens on the file grid (feat/file-grid; p14: phones too)
+    if (want && want === keep && waits(want)) return;   // it is on its way: 'outbox-sent' opens it as the tribe has it then
     if (want) open(want); else renderEditor();
+  }
+  const over = () => { list = member() ? A.overDocs(known, pid) : known; };
+  function put1(d) {   // one page as the tribe says it is now
+    const i = known.findIndex(x => x.slug === d.slug); if (i < 0) known.unshift(d); else if (!(known[i].version > d.version)) known[i] = { ...known[i], ...d };
+    known.sort((a, b) => String(b.updated).localeCompare(String(a.updated)));
   }
 
   async function fetchDoc(slug) {
+    if (waits(slug)) return A.doc(slug, pid);
+    if (A.on()) return A.doc(slug, pid) || Promise.race([C.api('/docs/' + slug).then(r => r.doc), new Promise(r => setTimeout(r, 6000, null))]);   // not on this device: it may be there the next moment
     if (remote()) return (await C.api('/docs/' + slug)).doc;
     return local.all().find(d => d.slug === slug) || null;
   }
@@ -52,7 +75,7 @@
   const createOnce = () => making || (making = create().finally(() => { making = null; }));
   async function create(title = 'Untitled', body = '', source, kind) {
     let doc;
-    if (remote()) doc = (await C.api('/docs', { method: 'POST', body: { title, body, source, kind } })).doc;
+    if (member()) doc = (await C.api('/docs', { method: 'POST', body: { title, body, source, kind } })).doc;
     else {
       const all = local.all(); let s = slugify(title), n = 2; while (all.some(d => d.slug === s)) s = `${slugify(title)}-${n++}`;
       const now = new Date().toISOString(); doc = { slug: s, title, body, version: 1, created: now, updated: now, source, ...(kind ? { kind } : {}) };
@@ -62,58 +85,93 @@
     return doc;
   }
 
+  // What the editor's text started from: the page as it came, or as it was last sent. `op` is what you typed since, key by key
+  // (two texts alone can't tell where in "2000" a 0 went in); `since` is the part that a save on its way hasn't got.
+  let shown = null, unsure = null, opening = 0;   // unsure: a text that was sent and got no answer, so it may have arrived
+  const OT = window.TribeOT, { bare } = OT;
+  const from = (text, now = text, op = []) => { shown = { slug: cur.slug, text, now, op, since: null }; };
+  function typed() {
+    const ta = $('#doc-body'); if (!ta || !shown || ta.value === shown.now) return;
+    const op = OT.diff(shown.now, ta.value, ta.selectionEnd); shown.now = ta.value; shown.op = OT.compose(shown.op, op); if (shown.since) shown.since = OT.compose(shown.since, op);
+  }
+  // The page as it has come (text), and what you typed meanwhile: `op` puts it in there, `there` takes the editor's text to the
+  // same result (for the caret). null: you typed nothing.
+  function mineOn(text) {
+    typed(); if (!$('#doc-body') || !cur || !shown || shown.slug !== cur.slug) return null;
+    if (unsure != null) { if (bare(A.together(shown.text, unsure, text), text)) from(unsure, shown.now, shown.since || []); unsure = null; }   // it had arrived after all
+    const ends = OT.edges(text, shown.text), [mine, there] = OT.transform(shown.op, OT.diffLines(shown.text, OT.apply(text, ends)), (x, y) => !y.endsWith('\n')), op = OT.compose(ends, mine);
+    return OT.isNoop(op) ? null : { op, there };
+  }
+  function put(m) {   // the editor shows the page as it has come: what you typed goes in again
+    const ta = $('#doc-body'), text = ta.value; ta.value = OT.apply(text, m.op); autosize(ta);
+    if (inLive()) sess.localChange(m.op); else if (bare(text, ta.value)) from(ta.value); else { from(text, ta.value, m.op); queueSave(); }
+  }
+  function caret(m) {   // where you were typing; call what it gives you once the new text is in
+    const f = document.activeElement, id = f && /^doc-(body|title)$/.test(f.id) ? f.id : '', at = id ? f.selectionStart : 0, was = id ? f.value : '';
+    return () => { const el = id && document.getElementById(id); if (!el) return; el.focus(); try { el.selectionStart = el.selectionEnd = OT.transformIndex(at, (id === 'doc-body' && m && m.there) || OT.diffLines(was, el.value), false); } catch {} };
+  }
+
   async function open(slug) {
     const my = ++openSeq;
-    if (dirty) await save();
-    if (sess && sess.slug !== slug) { sess.leave(); sess = null; peersNow = []; }
-    let fresh = null; try { fresh = await fetchDoc(slug); } catch (e) { fresh = null; }
-    if (my !== openSeq) return;
-    // Reconnecting to the doc we are already in: keep the editor (and the caret) as it is.
-    const keep = !!(fresh && sess && sess.slug === slug && cur && cur.slug === slug && $('#doc-body'));
-    const prevBody = cur && cur.slug === slug ? cur.body : null;
-    cur = fresh;
-    if (craft && (!cur || craft.slug !== cur.slug)) { craft.ctl.destroy(); craft = null; }
-    if (cur && remote() && liveOn && !isCraft(cur)) {
-      if (!sess) sess = window.TribeCoedit.open(slug, liveHooks());
-      const ok = await sess.join();
-      if (my !== openSeq) return;
-      if (ok && cur) cur.body = sess.text();
-      else if (sess) { sess.leave(); sess = null; peersNow = []; }
-    } else if (sess) { sess.leave(); sess = null; peersNow = []; }
-    if (keep && inLive()) { if (prevBody !== null) cur.body = sess.text(); renderList(); renderPeers(); activity(); return; }
-    dirty = false; hideBanner(); renderList(); renderEditor();
-    activity();
+    if (cur && cur.slug !== slug) { leavePage(); unsure = null; }
+    if (sess && sess.slug !== slug) quit();
+    // In it already: back from the chat, tapped once more, or something newer comes in. With the tribe off nothing newer can have
+    // come, so it stays as it is. Otherwise what you type in the meantime goes into it, and the caret stays where it was.
+    const here = () => !!(cur && cur.slug === slug && (craft ? craft.slug === slug : $('#doc-body'))), same = here();
+    const stay = () => { const it = A.on() && here(); if (it) { renderList(); activity(); } return it; };
+    if (stay()) return;
+    if (same) opening = my;
+    try {
+      if (same && saving) await saving;   // its answer brings what others wrote
+      let fresh = null, gone = true; try { fresh = await fetchDoc(slug); } catch (e) { gone = e.status === 404; }
+      if (my !== openSeq || stay() || (same && !fresh && !gone)) return;   // no answer just now: it stays, too
+      if (!fresh && same) leavePage();
+      if (!fresh && A.on()) window.TribeApp.toast(T('This page isn’t on this device yet. It opens when your tribe is back.'));
+      if (craft && (!fresh || craft.slug !== fresh.slug)) { craft.ctl.destroy(); craft = null; }
+      if (craft) { take(fresh); craft.ctl.update(cur); renderList(); activity(); return; }   // in this sheet already: a newer version goes in, a cell you are typing in stays
+      let ok = null;
+      if (fresh && remote() && liveOn && !isCraft(fresh) && !waits(slug)) {
+        if (!sess) { sess = window.TribeCoedit.open(slug, liveHooks(), pid); sess.ready = false; }
+        ok = await sess.join(); if (my !== openSeq) return;
+      }
+      if (ok && sess.ready) { take({ ...fresh, body: sess.text() }); renderList(); renderPeers(); activity(); return; }   // reconnected to the doc we are already in: the editor stays as it is
+      if (!ok && sess) { quit(); if (waits(slug)) fresh = A.doc(slug, pid) || fresh; }   // no live session now: words it couldn't send wait
+      const next = ok ? { ...fresh, body: sess.text(), title: sess.title || fresh.title, version: Math.max(sess.version || 0, fresh.version || 0) } : fresh;
+      const m = same && next ? mineOn(next.body || '') : null, back = caret(m), name = same && next && dirty && came && titleNow() !== came.title ? titleNow() : '';
+      take(next); if (ok) { sess.ready = true; came.version = 0; }   // 0: these words are newer than the file with that number
+      dirty = false; renderList(); renderEditor();
+      if (m) put(m); if (name) { for (const el of [$('#doc-title'), $('#dl-name')]) if (el) el.value = name; titleChanged(); }
+      if (same) back();
+      activity();
+    } finally { if (opening === my) { opening = 0; if (dirty) queueSave(); } }
   }
 
   // ---------- live co-editing glue ----------
   function liveHooks() {
     return {
       onDom() { const ta = $('#doc-body'); if (ta) autosize(ta); if (outlineCtl) outlineCtl.refresh(); },
-      onChange(text, isRemote) { if (!cur) return; cur.body = text; if (isRemote && mode === 'read') { clearTimeout(readTimer); readTimer = setTimeout(() => { if (mode === 'read' && $('#doc-read')) renderRead(); }, 150); } },
+      onChange(text, isRemote) { if (!inLive()) return; cur.body = text; if (isRemote && mode === 'read') { clearTimeout(readTimer); readTimer = setTimeout(() => { if (mode === 'read' && $('#doc-read')) renderRead(); }, 150); } },
       onStatus(st) {
         if (!inLive()) return;
-        setStatus(st === 'offline' ? 'Offline · your edits sync when you reconnect' : st === 'syncing' ? 'Updating…' : `Live · synced${cur && cur.version ? ` · v${cur.version}` : ''}`);
+        setStatus(st === 'kept' ? HERE : st === 'offline' ? 'Offline · your edits sync when you reconnect' : st === 'syncing' ? 'Updating…' : `Live · synced${cur && cur.version ? ` · v${cur.version}` : ''}`);
       },
       onTitle(title, by) {
-        if (!cur || !title) return; cur.title = title;
+        if (!inLive() || !title) return; cur.title = title;
         const el = $('#doc-title'); if (el && document.activeElement !== el && el.value !== title) el.value = title;
         const nm = $('#dl-name'); if (nm && document.activeElement !== nm && nm.value !== title) nm.value = title;   // feat/doc-editor: the top bar's title
         const li = list.find(x => x.slug === cur.slug); if (li && li.title !== title) { li.title = title; renderList(); }
       },
-      onVersion(v) { if (cur && v) cur.version = v; },
+      onVersion(v) { if (inLive() && v) cur.version = v; },
       onPeers(peers) { peersNow = peers; renderPeers(); },
       onExternal(by) { if (by && by === (C.state().me || {}).id) return; window.TribeApp.toast(`${nameOf(by)} changed this doc outside the editor. Merged in.`); },
       onToast(t) { window.TribeApp.toast(t); },
-      onGone() { if (sess) { sess.leave(); sess = null; peersNow = []; renderPeers(); } },
-      // The server lost the history needed to merge our unsent edits (e.g. it restarted): fall back to the banner.
-      onConflict(mine, st) {
-        sess = null; peersNow = [];
-        const theirs = { ...cur, body: st.text, title: st.title || cur.title, version: st.version, updatedBy: null };
-        cur = { ...cur, body: mine, version: st.version }; dirty = true;
-        renderEditor(); showConflict(theirs); setStatus('Not saved: the live session was reset');
-      },
+      onGone() { quit(); renderPeers(); },   // deleted meanwhile: words that weren't there yet become a page again (awaywork.js)
+      // Somebody changed it while you were cut off, and the server has no history to merge your words with (it was restarted):
+      // the two are put together like after an evening apart, or both are kept (awaywork.js).
+      onConflict(w) { taken(); sess = null; peersNow = []; apart({ body: w.text }, { title: cur.title, body: w.was, sent: [w.sent] }); },
     };
   }
+  const apart = (change, was) => { A.wait('PUT', '/docs/' + cur.slug, { ...change, baseVersion: 0 }, pid, was); open(cur.slug); };
   function renderPeers() {
     const el = $('#doc-peers'); if (!el) return;
     if (!inLive() || !peersNow.length) { el.innerHTML = ''; el.classList.add('hidden'); return; }
@@ -122,8 +180,49 @@
     el.innerHTML = `<span class="co-avs">${peersNow.slice(0, 5).map(p => `<span class="co-av" title="${esc(p.name)}" style="background:${esc(p.color)};color:${fg(p.color)}">${esc((p.name || '?').trim().charAt(0).toUpperCase())}</span>`).join('')}</span>` +
       `<span class="co-who">Editing now: ${peersNow.map(p => esc(p.name)).join(', ')}</span>`;
   }
+  // ---------- what the tribe can't take right now (awaywork.js) ----------
+  const titleNow = () => (($('#doc-title') || {}).value || '').trim() || 'Untitled';
+  const later = slug => member() && !onlyHere(slug) && (!remote() || leaving || waits(slug));
+  // What a change to the open page starts from: the words, and the number of the version with exactly these words (0: there is none,
+  // so the tribe sends its page and the two are put together)
+  function start() {
+    const d = came && came.slug === cur.slug ? came : cur, body = shown ? shown.text : d.body || '';
+    return { title: d.title, body, version: !bare(body, d.body || '') ? 0 : d.version == null ? 1 : d.version };
+  }
+  function keepHere(title, body) {   // body null: the live session has it
+    if (body == null) A.wait('PUT', '/docs/' + cur.slug, { title, force: true, baseVersion: cur.version || 1 }, pid);
+    else {
+      const { version, ...was } = start();
+      A.wait('PUT', '/docs/' + cur.slug, { ...(title !== cur.title ? { title } : {}), body, baseVersion: version }, pid, { ...was, ...(unsure != null ? { sent: [unsure] } : {}) });
+      cur = { ...cur, body }; unsure = null; if (shown) from(body);
+    }
+    cur = { ...cur, title, updated: new Date().toISOString() }; dirty = false; setStatus(HERE);
+  }
+  // Another page, another project, or just closing this one: what the tribe hasn't got yet goes through the outbox, so it
+  // arrives whatever happens to this page. A live session stays until its last words are there.
+  let leaving = false;
+  const keepTyped = () => { if (later(cur.slug)) keepHere(titleNow(), inLive() ? null : $('#doc-body').value); else { opening = 0; save(); } };
+  function leavePage(now) {
+    leaving = true;
+    try { if (craft) { craft.ctl.flush(); craft.ctl.destroy(); craft = null; } else if (dirty && cur && $('#doc-body')) { clearTimeout(saveTimer); keepTyped(); } } finally { leaving = false; }
+    dirty = false; quit(now);
+  }
+  const taken = () => { const ta = $('#doc-body'); if (ta && shown) from(ta.value); };   // up to here the live session has it
+  function quit(now) { if (!sess) return; if (inLive()) taken(); const s = sess, at = pid; sess = null; peersNow = []; s.leave(w => A.words(s.slug, w, at), now); }
+  // The app is closed, or put away on a phone (which may never bring it back). A live session looks after its words itself (coedit.js).
+  function park() {
+    if (!cur) return; leaving = true;
+    try { if (craft) craft.ctl.flush(); else if (dirty && $('#doc-body')) keepTyped(); } finally { leaving = false; }
+  }
+  // It has reached the tribe: go on with the page as it is there.
+  function arrived(d) {
+    if (craft) { take({ ...cur, ...d }); craft.slug = d.slug; craft.ctl.update(d); return; }
+    renamed(d.slug); open(d.slug);
+  }
+  function renamed(slug) { cur = { ...cur, slug }; if (came) came.slug = slug; if (shown) shown.slug = slug; if (craft) craft.slug = slug; }   // made with the tribe off, it has its real name now
+
   // Something changed the body (typing, slash menu, list continuation, checkbox): sync it.
-  function changed() { if (inLive()) sess.localChange(); else queueSave(); }
+  function changed() { if (inLive()) sess.localChange(); else { typed(); queueSave(); } }
   function titleChanged() {
     if (!inLive()) return queueSave();
     const t = $('#doc-title').value.trim() || 'Untitled'; cur.title = t;
@@ -132,45 +231,55 @@
   }
   async function setLive(on) {
     liveOn = !!on;
-    if (!liveOn && sess) { sess.leave(); sess = null; peersNow = []; }
+    if (!liveOn) quit();
     if (cur) await open(cur.slug);
   }
 
   function queueSave() { dirty = true; setStatus('Editing…'); clearTimeout(saveTimer); saveTimer = setTimeout(save, 900); }
 
-  async function save({ force = false } = {}) {
+  async function save() {
     clearTimeout(saveTimer);
-    if (!cur || !dirty || saving) return;
-    saving = true; setStatus('Saving…');
-    const title = $('#doc-title').value.trim() || 'Untitled', body = $('#doc-body').value, liveBody = inLive();
+    if (!cur || !dirty || saving || opening) return;
+    let done; saving = new Promise(r => (done = r)); setStatus('Saving…');
+    const title = titleNow(), liveBody = inLive(), slug = cur.slug, at = shown, { version, ...was } = start(); typed();
+    if (!liveBody && unsure == null) at.since = []; const body = liveBody || unsure == null ? $('#doc-body').value : unsure;   // the one without an answer again: only then is it clear what has arrived
     try {
-      if (remote()) {
+      if (later(slug)) keepHere(title, liveBody ? null : $('#doc-body').value);
+      else if (remote() && !onlyHere(slug)) {
         // In a live session the body travels as ops; only the title goes through PUT (and wins).
-        const payload = liveBody ? { title, baseVersion: cur.version, force: true } : { title, body, baseVersion: cur.version, force };
-        const r = await fetch(C.base() + '/api/docs/' + cur.slug, { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (window.TribeStore.get().server || {}).token },
-          body: JSON.stringify(payload) });
+        if (!liveBody) unsure = body;
+        const payload = liveBody ? { title, baseVersion: cur.version, force: true } : { title, body, baseVersion: version };
+        const r = await fetch(C.base() + '/api/docs/' + slug, { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (window.TribeStore.get().server || {}).token, ...(pid ? { 'X-Project': pid } : {}) },
+          body: JSON.stringify(payload), ...(AbortSignal.timeout ? { signal: AbortSignal.timeout(20000) } : {}) });
         const d = await r.json();
-        if (r.status === 409) { showConflict(d.doc); setStatus('Not saved: someone else edited this'); return; }
-        try { if (r.ok && !liveBody) document.dispatchEvent(new CustomEvent('tribe:doc-saved', { detail: { title, body } })); } catch {}   // feat/flint-local: Flint's project memory reads it on this device
-        if (!r.ok) throw new Error(d.error || r.statusText);
-        cur = { ...cur, ...d.doc }; if (liveBody && sess) cur.body = sess.text(); dirty = false; setStatus(`Saved · v${cur.version}`);
+        if (!cur || cur.slug !== slug || (!liveBody && shown !== at)) return;   // another page is open by now, or what was typed here is in the outbox (keepHere)
+        if (!r.ok && r.status !== 409) { if (!liveBody) unsure = null; throw new Error(d.error || r.statusText); }
+        if (!liveBody) { typed(); unsure = null; from(body, shown.now, at.since); }
+        if (r.status === 409) { dirty = !OT.isNoop(shown.op); return apart({ ...(title !== cur.title ? { title } : {}), body }, { ...was, sent: [body] }); }   // somebody changed it meanwhile
+        try { if (!liveBody) document.dispatchEvent(new CustomEvent('tribe:doc-saved', { detail: { title, body } })); } catch {}   // feat/flint-local: Flint's project memory reads it on this device
+        take({ ...cur, ...d.doc }); if (liveBody && sess) cur.body = sess.text();
+        if (!liveBody && !bare(d.doc.body, body)) {   // the answer has what somebody else wrote meanwhile, but not what you typed on
+          const m = mineOn(d.doc.body), back = caret(m), ta = $('#doc-body'); ta.value = d.doc.body; autosize(ta); from(d.doc.body); if (m) put(m); back();
+        }
+        dirty = titleNow() !== title || (!liveBody && !OT.isNoop(shown.op));
+        if (dirty) queueSave(); else setStatus(`Saved · v${cur.version}`);
         activity();
       } else {
-        const all = local.all(); const i = all.findIndex(x => x.slug === cur.slug);
+        const all = local.all(); const i = all.findIndex(x => x.slug === slug);
         cur = { ...cur, title, body, version: (cur.version || 1) + 1, updated: new Date().toISOString() };
-        if (i >= 0) all[i] = cur; local.save(all); dirty = false; setStatus('Saved on this device');
+        if (i >= 0) all[i] = cur; local.save(all); dirty = false; from(body); setStatus('Saved on this device');
       }
-      const li = list.find(x => x.slug === cur.slug); if (li) { li.title = cur.title; li.updated = cur.updated; li.version = cur.version; }
+      const li = list.find(x => x.slug === slug); if (li) { li.title = cur.title; li.updated = cur.updated; li.version = cur.version; }
       renderList();
     } catch (e) { setStatus('Not saved, retrying…'); setTimeout(save, 4000); }
-    finally { saving = false; }
+    finally { saving = null; done(); }
   }
 
   async function remove() {
     if (!cur) return;
     const title = cur.title, slug = cur.slug;
     if (sess) { sess.leave(); sess = null; peersNow = []; }
-    if (remote()) { try { await C.api('/docs/' + slug, { method: 'DELETE' }); } catch (e) { return window.TribeApp.toast(e.message); } }
+    if (member()) { try { await C.api('/docs/' + slug, { method: 'DELETE' }); } catch (e) { return window.TribeApp.toast(e.message); } }
     else local.save(local.all().filter(d => d.slug !== slug));
     cur = null; dirty = false; await load();
     window.TribeApp.toast(`Deleted "${title}"`);
@@ -202,10 +311,11 @@
   }
 
   // ---------- rendering ----------
+  const HERE = 'Saved here · goes to your tribe when it’s back';
   function setStatus(t) {
     const el = $('#doc-status'); if (el) { el.textContent = t; el.classList.toggle('warn', /^(Offline|Not saved)/.test(String(t))); }
     const sv = $('#dl-save'); if (!sv) return;   // the toolbar's short version: Saving… / ✓ Saved / Offline
-    const x = String(t || ''); sv.textContent = /^Offline|Not saved|retry/i.test(x) ? 'Offline · will save' : /Sav(ing)|Sync(ing)|…/i.test(x) && !/^Saved/i.test(x) ? 'Saving…' : '✓ Saved';
+    const x = String(t || ''); sv.textContent = x === HERE ? 'Waits to send' : /^Offline|Not saved|retry/i.test(x) ? 'Offline · will save' : /Sav(ing)|Sync(ing)|…/i.test(x) && !/^Saved/i.test(x) ? 'Saving…' : '✓ Saved';
     sv.classList.toggle('busy', sv.textContent === 'Saving…'); sv.classList.toggle('warn', /^Offline/.test(sv.textContent));
   }   // only problems show; the rest is for screen readers
   function setTldr(html) { const el = $('#doc-tldr-text'); if (el) el.innerHTML = html; }
@@ -252,10 +362,7 @@
     return `${location.origin}${location.pathname}#/doc/${encodeURIComponent(pid || '')}/${encodeURIComponent(cur.slug)}`;
   }
   function closeDoc() {
-    if (dirty) save();
-    if (craft) { craft.ctl.flush(); craft.ctl.destroy(); craft = null; }
-    if (sess) { sess.leave(); sess = null; peersNow = []; }
-    cur = null; dirty = false; renderList(); renderEditor(); activity();
+    leavePage(); cur = came = null; renderList(); renderEditor(); activity();
   }
 
   // ---------- Sheets and Slides (feat/crafts): sheet.js and deck.js edit docs whose kind is sheet or deck ----------
@@ -263,20 +370,23 @@
   const isCraft = d => !!(d && (d.kind === 'sheet' || d.kind === 'deck'));
   async function craftSave({ body, title, baseVersion }) {
     if (!cur) return null;
-    if (!remote()) {
+    const slug = cur.slug, kept = () => { keepHere(title, body); return { doc: { ...cur, waiting: true } }; };
+    if (later(slug)) return kept();
+    if (!remote() || onlyHere(slug)) {
       const all = local.all(), i = all.findIndex(x => x.slug === cur.slug);
       cur = { ...cur, title, body, version: (cur.version || 1) + 1, updated: new Date().toISOString() }; if (i >= 0) all[i] = cur; local.save(all);
       const li = list.find(x => x.slug === cur.slug); if (li) Object.assign(li, { title, version: cur.version, updated: cur.updated }); return { doc: cur };
     }
     try {
-      const r = await fetch(C.base() + '/api/docs/' + cur.slug, { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (window.TribeStore.get().server || {}).token, ...(C.project && C.project() ? { 'X-Project': C.project() } : {}) },
+      unsure = body;
+      const r = await fetch(C.base() + '/api/docs/' + slug, { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (window.TribeStore.get().server || {}).token, ...(pid || C.project() ? { 'X-Project': pid || C.project() } : {}) },
         body: JSON.stringify({ title, body, baseVersion }) });
-      const d = await r.json();
+      const d = await r.json(); if (cur && cur.slug === slug) unsure = null;
       if (r.status === 409) return { conflict: d.doc };
-      if (!r.ok) return null;
-      cur = { ...cur, ...d.doc }; const li = list.find(x => x.slug === cur.slug); if (li) Object.assign(li, { title: cur.title, version: cur.version, updated: cur.updated }); renderList();
+      if (!r.ok || !cur || cur.slug !== slug) return null;
+      take({ ...cur, ...d.doc }); const li = list.find(x => x.slug === cur.slug); if (li) Object.assign(li, { title: cur.title, version: cur.version, updated: cur.updated }); renderList();
       return { doc: d.doc };
-    } catch { return null; }
+    } catch { return cur && cur.slug === slug ? kept() : null; }
   }
   // "Ask Flint" inside a sheet or deck: the tribe's brain rewrites the body (server/flint.js /api/flint/make)
   // feat/flint-max: sums, sorts, currency, a total row, charts, a pitch from a doc: done here with no model, offline (one Undo each)
@@ -327,8 +437,10 @@
         <button class="btn" id="doc-first">New doc</button></div>`;
       $('#doc-first').onclick = () => createOnce(); return;
     }
-    if (isCraft(cur)) return renderCraft(pane);
+    if (isCraft(cur)) { shown = null; return renderCraft(pane); }
     if (craft) { craft.ctl.destroy(); craft = null; }
+    if (dirty && !inLive() && shown && shown.slug === cur.slug && $('#doc-body')) { typed(); cur = { ...cur, body: shown.now }; }   // typed a moment ago, and only the preview was asked for
+    else from(inLive() ? sess.text() : cur.body || '');
     const words = (cur.body || '').split(/\s+/).filter(Boolean).length;
     const seg = `<div class="seg" role="group" aria-label="Mode"><button data-mode="write" class="${mode === 'write' ? 'on' : ''}" aria-pressed="${mode === 'write'}" title="Edit the doc">✏️ Edit</button><button data-mode="read" class="${mode === 'read' ? 'on' : ''}" aria-pressed="${mode === 'read'}" title="See it as others read it">Preview</button></div>`;
     const page = `
@@ -348,8 +460,7 @@
           <button class="btn ghost dx-tool" id="doc-del" title="Delete doc" aria-label="Delete doc">${L.ico('trash', 17)}</button>
           <span class="dl-save" id="dl-save" role="status" aria-live="polite">✓ Saved</span>
           <button class="btn primary dl-done" id="dl-close" title="Done: save and go back to all files" aria-label="Done">Done</button></div>`;
-      pane.innerHTML = `<div class="doc-banner hidden" id="doc-banner"></div>
-        <div class="dl-head">${L.top({ kind: 'doc', nameId: 'dl-name', title: cur.title, where: remote() ? projName() : 'On this device', statusId: 'doc-status', status: statusText(), peers: '<span class="doc-peers hidden" id="doc-peers" aria-live="polite"></span>', acts })}
+      pane.innerHTML = `<div class="dl-head">${L.top({ kind: 'doc', nameId: 'dl-name', title: cur.title, where: member() ? projName() : 'On this device', statusId: 'doc-status', status: statusText(), peers: '<span class="doc-peers hidden" id="doc-peers" aria-live="polite"></span>', acts })}
           ${L.toolbar()}</div>
         <div class="dl-body">
           <aside class="dl-side" id="dl-side" aria-label="Document tabs and outline">
@@ -365,7 +476,6 @@
     } else {
       wideMode(false);
       pane.innerHTML = `
-      <div class="doc-banner hidden" id="doc-banner"></div>
       <div class="doc-toolbar">
         ${seg}
         <span class="faint" id="doc-status">${esc(statusText())}</span>
@@ -387,7 +497,7 @@
     ta.ondragover = e => e.preventDefault();
     ta.ondrop = async e => { if (e.dataTransfer.files.length) { e.preventDefault(); importFiles([...e.dataTransfer.files]); } };
     pane.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { mode = b.dataset.mode; renderEditor(); });
-    if (inLive()) sess.status();
+    if (inLive()) sess.status(); else if (cur.waiting) setStatus(HERE);
     $('#doc-del').onclick = () => { if (confirmDelete()) remove(); };
     if (DL()) wireLayout(pane, ta, title);
     if (mode === 'read') renderRead();
@@ -550,22 +660,10 @@
     ta.setRangeText(mark + sel + mark, a, b, 'select'); ta.selectionStart = a + mark.length; ta.selectionEnd = a + mark.length + sel.length; changed();
   }
 
-  // ---------- conflicts + live updates ----------
-  function showConflict(theirs) {
-    const b = $('#doc-banner'); if (!b) return;
-    b.classList.remove('hidden');
-    b.innerHTML = `<b>${esc(nameOf(theirs.updatedBy))} edited this doc while you were typing.</b> <span class="faint">Their version is v${theirs.version}.</span>
-      <span style="margin-left:auto;display:flex;gap:8px"><button class="btn" id="cf-theirs">Use theirs</button><button class="btn" id="cf-copy">Copy mine</button><button class="btn primary" id="cf-mine">Keep mine</button></span>`;
-    $('#cf-theirs').onclick = () => { cur = theirs; dirty = false; hideBanner(); renderEditor(); if (liveOn && remote()) open(cur.slug); };
-    $('#cf-copy').onclick = async () => { try { await navigator.clipboard.writeText($('#doc-body').value); window.TribeApp.toast('Your text is on the clipboard'); } catch {} };
-    $('#cf-mine').onclick = async () => { cur.version = theirs.version; hideBanner(); dirty = true; await save({ force: true }); if (!dirty && liveOn && remote()) open(cur.slug); };
-  }
-  function hideBanner() { const b = $('#doc-banner'); if (b) b.classList.add('hidden'); }
-
+  // ---------- what others do ----------
   C.on('doc', d => {
     if (!loaded) return;
-    const i = list.findIndex(x => x.slug === d.slug); if (i >= 0) list[i] = { ...list[i], ...d }; else list.unshift(d);
-    list.sort((a, b) => String(b.updated).localeCompare(String(a.updated))); renderList();
+    put1(d); if (heard) heard.set(d.slug, d); over(); renderList();
     // Live session: the text already arrived as ops; this is just the file being written.
     if (cur && cur.slug === d.slug && inLive()) {
       if (d.version >= (cur.version || 0)) { cur.version = d.version; cur.updated = d.updated; cur.updatedBy = d.updatedBy; }
@@ -573,19 +671,37 @@
       return;
     }
     if (craft && cur && cur.slug === d.slug && d.updatedBy !== (C.state().me || {}).id) { fetchDoc(d.slug).then(f => { if (f && craft && craft.slug === f.slug) { cur = f; craft.ctl.update(f); } }); return; }
-    if (cur && cur.slug === d.slug && d.version > cur.version && d.updatedBy !== (C.state().me || {}).id) {
-      if (dirty) fetchDoc(d.slug).then(showConflict);
-      else fetchDoc(d.slug).then(fresh => { const ta = $('#doc-body'), pos = ta ? ta.selectionStart : 0, focused = document.activeElement === ta;
-        cur = fresh; renderEditor(); if (focused) { const t = $('#doc-body'); t.focus(); t.selectionStart = t.selectionEnd = Math.min(pos, t.value.length); }
-        setStatus(`Updated by ${nameOf(fresh.updatedBy)} · v${fresh.version}`); });
-    }
+    if (cur && cur.slug === d.slug && d.version > cur.version && d.updatedBy !== (C.state().me || {}).id && !waits(d.slug)) open(d.slug);   // theirs comes in, what you are typing stays
   });
-  if (C.on) C.on('project', () => { if (remote() && !dirty) cur = null; });   // the open doc belongs to the project we left
+  if (C.on) C.on('project', () => { if (!member()) return; leavePage(true); cur = came = pid = null; });   // the open doc belongs to the project we left
   if (C.on) C.on('project', () => setTimeout(() => { if (document.body.dataset.view === 'docs' && !cur && !document.querySelector('#doc-pane .fg')) load().catch(() => {}); }, 60));   // p14b: Files opened while the project was still settling: draw it for the project we are in
   C.on('doc-summary', ({ slug, summary }) => { if (cur && cur.slug === slug) { cur.summary = summary; renderTldr(); } });
-  C.on('doc-removed', slug => { list = list.filter(d => d.slug !== slug); renderList(); if (cur && cur.slug === slug) { if (sess) { sess.leave(); sess = null; peersNow = []; } cur = null; renderEditor(); window.TribeApp.toast('This doc was deleted by a teammate'); } });
-  C.on('status', s => { if (s.status === 'online' && loaded) load(); });
-  addEventListener('beforeunload', e => { if (dirty || (sess && sess.pending())) { if (dirty) save(); e.preventDefault(); e.returnValue = ''; } });
+  C.on('doc-removed', slug => { known = known.filter(d => d.slug !== slug); if (heard) heard.set(slug, null); over(); renderList(); if (cur && cur.slug === slug) { if (sess) { sess.leave(); sess = null; peersNow = []; } cur = null; renderEditor(); window.TribeApp.toast('This doc was deleted by a teammate'); } });
+  C.on('status', s => { if (s.status === 'online') { if (loaded) load(); } else if (A.on() && !loaded && onScreen()) load(); });
+  // Words on a live page whose window was closed, or crashed, before the tribe had them (coedit.js): they go on from the outbox
+  const orphans = () => { if (C.hasToken() && !(window.TribeOffline && window.TribeOffline.active && window.TribeOffline.active())) window.TribeCoedit.orphans(w => A.words(w.slug, w, w.project)); };
+  C.on('hello', orphans); C.on('status', () => { if (A.on()) orphans(); });
+  // ---------- what waited has reached the tribe, or not ----------
+  const slugOf = it => (it.method === 'POST' ? 'w-' + it.body.cid : it.path.slice(6));
+  C.on('outbox-sent', ({ item: it, result: r }) => {
+    if (it.kind !== 'doc' || !loaded) return;
+    const was = slugOf(it), d = r && r.doc;
+    if (d) { const { body, summary, ...meta } = d; put1(meta); }
+    over(); renderList();
+    if (!cur || cur.slug !== was || !d) { if (!cur && onScreen()) renderEditor(); return; }
+    if (inLive()) { cur = { ...cur, title: d.title, version: d.version }; return; }   // only its title waited
+    if (waits(d.slug)) { const { title, body } = cur; take(d); cur = { ...cur, title, body }; renamed(d.slug); return; }   // more is on its way
+    arrived(d);
+  });
+  C.on('outbox-failed', ({ item: it }) => {   // awaywork.js has kept what you wrote
+    if (it.kind !== 'doc' || !loaded || !cur || cur.slug !== slugOf(it)) return;
+    if (it.method === 'POST') cur = { ...cur, slug: 'l-' + it.body.cid };   // it stays on this device, also what you type now
+    else open(cur.slug);   // the page as the tribe has it, or the two put together
+  });
+  A.watch('doc', () => { if (!loaded || !member()) return; over(); renderList(); if (!cur && onScreen() && !document.querySelector('#fx-rename')) renderEditor(); });   // something else in the app added, renamed or deleted one with the tribe off
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') park(); });
+  addEventListener('pagehide', park);
+  addEventListener('beforeunload', e => { park(); if (!remote() && A.on()) return; if (dirty || (sess && sess.pending())) { if (dirty) save(); e.preventDefault(); e.returnValue = ''; } });
 
   document.addEventListener('input', e => { if (e.target.id === 'doc-search') { filter = e.target.value; renderList(); } });
   document.addEventListener('click', e => { if (e.target.closest('#doc-new')) createOnce(); });
@@ -593,7 +709,7 @@
   document.addEventListener('dragleave', e => { if (e.target.closest && e.target.closest('#doc-list-wrap') && !e.target.closest('#doc-list-wrap').contains(e.relatedTarget)) $('#doc-list-wrap').classList.remove('over'); });
   document.addEventListener('drop', e => { const w = e.target.closest && e.target.closest('#doc-list-wrap'); if (w) { e.preventDefault(); w.classList.remove('over'); importFiles([...e.dataTransfer.files]); } });
 
-  async function refreshList() { if (remote()) { try { list = (await C.api('/docs')).docs; } catch {} } renderList(); }
+  async function refreshList() { if (remote()) { try { known = (await C.api('/docs')).docs; over(); } catch {} } renderList(); }
   window.TribeDocs = { flintCraft, shelf: () => { if (cur) closeDoc(); }, load, create, importFiles, open, saveNow: () => save(), isDirty: () => dirty || !!(sess && sess.pending()), setLive, live: () => inLive() && sess.joined,
     newSheet: () => newCraft('sheet'), newDeck: () => newCraft('deck'),
     current: () => cur, list: () => list, refreshList, renderList, changed, caretXY, mode: () => mode, setMode: m => { mode = m; renderEditor(); } };

@@ -39,7 +39,7 @@
     // saw its own mark and skipped redrawing, so the bottom-left bar showed "C" a few seconds after load.
     const P = window.TribeProfiles, pm = m && P && (C.state().members || []).find(x => x.id === m.id), lm = !pm && P ? local() : null;
     const drawn = pm ? P.fill(face, pm) : lm ? P.fill(face, lm) : false;
-    if (pm) $('#pf-dot').dataset.state = pm.state || '';
+    if (pm) $('#pf-dot').dataset.state = s.on ? pm.state || '' : 'offline';
     if (!drawn) {
       delete face.dataset.pfSig; face.classList.remove('pf-filled', 'pf-k-emoji', 'pf-k-pixel', 'pf-k-photo', 'pf-k-char', 'pf-anim');
       face.textContent = ([...name.trim()][0] || '').toUpperCase() || '?';

@@ -159,7 +159,7 @@
   }
 
   // ---------- leaving this device's session ----------
-  const PER_TRIBE = /^tribecode\.(project|chatcache|ovcache|cloudsave|outbox|pins|recents|drafts?|tab\.|coordTab|wsTab|helpers|notes\.|flowMin\.)/;
+  const PER_TRIBE = /^tribecode\.(project|last|cop(y|ies)|chatcache|ovcache|cloudsave|outbox|pins|recents|drafts?|tab\.|coordTab|wsTab|helpers|notes\.|flowMin\.)/;
   async function clearSession(forget) {
     const s = S.get(), token = s.server && s.server.token;
     const ca = current(); if (ca && ca.kind === 'server' && ca.acct) { try { await acctApi('/logout', { method: 'POST', token: ca.acct }); } catch {} ca.acct = ''; }   // ends this session on the server

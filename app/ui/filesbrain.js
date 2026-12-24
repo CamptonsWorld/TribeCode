@@ -34,7 +34,7 @@
   // a tribe that only lives in this browser (or an older server) may answer without every list: never trust the shape
   const norm = d => { d = d && typeof d === 'object' ? d : {}; for (const k of ['links', 'notes', 'decisions', 'questions', 'tags']) if (!Array.isArray(d[k])) d[k] = []; if (!d.code || typeof d.code !== 'object') d.code = {}; if (!d.counts || typeof d.counts !== 'object') d.counts = {}; if (!Array.isArray(d.code.github)) d.code.github = []; return d; };
   async function load(force) {
-    if (!C || !C.connected || !C.connected() || !pid()) return null;
+    if (!C || !C.connected || !pid() || !(C.connected() || (window.TribeAway && window.TribeAway.on()))) return null;   // its computer is off: as this device last saw it (copies.js)
     if (!force && st.data && st.pid === pid() && Date.now() - st.at < 4000) return st.data;
     if (st.loading) return st.loading;
     st.loading = (async () => {

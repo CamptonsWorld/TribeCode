@@ -38,12 +38,17 @@ module.exports = function live({ read, write, str }) {
   // Apply an op made by someone outside the live session (REST PUT, agent write_doc, an editor on disk).
   // `base` is the text the writer started from at revision `baseRev`; the op is transformed past later ops.
   function applyExternal(s, by, op, baseRev) {
-    const applied = s.doc.receive(baseRev, op, { by, ext: true });
+    // In the same place as what somebody typed meanwhile, whole lines go in front of it, and words or lines at the end behind it
+    for (const h of s.doc.since(baseRev)) op = OT.transform(op, h.op, x => x.endsWith('\n'))[0];
+    const applied = s.doc.receive(s.doc.rev, op, { by, ext: true });
     if (OT.isNoop(applied)) return;
     moveCursors(s, applied, null);
     s.dirty = true; s.lastBy = by;
     toPeers(s, { type: 'doc-op', slug: s.slug, rev: s.doc.rev, op: applied, by, ext: true });
   }
+
+  // What somebody changed outside the session, from the text they had read to the one they wrote.
+  const change = (was, now) => OT.diffLines(was, OT.apply(now, OT.edges(now, was)));
 
   // Someone edited the file without going through us (git pull, a text editor): merge it in.
   function syncFromDisk(s) {
@@ -51,7 +56,7 @@ module.exports = function live({ read, write, str }) {
     if (Number(d.version) === s.version && d.body === s.saved.trim()) return;
     const baseRev = s.doc.since(s.savedRev) ? s.savedRev : s.doc.rev;
     const base = baseRev === s.savedRev ? s.saved : s.doc.text;
-    applyExternal(s, d.updatedBy || null, OT.diff(base, d.body || ''), baseRev);
+    applyExternal(s, d.updatedBy || null, change(base, d.body || ''), baseRev);
     if (d.title && d.title !== s.title) { s.title = d.title; toPeers(s, { type: 'doc-title', slug: s.slug, title: s.title, by: d.updatedBy || null }); }
     s.version = Number(d.version) || s.version; s.saved = s.doc.text; s.savedRev = s.doc.rev;
   }
@@ -171,8 +176,8 @@ module.exports = function live({ read, write, str }) {
       body = body.slice(0, MAX_TEXT);
       // Writers base their text on what they last read at s.version (= s.saved), so diff from that and
       // let OT carry the edit past anything typed since. A forced write replaces the current text.
-      if (force) applyExternal(s, by, OT.diff(s.doc.text, body), s.doc.rev);
-      else applyExternal(s, by, OT.diff(s.saved, body), s.savedRev);
+      if (force) applyExternal(s, by, change(s.doc.text, body), s.doc.rev);
+      else applyExternal(s, by, change(s.saved, body), s.savedRev);
     }
     if (newTitle && newTitle !== s.title) { s.title = newTitle; s.dirty = true; s.lastBy = by; toPeers(s, { type: 'doc-title', slug, title: newTitle, by }); }
     if (!s.dirty) { s.dirty = true; s.lastBy = by; }   // an unchanged save still bumps the version, like before

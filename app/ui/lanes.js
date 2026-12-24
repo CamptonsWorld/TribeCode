@@ -36,11 +36,12 @@
   }
   const pid = () => (C.project && C.project()) || '';
   const on = () => C.connected && C.connected() && C.hasToken && C.hasToken();
+  const away = () => window.TribeAway.on(), NONE = () => (away() ? !document.body.classList.contains('tribe-off') ? 'Loading…' : 'The Work board shows when your tribe is back. Tasks you add now wait and are sent then.' : 'The Work board shares what your tribe keeps track of. Start a tribe or join one to use it.');
 
   // ---------- data ----------
   async function load() {
     mountShell();
-    if (!on()) { d = null; draw(); return; }
+    if (!on()) { d = away() ? window.TribeCopies.peek(C.lastProject(), '/lanes') : null; draw(); return; }   // its computer is off: as this device last saw it
     if (loading) return loading;
     loading = (async () => {
       try { d = await C.api('/lanes'); } catch { d = null; }
@@ -112,7 +113,7 @@
     if (cur === 'dash') { list.innerHTML = ''; list.hidden = true; if (dash) drawDash(dash); return; }
     if (cur === 'task') { list.innerHTML = ''; list.hidden = true; return; }
     list.hidden = false;
-    if (!d) { list.innerHTML = `<p class="faint ln-none">The Work board shares what your tribe keeps track of. Start a tribe or join one to use it.</p>`; return; }
+    if (!d) { list.innerHTML = `<p class="faint ln-none">${NONE()}</p>`; return; }
     if (cur === 'store') {   // the storehouse draws itself (app/ui/storehouse.js)
       if (!list.querySelector('#sth')) list.innerHTML = '<div id="sth" class="sth"></div>';
       if (window.TribeStorehouse) window.TribeStorehouse.mount(list.querySelector('#sth'), { project: pid(), canLead: !!d.canLead });
@@ -251,7 +252,7 @@
       <button type="button" class="linkish ln-card-all" data-go="${k}">${esc(foot[0])}</button></section>`;
   }
   function dashBody() {
-    if (!d) return `<p class="faint ln-none">The Work board shares what your tribe keeps track of. Start a tribe or join one to use it.</p>`;
+    if (!d) return `<p class="faint ln-none">${NONE()}</p>`;
     const at = allTasks(), open = at.filter(t => t.status !== 'done'), nobody = open.filter(t => t.status === 'backlog' && !t.assignee).length;
     const doing = open.filter(t => t.status === 'doing').length, review = open.filter(t => t.status === 'review').length, doneWk = at.filter(t => t.status === 'done' && week(t.updated)).length;
     const req = items('request'), bugs = items('bug'), dec = items('decision'), need = needsYou();
@@ -527,6 +528,8 @@
     // a vote or a request card changing in chat changes Requests and Decisions too
     C.on('ws', m => { if (!m || !visible()) return; if (['lanes', 'bug', 'suggest', 'proposal', 'living', 'task', 'tasks', 'task-removed', 'milestones', 'vision'].includes(m.type) || ((m.type === 'chat-update' || m.type === 'chat') && m.message && m.message.vote)) { clearTimeout(load.t); load.t = setTimeout(load, 300); } });
     C.on('project', () => { d = null; reqs = []; sig = ''; if (visible()) setTimeout(load, 200); });
+    // back again: what changed meanwhile. Not reached yet: what this device last saw, or why there is nothing
+    let was = ''; C.on('status', ({ status }) => { if (visible() && (status === 'online' ? was !== 'online' : !d)) { clearTimeout(load.t); load.t = setTimeout(load, 300); } was = status; });
   }
   // a reload that lands straight on the Work board can show it before this file is ready: draw once we are connected
   (function boot(n = 0) { if (visible() && on()) { if (!d) load(); return; } if (n < 100) setTimeout(() => boot(n + 1), 200); })();

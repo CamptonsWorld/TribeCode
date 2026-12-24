@@ -11,11 +11,40 @@ words never show up. People see **Send my changes**, **Get the latest**, **backe
   keeps a list of what may be copied and what never is.
 - **Live while connected.** The editors already follow each other live over the websocket. Each successful read
   refreshes the copy (`TribeClient.api` → `TribeCopies.keep`).
-- **Read and change offline.** When the computer that runs the tribe can't be reached, reads come from the copy. App
-  Creator and the website designer open from it. Edits wait on the device: messages and tasks in the outbox, designs as
+- **Read and change offline.** When the computer that runs the tribe can't be reached, reads come from the copy: the chat,
+  the dashboard, the projects, the Work board and Files, also after the app was closed and opened again. App Creator and
+  the website designer open from it too. Edits wait on the device: messages, tasks and pages in the outbox, designs as
   "saved on this device" drafts.
+- **Only for whoever saw it.** Somebody else who signs in on the same device doesn't get the copy. What the first person
+  wrote waits until they are back, and never goes out in another name.
 - **Catches up on reconnect.** When the connection comes back, what waited is sent and the latest is fetched. The copy is
   also refreshed every 10 minutes while connected.
+
+## The chat
+
+The last 60 messages of the open project's chat show the moment TribeCode opens, before the tribe has answered and while
+its computer is off (`app/ui/chatkeep.js`). Private chats are never kept. A message that arrives while the list of messages
+is still on its way is put into it; it used to disappear until the next visit.
+
+## Tasks and pages
+
+With the tribe off you go on working (`app/ui/awaywork.js`). What you add, change or delete on the Work board and in Files
+shows at once, says **Waits to send**, is still there after closing the app, and goes out in order when the tribe is back.
+Before, it was gone from the screen once the tribe was back, and never arrived.
+
+- **Somebody changed the same page meanwhile.** Different lines are put together. When both changed the same line, yours is
+  kept as a page of its own next to theirs, and a line says so. A page somebody deleted comes back with what you wrote.
+- **You type on while the tribe comes back.** Every key counts on top of the text it was typed into, so your words and your
+  caret stay in their line, whatever others changed above and below (`mineOn` in `app/ui/docs.js`). The bar that asked you
+  to pick one of two versions of a page is gone.
+- **The tribe says no.** It stays on this device, a change to a page as a page of its own. A line on the Work board and in
+  Files offers to add it to the open project.
+- **Once, not twice.** Each new task or page has a number of its own, so asking again after a lost answer makes one thing
+  (`madeBefore` in `server/index.js`). Two windows show the same waiting things, and one of them sends.
+- **The last words.** Leaving a page or putting the app away a moment after typing no longer drops them, on a slow line or on
+  one that is dead without anybody knowing yet. What has no answer from the tribe is kept for the next start.
+- **Written from outside.** A page that another app or an AI helper changes on disk is taken line by line (`diffLines` in
+  `server/ot.js`), so what somebody is typing in between stays where it is.
 
 ## When both sides changed something
 
@@ -91,6 +120,10 @@ in. For one-button "Sign in with GitHub" (the device flow):
 More detail in GITHUB-AND-FOLDERS.md and GITHUB-CONNECT.md.
 
 ## Tested
+
+`app/test/e2e_chat_at_once.py` and `app/test/e2e_away_work.py` play the chat and an evening of tasks and pages with the
+tribe off, on a computer and a phone, with two people on one device and two windows. `app/test/e2e_page_together.py` has two
+people type in one page without a pause while the tribe goes off and on. `app/test/live_pages_test.js` is the server's side.
 
 `app/test/e2e_copies_sync.py` covers:
 - two members, with the friend offline: changes to different blocks are put together, and the same block offers the

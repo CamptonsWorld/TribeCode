@@ -4,7 +4,7 @@ A tribe has one home: a computer, or **TribeCode Cloud** (the next page). **Shar
 
 ## When a computer keeps the tribe
 
-That computer is the host. Its folder (`TribeCode` in your home folder) holds everything as plain files, and friends reach it over a link. If the host goes offline (off or asleep), your work waits there until it's back. Nothing is lost.
+That computer is the host. Its folder (`TribeCode` in your home folder) holds everything as plain files, and friends reach it over a link. If the host goes offline (off or asleep), what you write waits on your device until it's back.
 
 In the desktop app, **Settings** › **Tribe & admin** › **Host on this computer** turns the server on and off. Off deletes nothing. **Open at login** is in **Settings** › **Workspace**.
 

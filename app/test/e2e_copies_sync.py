@@ -71,13 +71,15 @@ def main():
 
             inv = api("/invites", "POST", {"maxUses": 5}, htok)[1]["invite"]["code"]
             fctx = b.new_context(viewport={"width": 1300, "height": 820}); fr = fctx.new_page(); fr.on("pageerror", lambda e: errors.append(f"friend: {e}"))
-            fr.add_init_script("try{localStorage.removeItem('tribecode.afterJoin')}catch(e){}")
+            fr.add_init_script("try{localStorage.removeItem('tribecode.afterJoin');localStorage.setItem('tribecode.session.guide:'+location.origin,'1')}catch(e){}")
             # offline emulation does not drop an open socket: keep a handle so going offline can close it, as a lost network would
             fr.add_init_script("(() => { const W = window.WebSocket; window.__socks = []; const F = function (u, p) { if (window.__off) u = 'ws://127.0.0.1:9/'; const s = p ? new W(u, p) : new W(u); window.__socks.push(s); return s; }; F.prototype = W.prototype; ['CONNECTING','OPEN','CLOSING','CLOSED'].forEach(k => F[k] = W[k]); window.WebSocket = F; })()")
             fr.goto(f"{BASE}/join/{inv}"); fr.wait_for_selector("#form:not(.hidden)"); fr.fill("#name", "Maya"); fr.click("#go")
             fr.wait_for_function("window.TribeClient && TribeClient.connected() && window.TribeCopies && window.TribeStatus", timeout=20000)
             fr.wait_for_function(f"TribeClient.project() === '{pid}'", timeout=10000)
             def open_apc(): fr.evaluate(f"void TribeAppCreator.open({{ pid: '{pid}' }})"); fr.wait_for_selector("#apc .apc-edit .ax-screen", timeout=10000)
+            def open_card(pg):   # the line under your name opens "Where your tribe lives"; Your copy is behind "Backup and more"
+                pg.click("#ub-st"); pg.click("#tlv-more summary"); pg.wait_for_selector("#ts-copy")
             def go_offline():
                 fr.evaluate("window.__off = true; window.__socks.forEach(s => { try { s.close(); } catch (e) {} })"); fctx.set_offline(True);   # close first: offline emulation can hold the close handshake (and the status) for long fr.wait_for_function("TribeClient.state().status !== 'online'", timeout=20000)
             def go_online():
@@ -94,7 +96,7 @@ def main():
             # ---------- 3a. counts while offline ----------
             assert fr.evaluate("TribeStatus.copyLine().n") >= 1, fr.evaluate("TribeCopies.pending()")
             fr.wait_for_function("/to send/.test((document.querySelector('#ub-st') || {}).textContent || '')", timeout=10000)
-            fr.click("#ub-st"); fr.wait_for_selector("#ts-copy")
+            open_card(fr)
             line = fr.inner_text("#ts-copy-line"); assert line in ("1 change to send",), line
             assert fr.is_enabled("#ts-copy [data-tsc='send']") and "Get the latest" in fr.inner_text("#ts-copy")
             shot(fr, "offline-count"); fr.keyboard.press("Escape")
@@ -128,7 +130,7 @@ def main():
             print("ok  2. the same block: Two people changed this · Keep mine / Keep theirs / Keep both, and both are kept")
 
             # ---------- 3b. counts and buttons, online ----------
-            fr.click("#ub-st"); fr.wait_for_selector("#ts-copy")
+            open_card(fr)
             assert fr.inner_text("#ts-copy-line").startswith("Up to date"), fr.inner_text("#ts-copy-line")
             assert not fr.is_enabled("#ts-copy [data-tsc='send']"), "nothing to send"
             fr.click("#ts-copy [data-tsc='get']"); fr.wait_for_function("(document.querySelector('#ts-copy-line') || {}).textContent === 'Up to date · just now'", timeout=10000)
@@ -193,7 +195,7 @@ def main():
             shot(fr, "from-github")
             print("ok  5. host off: the friend got the latest from the GitHub backup and App Creator opens it")
             b.close()
-        bad = [e for e in errors if "Failed to fetch" not in e and "WebSocket" not in e and "NetworkError" not in e]
+        bad = [e for e in errors if "Failed to fetch" not in e and "WebSocket" not in e and "NetworkError" not in e and "document is sandboxed" not in e]   # sandboxed: this test's own first script, in the preview's frame
         assert not bad, bad
         print("e2e_copies_sync: all ok")
     finally:

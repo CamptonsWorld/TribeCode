@@ -9,7 +9,8 @@
 // in the side drawer (a bottom sheet on phones) that opens when you click a row. A List | Board toggle keeps the old
 // columns for people who like them (wide enough for real titles). Drag rows between sections or columns.
 // Keys: ↑/↓ move between rows (←/→ between columns on the board), Enter opens, Esc closes, X marks done, A assigns.
-// Uses the tribe server when connected; otherwise keeps tasks locally on this device.
+// Uses the tribe server when connected. With the tribe's computer off: the tasks as this device last saw them, and what you
+// add or change waits and is sent later (awaywork.js). Without a tribe: kept on this device.
 // Public: window.TribeTasks = { load, render, create, patch, all, open(id), close(), typeChips, TYPES, filter(k), view(v) }.
 (function () {
   const $ = s => document.querySelector(s);
@@ -17,7 +18,8 @@
   const COLS = [['backlog', 'Backlog'], ['doing', 'In progress'], ['review', 'Review'], ['done', 'Done']];
   const LKEY = 'tribecode.localTasks', VKEY = 'tribecode.tasksView';
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  let lastSig = '', tasks = [], dragId = null, loaded = false, openId = null, justDragged = 0, draggedId = null;
+  let known = [], tasks = [];   // as the tribe has them; and with what still waits to reach it (awaywork.js)
+  let lastSig = '', dragId = null, loaded = false, openId = null, justDragged = 0, draggedId = null;
   let work = { mode: 'lead', claimLimit: 0, agentAutoAccept: false }, workLead = false;   // feat/tasks-company: how work is shared (server/taskflow.js)
   let calm = true;   // true: the next redraw is a whole new picture (first paint, a filter, List | Board), so rows don't animate in
   let filter = '', allDone = false, view = (() => { try { return localStorage.getItem(VKEY) === 'board' ? 'board' : 'list'; } catch { return 'list'; } })();
@@ -48,54 +50,70 @@
     chev: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 6.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   };
 
-  const remote = () => C.connected();
+  const remote = () => C.connected(), A = window.TribeAway;
+  const away = () => A.on() && !viaGitHub(), member = () => remote() || away();
   const viaGitHub = () => !!(window.TribeGhMailbox && window.TribeGhMailbox.mode() === 'github');
   const local = {
     all() { try { return JSON.parse(localStorage.getItem(LKEY) || '[]'); } catch { return []; } },
     save(list) { try { localStorage.setItem(LKEY, JSON.stringify(list)); } catch {} },
   };
 
+  // The list is a picture of the moment the tribe made it. What changed while it was on its way is put in, or a task a
+  // friend just added would be gone until the next load.
+  let heard = null, pid = null;
   async function load() {
+    const pj = C.lastProject();
     if (remote()) {
-      try { tasks = (await C.api('/tasks')).tasks; } catch (e) { window.TribeApp.toast('Could not load tasks: ' + e.message); }
+      const mine = heard = new Map();
+      try { const got = (await C.api('/tasks')).tasks; if (pj !== C.lastProject()) return load(); known = got.filter(t => !mine.has(t.id)).concat([...mine.values()].filter(Boolean)); } catch (e) { window.TribeApp.toast('Could not load tasks: ' + e.message); }
+      if (heard === mine) heard = null;
       try { const w = await C.api('/tasks/settings'); work = w.settings; workLead = !!w.lead; } catch {}
     }
-    else if (viaGitHub()) tasks = window.TribeGhMailbox.tasks();   // the tribe is offline: the tasks come through GitHub
-    else tasks = local.all();
-    loaded = true; calm = true; render();   // a fresh load is a new picture: nothing animates in
+    else if (viaGitHub()) known = window.TribeGhMailbox.tasks();   // the tribe is offline: the tasks come through GitHub
+    else if (away()) { if (!loaded || pid !== pj) known = ((window.TribeCopies.peek(pj, '/tasks') || {}).tasks || []); }   // what is on the screen is as new as the copy
+    else known = local.all();
+    pid = pj; loaded = true; calm = true; over(); render();   // a fresh load is a new picture: nothing animates in
   }
+  const over = () => { tasks = member() ? A.overTasks(known) : known; };
 
   async function create(title, status, extra = {}) {
     title = String(title || '').trim(); if (!title) return;
     const type = typeOf(extra.type) ? extra.type : undefined, assignee = extra.assignee || null, due = extra.due || undefined;
-    if (remote()) { const { task } = await C.api('/tasks', { method: 'POST', body: { title, status, type, assignee, due } }); upsert(task); }
+    if (member()) { const { task } = await C.api('/tasks', { method: 'POST', body: { title, status, type, assignee, due } }); upsert(task); }
     else if (viaGitHub()) upsert(window.TribeGhMailbox.addTask({ title, status }));
-    else { const now = new Date().toISOString(); const t = { id: 'l-' + Date.now().toString(36), title, status, order: Date.now(), created: now, updated: now, assignee, type, due }; tasks.push(t); local.save(tasks); render(); }
+    else { if (!loaded) tasks = known = local.all(); const now = new Date().toISOString(); const t = { id: 'l-' + Date.now().toString(36), title, status, order: Date.now(), created: now, updated: now, assignee, type, due }; tasks.push(t); local.save(tasks); render(); }
     window.TribeStore.set({ checklist: {} });
   }
 
   async function patch(id, changes) {
     const t = tasks.find(x => x.id === id); if (!t) return;
     Object.assign(t, changes, { updated: new Date().toISOString() }); render();   // optimistic
-    try { if (remote()) upsert((await C.api('/tasks/' + id, { method: 'PATCH', body: changes })).task); else if (viaGitHub()) window.TribeGhMailbox.setTask(id, changes); else local.save(tasks); }
+    try { if (member()) upsert((await C.api('/tasks/' + id, { method: 'PATCH', body: changes })).task); else if (viaGitHub()) window.TribeGhMailbox.setTask(id, changes); else local.save(tasks); }
     catch (e) { window.TribeApp.toast('Change not saved: ' + e.message); load(); }
   }
 
   async function remove(id) {
     const t = tasks.find(x => x.id === id); if (!t) return;
-    tasks = tasks.filter(x => x.id !== id); if (openId === id) close(); render();
-    if (remote()) { try { await C.api('/tasks/' + id, { method: 'DELETE' }); } catch { load(); } } else local.save(tasks);
+    drop(id);
+    if (member()) { try { await C.api('/tasks/' + id, { method: 'DELETE' }); } catch { load(); } } else local.save(tasks);
     window.TribeApp.toast(`Deleted "${t.title}"`, 'ok', { label: 'Undo', run: () => restore(t) });   // p13: a delete can be taken back
   }
   async function restore(t) {   // the same words, place, type, person and date come back (as a new task on the server)
-    if (remote()) {
+    if (member()) {
       try { const { task } = await C.api('/tasks', { method: 'POST', body: { title: t.title, body: t.body || '', status: t.status, type: t.type, assignee: t.assignee || null, due: t.due } }); upsert(task); }
       catch (e) { window.TribeApp.toast('Could not bring it back: ' + e.message); }
     } else { tasks.push(t); local.save(tasks); render(); }
     window.TribeApp.toast(`Brought back "${t.title}"`, 'ok');
   }
 
-  function upsert(t) { const i = tasks.findIndex(x => x.id === t.id); if (i >= 0) tasks[i] = t; else tasks.push(t); render(); }
+  const same = (list, t) => list.findIndex(x => x.id === t.id);
+  function upsert(t) {
+    if (!t.waiting) { const i = same(known, t); if (i >= 0) known[i] = t; else known.push(t); if (heard) heard.set(t.id, t); keep(); }
+    over(); render();
+  }
+  function drop(id) { known = known.filter(t => t.id !== id); if (heard) heard.set(id, null); keep(); over(); tasks = tasks.filter(t => t.id !== id); if (openId === id) close(); render(); }
+  // this device's copy follows what happens on the board, so it is right when the tribe goes off
+  function keep() { clearTimeout(keep.t); const pj = C.project(); keep.t = setTimeout(() => { if (loaded && remote() && pj === C.project()) window.TribeCopies.keep(C.base(), pj, '/tasks', { tasks: known }); }, 1500); }
 
   /* ---------------- what each task needs next ---------------- */
   const hasOwner = t => !!(t.assignee || t.doer === 'flint' || t.doer === 'agent');
@@ -239,6 +257,7 @@
     const done = t.status === 'done';
     const mine = mineToAnswer(t);
     const xtra = [
+      t.waiting && !remote() ? `<span class="tk-cnt aw-wait" title="Goes to your tribe when it’s back">${ico('clock', 12)}<span>Waits to send</span></span>` : '',
       subs.length ? `<span class="tk-cnt${sd === subs.length ? ' is-full' : ''}" title="Checklist"><span class="tk-bar-mini" aria-hidden="true"><i style="width:${Math.round(sd / subs.length * 100)}%"></i></span>${sd}/${subs.length}</span>` : '',
       t.body ? `<span class="tk-cnt" title="Has notes">${IC.notes}</span>` : '',
       (t.labels || []).slice(0, 3).map(l => `<span class="tk-lab">${esc(l)}</span>`).join(''),
@@ -301,7 +320,7 @@
     const board = $('#board'); if (!board) return;
     shell(board);
     const total = tasks.length, done = tasks.filter(t => t.status === 'done').length;
-    const sub = $('#tasks-sub'); if (sub) sub.textContent = `${total} task${total === 1 ? '' : 's'} · ${done} done · ${remote() ? 'shared with your tribe' : 'saved on this device'}`;
+    const sub = $('#tasks-sub'); if (sub) sub.textContent = `${total} task${total === 1 ? '' : 's'} · ${done} done · ${remote() ? 'shared with your tribe' : away() ? 'as you last saw them' : 'saved on this device'}`;
     const md = board.querySelector('#tk-mode'); if (md) { md.hidden = !remote(); const l = work.mode === 'council' ? 'Council' : 'Lead assigns'; if (md.dataset.l !== l) { md.dataset.l = l; md.innerHTML = `${ico(work.mode === 'council' ? 'hand' : 'flag', 14)}<span>${l}</span>${IC.chev}`; } }
     const F = window.TribeFlint, fl = board.querySelector('#tk-flint');
     if (fl) { const h = F && F.ask && total ? `<button type="button" class="tk-chip" data-flint-plan>${ico('flame', 14)}<span>Plan this week with Flint</span></button>` : ''; if (fl.innerHTML !== h) fl.innerHTML = h; }   // p13: hidden while the board is empty, where the welcome's "Ask Flint to plan" is the one way. feat/tasks-company: redrawn only when it changes (it lost its click handler on every presence blip)
@@ -427,8 +446,8 @@
   }
 
   // Who you may hand a task to: leads anyone; everyone else themselves and their own agents (server/taskflow.js).
-  const pickable = m => !remote() || workLead || m.id === meId() || (m.role === 'agent' && m.owner === meId());
-  const assignNote = () => remote() && !workLead ? `<p class="tkp-note">${council() ? 'Council: people claim tasks themselves.' : 'Only a lead assigns tasks to other people.'}</p>` : '';
+  const pickable = m => !member() || workLead || m.id === meId() || (m.role === 'agent' && m.owner === meId());
+  const assignNote = () => member() && !workLead ? `<p class="tkp-note">${council() ? 'Council: people claim tasks themselves.' : 'Only a lead assigns tasks to other people.'}</p>` : '';
 
   /* ---------------- the row menus: Assign and ⋯ ---------------- */
   function closeMenu(refocus) {
@@ -656,9 +675,16 @@
     if (m) return patch(t.id, { doer: m.role === 'agent' ? 'agent' : 'friend', assignee: m.id });
   }
 
-  C.on('task', t => { if (loaded) upsert(t); });
-  C.on('task-removed', id => { tasks = tasks.filter(t => t.id !== id); if (openId === id) close(); render(); });
-  C.on('status', s => { if (s.status === 'online' && loaded) load(); });
+  C.on('task', t => { if (loaded && !(t.by === meId() && tasks.some(x => x.waiting && x.title === t.title && String(x.id).startsWith('w-') && C.sending(x.id.slice(2))))) upsert(t); });   // your own, on its way right now: the answer brings it
+  C.on('task-removed', id => drop(id));
+  C.on('status', s => { if (s.status === 'online' ? loaded : away() && (loaded || $('#view-tasks:not(.hidden)'))) load(); });
+  C.on('outbox-sent', ({ item: it, result: r }) => {   // what waited is with the tribe now
+    if (it.kind !== 'task' || !loaded) return;
+    if (it.method === 'POST' && openId === 'w-' + it.body.cid) openId = r.task.id;
+    calm = true; if (r.task) upsert(r.task); else { over(); render(); }
+  });
+  C.on('outbox-failed', ({ item: it }) => { if (it.kind === 'task' && loaded) load(); });
+  A.watch('task', () => { if (loaded && member()) { over(); render(); } });   // something else in the app added or changed one with the tribe off
   C.on('presence', () => { if (!loaded) return; const a = document.activeElement; if (a && a.classList && (a.classList.contains('quick-add') || (a.closest && a.closest('#tk-drawer, #tk-pop')))) return; render(); });   // a presence blip never wipes what you're typing
   document.addEventListener('click', e => { if (e.target.closest('#task-new')) { const i = $('#tk-add'); if (i) i.focus(); } });
   document.addEventListener('keydown', e => { if (e.key !== 'Escape' || e.defaultPrevented) return; if (document.getElementById('tk-pop')) return closeMenu();   /* the small menus (How work is shared, assign, ⋯) close first */ if (openId) close(); });

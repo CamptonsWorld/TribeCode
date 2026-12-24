@@ -148,6 +148,7 @@ def main():
             fask(pg, "designer", "website for my app")
             assert cfg(pg)["template"] == "saas", cfg(pg)["template"]
             mode0, hist0 = cfg(pg)["theme"]["mode"], pg.evaluate("TribeSiteDesigner.state().hist")
+            prices0 = [x["props"] for x in blocks(pg) if x["type"] == "pricing"]   # the template brings a pricing section of its own
             # three steps, one Undo
             out = fask(pg, "designer", "add a pricing section with three plans, make the middle one highlighted, then switch to dark mode")
             pr = next(x for x in blocks(pg) if x["type"] == "pricing")
@@ -159,7 +160,7 @@ def main():
             shot(pg, "flint-compose.png")
             fask(pg, "designer", "undo that")
             assert cfg(pg)["theme"]["mode"] == mode0 and pg.evaluate("TribeSiteDesigner.state().hist") == hist0, "undo that takes all three back"
-            assert not any(pl.get("hot") for x in blocks(pg) if x["type"] == "pricing" for pl in x["props"].get("plans", [])), "the highlight is gone too"
+            assert [x["props"] for x in blocks(pg) if x["type"] == "pricing"] == prices0, "the highlight is gone too"
             ran.append("designer: one Undo for three steps")
             fask(pg, "designer", "add a pricing section with 2 plans and then make the second one highlighted")
             pr = next(x for x in blocks(pg) if x["type"] == "pricing")
@@ -287,7 +288,7 @@ def main():
             # ================= Flint's page =================
             pg.evaluate("TribeFlintPage.open()"); pg.wait_for_selector("#flint-page:not([hidden]) .fpg-cap", timeout=5000)
             assert pg.locator(".fpg-lv.on").count() == 1 and pg.locator(".fpg-lv.on").get_attribute("data-lv") == "none", "no AI is the active level"
-            assert pg.locator(".fpg-lv").count() == 5 and pg.is_visible("#fp-local") and "FLINT-RESEARCH" in pg.get_attribute("#fp-plan", "href")
+            assert pg.locator(".fpg-lv").count() == 4 and pg.locator(".fpg-lv[data-lv=credits]").count() == 0 and pg.is_visible("#fp-local") and "FLINT-RESEARCH" in pg.get_attribute("#fp-plan", "href")
             n_all = pg.locator(".fpg-cap").count(); assert n_all >= 40, n_all
             groups = pg.locator(".fpg-grp h3").all_inner_texts()
             for g in ["Website designer", "Design canvas", "Docs", "Sheets", "Slides", "Your tribe"]:

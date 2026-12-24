@@ -52,7 +52,8 @@ def main():
             pg.wait_for_timeout(6000); pg.keyboard.press("Escape"); pg.wait_for_timeout(600)
             pid = pg.evaluate("TribeClient.project()")
             pg.evaluate("""pid => TribeClient.api(`/projects/${encodeURIComponent(pid)}/site-config`, { method: 'PUT', project: pid, body: { config: { pages: [{ blocks: [{ type: 'hero', props: { title: 'Run Club', subtitle: 'Every Saturday at 7' } }] }] }, force: true } })""", pid)
-            pg.evaluate("TribeApp.show('home')"); pg.wait_for_selector("#pj-band-slot .db-band .db-bar", timeout=15000)
+            pg.evaluate("TribeApp.show('home')"); pg.click("#pj-home-slot .ph-band [data-ph=today]", timeout=15000)   # the project's home is its preview now: Today opens the dashboard
+            pg.wait_for_selector("#pj-band-slot .db-band .db-bar", timeout=15000)
             pg.wait_for_function("document.querySelectorAll('#pj-band-slot .db-tab').length >= 2", timeout=15000)
             pg.wait_for_selector("#fd", timeout=15000)
 

@@ -188,7 +188,7 @@ def main():
             phone.goto(BASE + "/?skipIntro=1")
             phone.wait_for_function("TribeClient.connected()")
             phone.evaluate("TribeShell.go('agents')"); phone.wait_for_selector("#view-coord:not(.hidden) #ao-box .fl-in")
-            phone.click("#ofl-strip [data-ofl-sheet='work']"); phone.wait_for_selector("#view-coord:not(.hidden) #fl-agents")
+            phone.click("#ao-more"); phone.click("#ao-menu [data-aom='tab-work']"); phone.wait_for_selector("#view-coord:not(.hidden) #fl-agents")   # phones: the panel's tabs are in the office's ⋯
             wait_text(phone, "#fl-agents", "Maya")
             assert phone.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), phone.evaluate("document.documentElement.scrollWidth")
             boxes = phone.evaluate("[...document.querySelectorAll('#ao-work > *')].map(c => { const r = c.getBoundingClientRect(); return [r.left, r.right]; })")

@@ -18,6 +18,7 @@ BASE = f"http://localhost:{PORT}"
 SHOTS = sys.argv[sys.argv.index("--shots") + 1] if "--shots" in sys.argv else ""
 OUT = sys.argv[sys.argv.index("--json") + 1] if "--json" in sys.argv else ""
 CHROME = "/usr/bin/google-chrome" if os.path.exists("/usr/bin/google-chrome") else None
+ARGS = ["--no-proxy-server", "--disable-features=IsolateSandboxedIframes"]   # a pretend phone draws a page that has its own process at half size, and taps miss it
 errors = []
 
 AUDIT_JS = r"""
@@ -55,7 +56,7 @@ ALL_BLOCKS_JS = """() => { const S = window.TribeSiteCfg; let c = S.blank('Audit
 
 
 def audit(pw):
-    b = pw.chromium.launch(executable_path=CHROME, args=["--no-proxy-server"])
+    b = pw.chromium.launch(executable_path=CHROME, args=ARGS)
     page = b.new_page(viewport={"width": 1280, "height": 900})
     page.set_content("<!doctype html><div id='host'></div>")
     page.add_script_tag(path=str(UI / "sitecfg.js"))
@@ -177,7 +178,7 @@ def walk(pw):
             except Exception: pass
             time.sleep(0.2)
         tok = api("/bootstrap", "POST", {"name": "Mara"})[1]["token"]; pid = api("/projects", token=tok)[1]["projects"][0]["id"]
-        b = pw.chromium.launch(executable_path=CHROME, args=["--no-proxy-server"])
+        b = pw.chromium.launch(executable_path=CHROME, args=ARGS)
         ctx = b.new_context(viewport={"width": 1440, "height": 900}); ctx.add_init_script(settings_js("Mara", tok, pid))
         pg = ctx.new_page(); watch(pg, "walk"); pg.goto(BASE + "/?skipIntro=1")
         pg.wait_for_function("window.TribeSiteDesigner && window.TribeSiteParts && TribeClient.connected()", timeout=20000)
@@ -236,7 +237,7 @@ def live(pw):
             time.sleep(0.2)
         tok = api("/bootstrap", "POST", {"name": "Mara"})[1]["token"]
         pid = api("/projects", token=tok)[1]["projects"][0]["id"]
-        b = pw.chromium.launch(executable_path=CHROME, args=["--no-proxy-server"])
+        b = pw.chromium.launch(executable_path=CHROME, args=ARGS)
         ctx = b.new_context(viewport={"width": 1440, "height": 900}); ctx.add_init_script(settings_js("Mara", tok, pid))
         pg = ctx.new_page(); watch(pg, "mara")
         pg.goto(BASE + "/?skipIntro=1")

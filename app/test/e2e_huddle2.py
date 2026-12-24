@@ -79,7 +79,7 @@ def main():
         assert any("turn:relay.example.org:3478" in json.dumps(s) for s in ice["iceServers"]), ice
         assert ok(api("/calls/config", token=maya))["turn"][0]["credential"] == "••••", "friends don't see the TURN password in settings"
         ok(api("/calls/config", "PUT", {"lanOnly": True}, token=host))
-        assert ok(api("/calls/ice", token=maya)) == {"iceServers": [], "lanOnly": True}
+        assert ok(api("/calls/ice", token=maya)) == {"iceServers": [], "lanOnly": True, "relay": False}
 
         with sync_playwright() as p:
             b = p.chromium.launch(args=["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--autoplay-policy=no-user-gesture-required"])
@@ -102,7 +102,7 @@ def main():
             # raise hand
             o.click("#call-stage .cs-bar [data-c='hand']")
             m.wait_for_function("TribeHuddle.roster().some(x => x.hand)", timeout=5000)
-            m.wait_for_selector("#huddle-box .hface .hand", timeout=5000)
+            m.wait_for_selector("#huddle-box .hface[title*='hand raised'] .hb", timeout=5000)
             o.click("#call-stage .cs-bar [data-c='hand']")
             m.wait_for_function("!TribeHuddle.roster().some(x => x.hand)", timeout=5000)
 

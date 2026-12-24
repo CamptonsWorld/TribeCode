@@ -160,7 +160,7 @@ def main():
             ok(api("/ask/policy", "PUT", {"policy": "never"}, token=htok), "never")
             assert ok(api("/ask", token=ftok, project=pid), "who")["kind"] == "queue"
             ollama = subprocess.Popen(["node", str(ROOT / "app" / "test" / "mock_ollama.js"), str(OLLAMA)], stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
-            time.sleep(0.8); api("/brain", token=htok)
+            time.sleep(0.8); api("/llm", token=htok)
             wait_until(lambda: ok(api("/ask", token=ftok, project=pid), "who")["kind"] == "brain", 10, "the local model is the answer now")
             send(ph, "@ai what is next?")
             wait_until(lambda: "Local" in ph.inner_text("#chat-list") or "brain" in ph.inner_text("#chat-list").lower(), 15, "the local model answered in chat")

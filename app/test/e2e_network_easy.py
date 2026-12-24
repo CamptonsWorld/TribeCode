@@ -77,8 +77,8 @@ def main():
 
             # ---------- How we're connected (the host) ----------
             host.wait_for_function("(TribeClient.state().members || []).some(m => m.name === 'Maya' && m.online)", timeout=10000)
-            host.click("#ub-st"); host.wait_for_selector("#ts-pop [data-ts='net']")
-            host.click("#ts-pop [data-ts='net']"); host.wait_for_selector("#nm-sheet .nm-map", timeout=10000)
+            host.click("#ub-st"); host.click("#tlv-more > summary")   # the corner's status opens Sharing and backup
+            host.click("#tlv-more [data-tlv='net']"); host.wait_for_selector("#nm-sheet .nm-map", timeout=10000)
             def node(pg, name):
                 return pg.evaluate("n => { const el = [...document.querySelectorAll('#nm-sheet .nm-node')].find(x => x.querySelector('.nm-name').textContent === n); return el ? el.querySelector('.nm-lab').textContent : null; }", name)
             host.wait_for_function("[...document.querySelectorAll('#nm-sheet .nm-node')].some(x => x.textContent.includes('Same Wi-Fi'))", timeout=8000)

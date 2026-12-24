@@ -19,7 +19,7 @@ PHONE = dict(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_m
 
 
 def named(page, name):
-    page.add_init_script("if (!localStorage.getItem('tribecode.settings.v1')) localStorage.setItem('tribecode.settings.v1', JSON.stringify({name: %r}))" % name)
+    page.add_init_script("try { if (!localStorage.getItem('tribecode.settings.v1')) localStorage.setItem('tribecode.settings.v1', JSON.stringify({name: %r})); } catch (e) {}" % name)   # the preview's own frame has no storage
 
 def wait_text(page, sel, text, timeout=10000):
     page.wait_for_function("([s, t]) => { const e = document.querySelector(s); return e && (e.value || e.textContent).includes(t); }", arg=[sel, text], timeout=timeout)
@@ -89,7 +89,7 @@ def main():
 
             # ---- the composer opens from the checklist with prefilled prompts
             host.evaluate("TribeApp.show('home')")
-            host.wait_for_selector("#pj-check [data-ck=vision]")
+            host.wait_for_selector("#pj-bio.empty")   # what you're making is asked in the one line under the project's name
             host.evaluate("TribeAssist.vision(TribeProjects.cur(), { host: true, done: () => TribeProjects.overview() })")   # pass 9: no button opens the composer; it is tested directly
             host.wait_for_selector(".av-wrap #av-gist")
             what = host.input_value("#av-gist")
@@ -139,8 +139,7 @@ def main():
             assert "vision" in srcs, s1   # "Three levels" / "A boss" from the saved vision
             allt = [s["title"] for s in s1]
             assert len(set(map(lambda t: frozenset(words(t)), allt))) == len(allt), "no duplicate suggestions"
-            host.wait_for_selector("#pj-check [data-ck=newtask]")
-            host.click("#pj-check [data-ck=newtask]")
+            host.click("#nest-ws-tasks"); host.click("#task-new")   # the first task is done, so the next step no longer asks for one
             host.wait_for_selector("#as-tasks .as-idea", timeout=10000)
             k = host.locator("#as-tasks .as-idea").count(); assert 3 <= k <= 5, k
             ui_titles = host.eval_on_selector_all("#as-tasks .as-it b", "els => els.map(e => e.textContent)")

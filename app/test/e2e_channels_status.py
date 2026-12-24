@@ -258,6 +258,7 @@ def main():
             pm.evaluate("TribeStatus._idleFor(11 * 60000)")
             until(lambda: ok(api("/chan2", token=maya))["status"]["presence"] == "idle", "auto-away")
             assert ok(api("/chan2", token=maya))["status"]["auto"] is True
+            pm.wait_for_function("document.querySelector('#pf-dot').dataset.state === 'idle'", timeout=8000)   # Maya's own page knows it too
             pm.mouse.click(640, 300)
             until(lambda: ok(api("/chan2", token=maya))["status"]["presence"] == "online", "back on activity")
 

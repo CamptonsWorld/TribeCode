@@ -45,7 +45,9 @@ def watch(page, who):
     page.on("console", lambda m: errors.append(f"{who} console: {m.text}") if m.type == "error" and "Failed to load resource" not in m.text else None)
 
 
-NO_OVERFLOW = """() => { const wide = [...document.querySelectorAll('body *')].filter(e => e.offsetParent && e.getBoundingClientRect().right > innerWidth + 1 && !e.closest('.wt-row, .pl-grid, #board, .hidden, [hidden]')).map(e => e.id || e.className).slice(0, 5);
+# a row that scrolls sideways inside the page (chips, kinds) may go on past the edge, and so may a line that ends in "…"
+NO_OVERFLOW = """() => { const row = e => { for (let p = e.parentElement; p && !p.matches('.main, .window, body'); p = p.parentElement) if ((/auto|scroll/.test(getComputedStyle(p).overflowX) || getComputedStyle(p).textOverflow === 'ellipsis') && p.scrollWidth > p.clientWidth + 1) return p.getBoundingClientRect().right <= innerWidth + 1; return false; };
+  const wide = [...document.querySelectorAll('body *')].filter(e => e.offsetParent && e.getBoundingClientRect().right > innerWidth + 1 && !e.closest('.wt-row, .pl-grid, #board, .hidden, [hidden]') && !row(e)).map(e => e.id || e.className).slice(0, 5);
   return { page: document.documentElement.scrollWidth <= innerWidth + 1, wide }; }"""
 
 
@@ -82,8 +84,8 @@ def main():
             # 1. five steps (feat/folder-sync): where it lives is the code repository, one step; sharing comes last
             host.wait_for_selector("#pj-check.hero .ock-card", timeout=15000)
             steps = host.eval_on_selector_all("#pj-check .ock-row", "els => els.map(e => e.dataset.step)")
-            assert [s for s in steps if s != "flint"] == ["vision", "task", "claude", "home", "share"], steps   # "flint" is the optional setup row (flintsetup.js, v0.36)
-            assert "of 5" in host.text_content("#pj-check-n")   # pass 6: one compact step, "1 of 5"; the big intro is gone
+            assert [s for s in steps if s != "flint"] == ["task", "claude", "home", "share"], steps   # what it is: said in the preview's box above; "flint" is the optional setup row (flintsetup.js, v0.36)
+            assert "of 4" in host.text_content("#pj-check-n")   # pass 6: one compact step, "1 of 4"; the big intro is gone
             assert "set up sharing and backup" in host.text_content("#pj-check [data-step=home]").lower()
             assert "create the code repository" not in host.text_content("#pj-check").lower(), "no separate repo step"
             assert host.locator("#pj-check [data-step=friend]").count() == 0
@@ -94,7 +96,7 @@ def main():
             assert host.locator("#view-tabs").is_hidden(), "no sub-tab row until the project is going"
             host.evaluate("TribeApp.show('bugs')"); host.wait_for_selector("#view-tabs:not(.hidden) #wt-bugs", timeout=5000)   # deep links still work
             assert host.locator("#view-tabs #wt-calendar").count() == 0, "only the Work board and the tab on screen"
-            host.evaluate("TribeApp.show('home')"); host.wait_for_selector("#pj-check.hero [data-ck=vision]", timeout=10000)
+            host.evaluate("TribeApp.show('home')"); host.wait_for_selector("#pj-check.hero [data-step=task] [data-ck]", timeout=10000)
 
             # 2. the vision: category chips + the gist -> a local draft; Save sets the kind
             host.evaluate("TribeAssist.vision(TribeProjects.cur(), { host: true, done: () => TribeProjects.overview() })"); host.wait_for_selector("#av-cats .av-cat")
@@ -230,6 +232,7 @@ def main():
             ph.evaluate("TribeApp.show('home')"); ph.wait_for_selector("#pj-setup .su-role", timeout=15000)
             ph.wait_for_selector("#pj-insp .sx-item", timeout=15000); ph.wait_for_timeout(300)
             no_overflow(ph, "phone dashboard"); ph.evaluate("(document.querySelector('#pj-setup') || document.body).scrollIntoView()"); shot(ph, "phone-dashboard")
+            ph.click("#pj-home-slot .ph-band [data-ph=today]")   # the project's home is its preview now; Today opens the rest
             ph.click("#pj-setup [data-role=writer]"); ph.wait_for_selector(".su-flow .su-opt"); no_overflow(ph, "phone role chooser")
             ph.click(".su-flow .su-opt >> nth=0"); ph.wait_for_selector("#pj-setup [data-role=writer].on", timeout=10000)
             ph.evaluate("TribeAssist.vision(TribeProjects.cur(), { host: true, done: () => TribeProjects.overview() })"); ph.wait_for_selector("#av-cats .av-cat"); ph.wait_for_timeout(200); no_overflow(ph, "phone vision composer"); shot(ph, "phone-vision")

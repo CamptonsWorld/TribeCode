@@ -133,14 +133,12 @@ def main():
             o.click("#call-stage .cs-bar [data-c='cam']")
             m.wait_for_function("!document.querySelector('#call-stage .cs-tile.has-video')", timeout=15000)
 
-            # a phone that can't share gets told, not a dead button
+            # a phone that can't share has no dead button; More says why
             ph = open_as(b, "Jay", jay, phone=True, no_share=True)
             ph.evaluate("TribeHuddle.join()"); ph.wait_for_function("TribeHuddle.inCall()", timeout=8000)
-            ph.evaluate("TribeCall.open()"); ph.wait_for_selector("#call-stage:not(.hidden) .cs-bar [data-c='share'].na")
-            ph.click("#call-stage .cs-bar [data-c='share']")
-            wait_text(ph, "#nx-sheet", "Share from a laptop", timeout=5000)   # next options (nextopts.js), not a dead button
-            assert ph.evaluate("!!document.querySelector('#nx-sheet [data-nx=camera]')"), "offers the camera instead"
-            ph.click("#nx-sheet [data-nx=qr]"); wait_text(ph, "#nx-sheet", "Join the call there", timeout=3000)
+            ph.evaluate("TribeCall.open()"); ph.wait_for_selector("#call-stage:not(.hidden) .cs-bar [data-c='more']")
+            assert ph.is_hidden("#call-stage .cs-bar [data-c='share']"), "no dead button"
+            ph.click("#call-stage .cs-bar [data-c='more']"); wait_text(ph, "#call-stage .cs-pm", "You can still watch when someone shares from a computer", timeout=5000)
             ph.keyboard.press("Escape")
             assert ph.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
             ph.screenshot(path=str(SHOTS / "phone-stage.png"))

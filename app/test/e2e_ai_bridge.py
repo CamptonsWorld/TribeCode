@@ -237,6 +237,7 @@ def main():
             # ---- 5. A site config imports into the website designer as a new version
             pg.evaluate("TribePreview.close && TribePreview.close()")
             pg.evaluate("TribeSiteDesigner.open({})"); pg.wait_for_function("TribeSiteDesigner.state() && TribeSiteDesigner.state().open", timeout=15000)
+            pg.click("#wdz-start [data-kind='all']"); pg.click("#wdz-start .wdz-tpl"); pg.wait_for_selector("#wdz-start", state="hidden")   # a new site starts with its kind and a template
             pg.click("#wdz [data-wdz='more']"); pg.wait_for_selector("#wdz-more", state="visible"); pg.click("#wdz-freeai");   # Ask a free AI lives under More since the one-row top bar
             pg.wait_for_selector("#aib:not([hidden]) #aib-out")
             pg.wait_for_function("document.querySelector('#aib-pack').textContent.includes('site.json')")
@@ -254,7 +255,7 @@ def main():
 
             # ---- 6. Other ways in: the AI-boost card's third button, Flint
             pg.evaluate("TribeAIBridge.close(); const d = document.createElement('div'); d.id = 'bx'; d.innerHTML = TribeBoost.html({ ask: 'make the jump higher' }); document.querySelector('.main').prepend(d); TribeBoost.bind(d)")
-            assert pg.locator("#bx [data-boost]").count() == 3
+            assert pg.locator("#bx [data-boost]").count() == 2 and pg.locator("#bx [data-boost='credits']").count() == 0   # plans and credits only once the host sells them
             pg.click("#bx [data-boost='free']"); pg.wait_for_selector("#aib:not([hidden]) #aib-out")
             assert pg.input_value("#aib-goal") == "make the jump higher"
             pg.evaluate("TribeAIBridge.close(); document.querySelector('#bx').remove()")
@@ -267,11 +268,11 @@ def main():
             pg.evaluate("TribeShell.go('docs')"); pg.wait_for_function("document.body.dataset.view === 'docs'")
             pg.click("#nest-ws-agents"); pg.wait_for_function("document.body.dataset.view === 'coord'", timeout=8000)
             pg.evaluate("TribeShell.go('docs')"); pg.wait_for_function("document.body.dataset.view === 'docs'")
-            pg.keyboard.press("Control+k"); pg.wait_for_selector("#palette:not(.hidden)"); pg.keyboard.type("Agents Hub"); pg.wait_for_timeout(300); pg.keyboard.press("Enter")
-            pg.wait_for_function("document.body.dataset.view === 'coord'", timeout=8000)
+            pg.keyboard.press("Control+k"); pg.wait_for_selector("#palette:not(.hidden)"); pg.keyboard.type("Your AI tools"); pg.wait_for_timeout(300); pg.keyboard.press("Enter")
+            pg.wait_for_function("document.body.dataset.view === 'agents-hub'", timeout=8000)
             pg.evaluate("TribeShell.go('docs')"); pg.wait_for_function("document.body.dataset.view === 'docs'")
             pg.evaluate("TribeFlint.ask('open agents hub')"); pg.wait_for_function("document.body.dataset.view === 'coord'", timeout=8000)
-            pg.wait_for_selector("#view-coord #aib-guide")
+            pg.evaluate("TribeShell.go('agents-hub')"); pg.wait_for_selector("#view-agents-hub #aib-guide")   # the guide is on Your AI tools; the Agents page itself is the office
             assert pg.locator("#aib-guide .aib-prov").count() == 5
             names = pg.evaluate("[...document.querySelectorAll('#aib-guide .aib-prov b')].map(b => b.textContent)")
             assert names == ["ChatGPT", "Gemini", "Claude", "Copilot", "Le Chat"], names
@@ -289,10 +290,10 @@ def main():
 
             # ---- 8. Phones (390px)
             ph = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, device_scale_factor=2)
-            ph.add_init_script(f"localStorage.setItem('tribecode.settings.v1', JSON.stringify({{name:'Milo', onboarded:true, theme:'dark', server:{{url:'{BASE}', token:'{host}'}}, tour:{{done:true}}}})); localStorage.setItem('tribecode.project:{BASE}', '{pid}');")
+            ph.add_init_script(f"try {{ localStorage.setItem('tribecode.settings.v1', JSON.stringify({{name:'Milo', onboarded:true, theme:'dark', server:{{url:'{BASE}', token:'{host}'}}, tour:{{done:true}}}})); localStorage.setItem('tribecode.project:{BASE}', '{pid}'); }} catch (e) {{}}")
             phone = ph.new_page(); watch(phone, "phone")
             phone.goto(BASE + "/?skipIntro=1"); phone.wait_for_function("TribeClient.connected() && window.TribeAIBridge")
-            phone.evaluate("TribeShell.go('agents')"); phone.wait_for_selector("#view-coord #aib-guide")
+            phone.evaluate("TribeShell.go('agents-hub')"); phone.wait_for_selector("#view-agents-hub #aib-guide")
             boxes = phone.evaluate("[...document.querySelectorAll('#aib-guide .aib-prov, #aib-guide .aib-steps li')].map(c => { const r = c.getBoundingClientRect(); return [r.left, r.right]; })")
             assert boxes and all(l >= 0 and r <= 391 for l, r in boxes), boxes
             phone.evaluate("TribeAIBridge.open({ fresh: true, tab: 'back', reply: arguments[0] })".replace("arguments[0]", json.dumps(REPLY)))

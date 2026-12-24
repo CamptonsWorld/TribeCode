@@ -13,11 +13,13 @@ SHOTS = Path(os.environ.get("SHOTS", "")) if os.environ.get("SHOTS") else None
 errors = []
 http = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
-# records every label the flier shows, whether it was visible, and whether something was outlined at that moment
-SPY = """(() => { window.__ff = []; const tick = () => { const f = document.getElementById('flint-fly');
+# records every label the flier shows, whether it was visible, and whether something was outlined at that moment. An observer,
+# not a look per frame: without a model Flint writes a doc in a few milliseconds, so "Writing…" can be gone before the next frame
+SPY = """(() => { window.__ff = []; const look = () => { const f = document.getElementById('flint-fly');
   if (f) { const l = f.querySelector('.ffly-l').textContent, on = f.classList.contains('on'), sel = document.querySelector('.ffly-sel');
     const last = window.__ff[window.__ff.length - 1]; const rec = l + '|' + on + '|' + (sel ? (sel.id || sel.className.split(' ')[0] || sel.tagName) : '');
-    if (!last || last !== rec) window.__ff.push(rec); } requestAnimationFrame(tick); }; tick(); })()"""
+    if (!last || last !== rec) window.__ff.push(rec); } };
+  new MutationObserver(look).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class'] }); look(); })()"""
 
 
 def api(path, method="GET", body=None, token=None):

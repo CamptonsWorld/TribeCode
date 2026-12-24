@@ -90,8 +90,7 @@ def main():
             ys = host.evaluate("['#dash-now', '#dash-today', '#hp-tasks', '#hh-msgs', '#hh-prev'].map(s => { const e = document.querySelector(s); return e ? Math.round(e.getBoundingClientRect().top + scrollY) : -1; })")
             assert -1 not in ys and ys == sorted(ys), ys
             # messages: the mention first
-            host.wait_for_selector("#hh-msgs .hh-row", timeout=8000)
-            assert "check the menu page" in host.inner_text("#hh-msgs .hh-row >> nth=0"), host.inner_text("#hh-msgs")
+            host.wait_for_function("(() => { const r = document.querySelector('#hh-msgs .hh-row'); return r && /check the menu page/.test(r.innerText); })()", timeout=8000)
             print("ok  Right now ranks approval > meeting > mention, the overdue task is in Your tasks; same order in TribeDigest.facts()")
 
             # the flame: label, badge

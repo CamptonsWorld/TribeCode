@@ -129,7 +129,7 @@ def main():
             pid = pg.evaluate("TribeProjects.current()") or pg.evaluate("TribeClient.state().projects[0].id")
             pg.evaluate(f"TribeProjects.switchTo && TribeProjects.switchTo('{pid}')"); time.sleep(0.4)
             r = pg.evaluate("TribeCompany.create ? TribeCompany.create().then(() => 'ok').catch(e => e.message) : 'none'")
-            pg.evaluate("TribeCompany.open()"); pg.wait_for_selector(".co-seat[data-seat]", timeout=10000)
+            pg.evaluate("TribeCompany.open()"); pg.click("#co-more > summary"); pg.wait_for_selector(".co-seat[data-seat]", timeout=10000)   # the roles are under More
             seat = pg.evaluate("[...document.querySelectorAll('.co-seat[data-seat]')].map(x => x.dataset.seat).find(Boolean)")
             pg.evaluate(f"TribeCompany.openSeat('{seat}')"); pg.wait_for_selector(".co-sh-body [data-ab='seat']", timeout=8000)
             pg.evaluate("document.querySelector('#cs-goal').value = ''")
@@ -139,10 +139,9 @@ def main():
             pg.evaluate("document.querySelector('#invite-modal') && document.querySelector('#invite-modal').classList.add('hidden')")
 
             # ---------- Home: today's plan from Flint ----------
-            pg.evaluate("TribeHub.open('home')"); pg.wait_for_selector("#flint-home [data-fhq='plan my day']", timeout=10000)
-            pg.click("#flint-home [data-fhq='plan my day']")
-            pg.wait_for_function("document.querySelector('#flint-home .fh-thread').innerText.includes(\"Today's plan\")", timeout=8000)
-            plan = pg.inner_text("#flint-home .fh-thread"); assert "Build the leaderboard" in plan or "Review" in plan or "Nobody" in plan, plan
+            pg.evaluate("TribeHub.open('home')"); pg.fill("#flint .fl-in", "plan my day"); pg.press("#flint .fl-in", "Enter")   # Flint sits beside Home now, not in a card on it
+            pg.wait_for_function("document.querySelector('#flint .fl-thread').innerText.includes(\"Today's plan\")", timeout=8000)
+            plan = pg.inner_text("#flint .fl-thread"); assert "Build the leaderboard" in plan or "Review" in plan or "Nobody" in plan, plan
 
             # ---------- 2. with AI: the same ✦, refined in place ----------
             st, d = api("/llm", "PUT", {"provider": "custom", "baseUrl": f"http://127.0.0.1:{FAKE}/v1", "model": "tiny-model", "key": "sk-test-0123456789"}, token=tok); assert st == 200, d

@@ -97,6 +97,9 @@ def no_dupes(page):
 # Work with no tribe stays global with a next step, the logo is always Home, one pane on screen, no dead ends.
 GLOBAL = [("nest-hub", "hub", "Your dashboard", "#/hub"), ("nest-docs-all", "docs-all", "Files", "#/hub/docs"), ("nest-design-all", "design-all", "Design Studio", "#/hub/design"), ("nest-repos-all", "repos-all", "Code", "#/hub/repos"),
           ("nest-work", "work", "Work", "#/hub/work"), ("nest-fleet", "fleet", "Agents", "#/fleet")]
+def global_rows(quiet, key=""):
+    """The rows of the global sidebar. Messages is a window over the page, not a page (messages.js), so it isn't in GLOBAL."""
+    r = [g[1] for g in GLOBAL if not (quiet and g[1] == "fleet" and key != "fleet")]; return r[:1] + ["messages-all"] + r[1:]
 STATE = """() => ({ view: document.body.dataset.view, global: document.body.classList.contains('global'), place: TribeRouter.where().place,
   lit: [...document.querySelectorAll('.side [data-pnav].on')].filter(e => e.offsetParent).map(e => e.dataset.pnav),
   rows: [...document.querySelectorAll('.side [data-pnav]')].filter(e => e.offsetParent).map(e => e.dataset.pnav),
@@ -117,7 +120,7 @@ def check_global(page, row, key, crumb, hsh, tribe):
     page.wait_for_function("k => TribeRouter.where().key === k", arg=key, timeout=8000)
     st = settled(page)
     assert st["global"] and st["place"] == "global", (row, st)
-    assert st["rows"] == [g[1] for g in GLOBAL if not (quiet and g[1] == "fleet" and key != "fleet")], (row, st["rows"])   # the global sidebar stays: never a tribe's nest
+    assert st["rows"] == global_rows(quiet, key), (row, st["rows"])   # the global sidebar stays: never a tribe's nest
     assert st["lit"] == [key], (row, st["lit"])
     assert len(st["panes"]) == 1, (row, st["panes"])   # no stale panes from the previous dashboard
     assert st["crumb"] == crumb and st["hash"] == hsh, (row, st)
@@ -143,7 +146,7 @@ def global_nav(page, tribe):
     page.go_back(); page.wait_for_function("TribeRouter.where().key === 'hub'", timeout=8000)
     page.go_forward(); page.wait_for_function("TribeRouter.where().key === 'work'", timeout=8000)
     quiet = page.evaluate("document.body.classList.contains('nc-quiet')")
-    st = settled(page); assert st["global"] and st["rows"] == [g[1] for g in GLOBAL if not (quiet and g[1] == "fleet")] and len(st["panes"]) == 1, st
+    st = settled(page); assert st["global"] and st["rows"] == global_rows(quiet) and len(st["panes"]) == 1, st
     # the logo is always Home, and it closes the Workshop layer on its way
     page.click("#rail-workshop"); page.wait_for_function("TribeWorkshop.isOpen()")
     assert page.locator("#rail-workshop use").get_attribute("href") == "#i-wrench", "the Workshop is a wrench"
@@ -297,7 +300,7 @@ def main():
             menu = host.evaluate("[...document.querySelectorAll('#section-menu h6, #section-menu button')].map(e => (e.tagName === 'H6' ? '# ' : '') + (e.querySelector('span') || e).textContent.trim())")
             assert menu[:len(CORE)] == CORE, menu
             assert "# Work board" in menu and "# Agents" in menu, menu
-            assert menu[menu.index("# Agents") + 1:] == ["Agents dashboard", "Your AI tools", "TribeCode MCP", "Ownership map", "Conflict radar", "Hand-offs", "Reviews", "Daily plan", "Secretary"], menu
+            assert menu[menu.index("# Agents") + 1:] == ["Agents dashboard", "Your AI tools", "TribeCode MCP", "Ownership map", "Conflict radar", "Hand-offs", "Reviews", "AI changes", "Daily plan", "Secretary"], menu[menu.index("# Agents"):]
             host.click("#section-menu [data-dest='calendar']"); host.wait_for_selector("#view-calendar:not(.hidden)")
 
             # ---- Ctrl K finds every destination exactly once

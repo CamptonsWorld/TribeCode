@@ -62,7 +62,7 @@ def main():
             ctx, pg = page()
             # 1. the plain words, each from its own section of the Guide
             for q, want in (("what is a pull request?", "polite question"), ("what is a terminal?", "type commands"), ("what is MCP?", "the plug that lets an AI"),
-                            ("how do I connect GitHub?", "Connect GitHub once")):
+                            ("how do I connect GitHub?", "Press Connect GitHub")):
                 a = ask(pg, q); assert want in a, (q, a[:300])
             a = ask(pg, "what is a pull request?"); assert "refresh" not in a.lower(), "not pull to refresh"
 

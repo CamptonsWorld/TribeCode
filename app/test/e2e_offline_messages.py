@@ -90,7 +90,7 @@ def main():
 
             # #general, then a thread reply, from the friend's computer
             fr.fill("#chat-input", "off-1 general"); fr.press("#chat-input", "Enter")
-            el = fr.locator("#chat-list .msg.dx", has_text="question for later").last; el.hover(); el.locator(".msg-more").click(); fr.click("#msg-menu [data-act='reply']")
+            el = fr.locator("#chat-list .msg.dx", has_text="question for later").last; el.hover(); fr.click("#qr-bar [data-q=actions]"); fr.click("#msg-menu [data-act='reply']")
             fr.fill("#chat-input", "off-2 reply"); fr.press("#chat-input", "Enter")
             fr.wait_for_function("document.querySelectorAll('#chat-list .msg.pending').length === 2")
             st_txt = fr.inner_text("#chat-list .msg.pending .msg-state"); assert "Waiting to send" in st_txt, st_txt

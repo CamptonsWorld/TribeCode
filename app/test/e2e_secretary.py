@@ -167,7 +167,7 @@ def main():
         # the bridge file is served without secrets
         with urllib.request.urlopen(BASE + "/api/agents/bridge.js") as r:
             src = r.read().decode()
-        assert "runBridge" in src and "TRIBE_TOKEN" in src and milo not in src
+        assert "TRIBECODE_KEY" in src and "TRIBE_TOKEN" in src and milo not in src and cc["token"] not in src
 
         # ---------------- stdio bridge: initialize + tools/list ----------------
         code, out, err = bridge(cc["token"], [

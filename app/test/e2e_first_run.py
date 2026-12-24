@@ -198,7 +198,7 @@ def main():
             step = "1 fresh install"
             host.goto(BASE + "/?skipIntro=1"); host.wait_for_function("window.TribeClient && TribeClient.connected()", timeout=20000)
             tok = host.evaluate("TribeStore.get().server.token")
-            host.evaluate("window.TribeHub && TribeHub.open('home')"); host.wait_for_selector("#hub-new", timeout=15000)
+            host.evaluate("window.TribeHub && TribeHub.open('home')"); host.wait_for_selector("#hh-prev", timeout=15000)
             shot(host, "01-home"); audit(host, "home 1440"); no_dead_end(host, "home")
             host.evaluate("TribeProjects.gallery()"); host.wait_for_selector("[data-ns=own]")
             shot(host, "02-create"); audit(host, "create project")
@@ -317,7 +317,7 @@ def main():
             assert "post_chat" in tools and "request_review" in tools, tools
             e, t = mcp(ag["token"], "post_chat", {"text": "Hi, I can see the board."}); assert not e, t
             e, t = mcp(ag["token"], "request_review", {"branch": f"task/{t1['id']}", "title": "First lantern", "summary": "Lights the first lantern.", "task": t1["id"]}); assert not e, t
-            host.click("#nest-ws-agents"); host.wait_for_selector("#view-coord:not(.hidden) #ad-hero", timeout=10000)
+            host.click("#nest-ws-agents"); host.wait_for_selector("#view-coord:not(.hidden) #fl-agents", timeout=10000)
             host.evaluate("window.TribeCoord && TribeCoord.refresh()")
             wait_text(host, "#ad-needs", "First lantern", 15000)
             shot(host, "15-agents"); audit(host, "agents dashboard")
@@ -365,7 +365,11 @@ def main():
             host.click("#fg-new-menu"); host.dblclick("#doc-first"); host.wait_for_timeout(1500)   # desktop Files opens on the grid: + Create › Doc
             d1 = len(api("/docs", token=tok, project=pid)[1].get("docs", []))
             assert d1 == d0 + 1, f"a double click on + made {d1 - d0} docs"
-            host.click("#wt-website"); host.wait_for_selector("#wb-root")
+            # with a page open, Files leads back to the list: from the menu on the left and from its own tab
+            host.click("#nest-docs"); host.wait_for_selector("#fg-new-menu", timeout=8000)
+            host.evaluate("TribeDocs.open('untitled')"); host.wait_for_selector("#doc-title", timeout=8000)
+            host.click("#wt-docs-files"); host.wait_for_selector("#fg-new-menu", timeout=8000)
+            host.click("#fg-new-menu"); host.click("#fg-newmenu [data-new='site']"); host.wait_for_selector("#wb-root")
             host.wait_for_selector("#wb-root #wb-design", timeout=20000)   # feat/website-one: one button into the website designer
             shot(host, "21-website"); audit(host, "website")
             dctx = b.new_context(viewport={"width": 1440, "height": 900}); dpg = dctx.new_page(); watch(dpg, "demo")
@@ -407,7 +411,9 @@ def main():
             spg = sctx.new_page(); watch(spg, "spectator")
             spg.goto(BASE + "/?skipIntro=1"); spg.wait_for_function("window.TribeClient && TribeClient.connected()", timeout=20000)
             spg.evaluate("pid => TribeProjects.switchTo(pid, 'home')", pid); spg.wait_for_timeout(800)
-            spg.wait_for_selector("#pj-overview .pj-title", timeout=10000)
+            spg.wait_for_selector("#pj-home-slot .ph-band [data-ph=today]", timeout=10000)   # a project with something to run starts with it
+            assert spg.locator(".ph-band [data-ph=invite]").count() == 0, "a watcher can't invite, so the project's own bar doesn't offer it"
+            shot(spg, "25-spectator-preview"); spg.click("#pj-home-slot .ph-band [data-ph=today]"); spg.wait_for_selector("#pj-overview .pj-title", timeout=10000)
             assert spg.locator("#pj-invite").count() == 0 and spg.locator("#pj-context").count() == 0, "a spectator gets no Invite or drop zone they can't use"
             shot(spg, "25-spectator"); audit(spg, "spectator dashboard"); no_dead_end(spg, "spectator dashboard")
             sctx.close()

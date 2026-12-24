@@ -93,13 +93,13 @@ def main():
             chat(phone).fill("#chat-input", "on my phone 📱 /task Campfire save points")
             chat(phone).fill("#chat-input", "/task Campfire save points")
             chat(phone).press("#chat-input", "Enter")
-            wait_text(host, "#chat-list", "Made that a task")
+            wait_text(phone, ".toast", "Task added: Campfire save points")   # the command makes the task and nothing is posted (sched.js)
             if take: phone.wait_for_timeout(400); phone.screenshot(path=str(SHOTS / "phone-chat.png"))
             # tasks: move by tap (no drag on touch)
             phone.click('#tabbar [data-nav="tasks"]')
             phone.wait_for_selector('[data-col="backlog"] .task')
             assert phone.locator("#view-chat").is_hidden()
-            phone.click('[data-col="backlog"] .task'); phone.click('#tk-drawer [data-status="doing"]')   # v0.27.2: the task sheet's status row
+            phone.click('[data-col="backlog"] .task [data-title]'); phone.click('#tk-drawer [data-status="doing"]')   # v0.27.2: the task sheet's status row
             phone.keyboard.press("Escape")
             host.click('[data-nav="tasks"]:visible')
             host.wait_for_selector('[data-col="doing"] .task', timeout=8000)

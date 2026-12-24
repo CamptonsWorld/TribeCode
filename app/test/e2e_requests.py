@@ -153,7 +153,8 @@ def main():
             assert hp.locator("#nf-list .nf-item .nf-living").count() == 0, "the card shows once, in Requests"
             hp.wait_for_timeout(250); hp.screenshot(path=str(SHOTS / "requests-inbox.png"))
             hp.keyboard.press("Escape"); hp.wait_for_timeout(300)
-            hp.evaluate("TribeApp.show('home')"); hp.wait_for_selector("#pj-req-slot .rq-item", timeout=15000)
+            hp.evaluate("TribeApp.show('home')"); hp.click("#pj-home-slot .ph-band [data-ph=today]", timeout=15000)   # a project with something to run starts with its preview; Today opens the rest
+            hp.wait_for_selector("#pj-req-slot .rq-item", timeout=15000)
             def shot(sel, name):
                 for _ in range(6):
                     try: hp.locator(sel).scroll_into_view_if_needed(); hp.wait_for_timeout(250); hp.locator(sel).screenshot(path=str(SHOTS / name)); return

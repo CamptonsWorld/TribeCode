@@ -218,12 +218,14 @@ def main():
             sp.evaluate("TribeAppCreator.apply({ op: 'rename', name: 'Offline Habits' })")
             sp.wait_for_function("/Saved on this device/.test(document.querySelector('#apc-saved').textContent)", timeout=8000)
             assert sp.evaluate(f"!!localStorage.getItem('tribecode.appcreator.unsent.{pid}')"), "kept on the device"
-            # a second device opening App Creator now gets a plain message, never a blank app that would save over the real one
-            sp2 = c2.new_page(); sp2.goto("about:blank")
-            r0 = pg.evaluate("TribeAppCreator.open({}).then(s => !!s)"); assert r0 is False and pg.locator("#apc").count() == 0, "no blank app while the tribe is unreachable"
-            sp2.close()
+            # another device opening App Creator now: an app it never opened gives a plain message, never a blank app that would
+            # save over the real one; an app it did open comes up as this device last saw it (docs/COPIES.md)
+            r0 = pg.evaluate("TribeAppCreator.open({ pid: 'never-opened-here' }).then(s => !!s)"); assert r0 is False and pg.locator("#apc").count() == 0, "no blank app while the tribe is unreachable"
+            r1 = pg.evaluate("TribeAppCreator.open({}).then(s => !!s)"); assert r1 and pg.evaluate("TribeAppCreator.doc().name") == "Bake Habits", "this device's own copy"
             srv = start()
             wait(lambda: ok(api(f"/projects/{pid}/app-config", token=mara))["config"]["name"] == "Offline Habits", "sent by itself when the tribe is back", 14)
+            time.sleep(2); assert ok(api(f"/projects/{pid}/app-config", token=mara))["config"]["name"] == "Offline Habits", "the older copy on the other device did not come back over it"
+            pg.evaluate("TribeAppCreator.close()")
             sp.wait_for_function("/^Saved/.test(document.querySelector('#apc-saved').textContent)", timeout=8000)
             assert not sp.evaluate(f"!!JSON.parse(localStorage.getItem('tribecode.appcreator.unsent.{pid}') || 'null')")
             # closed with an unsent change, opened again later: it comes back and is sent

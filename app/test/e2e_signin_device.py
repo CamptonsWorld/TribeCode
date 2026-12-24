@@ -171,6 +171,7 @@ def main():
             w = p3.evaluate("document.querySelector('#sgn-sheet .sgn-card').getBoundingClientRect().width")
             assert w <= 390, w
             assert p3.evaluate("document.documentElement.scrollWidth") <= 390, "no sideways scroll"
+            p3.wait_for_function("!document.querySelector('#sgn-sheet').getAnimations({ subtree: true }).some(a => a.playState === 'running' && a.effect.getComputedTiming().iterations !== Infinity)")   # it slides in first
             small = p3.evaluate("[...document.querySelectorAll('#sgn-sheet button')].filter(b => b.offsetParent && b.getBoundingClientRect().height < 36).map(b => b.id || b.textContent.trim())")
             assert not small, f"tap targets under 36px: {small}"
             p3.screenshot(path=str(SHOTS / "signin-device-phone.png"))

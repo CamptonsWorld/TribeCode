@@ -28,7 +28,8 @@ def main():
             pg.evaluate("TribeProjects.gallery()"); pg.wait_for_selector("#np-idea", timeout=10000)
             pg.fill("#np-idea", "A habit tracker app for my running club with streaks and a weekly leaderboard"); pg.click("#np-idea-go")
             pg.wait_for_timeout(6000); pg.keyboard.press("Escape"); pg.wait_for_timeout(800)
-            pg.evaluate("TribeApp.show('home')"); pg.wait_for_selector("#fd", timeout=15000); pg.wait_for_timeout(1200)
+            pg.evaluate("TribeApp.show('home')"); pg.click("#pj-home-slot .ph-band [data-ph=today]", timeout=15000)   # the project's home is its preview now: Today opens the dashboard
+            pg.wait_for_selector("#fd", timeout=15000); pg.wait_for_timeout(1200)
             # order: the preview, then Flint's card; the next step sits inside the card
             order = pg.evaluate("(() => { const a = document.querySelector('#pj-band-slot'), f = document.querySelector('#fd'); return a && f && (a.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING) ? 1 : 0; })()")
             assert order == 1, "Flint's card comes right after the preview"

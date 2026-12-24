@@ -218,8 +218,8 @@ def main():
             assert st == 200 and r["task"]["project"] == "pixel-quest", r
             assert not any(t["title"] == "Draw the hero sprite" for t in api("/tasks", token=token, project="campfire-crew")[1]["tasks"])
             assert any(t["id"] == "t-legacy-1" for t in api("/tasks", token=token, project="campfire-crew")[1]["tasks"])
+            wait_until(lambda: any("pixel only" in m["text"] for m in api("/chat/general", token=token, project="pixel-quest")[1]["messages"]), what="the message, which shows at once, is with the tribe")
             assert not any("pixel only" in m["text"] for m in api("/chat/general", token=token, project="campfire-crew")[1]["messages"])
-            assert any("pixel only" in m["text"] for m in api("/chat/general", token=token, project="pixel-quest")[1]["messages"])
             host.click("#pj-nav [data-nav='tasks']")
             wait_text(host, "#board", "Draw the hero sprite")
             assert "Old campfire task" not in host.inner_text("#board"), (host.inner_text("#board"), host.evaluate("TribeClient.project()"))
@@ -232,12 +232,12 @@ def main():
             assert host.locator("#wt-requests").count() == 0
             st, r = api("/changes", "POST", {"title": "Hook up the gamepad"}, token=token, project="pixel-quest")
             assert st == 200, r
-            host.wait_for_selector("#wt-requests .n.hot")
+            host.wait_for_selector("#wt-more .n.hot")   # everything but Board and Calendar is under More
             assert host.locator("#pj-rail [data-pj-open='pixel-quest'] .pj-badge").count() == 0   # current project: no badge on its circle
-            assert host.inner_text("#wt-requests .n") == "1"
-            host.click("#wt-requests"); wait_text(host, "#pj-requests", "Hook up the gamepad")
+            assert host.inner_text("#wt-more .n") == "1"
+            host.click("#wt-more"); host.click("#wm-requests"); wait_text(host, "#pj-requests", "Hook up the gamepad")
             assert "Hook up the gamepad" not in json.dumps(api("/changes", token=token, project="campfire-crew")[1])
-            host.click("#wt-repo"); host.wait_for_selector("#pj-repo-ws")
+            host.click("#wt-more"); host.click("#wm-repo"); host.wait_for_selector("#pj-repo-ws")
 
             # ---- project-scoped invite: the friend only sees Pixel Quest
             host.click("#tour-invite"); host.wait_for_selector("#tl-box"); host.evaluate("document.querySelectorAll('.tl-more').forEach(d => d.open = true)"); host.wait_for_selector("#io-project")
@@ -319,7 +319,7 @@ def main():
             host.evaluate("""() => { const c = document.createElement('canvas'); c.width = c.height = 8; const x = c.getContext('2d'); x.fillStyle = '#6C7CFF'; x.fillRect(0, 0, 8, 8);
                 return TribeClient.api('/projects/pixel-quest', { method: 'PATCH', body: { image: c.toDataURL('image/png') } }); }""")
             host.wait_for_selector("#pj-rail [data-pj-open='pixel-quest'] .pj-face.img img", state="attached")
-            host.click("#nest-overview"); host.wait_for_selector("#pj-ws .pj-branch")
+            host.click("#nest-overview"); host.wait_for_selector("#pj-more", state="attached"); host.evaluate("document.querySelector('#pj-more').open = true"); host.wait_for_selector("#pj-ws .pj-branch")   # each project remembers its own More
             shot(host, "project-cascade")
 
             # ---- mobile: a whole-tribe invite, the project switcher sheet, tab bar scoped to the project

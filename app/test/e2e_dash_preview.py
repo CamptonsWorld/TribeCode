@@ -65,6 +65,8 @@ def dash(pg, pid):
     pg.evaluate(f"TribeProjects.switchTo({json.dumps(pid)}, 'home')")
     pg.wait_for_function(f"(() => {{ const b = document.querySelector('#pj-band-slot .db-band'); return b && (b.dataset.pid === {json.dumps(pid)} || b.dataset.pick === 'none'); }})()", timeout=15000)
     pg.wait_for_function("document.querySelector('#pj-crit-slot .db-crit')", timeout=15000)
+    pg.wait_for_timeout(900)
+    if pg.is_visible("#pj-home-slot .ph-band [data-ph=today][aria-expanded=false]"): pg.click("#pj-home-slot .ph-band [data-ph=today]")   # a project with something to run starts with its preview; Today opens the rest, and stays open
     pg.wait_for_timeout(300)
 
 

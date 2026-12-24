@@ -459,10 +459,13 @@ def stage3(pg, host, pid, ups, tmp, b):
     mp = ph.new_page(); watch(mp, "phone")
     mp.goto(BASE + "/?skipIntro=1"); mp.wait_for_function("window.TribeClient && TribeClient.connected() && window.TribeDropZone", timeout=20000); mp.wait_for_timeout(600)
     mp.evaluate("TribeDropZone.pick()"); mp.wait_for_selector("#dz-pick-folder")
+    mp.wait_for_function("!document.querySelector('#dz-sheet').getAnimations().length")   # it slides up first
     box = mp.eval_on_selector("#dz-sheet", "e => { const r = e.getBoundingClientRect(); return [r.left, r.right, r.bottom, innerHeight] }")
     assert box[0] >= 0 and box[1] <= 390 and abs(box[2] - box[3]) < 2, box
     assert mp.eval_on_selector("#dz-pick-files", "e => e.getBoundingClientRect().height") >= 44
+    mp.set_viewport_size({"width": 400, "height": 844})   # in a window under 400 px Chrome on a computer never hands a folder over
     mp.click("#dz-pick-folder"); mp.set_input_files("#dz-in-folder", str(write_fixture("lantern-site", tmp / "fx2")))
+    mp.set_viewport_size({"width": 390, "height": 844})
     mp.wait_for_selector("#dz-sheet.dz-choose"); mp.wait_for_function("document.querySelector('#dz-sheet .dz-say').innerText.includes('static website')")
     assert mp.evaluate("document.documentElement.scrollWidth <= innerWidth")
     shot(mp, "drop-phone-sheet")

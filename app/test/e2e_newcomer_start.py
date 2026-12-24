@@ -121,9 +121,9 @@ def main():
             pg.wait_for_function("TribeProjects.list().length === 1 && !TribeProjects.list()[0].untouched", timeout=10000)
             pg.screenshot(path=str(SHOTS / "nc-2-first-version.png"))
             assert len(ok(api(PORT_A, "/projects", token=tok))["projects"]) == 1, "exactly one project"
-            # Home now has the project (Quick start), not the sentence
+            # Home now has the project (Your projects), not the sentence
             pg.keyboard.press("Escape"); pg.evaluate("document.querySelectorAll('#fl-look, .flk, [data-firstlook]').forEach(e => e.remove())")
-            pg.evaluate("TribeHub.open('home')"); pg.wait_for_selector("#view-hub:not(.hidden) #hub-hero", timeout=10000)
+            pg.evaluate("TribeHub.open('home')"); pg.wait_for_selector("#view-hub:not(.hidden) #hh-prev .hh-card", timeout=10000)
             pg.wait_for_function("!document.querySelector('#hub-idea')", timeout=10000)
 
             # in the project the sidebar is still quiet: no Set up company (Agents is always there, feat/p13-office)
@@ -168,13 +168,13 @@ def main():
             assert not small, f"40px targets: {small}"
             btok = ph.evaluate("TribeStore.get().server.token")
             bpid = ok(api(PORT_B, "/projects", token=btok))["projects"][0]["id"]
-            # real content: a task. The project is no longer blank, Home shows Quick start
+            # real content: a task. The project is no longer blank, Home shows it
             ok(api(PORT_B, "/tasks", "POST", {"title": "Bake the first loaf"}, token=btok, project=bpid), "task")
             assert not ok(api(PORT_B, "/projects", token=btok))["projects"][0].get("untouched"), "a task makes it a real project"
             ph.reload(); ph.wait_for_function("TribeClient.connected()", timeout=20000)
-            ph.evaluate("TribeHub.open('home')"); ph.wait_for_selector("#view-hub:not(.hidden) #hub-hero", timeout=10000)
+            ph.evaluate("TribeHub.open('home')"); ph.wait_for_selector("#view-hub:not(.hidden) #hub-pjs .hub-pj", timeout=10000)   # a phone: rows, not cards
             ph.wait_for_function("TribeProjects.loaded()", timeout=10000); ph.wait_for_timeout(600)
-            assert ph.locator("#hub-idea").count() == 0 and ph.locator("#hub-resume, #hub-new").count() >= 1, "an existing tribe keeps Quick start"
+            assert ph.locator("#hub-idea").count() == 0 and "Your projects" in ph.text_content("#view-hub"), "an existing tribe has its projects there, not the sentence"
             assert len(ok(api(PORT_B, "/projects", token=btok))["projects"]) == 1
             # a second person (no agent): the rows come back
             assert ph.evaluate("document.body.classList.contains('nc-quiet')")

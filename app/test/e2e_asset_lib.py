@@ -137,8 +137,8 @@ def main():
             pg.evaluate("TribeLaunchKit.close()")
 
             # ---- suggestion "why" lines go through the translation runtime
-            pg.evaluate("TribeI18n.set('es')")
-            assert "Se pidió 3 veces" in pg.evaluate("TribeI18n.t('Asked for 3 times, and no task covers it yet.')")
+            pg.evaluate("TribeI18n.set('es')")   # the extra rows (i18n-more.js) load the first time a language is picked
+            pg.wait_for_function("TribeI18n.t('Asked for 3 times, and no task covers it yet.').includes('Se pidió 3 veces')", timeout=15000)
             assert "Tu tribu" in pg.evaluate("TribeI18n.t('Your tribe applied 2 like this lately, so it comes up first.')")
             assert "Mencionado" in pg.evaluate("TribeI18n.t('Mentioned in a doc: “a habit tracker”')")
             pg.evaluate("TribeI18n.set('en')")

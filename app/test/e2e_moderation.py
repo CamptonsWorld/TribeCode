@@ -62,13 +62,13 @@ def main():
             # ---- Sam's browser ----
             sc = b.new_context(viewport={"width": 1280, "height": 820}); pg = sc.new_page(); pg.on("pageerror", lambda e: errors.append("sam " + str(e)))
             seed = json.dumps({"name": "Sam", "onboarded": True, "tour": {"done": True}, "server": {"url": BASE, "token": sam}})
-            sc.add_init_script(f"try {{ if (!localStorage.getItem('tribecode.settings.v1')) localStorage.setItem('tribecode.settings.v1', {json.dumps(seed)}) }} catch (e) {{}}")
+            pg.goto(BASE + "/api/health"); pg.evaluate("s => localStorage.setItem('tribecode.settings.v1', s)", seed)   # once, not on every page: the device is cleared at the end
             pg.goto(BASE + "/?skipIntro=1"); pg.wait_for_function("window.TribeClient && TribeClient.connected() && window.TribeModeration", timeout=20000)
             pg.evaluate("TribeApp.show('chat')")
             sel = f'#chat-list .msg[data-by="{mid}"]'
             pg.wait_for_selector(sel, timeout=10000)
             row = pg.locator(sel).last
-            row.hover(); row.locator(".msg-more").click(force=True)
+            row.hover(position={"x": 60, "y": 8}); pg.click("#qr-bar [data-q=actions]")   # left of the toolbar that comes up over it
             pg.wait_for_selector("#msg-menu [data-modx='report-msg']")
             assert "Block Maya" in pg.inner_text("#msg-menu")
             pg.click("#msg-menu [data-modx='report-msg']")
@@ -128,12 +128,21 @@ def main():
             host.keyboard.press("Escape")
 
             # Delete my account: no accounts API on this server yet -> explains, then clears this device
+            tab2 = sc.new_page(); tab2.goto(BASE + "/?skipIntro=1"); tab2.wait_for_function("window.TribeClient && TribeClient.connected()", timeout=20000)   # a second tab, still open
             pg.evaluate("TribeModeration.deleteAccount()"); pg.wait_for_selector("#mod-dlg.mod-delete", timeout=8000)
             t = pg.inner_text("#mod-dlg"); assert "host's computer" in t and "this device" in t, t
             assert pg.is_disabled("#mod-del-go"); pg.fill("#mod-del-in", "delete"); assert not pg.is_disabled("#mod-del-go")
             pg.click("#mod-del-go")
             pg.wait_for_function("document.querySelector('#mod-dlg') && document.querySelector('#mod-dlg').innerText.includes('This device is clear')", timeout=10000)
-            assert pg.evaluate("localStorage.length") == 0, "local data deleted"
+            # it stays clear: with a message coming in, with the other tab open, and after Close
+            left = "k => Object.entries(localStorage).filter(([n, v]) => v.includes(k) || /chatcache|tribecode.copy:|e2e.keys|tribeid|addrbook/.test(n)).map(([n]) => n)"
+            assert pg.evaluate(left, sam) == [], "local data deleted"
+            tab2.wait_for_function("window.TribeStore && !(TribeStore.get().server || {}).token", timeout=10000)
+            tab2.evaluate("TribeStore.set({ density: 'compact' })")
+            ok(api("/chat/general", "POST", {"text": "one more, after Sam left"}, htok)); pg.wait_for_timeout(1500)
+            assert pg.evaluate(left, sam) == [], "nothing is saved again behind the card"
+            pg.click("#mod-reload"); pg.wait_for_function("window.TribeStore && !(TribeStore.get().server || {}).token", timeout=20000)
+            assert pg.evaluate(left, sam) == [], "and it starts fresh"
             b.close()
     finally:
         srv.terminate()

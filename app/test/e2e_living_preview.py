@@ -250,7 +250,7 @@ def device_tribe(p):
         time.sleep(0.8)
         pid = pg.evaluate("TribeFirstLook.state().pid")
         assert pg.evaluate("TribeOffline.solo()"), "the tribe lives in this browser"
-        pg.click("#fpv [data-fpv=close]")
+        pg.click("#fpv [data-fpv=close]"); pg.wait_for_timeout(400); pg.evaluate("TribeApp.show('home')")   # an app opens in the Design Studio
         # an app only: the app, no tabs
         dash(pg, pid) if pg.evaluate("TribeProjects.list().length > 1") else pg.wait_for_function(f"(() => {{ const b = document.querySelector('{BAND}'); return b && b.dataset.pid === {json.dumps(pid)}; }})()", timeout=20000)
         assert pick(pg) == "phone" and tabs(pg) == [], (pick(pg), tabs(pg))

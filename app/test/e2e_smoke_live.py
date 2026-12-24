@@ -54,7 +54,7 @@ def main():
         with sync_playwright() as p:
             b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-proxy-server"])
             hctx = b.new_context(viewport={"width": 1440, "height": 900}, permissions=["clipboard-read", "clipboard-write"])
-            hctx.add_init_script("if (!localStorage.getItem('tribecode.settings.v1')) localStorage.setItem('tribecode.settings.v1', JSON.stringify({name: 'Milo'}))")
+            hctx.add_init_script("try { if (!localStorage.getItem('tribecode.settings.v1')) localStorage.setItem('tribecode.settings.v1', JSON.stringify({name: 'Milo'})); } catch (e) {}")   # a preview's own frame has no storage
             host = hctx.new_page(); host.on("pageerror", lambda e: errors.append(f"host: {e}"))
             host.goto(BASE + "/?skipIntro=1"); host.wait_for_function("window.TribeClient && TribeClient.connected()", timeout=15000)
             tok = host.evaluate("TribeStore.get().server.token")
@@ -76,19 +76,19 @@ def main():
             # ---- overview: bio, vision, living update ----
             host.click("#nest-overview"); host.wait_for_selector("#pj-check", timeout=15000)
             wait_text(host, "#pj-bio", "lanterns")
-            host.click("#pj-check [data-ck=vision]"); host.fill("#pj-vis-in", "Run through the night lighting lanterns.\nFor friends.\nDone: 3 levels."); host.click("#pj-vis-save")   # pass 9: written in the line under the name
+            host.click("#pj-bio"); host.fill("#pj-vis-in", "Run through the night lighting lanterns.\nFor friends.\nDone: 3 levels."); host.click("#pj-vis-save")   # pass 9: written in the line under the name
             host.wait_for_selector("#pj-check [data-step=vision].on", timeout=10000, state="attached")
             host.wait_for_selector("#pj-living .gl-tile", timeout=10000)   # the tribe has begun: the Living update shows
             shot(host, "overview")
 
             # ---- project settings: rename + emoji ----
-            host.locator(f"#pj-rail [data-pj-open='{pid}']").first.dispatch_event("contextmenu"); host.click("#rail-menu [data-rc='settings']")
+            host.locator(f"#pj-rail [data-pj-open='{pid}']").first.click(button="right"); host.click("#ng-settings")
             host.wait_for_selector("#ps-name"); host.fill("#ps-name", "Lantern Dash"); host.fill("#ps-emoji", "🏮"); host.click("#ps-save")
             wait_until(lambda: [x for x in api("/projects", token=tok)[1]["projects"] if x["id"] == pid][0]["name"] == "Lantern Dash", 10, "renamed")
             host.wait_for_function("pid => (document.querySelector(`#pj-rail [data-pj-open='${pid}']`) || {}).title === 'Lantern Dash'", arg=pid, timeout=10000)
 
             # ---- pin from the rail: pinned bubbles come first ----
-            host.locator(f"#pj-rail [data-pj-open='{pid}']").first.dispatch_event("contextmenu"); host.click("#rail-menu [data-rc='pin']")
+            host.locator(f"#pj-rail [data-pj-open='{pid}']").first.click(button="right"); host.click(".ng-menu >> text=Pin to the top")
             host.wait_for_function("pid => document.querySelector('#pj-rail [data-pj-open]').dataset.pjOpen === pid", arg=pid, timeout=10000)
 
             # ---- tasks: new, move, delete ----
@@ -144,7 +144,7 @@ def main():
 
             # ---- delete the project (host only, type the name) ----
             assert api(f"/projects/{pid}", "DELETE", {"confirm": "Lantern Dash"}, token=ph.evaluate("TribeStore.get().server.token"))[0] == 403, "friends can't delete"
-            host.locator(f"#pj-rail [data-pj-open='{pid}']").first.dispatch_event("contextmenu"); host.click("#rail-menu [data-rc='settings']")
+            host.locator(f"#pj-rail [data-pj-open='{pid}']").first.click(button="right"); host.click("#ng-settings")
             host.click("#ps-delete"); host.wait_for_selector("#ps-del-go:disabled")
             host.fill("#ps-confirm", "Lantern Dash"); host.click("#ps-del-go")
             wait_until(lambda: not any(x["id"] == pid for x in api("/projects", token=tok)[1]["projects"]), 10, "project gone")

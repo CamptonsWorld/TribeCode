@@ -48,8 +48,13 @@ def frame_text(pg):
             except Exception: pass
     return ""
 
+def today(pg):   # the dashboard of a project with a running app starts with the app; Today opens the rest. A website's dashboard is all there
+    pg.evaluate("TribeApp.show('home')"); pg.wait_for_selector("#pj-home-slot .ph-band [data-ph=today]:visible, #pj-bio:visible", timeout=15000); pg.wait_for_timeout(900)
+    if not pg.is_visible("#pj-bio"): pg.click("#pj-home-slot .ph-band [data-ph=today]")
+
 def to_dash(pg):
     pg.click("#fpv [data-fpv=close]"); pg.wait_for_selector("#fpv", state="detached")
+    today(pg)
     pg.wait_for_selector("#pj-bio", timeout=15000); pg.wait_for_timeout(600)
 
 def main():
@@ -152,7 +157,7 @@ def main():
             # ---- phone 390: the line edits in place
             ph = pg; ph.set_viewport_size({"width": 390, "height": 844})   # the same person, at phone width
             ph.goto(BASE + "/?skipIntro=1"); ph.wait_for_function("window.TribeProjects && TribeClient.connected()", timeout=20000); ph.wait_for_timeout(1500)
-            ph.evaluate("TribeApp.show('home')"); ph.wait_for_selector("#pj-bio", timeout=15000); ph.wait_for_timeout(600)
+            today(ph); ph.wait_for_selector("#pj-bio", timeout=15000); ph.wait_for_timeout(600)
             ph.evaluate("document.querySelector('#pj-bio').click()"); ph.wait_for_selector("#pj-vis-in")
             hs = ph.evaluate("[...document.querySelectorAll('.pj-vis-acts .btn')].map(x => Math.round(x.getBoundingClientRect().height))"); assert all(h >= 40 for h in hs), hs
             sw = ph.evaluate("document.documentElement.scrollWidth"); assert sw <= 390, f"no sideways scroll: {sw}"

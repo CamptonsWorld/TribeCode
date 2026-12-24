@@ -126,11 +126,9 @@ def main():
             hp = hx.new_page(); watch(hp, "host")
             hp.goto(BASE + "/?skipIntro=1"); hp.wait_for_function("TribeClient.connected() && window.TribeCompany", timeout=20000)
             hp.evaluate(f"TribeProjects.switchTo('{pid}', 'home')"); hp.wait_for_timeout(600)
-            hp.wait_for_selector("#nest-company.co-subtle:not(.hidden)", timeout=10000)
-            assert hp.inner_text("#nest-company").strip() == "Set up company"
-            hp.click("#nest-company"); hp.wait_for_selector("#view-company #co-make", timeout=10000)   # feat/company3: setup starts with questions
-            hp.wait_for_function("document.querySelector('#ub-st').textContent === 'On this computer'", timeout=8000)   # 5: hosting for real
-            assert hp.locator("#ub-st.ub-where").count() == 0
+            assert hp.locator("#nest-company").count() == 0, "company is turned on, never the default"
+            hp.evaluate("TribeCompany.go()"); hp.wait_for_selector("#view-company #co-make", timeout=10000)   # feat/company3: setup starts with questions
+            hp.wait_for_function("document.querySelector('#ub-st').textContent === 'Online' && document.querySelector('#ub-st').title.includes('while this computer is on')", timeout=8000)   # 5: hosting for real: one word, the sentence is its tooltip
             # 9: the board offers Freesound for sounds; Settings shows the key is set, never the key itself
             hp.evaluate("TribeInspoBoard.open({ type: 'audio' })"); hp.wait_for_selector("#ibd #ibd-src option[value='freesound']", state="attached", timeout=8000)
             hp.evaluate("TribeInspoBoard.close()")
@@ -204,7 +202,7 @@ def main():
             px, ph = local_page(b, phone=True)
             ph.goto(SBASE + "/?skipIntro=1"); ph.wait_for_function("window.TribeMobile && window.TribeLocalSetup && window.TribeOffline", timeout=15000)
             ph.evaluate("TribeMobile.startTribe()"); ph.wait_for_selector("#tn #tn-name", state="visible")   # the one create flow (tribenew.js)
-            assert ph.locator("#tn #tn-join").count() == 1 and ph.locator("#ph-start").count() == 0, "the one flow, not the old chooser"
+            assert ph.locator("#tn #tn-create").count() == 1 and ph.locator("#ph-start").count() == 0, "the one flow, not the old chooser"
             ph.fill("#tn-name", "Moon Garden"); ph.wait_for_timeout(250)
             ph.screenshot(path=str(SHOTS / "phone-plus-start.png"))
             assert ph.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
@@ -247,8 +245,8 @@ def main():
             lp.evaluate("TribeApp.show('hub')")
             lp.evaluate("TribeLocalSetup.start({ name: 'Glow' })"); lp.evaluate("TribeNew.open({ name: document.querySelector('#tn-name').value, where: TribeNew.recommended() })")
             lp.click("#tn [data-tn-where='device']"); lp.click("#tn-go"); lp.wait_for_selector("#tn[data-step='3'] #tn-skip", timeout=10000); lp.click("#tn-skip")
-            lp.wait_for_function("document.querySelector('#ub-st') && document.querySelector('#ub-st').textContent === 'Only you'", timeout=8000)
-            lp.click("#ub-st"); lp.wait_for_selector("#su-where", state="visible", timeout=5000)
+            lp.wait_for_function("document.querySelector('#ub-st') && document.querySelector('#ub-st').textContent === 'Private'", timeout=8000)
+            lp.click("#ub-st"); lp.wait_for_selector("#tlv-sheet", state="visible", timeout=5000)
             lx.close()
             b.close()
         assert not errors, "\n".join(errors)

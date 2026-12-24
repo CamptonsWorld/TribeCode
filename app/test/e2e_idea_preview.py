@@ -118,7 +118,7 @@ def main():
             assert app and app.get("screens") and app.get("name") == st["name"], ("the app was saved with the project's name", app and app.get("name"))
             pg.click('#fpv [data-fpv="edit"]'); pg.wait_for_function("window.TribeAppCreator && TribeAppCreator.state() && TribeAppCreator.state().open !== false && document.querySelector('#apc')", timeout=15000)
             pg.evaluate("TribeAppCreator.close()"); pg.wait_for_timeout(600)
-            pg.evaluate("TribeApp.show('home')"); pg.wait_for_selector("#pj-overview .db-band", timeout=15000); pg.wait_for_timeout(1500)
+            pg.evaluate("TribeApp.show('home')"); pg.click("#pj-home-slot .ph-band [data-ph=today]", timeout=15000); pg.wait_for_selector("#pj-overview .db-band", timeout=15000); pg.wait_for_timeout(1500)
             assert pg.get_attribute("#pj-overview .db-band", "data-pick") == "phone", "the band shows the phone app"
             assert pg.locator("#pj-overview .db-band .apc-mini").count() == 1, "the band draws the app's first screen"
 
@@ -162,7 +162,7 @@ def main():
             shot(m, "390-site")
             m.click('#fpv [data-fpv="close"]'); m.wait_for_timeout(800)
             st = create(m, "An app for our book club"); shot(m, "390-app")
-            m.click('#fpv [data-fpv="close"]'); m.wait_for_selector("#pj-overview .db-band", timeout=15000); m.wait_for_timeout(1500)
+            m.click('#fpv [data-fpv="close"]'); m.wait_for_timeout(800); m.evaluate("TribeApp.show('home')"); m.click("#pj-home-slot .ph-band [data-ph=today]", timeout=15000); m.wait_for_selector("#pj-overview .db-band", timeout=15000); m.wait_for_timeout(1500)
             assert m.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "the dashboard has no sideways scroll"
             shot(m, "390-dashboard")
             b.close()

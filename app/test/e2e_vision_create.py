@@ -54,8 +54,13 @@ def first_version(pg):
     pg.wait_for_selector("#fpv .fpv-acts", timeout=60000); pg.wait_for_timeout(900)
     return pg.evaluate("(() => { const s = TribeFirstLook.state(); return { pid: s.pid, kind: s.kind, idea: s.idea, name: s.name, saved: s.saved }; })()")
 
+def today(pg):   # the dashboard of a project with a running app starts with the app; Today opens the rest. A website's dashboard is all there
+    pg.evaluate("TribeApp.show('home')"); pg.wait_for_selector("#pj-home-slot .ph-band [data-ph=today]:visible, #pj-bio:visible", timeout=15000); pg.wait_for_timeout(900)
+    if not pg.is_visible("#pj-bio"): pg.click("#pj-home-slot .ph-band [data-ph=today]")
+
 def to_dash(pg):
     pg.click("#fpv [data-fpv=close]"); pg.wait_for_selector("#fpv", state="detached")
+    today(pg)
     pg.wait_for_selector("#pj-bio", timeout=15000); pg.wait_for_timeout(600)
 
 def one_vision_box(pg):
@@ -118,6 +123,7 @@ def computer(p, tmp):
         vis = pg.evaluate("TribeClient.api('/vision').then(d => d.text)"); assert vis.startswith("# Run Club") and RUN in vis, vis
         pg.click("#fpv [data-fpv=close]"); pg.wait_for_selector("#fpv", state="detached")
         pg.wait_for_function("TribeInvite.isOpen()", timeout=8000); pg.evaluate("TribeInvite.close()")
+        today(pg)
         pg.wait_for_selector("#pj-bio", timeout=15000); pg.wait_for_timeout(600)
         assert RUN in pg.text_content("#pj-bio"); one_vision_box(pg)
         pg.wait_for_function("[...document.querySelectorAll('#fd .fd-go[data-fd-act^=\\'task:\\']')].length > 0", timeout=15000)   # feat/dash-layout: after a first version they are Flint's Do this next

@@ -6,6 +6,7 @@
 #view-tasks[data-lane]:not([data-lane="task"]):not([data-lane="dash"]) #as-tasks,
 #view-tasks[data-lane]:not([data-lane="task"]):not([data-lane="dash"]) #m2-sugg-tasks { display: none !important; }
 #lanes-list[hidden] { display: none; }
+#view-tasks.ln-wait > #lanes-dash ~ * { visibility: hidden; }   /* until the Overview above it is drawn (lanes.js meanwhile) */
 
 /* Our principles */
 .ln-pr { display: grid; gap: 6px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--surface); }

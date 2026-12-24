@@ -11,7 +11,7 @@
 // Keys: ↑/↓ move between rows (←/→ between columns on the board), Enter opens, Esc closes, X marks done, A assigns.
 // Uses the tribe server when connected. With the tribe's computer off: the tasks as this device last saw them, and what you
 // add or change waits and is sent later (awaywork.js). Without a tribe: kept on this device.
-// Public: window.TribeTasks = { load, render, create, patch, all, open(id), close(), typeChips, TYPES, filter(k), view(v) }.
+// Public: window.TribeTasks = { load, ready() (all() is this project's), render, create, patch, all, open(id), close(), typeChips, TYPES, filter(k), view(v) }.
 (function () {
   const $ = s => document.querySelector(s);
   const C = window.TribeClient;
@@ -20,7 +20,7 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   let known = [], tasks = [];   // as the tribe has them; and with what still waits to reach it (awaywork.js)
   let lastSig = '', dragId = null, loaded = false, openId = null, justDragged = 0, draggedId = null;
-  let work = { mode: 'lead', claimLimit: 0, agentAutoAccept: false }, workLead = false;   // feat/tasks-company: how work is shared (server/taskflow.js)
+  const LEAD = { mode: 'lead', claimLimit: 0, agentAutoAccept: false }; let work = LEAD, workLead = false;   // feat/tasks-company: how work is shared (server/taskflow.js)
   let calm = true;   // true: the next redraw is a whole new picture (first paint, a filter, List | Board), so rows don't animate in
   let filter = '', allDone = false, view = (() => { try { return localStorage.getItem(VKEY) === 'board' ? 'board' : 'list'; } catch { return 'list'; } })();
   const TYPES = [['build', '🔨', 'Build'], ['fix', '🩹', 'Fix'], ['design', '🎨', 'Design'], ['write', '✍️', 'Write'], ['research', '🔎', 'Research']];
@@ -62,17 +62,28 @@
   // friend just added would be gone until the next load.
   let heard = null, pid = null;
   async function load() {
-    const pj = C.lastProject();
+    const pj = C.lastProject(); let rules = null, drawn = false;
     if (remote()) {
+      if (pid !== pj) {   // another project: as this device last saw it until the answer is here, never the tasks of the one before
+        const kept = window.TribeCopies.peek(pj, '/tasks');
+        known = (kept && kept.tasks) || []; pid = pj; work = LEAD; workLead = false; calm = true; over();
+        if (kept) { loaded = true; render(); } else { const cols = document.querySelector('#board .tk-cols'); if (cols) cols.innerHTML = ''; lastSig = ''; }
+      }
+      rules = C.api('/tasks/settings').then(w => {   // asked side by side: the tasks don't wait for it
+        if (pj !== C.lastProject()) return;
+        const was = JSON.stringify([work, workLead]); work = w.settings; workLead = !!w.lead;
+        if (drawn && was !== JSON.stringify([work, workLead])) { lastSig = ''; render(); }
+      }).catch(() => {});
       const mine = heard = new Map();
       try { const got = (await C.api('/tasks')).tasks; if (pj !== C.lastProject()) return load(); known = got.filter(t => !mine.has(t.id)).concat([...mine.values()].filter(Boolean)); } catch (e) { window.TribeApp.toast('Could not load tasks: ' + e.message); }
       if (heard === mine) heard = null;
-      try { const w = await C.api('/tasks/settings'); work = w.settings; workLead = !!w.lead; } catch {}
     }
     else if (viaGitHub()) known = window.TribeGhMailbox.tasks();   // the tribe is offline: the tasks come through GitHub
     else if (away()) { if (!loaded || pid !== pj) known = ((window.TribeCopies.peek(pj, '/tasks') || {}).tasks || []); }   // what is on the screen is as new as the copy
     else known = local.all();
-    pid = pj; loaded = true; calm = true; over(); render();   // a fresh load is a new picture: nothing animates in
+    pid = pj; loaded = drawn = true; calm = true; over(); render();   // a fresh load is a new picture: nothing animates in
+    document.dispatchEvent(new CustomEvent('tribe-tasks'));   // the Agents page (agentsdash.js) and a phone's "Up next" (mobile2.js) list some
+    await rules;
   }
   const over = () => { tasks = member() ? A.overTasks(known) : known; };
 
@@ -698,5 +709,5 @@
   addEventListener('resize', () => { closeMenu(); const b = $('#board'); if (b && b.classList.contains('tkb') && b.dataset.view !== (phone() ? 'list' : view)) { lastSig = ''; render(); } });
   addEventListener('wheel', e => { if (!(e.target && e.target.closest && e.target.closest('#tk-pop'))) closeMenu(); }, { passive: true });   // scrolling the page closes the menu (it's fixed in place)
 
-  window.TribeTasks = { load, render, create, patch, all: () => tasks, open, close, typeChips, TYPES, TYPE_ICON, filter: setFilter, view: setView, current: () => openId };   // current: feat/presence
+  window.TribeTasks = { load, ready: () => loaded && pid === C.lastProject(), render, create, patch, all: () => tasks, open, close, typeChips, TYPES, TYPE_ICON, filter: setFilter, view: setView, current: () => openId };   // current: feat/presence
 })();

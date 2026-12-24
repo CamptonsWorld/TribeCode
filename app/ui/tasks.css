@@ -121,7 +121,8 @@
 #board.tkb:not([data-view="board"]) .col.is-empty .tk-empty--sm { padding: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #board.tkb:not([data-view="board"]) .col.is-empty .add { order: 2; }
 #board.tkb:not([data-view="board"]) .col.is-empty .tk-colq { order: 3; flex: 0 0 100%; margin: 8px 0 0; }
-#board.tkb:not([data-view="board"]).is-dragging .col.is-empty { outline: 1px dashed var(--edge-pop); outline-offset: 6px; }
+#board.tkb:not([data-view="board"]).is-dragging .col.is-empty { position: relative; outline: 1px dashed var(--edge-pop); outline-offset: 6px; }
+#board.tkb:not([data-view="board"]).is-dragging .col.is-empty::after { content: ""; position: absolute; inset: -7px; }   /* a card dropped on the dashed line counts too */
 #board.tkb:not([data-view="board"]) .col.is-empty.over { outline: 1px solid var(--colc); outline-offset: 6px; background: var(--surface-2); }
 
 /* nothing on the board at all: one welcome, and how a task moves in one line */

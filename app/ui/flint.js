@@ -676,8 +676,11 @@
   }
   function closeFull() { const ov = $('#flint-full'); if (ov) ov.classList.add('hidden'); document.body.classList.remove('flint-open'); }
   function clear() { thread = []; save(); draw(); }
+  // The Agents pages have no room panel: their own message box is where he is asked.
+  const officeBox = () => { const el = $('.flint-mount[data-flctx="office"]'); return !phone() && el && el._ui && el.getClientRects().length ? el._ui : null; };
   function focus() {
     if (phone()) return openFull();
+    const own = officeBox(); if (own) return own.focus();
     if (document.body.classList.contains('panel-off')) { const t = $('#panel-toggle'); if (t) t.click(); }
     const pc = $('#preview-close'); if ($('#tour-room') && $('#tour-room').classList.contains('previewing') && pc) pc.click();
     mountDock(); setOpen(true);
@@ -690,7 +693,8 @@
   setInterval(() => { if (document.visibilityState === 'visible' && connected()) refreshModel(); }, 60000);
   // a quiet message from Flint with one button (feedback.js asks for a review this way, once)
   const nudge = (text, label, actName, arg) => say(text, [act(label, actName, arg)]);
-  function prefill(t) { focus(); setTimeout(() => { const i = document.querySelector('.fl-in, #fl-in, [data-flin]'); if (i) { i.value = t; i.focus(); i.setSelectionRange(t.length, t.length); } }, 60); }
+  // a question started for you (a guide, a next step) goes in the box focus() has just shown: on a phone that is the full screen one
+  function prefill(t) { focus(); setTimeout(() => { const own = officeBox(); if (own) return own.fill(t); const i = $(phone() ? '#ff-input' : '#fl-input'); if (i) { i.value = t; i.focus(); i.setSelectionRange(t.length, t.length); } }, 60); }
   // feat/flint-ai: Flint on the Dashboard (Home), with or without a tribe. The same thread as the room panel; the chips
   // are his dashboard abilities: today's plan, grow your idea, the inspiration board, your files, start a project.
   function dashChips() {

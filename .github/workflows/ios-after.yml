@@ -6,7 +6,7 @@
 #   IOS_TEAM_ID                              your Apple team id
 #   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8    an App Store Connect API key (the .p8 text)
 # Apple may refuse an app that is only a web page in a shell; add something the page can't do alone before you submit.
-name: iPhone app (after)
+name: iPhone app
 on:
   push:
     branches: ['try/app-builds']
@@ -18,21 +18,59 @@ jobs:
     timeout-minutes: 45
     env:
       APP_NAME: "Kim's Star Hopper & Co"
-      BUNDLE_ID: "io.github.example.star_hopper"
-      IOS_CERT_P12_BASE64: ''
+      BUNDLE_ID: "io.github.example.starhopper"
+      IOS_TEAM_ID: TEAM123456
     steps:
       - uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version: '24'
       - name: Wrap the page
         run: |
           mkdir -p ios-build/www && rsync -a --exclude .git --exclude .github --exclude android --exclude desktop --exclude ios-build ./ ios-build/www/
-          cd ios-build && npm init -y >/dev/null && npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/ios@6
+          cd ios-build && npm init -y >/dev/null && npm install @capacitor/core@9 @capacitor/cli@9 @capacitor/ios@9
           npx cap init "$APP_NAME" "$BUNDLE_ID" --web-dir www && npx cap add ios && npx cap sync ios
+          if [ -f www/icons/icon-512.png ]; then   # your page's icon, 1024 px and with no see-through parts, as Apple asks
+            sips -s format jpeg -s formatOptions best -z 1024 1024 www/icons/icon-512.png --out "$RUNNER_TEMP/icon.jpg" >/dev/null
+            sips -s format png "$RUNNER_TEMP/icon.jpg" --out "ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png" >/dev/null
+          fi
       - name: Build without a signature
         run: |
-          xcodebuild -version; ls ios-build/ios/App; cd ios-build/ios/App
-          if [ -d App.xcworkspace ]; then W="-workspace App.xcworkspace"; else W="-project App.xcodeproj"; fi
-          xcodebuild $W -list || true
-          xcodebuild $W -scheme App -configuration Release -archivePath "$RUNNER_TEMP/App.xcarchive" CODE_SIGNING_ALLOWED=NO archive 2>&1 | tail -25
-          ls "$RUNNER_TEMP/App.xcarchive/Products/Applications"; plutil -p "$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app/Info.plist" | grep -E "DTXcode|DTSDKName|MinimumOS|CFBundleIdentifier|CFBundleDisplayName|ShortVersion"
+          xcodebuild -version; cd ios-build/ios/App; ls; sips -g pixelWidth -g hasAlpha App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -destination "generic/platform=iOS" -archivePath "$RUNNER_TEMP/Plain.xcarchive" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" CODE_SIGNING_ALLOWED=NO archive 2>&1 | tail -12
+          plutil -p "$RUNNER_TEMP/Plain.xcarchive/Products/Applications/App.app/Info.plist" | grep -E "DTXcode|DTSDKName|MinimumOS|CFBundleIdentifier|CFBundleDisplayName|CFBundleVersion|ShortVersion|CFBundleIcon"
+      - name: Open it in the simulator
+        continue-on-error: true
+        run: |
+          cd ios-build/ios/App && xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO build 2>&1 | tail -4
+          D=$(xcrun simctl list devices available | grep -E "iPhone 1[67]" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/'); echo "$D"; xcrun simctl boot "$D"; xcrun simctl bootstatus "$D" | tail -1
+          xcrun simctl install "$D" "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app"; xcrun simctl launch "$D" "$BUNDLE_ID"; sleep 12
+          xcrun simctl io "$D" screenshot /tmp/shot.png; xcrun simctl terminate "$D" "$BUNDLE_ID"; sleep 3; xcrun simctl io "$D" screenshot /tmp/home.png
+          for n in shot home; do sips -Z 900 -s format jpeg -s formatOptions 60 /tmp/$n.png --out /tmp/$n.jpg >/dev/null; echo "PICTURE ios-$n"; base64 < /tmp/$n.jpg | tr -d '\n' | fold -w 4000; echo; echo "PICTURE END"; done
+      - name: A stand-in for the Apple certificate and profile
+        run: |
+          cd "$RUNNER_TEMP"; printf '[req]\ndistinguished_name=d\nx509_extensions=v\nprompt=no\n[d]\nCN=Apple Distribution: Test (TEAM123456)\nOU=TEAM123456\n[v]\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=critical,codeSigning\nbasicConstraints=critical,CA:false\n' > c.cnf
+          /usr/bin/openssl req -x509 -newkey rsa:2048 -keyout k.pem -out c.pem -days 30 -nodes -config c.cnf 2>/dev/null
+          /usr/bin/openssl pkcs12 -export -inkey k.pem -in c.pem -out t.p12 -passout pass:pw
+          printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>Name</key><string>Star Hopper Store</string><key>UUID</key><string>11111111-2222-3333-4444-555555555555</string></dict></plist>' > prof.plist
+          /usr/bin/openssl smime -sign -nodetach -outform der -signer c.pem -inkey k.pem -in prof.plist -out t.mobileprovision
+          { echo "IOS_CERT_P12_BASE64=$(base64 < t.p12 | tr -d '\n')"; echo "T_IOS_CERT_PASSWORD=pw"; echo "T_IOS_PROFILE_BASE64=$(base64 < t.mobileprovision | tr -d '\n')"; } >> "$GITHUB_ENV"
+      - name: Signing
+        env:
+          IOS_CERT_PASSWORD: ${{ env.T_IOS_CERT_PASSWORD }}
+          IOS_PROFILE_BASE64: ${{ env.T_IOS_PROFILE_BASE64 }}
+        run: |
+          KC="$RUNNER_TEMP/app.keychain-db"; security create-keychain -p tmp "$KC"; security set-keychain-settings -lut 21600 "$KC"; security unlock-keychain -p tmp "$KC"
+          echo "$IOS_CERT_P12_BASE64" | base64 -d > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -P "$IOS_CERT_PASSWORD" -A -t cert -f pkcs12 -k "$KC"
+          security set-key-partition-list -S apple-tool:,apple: -s -k tmp "$KC" >/dev/null; security list-keychain -d user -s "$KC"
+          echo "$IOS_PROFILE_BASE64" | base64 -d > "$RUNNER_TEMP/app.mobileprovision"
+          PROFILE="$(security cms -D -i "$RUNNER_TEMP/app.mobileprovision" | plutil -extract UUID raw -o - -)"; echo "PROFILE=$PROFILE" >> "$GITHUB_ENV"
+          for D in "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles" "$HOME/Library/MobileDevice/Provisioning Profiles"; do mkdir -p "$D"; cp "$RUNNER_TEMP/app.mobileprovision" "$D/$PROFILE.mobileprovision"; done
+      - name: Does that signature work
+        run: |
+          echo "PROFILE=$PROFILE"; ls "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; KC="$RUNNER_TEMP/app.keychain-db"; security find-identity -p codesigning "$KC"
+          cp /bin/echo "$RUNNER_TEMP/hello"; perl -e 'alarm 40; exec @ARGV' codesign -f -s "Apple Distribution: Test (TEAM123456)" --keychain "$KC" "$RUNNER_TEMP/hello" && codesign -dvv "$RUNNER_TEMP/hello" 2>&1 | grep -E "Authority|Identifier"
+          cd ios-build/ios/App; sed -i '' "s/CODE_SIGN_STYLE = Automatic;/CODE_SIGN_STYLE = Manual; DEVELOPMENT_TEAM = \"$IOS_TEAM_ID\"; PROVISIONING_PROFILE_SPECIFIER = \"$PROFILE\"; \"CODE_SIGN_IDENTITY[sdk=iphoneos*]\" = \"Apple Distribution\";/" App.xcodeproj/project.pbxproj
+          xcodebuild -project App.xcodeproj -target App -configuration Release -showBuildSettings 2>/dev/null | grep -E " (PROVISIONING_PROFILE_SPECIFIER|CODE_SIGN_STYLE|CODE_SIGN_IDENTITY|DEVELOPMENT_TEAM|CURRENT_PROJECT_VERSION) ="
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -destination "generic/platform=iOS" -archivePath "$RUNNER_TEMP/App.xcarchive" archive 2>&1 | grep -E "error|SUCCEEDED|FAILED" | head -8 || true
+          xcrun altool --help 2>&1 | grep -iE "upload-app|upload-package|deprecat" | head -6

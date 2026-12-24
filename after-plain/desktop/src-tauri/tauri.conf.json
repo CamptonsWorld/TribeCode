@@ -1,15 +1,16 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Kim s Star Hopper Co",
+  "productName": "Kims Star Hopper Co",
+  "mainBinaryName": "example-starhopper",
   "version": "1.0.3",
-  "identifier": "io.github.example.star-hopper",
+  "identifier": "io.github.example.starhopper",
   "build": {
     "frontendDist": "https://tribecode.org/app/"
   },
   "app": {
     "windows": [
       {
-        "title": "Kim s Star Hopper Co",
+        "title": "Kim's Star Hopper & Co",
         "width": 1100,
         "height": 760,
         "minWidth": 360,

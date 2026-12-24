@@ -1,8 +1,9 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "星の冒険",
+  "mainBinaryName": "example-myapp",
   "version": "1.0.3",
-  "identifier": "io.github.example.star-hopper",
+  "identifier": "io.github.example.myapp",
   "build": {
     "frontendDist": "https://tribecode.org/app/"
   },

@@ -1,0 +1,13 @@
+{
+  "productName": "example-myapp",
+  "bundle": {
+    "linux": {
+      "deb": {
+        "desktopTemplate": "./app.desktop"
+      },
+      "rpm": {
+        "desktopTemplate": "./app.desktop"
+      }
+    }
+  }
+}

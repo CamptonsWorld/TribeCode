@@ -1,5 +1,5 @@
 {
-  "packageId": "io.github.example.star_hopper",
+  "packageId": "io.github.example.starhopper",
   "host": "tribecode.org",
   "origin": "https://tribecode.org",
   "startUrl": "https://tribecode.org/app/",

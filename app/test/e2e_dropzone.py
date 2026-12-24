@@ -175,6 +175,13 @@ def main():
                 pg.evaluate("v => TribeApp.show(v)", view); pg.wait_for_selector(col); pg.evaluate("c => __dropFiles(c, [['notes.txt', 'hello']])", col)
                 pg.wait_for_selector("#dz-sheet.dz-choose"); assert "notes.txt" in pg.inner_text("#dz-title") and not pg.locator(col + ".over").count(), view; pg.wait_for_function("document.activeElement.closest('#dz-sheet') !== null"); pg.keyboard.press("Escape"); pg.wait_for_selector("#dz-sheet", state="detached")
             pg.evaluate("TribeApp.show('home')")
+            # over a page inside the app (the Preview on a dashboard) the files still belong to the app: a real drag, so that
+            # the browser itself decides who gets the drop
+            f = tmp / "over the preview.txt"; f.write_text("hi"); mouse = pg.context.new_cdp_session(pg)
+            pg.evaluate("() => new Promise(r => { const f = document.createElement('iframe'); f.id = 'inner'; f.srcdoc = '<h1>shop</h1>'; f.style.cssText = 'position:fixed;left:420px;top:200px;width:500px;height:300px;z-index:50'; f.onload = () => r(); document.body.append(f); })")
+            for kind, x in (("dragEnter", 380), ("dragOver", 380), ("dragOver", 600), ("dragOver", 610), ("drop", 610)):
+                mouse.send("Input.dispatchDragEvent", {"type": kind, "x": x, "y": 350, "data": {"items": [], "files": [str(f)], "dragOperationsMask": 1}}); pg.wait_for_timeout(60)
+            pg.wait_for_selector("#dz-sheet.dz-choose", timeout=5000); assert "over the preview.txt" in pg.inner_text("#dz-title"); pg.keyboard.press("Escape"); pg.evaluate("document.querySelector('#inner').remove()")
 
             # ---- 2. dropping anywhere: the sheet with Flint's read, the walk skipped node_modules + dist (.gitignore)
             pg.evaluate("__dropTree(document.body, 'recipe-site', 700, 400)")

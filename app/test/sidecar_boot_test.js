@@ -16,8 +16,9 @@ fs.copyFileSync(path.join(root, 'dist', 'tribecode-server.js'), path.join(bin, '
 fs.writeFileSync(path.join(bin, 'sea.js'), `const Module = require('module'); const core = new Set(Module.builtinModules); const orig = Module._load;
 Module._load = function (req, parent, isMain) { if (!isMain && parent && /tribecode-server\\.js$/.test(parent.filename || '') && !core.has(String(req).replace(/^node:/, ''))) throw new Error('standalone server cannot require ' + req); return orig.apply(this, arguments); };
 process.argv.splice(1, 1); orig.call(Module, require('path').join(__dirname, 'tribecode-server.js'), module, false);`);
+// toNamespacedPath: on Windows the app names its own folder \\?\C:\…, and Node can't load files from such a name by itself
 const port = 5790 + Math.floor(Math.random() * 100);
-const p = spawn(process.execPath, [path.join(bin, 'sea.js'), 'x', '--port', String(port), '--dir', path.join(dir, 'tribe'), '--ui', path.join(res, 'ui')], { env: { ...process.env, HOME: path.join(dir, 'home'), TRIBECODE_HOME: path.join(dir, 'home', '.tribecode'), TRIBE_DESKTOP_FOLDER: '0', TRIBE_NO_DOWNLOAD: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
+const p = spawn(process.execPath, [path.join(bin, 'sea.js'), 'x', '--port', String(port), '--dir', path.join(dir, 'tribe'), '--ui', path.toNamespacedPath(path.join(res, 'ui'))], { env: { ...process.env, HOME: path.join(dir, 'home'), TRIBECODE_HOME: path.join(dir, 'home', '.tribecode'), TRIBE_DESKTOP_FOLDER: '0', TRIBE_NO_DOWNLOAD: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
 let out = ''; p.stdout.on('data', d => out += d); p.stderr.on('data', d => out += d);
 const get = u => new Promise((ok, no) => http.get(u, r => { let b = ''; r.on('data', d => b += d); r.on('end', () => ok({ code: r.statusCode, body: b })); }).on('error', no));
 const done = (code, msg) => { try { p.kill(); } catch {} try { fs.rmSync(dir, { recursive: true, force: true }); } catch {} console.log(msg); process.exit(code); };

@@ -21,6 +21,7 @@
   const todayKey = () => 'tribecode.home.today:' + (C.project() || '');
 
   const pid = () => C.project() || '';
+  const watching = () => ((C.state().me) || {}).role === 'spectator';   // somebody who only watches can't invite
   const live = new Set();   // every mounted home (the Dashboard's and the Studio's): each repaints on its own
   function make(slot, hub, opts) {
   let who = '', info = null, living = null, news = [], gen = 0, tab = '', makes = { mine: [], shared: [] }, adding = false;   // tab: the Studio's open creation (mine/<key>/<slug>), '' = the tribe's app
@@ -75,7 +76,7 @@
     const copy = window.__TAURI__ && window.TribeDesktopFolder ? `<button type="button" class="btn sm" data-ph="copy">${esc(t('Keep a copy'))}</button>` : '';
     const n = (window.TribeDigest && window.TribeDigest.facts) ? window.TribeDigest.facts().length : 0;
     return `<div class="ph-band"><h2 class="ph-name">${esc(p.name || t('This project'))}</h2>${whoRow}<span class="ph-sp"></span>
-      ${opts.studio && window.TribeBugs && !inBrowser() ? `<button type="button" class="btn sm" data-ph="bug">${esc(t('Report a bug'))}</button>` : ''}<button type="button" class="btn sm" data-ph="ask">${esc(t('Ask'))}</button><button type="button" class="btn sm" data-ph="invite">${esc(t('Invite'))}</button>${copy}
+      ${opts.studio && window.TribeBugs && !inBrowser() ? `<button type="button" class="btn sm" data-ph="bug">${esc(t('Report a bug'))}</button>` : ''}<button type="button" class="btn sm" data-ph="ask">${esc(t('Ask'))}</button>${watching() ? '' : `<button type="button" class="btn sm" data-ph="invite">${esc(t('Invite'))}</button>`}${copy}
       ${opts.studio ? `<button type="button" class="btn sm" data-ph="dash">${esc(t('Dashboard'))}</button>` : `<button type="button" class="btn sm primary" data-ph="today" aria-expanded="false">${esc(t('Today'))}${n ? ` · ${n}` : ''}</button>`}</div>`;
   }
   function sideHtml() {

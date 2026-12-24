@@ -6,6 +6,7 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const C = (t, i, s, ctx) => ({ t, i, ...(s ? { s } : {}), ...(ctx ? { ctx } : {}) });
+const CHANS = { channels: [{ id: 'c-art', name: 'art-sprites' }], projects: [{ id: 'run-club', name: 'Run Club' }] };
 const PICK = { picked: true }, CANVAS = { view: 'canvas', selection: ['n1'] };
 const BASE = [
   // ----- tasks -----
@@ -31,6 +32,16 @@ const BASE = [
   C('rename the task logo to final logo', 'task.rename', { task: 'Design the logo', title: 'final logo' }), C('rename cut the trailer to cut the launch trailer', 'task.rename', { task: 'Cut the trailer', title: 'cut the launch trailer' }),
   C('what are my tasks', 'task.list', { whose: 'me' }), C('show open tasks', 'task.list', { which: 'open' }), C("what's overdue", 'task.list', { which: 'overdue' }), C('what do i have to do today', 'task.list', { which: 'today', whose: 'me' }), C('list all tasks', 'task.list'),
   C('show me my tasks for this week', 'task.list', { whose: 'me', which: 'week' }), C('how many tasks are left', 'task.list'), C("what's on my plate", 'task.list'), C('what needs someone', 'task.unassigned'), C('show unassigned tasks', 'task.unassigned'), C('what can i help with', 'task.unassigned'),
+  // ----- one chat, project or person quiet; test links, review copies, other devices, the cloud, GitHub -----
+  C('mute this chat', 'chan.mute', { kind: 'channel', on: true, mins: 0 }), C('mute this chat for an hour', 'chan.mute', { on: true, mins: 60 }), C('unmute this channel', 'chan.mute', { kind: 'channel', on: false }), C('mute #general until tomorrow', 'chan.mute', { id: 'general', mins: 1440 }),
+  C('mute the art sprites channel', 'chan.mute', { id: 'c-art' }, CHANS), C('unmute art-sprites', 'chan.mute', { id: 'c-art', on: false }, CHANS), C('mute run club for the night', 'chan.mute', { kind: 'project', id: 'run-club', mins: 480 }, CHANS), C('mute the zebra channel', 'chan.mute', { unknown: 'zebra' }),
+  C('mute my chat with Sam for 3 hours', 'chan.mute', { kind: 'dm', id: 'm2', mins: 180 }), C('mute sam', 'chan.mute', { kind: 'dm', id: 'm2', on: true }), C('mute this project', 'chan.mute', { kind: 'project', on: true }), C('turn off notifications for this chat', 'chan.mute', { on: true }),
+  C('stop notifying me about this project', 'chan.mute', { kind: 'project', on: true }), C('mute me', 'call.mute', { on: true }), C('unmute', 'call.mute', { on: false }), C('mute my mic', 'call.mute', { on: true }), C('mute everything', 'settings.notify', { on: false }),
+  C('make a test link', 'test.link'), C('give me a link to try the app', 'test.link'), C('let my friends try the game', 'test.link'), C('start a playtest', 'test.link'), C('how can people try my app', 'test.link'), C('let my friends play the game', 'publish'), C('give me a link so people can play the game', 'publish'), C('run the tests', 'checks.run'),
+  C('make a review copy', 'review.copy'), C('put this up for review', 'review.copy'), C('show the review copies', 'review.copy'),
+  C('sign in on my phone', 'device.link'), C('show my devices', 'device.link'), C('link my phone', 'device.link'), C('use tribecode on my laptop too', 'device.link'), C('put my app on my phone', 'phone.path'),
+  C('move my tribe to the cloud', 'cloud.move'), C('keep my tribe online when my computer is off', 'cloud.move'),
+  C('is this on github', 'github.status'), C('put my code on github', 'github.connect'), C('back this up to github', 'github.connect'), C('put my site on github', 'publish.to', { dest: 'pages' }),
   // ----- notes and docs -----
   C('note: the boss needs a second phase', 'note.add', { body: 'the boss needs a second phase' }), C('jot down call the venue about parking', 'note.add', { body: 'call the venue about parking' }), C('remember that the demo is at 3', 'note.add', { body: 'the demo is at 3' }),
   C('take a note: ask Maya about colors', 'note.add', { body: 'ask Maya about colors' }), C('write down the wifi password is on the fridge', 'note.add'), C('note to self buy batteries', 'note.add', { body: 'buy batteries' }), C('new note', 'note.blank'), C('start a blank note', 'note.blank'),
@@ -66,7 +77,7 @@ const BASE = [
   C('make variants', 'canvas.variants'), C('create some variations of this', 'canvas.variants'), C('send this frame to the app', 'canvas.send'), C('turn this into code', 'canvas.send'), C('export this frame as png', 'canvas.export', { fmt: 'png' }), C('download as svg', 'canvas.export', { fmt: 'svg' }),
   // ----- preview, edits, publish -----
   C('reload the preview', 'preview.reload'), C('refresh the app', 'preview.reload'), C('show it on a phone', 'preview.device', { dev: 'phone' }), C('tablet view', 'preview.device', { dev: 'tablet' }), C('how does it look on mobile', 'preview.device', { dev: 'phone' }), C('switch to desktop view', 'preview.device', { dev: 'desktop' }),
-  C('turn on edit mode', 'preview.edit'), C('let me pick an element', 'preview.edit'), C('leave a comment', 'comment.mode'), C('comment mode', 'comment.mode'), C('publish it', 'publish'), C('ship the game', 'publish'), C('make a play link', 'publish'), C('go live', 'publish'),
+  C('turn on edit mode', 'preview.edit'), C('let me pick an element', 'preview.edit'), C('leave a comment', 'comment.mode'), C('comment mode', 'comment.mode'), C('publish it', 'publish'), C('ship the game', 'publish.to'), C('make a play link', 'publish'), C('go live', 'publish'),
   C('make it bigger', 'edit.picked', null, PICK), C('make the title blue', 'edit.picked', null, PICK), C('change the text to order now', 'edit.picked', null, PICK), C('make it bold', 'edit.picked', null, PICK), C('center it', 'edit.picked', null, PICK), C('make the button rounder', 'edit.picked', null, PICK),
   C('make it bigger', 'edit.picked', null, CANVAS), C('turn it red', 'edit.picked', null, CANVAS),
   // ----- look and language -----

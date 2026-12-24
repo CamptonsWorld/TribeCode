@@ -138,7 +138,7 @@
     let picked = null, selection = null; try { picked = PF && PF.picked && PF.picked(); } catch {} try { const s = CV && CV.state && CV.state(); if (s && s.open && s.selected && s.selected.length) selection = s.selected; } catch {}
     let vw = view(); try { if (window.TribeMotionStudio && window.TribeMotionStudio.isOpen()) vw = 'motion'; } catch {}   // feat/motion
     try { const D = window.TribeDocs, d = D && D.current && D.current(); if (vw === 'docs' && d) vw = d.kind === 'sheet' ? 'sheet' : d.kind === 'deck' ? 'deck' : 'doc'; } catch {}   // feat/flint-max: the open editor
-    return { now: new Date(), view: vw, picked, selection, members: (st.members || []).filter(m => m.id !== (st.me && st.me.id)).map(m => ({ id: m.id, name: m.name, role: m.role })), tasks: tasksCache, last, learned: learnedList() };
+    return { now: new Date(), view: vw, picked, selection, members: (st.members || []).filter(m => m.id !== (st.me && st.me.id)).map(m => ({ id: m.id, name: m.name, role: m.role })), channels: (window.TribeChannels ? window.TribeChannels.list() : []).map(c => ({ id: c.id, name: c.name })), projects: (st.projects || []).map(p => ({ id: p.id, name: p.name })), tasks: tasksCache, last, learned: learnedList() };
   }
 
   // ---------- taught phrases ----------
@@ -502,7 +502,9 @@
     if (id === 'github.connect') {
       const solo = window.TribeOffline && window.TribeOffline.solo && window.TribeOffline.solo();
       if (solo && window.TribeGhPhone) { window.TribeGhPhone.open(); return { text: 'Here is GitHub on this phone: paste a token once, then bring a repo in, push and pull. The token stays on this phone.' }; }
-      go('repo'); return { text: 'Opened your code. Connect GitHub there to keep a copy online and share changes with friends.' };
+      const G = window.TribeGitHubConnect, on = G && await G.status();
+      if (!on || on.on) { go('repo'); return { text: on ? `${on.text}. Your code is open: push and pull are here.` : 'Opened your code. Connect GitHub there to keep a copy online and share changes with friends.' }; }
+      G.open(); return { text: 'Connect GitHub and it keeps a private copy of your project there. Friends can get the latest, even when your computer is off.' };
     }
     if (id === 'brain.pick') { if (window.TribeBrain) window.TribeBrain.open(); return { text: T('opened', { x: "Flint's brain" }) }; }
     if (id === 'helper.toggle') return legacy(`turn ${sl.on ? 'on' : 'off'} the ${sl.what}`);
@@ -630,7 +632,7 @@
 
   // ---------- the entry point ----------
   const LOCAL_ONLY = new Set(['undo', 'teach', 'meant', 'unteach', 'taught', 'lesson', 'learn.track', 'redo']);   // feat/flint-site: lessons before Flint's "teach me what X is"
-  const LOCAL_FIRST = /^(design\.palette|design\.fonts|copy\.|sheet\.(?:sum|sort|format|total|chart)|doc\.(?:toc|checklist|caps|summary|readability)|deck\.pitch|timer|settings\.|chat\.(?:pin|react)|file\.whiteboard|flint\.clear|doc\.template|market\.add|inspo\.search|nav\.(?:people|work)|preview\.(?:open|share)|task\.|chat\.send|dm\.|event\.add|cal\.show|theme\.|accent\.set|textsize\.set|lang\.set|calc|convert|time\.now|date\.calc|random|canvas\.|edit\.picked|preview\.(device|reload|edit)|comment\.mode|trending|market\.search|studio\.open|jam\.start|huddle\.|call\.|secretary\.summary|publish|site\.gallery|personalize\.open|feedback|tour|brain\.pick|build\.|site\.|premium\.|cost\.ask)/;
+  const LOCAL_FIRST = /^(design\.palette|design\.fonts|copy\.|sheet\.(?:sum|sort|format|total|chart)|doc\.(?:toc|checklist|caps|summary|readability)|deck\.pitch|timer|settings\.|chat\.(?:pin|react)|file\.whiteboard|flint\.clear|doc\.template|market\.add|inspo\.search|nav\.(?:people|work)|preview\.(?:open|share)|task\.|chat\.send|dm\.|event\.add|cal\.show|theme\.|accent\.set|textsize\.set|lang\.set|calc|convert|time\.now|date\.calc|random|canvas\.|edit\.picked|preview\.(device|reload|edit)|comment\.mode|trending|market\.search|studio\.open|jam\.start|huddle\.|call\.|secretary\.summary|publish|site\.gallery|personalize\.open|feedback|tour|brain\.pick|build\.|site\.|premium\.|cost\.ask|chan\.mute|test\.link|review\.copy|device\.link|cloud\.move|github\.)/;
   let lastMiss = null;
   async function handle(text, H) {
     // the preview shows the website: its edits ("make the headline say …", "add a pricing section") go to the preview's Flint

@@ -17,6 +17,12 @@
     const id = window.TribeE2E && window.TribeE2E.withOf(ch), m = (C.state().members || []).find(x => x.id === id);
     return `your chat with ${m ? String(m.name).split(/\s+/)[0] : 'them'}`;
   };
+  // nobody else and no other device can get in: a tribe kept only in this browser (show: the sheet with the ways to share it), or the demo in this tab
+  function onlyHere(show) {
+    const O = window.TribeOffline; if (!O) return null;
+    if (O.solo && O.solo()) { show(); return { text: 'This tribe is kept only in this browser, so no friend and no other device can open it yet. Share it first, then this works.' }; }
+    return O.active && O.active() ? { text: 'The demo lives only in this tab, so nobody else can open it. In your own tribe this works.' } : null;
+  }
   async function lastMsg() {
     const ch = channel(); let msgs = [];
     try { msgs = (await C.api('/chat/' + encodeURIComponent(ch))).messages || []; } catch {}
@@ -98,7 +104,7 @@
       if (!H.connected()) { if (window.TribeNotify && window.TribeNotify.openSettings) (window.TribeNotify.settingsTab || window.TribeNotify.openSettings)(); return { text: 'Notifications live in a tribe. Start or join one first.' }; }
       let prefs; try { prefs = (await C.api('/notify/prefs')).prefs; } catch (e) { return { text: `I couldn't reach the notification settings: ${e.message}` }; }
       const before = { ...(prefs.channels || {}) }, next = on ? { ...before, webpush: true, desktop: true } : { ...before, webpush: false, desktop: false, ntfy: false };
-      await C.api('/notify/prefs', { method: 'PUT', body: { ...prefs, channels: next } });
+      try { await C.api('/notify/prefs', { method: 'PUT', body: { ...prefs, channels: next } }); } catch (e) { return { text: `I couldn't change the notifications: ${e.message}` }; }
       H.pushUndo(on ? 'notifications on' : 'notifications muted', () => C.api('/notify/prefs', { method: 'PUT', body: { ...prefs, channels: before } }));
       return { text: on ? 'Notifications are on again: phone and desktop.' : 'Muted: no phone or desktop pings. Everything still lands in your inbox and digest. Say “undo” to bring them back.', acts: [['Notification settings', 'nav', 'settings']] };
     },
@@ -116,6 +122,27 @@
       const on = s.slots.on !== false; await C.api(`/chat/${encodeURIComponent(x.ch)}/pin`, { method: 'POST', body: { id: x.m.id, on } });
       H.pushUndo(on ? 'the pin' : 'the unpin', () => C.api(`/chat/${encodeURIComponent(x.ch)}/pin`, { method: 'POST', body: { id: x.m.id, on: !on } }));
       return { text: `${on ? 'Pinned' : 'Unpinned'} “${String(x.m.text || 'the message').slice(0, 80)}” in ${chatName(x.ch)}.`, acts: [['Open the chat', 'nav', 'chat']] };
+    },
+    async 'test.link'() { if (!window.TribeTestLink) return null; const o = onlyHere(() => window.TribeTestLink.open()); if (o) return o; window.TribeTestLink.open(); return { text: 'A test link lets people in as guests for a few hours, and you end it when you like. Pick what it opens on and how long it works.' }; },
+    async 'review.copy'() { if (!window.TribeReview) return null; const o = onlyHere(() => window.TribeReview.open()); if (o) return o; window.TribeReview.open(); return { text: 'Here are the review copies: try a change on a safe copy, and it goes live when everyone gives it a thumbs-up.' }; },
+    async 'device.link'() { if (!window.TribeDevLink) return null; const o = onlyHere(() => window.TribeDevLink.open()); if (o) return o; window.TribeDevLink.open(); return { text: 'Scan the picture with the other device, and you are the same person there. Below it are the devices you are signed in on.' }; },
+    async 'cloud.move'() { if (!window.TribeCopy) return null; const O = window.TribeOffline, o = O && O.solo && O.solo() ? null : onlyHere(); if (o) return o; window.TribeCopy.move(); return { text: 'In TribeCode Cloud your tribe stays open while your computer is off. It is free while it is new.' }; },
+    async 'github.status'() {
+      const G = window.TribeGitHubConnect; if (!G) return null;
+      const s = await G.status(); if (!s.on) G.open();
+      return { text: s.on ? `${s.text}. The code page shows what is there already and what isn’t.` : 'Not yet. Connect GitHub and it keeps a private copy of your project there.', ...(s.on ? { acts: [['Open the code', 'nav', 'repo']] } : {}) };
+    },
+    // for you alone, like Mute in the right-click menu (notifgroups.js)
+    async 'chan.mute'(s, H) {
+      const NG = window.TribeNotifGroups, sl = s.slots; if (!NG || !H.connected()) return { text: 'Chat lives in a tribe. Start or join one first.' };
+      if (!sl.kind) return { text: 'I can keep a chat, a person or a project quiet for you. Say “mute this chat for an hour”, “mute Sam until tomorrow” or “unmute this project”.' };
+      if (sl.unknown) return { text: `I don’t see a ${sl.kind} called “${sl.unknown}” here.` };
+      if (sl.howLong) return { text: 'For how long? I can do up to 24 hours, or until you turn it back on.', acts: [['1 hour', 'ask', `mute ${sl.howLong} for 1 hour`], ['24 hours', 'ask', `mute ${sl.howLong} for 24 hours`], ['Until I turn it back on', 'ask', `mute ${sl.howLong}`]] };
+      const pj = sl.kind === 'project', ch = sl.kind === 'dm' ? window.TribeDM.channelWith(sl.id) : sl.id || channel(), id = pj ? sl.id || C.project() : NG.refOf(ch), kind = pj ? 'project' : 'channel';
+      const name = pj ? ((C.state().projects || []).find(p => p.id === id) || {}).name || 'this project' : chatName(ch), was = NG.mutedFor(kind, id);
+      const how = NG.mute(kind, id, sl.on ? sl.mins : null); H.pushUndo(`${sl.on ? 'muting' : 'unmuting'} ${name}`, () => NG.mute(kind, id, was));
+      if (!sl.on) return { text: was === null ? `You already hear from ${name}: it isn’t muted.` : `You hear from ${name} again.` };
+      return { text: `Muted ${name} ${how[0].toLowerCase() + how.slice(1).replace('I turn', 'you turn')}. Only for you${/^dm-/.test(ch) && !pj ? '' : ', and a message that names you still reaches you'}.` };
     },
     async 'chat.react'(s, H) {
       if (!H.connected()) return { text: 'Chat lives in a tribe. Start or join one first.' };

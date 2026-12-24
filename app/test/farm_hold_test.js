@@ -60,12 +60,14 @@ const said = []; console.error = (...a) => said.push(a.join(' ')); const log = c
     get: async k => (bucket.has(k) ? { body: bucket.get(k) } : null), put: async (k, v) => { bucket.set(k, Buffer.from(v)); }, delete: async k => { bucket.delete(k); }, list: async () => ({ objects: [...bucket.keys()].map(key => ({ key })) }),
     createMultipartUpload: async k => { const id = 'u' + open.size; open.set(id, new Map()); return { key: k, uploadId: id }; },
     resumeMultipartUpload: (k, id) => ({ uploadPart: async (i, v) => { open.get(id).set(i, Buffer.from(v)); return { partNumber: i, etag: 'e' + i }; }, complete: async ps => { bucket.set(k, Buffer.concat(ps.map(p => open.get(id).get(p.partNumber)))); } }) };
-  const store = new FarmStore({}, { TRIBES: R2 }), call = (method, p, body) => store.fetch(new Request('http://store.internal/' + p, { method, body }));
+  const starter = { idFromName: n => n, get: () => ({ fetch: async (u, o) => new Response(null, { status: o.headers['x-farm-token'] === 'the farm' ? 204 : 403 }) }) };   // the object that started the farm knows its token
+  const store = new FarmStore({}, { TRIBES: R2, FARM: starter }), ask = (token, method, p, body) => store.fetch(new Request('http://store.internal/' + p, { method, body, headers: { 'x-farm-token': token } })), call = (...a) => ask('the farm', ...a);
   const K = 'tribes/lantern.tar.gz', text = async p => (await call('GET', p)).text();
   ok((await call('PUT', K, 'old')).status === 204 && await text(K) === 'old', 'one request saves a small archive');
   const id = (await (await call('POST', K + '?parts')).json()).upload, parts = [];
   for (const [i, t] of ['a big ', 'archive'].entries()) parts.push(await (await call('PUT', `${K}?upload=${id}&part=${i + 1}`, t)).json());
   ok(await text(K) === 'old', 'half way, the old archive is still the one');
+  for (const [m, p, b] of [['PUT', `${K}?upload=${id}&part=1`, 'x'], ['POST', `${K}?upload=${id}`, '[]'], ['POST', K + '?parts', '']]) ok((await ask('a tribe', m, p, b)).status === 403, `only the farm may: ${m} a part`);
   ok((await call('POST', `${K}?upload=${id}`, JSON.stringify(parts))).status === 204 && await text(K) === 'a big archive', 'the last call puts the new one in its place');
   for (const [m, p] of [['PUT', 'other.txt'], ['POST', 'other.txt?parts'], ['GET', 'tribes/../farm.json']]) ok((await call(m, p, m === 'GET' ? undefined : 'x')).status === 404, `${m} ${p} is no key here`);
   ok((await call('DELETE', K)).status === 405 && bucket.has(K), 'and nobody deletes a tribe');

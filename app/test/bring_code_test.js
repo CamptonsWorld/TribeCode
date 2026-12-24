@@ -55,7 +55,7 @@ async function host(name, env = {}) {
     assert.ok(fs.existsSync(path.join(repo, 'builds/brick-party/LICENSE')) && read('builds/brick-party/README.md') === breakout['README.md'], 'its own README and LICENSE travel with it');
 
     // ---------- 4. only plain files inside the project ----------
-    const bad = ['../out.js', 'a/../../out.js', '/etc/out.js', '.env', '.git/hooks/post-commit', '.claude/settings.json', 'node_modules/x.js', 'C:\\out.js', 'a//b.js', 'trail. ', 'new\nline.js', 'x'.repeat(130) + '.js'];
+    const bad = ['../out.js', 'a/../../out.js', '/etc/out.js', '.env', '.git/hooks/post-commit', 'git~1/config', '\u200c.git/config', '.claude/settings.json', 'node_modules/x.js', 'C:\\out.js', 'a//b.js', 'trail. ', 'new\nline.js', 'x'.repeat(130) + '.js'];
     r = await bring(pid, { name: 'Bad', files: Object.fromEntries(bad.map(f => [f, 'x'])) }); assert.equal(r.status, 400, JSON.stringify(r));
     r = await bring(pid, { name: 'Mixed', files: { ...Object.fromEntries(bad.map(f => [f, 'x'])), 'notes/ok.txt': 'fine' } }); assert.deepEqual([r.files, r.skipped.length], [['notes/ok.txt'], bad.length], JSON.stringify(r));
     assert.ok(!fs.existsSync(path.join(repo, '.env')) && !fs.existsSync(path.join(repo, '.git/hooks/post-commit')) && !fs.existsSync(path.join(path.dirname(repo), 'out.js')));

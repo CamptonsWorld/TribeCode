@@ -32,7 +32,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFile } = require('node:child_process');
-const { run } = require('./gitutil');
+const { run, gitName } = require('./gitutil');
 
 const SQUASH_MS = Number(process.env.TRIBE_LIVING_SQUASH_MS) || 45_000;
 const RULES = ['everyone', 'leads', 'nobody'];
@@ -92,7 +92,7 @@ module.exports = function living({ P, W, base, perms, approvals, broadcast, post
   async function must(w, args, o) { const r = await git(w, args, o); if (r.code) throw fail(422, (r.err || r.out || 'git failed').split('\n')[0]); return r.out; }
   const raw = (w, args) => new Promise(res => execFile('git', [...w.pre, ...args], { cwd: w.dir, encoding: 'buffer', maxBuffer: 8 << 20, windowsHide: true }, (e, out) => res(e ? null : out)));
   const gitDir = async w => (w.gd ? w.gd : path.resolve(w.dir, await must(w, ['rev-parse', '--git-dir'])));
-  const relOk = rel => { const r = String(rel || '').replace(/\\/g, '/').replace(/^\.\/+/, ''); if (!r || r.includes('\0') || r.startsWith('/') || r.split('/').some(x => x === '..' || x === '.git' || x === '.tribe')) throw fail(400, 'bad path'); return r; };
+  const relOk = rel => { const r = String(rel || '').replace(/\\/g, '/').replace(/^\.\/+/, ''); if (!r || r.includes('\0') || r.startsWith('/') || r.split('/').some(x => x === '..' || gitName(x) || x === '.tribe')) throw fail(400, 'bad path'); return r; };
   const exclude = ['--', '.', ':(exclude).tribe', ':(exclude).tribe/**', ...NEVER.map(x => `:(exclude,glob)${x}`)];
   const chains = new Map();
   const serial = (pid, fn) => { const p = (chains.get(pid) || Promise.resolve()).then(fn, fn); chains.set(pid, p.catch(() => {})); return p; };

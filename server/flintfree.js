@@ -19,6 +19,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { gitName } = require('./gitutil');
 
 // ---------- the capability map ----------
 const TIERS = [
@@ -263,7 +264,7 @@ module.exports = function flintFree({ P, W, root, base = null, binding = () => n
   async function bring(pid, me, body) {
     const ids = body.from && typeof body.from === 'object' ? body.from : {}, from = f => (Object.hasOwn(ids, f) ? String(ids[f]) : ''), name = String(body.name || 'game').replace(/[\r\n]+/g, ' ').slice(0, 60), moved = body.moved === true;
     const all = Object.entries(body.files && typeof body.files === 'object' ? body.files : {}).map(([f, v]) => [f, bytes(v)]), files = [], skipped = [];
-    for (const [f, data] of all) (data && f.length <= 240 && f.split('/').every(x => (PLAIN.test(x) || (moved && f === '.gitignore')) && x.toLowerCase() !== 'node_modules') ? files : skipped).push([f, data]);
+    for (const [f, data] of all) (data && f.length <= 240 && f.split('/').every(x => (PLAIN.test(x) || (moved && f === '.gitignore')) && x.toLowerCase() !== 'node_modules' && !gitName(x)) ? files : skipped).push([f, data]);
     if (!files.length) throw err(400, 'no files to bring over');
     if (files.length > BRING.files) throw err(413, `that is over ${BRING.files} files`);
     const big = files.find(([, data]) => data.length > BRING.file); if (big) throw err(413, `${big[0]} is too big to bring over`);

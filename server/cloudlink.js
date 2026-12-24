@@ -12,6 +12,7 @@
 // key against the members and devices that moved with the tribe and sets the sign-in cookie, then opens the app.
 'use strict';
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
+const { gitName } = require('./gitutil');
 
 // Never synced: git's own folder, installs, the tribe's data folders and worktrees.
 const SKIP = /^(\.git|node_modules|\.tribe|\.trees|\.tribecode-session.*)$/;
@@ -38,7 +39,7 @@ function safe(repo, rel) {
   rel = String(rel || '').replace(/\\/g, '/');
   if (!rel || rel.startsWith('/') || /^[a-z]:/i.test(rel) || rel.length > 400) return null;
   const segs = rel.split('/');
-  if (segs.some(s => !s || s === '.' || s === '..' || SKIP.test(s))) return null;
+  if (segs.some(s => !s || s === '.' || s === '..' || SKIP.test(s) || gitName(s))) return null;
   const abs = path.resolve(repo, ...segs);
   return abs.startsWith(path.resolve(repo) + path.sep) ? abs : null;
 }

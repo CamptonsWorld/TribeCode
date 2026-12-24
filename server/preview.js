@@ -35,6 +35,8 @@ const path = require('node:path');
 const http = require('node:http');
 const net = require('node:net');
 const crypto = require('node:crypto');
+const { gitName } = require('./gitutil');
+const sharedHost = require('./sharedhost');
 
 const TTL_MS = Number(process.env.TRIBE_PREVIEW_TTL_MS) || 2 * 3600_000;
 const CANDIDATES = ['', 'public', 'dist', 'build', 'app', 'web', 'app-web'];   // app-web: App Creator's export (server/appcreator.js)
@@ -211,11 +213,12 @@ module.exports = function preview({ P, store, getMembers, broadcast, share, lanU
     let m = null; try { m = made(pid); } catch {}
     return m ? { ...r, root: m.dir, base: m.base, made: m.kind } : r;
   }
-  const modeOf = pid => (settingsOf(pid).port ? 'dev' : 'static');
+  const portOf = pid => (sharedHost.shared() ? null : settingsOf(pid).port || null);   // on a machine many tribes share, a port on localhost is somebody else's (server/sharedhost.js)
+  const modeOf = pid => (portOf(pid) ? 'dev' : 'static');
   function status(pid, me) {
     const r = rootOf(pid), s = settingsOf(pid), mode = modeOf(pid);
-    return { project: pid, mode, port: s.port || null, root: r.sub === null ? null : r.sub || '.', pinned: s.root || 'auto', candidates: r.candidates.map(c => c || '.'),
-      hasRepo: !!r.repo, hasIndex: mode === 'dev' ? true : !!(r.root && hasIndex(r.root)), made: shownOf(pid).made || null, canConfigure: canConfigure(me, pid) };
+    return { project: pid, mode, port: portOf(pid), root: r.sub === null ? null : r.sub || '.', pinned: s.root || 'auto', candidates: r.candidates.map(c => c || '.'),
+      hasRepo: !!r.repo, hasIndex: mode === 'dev' ? true : !!(r.root && hasIndex(r.root)), made: shownOf(pid).made || null, canConfigure: canConfigure(me, pid), ...(sharedHost.shared() ? { noPort: true } : {}) };   // noPort: a cloud tribe has no dev server to point at
   }
   const canConfigure = (me, pid) => !!me && me.role !== 'agent' && (me.role === 'host' || ((P.get(pid) || {}).members || {})[me.id] === 'host');
 
@@ -409,7 +412,7 @@ h1{margin:4px 0 8px;font-size:18px;color:#F8FAFC}code{font:12.5px ui-monospace,m
     return '/' + String(q.rest || '').replace(/^\/+/, '') + (qs ? '?' + qs : '');
   }
   function proxy(req, res, url, q) {
-    const port = settingsOf(q.pid).port;
+    const port = portOf(q.pid); if (!port) return page(res, 404, 'No dev server', sharedHost.PORT);
     const headers = {};
     for (const [k, v] of Object.entries(req.headers)) if (!HOP.has(k) && !STRIP_REQ.has(k)) headers[k] = v;
     headers.host = `127.0.0.1:${port}`; headers['accept-encoding'] = 'identity';
@@ -450,7 +453,7 @@ h1{margin:4px 0 8px;font-size:18px;color:#F8FAFC}code{font:12.5px ui-monospace,m
     const fail = code => { try { sock.write(`HTTP/1.1 ${code} ${code === 403 ? 'Forbidden' : 'Not Found'}\r\n\r\n`); } catch {} sock.destroy(); return true; };
     if (!q || !q.pid || !q.prefix) return fail(404);
     const v = verify(q.pt, q.pid); if (v.error) return fail(403);
-    const port = settingsOf(q.pid).port; if (!port) return fail(404);
+    const port = portOf(q.pid); if (!port) return fail(404);
     const up = net.connect(port, '127.0.0.1', () => {
       const lines = [`GET ${upstreamPath(url, q)} HTTP/1.1`, `Host: 127.0.0.1:${port}`];
       for (const [k, val] of Object.entries(req.headers)) if (!STRIP_REQ.has(k)) for (const x of [].concat(val)) lines.push(`${k}: ${x}`);
@@ -486,6 +489,7 @@ h1{margin:4px 0 8px;font-size:18px;color:#F8FAFC}code{font:12.5px ui-monospace,m
       if (body.port !== undefined) {
         if (body.port === null || body.port === '' || body.port === 0) delete cur.port;
         else {
+          if (sharedHost.shared()) return fail(res, 403, sharedHost.PORT);
           const n = Number(body.port);
           if (!Number.isInteger(n) || n < 1024 || n > 65535) return fail(res, 400, 'pick a port between 1024 and 65535');
           if (n === Number(tribePort)) return fail(res, 400, 'that is TribeCode\'s own port');
@@ -534,7 +538,7 @@ h1{margin:4px 0 8px;font-size:18px;color:#F8FAFC}code{font:12.5px ui-monospace,m
     if (segs.some(x => x === '..' || x.startsWith('.') || x === 'node_modules' || x === RESERVED) || !/\.html?$/i.test(rel)) return { status: 400, error: 'only the project\'s own HTML pages can be edited here' };
     let realRoot; try { realRoot = fs.realpathSync(r.root); } catch { return { status: 404, error: 'not found' }; }
     let file = path.resolve(realRoot, ...segs); try { file = fs.realpathSync(file); } catch { return { status: 404, error: 'that page is not a file in the repo' }; }
-    if (!file.startsWith(realRoot + path.sep)) return { status: 403, error: 'that page is outside the app folder' };
+    if (!file.startsWith(realRoot + path.sep) || path.relative(realRoot, file).split(path.sep).some(gitName)) return { status: 403, error: 'that page is outside the app folder' };
     const st = fs.statSync(file); if (st.size > 1024 * 1024) return { status: 413, error: 'that page is too big to edit here' };
     return { file, rel: path.relative(r.repo, file).replace(/\\/g, '/'), root: realRoot };
   }

@@ -17,6 +17,7 @@
 //     PATH and a few harmless basics only. The server's environment (tokens, keys, TRIBE_*) is never passed on, and HOME
 //     is an empty scratch folder. This is NOT a sandbox: the process still runs as the host's user.
 //   · One run per project at a time, queued; one run at a time on the whole host.
+//   · In TribeCode Cloud many tribes share the machine (server/sharedhost.js): 1 and 2 never run there, 3 does.
 //
 // Saved in .tribe/checks/<pid>.json: { on: true|false|null, runs: [last 20, newest first, each with a capped log] }.
 //
@@ -33,6 +34,7 @@ const os = require('node:os');
 const path = require('node:path');
 const vm = require('node:vm');
 const { spawn } = require('node:child_process');
+const sharedHost = require('./sharedhost');
 
 const KEEP = 20, LOG_CAP = 48 * 1024;
 const DEF_TIMEOUT = () => Number(process.env.TRIBE_CHECK_TIMEOUT_MS) || 120_000;
@@ -91,7 +93,9 @@ function failingLines(output, n = 5) {
 // ---------- the static check for plain HTML projects: nothing is executed ----------
 function staticCheck(dir) {
   const problems = [], seenJs = new Set(); let pages = 0, files = 0;
-  const inside = f => { const r = path.relative(dir, f); return !!r && !r.startsWith('..') && !path.isAbsolute(r); };
+  const within = (d, f) => { const r = path.relative(d, f); return !!r && !r.startsWith('..') && !path.isAbsolute(r); };
+  let real = dir; try { real = fs.realpathSync(dir); } catch {}
+  const inside = f => { if (!within(dir, f)) return false; try { return within(real, fs.realpathSync(f)); } catch { return true; } };   // a shortcut (symlink) that leads out of the project isn't followed; a missing file is reported as missing
   const parse = (rel, src, isModule) => {
     let code = String(src).replace(/^#!.*\n/, '\n');
     if (isModule || /^\s*(import\s[\s\S]*?from\s|import\s*['"]|export\s)/m.test(code)) {   // a module: check it as a function body after blanking import/export lines
@@ -101,10 +105,10 @@ function staticCheck(dir) {
     }
     try { new vm.Script(code, { filename: rel }); } catch (e) { const ln = /:(\d+)\n/.exec(String(e.stack || '')); problems.push(`${rel}${ln ? `:${ln[1]}` : ''}: ${e.message}`); }
   };
-  const js = (abs, isModule) => { if (seenJs.has(abs)) return; seenJs.add(abs); let st; try { st = fs.statSync(abs); } catch { return; } if (!st.isFile() || st.size > 2 << 20) return; files++; parse(path.relative(dir, abs).replace(/\\/g, '/'), fs.readFileSync(abs, 'utf8'), isModule); };
+  const js = (abs, isModule) => { if (seenJs.has(abs) || !inside(abs)) return; seenJs.add(abs); let st; try { st = fs.statSync(abs); } catch { return; } if (!st.isFile() || st.size > 2 << 20) return; files++; parse(path.relative(dir, abs).replace(/\\/g, '/'), fs.readFileSync(abs, 'utf8'), isModule); };
   let top = []; try { top = fs.readdirSync(dir).filter(f => /\.html?$/i.test(f)).slice(0, 40); } catch {}
   for (const f of top) {
-    let html = ''; try { const st = fs.statSync(path.join(dir, f)); if (!st.isFile() || st.size > 2 << 20) continue; html = fs.readFileSync(path.join(dir, f), 'utf8'); } catch { continue; }
+    let html = ''; try { const st = fs.statSync(path.join(dir, f)); if (!st.isFile() || st.size > 2 << 20 || !inside(path.join(dir, f))) continue; html = fs.readFileSync(path.join(dir, f), 'utf8'); } catch { continue; }
     pages++;
     const body = html.replace(/<!--[\s\S]*?-->/g, '');
     const re = /<(script|link|img|source|audio|video|iframe)\b[^>]*?\b(?:src|href)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))[^>]*>/gi; let m;
@@ -145,9 +149,10 @@ module.exports = function checks({ P, base, getMembers, signal, broadcast = () =
   // What this project's check is: { kind: 'tribe'|'npm'|'static'|'none', label, steps: [{ name, cmd, args }], timeoutMs }
   function detect(pid) {
     const dir = dirOf(pid); if (!dir) return { kind: 'none', label: '', steps: [], why: 'This project has no folder on the host yet.' };
+    const scripts = !sharedHost.shared();
     const json = f => { try { const full = path.join(dir, f); const st = fs.lstatSync(full); if (!st.isFile() || st.size > 512 * 1024) return null; return JSON.parse(fs.readFileSync(full, 'utf8')); } catch { return null; } };
     const tj = json('tribe.json');
-    if (tj && tj.check) {
+    if (scripts && tj && tj.check) {
       const a = (Array.isArray(tj.check) ? tj.check.map(x => String(x)) : argv(tj.check)).slice(0, 40).map(x => x.slice(0, 500));
       if (a.length && a[0] && !a.some(x => x.includes('\0'))) {
         const secs = Math.max(5, Math.min(600, Number(tj.checkTimeout) || 0));
@@ -156,9 +161,10 @@ module.exports = function checks({ P, base, getMembers, signal, broadcast = () =
     }
     const pj = json('package.json'), sc = (pj && pj.scripts && typeof pj.scripts === 'object') ? pj.scripts : {};
     const have = SCRIPTS.filter(k => typeof sc[k] === 'string' && sc[k].trim() && !/no test specified/i.test(sc[k]));
-    if (have.length) { const [cmd, ...pre] = npmCmd(); return { kind: 'npm', label: have.map(k => `npm run ${k}`).join(', '), steps: have.map(k => ({ name: `npm run ${k}`, cmd, args: [...pre, 'run', '--silent', k] })), timeoutMs: DEF_TIMEOUT() }; }
+    if (scripts && have.length) { const [cmd, ...pre] = npmCmd(); return { kind: 'npm', label: have.map(k => `npm run ${k}`).join(', '), steps: have.map(k => ({ name: `npm run ${k}`, cmd, args: [...pre, 'run', '--silent', k] })), timeoutMs: DEF_TIMEOUT() }; }
     let html = false; try { html = fs.readdirSync(dir).some(f => /\.html?$/i.test(f)); } catch {}
     if (html) return { kind: 'static', label: 'Files exist and scripts parse', steps: [{ name: 'static check' }], timeoutMs: DEF_TIMEOUT() };
+    if (!scripts && (have.length || (tj && tj.check))) return { kind: 'none', label: '', steps: [], why: sharedHost.SCRIPTS };
     return { kind: 'none', label: '', steps: [], why: 'Nothing to check yet: add a test script to package.json, a "check" to tribe.json, or an HTML page.' };
   }
   // May it run? The static check executes nothing, so it always may. Scripts need the switch (or a host-only project).

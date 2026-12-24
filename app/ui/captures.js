@@ -379,8 +379,8 @@
       <small class="faint">${esc(p.license)} · ${p.installed ? `on this computer, ${size(p.installedBytes)}` : `${p.approx ? 'about ' : ''}${size(p.bytes)} download`}${p.kind === 'whisper' && p.installed ? (p.engine ? ' · whisper.cpp found' : ' · whisper.cpp not found yet') : ''}${p.lastUsed ? ' · used ' + esc(ago(p.lastUsed)) : ''}</small>
       ${p.downloading ? `<span class="pk-bar"><i style="width:${Math.min(100, Math.round(p.downloading.got / Math.max(1, p.downloading.total) * 100))}%"></i></span>` : ''}${p.error ? `<small class="pk-err">${esc(p.error)}</small>` : ''}
       ${p.kind === 'whisper' && p.installed && !p.engine && p.note ? `<small class="faint">${esc(p.note)}</small>` : ''}</div>
-      <div class="pk-b">${!p.available ? '<span class="faint">Not for this computer</span>' : p.downloading ? '<span class="faint">Downloading…</span>' : p.installed ? `<button class="btn sm" data-pk-rm="${esc(p.id)}">Remove</button>` : data.host ? `<button class="btn sm" data-pk-add="${esc(p.id)}">Add</button>` : ''}</div></div>`;
-    el.innerHTML = `<div class="pk-list">${data.packs.map(row).join('')}</div>${data.host ? '' : '<small class="faint">Only the host adds or removes packs.</small>'}`;
+      <div class="pk-b">${!p.available ? (data.why ? '' : '<span class="faint">Not for this computer</span>') : p.downloading ? '<span class="faint">Downloading…</span>' : p.installed ? `<button class="btn sm" data-pk-rm="${esc(p.id)}">Remove</button>` : data.host ? `<button class="btn sm" data-pk-add="${esc(p.id)}">Add</button>` : ''}</div></div>`;
+    el.innerHTML = `<div class="pk-list">${data.packs.map(row).join('')}</div>${data.why ? `<small class="faint">${esc(data.why)}</small>` : data.host ? '' : '<small class="faint">Only the host adds or removes packs.</small>'}`;
     el.querySelectorAll('[data-pk-add]').forEach(b => b.onclick = async () => {
       const p = data.packs.find(x => x.id === b.dataset.pkAdd); if (!p) return;
       const note = p.terms || p.note;

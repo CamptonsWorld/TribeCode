@@ -124,8 +124,8 @@
   const VIEWS = { hub: 'Home', home: 'Dashboard', chat: 'Messages', requests: 'Requests', docs: 'Files', tasks: 'Work board', board: 'Proposals', bugs: 'Bugs', repo: 'Code repository', calendar: 'Calendar', visuals: 'Visuals', coord: 'Coordinate' };
   const ALIAS = { overview: 'home', inbox: 'home' };
   let current = 'home';
-  function show(view) {
-    view = ALIAS[view] || view;
+  function show(view) {   // hands back when the page is drawn, for the pages that ask the tribe first (projects.js waits for it)
+    view = ALIAS[view] || view; let drawn = null;
     if (!VIEWS[view]) return;
     // Chat needs a tribe: with none yet, the Global Hub (quick launch, scratchpad, host or join) instead of a dead box.
     if (view === 'chat' && !C.hasToken()) { view = 'hub'; setTimeout(() => toast('Chat lives in a tribe. Start one or join with a link, right here.'), 0); }
@@ -137,20 +137,21 @@
     const crumb = $('#crumb-label'); if (crumb) crumb.textContent = VIEWS[view];
     document.body.dataset.view = view;
     if (view === 'tasks') { window.TribeTasks.load(); if (window.TribeLanes) window.TribeLanes.load(); }   // feat/board: the lanes over the tasks
-    if (view === 'board') window.TribeBoard.load();
-    if (view === 'docs') window.TribeDocs.load();
-    if (view === 'bugs') window.TribeBugs.load();
-    if (view === 'repo') window.TribeRepo.load();
-    if (view === 'calendar') window.TribePlan.show();
+    if (view === 'board') drawn = window.TribeBoard.load();
+    if (view === 'docs') drawn = window.TribeDocs.load();
+    if (view === 'bugs') drawn = window.TribeBugs.load();
+    if (view === 'repo') drawn = window.TribeRepo.load();
+    if (view === 'calendar') drawn = window.TribePlan.show();
     if (view === 'visuals') window.TribeVisuals.show();
     if (view === 'chat') { const l = $('#chat-list'); if (l) l.scrollTop = 1e9; if (!isPhone()) setTimeout(() => { const i = $('#chat-input'); if (i && !document.activeElement.closest('.modal')) i.focus({ preventScroll: true }); }, 0); }
     current = view;
     if (window.TribeHub) { if (view === 'hub') window.TribeHub.onShow(); else { if (leaving === 'hub') window.TribeHub.onHide(); window.TribeHub.remember(view); } }
-    if (window.TribeProjects) window.TribeProjects.onShow(view);   // overview, requests, cascade highlight
+    if (window.TribeProjects) drawn = window.TribeProjects.onShow(view) || drawn;   // overview, requests, cascade highlight
     if (window.TribeShell) window.TribeShell.onShow(view);
-    if (window.TribeCoord && view === 'coord') window.TribeCoord.show();
+    if (window.TribeCoord && view === 'coord') drawn = window.TribeCoord.show();
     window.TribeClient.sendActivity(VIEWS[view]);
     try { sessionStorage.setItem('tribecode.view', view); } catch {}
+    return drawn;
   }
   // One delegated handler for every [data-nav] button (nest rows, tab bar, cards, menus).
   document.addEventListener('click', e => {

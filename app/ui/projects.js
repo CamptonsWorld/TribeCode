@@ -115,6 +115,16 @@
     await C.switchProject(id);
     if (view) App().show(view);
   }
+  // Until a page has this project's answer it still shows the one before (half a second to two, through the relay): nobody
+  // should read it there, or press something. Not where this device's copy is drawn at once.
+  let turn = 0;
+  function untilDrawn(v, drawn) {
+    const mine = ++turn, el = document.getElementById('view-' + v), show = x => { x.classList.remove('pj-wait'); x.removeAttribute('aria-busy'); }, done = () => { if (mine === turn) show(el); };
+    document.querySelectorAll('.pj-wait').forEach(show);
+    if (!el || !drawn || !drawn.then || (v === 'docs' && window.TribeCopies.peek(cur(), '/docs'))) return;
+    el.dataset.wait = (window.TribeI18n && window.TribeI18n.t('Loading…', 'Loading…')) || 'Loading…';
+    el.classList.add('pj-wait'); el.setAttribute('aria-busy', 'true'); drawn.then(done, done); setTimeout(done, 6000);
+  }
   // After the server moved us: reload what is on screen for the new project.
   C.on('project', () => {
     pulses[cur()] = 0;
@@ -122,7 +132,7 @@
     App().reloadChat();
     // Lists other views keep in memory belong to the old project: reload them so live events land in the right list.
     for (const k of ['TribeTasks', 'TribeBoard', 'TribeBugs']) { const m = window[k]; if (m && m.load && !['tasks', 'board', 'bugs'].includes(v)) try { m.load(); } catch {} }
-    App().show(v);
+    untilDrawn(v, App().show(v));
     refresh();
     App().refreshRoom && App().refreshRoom();
   });
@@ -137,8 +147,8 @@
   function onShow(view) {
     render();
     if (view === 'home') overview();
-    if (view === 'requests') requests();
     if (view === 'repo') setTimeout(repoPanel, 0);
+    if (view === 'requests') return requests();
   }
   function whereLabel(m) {
     if (!m.project || m.project === cur()) return '';
@@ -668,7 +678,8 @@ ${canEdit ? `        <section class="pj-context pj-files-slim${filesOpen ? ' ope
     const v = $('#view-repo'); if (!v) return;
     let card = $('#pj-repo-ws');
     if (!card) { card = document.createElement('section'); card.className = 'card pj-ws-card pj-repo-card'; card.id = 'pj-repo-ws'; card.innerHTML = `<h3>${ico('i-users', 16)}Your branch in the shared workspace</h3><div></div>`; const head = v.querySelector('.view-head'); head ? head.after(card) : v.prepend(card); }
-    workspacePanel(card.querySelector('div'));
+    const box = card.querySelector('div'); if (card.dataset.pid !== cur()) { card.dataset.pid = cur(); box.innerHTML = ''; }   // the project before goes at once
+    workspacePanel(box);
   }
 
   // ---------- Requests: approvals + change requests + proposals of this project ----------

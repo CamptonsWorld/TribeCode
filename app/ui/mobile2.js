@@ -907,10 +907,11 @@
   // =====================================================================
   // Suggested tasks (Tasks and Home): today's plan for you, else open unassigned tasks
   // =====================================================================
-  let sugg = { items: null, at: 0 };
+  const board = () => (window.TribeAway && window.TribeAway.on() ? window.TribeAway.tasks() : (window.TribeTasks && window.TribeTasks.all()) || []);
+  let sugg = { items: null, plan: null, at: 0 };   // of the project that is open; items: null while they are on their way
   async function loadSugg() {
-    sugg.at = Date.now();
-    let items = []; const board = () => (window.TribeAway && window.TribeAway.on() ? window.TribeAway.tasks() : (window.TribeTasks && window.TribeTasks.all()) || []);
+    const s = sugg; s.at = Date.now();
+    let items = [];
     if (C.connected()) {
       try {
         const { plan } = await C.api('/coord/plan');
@@ -918,11 +919,12 @@
         items = [...mine, ...rest].map(i => ({ id: i.task, title: i.title, why: i.member === me().id ? (i.why || 'suggested for you') : `suggested for ${i.name}` }));
       } catch {}
     }
-    if (!items.length) {
-      items = board().filter(t => t.status === 'backlog' && !t.assignee).slice(0, 4).map(t => ({ id: t.id, title: t.title, why: 'open, nobody on it yet' }));
-    }
-    const all = board();
-    sugg.items = items.filter(i => { const t = all.find(x => x.id === i.id); return !t || (t.status !== 'done' && !t.assignee); }).slice(0, 4);
+    s.plan = items; pickSugg(s);
+  }
+  function pickSugg(s) {
+    if (!s.plan || !s.plan.length && C.connected() && !window.TribeTasks.ready()) return;   // this project's tasks are still coming ('tribe-tasks')
+    const all = board(), items = s.plan.length ? s.plan : all.filter(t => t.status === 'backlog' && !t.assignee).slice(0, 4).map(t => ({ id: t.id, title: t.title, why: 'open, nobody on it yet' }));
+    s.items = items.filter(i => { const t = all.find(x => x.id === i.id); return !t || (t.status !== 'done' && !t.assignee); }).slice(0, 4);
   }
   async function suggested(view, force) {
     const host = view === 'tasks' ? $('#view-tasks') : $('#view-home'); if (!host) return;
@@ -946,10 +948,12 @@
       if (window.TribeAssist) window.TribeAssist.ideas(box, { compact: true });
       return;
     }
-    box.innerHTML = `<div class="sec-head"><span class="eyebrow">Suggested</span><h2>Up next</h2></div>
-      <div class="m2-sl">${items.map(i => `<div class="m2-si" data-st="${esc(i.id)}"><div class="m2-si-t"><b>${esc(i.title)}</b><small>${esc(i.why)}</small></div>
+    const list = items.map(i => `<div class="m2-si" data-st="${esc(i.id)}"><div class="m2-si-t"><b>${esc(i.title)}</b><small>${esc(i.why)}</small></div>
         <div class="m2-si-b"><button class="take" data-take>${ic('hand', 16)}Take it</button>${ag ? `<button class="claude" data-give>${ic('spark', 15)}Give to my AI</button>` : ''}</div></div>`).join('')
-        || `<p class="m2-empty">${sugg.items ? 'Nothing open. Suggest something below.' : 'Loading…'}</p>`}</div>
+      || `<p class="m2-empty">${sugg.items ? 'Nothing open. Suggest something below.' : 'Loading…'}</p>`, there = box.querySelector('.m2-sl');
+    if (there) { there.innerHTML = list; return; }   // only the list: what you are typing below stays
+    box.innerHTML = `<div class="sec-head"><span class="eyebrow">Suggested</span><h2>Up next</h2></div>
+      <div class="m2-sl">${list}</div>
       <form class="m2-quick" data-sugg-form><input maxlength="140" placeholder="Suggest a task…" enterkeyhint="done" autocomplete="off" aria-label="Suggest a task"><button class="m2-go" aria-label="Add suggestion">${ic('up', 18)}</button></form>`;
     if (view === 'tasks' && window.TribeAssist) window.TribeAssist.ideas(box, { compact: true });   // feat/assist: ideas from the vision, template and repo
   }
@@ -972,6 +976,7 @@
     inp.value = '';
     try { await window.TribeTasks.create(v, 'backlog'); toast('Suggested. It is in Backlog.'); suggested(cur === 'home' ? 'home' : 'tasks', true); } catch (err) { toast(err.message); inp.value = v; }
   });
+  document.addEventListener('tribe-tasks', () => { pickSugg(sugg); $$('.m2-sugg').forEach(b => renderSugg(b, b.id.replace('m2-sugg-', ''))); });
   C.on('task', () => { if (phone() && (cur === 'tasks' || cur === 'home')) { clearTimeout(sugg.t); sugg.t = setTimeout(() => suggested(cur, true), 600); } });
 
   // =====================================================================
@@ -993,7 +998,7 @@
     const head = $('#chat-head') || $('.chat-title'); if (head) new MutationObserver(talkLabel).observe(head, { childList: true, subtree: true });
     C.on('presence', () => { paintProject(); paintMe(); });
     let wasHome = null; new MutationObserver(() => { const h = document.body.classList.contains('global'); if (h !== wasHome) { wasHome = h; paintProject(); homeMode(); } }).observe(document.body, { attributes: true, attributeFilter: ['class'] });   // Home ⇄ project
-    C.on('project', () => { hub = { repo: null, notes: null, shots: null, more: false, at: 0 }; sugg = { items: null, at: 0 }; paintProject(); if (phone() && cur === 'docs') docsHub(true); });
+    C.on('project', () => { hub = { repo: null, notes: null, shots: null, more: false, at: 0 }; sugg = { items: null, plan: null, at: 0 }; paintProject(); if (phone() && cur === 'docs') docsHub(true); if (phone() && (cur === 'tasks' || cur === 'home')) suggested(cur, true); });
     cur = (App() && App().view && App().view()) || 'home';
     onShow(cur); syncBadges();
     mq.addEventListener('change', () => { if (phone()) onShow(cur); });

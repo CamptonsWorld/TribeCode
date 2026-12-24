@@ -12,6 +12,11 @@
 @media (max-width: 820px) { #pj-rail, .rail #pj-plus { display: none; } }
 .pj-rail { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; padding: 8px 0; margin: 4px 0; border-top: 1px solid var(--edge); border-bottom: 1px solid var(--edge); }
 .pj-rail:empty { display: none; }
+/* another project was opened: this page still has the one before (projects.js untilDrawn). It says so when it takes a while */
+.pj-wait { position: relative; }
+.pj-wait > * { visibility: hidden; }
+.pj-wait::before { content: attr(data-wait); position: absolute; left: 0; right: 0; top: 96px; text-align: center; color: var(--muted); font-size: 14px; opacity: 0; animation: pj-wait .2s .7s forwards; }
+@keyframes pj-wait { to { opacity: 1; } }
 .pj-circle { position: relative; width: 44px; height: 44px; flex: 0 0 44px; border-radius: 50%; display: grid; place-items: center; }
 .pj-circle::before { content: ''; position: absolute; left: -10px; top: 50%; width: 4px; height: 0; border-radius: 0 3px 3px 0; background: var(--text); transform: translateY(-50%); transition: height .15s var(--ease); }
 .pj-circle:hover::before { height: 14px; background: var(--faint); }

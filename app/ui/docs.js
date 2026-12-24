@@ -40,6 +40,10 @@
   async function load(openSlug) {
     const pj = C.lastProject(), seq0 = openSeq;
     if (remote()) {
+      if (pid !== pj) {   // another project: as this device last saw it, until the answer is here
+        const kept = window.TribeCopies.peek(pj, '/docs');
+        known = (kept && kept.docs) || []; pid = pj; over(); if (kept) { renderList(); if (!cur) renderEditor(); }
+      }
       const mine = heard = new Map();
       try {
         const got = (await C.api('/docs')).docs; if (C.lastProject() !== pj) return;   // a list for a project we already left: the next load has the right one

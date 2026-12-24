@@ -387,11 +387,14 @@
     card.querySelector('#up-all').onclick = () => window.TribeApp.show('calendar');
     return card;
   }
+  let upOf = null;   // the project the card is about
   async function loadUpcoming() {
     const card = ensureUpcoming(); if (!card) return;
-    const list = card.querySelector('#up-list');
+    const list = card.querySelector('#up-list'), pj = C.project();
+    if (upOf !== pj) { upOf = pj; list.innerHTML = ''; }   // another project: what is coming up in the one before goes at once
     if (!C.connected()) { list.innerHTML = '<div class="faint up-empty">Connect to a tribe to see what\'s coming up.</div>'; return; }
     let items = []; try { items = (await C.api('/calendar/upcoming?n=3')).items; } catch { return; }
+    if (pj !== C.project()) return;
     list.innerHTML = items.length ? items.map(it => it.kind === 'event'
       ? `<button class="up-item" data-peek="event:${esc(it.key)}" data-up-ev="${esc(it.start)}"><span class="up-when">${esc(relDay(it.allDay && it.day ? fromYmd(it.day) : new Date(it.start)))}<b>${it.allDay ? 'All day' : esc(fmtT(it.start))}</b></span><span class="up-what"><span class="up-t">${it.huddle ? '<svg class="i"><use href="#i-mic"/></svg>' : ''}${esc(it.title)}</span>${avatars(it.attendees)}</span></button>`
       : `<button class="up-item" data-peek="task:${esc(it.id)}" data-up-task="1"><span class="up-when ${it.overdue ? 'overdue' : ''}">${it.overdue ? 'Overdue' : 'Due'}<b>${esc(relDay(fromYmd(it.due)))}</b></span><span class="up-what"><span class="up-t"><svg class="i up-task"><use href="#i-check"/></svg>${esc(it.title)}</span></span></button>`).join('')
@@ -508,10 +511,11 @@
       if (m.fallback) toast(`${n.title}${n.body ? ' · ' + n.body : ''}`);
     }
   });
+  C.on('project', () => { loadUpcoming(); });
   C.on('hello', () => { loadUpcoming(); if (window.TribeTasks && !window.TribeTasks.all().length) window.TribeTasks.load().catch(() => {}); });
   setInterval(() => { if (!document.hidden) loadUpcoming(); }, 60000);
   setInterval(() => { const v = $('#view-calendar'); if (v && !v.classList.contains('hidden') && cal.mode === 'week') { const n = $('.cal-now'); if (n) { const d = new Date(); n.style.top = (d.getHours() * 60 + d.getMinutes()) / 60 * HOUR_PX + 'px'; } } }, 60000);
   ensureView(); ensureUpcoming();
 
-  window.TribePlan = { parse, quickAdd, load, render, editor, dueChip, floatTasks, loadUpcoming, state: () => cal, show: () => { ensureView(); load(); } };
+  window.TribePlan = { parse, quickAdd, load, render, editor, dueChip, floatTasks, loadUpcoming, state: () => cal, show: () => { ensureView(); return load(); } };
 })();

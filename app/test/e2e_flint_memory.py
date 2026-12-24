@@ -80,7 +80,7 @@ def main():
             page = b.new_context(viewport={"width": 1440, "height": 900}).new_page()
             page.on("pageerror", lambda e: errors.append(str(e)))
             settings = {"onboarded": True, "name": "Camp", "server": {"url": BASE, "token": host}, "tour": {"done": True}, "checklist": {"setup": True, "tour": True}}
-            page.add_init_script(f"localStorage.setItem('tribecode.settings.v1', {json.dumps(json.dumps(settings))});")
+            page.add_init_script(f"try {{ localStorage.setItem('tribecode.settings.v1', {json.dumps(json.dumps(settings))}); }} catch (e) {{}}")
             page.goto(BASE + "/?skipIntro=1")
             page.wait_for_function("window.TribeClient && TribeClient.connected() && window.TribeFlint && window.TribeFlintMem", timeout=15000)
             time.sleep(1)

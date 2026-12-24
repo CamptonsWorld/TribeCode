@@ -84,18 +84,17 @@ def main():
                 route.fulfill(response=r, body=json.dumps(d))
             pg.route(lambda u: u.endswith("/api/hub"), with_api)
             pg.route("**/api/insights", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(fake)))
-            pg.goto(BASE + "/?skipIntro=1"); pg.wait_for_function("window.TribeClient && TribeClient.connected()", timeout=20000)
+            pg.goto(BASE + "/?skipIntro=1"); pg.wait_for_function("window.TribeClient && TribeClient.connected() && TribeClient.state().me", timeout=20000)   # state().me: the tribe has answered, and the app has moved on to the project
             pg.evaluate("try { localStorage.setItem('tribecode.helpers.v1', JSON.stringify({flint: true, brain: true, ai: true})); window.TribeHelpers && TribeHelpers.render() } catch (e) {}")
             pg.evaluate("TribeHub.open('home')")
-            pg.wait_for_selector("#home-ai-cards details.ai-dev", timeout=15000)
-            cards = pg.inner_text("#home-ai-cards")
-            assert "backlinks" not in cards and "Journey fails" not in cards, "the test robot's findings are folded away: " + cards[:400]
-            assert "Test robot notes (2)" in cards, cards[:400]
-            assert "Flint has no AI yet" in cards and "localhost:9" not in cards and "Ollama not reachable" not in cards, cards[:400]
-            assert cards.count("Flint has no AI yet") == 1
-            assert pg.locator("#home-ai-cards [data-ai-card-go]:has-text('Choose Flint')").count() == 1
-            assert pg.locator("#home-ai-cards .ai-card b:text-is('Connect your AI')").count() == 0, "the panel's own Connect your AI card is enough on desktop"
-            pg.click("#home-ai-cards details.ai-dev > summary"); pg.wait_for_selector("#home-ai-cards details.ai-dev[open] .ai-card")
+            pg.wait_for_selector("#home-ai-cards details.ai-dev", state="attached", timeout=15000)   # the classic look's cards; in today's look Flint's pane is over them
+            cards = pg.eval_on_selector_all("#home-ai-cards > .ai-card", "l => l.map(c => c.textContent)")
+            assert len(cards) == 1 and "Flint has no AI yet" in cards[0] and "Choose Flint" in cards[0] and "localhost:9" not in cards[0] and "Ollama not reachable" not in cards[0], cards
+            notes = pg.eval_on_selector("#home-ai-cards details.ai-dev", "d => [d.open, d.querySelector('summary').textContent, d.querySelectorAll('.ai-card').length]")
+            assert notes[0] is False and "Test robot notes (2)" in notes[1] and notes[2] == 2, ("the test robot's findings are folded away", notes)
+            pg.wait_for_selector("#flint .flp-row", timeout=15000); pane = pg.inner_text("#tour-room")
+            assert "backlinks" not in pane and "Journey fails" not in pane and "localhost:9" not in pane, pane[:400]
+            assert pane.count("Give Flint a brain") == 1 and "Connect your AI" not in pane, "one place that asks for an AI: " + pane[:400]
             assert [t.strip() for t in pg.locator("#grp-global .nest-row span").all_inner_texts() if t.strip()] == ["Home", "Messages", "Files", "Design Studio", "Code", "Work", "All agents & offices"]
             assert "YOUR PROJECTS" in pg.inner_text("#view-hub").upper()
             pg.unroute_all(behavior="ignoreErrors")

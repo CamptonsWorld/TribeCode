@@ -76,21 +76,22 @@ def main():
         with sync_playwright() as p:
             b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-proxy-server"])
 
-            def fresh(settings):
+            def fresh(settings, ms=120):   # ms: how long each tenth of the pretend download takes
                 ctx = b.new_context(viewport={"width": 1440, "height": 900})
                 seed = json.dumps({"name": "Milo", "onboarded": True, "server": {"url": BASE, "token": ""}, **settings})
                 ctx.add_init_script(f"if (!localStorage.getItem('tribecode.settings.v1')) localStorage.setItem('tribecode.settings.v1', {json.dumps(seed)});")
-                ctx.add_init_script(MOCK)
+                ctx.add_init_script(f"if (!localStorage.getItem('__dlms')) localStorage.setItem('__dlms', '{ms}');"); ctx.add_init_script(MOCK)
                 pg = ctx.new_page(); pg.on("pageerror", lambda e: errors.append(str(e))); pg.on("console", lambda m: os.environ.get("DBG") and print("console:", m.text))
                 pg.goto(BASE + "/?skipIntro=1"); pg.wait_for_function("!!(window.TribeUpdater && window.TribeApp && TribeApp.show)", timeout=15000)
                 return ctx, pg
 
             # ---- A) background download on (the default) ----
-            ctx, pg = fresh({})
+            ctx, pg = fresh({}, ms=1500)   # still going when we look, however busy this computer is
             assert pg.evaluate("TribeStore.get().startup.autoUpdate") is True
             pg.wait_for_function("JSON.parse(localStorage.getItem('__calls') || '[]').includes('download')", timeout=10000)
             assert pg.evaluate("TribeUpdater.pending().downloading") is True
             assert pg.is_hidden("#update-btn"), "a background download shows nothing"
+            pg.evaluate("localStorage.setItem('__dlms', '20')")
             pg.wait_for_selector("#update-btn.ready:not(.hidden)", timeout=10000)
             assert pg.inner_text("#update-btn").strip() == "Restart to update"
             assert "v0.8.0" in pg.get_attribute("#update-btn", "title")

@@ -111,8 +111,7 @@ def main():
             assert "your older website" in t.lower() and "Bring it into the designer" in t, t
             for w in ["Build the site", "Page text", "Keep it updated automatically"]: assert w not in t, t
             pg.click("#wb-bring"); pg.wait_for_function(designer_open, timeout=10000)
-            pg.wait_for_function(f"TribeClient.api('/projects/{old}/site-config').then(r => window.__oc = r.config)", timeout=5000)
-            pg.wait_for_function("window.__oc && window.__oc.pages && window.__oc.pages[0].blocks.length >= 2", timeout=10000)
+            pg.wait_for_function(f"TribeClient.api('/projects/{old}/site-config').then(r => !!(r.config && r.config.pages && r.config.pages[0].blocks.length >= 2))", timeout=15000, polling=300)   # the designer saves it a moment later
             assert ok(api(f"/projects/{old}/website", token=host, project=old))["website"]["gen"]["draft"], "the old builder's draft is kept"
             t = website(old)
             assert pg.get_attribute("#wb-root", "data-state") == "site", t

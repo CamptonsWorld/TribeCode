@@ -74,7 +74,7 @@ def main():
                 raise AssertionError(f"wanted {want!r}\nthe tribe has {body(title)!r}\n" + "\n".join(f"on a screen: {text(w)!r}" for w in windows))
 
             c1, one = window("Jen", jen); c2, two = window("Maya", maya)
-            one.wait_for_function("s => Object.keys(localStorage).some(k => k.startsWith('tribecode.copy:') && k.endsWith('/docs/' + s))", arg=slugs["Five"], timeout=30000)
+            one.wait_for_function("all => all.every(s => Object.keys(localStorage).some(k => k.startsWith('tribecode.copy:') && k.endsWith('/docs/' + s)))", arg=list(slugs.values()), timeout=30000)
 
             # ---------------- both type without a pause, whatever happens ----------------
             for pg, line in ((one, "Jen:"), (two, "Maya:")): open_(pg, "One"); at_end_of(pg, line)

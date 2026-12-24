@@ -19,7 +19,7 @@ async function startServer(opts = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tribe-prove-'));
   const home = path.join(dir, 'home'), tribe = path.join(dir, 'tribe'), netlog = path.join(dir, 'net.log');
   fs.mkdirSync(home);
-  const port = 6200 + Math.floor(Math.random() * 600), base = `http://127.0.0.1:${port}`;
+  const port = 5200 + Math.floor(Math.random() * 500), base = `http://127.0.0.1:${port}`;   // none of these is one fetch refuses (6665 to 6669 are)
   const p = spawn(process.execPath, ['--require', path.join(__dirname, 'netwatch.js'), path.join(ROOT, 'server', 'index.js'), '--port', String(port), '--dir', tribe, '--name', 'Prover'],
     { env: cleanEnv(home, { TRIBE_PROVE_NETLOG: netlog, ...(opts.env || {}) }), stdio: ['ignore', 'pipe', 'pipe'] });
   let out = ''; p.stdout.on('data', d => out += d); p.stderr.on('data', d => out += d);

@@ -219,7 +219,7 @@ def main():
             assert it["btnRight"] <= 20 and it["btnBottom"] <= 20, f"Make it a task sits bottom right {it}"
             host.evaluate("document.querySelector('#pj-insp')?.scrollIntoView()"); shot(host, "inspiration")
             pal_card = host.locator("#pj-insp .sx-item[data-type=palette] .sx-pal i")
-            if pal_card.count(): assert pal_card.count() >= 3
+            n = pal_card.count(); assert not n or n >= 3, n   # counted once: the card can be drawn anew between two looks
 
             # 9. phone at 390
             settings = host.evaluate("JSON.stringify({...TribeStore.get(), onboarded: true, tour: {done: true}})")

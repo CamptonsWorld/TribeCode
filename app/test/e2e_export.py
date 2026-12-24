@@ -399,7 +399,7 @@ def main():
 
             # ---------------- phone 390px: Add to Home Screen sheet ----------------
             ph = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True, user_agent=IPHONE_UA)
-            ph.add_init_script(settings_js("Milo", milo, hp))
+            ph.add_init_script(settings_js("Milo", milo, hp)); ph.add_init_script("try { localStorage.setItem('tribecode.iosHint', '1'); } catch {}")   # the "Get the app" note lies over the end of the page after 1.5 s
             phone = ph.new_page(); watch(phone, "phone")
             phone.goto(BASE + "/?skipIntro=1")
             phone.wait_for_function("window.TribeClient && TribeClient.connected() && TribeClient.project() === %r" % hp, timeout=15000)

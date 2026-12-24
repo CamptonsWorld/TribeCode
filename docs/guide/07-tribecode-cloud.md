@@ -1,10 +1,10 @@
 # A tribe in the cloud
 
-**TribeCode Cloud** keeps your tribe for you. Nobody's computer has to stay on, there is nothing to install, and it's free while it is new.
+**TribeCode Cloud** keeps your tribe for you. Nobody's computer has to stay on, and there is nothing to install.
 
 ## Start one
 
-1. Open **tribecode.org/start** in any browser.
+1. Open **tribecode.org/start**.
 2. Type a tribe name and your name. The name becomes your link, like `tribecode.org/t/campfire-crew`.
 3. Tap **Start my tribe**. You land in it as the owner. Send friends the link: they type a name and they're in. **Invite** can turn it off.
 
@@ -29,10 +29,10 @@
 ## Get back in from another computer
 
 - Signed in somewhere already? Your name (bottom left) › **Sign in on another device** gives you a code.
-- **Log in** on tribecode.org finds a tribe by its name. Then sign in the way you set up, or with a code.
+- **Log in** on tribecode.org finds a tribe by its name. Then sign in your usual way, or with a code.
 - On a phone, add the link to the Home Screen.
 
-A tribe has no password to forget, so set up a second way in while you still have the first. See **Your ID and your devices**.
+There is no password to reset, so set up a second way in early. See **Your ID and your devices**.
 
 ## Agents in a cloud tribe
 
@@ -44,6 +44,7 @@ Your own Claude Code, Codex or Cursor works from your computer as always. Flint 
 | --- | --- | --- |
 | Friends can get in | Any time | While it's on |
 | Files | On TribeCode's servers | In a folder you own |
+| Checks that run your code | No, use GitHub | When you say so |
 | Costs | Free while it's new | Nothing |
 
 More ways to stay online: **The tribe's computer and sharing**.

@@ -48,7 +48,7 @@ class Farm(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         b = json.loads(self.rfile.read(int(self.headers.get("content-length") or 0)) or b"{}"); Farm.seen.append(b)
         if len(Farm.seen) > 1: return self._send(409, {"error": "lantern-crew.tribecode.org is taken. Try another name.", "taken": True})
-        boot = api(B, "/api/bootstrap", "POST", {"name": b["name"], "tribe": b["tribe"]})
+        boot = api(B, "/api/bootstrap", "POST", {"name": b["name"], "tribe": b["tribe"], "setupCode": "lamp"})
         dev = api(B, "/api/device-link", "POST", {"label": "First device"}, boot["token"])
         self._send(200, {"name": "lantern-crew", "url": B, "share": f"https://tribecode.org/t/lantern-crew", "signin": B + dev["path"]})
 
@@ -57,7 +57,7 @@ def main():
     tmp = Path(tempfile.mkdtemp(prefix="tribe-mv-", dir="/tmp")); errors = []
     env = {**os.environ, "HOME": str(tmp), "TRIBE_NO_GH": "1", "TRIBE_TEST": "1", "TRIBE_NO_DOWNLOAD": "1", "TRIBE_RELAY": "off", "NO_PROXY": "127.0.0.1,localhost"}
     def serve(base, d, e={}): return subprocess.Popen(["node", str(ROOT / "server" / "index.js"), "--port", base.rsplit(":", 1)[1], "--dir", str(tmp / d), "--ollama", "http://localhost:9"], stdout=open(tmp / (d + ".log"), "w"), stderr=subprocess.STDOUT, env={**env, **e})
-    sa, sb = serve(A, "old"), serve(B, "new", {"TRIBE_CLOUD": "1", "TRIBE_FARM": "1", "TRIBE_PUBLIC_URL": "https://" + HOME})
+    sa, sb = serve(A, "old"), serve(B, "new", {"TRIBE_CLOUD": "1", "TRIBE_FARM": "1", "TRIBE_PUBLIC_URL": "https://" + HOME, "TRIBE_SETUP_CODE": "lamp"})
     farm = http.server.ThreadingHTTPServer(("127.0.0.1", 6342 + OFF), Farm); threading.Thread(target=farm.serve_forever, daemon=True).start()
     try:
         for base in (A, B):

@@ -34,7 +34,7 @@ const via = (name, p, { method = 'GET', body, headers = {} } = {}) => new Promis
     });
   });
   await new Promise(r => store.listen(0, '127.0.0.1', r));
-  const env = { ...process.env, HOME: dir, FARM_DIR: path.join(dir, 'farm'), FARM_STORE: `http://127.0.0.1:${store.address().port}`, TRIBE_RELAY_DEV: R, FARM_IDLE_MS: '4000', FARM_PORT_BASE: String(9100 + Math.floor(Math.random() * 500)), TRIBE_TEST: '1', TRIBE_NO_GH: '1', TRIBE_NO_DOWNLOAD: '1' };
+  const env = { ...process.env, HOME: dir, FARM_DIR: path.join(dir, 'farm'), FARM_STORE: `http://127.0.0.1:${store.address().port}`, TRIBE_RELAY_DEV: R, FARM_IDLE_MS: '4000', FARM_PORT_BASE: String(9300 + Math.floor(Math.random() * 500)), TRIBE_TEST: '1', TRIBE_NO_GH: '1', TRIBE_NO_DOWNLOAD: '1' };
   const startFarm = () => spawn(process.execPath, [path.join(ROOT, 'server/farm.js')], { env, stdio: process.env.FARM_LOG ? 'inherit' : 'ignore' });
   let farm = null;
   try {

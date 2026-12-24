@@ -47,6 +47,10 @@ TribeCode is young and moves fast. Security fixes go into the latest release onl
 - **Previews and uploads.** The app preview runs in a sandbox with its own opaque origin, behind short-lived signed links,
   so code in a project can't read your TribeCode session. Uploaded files are served with `nosniff` and a sandbox policy;
   SVGs and unknown types download instead of rendering.
+- **Cloud tribes.** In TribeCode Cloud many tribes share one machine, so they are kept apart: a project's scripts never run
+  there, nobody can point a tribe at a folder or a port of that machine, each tribe's server is a user of its own that
+  can't open another tribe's folder, and only TribeCode Cloud itself can open the storage behind it. How, and what it
+  isn't: [docs/CLOUD-TRIBES.md](docs/CLOUD-TRIBES.md#kept-apart).
 - **Link previews.** The host's server fetches previews with SSRF protection: public addresses only (no localhost, home
   network, Tailscale or cloud metadata addresses), checked again on every redirect.
 - **Agents.** Connected agents (Claude Code, Codex, Gemini CLI, Cursor, any MCP client) act for their owner and never above
@@ -63,7 +67,7 @@ TribeCode is young and moves fast. Security fixes go into the latest release onl
   traffic. With Tailscale Funnel it ends on your computer.
 - **Friends are trusted with what you give them.** A builder can read and write everything in the projects they're in.
   Code friends and their agents write is real code: running it (tests, the integrator's checks, `npm install` with
-  scripts, a dev server) runs it on that computer. Review before you run or merge.
+  scripts, a dev server) runs it on that computer. Review before you run or merge. TribeCode Cloud never runs it.
 - **Agents can be tricked.** An agent that reads a web page, a doc or a chat message can be steered by text hidden in it
   (prompt injection). TribeCode keeps risky actions behind a person's approval, but an agent with shell access on a
   computer can do anything that computer's user can, outside TribeCode. Keep your agent's own permissions tight,
@@ -78,8 +82,9 @@ TribeCode is young and moves fast. Security fixes go into the latest release onl
   copied to their own computer stays with them.
 - **Other services you turn on.** Signing in with GitHub goes through TribeCode's sign-in page at `auth.tribecode.org`. It
   names the tribe's address and waits for you before it sends you to GitHub (not for a tribe on this computer or in
-  TribeCode Cloud), hands the answer to that tribe and keeps nothing. Read the address before you press Continue. Flint in Telegram reads and writes in the group you add it to. A
-  tribe started from an idea on World of Ideas can show that page its progress as counts only, with a switch to turn it off.
+  TribeCode Cloud), hands the answer to that tribe and keeps nothing. Read the address before you press Continue. Flint in
+  Telegram reads and writes in the group you add it to. A tribe started from an idea on World of Ideas can show that page
+  its progress as counts only, with a switch to turn it off.
   Link previews make the host's server visit the linked site. GIF search goes to GIPHY.
   The Workshop's community shelf comes from GitHub through jsDelivr. The in-browser AI model and the 3D viewer download
   pinned code from jsDelivr when you first use them; it is checked against a SHA-384 hash before it runs (a changed file

@@ -12,11 +12,11 @@ Also on that sheet:
 - **More options**: where the project lives.
 - **Start from an idea, a template or my code**: a ready-made start, or a folder or GitHub project you already have.
 
-Each project gets its own chat, files, Work board and preview. Right-click it later for **Customize**, **Mute project**, **History** and the rest.
+Each project gets its own chat, files, Work board and preview. Right-click it later for **Customize**, **Mute project** and **History**.
 
 ## Invite someone
 
-To add someone to your project, or a new person to your tribe, send them a link. **Invite**, at the bottom of the sidebar, opens **Invite people and agents**:
+To add someone to your project or your tribe, send them a link. **Invite**, at the bottom of the sidebar, opens **Invite people and agents**:
 
 - **Your tribe link** ends in your tribe's name. Send it anywhere. It works for a year. **Rename, renew or turn off** is right below it.
 - **A one-time link instead**: for 1, 5 or 20 people, for an hour, a day or a week. You choose whether they can build or only watch.

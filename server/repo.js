@@ -12,6 +12,7 @@ const bus = require('./bus');
 const gitutil = require('./gitutil');
 const makeContext = require('./context');
 const makeIntegrator = require('./integrator');
+const sharedHost = require('./sharedhost');
 
 const DEFAULTS = {
   autopilot: { enabled: false, autoPull: true, autoPush: false, commitContext: false, reportTags: true },
@@ -42,7 +43,7 @@ module.exports = function repoHub({ repo, store, str, broadcast, postChat, creat
     return out;
   }
   const saveSettings = () => { store.writeJSON('repo/settings.json', settings); broadcast({ type: 'repo-settings', settings: publicSettings() }); };
-  const publicSettings = () => { const { reportedTags, lastContextCommit, ...s } = settings; return s; };
+  const publicSettings = () => { const { reportedTags, lastContextCommit, ...s } = settings; return sharedHost.shared() ? { ...s, noScripts: sharedHost.SCRIPTS } : s; };
   function updateSettings(body) {
     const s = settings, b = body || {};
     if (b.autopilot && typeof b.autopilot === 'object') for (const k of Object.keys(DEFAULTS.autopilot)) if (typeof b.autopilot[k] === 'boolean') s.autopilot[k] = b.autopilot[k];

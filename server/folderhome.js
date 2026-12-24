@@ -23,6 +23,7 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { gitName } = require('./gitutil');
 
 const WIN = process.platform === 'win32';
 const POSIX_SYSTEM = ['/etc', '/usr', '/bin', '/sbin', '/lib', '/lib32', '/lib64', '/var', '/opt', '/boot', '/dev', '/proc', '/sys', '/run', '/srv', '/snap',
@@ -142,7 +143,7 @@ module.exports = function folderHome({ P, W, baseStore, isLocal, broadcast, perm
     if (!r || r.length > 512 || r.includes('\0') || r.startsWith('/') || /^[a-zA-Z]:/.test(r)) throw fail(400, 'Use a path inside the project folder.');
     const parts = r.split('/').filter(Boolean);
     if (parts.some(x => x === '..' || x === '.')) throw fail(400, 'Paths can’t go up a folder.');
-    if (parts[0] === '.git') throw fail(400, 'TribeCode doesn’t write inside .git.');
+    if (parts.some(gitName)) throw fail(400, 'TribeCode doesn’t write inside .git.');
     return parts;
   }
   function resolveIn(root, rel, { forWrite } = {}) {

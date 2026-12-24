@@ -100,6 +100,7 @@ module.exports = function rooms({ checkFolder = null, watchFolder = null, P, W, 
       return { project: p, needsGit: !W.isRepo(abs), remote: d.remote };
     }
     if (body.url) {
+      if (path.isAbsolute(String(body.url).trim()) && !isLocal(req)) throw err(403, 'local paths only work on the host machine itself');
       if (!W.okUrl(body.url)) throw err(400, 'That does not look like a git URL (https://github.com/you/repo, git@github.com:you/repo.git, or a path)');
       const p = P.create({ name: name || W.repoNameFromUrl(body.url), emoji: body.emoji, by: me.id, workspace: true });
       const dest = store.p('workspaces', p.id);

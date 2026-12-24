@@ -18,6 +18,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFile } = require('node:child_process');
+const { gitName } = require('./gitutil');
 
 const SKIP = new Set(['.git', 'node_modules', 'dist', 'bower_components', '__pycache__', '.DS_Store']);
 const SECRET = /^(\.env(\..*)?|id_(rsa|dsa|ecdsa|ed25519)(\.pub)?|.*\.(pem|key|p12|pfx|keystore|jks|kdbx|asc|gpg)|credentials(\..*)?|secrets?(\..*)?|\.npmrc|\.netrc)$/i;
@@ -46,7 +47,7 @@ module.exports = function codefiles({ P, claims = null, identity = null, member 
     if (/^\//.test(s) || /^[a-zA-Z]:/.test(s)) throw bad(400, 'paths are relative to the repo');
     const segs = s.split('/').filter(x => x && x !== '.');
     if (segs.some(x => x === '..')) throw bad(400, 'paths stay inside the repo');
-    if (segs.some(x => SKIP.has(x))) throw bad(404, 'not found');
+    if (segs.some(x => SKIP.has(x) || gitName(x))) throw bad(404, 'not found');
     return segs.join('/');
   }
   // The real path inside the repo, or a 404 (missing, or a symlink that leads outside).
@@ -54,7 +55,7 @@ module.exports = function codefiles({ P, claims = null, identity = null, member 
     let real; try { real = fs.realpathSync(path.join(repo, ...rel.split('/').filter(Boolean))); } catch { throw bad(404, 'not found'); }
     if (real !== repo && !real.startsWith(repo + path.sep)) throw bad(404, 'not found');
     const back = path.relative(repo, real).split(path.sep).join('/');
-    if (back.split('/').some(x => SKIP.has(x))) throw bad(404, 'not found');
+    if (back.split('/').some(x => SKIP.has(x) || gitName(x))) throw bad(404, 'not found');
     return real;
   }
 
@@ -276,7 +277,7 @@ module.exports = function codefiles({ P, claims = null, identity = null, member 
   async function remove(repo, rel, msg, me, o = {}) {
     if (!rel || SECRET.test(rel.split('/').pop())) throw bad(403, 'that file can\'t be changed here');
     const lk = lockedBy(rel, me); if (lk) throw bad(423, `${lk.name || 'Someone'} has locked ${lk.path}. Ask them to unlock it.`);
-    if (rel.split('/').some(x => SKIP.has(x) || x === '.git')) throw bad(403, 'that file can\'t be changed here');   // harden
+    if (rel.split('/').some(x => SKIP.has(x) || gitName(x))) throw bad(403, 'that file can\'t be changed here');   // harden
     const abs = path.join(repo, ...rel.split('/'));
     let st; try { st = fs.lstatSync(abs); } catch { return { removed: false }; }
     if (!st.isFile()) throw bad(400, 'not a file');

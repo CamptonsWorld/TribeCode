@@ -218,10 +218,10 @@
       <div class="ap-sep"></div>
       ${sw('integrator', s.integrator, 'Integrator agent', st.master ? `${esc(st.master.name)}${st.master.pending ? ' (connect your AI first)' : ''} collects, checks and assembles branches` : 'The host\'s AI agent becomes the master')}
       ${sw('keepContextLocal', s.keepContextLocal, 'Keep TRIBE_CONTEXT.md local', 'Adds it to the code repository\'s .gitignore')}
-      <div class="ap-field"><label for="ap-cmd">Check command</label>
+      <div class="ap-field">${s.noScripts ? `<label>Check command</label><span class="faint">${esc(s.noScripts)}</span></div>` : `<label for="ap-cmd">Check command</label>
         <div class="ap-cmd"><input class="input" id="ap-cmd" placeholder="npm test (when package.json has a test script)" value="${esc(s.checkCommand)}" ${isHost() ? '' : 'disabled'} spellcheck="false">
         ${isHost() ? '<button class="btn sm" id="ap-cmd-save">Save</button>' : ''}</div>
-        <span class="faint">Runs in a temporary worktree, never in your working tree. Timeout ${Math.round(s.checkTimeoutSec / 60)} min.</span></div>`;
+        <span class="faint">Runs in a temporary worktree, never in your working tree. Timeout ${Math.round(s.checkTimeoutSec / 60)} min.</span></div>`}`;
   }
   // v0.26: where the repo stands against GitHub, in one line, plus "Update now"
   function syncLine() {

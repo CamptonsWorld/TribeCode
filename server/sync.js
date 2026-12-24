@@ -29,6 +29,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { run } = require('./gitutil');
+const sharedHost = require('./sharedhost');
 
 const TICK_MS = Number(process.env.TRIBE_SYNC_TICK_MS) || 30_000;
 const MINUTE = Number(process.env.TRIBE_SYNC_MINUTE_MS) || 60_000;
@@ -45,7 +46,8 @@ const scrub = s => String(s || '').replace(/(gh[pousr]_|github_pat_)[A-Za-z0-9_]
 
 module.exports = function sync({ serial = null, loose = null, P, W, base, getMembers, approvals, broadcast, postChat, nameOf, perms, pushAuth, brain = null, resetHub, checkShared = null, onShipped = null, onPulled = null, onRepo = null, display = p => p, tribeName = () => 'tribe', log = () => {} }) {
   const file = pid => `.tribe/sync/${String(pid).replace(/[^\w-]/g, '_')}.json`;
-  const load = pid => { const d = base.readJSON(file(pid), null) || {}; return { settings: { ...DEFAULTS(), ...(d.settings || {}) }, log: d.log || [], conflict: d.conflict || null, lastShip: d.lastShip || null, lastPull: d.lastPull || null, lastAuto: d.lastAuto || 0, pending: d.pending || null, remote: d.remote || null }; };
+  const load = pid => { const d = base.readJSON(file(pid), null) || {}; if (sharedHost.shared() && d.settings && d.settings.kind === 'folder') d.settings = {};   // a cloud tribe has no shared folder on the machine it is on
+    return { settings: { ...DEFAULTS(), ...(d.settings || {}) }, log: d.log || [], conflict: d.conflict || null, lastShip: d.lastShip || null, lastPull: d.lastPull || null, lastAuto: d.lastAuto || 0, pending: d.pending || null, remote: d.remote || null }; };
   const save = (pid, s) => { fs.mkdirSync(base.p('.tribe/sync'), { recursive: true }); s.log = (s.log || []).slice(0, 50); base.writeJSON(file(pid), s); };
   const push = pid => broadcast({ type: 'sync', project: pid });
   const member = id => getMembers().find(m => m.id === id) || null;

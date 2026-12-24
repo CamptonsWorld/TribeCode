@@ -72,7 +72,7 @@ const run = (cmd, args, opts = {}) => new Promise(done => { const p = spawn(cmd,
 const lock = () => { for (const [d, mode] of [[DIR, 0o711], [path.join(DIR, 'tribes'), 0o711], [HOMES, 0o711], [path.join(DIR, 'keys'), 0o700], [path.join(DIR, 'tmp'), 0o700]]) { fs.mkdirSync(d, { recursive: true }); fs.chmodSync(d, mode); } try { fs.chmodSync(REG, 0o600); } catch {} };
 // The try: a user like a tribe's can start node, read the app, use git and its own folder, and can't open the keys; and the
 // farm can read what such a user keeps to itself (it saves the folder) and stop what it started.
-const TRY = `const fs=require('fs'),{execFileSync}=require('child_process');fs.readFileSync(process.argv[1]);fs.writeFileSync('kept','yes',{mode:0o600});execFileSync('git',['init','-q','r']);
+const TRY = `const fs=require('fs'),{execFileSync}=require('child_process');fs.readFileSync(process.argv[1]);fs.writeFileSync('kept','yes',{mode:0o600});execFileSync('git',['init','-q','r'],{windowsHide:true});
 for(const d of process.argv.slice(2)){let open=true;try{fs.readdirSync(d)}catch{open=false}if(open)throw new Error('folders stay open')}`;
 const APART = (() => {
   if (process.env.FARM_APART === '0' || process.platform !== 'linux' || !process.getuid || process.getuid() !== 0) return false;

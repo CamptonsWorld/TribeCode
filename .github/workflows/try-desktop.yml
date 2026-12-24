@@ -33,6 +33,16 @@ jobs:
       - name: Tools
         shell: bash
         run: pip install pillow $([ "$RUNNER_OS" = macOS ] && echo pyobjc-framework-Quartz)
+      - name: On a small laptop (1080p at 150%)
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        timeout-minutes: 3
+        shell: pwsh
+        env: { PYTHONUTF8: '1', SIZE_ONLY: '1' }
+        run: |
+          Set-DisplayResolution -Width 1280 -Height 720 -Force
+          $A = (Get-ChildItem app/src-tauri/target/debug/*.exe | Where-Object { $_.Name -notmatch 'server' } | Select-Object -First 1).FullName
+          $env:TAG = 'small-'; python desktop-try/drive.py $A --native; python desktop-try/drive.py $A
       - name: A bigger screen
         if: runner.os == 'Windows'
         continue-on-error: true

@@ -34,6 +34,14 @@ def windows():
         if MAC: return [f"{w.get('kCGWindowOwnerName')}: {w.get('kCGWindowName', '')} {dict(w['kCGWindowBounds']).get('Width')}x{dict(w['kCGWindowBounds']).get('Height')} level {w.get('kCGWindowLayer')}" for w in Q.CGWindowListCopyWindowInfo(Q.kCGWindowListOptionOnScreenOnly, 0) if w.get('kCGWindowLayer', 0) < 25][:12]
         ids = subprocess.run(["xdotool", "search", "--onlyvisible", "--name", "."], capture_output=True, text=True).stdout.split(); return [subprocess.run(["xdotool", "getwindowname", i, "getwindowgeometry", i], capture_output=True, text=True).stdout.replace("\n", " ").strip()[:120] for i in ids][:12]
     except Exception as e: return str(e)
+def answer():
+    """The Mac's own questions (microphone, local network): press Allow, like the person would."""
+    said = []
+    if MAC:
+        for w in Q.CGWindowListCopyWindowInfo(Q.kCGWindowListOptionOnScreenOnly, 0):
+            if w.get("kCGWindowOwnerName") in ("UserNotificationCenter", "UserNotificationCenterAgent"):
+                b = dict(w["kCGWindowBounds"]); click(b["X"] + b["Width"] * .727, b["Y"] + b["Height"] - 31); said.append(f"{b['Width']:.0f}x{b['Height']:.0f}"); time.sleep(1.2)
+    return said
 def click(x, y): mouse("move", x, y); time.sleep(.15); mouse("down", x, y); time.sleep(.08); mouse("up", x, y); time.sleep(.15)
 def drag(x1, y1, x2, y2, before_up=None):
     mouse("move", x1, y1); time.sleep(.3); mouse("down", x1, y1); time.sleep(.3)

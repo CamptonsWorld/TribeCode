@@ -5,6 +5,10 @@
 //!   Linux show nothing about a download by themselves, the page says where it went. (Windows shows its own list.)
 //!   Linux has nobody who asks about the microphone, so the web view says no to every voice note: here it says yes. A page in
 //!   a frame, like a game somebody made, still can't have it. (Windows and Mac ask the person.)
+//!   Cards, slides and pages are dragged with the mouse, and files come in from the desktop. On Windows and on a Mac only one
+//!   of the two worked, because the app took every drag for files. Now the page takes both, as it does in a browser.
+//!   A small laptop has less room than the window's usual size (1080p at 150% is 1280 by 720), and the top bar, which moves
+//!   and closes this window, stood above the edge of the screen. The window starts no bigger than the screen.
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use tauri::{webview::NewWindowResponse, App, Context, WebviewWindowBuilder};
@@ -43,8 +47,14 @@ pub fn open(app: &App) -> tauri::Result<()> {
         }
         true
     });
+    // Not on Linux: the web view there hands a page no dropped files, so the app takes them (app/ui/dropzone.js).
     let native = std::env::var_os("TC_NATIVE_DROPS").is_some() || (cfg!(target_os = "linux") && std::env::var_os("TC_WEB_DROPS").is_none());
     let window = if native { window } else { window.disable_drag_drop_handler() };
+    let mut window = if std::env::var_os("TC_NATIVE_DROPS").is_some() { window } else { window.prevent_overflow() };
+    if let (Some(screen), Some(w), Some(h)) = (app.primary_monitor()?, config.min_width.filter(|_| std::env::var_os("TC_NATIVE_DROPS").is_none()), config.min_height) {
+        let room = screen.work_area().size.to_logical::<f64>(screen.scale_factor());
+        window = window.min_inner_size(w.min(room.width), h.min(room.height));
+    }
     window.build()?;
     Ok(())
 }

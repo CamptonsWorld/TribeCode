@@ -109,8 +109,9 @@ document.addEventListener('click',function(e){go(e.clientX<innerWidth/3?i-1:i+1)
     $('#dk-strip').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) pick(+b.dataset.i); });
     let dragFrom = null;
     $('#dk-strip').addEventListener('dragstart', e => { const b = e.target.closest('[data-i]'); if (b) dragFrom = +b.dataset.i; });
-    $('#dk-strip').addEventListener('dragover', e => e.preventDefault());
-    $('#dk-strip').addEventListener('drop', e => { e.preventDefault(); const b = e.target.closest('[data-i]'); if (b == null || dragFrom == null) return; const to = +b.dataset.i, [s] = d.slides.splice(dragFrom, 1); d.slides.splice(to, 0, s); at = to; dragFrom = null; drawAll(); queue(); });
+    $('#dk-strip').addEventListener('dragend', () => { dragFrom = null; });
+    $('#dk-strip').addEventListener('dragover', e => { if (dragFrom != null) e.preventDefault(); });
+    $('#dk-strip').addEventListener('drop', e => { if (dragFrom == null) return; e.preventDefault(); const b = e.target.closest('[data-i]'); if (b == null) return; const to = +b.dataset.i, [s] = d.slides.splice(dragFrom, 1); d.slides.splice(to, 0, s); at = to; dragFrom = null; drawAll(); queue(); });
     $('#dk-src').addEventListener('input', () => { d.slides[at].md = $('#dk-src').value; drawStage(); const th = $('#dk-strip').querySelector(`[data-i="${at}"] .dk-thv`); if (th) th.innerHTML = slideHtml(d.slides[at], at).replace('class="sd ', `class="sd th-${d.theme} `); queue(); });
     $('#dk-notes').addEventListener('input', () => { d.slides[at].notes = $('#dk-notes').value; queue(); });
     $('#dk-title').addEventListener('input', queue);

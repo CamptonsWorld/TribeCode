@@ -115,8 +115,8 @@
     const cm = $('#bug-list [data-crit-me]'); if (cm) cm.onclick = () => patch(cm.dataset.critMe, { assignee: 'me' });
     // drag between columns
     $('#bug-list').querySelectorAll('.bug-board .bug').forEach(el => { el.draggable = true; el.ondragstart = e => e.dataTransfer.setData('text/bug', el.dataset.bid); });
-    $('#bug-list').querySelectorAll('.bug-col').forEach(col => { col.ondragover = e => { e.preventDefault(); col.classList.add('over'); }; col.ondragleave = () => col.classList.remove('over');
-      col.ondrop = e => { e.preventDefault(); col.classList.remove('over'); const bid = e.dataTransfer.getData('text/bug'); if (bid) patch(bid, { status: col.dataset.bcol }); }; });
+    $('#bug-list').querySelectorAll('.bug-col').forEach(col => { col.ondragover = e => { if (!e.dataTransfer.types.includes('text/bug')) return; e.preventDefault(); col.classList.add('over'); }; col.ondragleave = () => col.classList.remove('over');
+      col.ondrop = e => { col.classList.remove('over'); const bid = e.dataTransfer.getData('text/bug'); if (bid) { e.preventDefault(); patch(bid, { status: col.dataset.bcol }); } }; });
   }
   async function toTask(bid) { try { await C.api(`/bugs/${bid}/task`, { method: 'POST' }); window.TribeApp.toast('Task created in Backlog'); load(); } catch (e) { window.TribeApp.toast(e.message); } }
   async function patch(bid, body) { try { await C.api('/bugs/' + bid, { method: 'PATCH', body }); } catch (e) { window.TribeApp.toast(e.message); } }

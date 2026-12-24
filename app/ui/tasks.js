@@ -424,7 +424,7 @@
       col.addEventListener('dragover', e => { if (!dragId) return; e.preventDefault(); col.classList.add('over'); });
       col.addEventListener('dragleave', e => { if (!col.contains(e.relatedTarget)) col.classList.remove('over'); });
       col.addEventListener('drop', e => {
-        e.preventDefault(); col.classList.remove('over'); if (!dragId) return;
+        col.classList.remove('over'); if (!dragId) return; e.preventDefault();
         const status = col.dataset.col, order = orderFor(col, e.clientY), t = tasks.find(x => x.id === dragId);
         if (t && (t.status !== status || t.order !== order)) patch(dragId, { status, order });
       });

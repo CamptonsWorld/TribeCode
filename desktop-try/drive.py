@@ -2,7 +2,7 @@
 import base64, glob, http.server, itertools, json, os, queue, shutil, subprocess, sys, threading, time
 from pathlib import Path
 import hands as H
-APP, NATIVE = sys.argv[1], "--native" in sys.argv; TAG = "native" if NATIVE else "ours"
+APP, NATIVE = sys.argv[1], "--native" in sys.argv; TAG = os.environ.get("TAG", "") + ("native" if NATIVE else "ours")
 OUT = Path(os.environ.get("OUT", "out")); OUT.mkdir(exist_ok=True); FACTS, T0 = [], time.time()
 todo, done, opened, logs, ids = queue.Queue(), {}, [], [], itertools.count(1)
 def fact(name, value): FACTS.append((name, value)); print(f"[{time.time() - T0:5.0f}s] {TAG} | {name}: {value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)}", flush=True)
@@ -27,8 +27,10 @@ class S(http.server.BaseHTTPRequestHandler):
         if self.path == "/done": r = json.loads(d); done[r["id"]] = r
         elif self.path == "/log": logs.append(json.loads(d)); print("   page:", logs[-1][:300], flush=True)
 
-class Srv(http.server.ThreadingHTTPServer): daemon_threads = True
-srv = Srv(("0.0.0.0", 4997), S); threading.Thread(target=srv.serve_forever, daemon=True).start()
+class Srv(http.server.ThreadingHTTPServer):
+    daemon_threads = True
+    def server_bind(self): self.socket.setsockopt(__import__("socket").SOL_SOCKET, __import__("socket").SO_REUSEADDR, 1); self.socket.bind(self.server_address); self.server_name, self.server_port = "robot", self.server_address[1]   # no look-up of names: a Mac asks about the local network for that
+srv = Srv(("127.0.0.1", 4997), S); threading.Thread(target=srv.serve_forever, daemon=True).start()
 
 def js(code, t=30):
     i = next(ids); todo.put({"id": i, "code": code}); end = time.time() + t
@@ -93,17 +95,14 @@ def press(css):
 def button(code):   # a button of ours, pressed with the real mouse
     js("document.querySelectorAll('#zz-b').forEach(x => x.remove()); const b = document.createElement('button'); b.id = 'zz-b'; b.textContent = 'press'; b.style.cssText = 'position:fixed;left:560px;top:300px;z-index:2147483647;width:180px;height:70px;background:#fff;color:#000'; b.onclick = async () => { window.__r = undefined; try { window.__r = await (async () => { " + code + " })(); } catch (e) { window.__r = 'threw ' + e; } }; document.body.append(b); return 1"); time.sleep(.2); press("#zz-b"); time.sleep(.3)
 
+@step("the window's size")
+def _(): picture("size"); return js("return { window: [screenX, screenY, outerWidth, outerHeight], screen: [screen.width, screen.height], room: [screen.availLeft || 0, screen.availTop || 0, screen.availWidth, screen.availHeight], dpr: devicePixelRatio, sideways: document.documentElement.scrollWidth > innerWidth }")
+if os.environ.get("SIZE_ONLY"): proc.terminate(); os._exit(0)
 @step("the page")
 def _(): return find_page()
 @step("the web view")
 def _(): return js("return { ua: navigator.userAgent, at: location.origin, secure: isSecureContext, mediaDevices: !!navigator.mediaDevices, screen: !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia), calls: typeof RTCPeerConnection, speech: typeof (window.SpeechRecognition || window.webkitSpeechRecognition), recorder: typeof MediaRecorder === 'function' ? ['audio/webm;codecs=opus', 'audio/mp4'].filter(t => MediaRecorder.isTypeSupported(t)) : 'none', crypto: !!(window.crypto && crypto.subtle), clipboard: !!navigator.clipboard, gpu: !!navigator.gpu, worker: 'serviceWorker' in navigator, full: document.fullscreenEnabled || !!document.webkitFullscreenEnabled, inner: [innerWidth, innerHeight], dpr: devicePixelRatio, size: [screen.width, screen.height], confirm: String(confirm).slice(0, 60) }")
 
-@step("a tribe on the same Wi-Fi (plain http to this computer's own network address)")
-def _():
-    import socket; u = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    try: u.connect(("192.0.2.1", 9)); ip = u.getsockname()[0]
-    except OSError: ip = socket.gethostbyname(socket.gethostname())
-    r = js(f"try {{ const t = Date.now(), r = await Promise.race([fetch('http://{ip}:4997/opened?by=wifi'), new Promise((_, no) => setTimeout(no, 15000, new Error('no answer in 15 s')))]); return 'answered ' + r.status + ' in ' + (Date.now() - t) + ' ms'; }} catch (e) {{ return 'NOT REACHED: ' + e; }}", 25); picture("wifi"); return [ip, r]
 if not NATIVE:
     @step("window.open from a button")
     def _():
@@ -118,14 +117,6 @@ if not NATIVE:
     def _():
         button("const l = document.createElement('a'); l.href = URL.createObjectURL(new Blob(['a,b\\n1,2'], { type: 'text/csv' })); l.download = 'costs-probe.csv'; document.body.append(l); l.click(); return 'pressed'"); time.sleep(4); picture("download")
         d = os.environ.get("DOWNLOADS") or str(Path.home() / "Downloads"); return [glob.glob(d + "/costs-probe*") or "NOT IN DOWNLOADS " + d, js("return [...document.querySelectorAll('.toast, #toast, [class*=toast]')].map(x => x.innerText).filter(Boolean).join(' / ')")]
-    @step("microphone")
-    def _():
-        button("if (!navigator.mediaDevices) return 'no mediaDevices'; return await Promise.race([navigator.mediaDevices.getUserMedia({ audio: true }).then(s => { window.__s = s; return 'got ' + s.getAudioTracks().map(t => t.label).join(); }, e => e.name + ': ' + e.message), new Promise(r => setTimeout(r, 9000, 'still asking'))])"); time.sleep(3); picture("microphone"); r = until("window.__r", 15, "an answer about the microphone")
-        if r == "still asking": H.key("enter"); time.sleep(1.5); picture("microphone-after-enter")
-        return r
-    @step("a call inside the page")
-    def _(): return js("""if (!window.RTCPeerConnection) return 'no calls here'; const a = new RTCPeerConnection(), b = new RTCPeerConnection(); a.onicecandidate = e => e.candidate && b.addIceCandidate(e.candidate).catch(() => {}); b.onicecandidate = e => e.candidate && a.addIceCandidate(e.candidate).catch(() => {});
-        const got = new Promise(r => { b.ondatachannel = e => { e.channel.onmessage = m => r('connected, heard ' + m.data); }; }); const c = a.createDataChannel('x'); c.onopen = () => c.send('hello'); await a.setLocalDescription(await a.createOffer()); await b.setRemoteDescription(a.localDescription); await b.setLocalDescription(await b.createAnswer()); await a.setRemoteDescription(b.localDescription); return Promise.race([got, new Promise(r => setTimeout(r, 12000, 'not connected: ' + a.iceConnectionState))]);""", 20)
     @step("print")
     def _():
         js("document.querySelectorAll('#zz-b').forEach(x => x.remove()); setTimeout(() => TribeUI.print('<!doctype html><html><head><title>Our plan</title><style>@page{margin:16mm}</style></head><body style=\"font:16px Arial\"><h1>Our plan for the party</h1>' + '<p>One line of the plan, long enough to see where the paper ends on the right side of it.</p>'.repeat(60) + '</body></html>').then(() => { window.__p = 'print came back'; }, e => { window.__p = 'print threw ' + (e && e.message || e); }), 100); return 1"); w = H.windows()
@@ -166,6 +157,30 @@ if not NATIVE:
     def _():
         js("const x = document.querySelector('#dz-sheet [data-dz=close]'); if (x) x.click(); document.querySelector('#demo-pill').click(); return 1"); until("!!document.querySelector('#od-del')", 8, "the tribe's menu"); n = js("return (TribeProjects.list() || []).length"); js("document.querySelector('#od-del').click(); return 1"); until("!!document.querySelector('.ui-ask')", 8, "the question"); time.sleep(.8); picture("question"); a = js("return document.querySelector('.ui-ask').innerText.replace(/\\n+/g, ' | ')"); k = js("return (TribeProjects.list() || []).length")
         press(".ui-ask [data-ask='no']"); time.sleep(.6); c = js("return [(TribeProjects.list() || []).length, !!document.querySelector('.ui-ask')]"); return {"asks": a, "projects": n, "while it asks": k, "after Cancel": c}
+if not NATIVE:
+    if H.MAC: js("const x = document.querySelector('.ui-ask [data-ask=no]'); if (x) x.click(); return 1")
+    @step("a tribe on the same Wi-Fi (plain http to this computer's own network address)")
+    def _():
+        import socket; u = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try: u.connect(("192.0.2.1", 9)); ip = u.getsockname()[0]
+        except OSError: ip = socket.gethostbyname(socket.gethostname())
+        s2 = Srv((ip, 4998), S); threading.Thread(target=s2.serve_forever, daemon=True).start()
+        r = js(f"try {{ const t = Date.now(), r = await Promise.race([fetch('http://{ip}:4998/opened?by=wifi'), new Promise((_, no) => setTimeout(no, 15000, new Error('no answer in 15 s')))]); return 'answered ' + r.status + ' in ' + (Date.now() - t) + ' ms'; }} catch (e) {{ return 'NOT REACHED: ' + e; }}", 25); picture("wifi"); return [ip, r]
+    @step("microphone")
+    def _():
+        button("if (!navigator.mediaDevices) return 'no mediaDevices'; return await Promise.race([navigator.mediaDevices.getUserMedia({ audio: true }).then(s => { window.__s = s; return 'got ' + s.getAudioTracks().map(t => t.label).join(); }, e => e.name + ': ' + e.message), new Promise(r => setTimeout(r, 9000, 'still asking'))])"); time.sleep(3); picture("microphone"); r = until("window.__r", 15, "an answer about the microphone")
+        if r == "still asking": H.key("enter"); time.sleep(1.5); picture("microphone-after-enter")
+        return r
+    @step("a call inside the page")
+    def _(): return js("""if (!window.RTCPeerConnection) return 'no calls here'; const a = new RTCPeerConnection(), b = new RTCPeerConnection(); a.onicecandidate = e => e.candidate && b.addIceCandidate(e.candidate).catch(() => {}); b.onicecandidate = e => e.candidate && a.addIceCandidate(e.candidate).catch(() => {});
+        const got = new Promise(r => { b.ondatachannel = e => { e.channel.onmessage = m => r('connected, heard ' + m.data); }; }); const c = a.createDataChannel('x'); c.onopen = () => c.send('hello'); await a.setLocalDescription(await a.createOffer()); await b.setRemoteDescription(a.localDescription); await b.setLocalDescription(await b.createAnswer()); await a.setRemoteDescription(b.localDescription); return Promise.race([got, new Promise(r => setTimeout(r, 12000, 'not connected: ' + a.iceConnectionState))]);""", 20)
+    if H.MAC:
+        @step("after pressing Allow")
+        def _():
+            a = H.answer(); time.sleep(2); picture("allowed"); a += H.answer(); time.sleep(1)
+            r = js("""const a = new RTCPeerConnection(), b = new RTCPeerConnection(); a.onicecandidate = e => e.candidate && b.addIceCandidate(e.candidate).catch(() => {}); b.onicecandidate = e => e.candidate && a.addIceCandidate(e.candidate).catch(() => {});
+                const got = new Promise(r => { b.ondatachannel = e => { e.channel.onmessage = m => r('connected, heard ' + m.data); }; }); const c = a.createDataChannel('x'); c.onopen = () => c.send('hello'); await a.setLocalDescription(await a.createOffer()); await b.setRemoteDescription(a.localDescription); await b.setLocalDescription(await b.createAnswer()); await a.setRemoteDescription(b.localDescription); return Promise.race([got, new Promise(r => setTimeout(r, 12000, 'not connected: ' + a.iceConnectionState))]);""", 20)
+            m = js("return Promise.race([navigator.mediaDevices.getUserMedia({ audio: true }).then(s => 'got ' + s.getAudioTracks().map(t => t.label).join(), e => e.name + ': ' + e.message), new Promise(r => setTimeout(r, 9000, 'still asking'))])", 20); picture("allowed-mic"); return {"answered": a, "a call": r, "microphone": m, "what is on the screen": H.windows()}
 fact("what the page complained about", logs[:12]); proc.terminate()
 try: proc.wait(10)
 except Exception: proc.kill()

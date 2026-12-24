@@ -35,7 +35,7 @@ Where every button goes, and the one router that keeps it continuous on desktop 
 | Project: Agents & office (`#nest-ws-agents`) | Dashboard + pinned tabs (Your AI tools, MCP, Ownership, Conflicts, Hand-offs, Reviews, Daily plan, Secretary) | project | `#/agents/<tab>` |
 | Project: Code row (`#pin-repo`) | `App.show('repo')` | project | |
 | Breadcrumb (`#crumb-section`) | The same rows as the sidebar, then each workspace's tabs | either | |
-| Switcher (`#side-switch`, `#ws-name`) | Tribe Home, project views, pinned/rooms/personal projects, Workshop, scratchpad, new, join | either | |
+| Switcher (`#side-switch`, `#ws-name`) | Tribe Home, project views, pinned/rooms/personal projects, Workshop, Start a note, new, join | either | |
 | User bar (`#userbar`) | Profile menu (`#pf-btn`), bell, Friends, Settings gear | menu | |
 | Profile menu | Profile, status, Personalize, Connect your AI, Your agents, Invite, Notifications, Settings, Guide, updates, **Switch account**, **Add account / Log in**, **Log out** | menu | |
 | Palette (Ctrl K) | Every `DEST` entry once, through `TribeShell.go(key)`; Marketplace (wrench) | either | |

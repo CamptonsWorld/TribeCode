@@ -398,7 +398,7 @@
     const out = start.error ? `<div class="hst-out err">${esc(start.error)}</div>`
       : start.status === 'thinking' ? '<div class="hst-out"><p class="aa-wait">The local model is reading your notes…</p></div>'
       : start.text ? `<div class="hst-out" id="hub-start-out"><div class="aa-head">${aiTag()}<b>A first project from your notes</b></div><div class="aa-text">${esc(start.text)}</div>
-          <div class="aa-acts"><button class="btn primary" id="hub-start-new">Start this project</button><button class="btn" id="hub-start-save">Save to scratchpad</button><button class="btn ghost" id="hub-start-clear">Clear</button></div></div>` : '';
+          <div class="aa-acts"><button class="btn primary" id="hub-start-new">Start this project</button><button class="btn" id="hub-start-save">Save to your notes</button><button class="btn ghost" id="hub-start-clear">Clear</button></div></div>` : '';
     return sec('Two ways in', 'Get started', `<div class="hub-start" id="hub-start">
         <button class="hst-x" id="hub-start-x" title="Dismiss" aria-label="Dismiss Get started">${ico('i-x', 15)}</button>
         <div class="hst-main">
@@ -1148,7 +1148,7 @@
     on('#hub-start-x', () => { lsSet(SKEY, true); render(); });
     on('#hub-start-ai', startAI); on('#hub-start-agent', startAgent);
     on('#hub-start-new', () => newProject());
-    on('#hub-start-save', () => { scratch.add(start.text); Object.assign(start, { text: '', error: '' }); render(); toast('Saved to your scratchpad'); });
+    on('#hub-start-save', () => { scratch.add(start.text); Object.assign(start, { text: '', error: '' }); render(); toast('Saved to your notes'); });
     on('#hub-start-clear', () => { Object.assign(start, { text: '', error: '', status: '' }); render(); });
     el.querySelectorAll('[data-step]').forEach(b => b.onclick = () => { if (!b.classList.contains('done')) stepGo(b.dataset.step); });
     // Scratchpad + Refine with AI

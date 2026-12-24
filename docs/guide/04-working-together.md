@@ -42,4 +42,4 @@ A few times a day at most, **Suggestions** turns what your tribe does into ideas
 
 ## Keep it calm
 
-Most tribes live in Messages, glance at the Work board, and let the bell call them. **Scratchpad** (Ctrl K) keeps notes only you can see.
+Most tribes live in Messages, glance at the Work board, and let the bell call them. **Start a note** (Ctrl K) opens a scratchpad only you can see.

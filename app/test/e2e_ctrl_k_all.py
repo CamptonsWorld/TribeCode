@@ -53,7 +53,7 @@ def lane(n, only):
                 pg.wait_for_function("window.TribeClient && TribeClient.connected() && TribeClient.state().me && window.TribePalette && window.TribeProjects && TribeProjects.loaded()", timeout=30000)
                 pg.evaluate("v => TribeApp.show(v)", view); pg.wait_for_timeout(600)
 
-            fresh(); entries, had = [], set()
+            fresh(); pg.evaluate(ENTRIES); entries, had = [], set()   # read twice: some names wait for an answer ("Put it online with a link", then "Get a link to try your app")
             for e in sorted(pg.evaluate(ENTRIES)):
                 kind = e.split("|")[0]
                 if kind in ALIKE and kind in had: continue
@@ -65,7 +65,9 @@ def lane(n, only):
                 pg.keyboard.press("Control+k"); pg.wait_for_selector("#pal-input", state="visible"); pg.fill("#pal-input", label)
                 pick = "([kind, label]) => [...document.querySelectorAll('#pal-list .pal-item')].filter(x => x.querySelector('.k').textContent === kind && x.querySelector('.l').textContent === label)"
                 try: pg.wait_for_function(f"a => ({pick})(a).length", arg=[kind, label], timeout=6000)
-                except Exception: dead.append(f"{e} (typed in full, it isn't in the list)"); continue
+                except Exception:
+                    if e in pg.evaluate(ENTRIES): dead.append(f"{e} (typed in full, it isn't in the list)")
+                    continue
                 if pg.evaluate(f"a => ({pick})(a).length", [kind, label]) > 1: dead.append(f"{e} (stands there twice)")
                 pg.evaluate(f"a => ({pick})(a)[0].click()", [kind, label])
                 try: pg.wait_for_function(f"was => {{ const p = document.querySelector('#palette'); return !p || (p.classList.contains('hidden') && ({SEEN})() !== was); }}", arg=before, timeout=5000, polling=100)   # no #palette: another page altogether

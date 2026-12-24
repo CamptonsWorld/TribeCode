@@ -235,7 +235,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 
 ## The app people see
 
-`app/ui/`, 362 files. Plain browser JavaScript, loaded by `index.html`. A file ending in `-core` or `core` has no screen: the browser, the server and the tests share it. The styles are in the `.css` file of the same name.
+`app/ui/`, 363 files. Plain browser JavaScript, loaded by `index.html`. A file ending in `-core` or `core` has no screen: the browser, the server and the tests share it. The styles are in the `.css` file of the same name.
 
 | File | What it does | Doc |
 | --- | --- | --- |
@@ -292,6 +292,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [chan2.js](../app/ui/chan2.js) | p16-chan: channel sections and announcements, "Seen by", the tribe's own emoji, status (active / away / do not disturb with a timer, a custom status… |  |
 | [changes.js](../app/ui/changes.js) | How changes work here, in every creator tool |  |
 | [channels.js](../app/ui/channels.js) | Chat channels: the project's channels (#general + created ones), the New channel dialog, a channel's menu (edit name / emoji / topic, background… |  |
+| [chatkeep.js](../app/ui/chatkeep.js) | The chat is there the moment TribeCode opens, and loses nothing on the way. load(ch, limit) the messages of a chat, as the tribe has them | [COPIES](COPIES.md) |
 | [chatrich.js](../app/ui/chatrich.js) | Rich chat messages: pictures in a small grid with a viewer, link previews, click-to-load YouTube / Vimeo, pictures and GIFs linked by URL, the GIF… |  |
 | [chatsense-core.js](../app/ui/chatsense-core.js) | Chat sensing, the pure part | [CHAT-SENSING](CHAT-SENSING.md) |
 | [chatsense.js](../app/ui/chatsense.js) | Chat sensing: when a new chat message implies an action, one quiet row of chips shows under it for readers who can act ("Report a bug", "Make a… | [CHAT-SENSING](CHAT-SENSING.md) |
@@ -794,4 +795,4 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [trending-check.js](../scripts/dev/trending-check.js) | Validates templates/trending.json (the "Trending on GitHub" feed) before a daily job commits it |  |
 | [vapid-keys.js](../scripts/dev/vapid-keys.js) | Prints a fresh Web Push (VAPID) key pair as environment variables for hosts whose files get wiped (Render's free plan): set both on the service and… |  |
 
-720 files.
+721 files.

@@ -27,8 +27,9 @@
   let reply = null, lastSeen = {};
   try { lastSeen = JSON.parse(localStorage.getItem(SEEN) || '{}'); } catch {}
 
-  const me = () => (C.state().me || {}).id;
-  const member = id => (C.state().members || []).find(m => m.id === id);
+  const KEEP = window.TribeChatKeep;   // the last messages come back from this device before the tribe has said who is who
+  const me = () => (C.state().me || {}).id || KEEP.me();
+  const member = id => (C.state().members || []).find(m => m.id === id) || KEEP.who(id);
   // p16: TribeCode's own lines (old ones too) show a stroke icon, never an emoji: m.icon, else the leading emoji mapped
   // to an icon; a trailing emoji is dropped (people's messages are untouched)
   const SYS_IC = { '✅': 'check', '⛔': 'x', '🐞': 'bug', '📝': 'notes', '📎': 'link', '🎙': 'mic', '📦': 'git', '🙋': 'hand', '🏁': 'flag', '🧾': 'notes', '🎒': 'assets', '🔥': 'flame', '👋': 'hand', '🎉': 'sparkle', '🚀': 'bolt', '🤖': 'agent', '🎨': 'palette', '⚠': 'flag', '📌': 'pin', '🗳': 'vote' };
@@ -189,7 +190,7 @@
     }
     const day = new Date(m.at), today = new Date().toDateString() === day.toDateString(), yest = new Date(Date.now() - 864e5).toDateString() === day.toDateString();
     const stamp = `${today ? 'Today' : yest ? 'Yesterday' : day.toLocaleDateString([], { month: 'short', day: 'numeric' })} at ${when}`;
-    const nm = `<b class="nm" style="--nc:${esc(nameInk(tintOf(m.by)))}"${ai ? ` title="${esc(AP().owner(m.by))}"` : ''}>${esc(nameOf(m.by))}${ai ? AP().tags(m.by) : agent ? icon('i-sparkle', 'nm-g') : ''}${window.TribeRoles && !sys && !ai ? window.TribeRoles.badge(m.by) : ''}<time class="nm-t">${esc(stamp)}</time></b>`;
+    const nm = `<b class="nm" style="--nc:${esc(nameInk(tintOf(m.by)))}"${ai ? ` title="${esc(AP().owner(m.by))}"` : ''}>${esc(nameOf(m.by))}${ai ? AP().tags(m.by) : agent ? icon('i-sparkle', 'nm-g') : ''}${window.TribeRoles && !sys && !ai ? window.TribeRoles.badge(member(m.by)) : ''}<time class="nm-t">${esc(stamp)}</time></b>`;
     const gut = `<time class="gut-t" aria-hidden="true">${esc(when)}</time>`;   // continuation lines: the time shows in the gutter on hover
     const kind = m.deleted ? '' : m.vote ? 'has-vote' : m.media && m.media.kind === 'voice' ? 'has-vn' : m.media && m.media.kind === 'image' ? (m.text ? 'has-img' : 'has-img img-solo')
       : Array.isArray(m.images) && m.images.length ? 'has-img has-grid' : rich && rich.only ? 'has-img img-solo has-gif' : m.gist ? 'gist-msg' : '';

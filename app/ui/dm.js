@@ -105,7 +105,7 @@
     drawHead(); drawTyping(); decorateRoom(); X().channelChanged(ch); if (CH()) CH().applyBg();
     if (window.TribeE2E) window.TribeE2E.ready().then(() => window.TribeE2E.fetchKeys([id, me()])).then(() => { if (view === ch) drawHead(); });   // feat/p12-e2ee: is this chat private yet?
     try {
-      const { messages } = await C.api('/chat/' + ch + '?limit=200');
+      const messages = await window.TribeChatKeep.load(ch, 200);
       if (view !== ch) return;
       list.innerHTML = messages.length ? messages.map(x => render(x, ch)).join('')
         : `<div class="empty-room">${m.role === 'agent' && m.pet ? `Your private chat with ${esc(m.name)}. It answers here and knows what the group is saying. Ask it anything, or ask for a change and it puts it to the group as a card. Nobody else can see this chat.` : m.role === 'agent' ? 'Your AI reads this when it calls <b>check_messages</b> and answers with <b>reply</b>. Nobody else in the tribe can see this chat.' : `This is the start of your conversation with ${esc(m.name)}. Only the two of you can see it.`}</div>`;
@@ -130,7 +130,7 @@
     const inp = $('#chat-input'); inp.placeholder = c && c.archived ? `#${chanName(id)} is archived` : `Message #${chanName(id)}…`;
     drawHead(); drawTyping(); X().channelChanged(id); if (CH()) CH().applyBg();
     try {
-      const { messages } = await C.api('/chat/' + id + '?limit=200');
+      const messages = await window.TribeChatKeep.load(id, 200);
       if (view !== id) return;
       list.innerHTML = messages.length ? messages.map(x => render(x, id)).join('')
         : `<div class="empty-room ch-start"><span class="ch-start-e" aria-hidden="true">${c && c.emoji ? esc(c.emoji) : (window.TribeIcons ? window.TribeIcons.svg('chat', 24) : '')}</span><b>This is the start of #${esc(chanName(id))}</b>${c && c.topic ? `<span>${esc(c.topic)}</span>` : ''}</div>`;

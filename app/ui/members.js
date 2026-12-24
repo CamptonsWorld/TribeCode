@@ -308,7 +308,7 @@
     } catch (err) { toast(err.message); }
   }
   function gone(text) {
-    try { const S = window.TribeStore; if (S) S.set({ server: { url: '', token: '' } }); } catch {}
+    try { window.TribeChatKeep.forget(); const S = window.TribeStore; if (S) S.set({ server: { url: '', token: '' } }); } catch {}
     if ($('#mb-gone')) return;
     document.body.insertAdjacentHTML('beforeend', `<div class="modal" id="mb-gone" role="alertdialog" aria-modal="true" aria-labelledby="mb-gone-t"><div class="modal-card mb-cf"><h3 id="mb-gone-t">${esc(text)}</h3><p class="mb-fine">Your access to this tribe has ended. An invite link brings you back.</p><div class="mb-cf-acts"><button class="btn primary" id="mb-gone-ok">OK</button></div></div></div>`);
     $('#mb-gone-ok').onclick = () => { location.href = location.pathname; };

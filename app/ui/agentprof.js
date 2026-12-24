@@ -14,7 +14,7 @@
   const T = (s, v) => { let t = window.TribeI18n && window.TribeI18n.t ? window.TribeI18n.t(s, s) || s : s; if (v) for (const k in v) t = t.split('{' + k + '}').join(v[k]); return t; };
   const toast = m => window.TribeApp && window.TribeApp.toast && window.TribeApp.toast(m);
   const isPhone = () => matchMedia('(max-width: 820px)').matches;
-  const members = () => C.state().members || [];
+  const members = () => ((C.state().members || []).length ? C.state().members : window.TribeChatKeep.people());
   const member = id => members().find(m => m.id === id) || null;
   const meId = () => (C.state().me || {}).id;
   const svg = (k, s = 16) => (window.TribeIcons ? window.TribeIcons.svg(k, s) : '');

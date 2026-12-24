@@ -151,8 +151,8 @@ def main():
 
             # ---------------- the tribe's computer is off: the app still opens, and says what is going on ----------------
             pg.evaluate("navigator.serviceWorker.ready"); pg.wait_for_timeout(4500)   # the page has told the offline worker what to keep (offlinechat.js keepFiles)
-            srv.terminate(); srv.wait(); pg.reload()
-            pg.wait_for_function("window.__seen && window.__seen.words.includes('Earlier messages show when your tribe is back')", timeout=20000)
+            srv.terminate(); srv.wait(); pg.reload(); pg.wait_for_selector("#chat-offline", timeout=20000)
+            assert pg.locator("#chat-list .msg", has_text="snake game").is_visible(), "the last messages are still there"
             said = pg.evaluate("window.__seen.words"); assert "Start a tribe server" not in said and "Just you here so far" not in said, said
             ctx.close(); b.close()
         assert not errors, errors

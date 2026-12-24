@@ -47,5 +47,6 @@ jobs:
           python3 app/test/e2e_look_noflash.py
           python3 app/test/e2e_tribe_jump.py
           python3 app/test/e2e_first_visit.py
+          python3 app/test/e2e_chat_at_once.py
           python3 app/test/e2e_session.py
           python3 app/test/e2e_outbox.py

@@ -146,6 +146,7 @@ def main():
             host.wait_for_function("(document.querySelector('#nest-preview').getAttribute('aria-label') || '').includes('Preview site') && document.querySelector('#nest-preview > span').textContent === 'Preview'", timeout=10000)   # feat/shell-polish: the row says Preview (Preview game for a game); the kind is in its label
             assert host.get_attribute("#nest-preview", "data-kind") == "site"
             host.evaluate("TribeApp.show('home')")
+            host.click("#pj-home-slot .ph-band [data-ph=today]", timeout=15000)   # the dashboard starts with the project's preview; Today opens the rest, and stays open
             host.wait_for_selector("#pj-insp .sx-item", timeout=15000)
             assert "Inspiration" in host.text_content("#pj-insp .eyebrow") and "website" in host.inner_text("#pj-insp h3"), host.inner_text("#pj-insp h3")
             assert host.locator("#pj-insp .sx-item").count() == 3, "three ideas on desktop"
@@ -193,14 +194,14 @@ def main():
             sctx = b.new_context(viewport={"width": 1280, "height": 860}); sctx.add_init_script(settings_js("Sam", sam, nv))
             sp = sctx.new_page(); watch(sp, "sam"); sp.goto(BASE + "/?skipIntro=1")
             sp.wait_for_function("window.TribeClient && TribeClient.connected()", timeout=15000)
-            sp.evaluate("TribeApp.show('home')"); sp.wait_for_selector("#pj-insp .sx-item", timeout=15000)
+            sp.evaluate("TribeApp.show('home')"); sp.click("#pj-home-slot .ph-band [data-ph=today]", timeout=15000); sp.wait_for_selector("#pj-insp .sx-item", timeout=15000)
             assert sp.locator("#sx-fix").count() == 0 and sp.locator("#pj-insp .sx-task").count() == 0
 
             # ---- phone 390: Orbit's dashboard, 2 ideas, nothing past the edge
             pctx = b.new_context(**PHONE); pctx.add_init_script(settings_js("Maya", maya, ob))
             ph = pctx.new_page(); watch(ph, "phone"); ph.goto(BASE + "/?skipIntro=1")
             ph.wait_for_function("window.TribeClient && TribeClient.connected()", timeout=15000)
-            ph.evaluate("TribeApp.show('home')"); ph.wait_for_selector("#pj-insp .sx-item", timeout=15000)
+            ph.evaluate("TribeApp.show('home')"); ph.click("#pj-home-slot .ph-band [data-ph=today]", timeout=15000); ph.wait_for_selector("#pj-insp .sx-item", timeout=15000)
             ph.wait_for_timeout(500)
             if ph.locator("#install-sheet:not(.hidden) #ins-later").count(): ph.click("#ins-later")
             assert ph.locator("#pj-insp .sx-item").count() == 2, "two ideas on phones"

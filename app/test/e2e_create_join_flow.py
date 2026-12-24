@@ -10,6 +10,7 @@
    nothing.
 Usage: python app/test/e2e_create_join_flow.py
 """
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import json, os, struct, subprocess, sys, tempfile, time, urllib.request, zlib
 from pathlib import Path
 from playwright.sync_api import sync_playwright

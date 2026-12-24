@@ -6,8 +6,8 @@
 //               POST /_fake/inject { line, path, text, login } writes a file as someone (an outsider, for example).
 //               POST /_fake/collab { repo, login } someone the owner added by hand · POST /_fake/rename { from, to } a new GitHub
 //               name for the same account · POST /_fake/web { down: true } GitHub is away, { sticky: ['o/r'] } people stay on
-//               that repo through an organization, { slow: ms } adding people takes a while, { slowUser: ms } so does a sign-in, and
-//               { noAccept: true } an invitation has to be accepted on github.com.
+//               that repo through an organization, { slow: ms } adding people takes a while, { slowAccept: ms } taking an
+//               invitation does, { slowUser: ms } a sign-in does, and { noAccept: true } an invitation has to be accepted on github.com.
 // A ghu_ token (TribeCode's own GitHub app) may look at a repo's people, not change them, like the real one.
 // Tokens look like ghp_<login>_<anything> (ghu_ from the web sign-in); the login is the part after the prefix.
 // Web sign-in: GET /login/oauth/authorize approves at once; POST /login/oauth/access_token checks the secret and PKCE.
@@ -78,6 +78,7 @@ function make() {
     if ((iv = /^\/user\/(\d+)$/.exec(p)) && m === 'GET') { const first = people.get(Number(iv[1])); return first ? send(200, { login: nameOf(first), id: Number(iv[1]) }) : send(404, { message: 'Not Found' }); }
     if ((iv = /^\/users\/([\w-]+)$/.exec(p)) && m === 'GET') return renamed.has(iv[1]) ? send(404, { message: 'Not Found' }) : send(200, { login: iv[1], id: known(iv[1]) });
     if ((iv = /^\/user\/repository_invitations\/(\d+)$/.exec(p)) && m === 'PATCH') {
+      if (web.slowAccept) await new Promise(ok => setTimeout(ok, web.slowAccept));
       if (web.noAccept) return send(403, { message: 'Resource not accessible by integration' });
       const inv = invites.get(Number(iv[1])); if (!inv || !login || inv.invitee.toLowerCase() !== login.toLowerCase()) return send(404, { message: 'Not Found' });
       invites.delete(inv.id); collabs.push({ repo: inv.repo, login: inv.invitee, permission: inv.permission }); return send(204, null);

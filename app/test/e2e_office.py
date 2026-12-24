@@ -132,6 +132,10 @@ def main():
             # the compact strip for the dashboard
             assert cp.evaluate("(() => { const d = document.createElement('div'); document.body.appendChild(d); TribeOffice.mount(d, { compact: true }); return new Promise(r => setTimeout(() => r(!!d.querySelector('.of-strip')), 800)); })()")
             print("ok  office: hide for me only; compact strip mounts")
+            # Flint's card: "Ask Flint" puts the cursor in his box
+            cp.click("#ad-office .of-desk[data-desk='flint']"); cp.click("#of-card [data-os-do='flint']")
+            cp.wait_for_function("(e => !!e && (e.id === 'ao-input' || !!e.closest('#flint')))(document.activeElement)", timeout=8000)
+            print("ok  office: Ask Flint on his card")
 
             # ---------- 390 and reduced motion ----------
             ph = page(host, "Camp", 390, 844, reduced=True)

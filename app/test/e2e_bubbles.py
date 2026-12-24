@@ -7,6 +7,7 @@ bubble, the voice note's "0:09 · 35.5 KB" meta, a tick on yours, the conversati
 pill on desktop, and no horizontal overflow at 390px. Screenshots: docs/screenshots/chat-bubbles*.png.
 Usage: python app/test/e2e_bubbles.py
 """
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import base64, glob, json, os, struct, subprocess, sys, tempfile, time, urllib.request, urllib.error, zlib
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -171,11 +172,11 @@ def main():
                 # vote card lines up with the text column, like every message
                 vb = page.eval_on_selector(row(vote["id"]) + " .vt", "e => e.getBoundingClientRect().toJSON()")
                 assert vb["left"] - lb["left"] < 90, vb
-                # agent: teal name with the Claude glyph
-                assert page.locator(row(t4["id"]) + " .mb > b.nm .nm-g").count() == 1
+                # agent: its name carries the small "AI" tag (agentprof.js tags)
+                assert page.locator(row(t4["id"]) + " .mb > b.nm .ap-ai").count() == 1
                 # header + composer pill
-                page.wait_for_selector("#chat-head .cb-av"); assert page.locator("#chat-head .cb-btn[data-cb]").count() == 4   # feat/chat2: + Pinned
-                assert page.locator("#chat-head .cb-btn:not([data-cb])").count() <= 1   # feat/flint-ai: at most the one ✦ button
+                page.wait_for_selector("#chat-head .cb-av"); assert page.eval_on_selector_all("#chat-head .cb-btn[data-cb]", "l => l.map(e => e.dataset.cb)") == ["pins", "huddle", "info"]   # sharing the screen is in the call's own bar
+                assert page.locator("#chat-head .cb-btn:not([data-cb])").count() <= 3   # beside them: search, how much you hear about it, the one ✦ button
                 assert "members" in page.inner_text("#chat-head .cb-sub")
                 assert page.locator("#chat-form .cx-emo").count() == 1 and page.locator("#chat-form .cx-plus").count() == 1
                 page.click("#chat-form .cx-emo"); page.click("#emoji-pick .ep-c[data-e='🚀']")   # feat/chat2: the shared emoji picker

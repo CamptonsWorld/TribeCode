@@ -58,7 +58,7 @@ def main():
             hctx = b.new_context(viewport={"width": 1440, "height": 900}, permissions=["clipboard-read", "clipboard-write"])
             host = hctx.new_page(); named(host, "Milo"); watch(host, "host")
             host.goto(BASE + "/?skipIntro=1&home=1")
-            host.wait_for_function("window.TribeClient && TribeClient.connected()", timeout=15000)
+            host.wait_for_function("window.TribeClient && TribeClient.connected() && TribeClient.state().me", timeout=15000)   # state().me: the tribe has answered, and the app has moved on to the project
             host.evaluate("TribeHub.open('home')")
             host.wait_for_selector("#view-hub:not(.hidden) #dash-now", state="visible", timeout=15000)   # p15: Home is the dashboard; Invite a friend is TribeFlow.instant (Settings, tribecode://invite)
             shot(host, "home")

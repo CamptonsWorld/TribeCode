@@ -167,7 +167,7 @@ def main():
             target = sent[0]["id"]
             sel = f".chat:not(.hidden) .msg[data-id='{target}']"
             m.wait_for_selector(sel, timeout=8000)
-            m.hover(sel); m.click(sel + " .msg-more")
+            m.hover(sel); m.click("#qr-bar [data-q=actions]")   # one toolbar over the message: reactions and its actions
             m.wait_for_selector("#msg-menu [data-act='sch-remind']")
             m.click("#msg-menu [data-act='sch-remind']")
             m.wait_for_selector("#sch-pop [data-pick='m20']")

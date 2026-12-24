@@ -51,7 +51,7 @@ body.di-on { overflow: hidden; }
 .di-dot.past { background: var(--accent-2); border-color: var(--accent-2); }
 .di-dot.on { width: 30px; background: var(--accent); border-color: var(--accent); }
 .di-mbtn { flex: none; display: inline-flex; align-items: center; height: 30px; padding: 0 11px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface); font: 600 12.5px/1 var(--font); white-space: nowrap; }
-.di-mbtn.pri { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+.di-mbtn.pri { background: var(--action, var(--accent)); border-color: var(--action, var(--accent)); color: var(--on-action, #fff); }
 .di-mbar { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r); background: var(--canvas); }
 .di-mtime { font: 500 12px var(--mono); color: var(--muted); }
 .di-n { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #FFFFFF; font: 700 12px/1 var(--font); font-style: normal; }

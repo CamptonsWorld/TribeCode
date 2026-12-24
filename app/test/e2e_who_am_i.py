@@ -7,6 +7,7 @@ profile menu, Flint and Ctrl K open it; its buttons open the screens that own ea
 
 Usage: python app/test/e2e_who_am_i.py
 """
+import os; os.environ.setdefault("TRIBE_LOOK_STILL", "0")   # about what opens by itself (docs/BATCH-TESTING.md)
 import functools, http.server, json, os, shutil, subprocess, sys, tempfile, threading, time, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright

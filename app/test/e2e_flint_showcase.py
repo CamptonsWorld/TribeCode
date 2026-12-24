@@ -116,6 +116,7 @@ def main():
             assert [t for t in titles() if t not in before] == new, "and only that step"
             said, _ = ask(pg, "plan my day"); assert "Here is a plan" not in said
             said, _ = ask(pg, "make a landing page for sunrise bakery"); assert pg.locator("[data-fplan]").count() == 1, "a plain build is still one command, no plan"
+            pg.wait_for_function("window.TribeSiteDesigner && TribeSiteDesigner.state() && TribeSiteDesigner.state().open", timeout=15000); pg.evaluate("TribeSiteDesigner.close()"); pg.wait_for_timeout(300)   # a page opens in the website designer: back to the project
 
             # ---------- project memory ----------
             pg.evaluate("TribeFlint.clear()")
@@ -148,7 +149,7 @@ def main():
 
             # ---------- Running on your device ----------
             pg.evaluate("TribeFlintPage.open('', 'device')"); pg.wait_for_selector("#fp-device #fdv-run", timeout=10000)
-            lv = pg.locator(".fpg-lv").all_text_contents(); assert len(lv) == 5 and "Local brain" in lv[1] and "Recommended" in lv[1] and "Local model" in lv[2] and "checked and undoable" in lv[2], lv
+            lv = pg.locator(".fpg-lv").all_text_contents(); assert len(lv) == 4 and not any("Credits" in x for x in lv) and "Local brain" in lv[1] and "Recommended" in lv[1] and "Local model" in lv[2] and "checked and undoable" in lv[2], lv
             pg.wait_for_function("document.querySelectorAll('#fdv-caps li').length === 4", timeout=10000)
             caps = pg.inner_text("#fdv-caps"); assert "WebGPU:" in caps and "cores" in caps and "Free storage" in caps and "Memory" in caps, caps
             c = pg.evaluate("TribeFlintDevice.caps()"); assert isinstance(c["gpu"], bool) and c["cores"] >= 1 and (c["free"] is None or c["free"] > 0), c

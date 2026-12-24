@@ -365,6 +365,7 @@
     api, connect, ensureMember, base, sendActivity, switchProject, project, lastProject, last, signMark,
     on(t, fn) { (listeners[t] = listeners[t] || []).push(fn); },
     state: () => state,
+    setProjects(list) { state.projects = list; },   // projects.js fetched them again: one was made, renamed or removed, and 40 other files look its name up here
     connected: () => state.status === 'online',
     hasToken: () => !!token(),
     send(obj) { if (sock && sock.readyState === 1) { sock.send(JSON.stringify(obj)); return true; } return false; },

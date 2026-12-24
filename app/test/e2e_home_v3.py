@@ -6,6 +6,7 @@ projects with who is here now. Tasks are listed once: Right now keeps only late 
 
 Usage: python app/test/e2e_home_v3.py [--shots]
 """
+import os; os.environ.setdefault("TRIBE_LOOK_STILL", "0")   # about what opens by itself (docs/BATCH-TESTING.md)
 import json, os, random, subprocess, sys, tempfile, time, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright

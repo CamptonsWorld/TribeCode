@@ -25,7 +25,7 @@
   const LANES = [['dash', 'Overview', 'gauge'], ['all', 'All', 'list'], ['task', 'Tasks', 'tasks'], ['request', 'Requests', 'inbox'], ['idea', 'Ideas', 'spark'], ['prompt', 'Prompts', 'quill'], ['plan', 'Plan', 'map'], ['bug', 'Bugs', 'bug'], ['decision', 'Decisions', 'vote'], ['store', 'Storehouse', 'shelf']];
   const ICON = Object.fromEntries(LANES.map(([k, , i]) => [k, i])); ICON.ask = 'inbox';
   const ADD = { request: ['Ask for something', 'Can someone record the song?'], idea: ['Add an idea', 'What if…'], prompt: ['Add a prompt', 'Name it, like “Level brief”'], plan: ['Propose a change to the plan', 'Co-op first, single player later'], decision: ['Log a decision', 'Go with the blue theme'], bug: ['Report a bug', 'What went wrong?'] };
-  let cur = lsGet(LKEY) || 'dash', d = null, reqs = [], loading = null, sig = '';
+  let cur = lsGet(LKEY) || 'dash', d = null, reqs = [], loading = null, asked = '', of = '', sig = '';   // asked: the project the running question is about; of: the one d belongs to
   if (!LANES.some(([k]) => k === cur)) cur = 'dash';
 
   function ago(iso) {
@@ -41,14 +41,32 @@
   // ---------- data ----------
   async function load() {
     mountShell();
-    if (!on()) { d = away() ? window.TribeCopies.peek(C.lastProject(), '/lanes') : null; draw(); return; }   // its computer is off: as this device last saw it
-    if (loading) return loading;
-    loading = (async () => {
-      try { d = await C.api('/lanes'); } catch { d = null; }
-      try { reqs = window.TribeRequests && pid() ? await window.TribeRequests.list({ project: pid() }) : []; } catch { reqs = []; }
-      draw();
-    })().finally(() => { loading = null; });
+    if (!on()) { of = C.lastProject(); d = away() ? window.TribeCopies.peek(of, '/lanes') : null; draw(); return; }   // its computer is off: as this device last saw it
+    const at = pid();
+    if (of !== at) clear();
+    if (loading && asked === at) return loading;
+    if (!d) meanwhile();
+    asked = at;
+    const mine = loading = (async () => {
+      const [got, rq] = await Promise.all([C.api('/lanes').catch(() => d),   // no answer: what is on the screen stays
+        window.TribeRequests && at ? window.TribeRequests.list({ project: at }).catch(() => []) : []]);
+      if (at !== pid()) return;   // another project is open by now
+      d = got; reqs = rq; draw();
+    })().finally(() => { if (loading === mine) loading = null; });
     return loading;
+  }
+  // another project is open: the board of the one before goes at once
+  function clear() {
+    of = pid(); d = null; reqs = []; sig = '';
+    const top = $('#lanes-top'), dash = $('#lanes-dash'); if (top) { top.__h = ''; top.innerHTML = ''; } if (dash) dash.hidden = true;
+  }
+  // Until the answer is here: as this device last saw it. The first time there is no copy, and the task board waits for the
+  // Overview above it (4 seconds at most): it showed alone, and was then pushed a screen and a half down from under the mouse.
+  function meanwhile() {
+    const v = $('#view-tasks'), dash = $('#lanes-dash'), copy = pid() && window.TribeCopies ? window.TribeCopies.peek(pid(), '/lanes') : null;
+    if (copy) { d = copy; return draw(); }
+    if (!v || !dash || !dash.hidden || cur !== 'dash') return;
+    v.classList.add('ln-wait'); clearTimeout(meanwhile.t); meanwhile.t = setTimeout(() => v.classList.remove('ln-wait'), 4000);
   }
   const tasks = () => { try { return (window.TribeTasks && window.TribeTasks.all ? window.TribeTasks.all() : []).filter(t => t.status !== 'done' && t.status !== 'archived'); } catch { return []; } };
   function items(lane) {
@@ -103,7 +121,7 @@
   function draw() {
     mountShell();
     const top = $('#lanes-top'), list = $('#lanes-list'); if (!top || !list) return;
-    const v = $('#view-tasks'); if (v) v.dataset.lane = cur;
+    const v = $('#view-tasks'); if (v) { v.dataset.lane = cur; v.classList.remove('ln-wait'); }
     const s = JSON.stringify([d, reqs.map(r => [r.key, r.status]), cur, tasks().map(t => [t.id, t.title, t.assignee, t.status, t.took, (t.progress || []).length, TK() && TK().stale(t)])]);
     const editing = top.querySelector('#ln-pr-form');
     if (!editing) { const th = principlesHtml() + chipsHtml(); if (top.__h !== th) { top.__h = th; top.innerHTML = th; wireTop(top); } }
@@ -527,7 +545,7 @@
   if (C.on) {
     // a vote or a request card changing in chat changes Requests and Decisions too
     C.on('ws', m => { if (!m || !visible()) return; if (['lanes', 'bug', 'suggest', 'proposal', 'living', 'task', 'tasks', 'task-removed', 'milestones', 'vision'].includes(m.type) || ((m.type === 'chat-update' || m.type === 'chat') && m.message && m.message.vote)) { clearTimeout(load.t); load.t = setTimeout(load, 300); } });
-    C.on('project', () => { d = null; reqs = []; sig = ''; if (visible()) setTimeout(load, 200); });
+    C.on('project', () => { if (of !== pid()) clear(); if (visible()) setTimeout(load, 200); });
     // back again: what changed meanwhile. Not reached yet: what this device last saw, or why there is nothing
     let was = ''; C.on('status', ({ status }) => { if (visible() && (status === 'online' ? was !== 'online' : !d)) { clearTimeout(load.t); load.t = setTimeout(load, 300); } was = status; });
   }

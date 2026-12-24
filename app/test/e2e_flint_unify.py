@@ -9,6 +9,7 @@ and the live preview, plus a sample of Flint's new free commands run end to end.
   Canvas: add shapes and text, align, group, duplicate, lock, order, resize, rename a layer; the message's Undo.
   App-wide (in the preview's Flint and the main Flint): a timer and its undo, animations off and on, pin and react to
   the last chat message, reopen / make urgent / unassign a task, appear away and back, clear the thread.
+  "Ask Flint" on the Agents page leads to that page's box; on a phone a question started for you is in the box you see.
   390px: the designer, canvas and preview chats fit with no sideways scroll. No console errors.
 Usage: python app/test/e2e_flint_unify.py [--shots]   (--shots writes docs/screenshots/flint-unified-*.png)
 """
@@ -276,6 +277,15 @@ def main():
             msg = next(m for m in ok(api("/chat/general", token=tok))["messages"] if m.get("text") == "the demo build is up")
             assert "👍" in (msg.get("reactions") or {}), msg
             pg.evaluate("TribePreview.close && TribePreview.close()"); pg.wait_for_timeout(300)
+            art = ok(api("/channels", "POST", {"name": "art"}, token=tok))["channel"]["id"]   # with another chat open, that one is meant
+            ok(api("/chat/" + art, "POST", {"text": "new boss sketch"}, token=tok))
+            pg.wait_for_function("c => TribeChannels.get(c)", arg=art, timeout=10000); pg.evaluate("c => TribeDM.openChannel(c)", art)
+            out = gask(pg, "pin the last message"); assert "new boss sketch" in out and "#art" in out, out
+            out = gask(pg, "react with a heart"); assert "#art" in out, out
+            msg = ok(api("/chat/" + art, token=tok))["messages"][-1]; assert msg["text"] == "new boss sketch" and msg.get("reactions"), msg
+            assert [m["text"] for m in ok(api(f"/chat/{art}/pins", token=tok))["pins"]] == ["new boss sketch"]
+            out = gask(pg, "summarize the chat"); assert "#art" in out and "1 message" in out and "boss" in out, out
+            pg.evaluate("TribeDM.back()")
             out = gask(pg, "reopen the logo task")
             assert next(t for t in ok(api("/tasks", token=tok))["tasks"] if t["id"] == logo["id"])["status"] != "done", out
             out = gask(pg, "make the logo task urgent")
@@ -287,6 +297,11 @@ def main():
             assert pg.evaluate("TribePresence.prefs().away") is False
             pg.evaluate("TribeFlint.ask('clear our chat flint')"); ran.append("app: clear our chat flint")
             pg.wait_for_function("TribeFlint.thread().length === 1 && /Cleared/.test(TribeFlint.thread()[0].text)", timeout=8000)
+
+            # the Agents page has no room panel: asking for Flint there leads to its own message box, not to a hidden one
+            pg.evaluate("TribeShell.go('agents')"); pg.wait_for_selector("#ao-input", state="visible", timeout=10000)
+            pg.evaluate("TribeFlint.focus()"); assert pg.evaluate("document.activeElement.id") == "ao-input"
+            pg.evaluate("TribeFlint.prefill('About the logo: ')"); pg.wait_for_function("document.querySelector('#ao-input').value === 'About the logo: '", timeout=4000)
 
             # ================= phones: 390px =================
             ph = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True); ph.add_init_script(settings_js("Mara", tok, pid))
@@ -310,6 +325,9 @@ def main():
             bx = m.eval_on_selector("[data-flctx=preview]", "e => e.getBoundingClientRect().toJSON()")
             assert bx["left"] >= 0 and bx["right"] <= 391 and m.is_visible("#flm-in-preview"), bx
             fits(m, "preview at 390")
+            # a question started for you (a guide's Ask Flint, a next step) is in the box you see
+            m.evaluate("TribePreview.close(); TribeFlint.prefill('About the logo: ')"); m.wait_for_function("document.querySelector('#ff-input') && document.querySelector('#ff-input').value === 'About the logo: '", timeout=4000)
+            assert m.is_visible("#ff-input")
             b.close()
 
         bad = [e for e in errors if "favicon" not in e]

@@ -3,6 +3,7 @@ typed into the Ask Flint bar on desktop, then the phone's full-screen thread at 
 (tasks, DMs, chat, calendar, theme, accent, language), typos and another language, a many-step command, "it" as the
 last task, undo, a taught phrase, "did you mean", a how-to answer from the docs, and the honest card for what needs a
 model. Usage: python app/test/e2e_flint_local.py [--shots]"""
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import json, os, subprocess, sys, tempfile, time, urllib.request, urllib.error, datetime
 from pathlib import Path
 from playwright.sync_api import sync_playwright

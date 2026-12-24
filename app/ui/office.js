@@ -37,10 +37,11 @@
   //   data.local: 'none' (no tribe yet) | 'solo' (a tribe kept in this browser) | 'offline' (not reachable) | 'wait' (asking)
   const LS_LAST = 'tribecode.office.last';
   const tribeKey = () => { try { if (!C.hasToken || !C.hasToken()) return 'local'; return String(C.base ? C.base() : 'tribe'); } catch { return 'tribe'; } };   // one tribe per server address
+  const pretend = () => { try { const O2 = window.TribeOffline; return !!(O2 && O2.active && O2.active() && !solo()); } catch { return false; } };   // a demo tribe
   const solo = () => { try { const O2 = window.TribeOffline; return !!(O2 && O2.solo && O2.solo()); } catch { return false; } };
   function readSnap() { try { const all = JSON.parse(localStorage.getItem(LS_LAST) || '{}') || {}; return all[tribeKey()] || all.__last || null; } catch { return null; } }
   function saveSnap(d) {
-    if (!d || d.local || !d.desks) return;
+    if (!d || d.local || !d.desks || pretend()) return;   // the demo's people are not friends to remember
     try {
       const keep = x => ({ id: x.id, name: x.name, kind: x.kind, agentKind: x.agentKind || null, color: x.color || null, look: x.look || null, seat: x.seat, owner: x.owner || null, ownerName: x.ownerName || null, seen: x.seen || null });
       const snap = { at: Date.now(), me: d.me, on: d.on, set: d.set, layout: d.layout || null, myLook: d.myLook || null, desks: d.desks.slice(0, 40).map(keep) };
@@ -255,13 +256,13 @@
     try {
       if (kind === 'dm') { if (W.TribeDM && W.TribeDM.open) await W.TribeDM.open(d.id); return; }
       if (kind === 'call') { if (W.TribeCall && W.TribeCall.callPerson) await W.TribeCall.callPerson(d.id); return; }   // p13b: a private call that rings them (was: join the project huddle without ringing)
-      if (kind === 'profile') { if (W.TribeProfiles && W.TribeProfiles.open) W.TribeProfiles.open(d.id, btn); else if (W.TribeProfile && W.TribeProfile.open) W.TribeProfile.open(d.id); return; }
+      if (kind === 'profile') { if (W.TribeProfiles) W.TribeProfiles.open(d.id, btn); return; }
       if (kind === 'open') { if (W.TribePresence && W.TribePresence.jump) { const ok = await W.TribePresence.jump(d.id); if (ok === false) toast(tr('You can\'t open that from here.')); } return; }
       if (kind === 'agent') { if (W.TribeShell && W.TribeShell.previewAgent) W.TribeShell.previewAgent(d.id); return; }
       if (kind === 'pause' || kind === 'resume') { await C.api(`/coord/agents/${encodeURIComponent(d.id)}/control`, { method: 'POST', body: { action: kind } }); toast(kind === 'pause' ? tr('Paused') : tr('Resumed')); refresh(); return; }
       if (kind === 'look') { if (W.TribeOfficeLooks) W.TribeOfficeLooks.openHelper(d); return; }
       if (kind === 'aprof') { if (W.TribeAgentProf) W.TribeAgentProf.open(d.id, btn); return; }   // feat/p15-agents-chat: name, picture, role, colour, channels   // feat/office-looks: the agent's owner changes its look
-      if (kind === 'flint') { if (W.TribeFlint && W.TribeFlint.open) W.TribeFlint.open(); return; }
+      if (kind === 'flint') { if (W.TribeFlint) W.TribeFlint.focus(); return; }
       if (kind === 'next') { if (W.TribeShell && W.TribeShell.go) W.TribeShell.go('home'); return; }
       if (kind === 'design') { if (W.TribeDesignFlow && W.TribeDesignFlow.open) W.TribeDesignFlow.open(); else if (W.TribeShell && W.TribeShell.go) W.TribeShell.go('canvas'); return; }
     } catch (e) { toast(e.message); }

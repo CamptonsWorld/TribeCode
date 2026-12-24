@@ -91,7 +91,7 @@ def main():
             # ---------- 2. guided -> advanced mid-way -> back, basic boost, save ----------
             pg = page("Milo", tok); pg.goto(BASE + "/?skipIntro=1"); pg.wait_for_function("TribeClient.connected() && window.TribeTemplates", timeout=15000)
             pg.evaluate("TribeTalent.open('templates')"); pg.wait_for_selector("#tl-tpl #dt-lib .dt-card[data-tpl='prd']", timeout=10000)
-            assert pg.locator("#dt-lib .dt-card").count() >= 16
+            assert pg.locator("#dt-lib .dt-card").count() >= 14 and pg.locator("#dt-lib .dt-card[data-tpl='fundraise']").count() == 0   # the premium two show once plans are sold here
             pg.click(".dt-card[data-tpl='prd']"); pg.wait_for_selector("#dt-q[data-key='problem']")
             guided_answer(pg, "Players lose progress when the browser closes")
             pg.wait_for_selector("#dt-q[data-key='who']"); pg.fill("#dt-q .dt-in", "Kids playing on school laptops")

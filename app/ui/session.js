@@ -68,6 +68,9 @@
     { t: 'Agents talk to each other', p: 'Write "@sky ask @moss for a colour idea" and they work it out between them. The host\'s Claude reads everything and builds the app.', i: 'i-users' },
     { t: 'Ask for a change', p: 'Write what you want, like "make the title gold", or ask your agent. It becomes a card everyone votes on. When it is built, the card shows Open the new version, on any phone or computer.', i: 'i-vote' },
   ];
+  // Somebody has words in a field (a message, a page): what opens by itself waits until they're sent or left, it would take the next ones.
+  const writing = () => { const a = document.activeElement; return !!a && (a.isContentEditable || /^(TEXTAREA|INPUT)$/.test(a.tagName)) && !!String(a.isContentEditable ? a.textContent : a.value).trim(); };
+  const greet = () => { if (guideTurn !== 'due') return; if (writing()) return void setTimeout(greet, 1000); guide(0); };
   const guideDone = () => { ls.set('guide', 1); guideTurn = 'over'; };   // a tap beside it or Esc counts too: it used to come back at every reconnect
   function guide(at = 0) {
     const ps = PANELS(), x = ps[at], last = at === ps.length - 1;
@@ -707,6 +710,7 @@ END`;
     el.querySelector('[data-x]').onclick = () => { ls.set('install', 'shown'); close(); };
   }
   function installNudge() {
+    if (info && info.still) return;
     if (ls.get('install') || !canInstall() || document.getElementById('ssn-get')) return;
     ls.set('install', 'shown');
     const b = document.createElement('div'); b.id = 'ssn-get'; b.className = 'ssn-get'; b.setAttribute('role', 'status');
@@ -729,7 +733,7 @@ END`;
     C.api('/origin').then(o => { orig = o; bar(); }, () => {});
     // The Test look (server/sessionfeatures.js 'look', on for every tribe unless the host turns it off): every tribe opens on
     // Messages with the bar, the phone tabs, your agent and the panel. A newcomer who isn't the host sees the guide once.
-    const on = !!(info && (info.testTribe || info.look)), guest = !!me().guest, newcomer = guest || (!sess() && me().role && me().role !== 'host' && Date.now() - Date.parse(me().joined || 0) < 7 * 864e5);
+    const on = !!(info && (info.testTribe || info.look)), still = !!(info && info.still), guest = !!me().guest, newcomer = guest || (!sess() && me().role && me().role !== 'host' && Date.now() - Date.parse(me().joined || 0) < 7 * 864e5);
     document.documentElement.classList.toggle('session-tribe', on);
     document.documentElement.classList.toggle('session-guest', on && guest);
     // app.js reads this on the next launch and opens straight on Messages instead of showing Home first and jumping.
@@ -739,13 +743,13 @@ END`;
     bar(); tabs();
     if (!on) { guideTurn = 'over'; return; }
     let fresh = false; try { fresh = localStorage.getItem('tribecode.session.new') === '1'; localStorage.removeItem('tribecode.session.new'); } catch {}
-    const due = guest ? (fresh || !ls.get('guide')) : (newcomer && !ls.get('guide'));
+    const due = !still && (guest ? (fresh || !ls.get('guide')) : (newcomer && !ls.get('guide')));   // still: a test, where nothing opens by itself unless it is about that (docs/BATCH-TESTING.md)
     if (due && guideTurn === 'due') return;   // it is open already: a reconnect doesn't start it over
     if (due) {
       guideTurn = 'due';
-      setTimeout(() => { if (window.TribeShell) window.TribeShell.go('chat'); }, 200);
-      setTimeout(() => guide(0), 700);
-    } else if (!landed && !moved && !hostWin() && (!location.hash || /^#\/(hub|overview)?$/.test(location.hash))) {
+      setTimeout(() => { if (window.TribeShell && !moved) window.TribeShell.go('chat'); }, 200);
+      setTimeout(greet, 700);
+    } else if (!still && !landed && !moved && !hostWin() && (!location.hash || /^#\/(hub|overview)?$/.test(location.hash))) {
       setTimeout(() => { if (window.TribeShell && !moved) window.TribeShell.go('chat'); }, 200);   // everyone opens on Messages, phone or computer (the host too)
     }
     if (guideTurn === 'wait') guideTurn = 'over';

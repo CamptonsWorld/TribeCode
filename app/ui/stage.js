@@ -17,8 +17,16 @@
     if (!s.vision && !s.task) return 'new';
     return n >= 3 ? 'going' : 'growing';
   }
+  // a project's steps from its /pulse
+  function stepsOf(d) {
+    const meId = (C.state().me || {}).id, members = C.state().members || [];
+    return { vision: !!(d.vision && d.vision.has), task: (d.taskCount || 0) > 0, friend: (d.team || []).some(m => m.kind !== 'agent' && m.id !== meId),
+      agent: (d.agents || []).length > 0 || members.some(m => m.role === 'agent' && m.owner === meId), repo: !!(d.repo || ((window.TribeProjects && window.TribeProjects.cur()) || {}).hasRepo) };
+  }
   function apply() {
-    const s = by[pid()], lv = level(s);
+    const id = pid();
+    if (id && !by[id] && C) { const kept = window.TribeCopies.peek(id, `/projects/${encodeURIComponent(id)}/pulse`); if (kept) by[id] = stepsOf(kept); }   // as this device last saw it, until /pulse says
+    const s = by[id], lv = level(s);
     if (document.body.dataset.stage !== lv) document.body.dataset.stage = lv;
     const vs = s ? (s.vision ? '1' : '0') : '1';
     if (document.body.dataset.vision !== vs) document.body.dataset.vision = vs;
@@ -56,21 +64,18 @@
   }
   window.addEventListener('tribe:stage', drawNext);
   new MutationObserver(() => drawNext()).observe(document.body, { attributes: true, attributeFilter: ['class', 'data-view'] });
-  let busy = false;
+  let busy = '';   // the project /pulse is being asked for
   async function load() {
-    const id = pid(); if (!id || !C || !C.connected() || busy || pinned[id]) return apply();
-    busy = true;
-    try {
-      const d = await C.api(`/projects/${encodeURIComponent(id)}/pulse`);
-      const meId = (C.state().me || {}).id, members = C.state().members || [];
-      by[id] = { vision: !!(d.vision && d.vision.has), task: (d.taskCount || 0) > 0, friend: (d.team || []).some(m => m.kind !== 'agent' && m.id !== meId),
-        agent: (d.agents || []).length > 0 || members.some(m => m.role === 'agent' && m.owner === meId), repo: !!(d.repo || ((window.TribeProjects && window.TribeProjects.cur()) || {}).hasRepo) };
-    } catch {}
-    busy = false; apply();
+    const id = pid(); if (!id || !C || !C.connected() || busy === id || pinned[id]) return apply();
+    busy = id;
+    try { by[id] = stepsOf(await C.api(`/projects/${encodeURIComponent(id)}/pulse`)); } catch {}
+    if (busy === id) busy = '';
+    apply();
   }
-  let t = null; const soon = (ms = 800) => { clearTimeout(t); t = setTimeout(load, ms); };
+  let t = null, at = 0; const soon = (ms = 800) => { const when = Date.now() + ms; if (t && at <= when) return; clearTimeout(t); at = when; t = setTimeout(() => { t = null; load(); }, ms); };   // the news that follows never puts off the first look
   if (C && C.on) {
-    C.on('hello', () => soon(200)); C.on('project', () => soon(200)); C.on('projects', () => soon(400));
+    C.on('hello', () => soon(200)); C.on('project', () => { apply(); soon(document.body.dataset.view === 'home' ? 200 : 0); });   // the Dashboard asks for /pulse itself (projects.js)
+    C.on('projects', () => soon(400));
     C.on('ws', m => { if (m && /^(task|tasks|vision|doc|docs|presence|members|join|repo|setup)/.test(m.type || '')) soon(1500); });
   }
   window.TribeStage = { set, level: () => level(by[pid()]), steps: () => by[pid()] || null, refresh: () => soon(0) };

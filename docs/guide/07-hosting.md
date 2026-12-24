@@ -1,10 +1,10 @@
 # The tribe's computer and sharing
 
-A tribe has one home: a computer, or **TribeCode Cloud** (the next page). **Sharing and backup**, the dot beside the flame at the top left, says which one you have and has every way to change it.
+A tribe has one home: a computer, or **TribeCode Cloud** (the next page). **Sharing and backup**, the dot beside the flame at the top left, says which one you have and how to change it.
 
 ## When a computer keeps the tribe
 
-That computer is the host. Its folder (`TribeCode` in your home folder) holds everything as plain files, and friends reach it over a link. If the host goes offline (off or asleep), what you write waits on your device until it's back.
+That computer is the host. Its folder (`TribeCode` in your home folder) holds everything as plain files, and friends reach it over a link. If the host is off or asleep, what you write waits on your device until it's back.
 
 In the desktop app, **Settings** › **Tribe & admin** › **Host on this computer** turns the server on and off. Off deletes nothing. **Open at login** is in **Settings** › **Workspace**.
 
@@ -31,7 +31,7 @@ Change someone's role in **Settings** › **Tribe & admin** › **Members**. **H
 
 ## The Tribe panel
 
-The grid button at the top of the sidebar is for the host and admins. It shows what's waiting for you, people, agents, the app and a catalog of what was shared. **Advanced** adds notes for every AI.
+The grid button at the top of the sidebar, for the host and admins, shows what's waiting, people, agents, the app and what was shared. **Advanced** adds notes for every AI.
 
 ## Keep it safe
 

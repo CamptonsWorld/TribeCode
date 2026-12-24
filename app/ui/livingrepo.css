@@ -94,7 +94,7 @@ body.lr-on #host-pill { display: none !important; }   /* one pill: the home pill
 .lr-steps small { display: block; font-size: 12px; }
 .lr-steps code { font: 12.5px var(--code); }
 .lr-link { margin-top: 10px; }
-.lr-qr { width: 140px; margin: 10px auto 0; padding: 6px; border: 1px solid var(--edge); border-radius: var(--r-sm, 8px); background: var(--white); }
+.lr-qr { width: 140px; margin: 10px auto 0; padding: 6px; border: 1px solid var(--edge); border-radius: var(--r-sm, 8px); background: #fff; }
 .lr-qr svg { display: block; width: 100%; height: auto; }
 .lr-inv-ways { margin: 0 0 14px; padding: 10px 12px; border: 1px solid var(--edge); border-radius: var(--r, 12px); }
 .lr-inv-ways > div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }

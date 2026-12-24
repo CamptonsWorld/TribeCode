@@ -4,6 +4,7 @@
 // card's "Open the new version" opens the preview; the host's Session panel. TRIBE_SHOTS_DIR=<dir> keeps screenshots.
 // Usage: node app/test/session_ui_test.js
 'use strict';
+process.env.TRIBE_LOOK_STILL ??= '0';   // about what opens by itself (docs/BATCH-TESTING.md)
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const { spawn } = require('node:child_process'); const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
@@ -59,7 +60,8 @@ const api = (B, tok) => async (p, method = 'GET', body) => { const r = await fet
     const tk = ok.message.vote.task; assert.ok(tk, 'it became a task');
     assert.equal((await host('/tasks/' + tk.id, 'PATCH', { status: 'done' })).status, 200);
     await fp.waitForSelector(`[data-vote="${card.id}"] [data-vt-new]`, { timeout: 10000 }); await sleep(300);
-    await fp.evaluate(id => document.querySelector(`[data-vote="${id}"]`).scrollIntoView({ block: 'center' }), card.id); await sleep(200);
+    await fp.evaluate(id => document.querySelector(`[data-vote="${id}"]`).scrollIntoView({ block: 'center' }), card.id);
+    await fp.mouse.move(5, 5); await sleep(400);   // the message that scrolled under the mouse shows its reactions there, over the card
     await shot(fp, '35-released-card');
     await fp.click(`[data-vote="${card.id}"] [data-vt-new]`); await fp.waitForSelector('#preview:not(.hidden), .preview-open, #view-preview:not(.hidden)', { timeout: 10000 }).catch(() => {});
     await sleep(1500); await shot(fp, '36-new-version');

@@ -9,6 +9,7 @@
 4. A project-scoped friend may bring an AI; a one-time guest still can't (the existing rule).
 Usage: python3 app/test/e2e_beta_join.py   (TRIBE_PORT_OFFSET to run beside other suites)
 """
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import json, os, re, struct, subprocess, tempfile, time, urllib.error, urllib.request, zlib
 from pathlib import Path
 from playwright.sync_api import sync_playwright

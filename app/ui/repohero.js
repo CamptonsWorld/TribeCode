@@ -29,7 +29,7 @@
     if (!C.connected()) return null;
     if (!force && thumb && Date.now() - at < 10000) return thumb;
     if (inflight) return inflight;
-    inflight = C.api('/thumb').then(r => { thumb = r.thumb; at = Date.now(); return thumb; }).catch(() => thumb).finally(() => { inflight = null; });
+    const pj = C.project(), mine = inflight = C.api('/thumb').then(r => { if (pj === C.project()) { thumb = r.thumb; at = Date.now(); } return thumb; }).catch(() => thumb).finally(() => { if (inflight === mine) inflight = null; });
     return inflight;
   }
   function draw(el, { project, status, empty } = {}) {
@@ -53,21 +53,22 @@
   async function render(el, opts = {}) {
     if (!el) return;
     draw(el, opts);
-    const before = thumb && thumb.src + thumb.kind;
-    await load(opts.force);
+    const before = thumb && thumb.src + thumb.kind, pj = C.project();
+    await load(opts.force); if (pj !== C.project()) return;
     if (el.isConnected && (thumb && thumb.src + thumb.kind) !== before) draw(el, opts);
     else if (el.isConnected && el.dataset.kind === 'loading') draw(el, opts);
   }
   // A new screenshot or README change can change the picture.
   C.on('ws', m => { if (m.type === 'visual' || m.type === 'visuals' || m.type === 'repo') at = 0; });
-  C.on('project', () => { thumb = null; at = 0; });
+  C.on('project', () => { thumb = null; at = 0; inflight = null; });
     // Desktop: the hero sits at the top of the Docs list (the pinned repo is the hero of Docs). Phones use mobile2.js.
   async function mountDesk() {
     const el = document.getElementById('doc-repo-hero'), view = document.getElementById('view-docs');
     if (!el || !view || view.classList.contains('hidden') || matchMedia('(max-width: 820px)').matches || !C.connected()) return;
     const st = C.state ? C.state() : {}, p = (st.projects || []).find(x => x.id === (C.project && C.project())) || null;
     if (!p) { el.innerHTML = ''; el.className = 'doc-hero'; return; }
-    const r = p.hasRepo ? await C.api('/repo').catch(() => null) : null;
+    if (el.dataset.pid !== p.id) { el.dataset.pid = p.id; draw(el, { project: p, status: null, empty: !p.hasRepo }); }   // the project before goes at once
+    const r = p.hasRepo ? await C.api('/repo').catch(() => null) : null; if (p.id !== C.project()) return;
     render(el, { project: p, status: r && r.status && r.status.enabled ? r.status : null, empty: !p.hasRepo });
   }
   setTimeout(() => {

@@ -13,7 +13,7 @@ Usage: python app/test/e2e_selfheal.py
 """
 import json, os, re, subprocess, sys, tempfile, time, urllib.request, urllib.error
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Error, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
 OFF = int(os.environ.get('TRIBE_PORT_OFFSET', '0'))
@@ -25,7 +25,7 @@ errors = []
 
 def swap_shell(ctx, body):
     """Serve `body` in place of shell.js, whether it comes alone or inside one of the server's bundles (server/shellbundle.js)."""
-    def handle(route):
+    def swapped(route):
         url = route.request.url
         if re.search(r"/shell\.js(\?|$)", url):
             return route.fulfill(status=200, content_type="text/javascript", body=body)
@@ -36,6 +36,10 @@ def swap_shell(ctx, body):
         nxt = text.find("/*! shell: ", m.end())
         text = text[:m.end()] + body + "\n;\n" + (text[nxt:] if nxt >= 0 else "")
         route.fulfill(response=res, body=text)
+    def handle(route):
+        try: swapped(route)
+        except Error as e:   # the test was done with this page already
+            if not re.search("closed|disposed|already handled", str(e)): raise
     ctx.route(re.compile(r"/shell(\.js|-\d+\.[0-9a-f]{12}\.js)"), handle)
 
 def unswap_shell(ctx):

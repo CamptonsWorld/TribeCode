@@ -73,8 +73,8 @@ def main():
             # A. a first version, then put it on this computer: the server serving the page takes it
             pg.fill("#hub-idea", "An app that tracks our habits"); pg.click("#hub-idea-go")
             until(pg, "!!document.querySelector('#fpv .fpv-acts')", 40, "the first version")
-            pg.evaluate("TribeApp.show('home')"); until(pg, "!!document.querySelector('#sc-online')", 20, "Sharing and backup")
-            pg.evaluate("document.querySelector('#sc-online').click()")
+            pg.evaluate("TribeApp.show('home')")   # looked for and pressed in one go: the dashboard draws itself again meanwhile
+            until(pg, "(() => { const b = document.querySelector('#sc-online'); if (b) b.click(); return !!b; })()", 20, "Sharing and backup")
             pg.wait_for_timeout(500)
             if pg.evaluate("!!document.querySelector('[data-where=\"computer\"], #su-pick-computer')"):
                 pg.evaluate("document.querySelector('[data-where=\"computer\"], #su-pick-computer').click()")

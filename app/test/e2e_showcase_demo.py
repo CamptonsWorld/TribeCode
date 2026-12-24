@@ -34,7 +34,8 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 
 def watch(page, tag, errors):
     page.on("pageerror", lambda e: errors.append(f"{tag} pageerror: {e}"))
-    page.on("console", lambda m: m.type == "error" and errors.append(f"{tag} console: {m.text}"))
+    # the file is named: offline, the flat emoji font may be missing on a first visit (the device's own emoji show instead)
+    page.on("console", lambda m: m.type == "error" and "/assets/emoji/" not in (m.location or {}).get("url", "") and errors.append(f"{tag} console: {m.text}"))
     page.on("response", lambda r: r.status >= 400 and errors.append(f"{tag} http {r.status}: {r.url}"))
 
 
@@ -114,7 +115,7 @@ def main():
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", PORT), functools.partial(Quiet, directory=str(root)))
     srv.handle_error = lambda *a: None   # a reload cancels requests in flight (broken pipe): not an error
     threading.Thread(target=srv.serve_forever, daemon=True).start()
-    seed = "if (!localStorage.getItem('tribecode.settings.v1')) localStorage.setItem('tribecode.settings.v1', %s)" % json.dumps(json.dumps(REAL))
+    seed = "try { if (!localStorage.getItem('tribecode.settings.v1')) localStorage.setItem('tribecode.settings.v1', %s) } catch {}" % json.dumps(json.dumps(REAL))
     shots = "--shots" in sys.argv
     try:
         with sync_playwright() as p:
@@ -132,6 +133,7 @@ def main():
             for sel in ["#sc-play", "#sc-speed-2", "#sc-restart", "#sc-quiet", "#od-leave"]: assert pg.locator(sel).is_visible(), sel
             pg.click("#sc-speed-2"); assert pg.evaluate("TribeShowcase._test.info().speed") == 2
             pg.keyboard.press("Escape")
+            pg.click("#pj-home-slot .ph-band [data-ph=today]")   # the project's home is its preview; Today opens the rest
             pg.wait_for_selector("#sc-mile", state="visible", timeout=8000)   # the milestone card on the project home
             m0 = pg.evaluate("TribeShowcase._test.info().done")
             lively(pg, "desktop")

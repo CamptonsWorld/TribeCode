@@ -146,9 +146,9 @@ def main():
             # open Customize from the project menu
             host.evaluate("TribeShell.switcher(document.querySelector('#pj-rail [data-pj-open]'))")
             assert host.locator("#project-menu [data-dest='customize']").count() == 1, "the project menu has Customize"
-            host.keyboard.press("Escape"); host.mouse.click(700, 500)
-            host.locator(f"#pj-rail [data-pj-open='{pid}']").first.dispatch_event("contextmenu")
-            host.click("#rail-menu [data-rc='customize']")
+            host.keyboard.press("Escape"); host.wait_for_selector("#project-menu", state="detached")   # not a click on the page: the project's preview is there
+            host.locator(f"#pj-rail [data-pj-open='{pid}']").first.click(button="right")
+            host.click(".ng-menu .ng-row:has-text('Customize')")
             host.wait_for_selector("#look-modal:not(.hidden) .lk-tab.on")
             assert host.evaluate("document.querySelector('.lk-tab.on').dataset.ltab") == "project"
             host.click("[data-ltab='tribe']")

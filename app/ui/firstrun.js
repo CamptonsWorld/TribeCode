@@ -178,16 +178,20 @@
     lsSet(K.guest + (m.id || ''), '1');
     focusOn(true); document.body.classList.add('fr-guest');
     if (App() && App().show) App().show('chat');
-    if (window.TribePreview && window.TribePreview.open) setTimeout(() => { try { window.TribePreview.open(); } catch {} }, 300);
     const host = (st.members || []).find(x => x.role === 'host');
     const el = document.createElement('section'); el.id = 'fr-hi'; el.className = 'fr-hi'; el.setAttribute('role', 'status');
     el.innerHTML = `<span class="fr-hi-e" aria-hidden="true">👋</span><div class="fr-hi-t"><b>${esc(t('Welcome to'))} ${esc(p.name)}</b><small>${esc(host ? host.name : '')} ${esc(t('is building it right now. Watch it in the preview and say hi.'))}</small></div>
       <button class="btn sm primary" id="fr-sayhi">${esc(t('Say hi'))}</button><button class="linkish" id="fr-hi-all">${esc(t('Show everything'))}</button>`;
     document.body.appendChild(el);
+    if (window.TribePreview && window.TribePreview.open) setTimeout(() => { if (el.isConnected) try { window.TribePreview.open(); } catch {} }, 300);
+    // On a computer the tribe's chat is a tab beside the preview (sidechat.js); on a phone the preview covers the chat, so it closes.
     $('#fr-sayhi').onclick = () => {
-      const box = document.querySelector('#composer textarea, #msg-input, .composer textarea, textarea[name="msg"]');
-      if (box) { box.value = `Hi ${host ? host.name.split(' ')[0] : 'everyone'}! 👋 `; box.dispatchEvent(new Event('input', { bubbles: true })); box.focus(); }
       el.remove();
+      const side = !matchMedia('(max-width: 820px)').matches && $('#pvw .flint-mount[data-flctx="preview"]');
+      if (side) { window.TribePreviewFlint.open(); window.TribeSideChat.tab('main', side); }
+      else { if (window.TribePreview) window.TribePreview.close(); App().show('chat'); }
+      const box = side ? side.querySelector('.sc-in') : $('#chat-input'); if (!box) return;
+      box.value = `Hi ${host ? host.name.split(' ')[0] : 'everyone'}! 👋 `; box.dispatchEvent(new Event('input', { bubbles: true })); box.focus();
     };
     $('#fr-hi-all').onclick = () => off();
   }

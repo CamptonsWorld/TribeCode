@@ -57,7 +57,7 @@
 .mb-acts .btn, .mb-make .btn, .mb-newlink .btn { display: inline-flex; align-items: center; gap: 7px; }
 .btn.mb-danger { color: var(--alert); border-color: color-mix(in srgb, var(--alert) 40%, var(--edge)); }
 .btn.mb-danger:hover { background: color-mix(in srgb, var(--alert) 10%, var(--surface)); }
-.btn.mb-danger-solid { background: var(--alert); border-color: var(--alert); color: #fff; }
+.btn.mb-danger-solid { background: var(--alert); border-color: var(--alert); color: #14171C; }
 .btn.mb-danger:disabled, .btn.mb-danger-solid:disabled { opacity: .5; cursor: not-allowed; }
 
 /* what roles can do */
@@ -87,7 +87,7 @@
 .mb-segs { display: inline-flex; border: 1px solid var(--edge); border-radius: var(--r-sm, 8px); overflow: hidden; }
 .mb-seg { height: 36px; padding: 0 12px; border: 0; border-right: 1px solid var(--edge); background: var(--surface); color: var(--muted); font: 500 13px/1 var(--font); cursor: pointer; white-space: nowrap; }
 .mb-seg:last-child { border-right: 0; }
-.mb-seg.on { background: var(--accent); color: #fff; }
+.mb-seg.on { background: var(--action, var(--accent)); color: var(--on-action, #fff); }
 .mb-kinds { gap: 6px; }
 .mb-kinds .mb-seg { border: 1px solid var(--edge); border-radius: 999px; height: 30px; }
 .mb-kinds .mb-seg.on { border-color: var(--accent); }

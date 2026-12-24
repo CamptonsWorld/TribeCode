@@ -107,7 +107,7 @@ def main():
             check_conflicts(pg, "desktop")
 
             # 2. the host's own computer: no "Your copy" section
-            pg.click("#ub-st"); pg.wait_for_function("document.querySelector('.ts-pop, #ts-pop, [id^=ts-]') !== null", timeout=8000)
+            pg.click("#ub-st"); pg.click("#tlv-more > summary")   # the corner's status opens Sharing and backup
             pg.wait_for_timeout(300)
             assert pg.query_selector("#ts-copy") is None, "no send/get on the tribe's own computer"
             pg.keyboard.press("Escape"); pg.wait_for_timeout(300)
@@ -167,16 +167,14 @@ def main():
             assert "Pinned repo" not in h and "A repo is" not in h and "pinned code" in h.lower(), h
             print("ok  phone: Files' code card says Pinned code, not Pinned repo")
 
-            # 6a. Flint's local-brain offer sits under Home's header
+            # 6a. nothing sits over Home: Flint's brain is offered in his own panel
             pp.evaluate("location.hash = '#/hub'"); pp.wait_for_selector("#view-hub .hub-head", timeout=10000)
             if pp.evaluate("!!window.TribeFlintModel"):
-                pp.wait_for_selector("#fs-step", timeout=8000)
-                order = pp.evaluate("() => { const h = document.querySelector('#view-hub .hub-head'), f = document.querySelector('#fs-step'); return !!(h.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING); }")
-                assert order, "the offer sits under the header"
+                pp.wait_for_timeout(800); assert pp.locator("#fs-step").count() == 0, "no offer on Home"
                 top = pp.evaluate("document.querySelector('#view-hub .hub-head').getBoundingClientRect().top")
                 assert top < 200, f"Home's header starts near the top ({top}px)"
                 shot(pp, "phone-home")
-                print("ok  phone: Flint's local-brain offer sits under Home's header")
+                print("ok  phone: Home starts at the top, with no offer over it")
             # 6b. the website designer's hint on a touch screen
             pp.evaluate(f"void TribeSiteDesigner.open({{ pid: '{pid}', template: (TribeSiteCfg.TEMPLATES[0] || {{}}).id }})")
             pp.wait_for_function("[...document.querySelectorAll('.wdz-hint')].length > 0", timeout=15000)

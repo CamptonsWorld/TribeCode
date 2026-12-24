@@ -51,7 +51,7 @@ button.ppl-where { color: var(--accent-ink); cursor: pointer; }
 button.ppl-where:hover { text-decoration: underline; }
 .ppl-wk { color: var(--muted); }
 .ppl-you, .ppl-ai { font: 600 10px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--faint); border: 1px solid var(--edge); border-radius: 4px; padding: 0 4px; margin-left: 4px; vertical-align: 1px; }
-.ppl-ai { color: var(--live); border-color: var(--live); }
+.ppl-ai { color: var(--live-ink, var(--live)); border-color: var(--live); }
 .ppl-acts { display: flex; align-items: center; gap: 4px; flex: none; }
 .ppl-act { width: 30px; height: 30px; display: grid; place-items: center; border-radius: var(--r-sm); border: 1px solid transparent; background: none; color: var(--faint); cursor: pointer;
   transition: color var(--dur-quick) var(--ease-out), background-color var(--dur-quick) var(--ease-out); }

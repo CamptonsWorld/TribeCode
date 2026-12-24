@@ -38,6 +38,7 @@ jobs:
           node app/test/shell_bundle_live_test.js
           node app/test/first_visit_live_test.js
           node app/test/live_pages_test.js
+          node app/test/standup_test.js
           node scripts/dev/pwa-audit.js
           python3 app/test/security_test.py
           python3 app/test/security2_test.py
@@ -48,8 +49,11 @@ jobs:
           python3 app/test/e2e_look_noflash.py
           python3 app/test/e2e_tribe_jump.py
           python3 app/test/e2e_first_visit.py
+          python3 app/test/e2e_make_share_join.py
+          python3 app/test/e2e_dead_ends.py
           python3 app/test/e2e_chat_at_once.py
           python3 app/test/e2e_away_work.py
           python3 app/test/e2e_page_together.py
           python3 app/test/e2e_session.py
           python3 app/test/e2e_outbox.py
+          python3 app/test/e2e_ai_allow.py

@@ -11,6 +11,7 @@ in to; the tour plays to the end at 4x; Exit brings back your own tribe with the
 demo data in storage. Wait agents poll with evaluate: the CSP (rightly) blocks the eval Playwright's waits use.
 Usage: python app/test/e2e_demo_desktop.py
 """
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import base64, hashlib, json, mimetypes, os, re, subprocess, tempfile, time, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -81,6 +82,7 @@ def main():
 
             pg.evaluate("localStorage.setItem('tribecode.project.ember-cafe.keep', '1')")   # a real project that shares a demo's name
             # ---- Help › See how TribeCode works, in the desktop window ----
+            until(pg, "!!document.querySelector('#sci .sci-skip, #sci [data-sci=skip]')", 20, "the app's own welcome"); pg.click("#sci .sci-skip, #sci [data-sci=skip]")   # once per device; "webdriver" is hidden here
             until(pg, "!!document.querySelector('#tb-help')", 10)
             pg.click("#tb-help"); pg.click("[data-help=learn]"); pg.click("#guide [data-help=watch]")
             until(pg, "!!document.getElementById('di')", 30, "the intro slides come first (feat/demo-intro)")

@@ -133,23 +133,26 @@ def main():
             o.click("#call-stage .cs-bar [data-c='cam']")
             m.wait_for_function("!document.querySelector('#call-stage .cs-tile.has-video')", timeout=15000)
 
-            # a phone that can't share gets told, not a dead button
+            # a phone that can't share has no dead button; More says why
             ph = open_as(b, "Jay", jay, phone=True, no_share=True)
             ph.evaluate("TribeHuddle.join()"); ph.wait_for_function("TribeHuddle.inCall()", timeout=8000)
-            ph.evaluate("TribeCall.open()"); ph.wait_for_selector("#call-stage:not(.hidden) .cs-bar [data-c='share'].na")
-            ph.click("#call-stage .cs-bar [data-c='share']")
-            wait_text(ph, "#nx-sheet", "Share from a laptop", timeout=5000)   # next options (nextopts.js), not a dead button
-            assert ph.evaluate("!!document.querySelector('#nx-sheet [data-nx=camera]')"), "offers the camera instead"
-            ph.click("#nx-sheet [data-nx=qr]"); wait_text(ph, "#nx-sheet", "Join the call there", timeout=3000)
+            ph.evaluate("TribeCall.open()"); ph.wait_for_selector("#call-stage:not(.hidden) .cs-bar [data-c='more']")
+            assert ph.is_hidden("#call-stage .cs-bar [data-c='share']"), "no dead button"
+            ph.click("#call-stage .cs-bar [data-c='more']"); wait_text(ph, "#call-stage .cs-pm", "You can still watch when someone shares from a computer", timeout=5000)
             ph.keyboard.press("Escape")
             assert ph.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
             ph.screenshot(path=str(SHOTS / "phone-stage.png"))
+
+            # Ctrl K > Share my screen without a call: into the call first, then the screen (it did nothing at all)
+            o.evaluate("TribeHuddle.leave()"); o.wait_for_function("!TribeHuddle.inCall()", timeout=8000)
+            o.keyboard.press("Control+k"); o.fill("#pal-input", "Share my screen"); o.locator("#pal-list .pal-item", has_text="Share my screen").first.click()
+            m.wait_for_selector("#call-stage .cs-tile.screen", timeout=15000); assert o.evaluate("TribeHuddle.inCall()")
             b.close()
     finally:
         srv.terminate()
     if errors:
         print("\n".join(errors)); sys.exit(1)
-    print(f"e2e_video: OK (camera tiles, face without camera, speaker view, PiP offered, screen share tile + window, laser + pen, present/follow, stop, phone can't share)  shots: {SHOTS}")
+    print(f"e2e_video: OK (camera tiles, face without camera, speaker view, PiP offered, screen share tile + window, laser + pen, present/follow, stop, phone can't share, share from Ctrl K)  shots: {SHOTS}")
 
 
 if __name__ == "__main__":

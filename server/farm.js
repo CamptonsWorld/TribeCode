@@ -72,7 +72,7 @@ const run = (cmd, args, opts = {}) => new Promise(done => { const p = spawn(cmd,
 const lock = () => { for (const [d, mode] of [[DIR, 0o711], [path.join(DIR, 'tribes'), 0o711], [HOMES, 0o711], [path.join(DIR, 'keys'), 0o700], [path.join(DIR, 'tmp'), 0o700]]) { fs.mkdirSync(d, { recursive: true }); fs.chmodSync(d, mode); } try { fs.chmodSync(REG, 0o600); } catch {} };
 // The try: a user like a tribe's can start node, read the app, use git and its own folder, and can't open the keys; and the
 // farm can read what such a user keeps to itself (it saves the folder) and stop what it started.
-const TRY = `const fs=require('fs'),{execFileSync}=require('child_process');fs.readFileSync(process.argv[1]);fs.writeFileSync('kept','yes',{mode:0o600});execFileSync('git',['init','-q','r']);
+const TRY = `const fs=require('fs'),{execFileSync}=require('child_process');fs.readFileSync(process.argv[1]);fs.writeFileSync('kept','yes',{mode:0o600});execFileSync('git',['init','-q','r'],{windowsHide:true});
 for(const d of process.argv.slice(2)){let open=true;try{fs.readdirSync(d)}catch{open=false}if(open)throw new Error('folders stay open')}`;
 const APART = (() => {
   if (process.env.FARM_APART === '0' || process.platform !== 'linux' || !process.getuid || process.getuid() !== 0) return false;
@@ -162,7 +162,7 @@ function wake(name, tab = false) {
     child.on('message', m => { points.asked(name, m).then(a => { if (a && child.connected) child.send(a, () => {}); }); });
     child.on('exit', code => { if (running.get(name) === entry) running.delete(name); usedPorts.delete(port); if (code && code !== 143 && code !== null) log(`${name}: stopped (${code}) ${errTail.split('\n').slice(-3).join(' | ')}`); });
     for (let i = 0; i < 900; i++) {   // up to 90 s: a small cloud CPU starts a tribe far slower than a PC
-      if (child.exitCode !== null) throw new Error('this tribe could not start');
+      if (child.exitCode !== null || child.signalCode) throw new Error('this tribe could not start');   // signalCode: stopped from outside, out of memory for one
       try { const res = await fetch(`http://127.0.0.1:${port}/api/health`); if (res.ok) return port; entry.lastErr = 'health ' + res.status; }
       catch (e) { entry.lastErr = String((e && e.cause && (e.cause.code || e.cause.message)) || (e && e.message) || e); }
       await wait(100);

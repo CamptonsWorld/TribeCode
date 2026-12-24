@@ -1,6 +1,6 @@
 // App preview: the app the tribe is building, live, in the right panel (desktop), a full-screen sheet
 // (phones) or a normal browser tab. The server side is server/preview.js.
-// Public: window.TribePreview = { open(), openTab(), refresh(), close(), url() }.
+// Public: window.TribePreview = { open(), openTab(), refresh(), close(), url(), select() }.
 //
 // The page is served from /preview/<project>/<pt>/ with a short-lived signed preview token (never the
 // member's key) and `CSP: sandbox` without allow-same-origin, and the iframe is sandboxed the same way, so
@@ -397,7 +397,7 @@
     pane.querySelector('#pvw-path').classList.toggle('hidden', inBrowser());   // one page, no addresses inside it
     if (window.TribePhoneApp) window.TribePhoneApp.preview(pane, { empty });   // phone app mode: open it on a device (app/ui/phoneapp.js)
     pane.querySelectorAll('[data-act="tab"],[data-act="share"],[data-act="shot"],[data-act="reload"]').forEach(b => { b.disabled = empty || (inBrowser() && /^(tab|shot)$/.test(b.dataset.act)); });
-    pane.querySelector('.pvw-edit').disabled = !!madeIn() || inBrowser();
+    pane.querySelector('.pvw-edit').disabled = empty || !!madeIn() || inBrowser();
     const holder = pane.querySelector('#pvw-frame');
     if (empty) {
       frame = null; helperAlive = false;
@@ -597,7 +597,16 @@
     if (!editing && window.TribePreviewFlint) window.TribePreviewFlint.pick(null);
     paintEditBtn();
     if (frame && frame.contentWindow) frame.contentWindow.postMessage({ tc: 'edit', on: editing }, '*');
-    if (editing && !helperAlive && src !== 'site') toast('Editing works on the project\'s own pages (static preview).');
+    // no answer from the page after a moment (it may only just be loading): it isn't one of ours
+    if (editing && !helperAlive && src !== 'site') setTimeout(() => { if (pane && editing && !helperAlive && src !== 'site') toast('Editing works on the project\'s own pages (static preview).'); }, 3000);
+  }
+  // "Turn on edit mode" (Flint): Select, pressed. 'on', 'site' or 'app' (changed in its own designer, so no Select) or '' (nothing to pick here)
+  async function select() {
+    if (!pane) await open();
+    const b = pane && pane.querySelector('.pvw-edit');
+    if (!b || b.disabled) return madeIn();
+    if (!editing) toggleEdit();
+    return 'on';
   }
   function paintPick() {
     const bar = pane && pane.querySelector('#pvw-edbar'); if (!bar) return;
@@ -825,5 +834,5 @@
     want = sub ? { sub, until: Date.now() + 5000 } : null;
     lastHref = info.path + sub; load(url() + sub);
   }
-  window.TribePreview = { open, openTab, refresh, close, url, html: pageHere, show, repick: p => repick(p), info: () => info, source: () => src, made: madeIn, commentInDesigner, setSource, site: () => site, shelf: on => toggleShelf(on), phoneTab };
+  window.TribePreview = { open, openTab, refresh, close, url, html: pageHere, show, repick: p => repick(p), info: () => info, source: () => src, made: madeIn, commentInDesigner, setSource, select, site: () => site, shelf: on => toggleShelf(on), phoneTab };
 })();

@@ -16,6 +16,7 @@ pop-out, Connect GitHub on Home › Code, the sidebar's foot rows, the Workshop 
      and the pill is centred on its tile (within 1px); in every theme, at 100%, 125% and 150% zoom.
 Usage: python app/test/e2e_shell_polish.py   (writes docs/screenshots/rail-active.png, home-header.png, plans-popout.png,
 home-code-github.png, rail-aligned.png)"""
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import base64, json, os, subprocess, tempfile, time, urllib.request, urllib.error
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -281,7 +282,7 @@ def main():
                     for pid in (sp, pq):
                         sel = f"#pj-rail .pj-circle[data-pj-open='{pid}']"
                         pz.evaluate(f"TribeProjects.switchTo('{pid}', 'home')"); pz.wait_for_selector(sel + ".on"); pz.wait_for_function("!document.body.classList.contains('global')"); pz.mouse.move(700, 600); pz.wait_for_timeout(350)
-                        rail_aligned(pz, [(pid, sel, sel + " .pj-face", 4)])
+                        rail_aligned(pz, [(pid, sel, sel + " .pj-face", 7)])   # 7 px in: past the face's own border, also where its corners round
                         if scale == 1 and th == "campfire" and pid == sp: pz.screenshot(path=str(SHOTS / "rail-aligned.png"), clip={"x": 0, "y": 0, "width": 340, "height": 420})
                     pz.click("#rail-workshop"); pz.wait_for_function("TribeWorkshop.isOpen()"); pz.mouse.move(700, 600); pz.wait_for_timeout(350)
                     rail_aligned(pz, [("workshop", "#rail-workshop", None, 6)])

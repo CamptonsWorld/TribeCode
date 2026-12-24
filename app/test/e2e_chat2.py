@@ -10,6 +10,7 @@ shows Your GIFs + paste a link. Pin / unpin from the message menu and the header
 highlight spans the line, and a 390px phone has no sideways scroll (switcher + GIF picker as sheets, long-press pin).
 Usage: python app/test/e2e_chat2.py
 """
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import base64, http.server, json, os, struct, subprocess, sys, tempfile, threading, time, urllib.request, urllib.error, zlib
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -290,7 +291,10 @@ def main():
                 page.fill("#chat-input", "Level only: the cave needs a checkpoint"); page.press("#chat-input", "Enter")
                 page.wait_for_selector("#dm-list .msg.dx:has-text('Level only')")
                 assert page.locator("#chat-list .msg.dx:has-text('Level only')").count() == 0
-                assert "Level only: the cave needs a checkpoint" in [m["text"] for m in ok(api(f"/chat/{lvl['id']}", token=maya))["messages"]]
+                for _ in range(40):   # yours shows at once, and reaches the tribe a moment later
+                    if "Level only: the cave needs a checkpoint" in [m["text"] for m in ok(api(f"/chat/{lvl['id']}", token=maya))["messages"]]: break
+                    time.sleep(0.15)
+                else: raise AssertionError("it never reached #level-design")
                 assert "Level only: the cave needs a checkpoint" not in [m["text"] for m in ok(api("/chat/general", token=maya))["messages"]]
                 # someone posts in #art-sprites while Milo is in #level-design: an unread dot in the switcher
                 ok(api(f"/chat/{art['id']}/send", "POST", {"text": "Art again: palette locked"}, token=maya))

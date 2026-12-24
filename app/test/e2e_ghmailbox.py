@@ -64,7 +64,7 @@ def main():
         with sync_playwright() as p:
             b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-proxy-server"])
             host = b.new_page(viewport={"width": 1400, "height": 900}); host.on("pageerror", lambda e: errors.append(f"host: {e}"))
-            host.add_init_script("if(!localStorage.getItem('tribecode.settings.v1'))localStorage.setItem('tribecode.settings.v1',JSON.stringify({name:'Camp',onboarded:true,tour:{done:true}}))")
+            host.add_init_script("try{if(!localStorage.getItem('tribecode.settings.v1'))localStorage.setItem('tribecode.settings.v1',JSON.stringify({name:'Camp',onboarded:true,tour:{done:true}}))}catch(e){}")   # (also runs in the sandboxed preview)
             host.goto(BASE + "/?skipIntro=1"); host.wait_for_function("window.TribeClient && TribeClient.connected() && window.TribeGhMailbox", timeout=20000)
             htok = host.evaluate("TribeStore.get().server.token"); pid = host.evaluate("TribeClient.project()"); camp = host.evaluate("TribeClient.state().me.id")
             st, r = api("/github/token", "POST", {"token": CAMP_TOK}, htok); assert st == 200, (st, r)

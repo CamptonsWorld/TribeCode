@@ -5,7 +5,7 @@
 .jam-banner b { font-weight: 600; }
 .jam-banner__th { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
 .jam-banner__t { font: 600 12.5px var(--mono); color: var(--accent); padding: 2px 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--edge); white-space: nowrap; }
-.jam-banner__go { all: unset; cursor: pointer; padding: 5px 12px; border-radius: 999px; background: var(--accent); color: #fff; font-weight: 600; font-size: 12.5px; }
+.jam-banner__go { all: unset; cursor: pointer; padding: 5px 12px; border-radius: 999px; background: var(--action, var(--accent)); color: var(--on-action, #fff); font-weight: 600; font-size: 12.5px; }
 .jam-banner__go:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .modal-card.jam-sheet { width: min(640px, calc(100vw - 32px)); max-height: 88vh; overflow: auto; }
 .jam-h { font-family: var(--display); font-size: 24px; font-weight: 800; letter-spacing: -0.02em; margin: 4px 0 6px; }

@@ -211,7 +211,8 @@
       document.body.appendChild(tip);
       const show = () => {
         if (fl.hasAttribute('data-off-tip') || phone()) return;
-        tip.innerHTML = `${ic('flame', 12)}<span>${esc(t('Your dashboard'))}</span>`;
+        const why = window.TribeLogo ? window.TribeLogo.reason() : '';   // what the flame flickers for
+        tip.innerHTML = `${ic('flame', 12)}<span>${esc(why ? t(why) : t('Your dashboard'))}</span>`;
         const r = fl.getBoundingClientRect(); tip.style.left = Math.round(r.right + 8) + 'px'; tip.style.top = Math.round(r.top + r.height / 2) + 'px'; tip.classList.add('on');
       };
       const hide = () => tip.classList.remove('on');
@@ -251,7 +252,7 @@
   }
   function blocked() {
     if (window.TribeIntro && window.TribeIntro.isOpen && window.TribeIntro.isOpen()) return true;
-    if (window.TribeFlintTour && window.TribeFlintTour.isOpen && window.TribeFlintTour.isOpen()) return true;
+    if (window.TribeFlintTour && window.TribeFlintTour.running()) return true;
     if (document.querySelector('.si-wrap:not(.hidden), .modal:not(.hidden), #m2-sheet.open, .m2-sheet.open')) return true;
     return false;
   }

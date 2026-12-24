@@ -8,6 +8,7 @@ GitHub is a stand-in (app/test/fakegithub.js): nothing reaches the real GitHub.
      (Make it yours) and comes once that closes. A person who came by a sign-in link isn't asked for their name again.
   C. The owner sees Settings > GitHub > Team code with the repo and who is on it. Phone 390: a bottom sheet. No page errors.
 Usage: python app/test/e2e_gh_nudge.py"""
+import os; os.environ.setdefault("TRIBE_LOOK_STILL", "0")   # about what opens by itself (docs/BATCH-TESTING.md)
 import json, os, subprocess, sys, tempfile, time, urllib.request, urllib.error
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -77,6 +78,7 @@ def main():
             assert pg.get_attribute("#ghn a[href='https://github.com/signup']", "target") == "_blank", "sign-up link"
             pg.wait_for_selector("#ghn [data-gh='start']", timeout=10000)
             assert api("/github", token=dani)[1]["github"]["nudge"] is False, "shown: never again"
+            urllib.request.urlopen(urllib.request.Request(GH + "/_fake/web", method="POST", data=json.dumps({"slowAccept": 1200}).encode()))   # invited at once, on the code a second later: the card doesn't ask for what is done for them
             pg.click("#ghn .gh-paste summary"); pg.fill("#ghn #gh-tok", "ghp_DaniDownloads_" + "y" * 24); pg.click("#ghn [data-gh='token']")
             pg.wait_for_selector("#ghn .ghn-done:not([hidden]) .ghn-repos li", timeout=20000)
             li = pg.inner_text("#ghn .ghn-repos")

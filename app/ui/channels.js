@@ -159,7 +159,7 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { const m = $('#ch-menu'); if (m) m.remove(); } });
 
   window.TribeChannels = {
-    list: () => list, get, load, canManage: () => canManage, create: () => edit(null), edit, background, archive, menu, applyBg, bgOff, setBgOff,
+    list: () => list, get, current: cur, load, canManage: () => canManage, create: () => edit(null), edit, background, archive, menu, applyBg, bgOff, setBgOff,
     label: id => { const c = get(id); return c ? '#' + c.name : '#general'; },
     emoji: id => { const c = get(id); return (c && c.emoji) || '💬'; },
   };

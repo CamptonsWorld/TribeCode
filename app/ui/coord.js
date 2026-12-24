@@ -28,7 +28,7 @@
     frame();
     document.querySelectorAll('#coord-tabs [data-ct]').forEach(b => { b.classList.toggle('on', b.dataset.ct === tab); b.setAttribute('aria-selected', String(b.dataset.ct === tab)); });
     const crumb = $('#crumb-label'); if (crumb) crumb.textContent = (TABS.find(x => x[0] === tab) || [])[1] || 'Coordinate';
-    draw();
+    const drawn = draw(); return tab === 'agents' ? null : drawn;   // the Agents tab says itself that it is loading
   }
   const body = () => $('#coord-body');
   const empty = (title, line) => `<div class="coord-empty"><b>${title}</b><span>${line}</span></div>`;
@@ -157,7 +157,7 @@
   }
   const sideSoon = () => { clearTimeout(st); st = setTimeout(side, 400); };
   const drawSoon = (() => { let t; return () => { clearTimeout(t); t = setTimeout(() => { if (App() && App().view() === 'coord') draw(); }, 400); }; })();
-  C.on('hello', sideSoon); C.on('presence', sideSoon); C.on('claims', sideSoon); C.on('project', () => { sideSoon(); drawSoon(); });
+  C.on('hello', sideSoon); C.on('presence', sideSoon); C.on('claims', sideSoon); C.on('project', sideSoon);   // the page itself: projects.js shows it again
   C.on('ws', m => { if (m.type === 'coord' || (m.type === 'chat' && m.channel === 'agents' && tab === 'agents')) { sideSoon(); drawSoon(); } });
   C.on('task', () => { if (['plan', 'reviews', 'agents'].includes(tab)) drawSoon(); });
   C.on('approval', () => { if (tab === 'reviews') drawSoon(); });

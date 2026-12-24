@@ -11,6 +11,7 @@
   6. Phone 390px: no sideways scroll, apps read-only. No console errors anywhere.
 Usage: python app/test/e2e_mcp_directory.py [--shots]   (--shots writes docs/screenshots/mcp-directory-*.png)
 """
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import json, os, re, stat, struct, subprocess, sys, tempfile, time, urllib.request, urllib.error, zlib
 from pathlib import Path
 from playwright.sync_api import sync_playwright

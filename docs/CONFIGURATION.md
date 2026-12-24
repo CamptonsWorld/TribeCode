@@ -211,4 +211,5 @@ Good to know:
 - **Set by TribeCode itself:** `TRIBE_SUPERVISED` (the program that started the server can restart it after an update) and `TRIBE_GIT_TOKEN` (a sign-in handed to one `git` command, never kept).
 - **A pretend service in tests:** names ending in `_API`, `_BASE`, `_URL`, `_WEB`, `_CDN` or `_GIT`, and `TRIBE_RELAY_DEV`, `TRIBE_SHELF_DATA`, `TRIBE_FIND_ADDR`, `TRIBE_FIND_PORT`, `TRIBE_FEED_ALLOW_LOCAL`, `TRIBE_FLINT_BUNDLED`.
 - **Timers:** names ending in `_MS`, `TRIBE_COMPANY_TICK` and `TRIBE_BRAIN_BURST`. Tests shorten them.
+- **`TRIBE_LOOK_STILL=0`** in a test about what opens by itself. With `TRIBE_TEST=1` the app otherwise doesn't jump to Messages or open a newcomer's guide in the middle of a step.
 - **Anything starting with `TRIBE_TEST_`.**

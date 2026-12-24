@@ -10,6 +10,7 @@
 - No tribe: Agents Hub offers "Start or join a tribe".
 Usage: python app/test/e2e_explorer_fixes.py
 """
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import json, os, subprocess, tempfile, time, urllib.request, urllib.error
 from pathlib import Path
 from playwright.sync_api import sync_playwright

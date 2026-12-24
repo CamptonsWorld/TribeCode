@@ -4,6 +4,7 @@ beside it), Make it yours comes first, then Flint offers a quick look around and
 places on a small "Inside a project" frame). Pause keeps your place and the Dashboard's link resumes it. The demo runs
 only when asked: Ctrl K "Start demo" or ?demo=showcase. Start your first project makes it on this device; This computer then makes the tribe (you're host).
 Screenshots go to $FO_SHOTS."""
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import json, os, subprocess, tempfile, time, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -48,7 +49,9 @@ def main():
             assert pg.locator("#hub-demo").count() == 0, "the demo isn't offered on the Dashboard"
             pg.screenshot(path=str(SHOTS / "fo-1-personalize.png"))
             # 2. Make it yours works without a tribe (saved on this device)
-            pg.fill("#pz-name", "Camp"); pg.click("[data-av='emoji:🦊']")
+            # a picture picked first, then the name typed without a click in the field: it is the name, never a search behind the card
+            pg.click("[data-av='emoji:🦊']"); pg.keyboard.type("Ca"); pg.click("[data-av='emoji:🐻']"); pg.keyboard.type("mp"); pg.click("[data-av='emoji:🦊']")
+            assert pg.input_value("#pz-name") == "Camp" and pg.locator("#palette.hidden").count() == 1, pg.input_value("#pz-name")
             pg.click("#pz-next"); pg.wait_for_selector(".pz-th", timeout=5000); pg.click("#pz-next"); pg.click("#pz-next")
             pg.wait_for_selector("#pz", state="detached", timeout=5000)
             st = pg.evaluate("TribeStore.get()")
@@ -58,7 +61,8 @@ def main():
             assert pg.locator("#pf-face.pf-k-emoji").count() == 1 and "🦊" in pg.text_content("#pf-face"), "profile button shows your icon"
             assert pg.locator(".hub-head .hid-av.pf-k-emoji").count() == 1, "Home's greeting shows your icon"
             body = pg.evaluate("document.body.innerText")
-            assert "not in a tribe" not in body.lower() and body.count("Just you for now") == 1, "said once, in the user bar (no repeated labels)"
+            assert "not in a tribe" not in body.lower() and body.count("Just you for now") <= 1, "said at most once (no repeated labels)"
+            assert pg.inner_text("#ub-st") == "Private" and pg.get_attribute("#ub-st", "title").startswith("Just you"), "the user bar: one word, the sentence is its tooltip"
             # 3. Flint offers a look around (alone on screen), then flies to each place
             txt = bubble(pg); assert "quick look around" in txt, txt
             assert pg.locator("#fr-start, #wl, #intro, #pz").count() == 0, "one thing at a time"

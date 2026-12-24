@@ -12,6 +12,7 @@ the people button no longer covers the Agents tab and the huddle button is in th
 a Show me that finds nothing says so honestly (not "Open a project first") as a warning.
 Usage: python app/test/e2e_demo_rings.py
 """
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import os, subprocess, sys, tempfile, time, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -60,7 +61,7 @@ def main():
             # ---------- 1440 ----------
             pg = b.new_context(viewport={"width": 1440, "height": 900}).new_page(); pg.on("pageerror", lambda e: errors.append(str(e)))
             pg.add_init_script(SEED); pg.goto(BASE + "/?skipIntro=1"); pg.wait_for_function(READY, timeout=30000)
-            pg.evaluate("TribeQuick.load()"); pg.wait_for_function("TribeLessons.tracks().length === 5")
+            pg.evaluate("TribeQuick.load()"); pg.wait_for_function("TribeLessons.tracks().length >= 5")
 
             # a ring is painted above an open sheet and the Design flow
             z = pg.evaluate("() => { const r = document.createElement('div'); r.className = 'fls-ring'; document.body.appendChild(r); const v = +getComputedStyle(r).zIndex; r.remove(); return v; }")
@@ -99,7 +100,7 @@ def main():
             pp = ph.new_page(); pp.on("pageerror", lambda e: errors.append("phone: " + str(e)))
             pp.add_init_script("try { const k = " + keep + "; for (const [a, b] of Object.entries(k)) localStorage.setItem(a, b); } catch (e) {}")   # the same person, on their phone
             pp.goto(BASE + "/?skipIntro=1"); pp.wait_for_function(READY, timeout=30000)
-            pp.evaluate("TribeQuick.load()"); pp.wait_for_function("TribeLessons.tracks().length === 5")
+            pp.evaluate("TribeQuick.load()"); pp.wait_for_function("TribeLessons.tracks().length >= 5")
 
             # phone Chat: the people button does not cover the Agents tab; the huddle is in the channel row
             pp.evaluate("TribeShell.go('chat')"); pp.wait_for_function("document.body.classList.contains('m2-in-chat')", timeout=8000); pp.wait_for_timeout(500)

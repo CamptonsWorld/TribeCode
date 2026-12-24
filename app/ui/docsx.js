@@ -560,7 +560,7 @@
     window.TribePalette.register(() => {
       if (!tplNames.length && C.connected() && !tplNames.loading) { tplNames.loading = true; templates().then(l => { tplNames = l; }); }
       return [
-        { kind: 'Action', label: 'New doc', keys: 'create write page word document', run: () => { window.TribeApp.show('docs'); D().create('Untitled doc', ''); } },
+        { kind: 'Action', label: 'New doc', keys: 'create write page word document note', run: () => { window.TribeApp.show('docs'); D().create('Untitled doc', ''); } },
         { kind: 'Action', label: 'New sheet', keys: 'create spreadsheet table excel budget numbers', run: () => { window.TribeApp.show('docs'); D().newSheet(); } },
         { kind: 'Action', label: 'New slides', keys: 'create deck presentation powerpoint', run: () => { window.TribeApp.show('docs'); D().newDeck(); } },
         { kind: 'Action', label: 'New doc from template', keys: 'template meeting notes spec retro bug report weekly update', run: () => templatePicker() },

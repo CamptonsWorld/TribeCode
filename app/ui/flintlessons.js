@@ -100,6 +100,7 @@
     ['#pvw', () => W0.TribePreview.close()],   // a phone: Show me pressed in Flint's own sheet rang the app behind it
     ['#vr, .vr-scrim', () => W0.TribeVersions.close()],
     ['.ph-scrim', () => { const sc = [...document.querySelectorAll('.ph-scrim')].pop(); if (!sc) throw 0; sc.click(); }],   // any other phone-style sheet: its scrim closes it
+    ['.ssn-veil', () => document.querySelector('.ssn-veil').click()],   // your agent's sheets (session.js): a click beside one closes it
     ['#settings-modal', () => W0.TribeSettings.close()], ['#nf-settings', () => document.querySelector('#nf-settings [data-x]').click()],
     ['.ui-sheet, .ui-scrim', () => { const all = document.querySelectorAll('.ui-sheet'), x = all.length && all[all.length - 1].querySelector('.ui-x'); if (!x) throw 0; x.click(); }]];
   // p6: on a phone some controls live somewhere else (the ? menu, Flint's own sheet, More in the designer, the drawer's +,
@@ -110,7 +111,8 @@
     [/#wdz-dl/, null, "#wdz [data-wdz='more']"],
     [/#pj-plus/, () => document.body.classList.add('drawer-open'), '.pj-plus[data-pj-new]'],
     [/data-fc-act/, () => { const r = document.querySelector('#wdz'); if (r && !r.classList.contains('fl-sheet')) { const g = r.querySelector("[data-wdz='flint-sheet']"); if (g) g.click(); } }, null],   // the designer's Flint sheet
-    [/#ppl-btn/, () => { if (document.body.classList.contains('m2-in-chat') && W0.TribeShell) W0.TribeShell.go('home'); }, '#ppl-btn']];
+    [/#mos-ask/, () => { const r = document.querySelector('.mos'); if (r && !r.classList.contains('csf-sheet')) r.querySelector('.cs-flame').click(); }, null],   // Motion Studio's: behind the flame at the top
+    [/#ppl-btn/, () => { if (document.body.classList.contains('m2-in-chat') && !document.documentElement.classList.contains('session-tribe') && W0.TribeShell) W0.TribeShell.go('home'); }, '#ppl-btn, #chan-switch']];   // the new look has no top bar on a phone: people are in the list behind the channel's name
   function phoneAlt(sel) {
     if (innerWidth > 820) return null;
     const a = PHONE_ALT.find(([re]) => re.test(String(sel || ''))); if (!a) return null;
@@ -140,7 +142,7 @@
   }
   function place(el, text) {
     drop(); clearCover(el);
-    try { el.scrollIntoView({ block: 'nearest' }); } catch {}
+    try { el.scrollIntoView({ block: 'nearest' }); if (!clear(el)) el.scrollIntoView({ block: 'center' }); } catch {}   // Flint's box at the bottom of a phone lies over the last lines of a page
     ring = document.createElement('div'); ring.className = 'fls-ring'; ring.setAttribute('role', 'status'); ring._el = el;   // p6: what it rings (the demo rings check reads it)
     const tip = document.createElement('p'); tip.className = 'fls-tip'; tip.textContent = text;
     ring.appendChild(document.createElement('span')); document.body.appendChild(ring); document.body.appendChild(tip); ring._tip = tip;

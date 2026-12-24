@@ -7,6 +7,7 @@
  - the in-app join on a phone (TribeApp.joinLink on the tribe's own address) opens the device link too
 Screenshots: docs/screenshots/phone-join-android.png, phone-join-iphone.png, phone-join-homescreen.png, phone-join-inapp.png
 Usage: python3 app/test/e2e_phone_join_offer.py"""
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import json, os, subprocess, sys, tempfile, time, urllib.request, urllib.error
 from pathlib import Path
 from playwright.sync_api import sync_playwright

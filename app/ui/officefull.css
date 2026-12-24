@@ -9,6 +9,8 @@
   /* the side panel here holds what the app's right panel shows (the agents, Flint's box is at the bottom) */
   body:has(:is(#view-coord, #view-agents-hub):not(.hidden) .ao-full) .shell .window { grid-template-columns: 72px var(--side-w, 260px) minmax(0, 1fr) 0; }
   body:has(:is(#view-coord, #view-agents-hub):not(.hidden) .ao-full) .window > .panel, body:has(:is(#view-coord, #view-agents-hub):not(.hidden) .ao-full) .panel-reopen { display: none; }
+  /* but what was asked for here (an agent's "Its page", a review) opens over the side panel; its ✕ puts the office back */
+  body:has(:is(#view-coord, #view-agents-hub):not(.hidden) .ao-full) .window > .panel.previewing { display: flex; grid-column: 3; justify-self: end; width: 380px; position: relative; z-index: 6; }
   .window .main:has(> :is(#view-coord, #view-agents-hub):not(.hidden) .ao-full) { padding: 0; overflow: hidden; }
   .main > :is(#view-coord, #view-agents-hub):not(.hidden):has(.ao-full) { max-width: none; height: 100%; display: flex; flex-direction: column; }
   #view-agents-hub > .ah-ofl { flex: 1; min-height: 0; display: flex; flex-direction: column; }

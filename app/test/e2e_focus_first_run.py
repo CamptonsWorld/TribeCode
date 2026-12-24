@@ -85,8 +85,13 @@ def main():
                 assert g.evaluate("TribeMode.focused()")
                 time.sleep(1.2); g.screenshot(path=str(SHOTS / f"focus-guest-{w}.png"))
                 assert g.evaluate("document.documentElement.scrollWidth") <= w + 1
-                if w == 1440:
-                    g.click("#fr-sayhi"); assert not g.is_visible("#fr-hi")
+                # Say hi: the words stand in the tribe's chat, ready to send (beside the preview; on a phone the preview makes room for it)
+                box = "#pvw .sc-in" if w == 1440 else "#chat-input"
+                g.click("#fr-sayhi"); assert not g.is_visible("#fr-hi")
+                assert g.input_value(box).startswith("Hi ") and g.evaluate("s => document.activeElement === document.querySelector(s)", box), g.input_value(box)
+                assert g.evaluate("s => { const i = document.querySelector(s), r = i.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === i; }", box), "nothing lies over it"
+                g.keyboard.press("Enter"); g.wait_for_function("s => !document.querySelector(s).value", arg=box, timeout=5000)
+                time.sleep(.6); assert api("/chat/general?limit=1", token=tok)[1]["messages"][-1]["text"].startswith("Hi "), "said"
                 gc.close()
             time.sleep(0.5); assert api("/activation", token=tok)[1]["friendJoined"]
             # 5. Getting started N/5 in Home

@@ -42,7 +42,7 @@
     if (!C.hasToken() || !C.connected()) return fromCopy();
     if (refreshing) { again = true; return refreshing; }
     refreshing = (async () => {
-      try { const r = await C.api('/projects'); projects = r.projects || []; loaded = true; render(); remember(); } catch {}
+      try { const r = await C.api('/projects'); projects = r.projects || []; C.setProjects(projects); loaded = true; render(); remember(); } catch {}
       { const ov = $('#pj-overview'); if (ov && !ov.firstElementChild && App() && App().view && App().view() === 'home' && curP()) overviewSoon(); }   // the dashboard was shown before the list arrived: draw it now
       refreshing = null; if (again) { again = false; refresh(); }
     })();
@@ -115,6 +115,16 @@
     await C.switchProject(id);
     if (view) App().show(view);
   }
+  // Until a page has this project's answer it still shows the one before (half a second to two, through the relay): nobody
+  // should read it there, or press something. Not where this device's copy is drawn at once.
+  let turn = 0;
+  function untilDrawn(v, drawn) {
+    const mine = ++turn, el = document.getElementById('view-' + v), show = x => { x.classList.remove('pj-wait'); x.removeAttribute('aria-busy'); }, done = () => { if (mine === turn) show(el); };
+    document.querySelectorAll('.pj-wait').forEach(show);
+    if (!el || !drawn || !drawn.then || (v === 'docs' && window.TribeCopies.peek(cur(), '/docs'))) return;
+    el.dataset.wait = (window.TribeI18n && window.TribeI18n.t('Loading…', 'Loading…')) || 'Loading…';
+    el.classList.add('pj-wait'); el.setAttribute('aria-busy', 'true'); drawn.then(done, done); setTimeout(done, 6000);
+  }
   // After the server moved us: reload what is on screen for the new project.
   C.on('project', () => {
     pulses[cur()] = 0;
@@ -122,7 +132,7 @@
     App().reloadChat();
     // Lists other views keep in memory belong to the old project: reload them so live events land in the right list.
     for (const k of ['TribeTasks', 'TribeBoard', 'TribeBugs']) { const m = window[k]; if (m && m.load && !['tasks', 'board', 'bugs'].includes(v)) try { m.load(); } catch {} }
-    App().show(v);
+    untilDrawn(v, App().show(v));
     refresh();
     App().refreshRoom && App().refreshRoom();
   });
@@ -137,8 +147,8 @@
   function onShow(view) {
     render();
     if (view === 'home') overview();
-    if (view === 'requests') requests();
     if (view === 'repo') setTimeout(repoPanel, 0);
+    if (view === 'requests') return requests();
   }
   function whereLabel(m) {
     if (!m.project || m.project === cur()) return '';
@@ -155,6 +165,13 @@
     const b = $('#standup-go'); if (b && !sc.contains(b)) { b.classList.remove('sm'); sc.appendChild(b); }
     const t = $('#standup-text'); if (t && !sc.contains(t)) sc.insertBefore(t, b && sc.contains(b) ? b : null);
     ['#dropzone', '#drops'].forEach(q => { const n = $(q); if (n && !td.contains(n)) td.appendChild(n); });
+  }
+  // Ctrl K › Write today's standup: it sits under More, and under the app of a project that runs. Open both, or nothing seems to happen.
+  function showStandup(n = 0) {
+    const b = $('#standup-go'), more = b && b.closest('#pj-more');
+    if (!more) { if (n < 25) setTimeout(showStandup, 200, n + 1); return; }   // the dashboard is still being drawn
+    if (window.TribeProjectHome) window.TribeProjectHome.today();
+    more.open = true; b.scrollIntoView({ block: 'center' });
   }
   // One setup step, from the checklist, Flint's nudges or anywhere else
   function step(k) {
@@ -180,8 +197,13 @@
   }
   async function overviewNow() {
     const el = $('#pj-overview'); if (!el) return;
-    // instant first paint: what this device saw last time draws at once (still), then the fresh data replaces it
-    { const cp = curP(); if (cp && !el.firstElementChild) { let c = null; try { c = localStorage.getItem('tribecode.ovcache:' + cp.id); } catch {} if (c) { el.innerHTML = c; el.classList.add('from-cache'); el.dataset.ovPid = ''; } } }
+    // The first paint, or another project than the one on screen: what this device saw of it last time draws at once (still,
+    // with its app in place), then the fresh data replaces it. Never the last project's page under this one's name.
+    { const cp = curP(); if (cp && el.dataset.ovPid !== cp.id) {
+      let c = ''; try { c = localStorage.getItem('tribecode.ovcache:' + cp.id) || ''; } catch {}
+      if (el.firstElementChild) stash(); el.innerHTML = c; el.dataset.ovPid = cp.id; lastOv = ''; el.classList.toggle('from-cache', !!c);
+      const ph = el.querySelector('#pj-home-slot'); if (ph && window.TribeProjectHome) window.TribeProjectHome.mount(ph, el);
+    } }
     const seq = ++ovSeq;   // the latest call wins: an older, slower render never paints over a newer one
     const p = curP();
     if (!p) { stash(); el.innerHTML = ''; return; }
@@ -197,7 +219,6 @@
     let syn = null; try { syn = (await C.api(`/projects/${encodeURIComponent(p.id)}/sync`)).status || null; } catch {}   // feat/folder-sync: where it lives = the folder, the host's repo, GitHub
     let band = null; try { band = (await C.api('/dash/band', { project: p.id })).band || null; } catch {}   // feat/dash-layout: is there a first version yet, and what kind
     if (!$('#pj-overview') || (curP() || {}).id !== p.id) return;   // switched away while loading (by id: a list refresh mid-load makes new objects for the same project)
-    stash();
     const sec = (id, title, inner) => `<section class="sec pj-sec" id="${id}"><h2 class="pj-sec-t">${title}</h2>${inner}</section>`;
     const L = d.living, canEdit = me().role !== 'spectator' && me().role !== 'agent';
     const canName = isHost() || p.role === 'host';   // feat/setup-flow: rename and the emoji are for the host and project leads (the server checks too)
@@ -328,7 +349,7 @@ ${canEdit ? `        <section class="pj-context pj-files-slim${filesOpen ? ' ope
         <div id="pj-tools-slot"></div>`)}
       </details>`;
     if (html === lastOv && el.dataset.ovPid === p.id && el.firstElementChild && !el.querySelector('.pj-name-in, .pj-bio-in')) { if (wantVisEdit && visEdit) { wantVisEdit = false; editVision(p, visText, canVis); } return; }   // nothing changed: keep the page as it is (nothing you're using gets replaced)
-    lastOv = html; el.dataset.ovPid = p.id;
+    lastOv = html; el.dataset.ovPid = p.id; stash();   // only now: a page that stays as it is keeps its standup and its place to drop files
     const keepPh = el.querySelector('#pj-home-slot[data-on]');   // the live preview survives a redraw (no reload, no lost place)
     el.innerHTML = html; el.classList.remove('from-cache');
     { const ph = el.querySelector('#pj-home-slot'); if (ph && window.TribeProjectHome) { if (keepPh) ph.replaceWith(keepPh); else window.TribeProjectHome.mount(ph, el); } }
@@ -648,7 +669,7 @@ ${canEdit ? `        <section class="pj-context pj-files-slim${filesOpen ? ' ope
           <div class="pj-small faint">The token stays on the host (in the tribe's .tribe/secrets, readable only by the host's account) and is only used for your pushes. It is never sent back to any browser.</div></div>`;
     }
     box.innerHTML = html;
-    const pid = encodeURIComponent(p.id), again = () => workspacePanel(box);
+    const pid = encodeURIComponent(p.id), again = () => workspacePanel(box.isConnected ? box : $('#pj-ws'));   // the Dashboard may have been drawn anew meanwhile
     const act = (sel, fn) => { const x = box.querySelector(sel); if (x) x.onclick = async () => { x.disabled = true; try { await fn(); } catch (e) { toast(e.message); } x.disabled = false; again(); }; };
     act('#pj-gitinit', async () => { await C.api(`/projects/${pid}/git-init`, { method: 'POST' }); toast('It’s a code repository now, with its first saved version.'); refresh(); });
     act('#pj-mkrepo', async () => { await createRepo(p); if (window.TribeRepo && window.TribeRepo.load) window.TribeRepo.load(); });   // feat/tasks-company
@@ -663,7 +684,8 @@ ${canEdit ? `        <section class="pj-context pj-files-slim${filesOpen ? ' ope
     const v = $('#view-repo'); if (!v) return;
     let card = $('#pj-repo-ws');
     if (!card) { card = document.createElement('section'); card.className = 'card pj-ws-card pj-repo-card'; card.id = 'pj-repo-ws'; card.innerHTML = `<h3>${ico('i-users', 16)}Your branch in the shared workspace</h3><div></div>`; const head = v.querySelector('.view-head'); head ? head.after(card) : v.prepend(card); }
-    workspacePanel(card.querySelector('div'));
+    const box = card.querySelector('div'); if (card.dataset.pid !== cur()) { card.dataset.pid = cur(); box.innerHTML = ''; }   // the project before goes at once
+    workspacePanel(box);
   }
 
   // ---------- Requests: approvals + change requests + proposals of this project ----------
@@ -1152,5 +1174,5 @@ ${canEdit ? `        <section class="pj-context pj-files-slim${filesOpen ? ' ope
     const tryIt = () => { if (!C.connected() || !me().id) return false; try { history.replaceState(null, '', location.pathname + location.hash); } catch {} if (isHost()) remix(r); else toastMsg('That starter needs the host to start it. Share the link with them: github.com/' + r); return true; };
     if (!tryIt()) C.on('hello', function once() { if (r && tryIt()) r = ''; });
   })();
-  window.TribeProjects = { hadProject, cachedList, loaded: () => loaded, gallery, createFromIdea, startFromIdea, nameFromIdea, keepIdea, openStarters, remix, step, refresh, list: () => projects, current: cur, cur: curP, face, label, here, pulses: () => pulses, sheet, pickImage, workspacePanel, switchTo, onShow, whereLabel, openNew, startFromFiles, analyze, fromPath, fromFolder, overview, requests };
+  window.TribeProjects = { showStandup, hadProject, cachedList, loaded: () => loaded, gallery, createFromIdea, startFromIdea, nameFromIdea, keepIdea, openStarters, remix, step, refresh, list: () => projects, current: cur, cur: curP, face, label, here, pulses: () => pulses, sheet, pickImage, workspacePanel, switchTo, onShow, whereLabel, openNew, startFromFiles, analyze, fromPath, fromFolder, overview, requests };
 })();

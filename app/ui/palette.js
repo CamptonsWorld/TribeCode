@@ -12,14 +12,13 @@
     const A = window.TribeApp, S = window.TribeStore;
     return [
       { kind: 'Action', label: 'New task', keys: 'add todo create', run: () => { A.show('tasks'); setTimeout(() => document.querySelector('#task-new').click(), 50); } },
-      { kind: 'Action', label: 'New doc', keys: 'page write note', run: () => { A.show('docs'); window.TribeDocs.create(); } },
       { kind: 'Action', label: 'Website templates', keys: 'site template link in bio linktree shop merch portfolio blog cafe restaurant band wedding podcast resume', run: () => window.TribeSiteLib && window.TribeSiteLib.open() },
       { kind: 'Action', label: 'New proposal', keys: 'vote board idea', run: () => { A.show('board'); setTimeout(() => document.querySelector('#prop-new').click(), 50); } },
       { kind: 'Action', label: 'Share my screen', keys: 'present screenshare', run: () => window.TribeHuddle.share() },
       { kind: 'Action', label: 'Dictate into chat', keys: 'voice speech mic talk type', hint: 'Ctrl Shift D', run: () => window.TribeSpeech && window.TribeSpeech.dictate(document.querySelector('#chat-input')) },
       { kind: 'Action', label: 'Connect your AI', keys: 'agent mcp ai claude codex gemini cursor qwen', run: () => A.connectClaude() },
       { kind: 'Action', label: 'Report a bug', keys: 'issue problem crash', hint: 'Ctrl Shift B', run: () => window.TribeBugs.capture() },
-      { kind: 'Action', label: "Write today's standup", keys: 'brain recap summary', run: () => { A.show('home'); document.querySelector('#standup-go').click(); } },
+      { kind: 'Action', label: "Write today's standup", keys: 'brain recap summary', run: () => { A.show('home'); document.querySelector('#standup-go').click(); window.TribeProjects.showStandup(); } },
       { kind: 'Action', label: 'Toggle dark / light', keys: 'theme mode', hint: 'Ctrl Shift L', run: () => { const st = S.get(), next = document.body.classList.contains('dark') ? (st.themeLight || 'light') : (st.themePicked && st.themeDark ? st.themeDark : (st.themeDark && st.themeDark !== 'dark' ? st.themeDark : 'campfire')); S.set(window.TribeThemes ? { ...window.TribeThemes.pick(next), themeSystem: false } : { theme: next }); A.refresh(); } },
       { kind: 'Action', label: 'Tour with Flint', keys: 'help tutorial tour guide look around show me', run: () => window.TribeFlintTour && window.TribeFlintTour.start() },
       // the demo only ever starts when someone asks for it (never on open)
@@ -37,7 +36,7 @@
       ...actions(),
       ...docsCache.map(d => ({ kind: 'Doc', label: d.title, keys: d.slug, run: () => { window.TribeApp.show('docs'); setTimeout(() => window.TribeDocs.open(d.slug), 80); } })),
       ...tasks.map(t => ({ kind: 'Task', label: t.title, keys: t.status, hint: t.status, run: () => window.TribeApp.show('tasks') })),
-      ...(C.state().members || []).map(m => ({ kind: 'Person', label: m.name, keys: m.where || '', hint: m.online ? 'online · ' + (m.where || '') : 'offline', run: () => { $('#chat-input').value = `@${m.name} `; $('#chat-input').focus(); } })),
+      ...(C.state().members || []).map(m => ({ kind: 'Person', label: m.name, keys: m.where || '', hint: m.online ? 'online · ' + (m.where || '') : 'offline', run: () => window.TribePeople && window.TribePeople.open(m.id) })),
       ...(C.state().members || []).filter(m => window.TribeDM && m.role !== 'agent' && m.id !== (C.state().me || {}).id).map(m => ({ kind: 'Message', label: m.name, keys: 'dm direct message chat', run: () => window.TribeDM.open(m.id) })),
     ];
   }
@@ -68,7 +67,7 @@
     const raw = $('#pal-input').value, cmds = /^\s*>/.test(raw), q = raw.replace(/^\s*>/, '').trim().toLowerCase();
     const extra = providers.flatMap(f => { try { return f(q) || []; } catch (e) { console.error(e); return []; } }).filter(it => !cmds || CMD.has(it.kind));
     const dests = new Set([...items, ...extra].filter(it => it.dest).map(it => norm(it.label)));
-    const ranked = [...items.filter(it => !cmds || CMD.has(it.kind)), ...extra].filter(it => it.dest || it.kind !== 'Go to' || !dests.has(norm(it.label))).map(it => [it.score !== undefined ? it.score : score(q, it), it]).filter(([s]) => s >= 0).sort((a, b) => b[0] - a[0]).map(([, it]) => it);
+    const ranked = [...items.filter(it => !cmds || CMD.has(it.kind)), ...extra].filter(it => it.dest || it.kind !== 'Go to' || !dests.has(norm(it.label))).map(it => [q && it.label.toLowerCase() === q ? 1e6 : it.score !== undefined ? it.score : score(q, it), it]).filter(([s]) => s >= 0).sort((a, b) => b[0] - a[0]).map(([, it]) => it);
     const grouped = ranked.filter(it => it.group).slice(0, 6);   // p16: a group (Messages) keeps its rows together, after the rest
     shown = [...ranked.filter(it => !it.group).slice(0, 12 - grouped.length), ...grouped];
     sel = Math.min(sel, Math.max(0, shown.length - 1));

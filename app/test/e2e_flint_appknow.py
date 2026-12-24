@@ -12,7 +12,7 @@ No AI is connected anywhere in this test.
 5. Phones (390 px): App Creator's Add sheet shows "What it does" with 40 px buttons and no sideways scroll.
 Usage: python app/test/e2e_flint_appknow.py [--shots]
 """
-import json, os, subprocess, sys, tempfile, time, urllib.request, urllib.error
+import functools, http.server, json, os, subprocess, sys, tempfile, threading, time, urllib.request, urllib.error
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -20,6 +20,19 @@ ROOT = Path(__file__).resolve().parents[2]
 OFF = int(os.environ.get('TRIBE_PORT_OFFSET', '0'))
 PORT = 4961 + OFF
 BASE = f"http://localhost:{PORT}"
+
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+
+
+def online(folder):
+    """A finished app, opened the way people open one: over the web. As a file:// page a busy Chrome twice lost what the page had kept, on a reload."""
+    s = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(folder)))
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    return f"http://127.0.0.1:{s.server_address[1]}/index.html"
+
+
 SHOTS = Path(os.environ.get("SHOTS_DIR") or (ROOT / "docs" / "screenshots"))
 take = "--shots" in sys.argv
 errors = []
@@ -116,7 +129,7 @@ def main():
             log = git(repo, "log", "--format=%s", "-n", "3")
             assert "Flint: add “Dark mode switch”" in log and "no AI" in log, log
             cp = ctx.new_page(); watch(cp, "code app")
-            cp.goto(Path(repo, "index.html").as_uri())
+            cp.goto(online(repo))
             cp.wait_for_selector(".tcf-bar .tcf-btn", timeout=8000)
             cp.click(".tcf-bar .tcf-btn"); assert cp.evaluate("document.documentElement.classList.contains('tcf-dark')"), "the dark mode switch works"
             cp.wait_for_timeout(2500); cp.reload(); cp.wait_for_selector(".tcf-bar .tcf-btn")
@@ -141,7 +154,7 @@ def main():
             for k, v in files.items():
                 if isinstance(v, str): (out / k).parent.mkdir(parents=True, exist_ok=True); (out / k).write_text(v)
             ap = ctx.new_page(); watch(ap, "exported app")
-            ap.goto((out / "index.html").as_uri()); ap.wait_for_selector(".tcf-bar", timeout=8000)
+            ap.goto(online(out)); ap.wait_for_selector(".tcf-bar", timeout=8000)
             assert ap.locator(".tcf-search").count() >= 1 and ap.locator(".tcf-streak").count() == 1, "search and streak are on the page"
             n0 = ap.evaluate("document.querySelectorAll('[data-check].done').length")
             ap.locator("[data-check]:not(.done):visible").first.click()

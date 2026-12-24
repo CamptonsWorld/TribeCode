@@ -2,6 +2,7 @@
 (contrast against what's really behind it) and that nothing keeps the default dark palette in a light theme.
 Usage: python app/test/e2e_phone_themes.py [--shots]   (--shots writes docs/screenshots/phone-themes/<theme>-<screen>.png)
 """
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import json, os, signal, subprocess, sys, tempfile, time, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright

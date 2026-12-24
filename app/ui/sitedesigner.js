@@ -427,6 +427,7 @@ html[data-dev=phone] .ehide-phone,html[data-dev=tablet] .ehide-tablet,html[data-
     flintInit();
     root.addEventListener('focusin', e => { if (e.target && e.target.closest && e.target.closest('#wdz-insp, .wdz-fl, .wdz-left, .wdz-top')) flushText(); });   // pass 5: words typed on the page are kept before a box in the panel is used
     mountFlint();
+    if (window.ResizeObserver) { const fl = root.querySelector('#wdz-fl'); new ResizeObserver(() => { if (!root.classList.contains('fl-sheet')) root.style.setProperty('--fl-box', `${fl.offsetHeight}px`); }).observe(fl); }   // a phone: everything scrolls clear of Flint's box, however tall that is
     root.querySelector('#wdz-theme').addEventListener('change', e => commit(S().setTheme(st.cfg, e.target.value)));
     root.querySelector('#wdz-file').addEventListener('change', onFile);
     root.querySelector('#wdz-import').addEventListener('change', onImport);
@@ -999,7 +1000,7 @@ html[data-dev=phone] .ehide-phone,html[data-dev=tablet] .ehide-tablet,html[data-
     if (k === 'redo') return redo();
     if (k === 'mode') return commit(S().setMode(st.cfg, st.cfg.theme.mode === 'dark' ? 'light' : 'dark'));
     if (k === 'addpage') { const r = S().addPage(st.cfg, ''); commit(r.cfg); st.page = r.page.id; paint(); say(`Added ${r.page.title}. Rename it: “rename this page to About”.`); return; }
-    if (k === 'picker') { st.addAfter = null; const p = $('#wdz-picker'); p.hidden = !p.hidden; a.setAttribute('aria-expanded', String(!p.hidden)); if (!p.hidden) p.innerHTML = picker(); if (false) p.innerHTML = S().TYPES.map(ty => `<div class="wdz-pk"><b>${esc(S().BLOCKS[ty].label)}</b><span>${S().BLOCKS[ty].variants.map(v => `<button type="button" class="wdz-chip" data-add="${ty}" data-v="${v}">${esc(v)}</button>`).join('')}</span></div>`).join(''); return; }
+    if (k === 'picker') { st.addAfter = null; const p = $('#wdz-picker'); p.hidden = !p.hidden; a.setAttribute('aria-expanded', String(!p.hidden)); if (!p.hidden) { p.innerHTML = picker(); if (p.getBoundingClientRect().top > innerHeight / 2) a.scrollIntoView({ block: 'start' }); } if (false) p.innerHTML = S().TYPES.map(ty => `<div class="wdz-pk"><b>${esc(S().BLOCKS[ty].label)}</b><span>${S().BLOCKS[ty].variants.map(v => `<button type="button" class="wdz-chip" data-add="${ty}" data-v="${v}">${esc(v)}</button>`).join('')}</span></div>`).join(''); return; }
     if (k === 'templates') return showStart(true, '');
     if (k === 'dlmenu') { const m = $('#wdz-dlmenu'); m.hidden = !m.hidden; a.setAttribute('aria-expanded', String(!m.hidden)); return; }
     if (k === 'dl-html' || k === 'dl-zip') { $('#wdz-dlmenu').hidden = true; return download(k === 'dl-zip' ? 'zip' : 'html'); }

@@ -4,6 +4,7 @@
 // banner offers the app once; an agent's pixel picture and its animated card from the .md sheet. TRIBE_SHOTS_DIR=<dir> keeps screenshots.
 // Usage: node app/test/session_phone_test.js
 'use strict';
+process.env.TRIBE_LOOK_STILL ??= '0';   // about what opens by itself (docs/BATCH-TESTING.md)
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const { spawn } = require('node:child_process'); const fs = require('node:fs'), os = require('node:os'), path = require('node:path');

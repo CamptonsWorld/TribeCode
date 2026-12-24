@@ -112,7 +112,7 @@ def main():
         assert "fg-th-sheet" in by["sheets"] and ("fg-th-deck" in by["slides"] or "fx-th-slide" in by["slides"]), "sheet grid, slide thumb"
         assert "<iframe" in by["sites"] and "<svg" in by["designs"] and "fg-th-page" in by["docs"] and "fg-th-code" in by["code"], by.keys()
         pg.wait_for_function("[...document.querySelectorAll('#hub-docs img[data-lthumb]')].every(i => i.src && i.complete)")
-        assert pg.evaluate("document.querySelector('#hub-docs .fx-card[data-cat=code] pre').textContent.includes('glow')"), "code thumb shows the code"
+        pg.wait_for_function("document.querySelector('#hub-docs .fx-card[data-cat=code] pre').textContent.includes('glow')", timeout=8000)   # the code thumb shows the code, once it is read
         heads = pg.eval_on_selector_all("#hub-docs .fx-gh h2", "els => els.map(e => e.textContent)")
         assert heads == ["On this device", "Only you"] or heads[0] == "On this device", heads
         # ---- tabs filter ----

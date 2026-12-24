@@ -33,7 +33,7 @@ def main():
             pg.add_init_script(f"try {{ localStorage.setItem('tribecode.settings.v1', JSON.stringify({{name: 'Camp', onboarded: true, tour: {{done: true}}, server: {{url: '{BASE}', token: '{tok}'}}}})); localStorage.setItem('tribecode.helpers.v1', JSON.stringify({{flint: true, brain: true, ai: true}})) }} catch (e) {{}}")
             pg.goto(BASE + "/?skipIntro=1"); pg.wait_for_function("window.TribeClient && TribeClient.connected() && window.TribeProfiles", timeout=15000)
             assert pg.evaluate("Object.keys(TribeProfiles.packs).length") == 7 and pg.evaluate("TribeProfiles.pixels.length") >= 60
-            pg.evaluate("TribeProfiles.edit()"); pg.wait_for_selector("[data-tab='maker']")
+            pg.evaluate("TribeProfiles.edit()"); pg.click("#pf-hero-av"); pg.click(".pf-avmenu [data-ed='pick']"); pg.wait_for_selector("[data-tab='maker']")   # tap your picture, Pick a look
             pg.click("[data-tab='pixel']"); pg.click("[data-pack='ocean']"); pg.wait_for_selector("[data-px='octopus']"); pg.click("[data-px='octopus']")
             pg.click("[data-tab='maker']"); pg.wait_for_selector(".pf-mk-prev svg")
             pg.click("[data-mk='h:5']"); pg.click("[data-mk='x:4']"); pg.click("[data-mk-rnd]"); pg.click("[data-mk='x:2']")

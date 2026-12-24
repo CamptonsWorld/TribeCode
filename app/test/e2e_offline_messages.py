@@ -13,6 +13,7 @@ A host, a friend on a computer (1300px) and a friend on a phone (/m/<key>/, 390p
   - A refusal (a channel the friend may not post in) shows "Didn't send · Try again · Delete".
   - Project icons are drawn in full colour (no filter on .pj-face.emo).
 Usage: python app/test/e2e_offline_messages.py [--shots DIR]"""
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import base64, json, os, subprocess, sys, tempfile, time, urllib.request, urllib.error
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -90,7 +91,7 @@ def main():
 
             # #general, then a thread reply, from the friend's computer
             fr.fill("#chat-input", "off-1 general"); fr.press("#chat-input", "Enter")
-            el = fr.locator("#chat-list .msg.dx", has_text="question for later").last; el.hover(); el.locator(".msg-more").click(); fr.click("#msg-menu [data-act='reply']")
+            el = fr.locator("#chat-list .msg.dx", has_text="question for later").last; el.hover(); fr.click("#qr-bar [data-q=actions]"); fr.click("#msg-menu [data-act='reply']")
             fr.fill("#chat-input", "off-2 reply"); fr.press("#chat-input", "Enter")
             fr.wait_for_function("document.querySelectorAll('#chat-list .msg.pending').length === 2")
             st_txt = fr.inner_text("#chat-list .msg.pending .msg-state"); assert "Waiting to send" in st_txt, st_txt

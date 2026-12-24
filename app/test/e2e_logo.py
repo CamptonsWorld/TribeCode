@@ -35,19 +35,19 @@ def main():
             # a prompt in flight: the logo flickers until the reply is in
             pg.route("**/api/hub/ask", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps({"answer": "ok"})))
             st = pg.evaluate("""(() => { window.__p = TribeClient.api('/hub/ask', { method: 'POST', body: { prompt: 'hi' } }).catch(() => {});
-              return [document.querySelector('#rail-logo img.logo').src, document.querySelector('#rail-logo').title]; })()""")
+              return [document.querySelector('#rail-logo img.logo').src, TribeLogo.reason()]; })()""")
             assert "Thinking" in st[1], st
             pg.evaluate("window.__p"); pg.wait_for_function("!document.querySelector('#rail-logo').classList.contains('is-busy')", timeout=8000)
             # an agent at work: what an agent does over the socket starts a 20 s spell (same handler, fed directly)
             pg.evaluate("TribeLogo.agentPulse({ id: 'claude-x', name: \"Milo's Claude\", role: 'agent' })")
             pg.wait_for_function("document.querySelector('#rail-logo').classList.contains('is-busy')", timeout=3000)
-            assert "Milo's Claude is working" in pg.get_attribute("#rail-logo", "title")
+            pg.hover("#rail-logo"); pg.wait_for_selector("#dash-tip.on"); assert pg.inner_text("#dash-tip").strip() == "Milo's Claude is working"; pg.mouse.move(700, 500)
             # "Loading…" placeholders get the flame
             pg.evaluate("const d = document.createElement('div'); d.id = 'lt'; d.textContent = 'Loading…'; document.body.appendChild(d)")
             pg.wait_for_function("document.querySelector('#lt').classList.contains('tc-loading')", timeout=3000)
             # hover flickers
             pg.wait_for_function("!document.querySelector('#rail-logo').classList.contains('is-busy')", timeout=25000)
-            assert pg.evaluate("getComputedStyle(document.querySelector('#rail-logo img.logo')).width") == "56px"   # rail alignment: the mark fills its 48px pressed tile (rail.css)
+            mark, tile = pg.evaluate("[document.querySelector('#rail-logo img.logo').offsetWidth, document.querySelector('#rail-logo').offsetWidth]"); assert 40 <= mark <= tile <= 48, (mark, tile)   # the mark fills its pressed tile and stays inside it (rail.css)
             b.close()
         assert not errors, errors
         print("e2e_logo: OK (rests when idle, flickers for prompts in flight and on hover, Loading… gets the flame)")

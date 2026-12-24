@@ -171,7 +171,8 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') (function 
   function rankItems(q, items, limit, min) {
     if (!SM() || !items.length) return [];
     let docs = docsOf.get(items); if (!docs) { docs = items.map((it, i) => ({ id: i, text: it.text })); docsOf.set(items, docs); }
-    return SM().rank(q, docs, { nlu: N(), model: CUR, k: limit }).filter(r => r.score >= min).map(r => ({ ...items[r.id], score: Math.round(r.score * 100) / 100 }));
+    const own = r => r.score + (r.kind === 'Guide' ? 0 : 0.02);   // when they fit equally well, what the tribe wrote comes before the Guide
+    return SM().rank(q, docs, { nlu: N(), model: CUR, k: limit }).filter(r => r.score >= min).map(r => ({ ...items[r.id], score: Math.round(r.score * 100) / 100 })).sort((a, b) => own(b) - own(a));
   }
   const pick = (lists, scopes) => { const S = new Set((scopes || ALL).map(s => String(s).toLowerCase().replace(/s$/, ''))); const key = [...S].sort().join(); let m = pick.memo.get(key); if (m && m.lists.every((l, i) => l === lists[i])) return m.items; const items = [].concat(...lists).filter(it => S.has(it.kind.toLowerCase())); pick.memo.set(key, { lists, items }); return items; };
   pick.memo = new Map();

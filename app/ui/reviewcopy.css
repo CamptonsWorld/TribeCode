@@ -14,7 +14,7 @@
 .rv-said b { color: var(--text); }
 .rv-faces { display: flex; flex-wrap: wrap; gap: 8px; }
 .rv-face { position: relative; display: grid; justify-items: center; gap: 3px; width: 44px; }
-.rv-face i { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font: 700 11.5px/1 var(--font); font-style: normal; color: var(--white); border: 1px solid var(--edge); opacity: .5; }
+.rv-face i { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font: 700 11.5px/1 var(--font); font-style: normal; color: #fff; border: 1px solid var(--edge); opacity: .5; }
 .rv-face.rv-up i, .rv-face.rv-down i { opacity: 1; }
 .rv-face b { position: absolute; top: 18px; right: 2px; width: 17px; height: 17px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; background: var(--surface); border: 1px solid var(--edge); }
 .rv-face.rv-up b { color: var(--live); }
@@ -32,7 +32,7 @@
 .rv-pane { margin: 0; display: grid; grid-template-rows: auto 1fr; border: 1px solid var(--edge); border-radius: var(--r-sm); overflow: hidden; background: var(--canvas); }
 .rv-pane figcaption { padding: 6px 10px; font-size: 12px; font-family: var(--mono); color: var(--muted); border-bottom: 1px solid var(--edge); background: var(--surface); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rv-pane[data-pane="copy"] figcaption { color: var(--text); }
-.rv-pane iframe { width: 100%; height: min(50vh, 560px); border: 0; background: var(--white); display: block; }
+.rv-pane iframe { width: 100%; height: min(50vh, 560px); border: 0; background: #fff; display: block; }
 .rv-info { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 14px; }
 .rv-vote { display: flex; gap: 8px; margin-bottom: 8px; }
 .rv-vote .btn { flex: 1; }

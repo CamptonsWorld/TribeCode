@@ -36,10 +36,11 @@
   async function load(force) {
     if (!C || !C.connected || !pid() || !(C.connected() || (window.TribeAway && window.TribeAway.on()))) return null;   // its computer is off: as this device last saw it (copies.js)
     if (!force && st.data && st.pid === pid() && Date.now() - st.at < 4000) return st.data;
-    if (st.loading) return st.loading;
-    st.loading = (async () => {
-      try { const d = norm(await C.api('/brain')); st.data = d; st.pid = pid(); st.at = Date.now(); return d; }
-      catch { return st.data; } finally { st.loading = null; }
+    const at = pid(); if (st.loading && st.asked === at) return st.loading;
+    st.asked = at;
+    const mine = st.loading = (async () => {
+      try { const d = norm(await C.api('/brain')); if (at === pid()) { st.data = d; st.pid = at; st.at = Date.now(); } return d; }   // an answer for a project we already left stays out
+      catch { return st.pid === at ? st.data : null; } finally { if (st.loading === mine) st.loading = null; }
     })();
     return st.loading;
   }
@@ -48,7 +49,7 @@
   // ---------- the hero ----------
   const OPEN = 'tribecode.files.knowOpen';
   function hero() {
-    const d = st.data, s = d ? d.summary : null, n = (d && d.counts) || {}, open = ls.get(OPEN, '0') === '1';
+    const d = st.pid === pid() ? st.data : null, s = d ? d.summary : null, n = (d && d.counts) || {}, open = ls.get(OPEN, '0') === '1';
     const chip = (cat, k, one, many) => (n[k] ? `<button type="button" class="fb-stat" data-fb-cat="${cat}">${esc(String(n[k]))} ${esc(n[k] === 1 ? one : many)}</button>` : '');
     return `<section class="fb-hero${open ? ' open' : ''}" id="fb-hero" aria-labelledby="fb-h">
       <button type="button" class="fb-hh" id="fb-toggle" aria-expanded="${open}" aria-controls="fb-more">
@@ -384,6 +385,7 @@
   }
 
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#fb-reader') && !document.querySelector('#fb-note-sheet, #fb-dp-sheet')) { const a = document.activeElement; if (a && a.closest && a.closest('#fb-reader')) return; e.stopPropagation(); closeReader(); } }, true);
+  if (C && C.on) C.on('project', () => { if (st.pid !== pid()) paintHero(); });   // what we know about the project before goes at once
   // live: a new link or note anywhere in the project refreshes the hero
   if (C && C.on) C.on('ws', m => { if (!m || (m.type !== 'brain' && m.type !== 'capture') || m.dm) return; if (m.project && m.project !== pid()) return; if (st.slot && st.slot.isConnected) { clearTimeout(st.wt); st.wt = setTimeout(reload, 600); } else st.at = 0; });
 

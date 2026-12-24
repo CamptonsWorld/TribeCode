@@ -62,6 +62,19 @@
       lastActive: iso(now - 95e3), yours: false, ownerName: 'Jay', tokens: null, control: null });
     return list;
   }
+  // the Agents page (server/office.js answers this in a real tribe): everyone at a desk, each agent at its task
+  function office() {
+    const d = db(), looks = tourState().looks || {}, ts = d.tasks[PID] || [], open = ts.filter(t => t.status !== 'done');
+    const base = { online: true, away: false, paused: false, inCall: false, spot: 'desk', state: 'active', where: null };
+    const people = d.members.filter(m => m.role !== 'agent').map(m => {
+      const t = ts.find(x => x.assignee === m.id && x.status === 'doing'), here = m.id === 'me' || !!m.online;
+      return { ...base, id: m.id, name: m.name, color: m.color, kind: 'person', online: here, state: here ? 'active' : 'off', task: t ? { id: t.id, title: t.title } : null, files: [], lines: t ? [`Task: ${t.title}`] : [] };
+    });
+    const bots = agents().map(x => ({ ...base, id: x.id, name: x.name, color: '#38C6B1', kind: 'agent', agentKind: x.kind, ownerName: x.ownerName, act: 'type', lastStep: x.lastActive, task: x.task, files: x.files, asks: [],
+      lines: [...(x.task ? [`Task: ${x.task.title}`] : []), `Files: ${x.files.join(', ')}`] }));
+    return { on: true, agentsOff: false, canSet: false, desks: [...people, ...bots].map((x, i) => ({ ...x, seat: i, look: looks[x.id] || null })), at: iso(), layout: null, set: 'office', me: 'me', myLook: looks.me || null,
+      board: { todo: open.filter(t => t.status !== 'doing').length, doing: open.filter(t => t.status === 'doing').length, requests: 0, top: open.slice(0, 4).map(t => ({ id: t.id, title: t.title, who: (member(t.assignee) || {}).name || null, status: t.status })) } };
+  }
   function owners() {
     return [
       { id: 'claude', name: (member('claude') || {}).name || 'Claude', kind: 'agent', lanes: [{ area: 'src/levels/' }], claims: [{ path: 'src/levels/willow-marsh.js' }] },
@@ -101,6 +114,8 @@
       return ok({ scope: 'project', project: PID, you: { id: 'me', host: true, canAct: true }, connected: list.some(x => x.yours), agents: list, projects: [],
         next: [{ kind: 'working', rank: 5, title: `${list.filter(x => x.status === 'working').length} agents are working`, sub: list.filter(x => x.task).slice(0, 2).map(x => `${x.name}: ${x.task.title}`).join(' · '), project: PID }] });
     }
+    if (a === 'office' && GET && !b) return ok(office());
+    if (a === 'office' && PUT && b === 'look') { const T = tourState(), id = body.for || 'me'; T.looks = { ...T.looks, [id]: body.look || null }; K().save(); return ok({ look: T.looks[id], for: id }); }
     if (a === 'coord' && b === 'handoffs') {
       const T = tourState();
       if (GET && !c) return ok({ handoffs: T.handoffs });
@@ -185,7 +200,8 @@
   function clearCursors() { Object.keys(cursors).forEach(dropCursor); }
   // pass 8: of everything a selector matches, the one a person can see (on a phone the sidebar's rows sit off screen in the drawer, so the tab bar's button is the one to point at)
   const onScreen = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.right > 2 && r.bottom > 2 && r.left < innerWidth - 2 && r.top < innerHeight - 2; };
-  const pick = sel => { let all = []; try { all = [...document.querySelectorAll(sel)]; } catch { return null; } return all.find(e => e.getClientRects().length && onScreen(e)) || null; };
+  // a list of selectors ("#a, #b") is in order of preference: b only when no a is in sight
+  const pick = sel => { for (const one of sel.split(', ')) { let all = []; try { all = [...document.querySelectorAll(one)]; } catch { continue; } const e = all.find(x => x.getClientRects().length && onScreen(x)); if (e) return e; } return null; };
   const elOf = t => (typeof t === 'string' ? (pick(t) || $(t)) : t);
   function pointOf(t, dx = 0.5, dy = 0.5) {
     if (t && typeof t.x === 'number' && !(t instanceof Element)) return t;
@@ -437,9 +453,11 @@
       where('maya', 'Tasks'); where('jay', 'Docs · Art direction');
       if (view() !== 'home') A().show('home');
     } },
-    { id: 'context', title: 'Add context', flint: ["#dropzone", "Have notes or pictures? Click here to add a file to the project."], after: "The notes became a doc in Files. Agents read it before they build.", cap: 'Drop in docs, notes or images. Flint and the agents read them.', dur: 11000, async run() {
+    { id: 'context', title: 'Add context', flint: ["#dropzone, #pj-files-btn", "Have notes or pictures? Click here to add a file to the project."], after: "The notes became a doc in Files. Agents read it before they build.", cap: 'Drop in docs, notes or images. Flint and the agents read them.', dur: 11000, async run() {
       if (C().project() !== PID) await inProject(PID);
       if (view() !== 'home') A().show('home');
+      await uncover('#dropzone, #pj-files-btn');
+      const files = $('#pj-files-btn'); if (files && files.getAttribute('aria-expanded') === 'false') await click('me', files);   // Add files is one line until you open it
       const dz = await waitFor('#dropzone', 3000);
       if (!dz) { check('drop zone', false); return; }
       dz.scrollIntoView({ block: 'center', behavior: calm() ? 'instant' : 'smooth' });
@@ -532,7 +550,7 @@
     { id: 'agents', title: 'Agents', flint: ["#nest-ws-agents, #tabbar [data-m2nav=\"agents\"]", "Click Agents to see what every agent is doing right now."], after: "Each agent works on its own part, so nobody gets in anyone's way. When one hands work to you, it takes one click.", cap: 'Every agent at work, in one calm place. Hand-offs take one click.', dur: 12000, pdur: 12000, async run() {
       dropCursor('maya');
       await go('agents');
-      await settle('#ad-dash .fl-row, #ad-hero .ad-agent', 'agents at work');   // feat/fleet: one row per agent
+      await settle('#fl-agents .fl-lrow', 'agents at work');   // Working now: one row per agent
       const T = tourState();
       const refresh = () => { const el = $('#ad-dash'); if (el && el.parentElement && window.TribeAgentsDash) window.TribeAgentsDash.render(el.parentElement); };
       await wait(1200);
@@ -547,7 +565,7 @@
       T.channel.push({ id: 'c-' + K().rid(5), by: 'claude', to: 'claude-maya', text: 'Got it. Claiming src/levels/fog.js now.', at: iso() }); K().save();
       await wait(800); refresh();
     } },
-    { id: 'flint', title: 'Ask Flint', flint: ["#fl-input, #flint", "This is where you can ask me things. Click the Ask Flint box."], after: "I can catch you up, add tasks and notes, write docs, sheets and slides, and show you where things are.", cap: 'Flint, the built-in helper, answers and shows you where things are.', dur: 11000, async run() {
+    { id: 'flint', title: 'Ask Flint', flint: ["#fl-input, #flint, #ao-input", "This is where you can ask me things. Click the Ask Flint box."], after: "I can catch you up, add tasks and notes, write docs, sheets and slides, and show you where things are.", cap: 'Flint, the built-in helper, answers and shows you where things are.', dur: 11000, async run() {
       if (view() !== 'tasks') A().show('tasks');
       const inp = await waitFor('#fl-input', 3000);
       if (!inp) { check('flint bar', false); return; }
@@ -634,7 +652,7 @@
       await settle(() => [...document.querySelectorAll('[class*="caret"], [class*="cursor"]')].find(e => /Jay|Maya/.test(e.textContent || '') || e.style.borderColor), 'remote carets drawn', 1500);
       await wait(1200);
     } },
-    { id: 'website', title: 'The website', flint: ["#wt-website, #nest-website", "Click Website: your project gets a public page."], after: "Pick what kind of site, then a template. Every word is yours to change, and Flint helps for free.", cap: 'A public page for your project, made in the website designer.', dur: 17000, async run() {
+    { id: 'website', title: 'The website', flint: ["#wt-website, #nest-website, #fg-new-menu, #dc-new, #nest-docs", "Your project can have a public page too. It starts in Files, with New, then Website."], after: "Pick what kind of site, then a template. Every word is yours to change, and Flint helps for free.", cap: 'A public page for your project, made in the website designer.', dur: 17000, async run() {
       if (window.TribeShell && window.TribeShell.go) window.TribeShell.go('website'); else if (window.TribeWebsite) window.TribeWebsite.open();
       const tab = $('#wt-website'); if (tab && !phone()) await click('me', tab, { noClick: true });
       const make = await settle('#wb-design', 'the website page open', 4000);
@@ -781,16 +799,20 @@
       try { close(); shut = true; } catch {}
     }
     if (shut) await real(350);
+    // the target is in the part of a project's dashboard that Today opens
+    const today = $('#pj-home-slot [data-ph="today"]');
+    if (today && today.getAttribute('aria-expanded') !== 'true' && today.getClientRects().length && !pick(sel) && [...document.querySelectorAll(sel)].some(e => !e.getClientRects().length && e.closest('#view-home'))) { today.click(); await real(350); }
     // the target is on the page but scrolled out of sight (the drop area low on the dashboard): bring it into view
     if (!pick(sel)) { let all = []; try { all = [...document.querySelectorAll(sel)]; } catch {} const e = all.find(x => x.getClientRects().length && x.getBoundingClientRect().left >= 0 && x.getBoundingClientRect().right <= innerWidth); if (e) { e.scrollIntoView({ block: 'center' }); await real(250); } }
   }
   async function narrate(s, n) {
     const G = window.TribeFlintGuide;
-    if (fast || quiet || !G || !s.flint) return;
-    await uncover(s.flint[0]);
+    if (quiet || !G || !s.flint) return;
+    const sel0 = phone() && 'flintPhone' in s ? s.flintPhone : s.flint[0], text0 = s.flint[1];   // pass 8: a phone has no Preview row to point at
+    await uncover(sel0);
+    if (fast) { if (sel0) check('target found', !!(await waitFor(() => pick(sel0), 2000)), sel0); return; }   // tests: no words, but what he would point at has to be there
     if (guided) return guidedStep(s, n);
     if (!opts0.classic) {   // v0.22 default: Flint shows and tells, nothing to click
-      let [sel0, text0] = s.flint; if (phone() && 'flintPhone' in s) sel0 = s.flintPhone;   // pass 8: a phone has no Preview row to point at
       const el0 = sel0 ? await waitFor(() => pick(sel0), 2000) : null;   // watchdog: 2 s, then on without a spotlight
       if (sel0 && !el0) check('target found', false, sel0);
       spot(el0, 10); live(text0.replace(/\b(First, |Now |Then |Next, )?([Cc])lick\b/g, (m, a) => (a || '') + (a ? 'I click' : 'I click')).replace(/(^|[.!?]\s+)I click/g, (m, p) => p + 'I click'), { lead: `${n + 1}/${list.length} · ${s.title}` });

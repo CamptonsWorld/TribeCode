@@ -20,7 +20,7 @@ body.dl-wide .window .main { padding-top: 24px; }
   font: 650 19px/1.3 var(--display); letter-spacing: -0.01em; color: var(--text); text-overflow: ellipsis; }
 .dl-name:hover { border-color: var(--edge); }
 .dl-name:focus { border-color: var(--accent); }
-.dl-meta { display: flex; align-items: center; gap: 7px; min-width: 0; margin-top: 2px; font: 11.5px/1.5 var(--mono); color: var(--faint); white-space: nowrap; }
+.dl-meta { display: flex; align-items: center; gap: 7px; min-width: 0; margin-top: 2px; font: 12px/1.5 var(--mono); color: var(--faint); white-space: nowrap; }
 .dl-where { overflow: hidden; text-overflow: ellipsis; max-width: 260px; color: var(--muted); }
 .dl-status { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .dl-meta .doc-peers { margin-left: 6px; font-family: var(--font); }
@@ -265,7 +265,7 @@ body.light .md .tc-green { color: #1E7F43; }
 
 /* v0.21: a calm doc header. The project name and "Live · synced · v1" stay for screen readers; only problems show */
 .dl-meta .dl-where, .dl-meta .dl-dot, .dl-meta .dl-status:not(.warn) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.dl-meta .dl-status.warn { color: var(--warn, #FABD2F); }
+.dl-meta .dl-status.warn { color: var(--amber-ink); }
 /* full width and one surface when the side panel is hidden: no frame around the page, and the
    "Show side panel" button sits in the toolbar row instead of over the title (docs.js moves it) */
 .dl-body.side-off { border: 0; background: none; min-height: 0; }
@@ -295,7 +295,7 @@ body.light .md .tc-green { color: #1E7F43; }
 /* Edit / Preview · ✓ Saved · Done (back to all files) */
 .dl-acts .dl-save { order: 7; display: inline-flex; align-items: center; height: 34px; padding: 0 10px; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
 .dl-acts .dl-save.busy { color: var(--text); }
-.dl-acts .dl-save.warn { color: var(--warn, #FABD2F); }
+.dl-acts .dl-save.warn { color: var(--amber-ink); }
 .dl-acts .dl-done { order: 8; padding: 0 16px; font-weight: 600; }
 .dl-acts .seg button { padding: 0 12px; }
 /* one title: the page's big one. The header keeps only the toolbar, on one row */
@@ -304,4 +304,16 @@ body.light .md .tc-green { color: #1E7F43; }
 .dl-head .dl-top .dl-acts { flex: 1; flex-wrap: nowrap; min-width: 0; }
 .dl-acts [data-dictate], .dl-acts #dx-comment { display: none; }
 .dl-acts .dl-save { margin-left: auto; }
+/* a small laptop with Flint beside the page: every button keeps its shape, the voice note is its picture */
+.dl-head .dl-top { container: dl-bar / inline-size; }
+.dl-acts .seg button { white-space: nowrap; }
+.dl-acts .dl-side-open, .dl-acts .mic-btn { flex: none; }
+@container dl-bar (max-width: 660px) {
+  .dl-acts .seg button { padding: 0 8px; }
+  .dl-acts .mic-btn { width: 34px; padding: 0; }
+  .dl-acts .mic-btn > span { display: none; }
+  .dl-acts .dl-save { padding: 0 6px; }
+  .dl-acts .dl-done { padding: 0 12px; }
+}
+@container dl-bar (max-width: 520px) { .dl-head .dl-top .dl-acts { flex-wrap: wrap; row-gap: 6px; } }
 .dl-page .doc-title { margin-bottom: 14px; }

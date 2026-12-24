@@ -39,7 +39,7 @@ const ok = (cond, what) => { console.log((cond ? '  ok   ' : '  FAIL ') + what);
 
 store.listen(0, '127.0.0.1', async () => {
   const STORE = `http://127.0.0.1:${store.address().port}`;
-  Object.assign(process.env, { FARM_DIR: dir, FARM_STORE: STORE, TRIBE_RELAY_DEV: 'http://127.0.0.1:9', FARM_MAX_AWAKE: '2', FARM_QUIET_MS: '5000', FARM_TELL_MS: '1', TRIBE_TEST: '1', TRIBE_NO_GH: '1', TRIBE_NO_DOWNLOAD: '1', HOME: dir, USERPROFILE: dir, FARM_PORT_BASE: String(20000 + Math.floor(Math.random() * 20000)) });
+  Object.assign(process.env, { FARM_DIR: dir, FARM_STORE: STORE, TRIBE_RELAY_DEV: 'http://127.0.0.1:9', FARM_MAX_AWAKE: '2', FARM_QUIET_MS: '5000', FARM_TELL_MS: '1', TRIBE_TEST: '1', TRIBE_NO_GH: '1', TRIBE_NO_DOWNLOAD: '1', HOME: dir, USERPROFILE: dir, FARM_PORT_BASE: String(20000 + Math.floor(Math.random() * 12000)) });
   const farm = require(path.join(ROOT, 'server', 'farm.js'));
   const tribeDir = path.join(dir, 'tribes', 'campfire');
   try {
@@ -69,6 +69,13 @@ store.listen(0, '127.0.0.1', async () => {
     use('charlie', 120_000, 120_000); use('alpha', 0, 500_000);
     ok(await full('delta') === '' && farm.running.has('alpha') && !farm.running.has('charlie'), 'a tribe nobody has open goes first');
     farm.links.clear(); await farm.flush();
+
+    // its program is stopped from outside while it wakes (out of memory, for one)
+    const t0 = Date.now(), waking = full('echo'); for (let i = 0; i < 200 && !(farm.running.get('echo') || {}).child; i++) await new Promise(r => setTimeout(r, 10));
+    farm.running.get('echo').child.kill('SIGKILL');
+    ok(/could not start/.test(await waking) && Date.now() - t0 < 10_000, 'whoever waits hears it at once, not after a minute and a half');
+    ok(await full('echo') === '', 'and the next visit wakes it');
+    await farm.flush();
 
     // farm.json and the relay keys: saved, wiped, restored by a new farm process
     fs.writeFileSync(path.join(dir, 'farm.json'), JSON.stringify({ tribes: { campfire: { title: 'Campfire', created: new Date().toISOString(), code: 'x' } } }));

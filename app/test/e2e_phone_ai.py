@@ -12,6 +12,7 @@
   7. Never: @ai falls back to the queue. With the local model on (mock Ollama), @ai answers right away.
 Usage: python app/test/e2e_phone_ai.py
 """
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import json, os, re, signal, subprocess, sys, tempfile, time, urllib.request, urllib.error
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -160,7 +161,7 @@ def main():
             ok(api("/ask/policy", "PUT", {"policy": "never"}, token=htok), "never")
             assert ok(api("/ask", token=ftok, project=pid), "who")["kind"] == "queue"
             ollama = subprocess.Popen(["node", str(ROOT / "app" / "test" / "mock_ollama.js"), str(OLLAMA)], stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
-            time.sleep(0.8); api("/brain", token=htok)
+            time.sleep(0.8); api("/llm", token=htok)
             wait_until(lambda: ok(api("/ask", token=ftok, project=pid), "who")["kind"] == "brain", 10, "the local model is the answer now")
             send(ph, "@ai what is next?")
             wait_until(lambda: "Local" in ph.inner_text("#chat-list") or "brain" in ph.inner_text("#chat-list").lower(), 15, "the local model answered in chat")

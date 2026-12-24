@@ -265,7 +265,6 @@
     if (view === 'agents') return window.TribeShell ? window.TribeShell.go('ws-agents') : talkTo();   // feat/agents-office: the one view (desks, agents, what needs you)
     if (view === 'hub') return window.TribeHub ? window.TribeHub.open('home') : App().show('home');
     if (view !== 'updates') return App().show(view);
-    if (window.TribeFlow && window.TribeFlow.isFlow && window.TribeFlow.isFlow() && window.TribeFlow.openUpdates) return window.TribeFlow.openUpdates();   // flow projects: the living plan + gists
     if (!phone()) return window.TribeNotify ? window.TribeNotify.openInbox() : App().show('home');
     App().show('home');                                  // resets the shell (drawer, breadcrumbs, previews)
     $$('#main > section').forEach(s => s.classList.add('hidden'));
@@ -655,7 +654,7 @@
     if (k === 'brain') { if (DM() && DM().current() !== 'general') DM().back(); App().show('chat'); setTimeout(() => { const i = inp(); if (i) { if (!/^@brain\b/.test(i.value)) i.value = '@brain ' + i.value.replace(/^@brain\s*/, ''); i.dispatchEvent(new Event('input')); i.focus(); } talkLabel(); }, 60); return; }
     if (k === 'manage') return window.TribeAgentsHub && window.TribeAgentsHub.open(document.body.classList.contains('global') ? { global: true } : undefined);
     if (k === 'desktop') { if (window.TribeRepo && window.TribeRepo.sendToDesktop) return window.TribeRepo.sendToDesktop({}); return App().show('repo'); }
-    if (k === 'agents') { if (window.TribeCoord) window.TribeCoord.open('agents'); else App().show('coord'); setTimeout(() => { const t = $('#talk-input'); if (t) t.scrollIntoView({ block: 'center' }); }, 400); return; }
+    if (k === 'agents') return window.TribeCoord ? window.TribeCoord.open('agents') : App().show('coord');
     if (k.startsWith('dm:') && DM()) { DM().open(k.slice(3)); setTimeout(talkLabel, 0); }
     if (k.startsWith('ch:') && DM()) { DM().openChannel(k.slice(3)); setTimeout(talkLabel, 0); }   // feat/chat2
     if (k === 'newch' && window.TribeChannels) window.TribeChannels.create();
@@ -722,12 +721,7 @@
       if (k === 'notify') return window.TribeNotify && (window.TribeNotify.settingsTab || window.TribeNotify.openSettings)();
       if (k === 'settings') return window.TribeSettings && window.TribeSettings.open();
       if (k === 'guide') return window.TribeGuide && window.TribeGuide.open();
-      if (k === 'ask' && ag) {
-        if (window.TribeCoord) window.TribeCoord.open('agents'); else App().show('coord');
-        const handle = '@' + ag.name + ' ';
-        const fill = n => { const t = $('#talk-input'); if (t) { t.value = handle; t.focus(); t.scrollIntoView({ block: 'center' }); } else if (n) setTimeout(() => fill(n - 1), 150); };
-        setTimeout(() => fill(12), 120);
-      }
+      if (k === 'ask' && ag) return window.TribePeople && window.TribePeople.open(m.id, { ask: true, stay: true });
     });
   }
   // Tap someone's avatar in chat (or in the people lists) for their profile.
@@ -907,10 +901,11 @@
   // =====================================================================
   // Suggested tasks (Tasks and Home): today's plan for you, else open unassigned tasks
   // =====================================================================
-  let sugg = { items: null, at: 0 };
+  const board = () => (window.TribeAway && window.TribeAway.on() ? window.TribeAway.tasks() : (window.TribeTasks && window.TribeTasks.all()) || []);
+  let sugg = { items: null, plan: null, at: 0 };   // of the project that is open; items: null while they are on their way
   async function loadSugg() {
-    sugg.at = Date.now();
-    let items = []; const board = () => (window.TribeAway && window.TribeAway.on() ? window.TribeAway.tasks() : (window.TribeTasks && window.TribeTasks.all()) || []);
+    const s = sugg; s.at = Date.now();
+    let items = [];
     if (C.connected()) {
       try {
         const { plan } = await C.api('/coord/plan');
@@ -918,11 +913,12 @@
         items = [...mine, ...rest].map(i => ({ id: i.task, title: i.title, why: i.member === me().id ? (i.why || 'suggested for you') : `suggested for ${i.name}` }));
       } catch {}
     }
-    if (!items.length) {
-      items = board().filter(t => t.status === 'backlog' && !t.assignee).slice(0, 4).map(t => ({ id: t.id, title: t.title, why: 'open, nobody on it yet' }));
-    }
-    const all = board();
-    sugg.items = items.filter(i => { const t = all.find(x => x.id === i.id); return !t || (t.status !== 'done' && !t.assignee); }).slice(0, 4);
+    s.plan = items; pickSugg(s);
+  }
+  function pickSugg(s) {
+    if (!s.plan || !s.plan.length && C.connected() && !window.TribeTasks.ready()) return;   // this project's tasks are still coming ('tribe-tasks')
+    const all = board(), items = s.plan.length ? s.plan : all.filter(t => t.status === 'backlog' && !t.assignee).slice(0, 4).map(t => ({ id: t.id, title: t.title, why: 'open, nobody on it yet' }));
+    s.items = items.filter(i => { const t = all.find(x => x.id === i.id); return !t || (t.status !== 'done' && !t.assignee); }).slice(0, 4);
   }
   async function suggested(view, force) {
     const host = view === 'tasks' ? $('#view-tasks') : $('#view-home'); if (!host) return;
@@ -946,10 +942,12 @@
       if (window.TribeAssist) window.TribeAssist.ideas(box, { compact: true });
       return;
     }
-    box.innerHTML = `<div class="sec-head"><span class="eyebrow">Suggested</span><h2>Up next</h2></div>
-      <div class="m2-sl">${items.map(i => `<div class="m2-si" data-st="${esc(i.id)}"><div class="m2-si-t"><b>${esc(i.title)}</b><small>${esc(i.why)}</small></div>
+    const list = items.map(i => `<div class="m2-si" data-st="${esc(i.id)}"><div class="m2-si-t"><b>${esc(i.title)}</b><small>${esc(i.why)}</small></div>
         <div class="m2-si-b"><button class="take" data-take>${ic('hand', 16)}Take it</button>${ag ? `<button class="claude" data-give>${ic('spark', 15)}Give to my AI</button>` : ''}</div></div>`).join('')
-        || `<p class="m2-empty">${sugg.items ? 'Nothing open. Suggest something below.' : 'Loading…'}</p>`}</div>
+      || `<p class="m2-empty">${sugg.items ? 'Nothing open. Suggest something below.' : 'Loading…'}</p>`, there = box.querySelector('.m2-sl');
+    if (there) { there.innerHTML = list; return; }   // only the list: what you are typing below stays
+    box.innerHTML = `<div class="sec-head"><span class="eyebrow">Suggested</span><h2>Up next</h2></div>
+      <div class="m2-sl">${list}</div>
       <form class="m2-quick" data-sugg-form><input maxlength="140" placeholder="Suggest a task…" enterkeyhint="done" autocomplete="off" aria-label="Suggest a task"><button class="m2-go" aria-label="Add suggestion">${ic('up', 18)}</button></form>`;
     if (view === 'tasks' && window.TribeAssist) window.TribeAssist.ideas(box, { compact: true });   // feat/assist: ideas from the vision, template and repo
   }
@@ -972,6 +970,7 @@
     inp.value = '';
     try { await window.TribeTasks.create(v, 'backlog'); toast('Suggested. It is in Backlog.'); suggested(cur === 'home' ? 'home' : 'tasks', true); } catch (err) { toast(err.message); inp.value = v; }
   });
+  document.addEventListener('tribe-tasks', () => { pickSugg(sugg); $$('.m2-sugg').forEach(b => renderSugg(b, b.id.replace('m2-sugg-', ''))); });
   C.on('task', () => { if (phone() && (cur === 'tasks' || cur === 'home')) { clearTimeout(sugg.t); sugg.t = setTimeout(() => suggested(cur, true), 600); } });
 
   // =====================================================================
@@ -993,7 +992,7 @@
     const head = $('#chat-head') || $('.chat-title'); if (head) new MutationObserver(talkLabel).observe(head, { childList: true, subtree: true });
     C.on('presence', () => { paintProject(); paintMe(); });
     let wasHome = null; new MutationObserver(() => { const h = document.body.classList.contains('global'); if (h !== wasHome) { wasHome = h; paintProject(); homeMode(); } }).observe(document.body, { attributes: true, attributeFilter: ['class'] });   // Home ⇄ project
-    C.on('project', () => { hub = { repo: null, notes: null, shots: null, more: false, at: 0 }; sugg = { items: null, at: 0 }; paintProject(); if (phone() && cur === 'docs') docsHub(true); });
+    C.on('project', () => { hub = { repo: null, notes: null, shots: null, more: false, at: 0 }; sugg = { items: null, plan: null, at: 0 }; paintProject(); if (phone() && cur === 'docs') docsHub(true); if (phone() && (cur === 'tasks' || cur === 'home')) suggested(cur, true); });
     cur = (App() && App().view && App().view()) || 'home';
     onShow(cur); syncBadges();
     mq.addEventListener('change', () => { if (phone()) onShow(cur); });

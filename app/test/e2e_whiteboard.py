@@ -10,6 +10,7 @@
         sideways scroll. No console errors.
 Usage: python app/test/e2e_whiteboard.py [--shots]   (--shots saves docs/screenshots/whiteboard-*.png)
 """
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import json, os, subprocess, sys, tempfile, time, urllib.request, urllib.error
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -181,7 +182,7 @@ def main():
             open_board(mp); wait_count(mp, 3)
             host.click("#wbd-t-pen"); stroke(host, 120, 680, 200, 20)
             wait_count(mp, 4)
-            host.mouse.move(bx["x"] + 400, bx["y"] + 300); host.mouse.move(bx["x"] + 420, bx["y"] + 310)
+            for i in range(4): host.mouse.move(bx["x"] + 400 + 10 * i, bx["y"] + 300 + 5 * i); host.wait_for_timeout(70)   # the cursor is sent at most every 50 ms
             mp.wait_for_selector("#wbd-cursors .wbd-cur:has-text('Milo')", timeout=10000)
             # Maya draws too; the host sees it
             mp.click("#wbd-t-pen"); stroke(mp, 400, 200, 120, 40)

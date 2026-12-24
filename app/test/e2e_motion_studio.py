@@ -139,6 +139,10 @@ def main():
             pg.evaluate("TribeFlint.ask('make a logo reveal')")
             pg.wait_for_function("TribeMotionStudio.state().open && TribeMotionStudio.state().doc.template.startsWith('logo')", timeout=10000)
 
+            # ---- a new clip wears the project's own colour once it has one
+            ok(api(f"/api/projects/{pid}/brand", "PUT", {"kit": {"colors": {"accent": "#2F6FDE"}}}, token=tok))
+            pg.evaluate("TribeMotionStudio.open({ template: 'ui-reel' })"); pg.wait_for_function("TribeMotionStudio.state().doc.template === 'ui-reel' && TribeMotionStudio.state().doc.theme.accent.toLowerCase() === '#2f6fde'", timeout=10000)
+
             # ---- a feel preset, the camera and the sound tab
             pg.click("[data-mos-tab='feel']"); pg.wait_for_selector("[data-feel='cinematic']")
             assert pg.locator("[data-feel]").count() >= 50, "50+ feel presets"

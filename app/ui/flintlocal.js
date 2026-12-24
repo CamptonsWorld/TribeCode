@@ -94,6 +94,7 @@
     device: ['Showing the {x} view.', 'Vista de {x}.', 'Vista de {x}.', 'Vue {x}.', 'Ansicht: {x}.', '{x}表示にしました。', '已切换到{x}视图。', '{x} 화면으로 보여요.'],
     reload: ['Reloaded the preview.', 'Recargué la vista previa.', 'Recarreguei a prévia.', 'Aperçu rechargé.', 'Vorschau neu geladen.', 'プレビューを再読み込みしました。', '已刷新预览。', '미리보기를 새로고침했어요.'],
     editOn: ['Edit is on: click anything in the preview.', 'Edición activa: toca algo en la vista previa.', 'Edição ligada: clique em algo na prévia.', 'Modification active : cliquez dans l’aperçu.', 'Bearbeiten ist an: klick etwas in der Vorschau an.', '編集モード: プレビューの要素をクリック。', '编辑已开启：点击预览中的任意内容。', '편집 켜짐: 미리보기에서 아무거나 클릭하세요.'],
+    editNone: ['There is nothing in the preview to pick yet.', 'Todavía no hay nada que elegir en la vista previa.', 'Ainda não há nada para escolher na prévia.', 'Il n’y a encore rien à choisir dans l’aperçu.', 'In der Vorschau gibt es noch nichts auszuwählen.', 'プレビューにはまだ選べるものがありません。', '预览里还没有可以选的内容。', '미리보기에 아직 고를 것이 없어요.'],
     commentOn: ['Comment mode: click where the comment goes.', 'Modo comentario: toca donde va el comentario.', 'Modo comentário: clique onde vai o comentário.', 'Mode commentaire : cliquez à l’endroit voulu.', 'Kommentarmodus: klick dahin, wo er hin soll.', 'コメントモード: 置きたい場所をクリック。', '评论模式：点击要评论的位置。', '댓글 모드: 댓글을 달 곳을 클릭하세요.'],
     helper: ['{x} is {o}.', '{x} está {o}.', '{x} está {o}.', '{x} est {o}.', '{x} ist {o}.', '{x}を{o}にしました。', '{x}已{o}。', '{x}: {o}.'],
     on: ['on', 'activado', 'ligado', 'activé', 'an', 'オン', '开启', '켜짐'], off: ['off', 'desactivado', 'desligado', 'désactivé', 'aus', 'オフ', '关闭', '꺼짐'],
@@ -405,7 +406,11 @@
     }
     if (id === 'preview.reload') { if (window.TribePreview) { if (!document.querySelector('#pvw')) window.TribePreview.open(); window.TribePreview.refresh(); } return { text: T('reload') }; }
     if (id === 'preview.device') { const P = window.TribePreview; if (P && !document.querySelector('#pvw [data-dev]')) P.open(); setTimeout(() => { const b = document.querySelector(`#pvw [data-dev="${sl.dev}"], [data-dev="${sl.dev}"]`); if (b) b.click(); }, 250); return { text: T('device', { x: sl.dev }) }; }
-    if (id === 'preview.edit') { const P = window.TribePreview; if (P && !document.querySelector('#pvw')) P.open(); setTimeout(() => { const b = document.querySelector('#pvw-edit, [data-pvw-edit], #pvw [data-edit]'); if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); }, 300); return { text: T('editOn') }; }
+    if (id === 'preview.edit') {
+      const P = window.TribePreview, on = P ? await P.select() : '', maker = { app: window.TribeAppCreator, site: window.TribeSiteDesigner }[on], x = on === 'app' ? 'App Creator' : 'the website designer';
+      if (maker) { P.close(); await maker.open({ pid: C.project() }); return { text: T('opened', { x }), sum: 'opened ' + x }; }
+      return { text: T(on === 'on' ? 'editOn' : 'editNone') };
+    }
     if (id === 'comment.mode') { const P = window.TribePreview; if (P && !document.querySelector('#pvw') && view() !== 'canvas') P.open(); setTimeout(() => { if (window.TribePins && window.TribePins.toggle) window.TribePins.toggle(true); else document.dispatchEvent(new KeyboardEvent('keydown', { key: 'c' })); }, 300); return { text: T('commentOn') }; }
     if (id === 'share.clip' || id === 'share.timelapse') {   // Share a clip (shareclip.js)
       if (!window.TribeShareClip) return { text: T('noPlace', { x: 'Share a clip' }) };

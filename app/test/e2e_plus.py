@@ -11,7 +11,7 @@ def api(path, method="GET", body=None, tok=None):
     with urllib.request.urlopen(r) as x: return json.loads(x.read() or b"{}")
 host=api("/bootstrap","POST",{"name":"Milo"})["token"]
 inv=api("/invites","POST",{"role":"builder","project":"tribe"},host)["invite"]["code"]
-maya=api("/join","POST",{"code":inv,"name":"Maya"})["token"]
+maya=api("/join","POST",{"code":inv,"name":"Maya"}); maya_id=maya["member"]["id"]; maya=maya["token"]
 m=api("/chat/general/vote","POST",{"pitch":{"title":"Add a double jump","body":"Feels better.\n- [ ] Jump twice\n- [ ] Reset on landing"},"minutes":0},maya)["message"]
 assert m["vote"]["pitch"]["title"]=="Add a double jump" and m["text"].startswith("Proposal:"), m
 api(f"/chat/general/vote/{m['id']}","POST",{"option":"yes"},maya); api(f"/chat/general/vote/{m['id']}","POST",{"option":"yes"},host)
@@ -27,6 +27,11 @@ with sync_playwright() as p:
         sel = "#m2-plus" if mob else ".cx-plus"
         pg.click(sel); pg.wait_for_timeout(500); assert pg.locator(".pl-item[data-pl=propose]").count()==1 and pg.locator(".pl-item[data-pl=attach]").count()==1
         pg.click('[data-pl="propose"]'); pg.wait_for_timeout(400); pg.fill("#pl-title", "Level select screen"); pg.click("#pl-prop [type=submit]"); pg.wait_for_function("[...document.querySelectorAll('.vt-q')].some(e => e.textContent.includes('Level select screen'))", timeout=8000)
+        # a note written in a private chat goes into the notes, and not a word of it is posted anywhere
+        pg.evaluate("i => TribeDM.open(i)", maya_id); pg.wait_for_function("TribeDM.current().startsWith('dm-')")
+        note=f"The surprise is a cake ({name})"; pg.once("dialog", lambda d: d.accept(note)); pg.click(sel); pg.click('[data-pl="note"]')
+        pg.wait_for_function("n => TribeClient.api('/secretary').then(d => JSON.stringify(d).includes(n))", arg=note, timeout=10000, polling=300)
+        assert not any("cake" in (x.get("text") or "") or "@secretary" in (x.get("text") or "") for x in api("/chat/general",tok=host)["messages"]), "the note was posted in General"
         assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
         assert not errs, errs
 srv.terminate()

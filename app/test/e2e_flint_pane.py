@@ -6,6 +6,8 @@ with Flint first, and his thread and composer. Background helpers move to Agents
 
 Usage: python app/test/e2e_flint_pane.py [--shots]
 """
+import os; os.environ.setdefault("TRIBE_LOOK_STILL", "0")   # about what opens by itself (docs/BATCH-TESTING.md)
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import json, os, random, subprocess, sys, tempfile, time, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright

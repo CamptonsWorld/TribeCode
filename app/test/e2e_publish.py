@@ -9,6 +9,7 @@ UI: the publish sheet (check result, play link, QR), the 🚀 button in the prev
 and the phone sheet.
 Usage: python app/test/e2e_publish.py [--shots]
 """
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import http.client, json, os, re, subprocess, sys, tempfile, time, urllib.request, urllib.error
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -187,6 +188,7 @@ def main():
             # the dashboard card
             if pg.evaluate("!!(window.TribeShell && window.TribeShell.go)"):
                 pg.evaluate("window.TribeShell.go('dashboard')")
+            pg.click("#pj-home-slot .ph-band [data-ph=today]", timeout=15000)   # the project's home is its preview; Today opens the rest
             try:
                 pg.wait_for_selector("#pb-dash", timeout=8000)
                 assert "kombucha" in pg.text_content("#pb-dash").lower()

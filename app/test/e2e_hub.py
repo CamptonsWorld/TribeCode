@@ -185,7 +185,7 @@ def main():
             host.click("#rail-logo"); host.wait_for_selector("#view-hub:not(.hidden) #dash-now")
             assert host.evaluate("location.hash") == "#/hub"
             wait_text(host, ".hub-head .hid-eb", "YOUR DASHBOARD"); wait_text(host, "#dash-now .eyebrow", "RIGHT NOW")   # the one hero: what needs you
-            wait_text(host, "#crumb-label", "Your dashboard"); assert host.evaluate("document.querySelector('#rail-logo').classList.contains('on')")
+            wait_text(host, "#crumb-label", "Your dashboard"); host.wait_for_function("document.querySelector('#rail-logo').classList.contains('on')", timeout=5000)
             # your projects, most recently active first: both of Milo's (a folder project is named after its folder)
             host.wait_for_selector(f"#hh-strip [data-hh-pid='{lan}']"); host.wait_for_selector(f"#hh-strip [data-hh-pid='{sk}']")
             wait_text(host, "#hh-strip", "lantern"); wait_text(host, "#hh-strip", "Sketches")

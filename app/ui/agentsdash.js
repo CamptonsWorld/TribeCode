@@ -133,6 +133,7 @@
   let lastEl = null, painted = 0;
   async function render(el, tries = 0) {
     const n = ++seq; lastEl = el;
+    if (el._pid !== C.project()) { el._pid = C.project(); el._d = null; el.innerHTML = ''; }   // the project before goes at once
     if (window.TribeOffice) window.TribeOffice.load().then(() => { if (n === seq && painted === n && el.isConnected && onView() && el._d) paint(el, el._d); });
     setTimeout(() => { if (n === seq && painted !== n && el.isConnected && onView()) { const w = el.querySelector('.ad-wait'); if (w) w.remove(); paint(el, fallback()); } }, 2000);
     if (!el.querySelector('#ad-dash') && !el.querySelector('.ad-wait')) el.insertAdjacentHTML('afterbegin', '<p class="faint ad-wait">Loading the agents…</p>');
@@ -329,6 +330,7 @@
     if (!b) { const row = t.closest('[data-ad-agent]'); if (row) openAgent(row.dataset.adAgent); }
   }
   C.on('project', () => { moreAgents = false; cfCache = { at: 0, pid: '', d: null }; });
+  document.addEventListener('tribe-tasks', () => { if (lastEl && lastEl.isConnected && lastEl._d && onView()) paint(lastEl, lastEl._d); });   // another project's tasks can come after its agents
 
   // feat/p10-office: while the hub waits for a first agent, it turns into the dashboard by itself when one connects;
   // the office and the agents switch repaint it too

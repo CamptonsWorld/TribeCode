@@ -220,7 +220,7 @@
     e.preventDefault(); if (!(SEL && SEL.key === x.key && SEL.kind === x.kind)) pick(x);
     post({ t: 'menu', x: e.clientX, y: e.clientY, key: x.key, kind: x.kind });
   }, true);
-  document.addEventListener('mousedown', function (e) { if (e.target.closest('[data-ph]') || (e.shiftKey && !e.target.closest('.wdz-tb,.wdz-bar,.wdz-sp'))) e.preventDefault(); }, true);   // shift-click picks things, it does not stretch a text selection   // the box is part of the design here, not a form to fill in
+  document.addEventListener('mousedown', function (e) { if (CM || e.target.closest('[data-ph]') || (e.shiftKey && !e.target.closest('.wdz-tb,.wdz-bar,.wdz-sp'))) e.preventDefault(); }, true);   // shift-click picks things, it does not stretch a text selection   // the box is part of the design here, not a form to fill in   // while commenting, a press on the words doesn't start typing in them (their toolbar came up under the pointer and took the click)
   document.addEventListener('submit', function (e) { e.preventDefault(); }, true);
   // (round 2) drag a selected picture inside its frame to choose what stays in view; the focus point is saved in percent
   var pdrag = null;

@@ -239,7 +239,15 @@ def main():
                 phone.wait_for_selector("#chat-list .msg.pp-flash"); phone.wait_for_selector("#person-panel", state="hidden")
                 phone.wait_for_selector(".pp-pill:not(.hidden)"); phone.click(".pp-pill")
                 phone.wait_for_selector("#person-panel.sheet:not(.hidden)")
-                phone.click("#pp-scrim", position={"x": 20, "y": 20}); phone.wait_for_selector("#person-panel", state="hidden")
+                phone.click("#pp-scrim", position={"x": 20, "y": 20}); phone.wait_for_selector("#person-panel", state="hidden"); phone.close()
+                # a friend's profile on a phone › Ask their AI: their sheet with the box open, over the page you are on
+                phone = login(b, {"width": 390, "height": 844}, "Milo", "#F26B1D", milo, pq, mobile=True)
+                phone.wait_for_function("id => (TribeClient.state().members || []).some(m => m.role === 'agent' && m.owner === id)", arg=mid, timeout=10000)
+                phone.evaluate("TribeApp.show('tasks')"); phone.evaluate("id => TribeMobile.profile(id)", mid); phone.click("#m2-profile [data-pf='ask']")
+                phone.wait_for_function("document.activeElement === document.querySelector('#person-panel.sheet #pp-ask input')", timeout=10000)
+                assert phone.evaluate("document.body.dataset.view") == "tasks", "it doesn't take you anywhere"
+                phone.keyboard.type("Can you add a sound?"); phone.keyboard.press("Enter"); phone.wait_for_selector("#pp-ask", state="hidden")
+                assert any(m["text"] == f"@{ma_id} Can you add a sound?" for m in ok(api("/agents/channel", token=milo, project=pq))["messages"]), "asked"
             except Exception:
                 for pg_ in b.contexts:
                     for x in pg_.pages:

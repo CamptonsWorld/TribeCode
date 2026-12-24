@@ -272,13 +272,14 @@
 
   const canShare = () => !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
   async function share(opts = {}) {
-    if (!inCall) return;
     if (screen) return stopShare();
     if (!canShare()) {   // phones (iPhones never) can't start a share: the next-options sheet, not a dead button
       emit('cant-share');
       if (window.TribeNextOpts) return window.TribeNextOpts.sheet('screenshare');
       return toast('Screen sharing needs a computer: phones can watch a share but not start one. Open TribeCode on a laptop to present.', 'warn');
     }
+    if (!inCall) await join();   // from Ctrl K without a call: into it first, like the button in a chat
+    if (!inCall) return;   // it said why
     try { screen = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 15 }, audio: !!(opts.audio ?? pref('shareAudio', false)) }); }
     catch { return; }
     const [track] = screen.getVideoTracks(); track.onended = () => stopShare();

@@ -116,7 +116,7 @@
   }
 
   // ---------- the layer: the dim (four flat panels around a hole), the ring, the cursors, the caption and the bar ----------
-  let layer = null, ui = null;
+  let layer = null, ui = null, roomRO = null;
   const EXTRAS = ['#dw-end', '#dw-pin'];
   function mount() {
     unmount();
@@ -144,10 +144,12 @@
     ui.querySelector('#dw-skip').onclick = () => skipToEnd();
     ui.querySelector('#dw-exit').onclick = () => exit();
     ui.querySelector('#dw-dots').onclick = e => { const b = e.target.closest('[data-i]'); if (b) jump(Number(b.dataset.i)); };
+    if (window.ResizeObserver) { roomRO = new ResizeObserver(() => document.body.style.setProperty('--dw-room', `${Math.round(innerHeight - capTop())}px`)); roomRO.observe($('#dw-cap')); }   // demowatch.css: a phone's sheet stops above the caption
     paintCtl();
   }
   function unmount() {
     for (const id of ['#dw-layer', '#dw-ui', ...EXTRAS]) { const e = $(id); if (e) e.remove(); }
+    if (roomRO) { roomRO.disconnect(); roomRO = null; } document.body.style.removeProperty('--dw-room');
     layer = null; ui = null; document.body.classList.remove('dw-on', 'dw-acting');
   }
   function spot(el, keep) {
@@ -186,12 +188,25 @@
     await hold(220);   // he settles before anything else happens
   }
   function ripple(id) { const c = cursors[id]; if (!c || calm()) return; const r = document.createElement('i'); r.className = 'dw-ripple'; r.style.left = c.x + 'px'; r.style.top = c.y + 'px'; r.style.setProperty('--c', c.el.style.getPropertyValue('--c')); (layer || document.body).appendChild(r); setTimeout(() => r.remove(), 900); }
+  // His caption lies over the end of the page (all the more on a phone), so what he shows moves up into the part it leaves
+  // free. A list that already ends there, like a chat, gets room under its last line until tidy().
+  const capTop = () => { const c = $('#dw-cap'); return c ? c.getBoundingClientRect().top : innerHeight - 140; };
+  let padded = [];
+  function reveal(el) {
+    const boxes = []; for (let b = el.parentElement; b; b = b.parentElement) if (/auto|scroll/.test(getComputedStyle(b).overflowY)) boxes.push(b);
+    // how far up it has to go in this box, never so far that its first line leaves; under 0: that line is out of sight and comes back
+    const way = b => { const r = el.getBoundingClientRect(), head = r.top - b.getBoundingClientRect().top - 14; return head < 0 ? head : Math.max(0, Math.min(r.bottom + 14 - capTop(), head)); };
+    for (const b of boxes) b.scrollTop += way(b);
+    const b = boxes[0], more = b ? way(b) : 0;
+    if (more <= 0 || el.offsetHeight + 28 > capTop() - b.getBoundingClientRect().top) return;
+    b.style.paddingBottom = `${parseFloat(getComputedStyle(b).paddingBottom) + more}px`; padded.push(b); b.scrollTop += more;
+  }
   // point: the watchdog finds the target, the spotlight and a cursor go there; a miss is logged and skipped
   async function point(name, sel, opts = {}) {
     const el = await find(sel, opts.ms || 2000);
     log.push({ step: STEPS[idx] && STEPS[idx].id, target: name, found: !!el });
     if (!el) { note(`(I couldn’t find ${name} on this screen, so I’ll keep going.)`); spot(null); return null; }
-    if (opts.scroll !== false) { const r = el.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight - 140) el.scrollIntoView({ block: 'center', behavior: 'instant' }); }
+    if (opts.scroll !== false) reveal(el);
     spot(el); followSel = sel; await glide(opts.who || 'me', el, opts.dx, opts.dy);
     return el;
   }
@@ -275,6 +290,7 @@
     try { if (W2.TribeFilesView && W2.TribeFilesView.closeMenus) W2.TribeFilesView.closeMenus(); } catch {}
     game({ auto: false }); closePreview();
     for (const id of ['#dw-pin']) { const e = $(id); if (e) e.remove(); }
+    for (const b of padded) b.style.paddingBottom = ''; padded = [];
     dropCursor('maya');
   }
   const task = title => (db().tasks[PID] || []).find(t => t.title === title);
@@ -300,11 +316,12 @@
       await hold(300);
       await point('the empty dashboard', ['#hub-hero.hub-empty', '#hub-hero', '#view-hub']);
       await hold(1400);
-      note('The rail on the left is empty too: every circle there will be a project.');
-      await point('the empty rail', ['#pj-rail', '.rail']);
+      const rail = pick(['#pj-rail', '.rail']);   // a phone has none: its projects are behind the name at the top
+      note(rail ? 'The rail on the left is empty too: every circle there will be a project.' : 'Your projects will be behind the name at the top. Nothing there yet either.');
+      await point(rail ? 'the empty rail' : 'where projects go', rail ? ['#pj-rail', '.rail'] : '#hpt-brand');
     } },
     { id: 'tribe', title: 'Make a tribe', dur: 16000, say: 'A tribe is a group of friends, people and AIs, making things together. Mine starts with one click.', async run() {
-      if (!db().blank && db().projects.some(p => p.id === PID)) { note('The tribe is already here.'); await point('the tribe', ['#pj-rail']); return; }
+      if (!db().blank && db().projects.some(p => p.id === PID)) { note('The tribe is already here.'); await point('the tribe', ['#pj-rail', '#m2-face', '#hpt-brand']); return; }
       try { if (window.TribeHub) swap(() => window.TribeHub.open('home')); } catch {}
       const go1 = await point('Start your first project', ['#hub-host', '#hub-hero .he-go']);
       await press(go1);
@@ -321,7 +338,7 @@
       try { if (window.TribeLocalSetup && window.TribeLocalSetup.state().open) window.TribeLocalSetup.close(); } catch {}
       create({ name: NAME, bio: BIO });
       await inProject(); show('home'); await real(350);
-      await point('the Ember Café circle', [`#pj-rail [data-pj-open="${PID}"]`, '#pj-rail']);
+      await point('the Ember Café circle', [`#pj-rail [data-pj-open="${PID}"]`, '#pj-rail', '#m2-face']);   // on a phone it is the button at the top left
       await hold(700);
       await point('its dashboard', ['#pj-check', '#view-home']);
     } },
@@ -382,8 +399,8 @@
       if (!(S.state() || {}).open) return;
       const tpl = await point('the café template', ['#wdz-start [data-tpl="cafe"]', '#wdz-start'], { ms: 2500 });
       await press(tpl, 'me', false);
-      const cfg = window.TribeSiteCfg && window.TribeSiteCfg.fromTemplate('cafe', { name: NAME });
-      if (cfg) await S.open({ pid: PID, cfg }); else await S.useTemplate('cafe', true);
+      const T = window.TribeSiteCfg, cfg = T && T.fromTemplate('cafe', { name: NAME, tagline: 'Good coffee, warm bread and a table by the window.' });
+      if (cfg) { cfg.pages[0].blocks[0].props.img = T.illustration('cafe', cfg); await S.open({ pid: PID, cfg }); } else await S.useTemplate('cafe', true);
       await real(300);
       await point('the site', ['#wdz-framewrap', '#wdz-frame'], { dx: 0.25, dy: 0.45 });
       await typeCmd('make the buttons work');
@@ -432,8 +449,8 @@
       if (make) {
         await point('what a company adds', [() => make.closest('section, .co-ig, .hero-card, .card'), '#view-company']);
         await hold(1400);
-        const b = await point('Make it a company', ['#co-quick', '#co-make']);   // Skip the questions: the company is made in one press
-        await press(b);
+        await press(await point('Turn on Company', '#co-make'));
+        await press(await point('Skip the questions', '#cs-skip'));   // the five questions can wait: made the usual way in one press
       }
       await point('the company', ['#view-company .co-seats', '#co-su', '#view-company'], { ms: 2500 });
       await hold(600);

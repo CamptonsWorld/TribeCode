@@ -25,7 +25,7 @@
 .ac-row b, .ac-way b { font-size: 14px; font-weight: 650; }
 .ac-row small, .ac-way small { color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ac-way .i { color: var(--muted); flex: none; }
-.ac-face { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--ac); color: var(--white);
+.ac-face { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--ac); color: #fff;
   font-weight: 700; font-size: 15px; border: 1px solid var(--edge); }
 .ac-face.sm { width: 20px; height: 20px; font-size: 11px; }
 .ac-face.lg { width: 44px; height: 44px; font-size: 21px; }

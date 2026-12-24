@@ -8,7 +8,7 @@ sidebar and the page, leaving one slim bar, the preview and Flint.
 4. Esc peels layers: comment mode → edit/picker mode → the workspace.
 5. The ⋯ menu holds the secondary tools (screenshot, desktop shortcut).
 6. A deep link (#/preview/<project>) opens straight into the workspace.
-7. Phones (390 px): full-screen preview, Back in the bar, Flint as a bottom sheet.
+7. Phones (390 px): the preview fills the screen down to the tabs, Back in the bar, Flint as a bottom sheet.
 Usage: python app/test/e2e_preview_focus.py [--shots]   (SHOTS_DIR=... to choose where screenshots go)
 """
 import json, os, subprocess, sys, tempfile, time, urllib.request, urllib.error
@@ -221,7 +221,8 @@ def main():
             assert ph.locator("#pvw .pvw-back").is_visible(), "Back in the phone bar"
             assert not ph.locator("#pvw .pvw-jump").is_visible(), "no quick-jump row on phones"
             r = ph.evaluate("(() => { const e = document.querySelector('#pvw'); const b = e.getBoundingClientRect(); return [b.width, b.height]; })()")
-            assert r[0] >= 389 and r[1] >= 800, f"full screen on phones: {r}"
+            tabs = ph.evaluate("(document.querySelector('#ssn-tabs') || { offsetHeight: 0 }).offsetHeight")   # the app's tabs stay below it
+            assert r[0] >= 389 and r[1] + tabs >= 843, f"full screen on phones: {r}, tabs {tabs}"
             assert ph.evaluate("getComputedStyle(document.querySelector('#pvf')).position") == "absolute", "Flint is a bottom sheet on phones"
             shot(ph, "phone")
             ph.click("#pvw .pvw-back")

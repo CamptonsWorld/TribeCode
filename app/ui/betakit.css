@@ -18,7 +18,7 @@
 .bk-sw[aria-checked="true"] .bk-knob::after { transform: translateX(14px); background: var(--accent-ink, var(--canvas)); }
 
 /* danger buttons */
-.btn.bk-danger { background: var(--alert); border-color: var(--alert); color: var(--white, #fff); }
+.btn.bk-danger { background: var(--alert); border-color: var(--alert); color: #14171C; }
 .btn.bk-danger:disabled { opacity: .5; cursor: not-allowed; }
 .btn.bk-danger-line { color: var(--alert); border-color: color-mix(in srgb, var(--alert) 40%, var(--edge)); }
 .btn.bk-danger-line:hover { background: color-mix(in srgb, var(--alert) 10%, var(--surface)); }

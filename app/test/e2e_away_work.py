@@ -79,7 +79,7 @@ def main():
             pg.goto(WEB + "/manifest.webmanifest"); signed_in("Jen", jen); pg.goto(WEB + "/?skipIntro=1"); online()
             pg.evaluate("navigator.serviceWorker.ready")
             # Jen opens neither the Work board nor Files: this device gets them by itself a moment after the start
-            pg.wait_for_function("s => Object.keys(localStorage).some(k => k.startsWith('tribecode.copy:') && k.endsWith('/docs/' + s))", arg=notes, timeout=30000)
+            pg.wait_for_function("all => all.every(s => Object.keys(localStorage).some(k => k.startsWith('tribecode.copy:') && k.endsWith('/docs/' + s)))", arg=[rules, story, notes], timeout=30000)
 
             # ---------------- the tribe's computer goes off ----------------
             off(srv); pg.wait_for_function("!TribeClient.connected()", timeout=10000)

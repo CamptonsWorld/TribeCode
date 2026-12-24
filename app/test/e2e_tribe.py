@@ -140,7 +140,7 @@ def main():
             host.wait_for_function("document.querySelector('#chat-list').innerText.includes('controller support')", timeout=5000)
             chat(host).fill("#chat-input", "/task Controller support")
             chat(host).press("#chat-input", "Enter")
-            friend.wait_for_function("document.querySelector('#chat-list').innerText.includes('Made that a task')", timeout=5000)
+            wait_text(host, ".toast", "Task added: Controller support")   # the command makes the task and nothing is posted (sched.js)
 
             # tasks board: friend sees the task, drags it to In progress; host sees the move live
             host.click('[data-nav="tasks"]:visible'); friend.click('[data-nav="tasks"]:visible')
@@ -167,7 +167,7 @@ def main():
             # ---- approval board ----
             host.evaluate("TribeApp.show('board')"); friend.evaluate("TribeApp.show('board')")
             wait_text(host, "#prop-list", "No open proposals")
-            host.dblclick("#vision-text"); host.keyboard.type("Cozy co-op pixel adventure. Never competitive."); host.click("#view-board h1")
+            host.dblclick("#vision-text"); host.keyboard.type("Cozy co-op pixel adventure. Never competitive."); host.click("#prop-list")
             wait_text(host, ".toast", "VISION.md saved")
             assert "Never competitive" in Path(tmp, "VISION.md").read_text()
             host.click("#prop-new")
@@ -346,6 +346,7 @@ def main():
 
             # ---- follow mode ----
             host_id = host.evaluate("TribeClient.state().me.id")
+            if friend.is_visible("#dash-coach"): friend.click("#dash-coach-ok")   # the hint about the flame, "Got it": it sits where this menu opens
             friend.locator(f'#room-list [data-follow="{host_id}"]').dispatch_event('click')   # the room list is hidden on desktop
             chat(friend).click("#dm-menu [data-act='follow']")   # clicking a person offers Message / Follow
             friend.wait_for_selector("#view-bugs:not(.hidden)", timeout=5000)

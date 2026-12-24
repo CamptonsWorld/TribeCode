@@ -2,7 +2,7 @@
 // chat column (a bottom sheet on phones): who they are, what they and their Claude are on now, and one
 // timeline of their commits, agent prompts, chat and notes. Chat items jump to the message in the main
 // chat; commits and prompts show the chat around that moment.
-//   window.TribePeople = { open(memberId), close(), statusLine(el) }
+//   window.TribePeople = { open(memberId, { ask, stay }), close(), statusLine(el) }   ask: with "Ask their AI" open; stay: over the page you are on
 // Server: server/people.js (GET /api/people/:id). Hooks are event delegation only, so no other UI file
 // needs to change: .msg[data-by] avatars/names, #room-list .person avatars (+ a "Profile" item in the
 // room menu), agents panel names, and any element with data-person="<member id>".
@@ -88,7 +88,9 @@
     document.body.classList.toggle('pp-sheet', isPhone());
     if (!data) el.innerHTML = skeleton(mid);
     await load();
-    if (!opts.noFocus) el.focus({ preventScroll: true });
+    const ask = opts.ask && cur === mid && el.querySelector('#pp-ask');
+    if (ask) { ask.classList.remove('hidden'); ask.querySelector('input').focus(); }
+    else if (!opts.noFocus) el.focus({ preventScroll: true });
   }
   function close() {
     const el = $('#person-panel'); if (el) el.classList.add('hidden');

@@ -154,7 +154,7 @@
 
   // ---------- delete my account ----------
   async function wipeDevice() {
-    try { localStorage.clear(); sessionStorage.clear(); } catch {}
+    window.TribeStore.wipe();   // and a message coming in behind the card isn't saved again
     try { if (window.caches) for (const k of await caches.keys()) await caches.delete(k); } catch {}
     try { if (indexedDB.databases) for (const d of await indexedDB.databases()) if (d.name) indexedDB.deleteDatabase(d.name); } catch {}
     try { if ('serviceWorker' in navigator) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } catch {}

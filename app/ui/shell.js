@@ -11,7 +11,7 @@
 // With no project selected (the Global Hub, app/ui/hub.js) the four rows are the Global ones: Hub · Global docs ·
 // All repos · Agent fleet, and the header is the tribe.
 // One registry (DEST) drives the nest, the tabs, the breadcrumb menu and the Ctrl K palette.
-// Also: the workspace switcher (tribe, project views, pinned projects, collaborative rooms, personal scratchpad, new
+// Also: the workspace switcher (tribe, project views, pinned projects, collaborative rooms, a note of your own, new
 // project, paste an invite link), the + New menu (phones' orange action), the right panel's preview mode and the
 // agent detail in the right panel (task, hand-offs, conflicts, reviews, recent timeline).
 // Public: window.TribeShell = { render, onShow, preview, closePreview, switcher, go, dests, openNew, recent, previewAgent }.
@@ -85,7 +85,7 @@
     { key: 'capture', label: 'Capture to notes', icon: 'i-doc', kind: 'Action', keys: 'voice speech transcribe dictate record notes toggle', hint: 'Ctrl Shift N', run: () => window.TribeCapture && window.TribeCapture.toggle() },
     { key: 'settings', label: 'Settings', icon: 'i-gear', group: 'foot', kind: 'Action', keys: 'preferences profile name color folder brain', run: () => window.TribeSettings && window.TribeSettings.open() },
     { key: 'invite', label: 'Invite friends', icon: 'i-users', group: 'foot', kind: 'Action', keys: 'link join share qr', run: () => App().openInvite() },
-    { key: 'scratch', label: 'Scratchpad', icon: 'i-quill', kind: 'Action', keys: 'notes jot snippet quick personal scratch', run: () => openScratch() },
+    { key: 'scratch', label: 'Start a note', icon: 'i-quill', kind: 'Action', keys: 'notes jot snippet quick personal private only me scratchpad', run: () => window.TribeHub && window.TribeHub.startNote() },   // only you see it (hub.js)
     { key: 'panel', label: 'Toggle right panel', icon: 'i-list', kind: 'Action', keys: 'right panel in the room sidebar show hide preview', run: () => setPanel(!document.body.classList.contains('panel-off')) },
     { key: 'context', label: 'Tribe context', icon: 'i-doc', kind: 'Action', keys: 'context tribe_context brief drawer', hint: 'Ctrl Shift K', run: () => { const b = $('#ctx-btn'); if (b) b.click(); } },
     { key: 'market', label: 'Marketplace', icon: 'i-wrench', kind: 'Go to', keys: 'marketplace market widgets skills templates connectors mcp libraries tools playbooks starters legal academy browse add hot new', run: () => window.TribeMarket && window.TribeMarket.open() },   // v0.27 company: the Marketplace (market.js)
@@ -119,12 +119,6 @@
   // Work and the Agent fleet belong to your dashboard too: the global sidebar stays (router.js, docs/NAVIGATION.md).
   const isGlobal = () => window.TribeRouter ? window.TribeRouter.isGlobal() : (document.body.dataset.view === 'hub' || document.body.dataset.view === 'work' || (document.body.dataset.view === 'agents-hub' && document.body.dataset.scope === 'global'));
   const hubOpen = m => { if (window.TribeHub) window.TribeHub.open(m); };
-  function openScratch() {
-    // Phones, no tribe yet, or already on Home: Home shows the scratchpad in its own page.
-    if (isPhone() || !C.connected() || isGlobal()) { hubOpen('home'); setTimeout(() => { const t = $('#hub-scratch .sc-in') || $('#scratch-in'); if (t) t.focus(); }, 150); return; }
-    setPanel(false); closePreview();
-    setTimeout(() => { const t = $('#scratch-in'); if (t) { t.focus(); t.scrollIntoView({ block: 'nearest' }); } }, 60);
-  }
   const COUNT = { bugs: 1, requests: 1, reviews: 1, handoffs: 1 };
   const TAB_ICO = { tasks: 'board', bugs: 'bug', board: 'vote', milestones: 'flag', calendar: 'calendar', repo: 'git', visuals: 'photo', roles: 'people', requests: 'inbox',
     agents: 'agent', 'agents-hub': 'plug', 'mcp-directory': 'link', ownership: 'map', conflicts: 'merge', handoffs: 'hand', reviews: 'eye', changes: 'list', plan: 'sun', secretary: 'quill' };   // feat/shell-polish
@@ -231,7 +225,7 @@
     el.querySelectorAll('[data-dest]').forEach(b => b.onclick = () => go(b.dataset.dest));
   }
   document.addEventListener('click', e => { const m = e.target.closest && e.target.closest('#wt-more'); if (!m) return; e.preventDefault(); e.stopPropagation(); popEl && popEl.id === 'wt-more-pop' ? closePop() : moreViews(m); });
-  document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('#view-tabs [data-tab]'); if (t) { e.preventDefault(); go(t.dataset.tab); if (t.dataset.cfseg && window.TribeCodeFiles) setTimeout(() => window.TribeCodeFiles.set(t.dataset.cfseg), 0); } });
+  document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('#view-tabs [data-tab]'); if (t) { e.preventDefault(); if (t.dataset.tab === 'docs-files' && t.classList.contains('on') && window.TribeDocs && window.TribeDocs.shelf) window.TribeDocs.shelf(); go(t.dataset.tab); if (t.dataset.cfseg && window.TribeCodeFiles) setTimeout(() => window.TribeCodeFiles.set(t.dataset.cfseg), 0); } });
   window.addEventListener('tribe:cf', () => { tabsSig = ''; drawTabs(); });
   document.addEventListener('keydown', e => {   // arrow keys move along the tabs
     const t = e.target.closest && e.target.closest('#view-tabs [data-tab]'); if (!t || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
@@ -283,7 +277,6 @@
     const k = st.dataset.stream; closeDrawer();
     const lit = () => drawStreams();   // the lit row follows the conversation that is open, not the last view change
     if (k === 'general') return go('chat');
-    if (k === 'agents') { coord('agents'); setTimeout(() => { const t = $('#talk-input'); if (t) { t.scrollIntoView({ block: 'center' }); t.focus(); } }, 400); return; }
     if (k.startsWith('dm:') && window.TribeDM) Promise.resolve(window.TribeDM.open(k.slice(3))).then(lit, lit);
     if (k.startsWith('ch:') && window.TribeDM) Promise.resolve(window.TribeDM.openChannel(k.slice(3))).then(lit, lit);   // feat/chat2
   });
@@ -391,14 +384,14 @@
         ${cur ? `<h6>${esc((list.find(p => p.id === cur) || {}).name || 'Project')}</h6><div class="sw-views">${[['home', 'Dashboard', 'i-home'], ['tasks', 'Work board', 'i-check'], ['repo', 'Code', 'i-git'], ['updates', 'Timeline', 'i-bell']].map(([k, l, i]) => `<button data-dest="${k}" class="sw-view">${ico(i, 15)}<span>${l}</span></button>`).join('')}</div>` : ''}
         ${groupH('Pinned', pinnedL)}${groupH('Collaborative rooms', rooms)}${groupH(rooms.length || pinnedL.length ? 'Personal' : 'Projects', personal)}
         <button data-sw="workshop" class="sw-scratch"><span class="sw-ico">${ico('i-wrench')}</span><span>Workshop<small>Skills, recipes, templates and assets</small></span></button>
-        <button data-sw="scratch" class="sw-scratch"><span class="sw-ico">${ico('i-quill')}</span><span>Personal scratchpad<small>Notes only you see</small></span></button>
+        <button data-sw="scratch" class="sw-scratch"><span class="sw-ico">${ico('i-quill')}</span><span>Start a note<small>Only you can see this</small></span></button>
         <hr>${scoped || !on ? '' : `<button data-pj-new>${ico('i-plus')}<span>New project</span></button>`}<button data-sw="join">${ico('i-link')}<span>Paste invite link</span></button>${cur ? `<button data-dest="project-settings">${ico('i-gear')}<span>Project settings</span></button>${window.TribeVersions ? `<button data-dest="versions">${ico('i-refresh')}<span>History</span></button>` : ''}` : ''}<button data-dest="customize">${ico('i-sparkle')}<span>Customize</span></button></div>`,
       { id: 'project-menu', side: anchor.id === 'nest-switch' ? 'right' : 'below', cls: 'sh-wide' + (anchor.id === 'side-switch' ? ' sh-under-switch' : '') });
     el.querySelectorAll('[data-dest]').forEach(b => b.onclick = () => go(b.dataset.dest));
     el.querySelectorAll('.sw-row [data-pj-open]').forEach(b => b.onclick = () => { const id = b.dataset.pjOpen; closePop(); closeDrawer(); if (id === (PJ() && PJ().current())) App().show('home'); else PJ().switchTo(id, 'home'); });
     el.querySelectorAll('[data-pin]').forEach(b => b.onclick = async e => { e.stopPropagation(); await togglePin(b.dataset.pin); switcher(anchor); });
     el.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => { const k = b.dataset.sw; closePop(); closeDrawer();
-      if (k === 'hub') hubOpen('home'); else if (k === 'workshop') { const w = document.getElementById('rail-workshop'); if (w) w.click(); } else if (k === 'scratch') openScratch(); else if (k === 'join') window.TribeSettings && window.TribeSettings.joinPrompt(); });
+      if (k === 'hub') hubOpen('home'); else if (k === 'workshop') { const w = document.getElementById('rail-workshop'); if (w) w.click(); } else if (k === 'scratch') window.TribeHub.startNote(); else if (k === 'join') window.TribeSettings && window.TribeSettings.joinPrompt(); });
     return el;
   }
   $('#crumb-section').addEventListener('click', e => { e.stopPropagation(); popEl && popEl.id === 'section-menu' ? closePop() : sectionMenu(e.currentTarget); });

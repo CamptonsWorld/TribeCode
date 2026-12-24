@@ -121,9 +121,9 @@ def main():
             pg.wait_for_function("TribeProjects.list().length === 1 && !TribeProjects.list()[0].untouched", timeout=10000)
             pg.screenshot(path=str(SHOTS / "nc-2-first-version.png"))
             assert len(ok(api(PORT_A, "/projects", token=tok))["projects"]) == 1, "exactly one project"
-            # Home now has the project (Quick start), not the sentence
+            # Home now has the project (Your projects), not the sentence
             pg.keyboard.press("Escape"); pg.evaluate("document.querySelectorAll('#fl-look, .flk, [data-firstlook]').forEach(e => e.remove())")
-            pg.evaluate("TribeHub.open('home')"); pg.wait_for_selector("#view-hub:not(.hidden) #hub-hero", timeout=10000)
+            pg.evaluate("TribeHub.open('home')"); pg.wait_for_selector("#view-hub:not(.hidden) #hh-prev .hh-card", timeout=10000)
             pg.wait_for_function("!document.querySelector('#hub-idea')", timeout=10000)
 
             # in the project the sidebar is still quiet: no Set up company (Agents is always there, feat/p13-office)
@@ -155,6 +155,18 @@ def main():
             assert not fp.evaluate("document.body.classList.contains('nc-quiet')"), "a friend's tribe has people: the full sidebar"
             fctx.close(); ctx.close()
 
+            # ---- 4b. joined with the page open on Home: on to the project, but whoever types on Home by then stays there
+            late = "const f = window.fetch; window.fetch = (u, o) => /\\/api\\/projects$/.test(String(u.url || u)) ? new Promise(r => setTimeout(r, 2000)).then(() => f(u, o)) : f(u, o);"   # a slow line: the projects come two seconds after the rest
+            for types in (False, True):
+                lc = b.new_context(viewport={"width": 1280, "height": 800}); named(lc, "Kai"); lc.add_init_script(late); lp = lc.new_page(); watch(lp)
+                lp.goto(A + "/?skipIntro=1&newcomer=1"); lp.wait_for_selector("#view-hub:not(.hidden)", timeout=15000)
+                lp.evaluate("([url, token]) => { TribeStore.set({ server: { url, token } }); TribeClient.connect(); }", [A, friend])
+                lp.wait_for_function("TribeClient.connected() && TribeClient.state().me", timeout=20000)
+                if types: lp.keyboard.press("a")
+                lp.wait_for_function("TribeProjects.loaded()", timeout=15000); lp.wait_for_timeout(400)
+                assert lp.evaluate("document.body.dataset.view") == ("hub" if types else "home"), f"typed on Home: {types}, now on {lp.evaluate('document.body.dataset.view')}"
+                lc.close()
+
             # ---- 5. another fresh tribe: a second person alone brings the rows back; real content keeps Quick start
             ctx = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True); named(ctx, "Ana"); ph = ctx.new_page(); watch(ph)
             ph.goto(B + "/?skipIntro=1&newcomer=1")
@@ -168,13 +180,13 @@ def main():
             assert not small, f"40px targets: {small}"
             btok = ph.evaluate("TribeStore.get().server.token")
             bpid = ok(api(PORT_B, "/projects", token=btok))["projects"][0]["id"]
-            # real content: a task. The project is no longer blank, Home shows Quick start
+            # real content: a task. The project is no longer blank, Home shows it
             ok(api(PORT_B, "/tasks", "POST", {"title": "Bake the first loaf"}, token=btok, project=bpid), "task")
             assert not ok(api(PORT_B, "/projects", token=btok))["projects"][0].get("untouched"), "a task makes it a real project"
             ph.reload(); ph.wait_for_function("TribeClient.connected()", timeout=20000)
-            ph.evaluate("TribeHub.open('home')"); ph.wait_for_selector("#view-hub:not(.hidden) #hub-hero", timeout=10000)
+            ph.evaluate("TribeHub.open('home')"); ph.wait_for_selector("#view-hub:not(.hidden) #hub-pjs .hub-pj", timeout=10000)   # a phone: rows, not cards
             ph.wait_for_function("TribeProjects.loaded()", timeout=10000); ph.wait_for_timeout(600)
-            assert ph.locator("#hub-idea").count() == 0 and ph.locator("#hub-resume, #hub-new").count() >= 1, "an existing tribe keeps Quick start"
+            assert ph.locator("#hub-idea").count() == 0 and "Your projects" in ph.text_content("#view-hub"), "an existing tribe has its projects there, not the sentence"
             assert len(ok(api(PORT_B, "/projects", token=btok))["projects"]) == 1
             # a second person (no agent): the rows come back
             assert ph.evaluate("document.body.classList.contains('nc-quiet')")

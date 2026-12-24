@@ -146,7 +146,7 @@ def main():
         wait_until(lambda: [m for m in msgs(milo) if m["by"] == mid], 8, "pixel posted in #general")
         ok(api("/chat/general", "POST", {"text": "@flint what tasks are open?"}, token=milo))
         fl = wait_until(lambda: [m for m in msgs(milo) if m["by"] == "flint"], 15, "flint replied")[-1]
-        assert fl.get("ai") and fl.get("basic") and "No AI is on" in fl["text"] and "level 1 tiles" in fl["text"], fl
+        assert fl.get("ai") and fl.get("basic") and "My AI isn't on right now" in fl["text"] and "level 1 tiles" in fl["text"], fl
         assert fl.get("replyTo") and fl["replyTo"]["by"], "Flint replies to the question"
         n = len([m for m in msgs(milo) if m["by"] == "flint"])
         ok(api("/chat/general", "POST", {"text": "thanks everyone, no question here"}, token=milo)); time.sleep(1.2)

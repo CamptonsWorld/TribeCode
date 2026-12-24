@@ -60,6 +60,9 @@
 .fd .fd-step #pj-check.hero .ock-card .ock-box { display: none; }
 .fd .fd-step #pj-check.hero .ock-card .ock-main { flex: 1; min-width: 0; }
 .fd .fd-step #pj-check.hero .ock-card .ock-acts { margin: 0 0 0 auto; flex: none; }
+/* what comes with a step (first tasks from the vision) gets a line of its own under the step */
+.fd .fd-step #pj-check.hero .ock-card { flex-wrap: wrap; }
+.fd .fd-step #pj-check.hero .ock-card .ock-inline { flex: 1 0 100%; }
 .fd .fd-step #pj-check.hero .ock-emo { flex: none; color: var(--ember); }
 .fd .fd-step #pj-check.hero .ock-head h3 { font: 600 11px/1.6 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .fd:not(.fd-nosug) .fd-step { margin-top: 6px; }

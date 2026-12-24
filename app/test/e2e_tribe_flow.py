@@ -181,6 +181,7 @@ def main():
             pg.wait_for_selector("#invite-modal:not(.hidden) .modal-card.io #io-pane[data-who='friend'] #tl-link", timeout=30000)
             pg.wait_for_function("/\\/t\\//.test(document.querySelector('#tl-link').textContent)", timeout=10000)   # the new tribe's link
             pg.evaluate("TribeInvite.close()")
+            pg.click("#pj-home-slot .ph-band [data-ph=today]")   # the project's home is its preview; Today opens the rest
             pg.wait_for_selector("#share-card", state="visible", timeout=20000)
             pg.wait_for_function("document.querySelector('#sc-line').textContent.includes('~/Games/HomeCrew')", timeout=10000)
             pg.wait_for_function("window.TribeClient && TribeClient.connected() && !TribeOffline.solo()", timeout=20000)
@@ -198,18 +199,18 @@ def main():
 
             # ---------- 4. a 390px phone: the same flow, a bottom sheet that fits every step ----------
             pg = page(390, 844)
-            pg.evaluate("TribeMobile.startTribe ? TribeMobile.startTribe() : TribeLocalSetup.start()"); opened(pg, "phone")
             FIT = "() => { const s = document.querySelector('#tn'), r = s.getBoundingClientRect(); return { w: r.width, l: r.left, over: s.scrollWidth - s.clientWidth, wide: [...s.querySelectorAll('*')].filter(e => e.getBoundingClientRect().right > innerWidth + 0.5).map(e => e.id || e.className).slice(0, 3) }; }"
+            # the list of places fits a phone (asked before there is a tribe: in a tribe that lives in this browser a project has one place)
+            pg.evaluate("TribeNew.open({ name: 'Pocket Two', where: 'device' })"); pg.wait_for_selector("#tn[data-step='2'] [data-tn-where]"); pg.wait_for_timeout(300)
+            pg.click("#tn [data-tn-where='cloud']"); pg.wait_for_timeout(200); f = pg.evaluate(FIT); assert not f["wide"], f
+            pg.click("#tn-x"); closed(pg, "phone places")
+            pg.evaluate("TribeMobile.startTribe ? TribeMobile.startTribe() : TribeLocalSetup.start()"); opened(pg, "phone")
             for step in (1, 4, 3):   # feat/live-preview: the tribe, then what you make (and where it lives), then friends
                 pg.wait_for_selector(f"#tn[data-step='{step}']"); pg.wait_for_timeout(300)
                 f = pg.evaluate(FIT); assert f["w"] <= 390 and f["l"] >= 0 and f["over"] <= 0 and not f["wide"], (step, f)
                 if step == 1: assert pg.evaluate("TribeNew.recommended()") == "device", "a phone: this device"; pg.fill("#tn-name", "Pocket Crew"); pg.click("#tn-create")
                 if step == 4: assert "In this browser" in pg.inner_text("#tn .tn-lives"); pg.click("#tn-skip4")
             pg.click("#tn-done"); closed(pg, "phone")
-            # the list of places fits a phone too
-            pg.evaluate("TribeNew.open({ name: 'Pocket Two', where: 'device' })"); pg.wait_for_selector("#tn[data-step='2'] [data-tn-where]"); pg.wait_for_timeout(300)
-            pg.click("#tn [data-tn-where='cloud']"); pg.wait_for_timeout(200); f = pg.evaluate(FIT); assert not f["wide"], f
-            pg.click("#tn-x"); closed(pg, "phone places")
             pg.context.close()
             b.close()
         errs = [e for e in errors if "ERR_CONNECTION_REFUSED" not in e and "cloud.tribe.test" not in e]

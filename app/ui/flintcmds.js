@@ -11,7 +11,12 @@
   const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch { return d; } }, set(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch {} } };
   const at = ms => new Date(Date.now() + ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   const dur = s => s >= 3600 ? `${Math.round(s / 360) / 10} hour${s === 3600 ? '' : 's'}` : s >= 60 ? `${Math.round(s / 6) / 10} minute${s === 60 ? '' : 's'}` : `${s} second${s === 1 ? '' : 's'}`;
-  const channel = () => (window.TribeChannels && window.TribeChannels.current && window.TribeChannels.current()) || 'general';
+  const channel = () => (window.TribeChannels && window.TribeChannels.current()) || 'general';   // the chat that is open: general, a channel or a private one
+  const chatName = ch => {
+    if (!/^dm-/.test(ch)) return window.TribeChannels ? window.TribeChannels.label(ch) : '#' + ch;
+    const id = window.TribeE2E && window.TribeE2E.withOf(ch), m = (C.state().members || []).find(x => x.id === id);
+    return `your chat with ${m ? String(m.name).split(/\s+/)[0] : 'them'}`;
+  };
   async function lastMsg() {
     const ch = channel(); let msgs = [];
     try { msgs = (await C.api('/chat/' + encodeURIComponent(ch))).messages || []; } catch {}
@@ -110,14 +115,14 @@
       const x = await lastMsg(); if (!x) return { text: 'The chat is empty: nothing to pin yet.' };
       const on = s.slots.on !== false; await C.api(`/chat/${encodeURIComponent(x.ch)}/pin`, { method: 'POST', body: { id: x.m.id, on } });
       H.pushUndo(on ? 'the pin' : 'the unpin', () => C.api(`/chat/${encodeURIComponent(x.ch)}/pin`, { method: 'POST', body: { id: x.m.id, on: !on } }));
-      return { text: `${on ? 'Pinned' : 'Unpinned'} “${String(x.m.text || 'the message').slice(0, 80)}” in #${x.ch}.`, acts: [['Open the chat', 'nav', 'chat']] };
+      return { text: `${on ? 'Pinned' : 'Unpinned'} “${String(x.m.text || 'the message').slice(0, 80)}” in ${chatName(x.ch)}.`, acts: [['Open the chat', 'nav', 'chat']] };
     },
     async 'chat.react'(s, H) {
       if (!H.connected()) return { text: 'Chat lives in a tribe. Start or join one first.' };
       const x = await lastMsg(); if (!x) return { text: 'The chat is empty: nothing to react to yet.' };
       const e = s.slots.emoji || '👍'; await C.api(`/chat/${encodeURIComponent(x.ch)}/react`, { method: 'POST', body: { id: x.m.id, emoji: e, on: true } });
       H.pushUndo(`the ${e}`, () => C.api(`/chat/${encodeURIComponent(x.ch)}/react`, { method: 'POST', body: { id: x.m.id, emoji: e } }));
-      return { text: `Reacted ${e} to “${String(x.m.text || 'the last message').slice(0, 80)}”.` };
+      return { text: `Reacted ${e} to “${String(x.m.text || 'the last message').slice(0, 80)}” in ${chatName(x.ch)}.` };
     },
     async 'task.reopen'(s, H) { return taskPatch(s, H, t => ({ status: 'backlog' }), t => `Reopened “${t.title}”: it’s back in To do.`); },
     async 'task.unassign'(s, H) { return taskPatch(s, H, () => ({ assignee: null }), t => `“${t.title}” has no owner now: it shows up in “what needs someone”.`); },

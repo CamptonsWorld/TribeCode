@@ -4,6 +4,7 @@ drawing; a project started as a phone app lists the app kinds first; each kind o
 Dashboard: the preview, then Flint's card with "Do this next" (a suggestion that adds a task) and "Living updates"
 (which change when a friend arrives), with the one next step inside the card and no repeated next blocks; 390px.
 Usage: python app/test/e2e_dash_flint.py [--shots DIR]"""
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import os, subprocess, sys, tempfile, time, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -28,7 +29,8 @@ def main():
             pg.evaluate("TribeProjects.gallery()"); pg.wait_for_selector("#np-idea", timeout=10000)
             pg.fill("#np-idea", "A habit tracker app for my running club with streaks and a weekly leaderboard"); pg.click("#np-idea-go")
             pg.wait_for_timeout(6000); pg.keyboard.press("Escape"); pg.wait_for_timeout(800)
-            pg.evaluate("TribeApp.show('home')"); pg.wait_for_selector("#fd", timeout=15000); pg.wait_for_timeout(1200)
+            pg.evaluate("TribeApp.show('home')"); pg.click("#pj-home-slot .ph-band [data-ph=today]", timeout=15000)   # the project's home is its preview now: Today opens the dashboard
+            pg.wait_for_selector("#fd", timeout=15000); pg.wait_for_timeout(1200)
             # order: the preview, then Flint's card; the next step sits inside the card
             order = pg.evaluate("(() => { const a = document.querySelector('#pj-band-slot'), f = document.querySelector('#fd'); return a && f && (a.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING) ? 1 : 0; })()")
             assert order == 1, "Flint's card comes right after the preview"

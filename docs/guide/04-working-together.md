@@ -6,15 +6,15 @@ Every project has the same places in the sidebar: **Dashboard**, **Design Studio
 
 **#general** is where the tribe talks. Press its name to switch to another channel or a private conversation. Messages between two people are end-to-end encrypted; channels are not.
 
-- The **+** has everything you can add: a photo or file, **Propose to the tribe**, **Quick poll**, **Send later**, **Task**, **Ask an agent**, **Schedule a meeting**, **Reminder or event** and more. Or type **/** for commands like `/task`, `/poll`, `/remind` and `/away`.
+- The **+** adds a photo, a file, **Propose to the tribe**, **Quick poll**, **Send later**, **Task**, **Ask an agent**, **Schedule a meeting**, **Reminder or event** and more. Or type **/** for commands like `/task`, `/poll`, `/remind` and `/away`.
 - **Ask for a change** by writing it: "make the title gold". It becomes a card the tribe decides on.
-- **Replies** keep a question and its answers together: press "2 replies" under a message. **Copy link** in a message's menu makes a link that opens the tribe right there.
+- **Replies** keep a question and its answers together: press "2 replies" under a message. **Copy link** in a message's menu makes a link to it.
 - Tap the mic to dictate, hold it for a voice note.
 - **✦** sums up what you missed, or turns it into tasks.
 
 ## Calls
 
-Press the call button at the top of the chat (or **Ctrl Shift M**). Others see it and join with one tap: voice, camera and your screen. It works well for up to about six people.
+Press the call button at the top of the chat (or **Ctrl Shift M**). Others see it and join with one tap: voice, camera and your screen. It works best for up to about six people.
 
 ## Work board
 
@@ -22,7 +22,7 @@ Press the call button at the top of the chat (or **Ctrl Shift M**). Others see i
 
 **Take it** claims a task and asks how it gets done: by hand, by your own AI, with any AI (it copies a brief) or by the tribe's AI. AI work waits in **Review** until a person has looked.
 
-Once a project gets going, a row above the board adds the **Calendar** and **More**: proposals, milestones and code.
+Later, a row above the board adds the **Calendar** and **More**: proposals, milestones and code.
 
 ## Files
 
@@ -38,8 +38,8 @@ So two people, or two agents, don't edit the same files, open **Ownership** (typ
 
 ## Suggestions
 
-A few times a day at most, **Suggestions** turns what your tribe does (photos, files, repeated edits, things asked for in chat) into ideas. **Apply** does it, **Undo** takes it back, **Not like this** stops that kind. Gentle, Often or Off is in **Settings** › **Plan & AI**.
+A few times a day at most, **Suggestions** turns what your tribe does into ideas. **Apply** does it, **Undo** takes it back, **Not like this** stops that kind. Gentle, Often or Off is in **Settings** › **Plan & AI**.
 
 ## Keep it calm
 
-You don't need every page. Most tribes live in Messages, glance at the Work board, and let the bell tell them when they're needed. **Scratchpad** (Ctrl K) keeps notes only you can see.
+Most tribes live in Messages, glance at the Work board, and let the bell call them. **Start a note** (Ctrl K) opens a scratchpad only you can see.

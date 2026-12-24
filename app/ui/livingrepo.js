@@ -82,7 +82,15 @@
     if (cur.sync && cur.sync.status && cur.sync.status.lastShip) rt = setTimeout(refresh, 60_000);   // "synced N min ago" stays true
   }
   let pop = null;
-  const anchorRect = () => { const a = anchorEl && anchorEl.isConnected && anchorEl.offsetParent ? anchorEl : null; return a ? a.getBoundingClientRect() : { top: 56, bottom: 56, left: Math.max(8, (innerWidth - 340) / 2) }; };
+  // where the list opens: at its button; at the top of the screen when that isn't in sight (the Sharing card can be far down the dashboard while you come from the corner "Online")
+  const anchorRect = () => {
+    const r = anchorEl && anchorEl.isConnected && anchorEl.offsetParent ? anchorEl.getBoundingClientRect() : null;
+    return r && r.bottom > 0 && r.top < innerHeight ? r : { top: 56, bottom: 56, left: Math.max(8, (innerWidth - 340) / 2) };
+  };
+  const putAt = (el, r) => {   // under the button, or over it when there is no room
+    const h = el.offsetHeight; el.style.top = Math.max(8, r.bottom + 8 + h > innerHeight ? r.top - 8 - h : r.bottom + 8) + 'px';
+    el.style.left = Math.max(8, Math.min(innerWidth - el.offsetWidth - 8, r.left)) + 'px';
+  };
   function close() { if (pop) { pop.remove(); pop = null; pill.setAttribute('aria-expanded', 'false'); document.removeEventListener('click', outside, true); } }
   const outside = e => { if (pop && !pop.contains(e.target) && !pill.contains(e.target) && !(anchorEl && anchorEl.contains(e.target))) close(); };
   // feat/real-tribe: the pill no longer shows; this list opens from the dashboard's Sharing and backup card (More options)
@@ -114,15 +122,14 @@
         ${hosting ? `<button id="hp-host">${ic('net')}<span>Who can reach this computer</span></button>` : ''}
       </div>`;
     document.body.appendChild(pop);
-    const r = anchorRect(); pop.style.top = (r.bottom + 8 + pop.offsetHeight > innerHeight ? Math.max(8, r.top - 8 - pop.offsetHeight) : r.bottom + 8) + 'px'; pop.style.left = Math.max(8, Math.min(innerWidth - pop.offsetWidth - 8, r.left)) + 'px';
+    putAt(pop, anchorRect());
     pill.setAttribute('aria-expanded', 'true');
     const on = (id, f) => { const b = pop.querySelector(id); if (b) b.onclick = () => { close(); f(); }; };
     on('#hp-move', () => (pick.ok ? folder({ pid: pid() }) : toast(pick.why)));
     on('#hp-github', () => (st.kind === 'folder' ? github(null, true) : github())); on('#hp-shared', () => (gh && st.kind === 'folder' ? sync() : pick.ok ? sharedFolder() : toast(pick.why))); on('#hp-ship', () => ship()); on('#hp-fix', () => ship()); on('#hp-sync', () => sync()); on('#hp-versions', () => window.TribeVersions.open()); on('#hp-share', () => share());
     on('#hp-host', async () => {   // the Hosting popout (hostpill.js), under this pill: invite, who can reach you, the Host switch
       if (!window.TribeHostPill) return window.TribeSettings && window.TribeSettings.open();
-      await window.TribeHostPill.open(); const hp = document.getElementById('host-pop'), r = anchorRect();
-      if (hp) { hp.style.top = (r.bottom + 8) + 'px'; hp.style.left = Math.max(8, r.left) + 'px'; }
+      await window.TribeHostPill.open(); const hp = document.getElementById('host-pop'); if (hp) putAt(hp, anchorRect());
     });
     setTimeout(() => document.addEventListener('click', outside, true), 0);
   }

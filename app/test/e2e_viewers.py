@@ -6,6 +6,7 @@ three.js 0.170.0 comes from the CDN in the app; this sandbox can't reach it, so 
 from the npm registry tarball (page.route), and skips the 3D render checks with a message if neither is reachable.
 Usage: python app/test/e2e_viewers.py [--shots]
 """
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import base64, json, os, subprocess, sys, tarfile, tempfile, time, urllib.request, urllib.error
 from pathlib import Path
 from playwright.sync_api import sync_playwright

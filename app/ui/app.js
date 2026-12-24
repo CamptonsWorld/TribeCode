@@ -124,8 +124,8 @@
   const VIEWS = { hub: 'Home', home: 'Dashboard', chat: 'Messages', requests: 'Requests', docs: 'Files', tasks: 'Work board', board: 'Proposals', bugs: 'Bugs', repo: 'Code repository', calendar: 'Calendar', visuals: 'Visuals', coord: 'Coordinate' };
   const ALIAS = { overview: 'home', inbox: 'home' };
   let current = 'home';
-  function show(view) {
-    view = ALIAS[view] || view;
+  function show(view) {   // hands back when the page is drawn, for the pages that ask the tribe first (projects.js waits for it)
+    view = ALIAS[view] || view; let drawn = null;
     if (!VIEWS[view]) return;
     // Chat needs a tribe: with none yet, the Global Hub (quick launch, scratchpad, host or join) instead of a dead box.
     if (view === 'chat' && !C.hasToken()) { view = 'hub'; setTimeout(() => toast('Chat lives in a tribe. Start one or join with a link, right here.'), 0); }
@@ -137,27 +137,28 @@
     const crumb = $('#crumb-label'); if (crumb) crumb.textContent = VIEWS[view];
     document.body.dataset.view = view;
     if (view === 'tasks') { window.TribeTasks.load(); if (window.TribeLanes) window.TribeLanes.load(); }   // feat/board: the lanes over the tasks
-    if (view === 'board') window.TribeBoard.load();
-    if (view === 'docs') window.TribeDocs.load();
-    if (view === 'bugs') window.TribeBugs.load();
-    if (view === 'repo') window.TribeRepo.load();
-    if (view === 'calendar') window.TribePlan.show();
+    if (view === 'board') drawn = window.TribeBoard.load();
+    if (view === 'docs') drawn = window.TribeDocs.load();
+    if (view === 'bugs') drawn = window.TribeBugs.load();
+    if (view === 'repo') drawn = window.TribeRepo.load();
+    if (view === 'calendar') drawn = window.TribePlan.show();
     if (view === 'visuals') window.TribeVisuals.show();
     if (view === 'chat') { const l = $('#chat-list'); if (l) l.scrollTop = 1e9; if (!isPhone()) setTimeout(() => { const i = $('#chat-input'); if (i && !document.activeElement.closest('.modal')) i.focus({ preventScroll: true }); }, 0); }
     current = view;
     if (window.TribeHub) { if (view === 'hub') window.TribeHub.onShow(); else { if (leaving === 'hub') window.TribeHub.onHide(); window.TribeHub.remember(view); } }
-    if (window.TribeProjects) window.TribeProjects.onShow(view);   // overview, requests, cascade highlight
+    if (window.TribeProjects) drawn = window.TribeProjects.onShow(view) || drawn;   // overview, requests, cascade highlight
     if (window.TribeShell) window.TribeShell.onShow(view);
-    if (window.TribeCoord && view === 'coord') window.TribeCoord.show();
+    if (window.TribeCoord && view === 'coord') drawn = window.TribeCoord.show();
     window.TribeClient.sendActivity(VIEWS[view]);
     try { sessionStorage.setItem('tribecode.view', view); } catch {}
+    return drawn;
   }
   // One delegated handler for every [data-nav] button (nest rows, tab bar, cards, menus).
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-nav]'); if (!b || b.disabled) return;
     const v = ALIAS[b.dataset.nav] || b.dataset.nav;
     if (v === 'hub' && window.TribeHub) window.TribeHub.open('home');
-    else if (VIEWS[v]) show(v);
+    else if (VIEWS[v]) { if (v === 'docs' && current === 'docs' && window.TribeDocs.shelf) window.TribeDocs.shelf(); show(v); }   // Files, with a page open: back to the list
     else if (v === 'brain') { show('home'); document.querySelector('#standup-card').scrollIntoView({ block: 'center' }); }
   });
 
@@ -314,9 +315,9 @@
   async function refreshBrain() {
     if (!C.connected()) return;
     try {
-      const { brain } = await C.api('/brain');
-      serverBrain = brain; refresh();
-      $('#brain-status').title = brain.online ? 'Local brain running on the tribe host' : brain.error;
+      const b = await C.api('/llm');   // is the tribe's AI on? (/brain is the project's What we know)
+      serverBrain = { online: b.online, model: b.cloud ? b.via : (b.ollama || {}).model || b.model }; refresh();
+      $('#brain-status').title = b.online ? 'Local brain running on the tribe host' : 'The tribe\'s AI is off';
     } catch {}
   }
   $('#standup-go').addEventListener('click', async () => {
@@ -335,7 +336,6 @@
   C.on('hello', () => {
     let fresh = false; try { fresh = localStorage.getItem('tribecode.afterJoin') === '1'; localStorage.removeItem('tribecode.afterJoin'); } catch {}
     if (!fresh) return;
-    if (window.TribeHub && window.TribeHub.close) try { window.TribeHub.close(); } catch {}
     if (!document.documentElement.classList.contains('session-tribe')) show('home');   // with the Test look a tribe opens on Messages (session.js)
     setTimeout(joinWelcome, 500);
   });
@@ -959,7 +959,15 @@
   C.on('hello', () => setTimeout(returnAfterLogin, 150));
   // The hub was only standing in for "no tribe yet": once connected (hosting or joined), open the project as usual.
   // feat/newcomer-start: unless the only project is the server's own blank first one (newcomer.js); then Home with the sentence stays
-  C.on('hello', () => { if (autoHub && current === 'hub') { const N = window.TribeNewcomer; if (N && N.live()) N.whenKnown(b => { if (!b && current === 'hub') show('home'); }); else show('home'); } autoHub = false; });
+  // That is known once the projects are here, a few seconds later on a slow line: whoever clicks or types on Home by then stays there.
+  C.on('hello', () => {
+    const onHome = () => document.body.dataset.view === 'hub';   // not `current`: Work is a page of its own (talent.js)
+    const auto = autoHub && onHome(), N = window.TribeNewcomer; autoHub = false; if (!auto) return;
+    if (!N || !N.live()) return show('home');
+    let mine = false; const acts = ['pointerdown', 'keydown'], act = e => { if (e.isTrusted) mine = true; };
+    acts.forEach(t => addEventListener(t, act, true));
+    N.whenKnown(blank => { acts.forEach(t => removeEventListener(t, act, true)); if (!blank && !mine && onHome()) show('home'); });
+  });
   setTimeout(iosHint, 1500);
   Object.assign(window.TribeApp, { sendQueued, pendingBubble, chatWaits, show, hostHere, hostProblem, startFirst, fresh: () => !!window.__tribeFresh && !C.hasToken(), setHosting, stopHost, view: () => current, reloadChat: loadChat, openInvite, joinOrHost, joinLink, parseInvite, joinWelcome, connectClaude, refreshRoom: () => renderRoom(C.state().members) });
 })();

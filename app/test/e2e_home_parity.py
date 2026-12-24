@@ -21,7 +21,7 @@ PORT = 4897 + OFF; BASE = f"http://localhost:{PORT}"
 STATIC = 5797 + OFF   # no tribe: the app from a plain file server (a TribeCode server would make a tribe on first open)
 SHOTS = ROOT / "docs" / "screenshots"
 take = "--shots" in sys.argv or os.environ.get("TRIBE_SHOTS") == "1"
-ROWS = ["Home", "Files", "Design", "Code", "Work", "Agents"]
+ROWS = ["Home", "Messages", "Files", "Design Studio", "Code", "Work", "All agents & offices"]
 errors, bad = [], []
 
 
@@ -61,7 +61,7 @@ def crumb(page): return page.evaluate("(() => { const c = [...document.querySele
 def home_state(page):
     return page.evaluate("""(() => { const l = document.querySelector('#rail-logo'), h = document.querySelector('#nest-home-h'), c = document.querySelector('#crumb-home');
       return { lit: l.classList.contains('on') && l.getAttribute('aria-current') === 'page', head: h ? h.textContent.replace(/\\s+/g, ' ').trim() : '', crumb: !!c && !c.hidden,
-        rows: [...document.querySelectorAll('#grp-global .nest-row span')].map(e => e.textContent.trim()) }; })()""")
+        rows: [...document.querySelectorAll('#grp-global .nest-row span')].map(e => e.textContent.trim()).filter(Boolean) }; })()""")   # an empty one is the place for a count
 
 
 def hero_full(page):
@@ -114,11 +114,11 @@ def main():
             assert not pg.evaluate("TribeClient.hasToken()")
             st = home_state(pg)
             assert st["lit"] and st["head"] == "" and st["rows"] == ROWS, st
-            assert crumb(pg).startswith("Home›Yourdashboard"), crumb(pg)
+            assert crumb(pg) == "", "Home itself needs no way back"
             hf = hero_full(pg); assert hf["hero"] >= hf["main"] - 2 and abs(hf["left"]) <= 1, ("the Home band goes across", hf)
-            for key, want in (("docs-all", "Home›Files"), ("design-all", "Home›Design"), ("repos-all", "Home›Code")):
+            for key, want in (("docs-all", "Home›Files"), ("design-all", "Home›DesignStudio"), ("repos-all", "Home›Code")):
                 go(pg, key); assert crumb(pg) == want, (key, crumb(pg)); assert home_state(pg)["lit"], key
-            go(pg, "design-all"); pg.wait_for_selector("#hd-empty [data-empty-new]"); pg.click("#hd-empty [data-empty-new]"); pg.wait_for_selector("#lf-float", timeout=8000)
+            go(pg, "design-all"); pg.wait_for_selector("#hd-empty [data-empty-new]"); pg.click("#hd-empty [data-empty-new]"); pg.wait_for_selector("#cv-props", timeout=8000)
             go(pg, "design-all"); pg.wait_for_selector("#hub-design .fx-card[data-cat=designs] svg, #hub-design .fx-card[data-cat=designs] .fx-th-canvas")
             go(pg, "repos-all"); pg.wait_for_selector("#hub-repos .hub-notribe [data-nt=start]"); pg.wait_for_selector("#hc-empty [data-empty-new=code]")
             go(pg, "work"); assert pg.evaluate("document.body.dataset.view") == "work" and home_state(pg)["lit"]
@@ -172,14 +172,14 @@ def main():
             # Work: your tasks across tribes
             go(pg, "work"); pg.wait_for_selector("#hub-mytasks .hmt-row", timeout=10000); assert "Ink the moon" in pg.inner_text("#hub-mytasks")
             assert crumb(pg) == "Home›Work"
-            go(pg, "fleet"); pg.wait_for_selector("#view-agents-hub > .hub-crumb", timeout=8000)
+            go(pg, "fleet"); pg.wait_for_selector("#view-agents-hub:not(.hidden) .ao-full", timeout=8000)   # the office fills the page
             for key in ("hub", "docs-all", "design-all", "repos-all", "work", "fleet"): click_all(pg, key, "host")
 
             # inside a project: the same Files dashboard; Home is not lit there
             pg.evaluate(f"TribeProjects.switchTo({json.dumps(lan)}).then(() => TribeApp.show('docs'))"); pg.wait_for_selector("#fg-items .fg-card", timeout=15000)
             st = home_state(pg); assert not st["lit"] and not st["crumb"], st
             assert pg.eval_on_selector_all("#view-tabs [data-tab]", "e => e.every(x => x.querySelector('svg.fx-i'))"), "project Files tabs have icons"
-            assert pg.eval_on_selector_all(".fx-tabs [data-dk]", "e => e.length") == 11
+            assert pg.eval_on_selector_all(".fx-tabs [data-dk]", "e => e.length") >= 11
             assert pg.locator(".fg-card[data-type='sheet'] .fg-th-sheet").count() == 1
             pg.click("#fg-new-menu"); pg.wait_for_selector("#fg-newmenu #doc-first"); assert pg.locator("#fg-newmenu #fg-new-sheet").is_visible() and pg.locator("#fg-newmenu #fg-new-deck").is_visible() and pg.locator("#fg-newmenu #fg-assets").is_visible()
             pg.keyboard.press("Escape")

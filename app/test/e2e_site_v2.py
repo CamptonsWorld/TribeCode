@@ -234,17 +234,15 @@ def main():
             srv_cfg = ok(api(f"/projects/{pid}/site-config", token=tok))
             assert blocks(srv_cfg["config"])[0]["props"]["title"] == "Typed then reloaded", "the host has it too"
             pg.wait_for_function("document.querySelector('#wdz-saved').textContent.startsWith('Saved')", timeout=8000)
-            # a stale save is refused (conflict-safe), and the designer offers Keep both
+            # a stale save is refused (conflict-safe); a friend's change and mine are put together, and nobody has to choose
             st, d = api(f"/projects/{pid}/site-config", "PUT", {"config": {**srv_cfg["config"], "name": "Stale"}, "base": srv_cfg["rev"] - 1}, token=tok)
             assert st == 409 and d.get("conflict"), (st, d)
             ok(api(f"/projects/{pid}/site-config", "PUT", {"config": {**srv_cfg["config"], "name": "Ember Café · from the phone"}, "base": srv_cfg["rev"]}, token=tok))
             dask(pg, "change the headline to Mine from the laptop")
-            pg.wait_for_selector("#wdz-conflict:not([hidden]) [data-cf='both']", timeout=8000)
-            pg.click("#wdz-conflict [data-cf='both']")
-            pg.wait_for_function("!TribeSiteDesigner.state().dirty", timeout=8000)
-            assert blocks(ok(api(f"/projects/{pid}/site-config", token=tok))["config"])[0]["props"]["title"] == "Mine from the laptop"
-            vs = ok(api(f"/projects/{pid}/website/versions", token=tok))["saved"]
-            assert any("Their version" in (v.get("note") or "") for v in vs), "theirs is on the Saved shelf"
+            pg.wait_for_function("TribeSiteDesigner.cfg().name === 'Ember Café · from the phone' && !TribeSiteDesigner.state().dirty", timeout=10000)
+            both = ok(api(f"/projects/{pid}/site-config", token=tok))["config"]
+            assert blocks(both)[0]["props"]["title"] == "Mine from the laptop" and both["name"] == "Ember Café · from the phone", (both["name"], blocks(both)[0]["props"]["title"])
+            assert pg.locator("#wdz-conflict:not([hidden])").count() == 0, "nothing to choose"
 
             # ---- comments -> tasks -> resolve
             pg.click("[data-wdz='comment']")

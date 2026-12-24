@@ -24,6 +24,6 @@
   color: var(--muted); font-size: 12px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
 .tki-chip > span { overflow: hidden; text-overflow: ellipsis; }
 .tki-chip[data-how="ai"], .tki-chip[data-how="tribe"] { color: var(--accent-2); }
-.tki-chip[data-late] { border-color: var(--edge-pop); color: var(--amber); }
+.tki-chip[data-late] { border-color: var(--edge-pop); color: var(--amber-ink); }
 
 @media (prefers-reduced-motion: reduce) { .tki-opt { transition: none; } }

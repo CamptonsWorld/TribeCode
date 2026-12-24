@@ -6,7 +6,7 @@ Checks: ?demo=showcase&tour=fast plays all 15 chapters in seconds and every chap
 reacted (the director's in-page checks: checklist ticks, vision saved, a file became a doc, your message and Claude's
 answer, a task created and dragged to Review and Done, a hand-off taken, Flint answered, the game ran in the Preview,
 co-editors' text and carets in a live doc, the website built, a vote passed and the milestone shipped, a widget added,
-an approval from the phone frame), then the end card (Download, Watch again, Explore). The chapter bar: Pause stops
+an approval from the phone frame) and what Flint would point at was in sight, then the end card (Download, Watch again, Explore). The chapter bar: Pause stops
 the clock, Play resumes, 2x, Skip, a chapter segment jumps there, "Try it yourself" stops the director and the
 showcase's own script takes over; the Showcase pill's "Play the 3-minute tour"; Leave restores your settings;
 ?tour=off plays no tour; Watch again restarts it. Reduced motion: the whole tour runs with no click ripples. Phone 390:
@@ -98,6 +98,10 @@ def main():
             assert pg.evaluate("TribeOffline.state().projects.some(p => p.id === 'demo_firefly-garden')")
             assert pg.evaluate("TribeOffline.state().milestones['demo_lantern-run'].some(m => m.version === 'v0.2' && m.status === 'released')")
             assert pg.evaluate("(TribeOffline.state().widgets['demo_lantern-run'] || []).length >= 1")
+            # its Agents page: everyone at a desk and each agent at its task; and nobody of the pretend tribe is kept for a tribe of your own
+            pg.evaluate("TribeShell.go('agents')"); pg.wait_for_function("document.querySelectorAll('#fl-agents .fl-lrow').length >= 3", timeout=10000)
+            assert "3 agents working" in pg.inner_text("#ao-lead") and "Offline" not in pg.text_content("#ad-dash"), pg.inner_text("#ao-lead")
+            assert pg.evaluate("localStorage.getItem('tribecode.office.last')") is None
             if shots: pg.screenshot(path=str(SHOTS / "demo-tour-end.png"))
             # Watch again: a fresh tribe, the tour plays again
             pg.click("#dt-again")

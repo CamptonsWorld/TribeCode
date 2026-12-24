@@ -3,6 +3,7 @@
 // Advanced, and sections that fold away and are remembered; Download a copy is in the preview's More menu too.
 // Usage: node app/test/session_panel_test.js   (TRIBE_SHOTS_DIR=<dir> keeps screenshots)
 'use strict';
+process.env.TRIBE_LOOK_STILL ??= '0';   // about what opens by itself (docs/BATCH-TESTING.md)
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const { spawn } = require('node:child_process'); const fs = require('node:fs'), os = require('node:os'), path = require('node:path');

@@ -43,22 +43,24 @@
 
   // ---------- fonts (open licences, bundled in app/ui/assets/site-fonts with their licence files) ----------
   const FONTS = {
-    system: { name: 'System', display: null, body: null, files: [] },
-    clean: { name: 'Clean (Inter)', display: 'Inter', dw: 600, body: 'Inter', files: ['inter-latin-400-normal', 'inter-latin-600-normal'] },
-    friendly: { name: 'Friendly (Outfit + Inter)', display: 'Outfit', dw: 700, body: 'Inter', files: ['outfit-latin-700-normal', 'inter-latin-400-normal'] },
-    bold: { name: 'Bold (Bricolage Grotesque + Inter)', display: 'Bricolage Grotesque', dw: 800, body: 'Inter', files: ['bricolage-grotesque-latin-800-normal', 'inter-latin-400-normal'] },
-    tech: { name: 'Tech (Space Grotesk + Inter)', display: 'Space Grotesk', dw: 700, body: 'Inter', files: ['space-grotesk-latin-700-normal', 'inter-latin-400-normal'] },
-    editorial: { name: 'Editorial (Fraunces + Inter)', display: 'Fraunces', dw: 700, body: 'Inter', files: ['fraunces-latin-700-normal', 'inter-latin-400-normal'] },
-    elegant: { name: 'Elegant (DM Serif Display + Inter)', display: 'DM Serif Display', dw: 400, body: 'Inter', files: ['dm-serif-display-latin-400-normal', 'inter-latin-400-normal'] },
-    classic: { name: 'Classic (Instrument Serif + Inter)', display: 'Instrument Serif', dw: 400, body: 'Inter', files: ['instrument-serif-latin-400-normal', 'inter-latin-400-normal'] },
-    mono: { name: 'Mono (JetBrains Mono + Inter)', display: 'JetBrains Mono', dw: 700, body: 'Inter', files: ['jetbrains-mono-latin-700-normal', 'inter-latin-400-normal'] },
-    pixel: { name: 'Pixel (Silkscreen + JetBrains Mono)', display: 'Silkscreen', dw: 400, body: 'JetBrains Mono', files: ['silkscreen-latin-400-normal', 'jetbrains-mono-latin-500-normal'] },
+    system: { name: 'System', display: null, body: null },
+    clean: { name: 'Clean (Inter)', display: 'Inter', dw: 600, body: 'Inter' },
+    friendly: { name: 'Friendly (Outfit + Inter)', display: 'Outfit', dw: 700, body: 'Inter' },
+    bold: { name: 'Bold (Bricolage Grotesque + Inter)', display: 'Bricolage Grotesque', dw: 800, body: 'Inter' },
+    tech: { name: 'Tech (Space Grotesk + Inter)', display: 'Space Grotesk', dw: 700, body: 'Inter' },
+    editorial: { name: 'Editorial (Fraunces + Inter)', display: 'Fraunces', dw: 700, body: 'Inter' },
+    elegant: { name: 'Elegant (DM Serif Display + Inter)', display: 'DM Serif Display', dw: 400, body: 'Inter' },
+    classic: { name: 'Classic (Instrument Serif + Inter)', display: 'Instrument Serif', dw: 400, body: 'Inter' },
+    mono: { name: 'Mono (JetBrains Mono + Inter)', display: 'JetBrains Mono', dw: 700, body: 'Inter' },
+    pixel: { name: 'Pixel (Silkscreen + JetBrains Mono)', display: 'Silkscreen', dw: 400, body: 'JetBrains Mono' },
   };
   // feat/asset-libs2: the shared font pairs (fontlib.js) that load from Google Fonts when online; system fonts offline
-  if (FL) for (const [id, p] of Object.entries(FL.PAIRS)) if (!FONTS[id] && (FL.isG(p.display) || FL.isG(p.body))) FONTS[id] = { name: p.name, display: p.display, dw: p.dw, body: p.body, files: [], online: true };
+  if (FL) for (const [id, p] of Object.entries(FL.PAIRS)) if (!FONTS[id] && (FL.isG(p.display) || FL.isG(p.body))) FONTS[id] = { name: p.name, display: p.display, dw: p.dw, body: p.body, online: true };
   const FACE = { 'Inter': [['inter-latin-400-normal', 400], ['inter-latin-600-normal', 600]], 'Outfit': [['outfit-latin-700-normal', 700]], 'Bricolage Grotesque': [['bricolage-grotesque-latin-800-normal', 800]],
     'Space Grotesk': [['space-grotesk-latin-700-normal', 700]], 'Fraunces': [['fraunces-latin-700-normal', 700]], 'DM Serif Display': [['dm-serif-display-latin-400-normal', 400]], 'Instrument Serif': [['instrument-serif-latin-400-normal', 400]],
     'JetBrains Mono': [['jetbrains-mono-latin-500-normal', 500], ['jetbrains-mono-latin-700-normal', 700]], 'Silkscreen': [['silkscreen-latin-400-normal', 400]] };
+  // the files a look brings along: every face its style sheet asks for (fontFaces), so no exported app misses a font
+  for (const f of Object.values(FONTS)) f.files = [...new Set([f.display, f.body].flatMap(fam => (FACE[fam] || []).map(([file]) => file)))];
   const RADII = { sharp: [2, 2, 0], soft: [10, 6, 10], round: [18, 10, 16], pill: [26, 14, 999] };   // card, small, button
   const DENS = { compact: [10, 12, 14], regular: [14, 16, 18], roomy: [18, 20, 24] };            // gap, pad, block gap
   const MOTION = { calm: [460, 'cubic-bezier(.2,.75,.2,1)'], standard: [340, 'cubic-bezier(.22,.9,.28,1)'], snappy: [250, 'cubic-bezier(.3,1.12,.4,1)'] };   // tiny overshoot at most

@@ -317,7 +317,7 @@
     const show = () => { const h = $('#tn-help', el); if (h) h.hidden = !helpOk; };
     if (helpOk !== null) return show();
     helpOk = false;
-    if (inTribe() && !solo()) { try { const r = await C().api('/brain'); helpOk = !!(r && r.brain && r.brain.online); } catch { helpOk = false; } }
+    if (inTribe() && !solo()) { try { const r = await C().api('/llm'); helpOk = !!(r && r.online); } catch { helpOk = false; } }
     show();
   }
   async function helpWrite() {
@@ -608,6 +608,7 @@
     } finally { looking = false; }
   }
   if (lsGet(LOOK)) addEventListener('load', () => setTimeout(look, 600));
+  if (C() && C().on) C().on('hello', () => { if (lsGet(LOOK)) setTimeout(look, 600); });   // the tribe was out of reach when it was to be made: now
   function card() {
     let want = null; try { want = JSON.parse(lsGet(CARD) || 'null'); } catch {}
     if (!want || Date.now() - (want.at || 0) > 7 * 864e5) { if (want) lsSet(CARD, null); return null; }

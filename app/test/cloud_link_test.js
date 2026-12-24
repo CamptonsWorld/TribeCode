@@ -26,7 +26,7 @@ const store = http.createServer((req, res) => {
 });
 let failed = 0;
 const ok = (cond, what) => { console.log((cond ? '  ok   ' : '  FAIL ') + what); if (!cond) failed++; };
-const port0 = 20000 + Math.floor(Math.random() * 20000);
+const port0 = 20000 + Math.floor(Math.random() * 12000);   // from 32768 on a connection may have it
 const procs = [];
 function server(port, env, extra = []) {
   const p = spawn(process.execPath, [path.join(ROOT, 'server', 'index.js'), '--port', String(port), '--dir', data, '--repo', src, ...extra], { env: { ...base, TRIBE_TEST_TRIBE: '1', ...env }, stdio: 'ignore' });

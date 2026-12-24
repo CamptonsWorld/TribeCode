@@ -14,6 +14,7 @@ and suggestion panel are gone from the app. The server checks below are unchange
   Phone 390px: the preview fits, no sideways scroll. Overview: a small "Website" link once the page exists.
 Usage: python app/test/e2e_website.py [--shots]
 """
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import json, os, struct, subprocess, sys, tempfile, time, urllib.request, urllib.error, zlib, base64
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -124,13 +125,13 @@ def main():
             git("remote", "add", "origin", "git@github.com:milo/pixel-quest.git")
             git("-c", "user.name=Lee Committer", "-c", "user.email=lee@example.com", "commit", "-q", "--allow-empty", "-m", "Add level 2")
 
-            # ---- Docs & Files > Website
+            # ---- Files > New > Website
             host.evaluate("pid => TribeProjects.refresh().then(() => TribeProjects.switchTo(pid, 'home'))", pid)
             host.wait_for_function("pid => TribeProjects.current() === pid", arg=pid, timeout=10000)
             host.click("#nest-docs"); host.wait_for_selector("#view-docs:not(.hidden)")
-            host.wait_for_selector("#view-tabs:not(.hidden) #wt-website")
-            labels = host.evaluate("[...document.querySelectorAll('#view-tabs [data-tab]')].map(b => b.textContent.trim())"); assert labels[0] == "Files" and "Website" in labels, labels
-            host.click("#wt-website"); host.wait_for_selector("#wb-root")
+            host.click("#fg-new-menu"); host.click("#fg-newmenu [data-new='site']"); host.wait_for_selector("#wb-root")
+            host.wait_for_selector("#view-tabs:not(.hidden) #wt-website.on")   # its tab shows while you are on it, beside Files
+            labels = host.evaluate("[...document.querySelectorAll('#view-tabs [data-tab]')].filter(b => b.offsetParent).map(b => b.textContent.trim())"); assert labels[0] == "Files" and "Website" in labels, labels
             wait_text(host, "#crumb-label", "Files › Website")
             assert host.evaluate("location.hash") == "#/docs/website"
             assert host.evaluate("document.querySelector('#nest-docs').classList.contains('on')")
@@ -228,8 +229,8 @@ def main():
             assert pv["x"] >= 0 and pv["x"] + pv["width"] <= 391, pv
             frame_text(ph, "Jump, bonk, repeat. Together.")
             shot(ph, "phone")
-            # the phone's Docs shows the same two tabs
-            ph.click('#tabbar [data-nav="docs"]'); ph.wait_for_selector("#view-tabs:not(.hidden) #wt-website")
+            # and from the website a tap on Files leads back to them
+            ph.click('#tabbar [data-nav="docs"]'); ph.wait_for_selector("#fg-new-menu")
             assert ph.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
             b.close()
         assert not errors, "\n".join(errors)

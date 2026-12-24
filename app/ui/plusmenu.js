@@ -84,7 +84,7 @@
     if (k === 'voicenote') { close(); return window.TribeCaptures.recorder({ channel: chan() }); }   // feat/captures
     if (k === 'gif') return window.TribeChatRich.gifPicker(anchorBtn);   // feat/chat2
     if (k === 'meet') { close(); return window.TribeMeetings.open({ channel: chan(), title: text.slice(0, 160) }); }   // p14
-    if (k === 'poll') return window.TribeVotes.openComposer({ question: text.slice(0, 200), channel: 'general' });
+    if (k === 'poll') return window.TribeVotes.openComposer({ question: text.slice(0, 200), channel: chan() });
     if (k === 'task') {
       const title = text || prompt('Task');
       if (!title) return;
@@ -121,8 +121,7 @@
     if (k === 'note') {
       const t = text || prompt('Note'); if (!t) return;
       try {
-        if (window.TribeNotes && window.TribeNotes.add) await window.TribeNotes.add(t);
-        else await C.api('/chat/general', { method: 'POST', body: { text: `@secretary note ${t}` } });
+        await C.api('/secretary/note', { method: 'POST', body: { text: t } });   // straight into the notes: not a word of it is posted in a chat
         if (text) clearDraft(); toast('Noted');
       } catch (e) { toast(e.message); }
       return;

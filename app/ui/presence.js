@@ -178,7 +178,8 @@
       const ch = $('#chat-head'); if (ch) { const cur = (W.TribeDM && W.TribeDM.current && W.TribeDM.current()) || 'general'; put(ch.querySelector('.cb-acts') || ch, !document.body.classList.contains('dm-open') ? at(p => p.k === 'chat' && p.id === cur && (p.pr || pr) === pr) : [], { cls: 'pz-head', first: true }); }
       const td = $('#tk-drawer'); if (td) { const id = W.TribeTasks && W.TribeTasks.current && W.TribeTasks.current(); put(td, id && !td.hidden ? at(p => p.k === 'task' && p.id === id) : [], { cls: 'pz-head', slot: 'pz-drawer', first: true }); }
       const cvh = $('.cv-head-acts'); if (cvh) { const cv = W.TribeCanvas && W.TribeCanvas.state(); put(cvh, cv && cv.open ? at(p => p.k === 'canvas' && p.id === (cv.file || 'main') && (p.pr || pr) === pr) : [], { cls: 'pz-head', first: true }); }
-      const pv = $('.pvw-bar'); if (pv) put(pv, document.body.classList.contains('pvw-focus') ? at(p => p.k === 'preview' && (p.pr || pr) === pr) : [], { cls: 'pz-head', before: pv.querySelector('.pvw-edit') });
+      const pv = $('.pvw-bar'), own = pv ? [...pv.querySelectorAll('.pin-viewers [data-follow]')].map(x => x.dataset.follow) : [];   // the faces you can follow (pins.js) are in this bar already: nobody twice
+      if (pv) put(pv, document.body.classList.contains('pvw-focus') ? at(p => p.k === 'preview' && (p.pr || pr) === pr).filter(m => !own.includes(m.id)) : [], { cls: 'pz-head', before: pv.querySelector('.pvw-edit') });
       // on list rows
       const rows = (sel, fn) => document.querySelectorAll(sel).forEach(el => put(el.matches('.fx-card') ? (el.querySelector('.fx-r2') || el) : el, at(p => fn(p, el)), { cls: 'pz-row' }));
       rows('.doc-item[data-slug]', (p, el) => p.k === 'doc' && p.id === el.dataset.slug && (p.pr || pr) === pr);

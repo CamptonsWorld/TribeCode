@@ -2,13 +2,14 @@
 1. A new project asks what you're making ONCE: the line under the name (the preview's "Say what you're making" opens
    that same line); Flint's steps skip the vision while the line asks for it, and the step counter stays truthful.
    After a first version the next step is "Change one thing", then "Show a friend", not "Add a first task".
-2. Preview and Flint's card side by side on wide screens (equal tops, both visible), stacked at 1100 and 390, with the
-   right panel open and closed.
+2. Preview and Flint's card side by side when there is room (equal tops, both visible: 1440 with the right panel closed),
+   stacked at 1440 with the panel open, at 1100 and at 390.
 3. Add files is one slim row (under the preview beside Flint's card on wide screens, under Flint's card when stacked) that opens into the drop area on click and when a file is dragged in.
 4. No "Your agents" card in the right panel beside Flint's steps.
 5. "Share link" with nothing to share opens Publish instead of a dead-end toast.
 6. A website's suggested tasks are website tasks (no "order").
 Usage: python app/test/e2e_dash_layout.py   (screenshots: /tmp/dash-layout-1440.png, -1440-busy.png, -390.png)"""
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import os, re, subprocess, sys, tempfile, time, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -82,11 +83,11 @@ def main():
             print("ok  Add files is one slim row; opens on click and on drag")
 
             # 2. side by side on wide screens, stacked below, right panel open and closed
-            pg.evaluate("document.activeElement && document.activeElement.blur()"); layout(1440, True, "1440 panel open"); pg.screenshot(path="/tmp/dash-layout-1440.png")
+            pg.evaluate("document.activeElement && document.activeElement.blur()"); layout(1440, False, "1440 panel open"); pg.screenshot(path="/tmp/dash-layout-1440.png")
             pg.evaluate("document.body.classList.add('panel-off')"); layout(1440, True, "1440 panel closed")
             layout(1100, False, "1100 panel closed"); pg.evaluate("document.body.classList.remove('panel-off')"); layout(1100, False, "1100 panel open")
             pg.set_viewport_size({"width": 1440, "height": 900}); pg.wait_for_timeout(400)
-            print("ok  side by side at 1440 (panel open and closed), stacked at 1100")
+            print("ok  side by side at 1440 with the panel closed, stacked with it open and at 1100")
 
             # a first version: a bakery website from one sentence
             pg.evaluate("TribeProjects.gallery()"); pg.wait_for_selector("#np-idea", timeout=10000)
@@ -122,7 +123,7 @@ def main():
             pg.evaluate("TribeClient.api('/tasks', { method: 'POST', body: { title: 'Write your own headline', status: 'done' } })")
             pg.evaluate("TribeClient.api('/tasks', { method: 'POST', body: { title: 'Swap in your own pictures', status: 'doing' } })")
             pg.evaluate("TribeProjects.overview()"); pg.wait_for_timeout(2000); pg.evaluate("document.activeElement && document.activeElement.blur()")
-            pg.screenshot(path="/tmp/dash-layout-1440-busy.png"); layout(1440, True, "1440 busy")
+            pg.screenshot(path="/tmp/dash-layout-1440-busy.png"); layout(1440, False, "1440 busy")
             pg.evaluate("document.body.classList.add('panel-off')"); layout(1440, True, "1440 busy panel closed"); pg.screenshot(path="/tmp/dash-layout-1440-busy-wide.png"); pg.evaluate("document.body.classList.remove('panel-off')")
 
             # phones

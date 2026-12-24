@@ -70,7 +70,9 @@
 .c2-acts { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
 .c2-note { margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--faint); max-width: 65ch; }
 .c2-warn { margin: 0; padding: 10px 12px; border: 1px solid var(--alert); border-radius: var(--r-ctl, 8px); background: var(--surface-2); color: var(--text); font-size: 13px; line-height: 1.5; }
-.btn.danger { background: var(--alert); border-color: var(--alert); color: var(--canvas); }
+/* red: solid for the last yes, only the words when it is a .ghost. The pink is the same in every theme, so the words on it are too */
+.btn.danger { background: var(--alert); border-color: var(--alert); color: #14171C; }
+.btn.danger.ghost { background: none; border-color: transparent; color: var(--ember-ink); }
 .c2-opts { display: grid; gap: 6px; }
 .c2-opt { padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-ctl, 8px); background: var(--surface-2); color: var(--text); font: 14px var(--font); text-align: left; cursor: pointer; }
 .c2-opt.on { border-color: var(--brand); }

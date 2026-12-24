@@ -48,8 +48,7 @@
     if (why) setLogo(img, RAIL_LIVE, force === true);
     else if (!img.src.startsWith('blob:')) setLogo(img, RAIL_STILL, force === true);
     document.querySelectorAll('img.tc-mark').forEach(m => setLogo(m, why ? LIVE : STILL, force === true));   // the phone Home logo too
-    const btn = img.closest('#rail-logo'); if (btn) { btn.classList.toggle('is-busy', !!why);
-    btn.title = why ? `${why} · Home` : 'Home: your overview of everything'; }
+    const btn = img.closest('#rail-logo'); if (btn) btn.classList.toggle('is-busy', !!why);   // its label says why (dashboard.js)
     clearTimeout(timer); if (why && inflight === 0) timer = setTimeout(sync, 2000);   // let an agent's spell run out
   }
   // prompts in flight

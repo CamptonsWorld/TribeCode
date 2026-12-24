@@ -71,6 +71,25 @@ let n = 0; const shot = async (pg, k = 1) => { if (!OUT) return; for (let i = 0;
     await pg.click('#dfl-home-slot [data-ph-tab=""]'); await pg.waitForFunction(w => document.querySelector('#dfl-home-slot .ph-frame').src !== w, was, { timeout: 10000 });
     assert.equal(await pg.$('#dfl-home-slot .ph-make'), null, 'the tribe\'s app has no creation card');
     await pg.click('#dfl-home-slot [data-ph="dash"]'); await pg.waitForSelector('#pj-home-slot .ph-frame', { state: 'visible', timeout: 10000 });
+    // opened again, or from another project: every frame is that project's own page, its app in place from the first one.
+    // The rest of the dashboard never shows for a moment to fold away again, nor the last project's page under this name
+    await pg.addInitScript(() => { const seen = window.__seen = []; (function tick() {
+      const o = document.querySelector('#pj-overview');
+      if (o && o.offsetParent !== null && o.firstElementChild) {
+        const slot = o.querySelector('.ph-slot:not([hidden]) .ph-name'), name = (slot || o.querySelector('#pj-name') || {}).textContent || '', rest = [...o.children].some(e => !e.matches('.ph-slot') && e.offsetHeight > 0);
+        const now = name.trim() + (slot ? ', its app' : '') + (rest ? ', the rest' : ''); if (seen[seen.length - 1] !== now) seen.push(now);
+      }
+      requestAnimationFrame(tick);
+    })(); });
+    const first = await pg.evaluate(() => TribeClient.project()), name = await pg.$eval('#pj-home-slot .ph-name', e => e.textContent.trim());
+    await pg.reload(); await pg.waitForSelector('#pj-home-slot iframe.ph-frame', { state: 'visible', timeout: 20000 }); await pg.waitForTimeout(800);
+    assert.deepEqual(await pg.evaluate(() => window.__seen), [`${name}, its app`], 'after a reload');
+    const second = await pg.evaluate(() => TribeClient.api('/projects', { method: 'POST', body: { name: 'Picnic' } }).then(r => (r.project || r).id));
+    for (const [id, want] of [[second, 'Picnic, the rest'], [first, `${name}, its app`], [second, 'Picnic, the rest'], [first, `${name}, its app`]]) {
+      await pg.evaluate(p => { window.__seen.length = 0; TribeProjects.switchTo(p); }, id);
+      await pg.waitForFunction(w => window.__seen.at(-1) === w, want, { timeout: 10000 }); await pg.waitForTimeout(600);
+      const seen = await pg.evaluate(() => window.__seen); assert.deepEqual(seen.slice(seen[0] === want ? 0 : 1), [want], `the way to ${want}: ${seen.join(' | ')}`);   // the first frame can still be the page you leave
+    }
     await pg.setViewportSize({ width: 390, height: 844 }); await pg.waitForTimeout(700);
     assert.equal(await pg.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'fits a phone');
     if (OUT) await pg.screenshot({ path: path.join(OUT, 'phone.png') });

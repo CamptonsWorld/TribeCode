@@ -3,6 +3,7 @@ the suggestion chips, notes, tasks, Guide answers, connect Claude, the thread ke
 fallback with no model, the phone's Talk to… › Flint full-screen thread at 390px, and the local-model step streaming
 from a fake Ollama. Usage: python app/test/e2e_flint.py [--shots]
 (--shots writes docs/screenshots/flint-desktop.png and docs/screenshots/phone-flint.png)"""
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import json, os, subprocess, sys, tempfile, time, urllib.request, urllib.error
 from pathlib import Path
 from playwright.sync_api import sync_playwright

@@ -38,7 +38,7 @@
     if (k === 'offload') return show({ tab: 'offload', task: arg || null });
     if (['company', 'goal', 'seat', 'money'].includes(k)) {   // Company mode (Agent A / the Money view) when it is here
       const CO = window.TribeCompany;
-      if (k === 'money' && (go('money') || (window.TribeMoney && window.TribeMoney.open && (window.TribeMoney.open(), true)))) return;
+      if (k === 'money' && go('money')) return;
       if (CO && CO.open) return CO.open({ focus: k });
       if (go('company')) return;
       return toast('Company mode isn\'t on here yet. Turn it on for this project, then try again.');

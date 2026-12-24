@@ -395,8 +395,14 @@ def main():
             assert all(k in ks for k in ("work", "lounge", "meet", "files", "door", "kitchen")), ks
             assert cp.locator("#ad-office .os-zone").count() >= 6, "each room's name on its floor"
             cp.evaluate("TribeHuddle.join = () => { window.__joined = (window.__joined || 0) + 1; }")
-            def item_xy(t):
-                return cp.evaluate("([t]) => { const os = " + OSJ + ", it = os.layout().items.filter(i => i.t === t).sort((a, b) => b.y - a.y)[0]; return os.tileXY(it.x, it.y + 1); }", [t])
+            def item_xy(t):   # where a piece stands on the screen, once the floor has found its size again: it is on the floor and stays put
+                at = "([t]) => { const os = " + OSJ + ", it = os.layout().items.filter(i => i.t === t).sort((a, b) => b.y - a.y)[0], p = os.tileXY(it.x, it.y + 1), el = document.elementFromPoint(p.x, p.y); return el && el.closest('#ad-office .os-stage') ? p : null; }"
+                last, end = None, time.time() + 15
+                while time.time() < end:
+                    p = cp.evaluate(at, [t])
+                    if p and p == last: return p
+                    last = p; cp.wait_for_timeout(250)
+                raise AssertionError(f"{t} never stood still on the floor")
             def offer(k, how, then):
                 if how[0] == "click":
                     p = item_xy(how[1]); cp.mouse.click(p["x"], p["y"])

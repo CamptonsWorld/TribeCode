@@ -368,7 +368,7 @@
    "doLabel": "Open Flint",
    "show": {
     "call": "TribeFlint.focus",
-    "sel": "#flint, #flint-home",
+    "sel": "#flint, #flint-home, .flint-mount[data-flctx='office']",
     "say": "Flint is here. Type in plain words."
    }
   },
@@ -1132,7 +1132,7 @@
    "needs": "TribeMyStuff",
    "show": {
     "call": "TribeFlint.focus",
-    "sel": "#flint, #flint-home",
+    "sel": "#flint, #flint-home, .flint-mount[data-flctx='office']",
     "say": "Ask Flint where your stuff is."
    }
   },
@@ -1185,7 +1185,7 @@
    "doLabel": "Undo the last change",
    "show": {
     "call": "TribeFlint.focus",
-    "sel": "#flint, #flint-home",
+    "sel": "#flint, #flint-home, .flint-mount[data-flctx='office']",
     "say": "Say undo here."
    }
   },
@@ -1451,7 +1451,7 @@
    "doLabel": "Show suggestions",
    "show": {
     "call": "TribeFlint.focus",
-    "sel": "#flint, #flint-home",
+    "sel": "#flint, #flint-home, .flint-mount[data-flctx='office']",
     "say": "Ask Flint “what do you suggest?” any time."
    }
   },

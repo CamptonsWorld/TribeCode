@@ -3,6 +3,7 @@
 Starts the real server on a temp folder (TRIBE_TEST=1 for the bus log, fast reminder ticks), drives the host
 and a friend in two browser contexts. Usage: python app/test/e2e_plan.py [--shots]
 """
+import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
 import json, os, struct, subprocess, sys, tempfile, time, urllib.request, urllib.error, zlib
 from datetime import datetime, timedelta, timezone
 from pathlib import Path

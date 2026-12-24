@@ -150,7 +150,7 @@
       if (on && on.online) return toast(`Flint is using ${on.via || 'your AI'}.`);
       m.remove();
       if (window.TribePremium && window.TribePremium.offered && window.TribePremium.offered()) return window.TribePremium.gate('credits', { need: 'cloud' });
-      if (window.TribeBrain && window.TribeBrain.open) window.TribeBrain.open(); else if (window.TribeConnectAI && window.TribeConnectAI.open) window.TribeConnectAI.open();   // payments closed: straight to connecting your own AI
+      if (window.TribeBrain) window.TribeBrain.open();   // payments closed: straight to connecting your own AI
     };
     m.querySelector('#fx-ask-f').onsubmit = async e => {
       e.preventDefault(); const ask = inp.value.trim(); if (!ask) return inp.focus();
@@ -300,7 +300,7 @@
     root.querySelectorAll('[data-dk]').forEach(b => b.onclick = () => { st.cat = b.dataset.dk; lsSet(pfx + '.kind', st.cat); const m = b.closest('.fx-more'); if (m) m.open = false; paintTabs(); draw(); });
     if ($('.fx-tabs')) $('.fx-tabs').addEventListener('keydown', e => { if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return; const bs = [...root.querySelectorAll('[data-dk]')], i = bs.findIndex(b => b.dataset.dk === st.cat), n = bs[(i + (e.key === 'ArrowRight' ? 1 : -1) + bs.length) % bs.length]; n.click(); n.focus(); });
     // p13: on phones the chips scroll sideways, so More's menu floats (fixed) under its button instead of being clipped
-    { const mr = $('details.fx-more'); if (mr) mr.addEventListener('toggle', () => { const mm = mr.querySelector('.fx-more-m'); if (!mr.open) return; mr.querySelector('summary').scrollIntoView({ block: 'nearest', inline: 'nearest' }); const r = mr.querySelector('summary').getBoundingClientRect(); mm.style.top = `${r.bottom + 4}px`; mm.style.left = `${Math.max(8, Math.min(innerWidth - mm.offsetWidth - 8, r.right - mm.offsetWidth))}px`;
+    { const mr = $('details.fx-more'); if (mr) mr.addEventListener('toggle', () => { const mm = mr.querySelector('.fx-more-m'); if (!mr.open) return mm.removeAttribute('style'); mr.querySelector('summary').scrollIntoView({ block: 'nearest', inline: 'nearest' }); const r = mr.querySelector('summary').getBoundingClientRect(); mm.style.top = `${r.bottom + 4}px`; mm.style.left = `${Math.max(8, Math.min(innerWidth - mm.offsetWidth - 8, r.right - mm.offsetWidth))}px`;
       const off = e => { if (!mr.contains(e.target)) { mr.open = false; document.removeEventListener('mousedown', off, true); } }; document.addEventListener('mousedown', off, true); }); }
     $('#' + CSS.escape(ids.create)).onclick = e => openStudio(e.currentTarget);
     const NAMED = ['doc', 'note', 'sheet', 'slides', 'code', 'site'];

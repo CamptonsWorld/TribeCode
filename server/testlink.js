@@ -196,7 +196,7 @@ module.exports = function testLink({ P, getInvites, saveInvites, code, getMember
       return send(res, 200, { project: p ? { id: p.id, name: p.name, emoji: p.emoji } : null, opens: inv.opens || 'app', ends: inv.expires, by: nameOf(inv.by), guest: !!me.testLink });
     }
     if (!me) return fail(res, 401, 'sign in first');
-    if (m === 'GET') return send(res, 200, { test: mayRun(me) ? view(running()) : null, testTribe, look: !!(testTribe || look()), canRun: mayRun(me) });   // look: the Test look for this tribe (app/ui/session.js)
+    if (m === 'GET') return send(res, 200, { test: mayRun(me) ? view(running()) : null, testTribe, look: !!(testTribe || look()), canRun: mayRun(me), ...(process.env.TRIBE_TEST === '1' && process.env.TRIBE_LOOK_STILL !== '0' ? { still: true } : {}) });   // look: the Test look for this tribe; still: in a test nothing opens by itself, unless it is about that (app/ui/session.js, docs/BATCH-TESTING.md)
     if (!mayRun(me)) return fail(res, 403, 'Only the host or an admin runs test links.');
     if (m === 'POST') {
       const body = await readBody(req).catch(() => ({}));

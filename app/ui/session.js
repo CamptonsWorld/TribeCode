@@ -710,6 +710,7 @@ END`;
     el.querySelector('[data-x]').onclick = () => { ls.set('install', 'shown'); close(); };
   }
   function installNudge() {
+    if (info && info.still) return;
     if (ls.get('install') || !canInstall() || document.getElementById('ssn-get')) return;
     ls.set('install', 'shown');
     const b = document.createElement('div'); b.id = 'ssn-get'; b.className = 'ssn-get'; b.setAttribute('role', 'status');
@@ -732,7 +733,7 @@ END`;
     C.api('/origin').then(o => { orig = o; bar(); }, () => {});
     // The Test look (server/sessionfeatures.js 'look', on for every tribe unless the host turns it off): every tribe opens on
     // Messages with the bar, the phone tabs, your agent and the panel. A newcomer who isn't the host sees the guide once.
-    const on = !!(info && (info.testTribe || info.look)), guest = !!me().guest, newcomer = guest || (!sess() && me().role && me().role !== 'host' && Date.now() - Date.parse(me().joined || 0) < 7 * 864e5);
+    const on = !!(info && (info.testTribe || info.look)), still = !!(info && info.still), guest = !!me().guest, newcomer = guest || (!sess() && me().role && me().role !== 'host' && Date.now() - Date.parse(me().joined || 0) < 7 * 864e5);
     document.documentElement.classList.toggle('session-tribe', on);
     document.documentElement.classList.toggle('session-guest', on && guest);
     // app.js reads this on the next launch and opens straight on Messages instead of showing Home first and jumping.
@@ -742,13 +743,13 @@ END`;
     bar(); tabs();
     if (!on) { guideTurn = 'over'; return; }
     let fresh = false; try { fresh = localStorage.getItem('tribecode.session.new') === '1'; localStorage.removeItem('tribecode.session.new'); } catch {}
-    const due = guest ? (fresh || !ls.get('guide')) : (newcomer && !ls.get('guide'));
+    const due = !still && (guest ? (fresh || !ls.get('guide')) : (newcomer && !ls.get('guide')));   // still: a test, where nothing opens by itself unless it is about that (docs/BATCH-TESTING.md)
     if (due && guideTurn === 'due') return;   // it is open already: a reconnect doesn't start it over
     if (due) {
       guideTurn = 'due';
       setTimeout(() => { if (window.TribeShell && !moved) window.TribeShell.go('chat'); }, 200);
       setTimeout(greet, 700);
-    } else if (!landed && !moved && !hostWin() && (!location.hash || /^#\/(hub|overview)?$/.test(location.hash))) {
+    } else if (!still && !landed && !moved && !hostWin() && (!location.hash || /^#\/(hub|overview)?$/.test(location.hash))) {
       setTimeout(() => { if (window.TribeShell && !moved) window.TribeShell.go('chat'); }, 200);   // everyone opens on Messages, phone or computer (the host too)
     }
     if (guideTurn === 'wait') guideTurn = 'over';

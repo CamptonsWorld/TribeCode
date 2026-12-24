@@ -3,6 +3,7 @@
 // the page's stylesheet and script inlined (no preview live-reload helper inside).
 // Usage: node app/test/session_app_copy_test.js
 'use strict';
+process.env.TRIBE_LOOK_STILL ??= '0';   // about what opens by itself (docs/BATCH-TESTING.md)
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const { spawn } = require('node:child_process'); const fs = require('node:fs'), os = require('node:os'), path = require('node:path');

@@ -12,6 +12,7 @@ A website from the website designer or an app from App Creator lives in no code 
   nothing made     still "What should it be?"; the first thing made appears by itself, but not over half-typed words
 Usage: python app/test/e2e_preview_made.py [--shots DIR]
 """
+import os; os.environ.setdefault("TRIBE_LOOK_STILL", "0")   # about what opens by itself (docs/BATCH-TESTING.md)
 import json, os, pathlib, subprocess, sys, tempfile, time, urllib.request
 from playwright.sync_api import sync_playwright
 

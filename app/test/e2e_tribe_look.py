@@ -6,6 +6,7 @@ bottom. With the host's switch off, the tribe looks as it did before.
 
 Usage: python app/test/e2e_tribe_look.py
 """
+import os; os.environ.setdefault("TRIBE_LOOK_STILL", "0")   # about what opens by itself (docs/BATCH-TESTING.md)
 import json, os, random, subprocess, sys, tempfile, time, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright

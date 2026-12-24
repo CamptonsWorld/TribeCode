@@ -8,6 +8,7 @@ GitHub is a stand-in (app/test/fakegithub.js): nothing reaches the real GitHub.
      (Make it yours) and comes once that closes. A person who came by a sign-in link isn't asked for their name again.
   C. The owner sees Settings > GitHub > Team code with the repo and who is on it. Phone 390: a bottom sheet. No page errors.
 Usage: python app/test/e2e_gh_nudge.py"""
+import os; os.environ.setdefault("TRIBE_LOOK_STILL", "0")   # about what opens by itself (docs/BATCH-TESTING.md)
 import json, os, subprocess, sys, tempfile, time, urllib.request, urllib.error
 from pathlib import Path
 from playwright.sync_api import sync_playwright

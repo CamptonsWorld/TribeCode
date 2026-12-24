@@ -10,8 +10,8 @@ Then the dashboard: the band shows what was made (Website / Phone app / App), ON
 "See all steps" (a sheet), no inline vision box, no Next chip in the header, no Next steps in the right panel and no
 Getting started strip over the chat. Change it remakes it from new words; "Make it an app instead" switches the kind;
 Keep editing opens the right creator. A save the tribe refuses still shows the preview ("Shown here only"); a preview
-that cannot be made lands on the dashboard with one honest line and Try again. Phone 390: no sideways scroll, 40px
-buttons. No console errors.
+that cannot be made lands on the dashboard with one honest line and Try again. Back while it is being made is back:
+it doesn't open again when it's done. Phone 390: no sideways scroll, 40px buttons. No console errors.
 Usage: python app/test/e2e_idea_preview.py [--shots DIR]
 """
 import os, subprocess, sys, tempfile, time, json, pathlib
@@ -59,7 +59,6 @@ def main():
             pg = b.new_page(viewport={"width": 1440, "height": 900}); watch(pg, "1440")
             pg.goto(BASE + "/?skipIntro=1"); pg.wait_for_function("window.TribeFirstLook && TribeClient.connected()", timeout=20000); pg.wait_for_timeout(1200)
             shot(pg, "1440-home")
-
             # ---------- 1: a website ----------
             pg.evaluate("TribeProjects.gallery()"); pg.wait_for_selector("#np-idea"); shot(pg, "1440-create")
             pg.fill("#np-idea", "A website for my friend's bakery"); pg.click("#np-idea-go")
@@ -133,6 +132,18 @@ def main():
             pg.click('#fpv [data-fpv="as"][data-as="site"]'); pg.wait_for_function("TribeFirstLook.state() && TribeFirstLook.state().kind === 'site'", timeout=30000)
             pg.wait_for_selector("#fpv .fpv-acts"); assert "Make it a game instead" in pg.inner_text("#fpv")
             pg.click('#fpv [data-fpv="close"]'); pg.wait_for_timeout(800)
+
+            # ---------- 3b: back while it is being made: it stays away, and the dashboard has it when it's done ----------
+            pg.evaluate("TribeProjects.gallery()"); pg.wait_for_selector("#np-idea"); pg.fill("#np-idea", "A website for our choir")
+            pg.evaluate("""() => { window.__made = window.__left = null; addEventListener('tribe:firstlook', e => { window.__made = e.detail; }, { once: true });
+              const o = new MutationObserver(() => { const x = document.querySelector('#fpv .fpv-making') && document.querySelector('#fpv [data-fpv="close"]'); if (x) { o.disconnect(); x.click(); window.__left = !window.__made; } });
+              o.observe(document.body, { childList: true, subtree: true }); }""")
+            pg.click("#np-idea-go"); pg.wait_for_function("window.__made", timeout=40000)
+            assert pg.evaluate("window.__left"), "left before it was made"
+            pg.wait_for_timeout(1500)   # it used to open on top of you again about now
+            assert pg.locator("#fpv").count() == 0 and pg.evaluate("document.body.dataset.view") == "home", ("back is back", pg.evaluate("document.body.dataset.view"))
+            pg.wait_for_selector("#pj-overview .db-band[data-pick=site]", timeout=15000)
+            assert "Choir Website" in pg.inner_text("#view-home"), "the dashboard has what was made"
 
             # ---------- 4: the tribe refuses the save: the preview still shows, honestly ----------
             pg.route("**/site-config", lambda r: r.fulfill(status=503, body='{"error":"down"}', content_type="application/json") if r.request.method == "PUT" else r.continue_())

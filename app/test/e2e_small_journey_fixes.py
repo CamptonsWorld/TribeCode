@@ -24,13 +24,16 @@ def fresh(b, **kw):
 
 
 def sketch(b, idea):
-    """A first visitor skips the welcome, types one sentence, and goes back to the dashboard. Returns the idea cards' titles."""
+    """A first visitor skips the welcome, types one sentence, has it made, and goes back to the dashboard, where Today unfolds
+    the cards (a project with something to run starts with its preview). Returns the idea cards' titles."""
     pg = fresh(b)
     pg.goto(BASE + "/?welcome=1", wait_until="domcontentloaded"); pg.wait_for_selector("#wl", timeout=30000)
     pg.click("#wl-skip"); pg.wait_for_selector("#wl", state="detached", timeout=5000)
     pg.wait_for_selector("#hub-idea", state="visible", timeout=15000)
     pg.fill("#hub-idea", idea); pg.keyboard.press("Enter")
-    pg.wait_for_selector("#fpv-back", state="visible", timeout=30000); pg.click("#fpv-back")
+    pg.wait_for_selector("#fpv .fpv-acts", timeout=60000); pg.click("#fpv-back"); pg.wait_for_selector("#fpv", state="detached")
+    pg.evaluate("TribeApp.show('home')")
+    if not pg.locator("#pj-insp").is_visible(): pg.click("#pj-home-slot [data-ph=today]", timeout=15000)
     pg.wait_for_selector("#pj-insp .sx-body b", timeout=30000)
     titles = pg.locator("#pj-insp .sx-body b").all_inner_texts()
     tasks = pg.evaluate("i => TribeFirstMake.tasks(TribeFirstMake.brief(i), 'app')", idea)   # the dashboard passes 'app' for anything that is not a website

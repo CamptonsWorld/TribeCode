@@ -237,11 +237,14 @@
       <div class="fpv-id"><span class="eyebrow">${esc(T(busy ? (idea ? 'Your first preview' : 'Preview') : idea ? 'Made from your idea' : 'Preview'))}</span><h1 class="fpv-name">${esc(name)}</h1>
         ${idea ? `<p class="fpv-idea"><span class="fpv-q">“${esc(idea)}”</span>${busy ? '' : ` <button type="button" class="linkish" data-fpv="change">${esc(T('Change it'))}</button>`}</p>` : ''}</div>
       ${CS() ? '' : `<button type="button" class="fpv-x" data-fpv="close" aria-label="${esc(T('Go to the dashboard'))}" title="${esc(T('Go to the dashboard'))}">${ico('i-x', 16)}</button>`}</header>`;
+  // "Making your first preview…". Returns whether it is still what the person looks at: whoever goes back meanwhile
+  // finds it on the dashboard when it's done, it doesn't open on top of them again.
   function making(name, idea) {
-    const b = shell(); b.setAttribute('aria-label', T('Making your first preview'));
+    const b = shell(), my = ++seq; cur = null; b.setAttribute('aria-label', T('Making your first preview'));
     b.innerHTML = `${head(name, idea, true)}<div class="fpv-stage fpv-busy" aria-busy="true"><div class="fpv-making" role="status"><span class="spin" aria-hidden="true"></span><b>${esc(T(idea ? 'Making your first preview…' : 'Opening the preview…'))}</b>${idea ? `<small>${esc(T('From your idea, with no AI. A few seconds.'))}</small>` : ''}</div>
       <div class="fpv-skel" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>`;
     b.querySelector('[data-fpv="close"]').onclick = close;
+    return () => my === seq && box === b;
   }
   // pass 9: Flint in the first preview. The creator's own Flint does the change out of sight, saves, and the preview is drawn again.
   let fshell = null;
@@ -341,7 +344,7 @@
     if (!sure && await editedSince(r)) {   // never write over edits without asking
       pending = { idea, as }; const k = box && box.querySelector('#fpv-keep'); if (k) { k.hidden = false; const b2 = k.querySelector('[data-fpv="keep-mine"]'); if (b2) b2.focus(); } return;
     }
-    making(r.name, idea);
+    const here = making(r.name, idea);
     try {
       if (idea !== r.idea && !pendingKeepVision) {   // the same text as the dashboard's line: only the opening lines change, "## …" sections stay
         try { let full = ''; try { full = (await C().api('/vision', { project: r.pid })).text || ''; } catch {} const i = full.search(/^##\s/m), rest = i >= 0 ? '\n' + full.slice(i).trim() + '\n' : '';
@@ -349,25 +352,25 @@
           await C().api(`/projects/${enc(r.pid)}`, { method: 'PATCH', body: { bio: idea.replace(/\s+/g, ' ').slice(0, 200) } }); } catch {}
       }
       pendingKeepVision = false;
-      show(await make(r.pid, idea, r.name, as, true));   // true: nobody changed it, or they just said to replace it
-    } catch (e) { fail(r.pid, idea, e); }
+      const made = await make(r.pid, idea, r.name, as, true);   // true: nobody changed it, or they just said to replace it
+      if (here()) show(made);
+    } catch (e) { fail(r.pid, idea, e, here()); }
   }
-  function fail(pid, idea, e) {
+  function fail(pid, idea, e, here) {
     if (idea) ls.set(FAIL(pid), idea);
-    close();
+    if (here) close();
     try { root.dispatchEvent(new CustomEvent('tribe:firstlook-fail', { detail: { pid } })); } catch {}
     toast(T(idea ? 'The first preview did not finish. Your project is saved; try again from the dashboard.' : 'The preview could not open. Try again in a moment.'), 'err');
     try { console.warn('first preview', e); } catch {}
   }
   async function start({ pid, idea, name }) {
     idea = String(idea || '').trim(); if (!pid || !idea) return;
-    const my = ++seq; making(name, idea);
-    const t0 = Date.now();
+    const here = making(name, idea), t0 = Date.now();
     try {
       const r = await make(pid, idea, name);
       const wait = 600 - (Date.now() - t0); if (wait > 0) await new Promise(res => setTimeout(res, wait));   // the "Making…" state never just flickers
-      if (my === seq) show(r);
-    } catch (e) { if (my === seq) fail(pid, idea, e); }
+      if (here()) show(r);
+    } catch (e) { fail(pid, idea, e, here()); }
   }
   function last(pid) { try { return JSON.parse(ls.get(KEY(pid)) || 'null'); } catch { return null; } }
   // the first preview again, as it is now (later edits included): read what was saved, never make it again
@@ -375,7 +378,7 @@
     let r = last(pid);
     if (kind && (!r || r.kind !== kind)) { const p = root.TribeProjects && root.TribeProjects.list ? root.TribeProjects.list().find(x => x.id === pid) : null; r = { pid, kind, name: (p && p.name) || 'Preview', idea: '', sure: true, label: '' }; }
     if (!r) return false;
-    making(r.name, r.idea);
+    const here = making(r.name, r.idea);
     try {
       let out = null;
       if (r.kind === 'site') { const d = await C().api(`/projects/${enc(pid)}/site-config`); if (d && d.config) out = { html: root.TribeSiteCfg.render(d.config, { mode: 'single', fonts: await fontsOf(d.config) }), saved: true }; }
@@ -383,8 +386,8 @@
       else out = await running(pid);
       if (!out && r.idea) out = await make(pid, r.idea, r.name, r.kind);
       if (!out) throw new Error('nothing saved yet');
-      show({ ...r, ...out });
-    } catch (e) { fail(pid, r.idea, e); }
+      if (here()) show({ ...r, ...out });
+    } catch (e) { fail(pid, r.idea, e, here()); }
     return true;
   }
   // The dashboard's "Update the first version to match?" after the vision changed there: opens what is saved, then

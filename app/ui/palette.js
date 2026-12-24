@@ -12,7 +12,6 @@
     const A = window.TribeApp, S = window.TribeStore;
     return [
       { kind: 'Action', label: 'New task', keys: 'add todo create', run: () => { A.show('tasks'); setTimeout(() => document.querySelector('#task-new').click(), 50); } },
-      { kind: 'Action', label: 'New doc', keys: 'page write note', run: () => { A.show('docs'); window.TribeDocs.create(); } },
       { kind: 'Action', label: 'Website templates', keys: 'site template link in bio linktree shop merch portfolio blog cafe restaurant band wedding podcast resume', run: () => window.TribeSiteLib && window.TribeSiteLib.open() },
       { kind: 'Action', label: 'New proposal', keys: 'vote board idea', run: () => { A.show('board'); setTimeout(() => document.querySelector('#prop-new').click(), 50); } },
       { kind: 'Action', label: 'Share my screen', keys: 'present screenshare', run: () => window.TribeHuddle.share() },
@@ -37,7 +36,7 @@
       ...actions(),
       ...docsCache.map(d => ({ kind: 'Doc', label: d.title, keys: d.slug, run: () => { window.TribeApp.show('docs'); setTimeout(() => window.TribeDocs.open(d.slug), 80); } })),
       ...tasks.map(t => ({ kind: 'Task', label: t.title, keys: t.status, hint: t.status, run: () => window.TribeApp.show('tasks') })),
-      ...(C.state().members || []).map(m => ({ kind: 'Person', label: m.name, keys: m.where || '', hint: m.online ? 'online · ' + (m.where || '') : 'offline', run: () => { $('#chat-input').value = `@${m.name} `; $('#chat-input').focus(); } })),
+      ...(C.state().members || []).map(m => ({ kind: 'Person', label: m.name, keys: m.where || '', hint: m.online ? 'online · ' + (m.where || '') : 'offline', run: () => window.TribePeople && window.TribePeople.open(m.id) })),
       ...(C.state().members || []).filter(m => window.TribeDM && m.role !== 'agent' && m.id !== (C.state().me || {}).id).map(m => ({ kind: 'Message', label: m.name, keys: 'dm direct message chat', run: () => window.TribeDM.open(m.id) })),
     ];
   }

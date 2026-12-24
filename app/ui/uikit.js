@@ -133,6 +133,22 @@
   const ask = (text, o = {}) => question(text, { calm: true, yes: 'Save', ...o }, `<input class="input" maxlength="${o.max || 200}" value="${esc(o.value)}" placeholder="${esc(tr(o.hint || ''))}" autocomplete="off">`);
   const copy = (text, title = 'Copy this') => question(title, { calm: true, yes: 'Done', only: true }, `<textarea class="input" rows="${text.length > 90 || text.includes('\n') ? 8 : 2}" readonly>${esc(text)}</textarea>`);
 
+  // ---------- drawing a part anew while somebody uses it ----------
+  //   TribeUI.calm(el, draw)
+  //     A click is a press and a release on the same button. A part that follows the tribe live waits with its drawing until
+  //     the mouse is up again, or the click would hit nothing. And the button you are on with the keyboard keeps the focus.
+  const later = new Map(); let pressed = null;
+  addEventListener('pointerdown', e => { pressed = e.target; }, true);
+  const released = () => { pressed = null; if (later.size) setTimeout(() => { const l = [...later.values()]; later.clear(); l.forEach(f => f()); }, 0); };   // the click comes first
+  ['pointerup', 'pointercancel'].forEach(t => addEventListener(t, released, true));
+  function calm(el, draw) {
+    if (pressed && el.contains(pressed)) { if (!later.size) setTimeout(() => { if (later.size) released(); }, 2000); later.set(el, draw); return; }   // a release that never came
+    later.delete(el);
+    const on = document.activeElement, was = on && on !== el && el.contains(on) && !on.matches('input, textarea, select') ? on.outerHTML : '';
+    draw();
+    if (was && !on.isConnected && document.activeElement === document.body) { const n = [...el.querySelectorAll(on.localName)].find(x => x.outerHTML === was); if (n) n.focus({ preventScroll: true }); }
+  }
+
   // ---------- printing ----------
   //   TribeUI.print(html)      html: a whole page as text. Its own styles and @page rules count, its scripts don't run.
   //     The page waits in a layer that only the printer sees, and the printer sees nothing else of the app. A second window
@@ -194,5 +210,5 @@
     return () => { if (had.size) all().forEach(x => { const h = had.get(name(x)); if (!h) return; if (tick(x)) x.checked = h.v; else x.value = h.v; if (h.on && x !== document.activeElement) { x.focus({ preventScroll: true }); try { x.setSelectionRange(h.s, h.e); } catch {} } }); };
   }
 
-  const TribeUI = window.TribeUI = { empty, emptyHTML, bindEmpty, typed, layers, sheet, adopt, dismiss, sure, ask, copy, print, emptyAction: null, emptyHow: (window.TribeUI && window.TribeUI.emptyHow) || null };
+  const TribeUI = window.TribeUI = { empty, emptyHTML, bindEmpty, typed, layers, sheet, adopt, dismiss, sure, ask, copy, calm, print, emptyAction: null, emptyHow: (window.TribeUI && window.TribeUI.emptyHow) || null };
 })();

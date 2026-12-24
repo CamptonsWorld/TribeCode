@@ -256,6 +256,18 @@ def main():
             fx = task(host, "Fix the totals rounding on the receipt")
             pg.drag_and_drop(f'#board .task[data-id="{fx["id"]}"]', '#board [data-sec="review"]')
             wait(lambda: task(host, "Fix the totals rounding on the receipt")["status"] == "review", what="dragged to review")
+            # 9b. the board follows the tribe live, but never under your hand: a press is still a click, and a card in the air lands
+            mid = lambda s: (lambda r: (r["x"] + r["width"] / 2, r["y"] + r["height"] / 2))(pg.locator(s).bounding_box())
+            row = lambda t: f'#board .task[data-id="{t}"]'
+            def meanwhile(title): api("/api/tasks", "POST", {"title": title}, maya); pg.wait_for_function("t => TribeTasks.all().some(x => x.title === t)", arg=title, timeout=5000); pg.wait_for_timeout(300)
+            pg.mouse.move(*mid(row(fx["id"]) + " .t")); pg.mouse.down(); meanwhile("Maya adds this while you press"); pg.mouse.up()
+            pg.wait_for_selector("#tk-drawer:not([hidden])", timeout=4000); pg.keyboard.press("Escape"); pg.wait_for_selector("#tk-drawer", state="hidden", timeout=4000)
+            pg.wait_for_selector("#board .task:has-text('Maya adds this while you press')", timeout=4000)
+            x, y = mid(row(fx["id"]) + " .t"); pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x + 8, y + 8, steps=3); pg.wait_for_selector("#board.is-dragging", timeout=4000)
+            meanwhile("Maya adds this while you drag"); pg.mouse.move(*mid('#board [data-sec="doing"]'), steps=6); pg.mouse.up()
+            wait(lambda: task(host, "Fix the totals rounding on the receipt")["status"] == "doing", what="the card that was in the air landed")
+            pg.wait_for_selector("#board .task:has-text('Maya adds this while you drag')", timeout=4000); assert not pg.locator("#board.is-dragging, #board .dragging").count(), "the drag is over"
+            pg.drag_and_drop(row(fx["id"]), '#board [data-sec="review"]'); wait(lambda: task(host, "Fix the totals rounding on the receipt")["status"] == "review", what="and back to review")
 
             # 10. Board view: four columns (two by two on a narrow board), wide enough for titles; the choice sticks
             pg.click('#view-tasks .view-head [data-view="board"]')   # List | Board sits in the page header, beside New task

@@ -329,8 +329,10 @@
         </div>
       </section>`;
   }
-  function render() {
-    const board = $('#board'); if (!board) return;
+  // The board follows the tribe live, but not under your hand: a press is still a click (TribeUI.calm), and a card in the
+  // air is drawn anew once it is down (Firefox never says that the drag of a card which is gone has ended).
+  function render() { const board = $('#board'); if (board && !dragId) window.TribeUI.calm(board, () => draw(board)); }
+  function draw(board) {
     shell(board);
     const total = tasks.length, done = tasks.filter(t => t.status === 'done').length;
     const sub = $('#tasks-sub'); if (sub) sub.textContent = `${total} task${total === 1 ? '' : 's'} · ${done} done · ${remote() ? 'shared with your tribe' : away() ? 'as you last saw them' : 'saved on this device'}`;
@@ -394,7 +396,7 @@
     document.querySelectorAll('#board .task').forEach(el => {   // only the board's rows (other views use .task too)
       const id = el.dataset.id;
       el.addEventListener('dragstart', e => { dragId = id; el.classList.add('dragging'); document.getElementById('board').classList.add('is-dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', id); });
-      el.addEventListener('dragend', () => { dragId = null; justDragged = Date.now(); draggedId = id; el.classList.remove('dragging'); const b = document.getElementById('board'); if (b) b.classList.remove('is-dragging'); document.querySelectorAll('#board .col').forEach(c => c.classList.remove('over')); });
+      el.addEventListener('dragend', () => { dragId = null; justDragged = Date.now(); draggedId = id; el.classList.remove('dragging'); const b = document.getElementById('board'); if (b) b.classList.remove('is-dragging'); document.querySelectorAll('#board .col').forEach(c => c.classList.remove('over')); render(); });
       el.addEventListener('click', e => {
         if ((draggedId === id && Date.now() - justDragged < 250) || e.target.closest('[data-due]')) return;
         const q = e.target.closest('[data-qa]');

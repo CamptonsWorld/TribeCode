@@ -126,9 +126,12 @@
     const d = await C().api('/ai-changes');
     if (!el.isConnected) return;
     st.data = d; if (st.agent && !d.agents.some(a => a.id === st.agent)) st.agent = ''; if (st.project && !d.projects.some(p => p.id === st.project)) st.project = '';
-    const typing = el.querySelector('[data-aich-note] input') === document.activeElement && document.activeElement;
-    el.innerHTML = html(d); wire(el);
-    if (typing) { const i = el.querySelector('[data-aich-note] input'); if (i) i.focus(); }
+    window.TribeUI.calm(el, () => {
+      if (!el.isConnected || window.TribeCoord.tab() !== 'changes') return;   // another tab was opened meanwhile
+      const typing = el.querySelector('[data-aich-note] input') === document.activeElement && document.activeElement;
+      el.innerHTML = html(st.data); wire(el);
+      if (typing) { const i = el.querySelector('[data-aich-note] input'); if (i) i.focus(); }
+    });
     // they have looked: the "new" line stays for this visit, and moves up the next time
     clearTimeout(seenTimer); seenTimer = setTimeout(() => { if (el.isConnected && el.querySelector('[data-aich]')) C().api('/ai-changes/seen', { method: 'POST', body: {} }).catch(() => {}); }, 1500);
   }

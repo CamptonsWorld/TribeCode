@@ -150,7 +150,16 @@ def main():
 
             # ---------- Changes: approve and undo beside the row ----------
             tool(xk, "code_write", {"path": "sky.css", "text": "sky\n", "message": "Softer sky"}); until(lambda: any(x["title"] == "Softer sky" for x in changes()), "a new change")
-            pg.click("#ad-more [data-ad-open='changes']"); sel = "li:has(.aich-row:has-text('Softer sky'))"
+            # the page draws itself anew while agents work: a click counts while it fetches, and when it is drawn under your press;
+            # what you are on with the keyboard keeps the focus
+            more = "#ad-more [data-ad-open='changes']"; pg.wait_for_selector(more)
+            pg.evaluate("() => { const C = TribeClient, api = C.api; C.api = (p, ...a) => p === '/coord/agents' ? new Promise(r => setTimeout(r, 1500)).then(() => api(p, ...a)) : api(p, ...a); window.__quick = () => { C.api = api; }; TribeCoord.refresh(); }")
+            pg.click(more); pg.wait_for_selector("[data-aich]", timeout=1200); pg.evaluate("__quick()")
+            pg.evaluate("TribeCoord.open('agents')"); pg.wait_for_selector(more); pg.wait_for_timeout(600)
+            pg.focus(more); pg.evaluate("TribeAgentsDash.repaint()"); pg.wait_for_timeout(500); assert pg.evaluate("s => document.activeElement === document.querySelector(s)", more), "drawn anew, and still on it"
+            r = pg.locator(more).bounding_box(); pg.mouse.move(r["x"] + 30, r["y"] + r["height"] / 2); pg.mouse.down()
+            pg.evaluate("TribeAgentsDash.repaint()"); pg.wait_for_timeout(500); pg.mouse.up(); pg.wait_for_selector("[data-aich]", timeout=3000)
+            sel = "li:has(.aich-row:has-text('Softer sky'))"
             pg.click(f"{sel} [data-aich-do='approve']"); pg.wait_for_selector(f"{sel} .aich-pill[data-s='in']")
             until(lambda: (home / "Game" / "sky.css").exists(), "it went in")
             pg.click(f"{sel} [data-aich-do='undo']"); pg.wait_for_selector("li:has(.aich-row:has-text('Softer sky')) .aich-pill[data-s='undone']")

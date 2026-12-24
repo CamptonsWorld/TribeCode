@@ -222,6 +222,8 @@
       if (e.key === 'Escape') inp.blur();
     });
     board.querySelectorAll('[data-seg]').forEach(b => b.addEventListener('click', () => setFilter(filter === b.dataset.seg ? '' : b.dataset.seg)));
+    // pressing a button here doesn't take the focus: with the focus inside, the row of kinds opens above and moved the button away from under the pointer before you let go
+    board.querySelector('.tk-top__more').addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
     board.querySelector('#tk-mode').addEventListener('click', e => modePop(e.currentTarget));
     board.addEventListener('click', e => { if (e.target.closest('[data-flint-plan]')) planWeek(board); });   // one delegated handler: the button is redrawn
     board.querySelector('#tk-filter').addEventListener('click', e => { if (e.target.closest('[data-clear-filter]')) setFilter(''); });

@@ -135,9 +135,9 @@ def main():
             pj.wait_for_function("[...document.querySelectorAll('#board [data-sec=needs] h5')].some(h => h.textContent.includes('Open to claim'))", timeout=10000)
             coin = next(x for x in ok(api("/tasks", token=host))["tasks"] if x["title"] == "Coin sound")
             crow = pj.locator(f'#board .task[data-id="{coin["id"]}"]')
-            assert crow.locator('[data-qa="claim"]').inner_text().strip() == "Claim"
+            assert crow.locator('[data-qa="take"]').inner_text().strip() == "Take it"   # docs/TAKE-IT.md: one button; claiming it as it is sits in ⋯ › Assign
             pj.screenshot(path=str(SHOTS / "tasks-council.png"))
-            crow.locator('[data-qa="claim"]').click()
+            crow.locator('[data-qa="more"]').click(); pj.click('#tk-pop [data-m="assign"]'); pj.click('#tk-pop [data-m="claim"]')
             wait(lambda: next(x for x in ok(api("/tasks", token=host))["tasks"] if x["id"] == coin["id"]).get("assignee") == jid, what="claimed")
             c = next(x for x in ok(api("/tasks", token=host))["tasks"] if x["id"] == coin["id"]); assert c["accept"] == "accepted" and c["status"] == "doing" and c["claimed"]["by"] == jid
             pj.wait_for_selector(f'#board .task[data-id="{coin["id"]}"] .tk-offer--claim', timeout=5000)

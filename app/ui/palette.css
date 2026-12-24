@@ -46,7 +46,7 @@ button[data-take]::before, .take[data-take]::before,
 button.claude[data-give]::before { font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; font-size: 15px; line-height: 1; filter: saturate(.8) contrast(.95); margin-right: 2px; }
 button[data-take]::before, .take[data-take]::before { content: '✋'; }
 button.claude[data-give]::before { content: '✨'; }
-.m2-si-b .take[data-take] svg, .m2-si-b .claude[data-give] svg { display: none; }
+.m2-si .take[data-take] svg, .m2-si .claude[data-give] svg { display: none; }
 
 /* gentle emoji before a few page titles (just these: the pages people live in, not every heading) */
 #view-tasks .view-head h1::before { content: '📝'; }

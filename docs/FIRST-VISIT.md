@@ -72,9 +72,6 @@ would help most, and is a project of its own. The emoji font is the next biggest
 
 The desktop app's page doesn't come from the tribe's server, so it goes by the look the tribe had the last time.
 
-A phone keeps the last 60 messages of the chat, but shows them only once the tribe answers. Showing them right away would
-help most when the tribe's computer is off.
-
 ## Tests
 
 - `app/test/first_visit_live_test.js`: what each address sends and how much, with limits, so it can't grow back unnoticed.

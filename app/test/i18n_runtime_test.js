@@ -94,6 +94,11 @@ const ok = (cond, what) => { n++; if (!cond) { fails++; console.error(`  ✗ ${w
     ok(I.t('Getting started') !== 'Getting started', 'and that row exists');
   } else ok(false, 'app/ui/i18n-more.js did not load its patterns');
 }
+// ---- the table of plurals is for counts: t() never looks there, so any other row in it would stay English
+{ const I = load('es');
+  eq(Object.keys(I._more().plurals).filter(k => !k.includes('{n}')).join(' | '), '', 'only counts in the table of plurals');
+  eq(I.t('No reminder'), 'Sin recordatorio', 'a row that used to sit there');
+}
 // ---- French and Japanese: plural rules differ (French 0 is "one"; Japanese has one form)
 { const I = load('fr');
   I.addPlurals({ '{n} tasks': [{ one: '{n} tarea', other: '{n} tareas' }, { one: '{n} tarefa', other: '{n} tarefas' }, { one: '{n} tâche', other: '{n} tâches' }, { one: '{n} Aufgabe', other: '{n} Aufgaben' }, '{n} 件のタスク', '{n} 个任务', '작업 {n}개'] });

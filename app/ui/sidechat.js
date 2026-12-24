@@ -34,7 +34,7 @@
   async function load() {
     if (loading) return loading;
     loading = (async () => {
-      try { const r = await C.api('/chat/general?limit=40'); msgs = (r.messages || []).filter(m => m && !m.deleted && !m.enc); loaded = true; } catch { msgs = []; }
+      try { msgs = (await window.TribeChatKeep.load('general', 40)).filter(m => m && !m.deleted && !m.enc); loaded = true; } catch { msgs = []; }
       loading = null; draw();
     })();
     return loading;

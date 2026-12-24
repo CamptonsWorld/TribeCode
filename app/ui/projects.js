@@ -32,8 +32,14 @@
 
   // ---------- data ----------
   let refreshing = null, again = false;
+  // Opened while the tribe's computer is off (tribe.js standIn): the projects as this device last saw them
+  function fromCopy() {
+    const s = C.state(); if (loaded || projects.length || !s.stoodIn || !(s.projects || []).length) return;
+    projects = s.projects; render(); const ov = $('#pj-overview'); if (ov && !ov.firstElementChild && App() && App().view && App().view() === 'home' && curP()) overviewSoon();
+  }
+  C.on('status', fromCopy);
   async function refresh() {
-    if (!C.hasToken() || !C.connected()) return;
+    if (!C.hasToken() || !C.connected()) return fromCopy();
     if (refreshing) { again = true; return refreshing; }
     refreshing = (async () => {
       try { const r = await C.api('/projects'); projects = r.projects || []; loaded = true; render(); remember(); } catch {}

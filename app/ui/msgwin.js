@@ -191,7 +191,7 @@
     if (E() && !isAI(m)) E().ready().then(() => E().fetchKeys([id, meId()])).then(() => { if (cur === id) drawHead(); }).catch(() => {});
     const list = $('#mw-chat', main); sigMsgs.clear(); watchList(list);
     try {
-      const { messages } = await C.api('/chat/' + ch + '?limit=120');
+      const messages = await window.TribeChatKeep.load(ch, 120);
       if (cur !== id) return;
       list.innerHTML = messages.length ? messages.map(x => X().html(x, ch)).join('') : emptyThread(m);
       X().regroup(list); list.scrollTop = list.scrollHeight;

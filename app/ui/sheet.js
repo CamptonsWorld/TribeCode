@@ -235,7 +235,7 @@
         dirty.forEach(k => { const [rr, cc] = k.split(',').map(Number); setRaw(rr, cc, String((mine.grid[rr] || [])[cc] ?? '')); });
         doc = r.conflict; draw(); return flush();
       }
-      if (r && r.doc) { doc = { ...doc, ...r.doc }; dirty.clear(); status(`Saved · v${doc.version}`); }
+      if (r && r.doc) { doc = { ...doc, ...r.doc }; dirty.clear(); status(r.doc.waiting ? 'Saved here · goes to your tribe when it’s back' : `Saved · v${doc.version}`); }
       else status('Not saved, retrying…');
     }
     function commit(r, c, v) { if (raw(r, c) === v) return; setRaw(r, c, v); draw(); queue(); }

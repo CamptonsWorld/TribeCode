@@ -452,6 +452,13 @@ let captureHook = null;   // feat/captures (server/captures.js onChat)   // the 
 // resend after a lost reply posts nothing twice.
 const CID_RE = /^[A-Za-z0-9_-]{6,40}$/, cidSeen = new Map();
 const cidOf = body => (body && typeof body.cid === 'string' && CID_RE.test(body.cid) ? { cid: body.cid } : {});
+// The same for a task or a page: asked for again because the answer got lost on the way, it is made once.
+const cidMade = new Map();
+function madeBefore(what, me, body, id) {   // with an id: remember what this one became
+  const { cid } = cidOf(body), k = `${what}:${me.id}:${cid}`; if (!cid) return null;
+  if (id) { cidMade.set(k, id); if (cidMade.size > 2000) cidMade.delete(cidMade.keys().next().value); }
+  return cidMade.get(k) || null;
+}
 function postChat(channel, by, text, extra) {
   if (channel === 'general') channel = P.channelOf(P.current() || P.defaultId());   // project rooms: each project has its own channel
   if (extra && extra.cid) { const k = `${channel}:${by}:${extra.cid}`; if (cidSeen.has(k)) return cidSeen.get(k); }
@@ -2037,8 +2044,9 @@ async function apiInProject(req, res, url) {
     if (me.role === 'spectator') return fail(res, 403, 'spectators are read-only');
     if (m === 'POST' && !b) {
       const body = await readBody(req), to = body.assignee && members.some(x => x.id === body.assignee) ? body.assignee : null;
+      const was = madeBefore('task', me, body), had = was && loadTasks().find(x => x.id === was); if (had) return send(res, 200, { task: had });
       const no = taskFlow.canAssign(me, to); if (no) return fail(res, 403, no);
-      const t = createTask({ ...body, assignee: null, by: me.id, source: 'board' });
+      const t = createTask({ ...body, assignee: null, by: me.id, source: 'board' }); madeBefore('task', me, body, t.id);
       if (!to) return send(res, 200, { task: t });
       t.assignee = to; taskFlow.assigned(t, null, me); return send(res, 200, { task: saveTask(t) });
     }
@@ -2181,7 +2189,8 @@ async function apiInProject(req, res, url) {
   if (a === 'docs' && !b && m === 'POST' && me) {   // harden: a premium template's doc needs the plan (server/premium.js)
     let body; try { body = await readBody(req); } catch (e) { return fail(res, e.status || 400, e.message); }
     if (premium.docBlocked(body, me)) return premium.refuse(send, res, 'plan', 'template', me);
-    const handled = await docs.route(req, res, { m, b, c, me, readBody: async () => body, send, fail });
+    const was = madeBefore('doc', me, body), had = was && docs.read(was); if (had) return send(res, 200, { doc: had });
+    const handled = await docs.route(req, res, { m, b, c, me, readBody: async () => body, send: (r, code, d) => { if (d && d.doc) madeBefore('doc', me, body, d.doc.slug); return send(r, code, d); }, fail });
     if (handled !== null) return;
   }
   if (a === 'premium') return premium.route(req, res, ctx());   // harden: plan and credits on the server

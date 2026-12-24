@@ -235,7 +235,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 
 ## The app people see
 
-`app/ui/`, 362 files. Plain browser JavaScript, loaded by `index.html`. A file ending in `-core` or `core` has no screen: the browser, the server and the tests share it. The styles are in the `.css` file of the same name.
+`app/ui/`, 364 files. Plain browser JavaScript, loaded by `index.html`. A file ending in `-core` or `core` has no screen: the browser, the server and the tests share it. The styles are in the `.css` file of the same name.
 
 | File | What it does | Doc |
 | --- | --- | --- |
@@ -275,6 +275,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [assist.js](../app/ui/assist.js) | Assist (server/assist.js): write the vision with help, and suggested tasks wherever "New task" opens |  |
 | [auth2.js](../app/ui/auth2.js) | the sign-in steps that come after a provider or an email link, the desktop app's own provider sign-in, and Settings › Account › Sign-in methods (plus… | [SIGNUP-FLOWS](SIGNUP-FLOWS.md) [ACCOUNTS](ACCOUNTS.md) |
 | [auth3.js](../app/ui/auth3.js) | the second step of a sign-in, passkeys, and their settings. \* challenge(d, base) a sign-in answered { need: 'two-step', ticket }: a trusted device… | [ACCOUNTS](ACCOUNTS.md) [SIGNUP-FLOWS](SIGNUP-FLOWS.md) |
+| [awaywork.js](../app/ui/awaywork.js) | Tasks and pages while the tribe's computer is off | [COPIES](COPIES.md) |
 | [betakit.js](../app/ui/betakit.js) | Beta kit: what a small first beta needs to run safely and learn | [BETA-KIT](BETA-KIT.md) |
 | [billing.js](../app/ui/billing.js) | billing in Settings. \* Settings › Plan & AI › Billing and receipts: whose plan this is (yours or the tribe's), Manage billing (Stripe's customer… | [PREMIUM](PREMIUM.md) |
 | [board.js](../app/ui/board.js) | Approval board: proposals + votes, VISION.md, milestones (release = git tag on the host) |  |
@@ -292,6 +293,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [chan2.js](../app/ui/chan2.js) | p16-chan: channel sections and announcements, "Seen by", the tribe's own emoji, status (active / away / do not disturb with a timer, a custom status… |  |
 | [changes.js](../app/ui/changes.js) | How changes work here, in every creator tool |  |
 | [channels.js](../app/ui/channels.js) | Chat channels: the project's channels (#general + created ones), the New channel dialog, a channel's menu (edit name / emoji / topic, background… |  |
+| [chatkeep.js](../app/ui/chatkeep.js) | The chat is there the moment TribeCode opens, and loses nothing on the way. load(ch, limit) the messages of a chat, as the tribe has them | [COPIES](COPIES.md) |
 | [chatrich.js](../app/ui/chatrich.js) | Rich chat messages: pictures in a small grid with a viewer, link previews, click-to-load YouTube / Vimeo, pictures and GIFs linked by URL, the GIF… |  |
 | [chatsense-core.js](../app/ui/chatsense-core.js) | Chat sensing, the pure part | [CHAT-SENSING](CHAT-SENSING.md) |
 | [chatsense.js](../app/ui/chatsense.js) | Chat sensing: when a new chat message implies an action, one quiet row of chips shows under it for readers who can act ("Report a bug", "Make a… | [CHAT-SENSING](CHAT-SENSING.md) |
@@ -330,7 +332,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [director.js](../app/ui/director.js) | The demo tour: a scripted, about three-minute walk through the showcase tribe that drives the real app |  |
 | [dm.js](../app/ui/dm.js) | Direct messages and typing indicators in the room panel |  |
 | [doclayout.js](../app/ui/doclayout.js) | The shared document editor |  |
-| [docs.js](../app/ui/docs.js) | Docs: shared Markdown pages with a Notion-style slash menu, live co-editing (coedit.js), autosave, preview, conflict handling, file import, and… |  |
+| [docs.js](../app/ui/docs.js) | Docs: shared Markdown pages with a Notion-style slash menu, live co-editing (coedit.js), autosave, preview, file import, and local-brain TL;DRs |  |
 | [docsx.js](../app/ui/docsx.js) | Notion-lite extras for Docs (server: server/docsx.js). docs.js calls these hooks: renderList(el, list, ctx) pinned docs on top, then a nested tree… |  |
 | [doctpl-data.js](../app/ui/doctpl-data.js) | The company-running template library, shared data for app/ui/doctpl.js and tests |  |
 | [doctpl.js](../app/ui/doctpl.js) | Company-running templates: standups, reviews, OKRs, briefs, launch and website plans, hiring, onboarding, investor updates, retros and postmortems… |  |
@@ -794,4 +796,4 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [trending-check.js](../scripts/dev/trending-check.js) | Validates templates/trending.json (the "Trending on GitHub" feed) before a daily job commits it |  |
 | [vapid-keys.js](../scripts/dev/vapid-keys.js) | Prints a fresh Web Push (VAPID) key pair as environment variables for hosts whose files get wiped (Render's free plan): set both on the service and… |  |
 
-720 files.
+722 files.

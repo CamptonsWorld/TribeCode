@@ -103,7 +103,7 @@ document.addEventListener('click',function(e){go(e.clientX<innerWidth/3?i-1:i+1)
         const mine = d.slides[at]; doc = r.conflict; d = parse(doc.body); if (d.slides[at]) d.slides[at] = mine; else d.slides.push(mine);
         drawAll(); return flush();
       }
-      if (r && r.doc) { doc = { ...doc, ...r.doc }; status(`Saved · v${doc.version}`); } else status('Not saved, retrying…');
+      if (r && r.doc) { doc = { ...doc, ...r.doc }; status(r.doc.waiting ? 'Saved here · goes to your tribe when it’s back' : `Saved · v${doc.version}`); } else status('Not saved, retrying…');
     }
     const pick = i => { at = Math.max(0, Math.min(d.slides.length - 1, i)); drawAll(); };
     $('#dk-strip').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) pick(+b.dataset.i); });

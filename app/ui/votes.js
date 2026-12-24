@@ -11,7 +11,7 @@
   const toast = t => window.TribeApp && window.TribeApp.toast(t);
   const icon = (k, cls = '') => `<svg class="i ${cls}"><use href="#${k}"/></svg>`;
   const me = () => (C.state().me || {}).id;
-  const members = () => C.state().members || [];
+  const members = () => ((C.state().members || []).length ? C.state().members : window.TribeChatKeep.people());
   const member = id => members().find(m => m.id === id);
   const nameOf = id => { const m = member(id); if (!m) return id === 'tribecode' ? 'TribeCode' : id === 'flint' ? 'Flint' : 'someone'; if (m.role === 'agent' && !m.pet && member(m.owner)) return `${member(m.owner).name}'s Claude`; return m.name; };
   const colorOf = id => (member(id) || {}).color || '#6C7CFF';

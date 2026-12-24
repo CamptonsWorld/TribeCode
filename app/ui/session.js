@@ -566,7 +566,7 @@ END`;
     b.classList.toggle('ssn-side', inSide); document.documentElement.classList.toggle('ssn-side-on', inSide);
     pollWaiting();
     const pet = pet0, dm = inPetDm(pet);
-    const sig = [pet && pet.id, pet && pet.name, pet && pet.color, dm, lead(), waiting, inSide, idea() && idea().source].join('|'); if (b.dataset.sig === sig) return; b.dataset.sig = sig;
+    const sig = [pet && pet.id, pet && pet.name, pet && pet.color, dm, lead(), waiting, inSide, proj(), idea() && idea().source].join('|'); if (b.dataset.sig === sig) return; b.dataset.sig = sig;
     const ideaChip = idea() ? `<a class="ssn-chip ssn-idea${inSide ? '' : ' ssn-ic'}" data-sb="idea" href="${esc(idea().source)}" target="_blank" rel="noopener" title="The idea. ${esc(ideaWhere())}" aria-label="The idea, on ${esc(idea().site || 'its site')}">${ICO('i-link')}${inSide ? 'The idea' : ''}</a>` : '';
     b.classList.toggle('ssn-bar-dm', dm);
     b.innerHTML = dm

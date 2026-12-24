@@ -170,8 +170,10 @@
 
   // ---- live room + chat ----
   const C = window.TribeClient;
-  const nameOf = id => { if (id === 'tribecode') return 'TribeCode'; const m = (C.state().members || []).find(x => x.id === id); return m ? m.name : 'someone'; };
-  const colorOf = id => { const m = (C.state().members || []).find(x => x.id === id); return m ? m.color : '#6C7CFF'; };
+  const KEEP = window.TribeChatKeep;
+  const memberOf = id => (C.state().members || []).find(x => x.id === id) || KEEP.who(id);
+  const nameOf = id => { if (id === 'tribecode') return 'TribeCode'; const m = memberOf(id); return m ? m.name : 'someone'; };
+  const colorOf = id => { const m = memberOf(id); return m ? m.color : '#6C7CFF'; };
   const md = t => window.TribeMD.inline(t).replace(/\n/g, '<br>');
   function renderRoom(list) {
     const st = S.get();
@@ -265,13 +267,14 @@
   new ResizeObserver(() => { if (!readingHistory) $('#chat-list').scrollTop = 1e9; }).observe($('#chat-list'));
   const PAGE = 100;
   const moreBtn = () => '<button class="chat-more" id="chat-more" type="button">Load earlier messages</button>';
-  // Instant first paint: the last messages this device saw draw at once (faded slightly), then the server's copy replaces them.
-  const chatCacheKey = () => `tribecode.chatcache:${C.base ? C.base() : ''}:${C.project ? C.project() : ''}`;
-  const chatCache = { get() { try { return JSON.parse(localStorage.getItem(chatCacheKey()) || 'null'); } catch { return null; } }, set(m) { try { localStorage.setItem(chatCacheKey(), JSON.stringify(m.slice(-60))); } catch {} } };
-  function paintCachedChat() {
-    const list = $('#chat-list'); if (!list || list.querySelector('.msg')) return;
-    const m = chatCache.get(); if (!m || !m.length) return;
-    list.innerHTML = m.map(chatHtml).join(''); list.classList.add('from-cache'); list.scrollTop = 1e9;
+  // The last messages this device saw are there at once (faded slightly), then the tribe's own list takes their place. With
+  // the tribe's computer off they stay (chatkeep.js). Another project's messages never stand in for this one's.
+  function paintKeptChat() {
+    const list = $('#chat-list'), room = KEEP.room(), other = list.dataset.room && list.dataset.room !== room; list.dataset.room = room;
+    if (list.querySelector('.msg') && !other) return;
+    const m = KEEP.kept();
+    if (m) { list.innerHTML = m.map(chatHtml).join(''); list.classList.add('from-cache'); list.scrollTop = 1e9; }
+    else if (other) { list.innerHTML = '<div class="empty-room" data-none></div>'; list.classList.remove('from-cache'); chatWaits(document.body.classList.contains('tribe-off')); }
   }
   // The chat before the tribe has answered. The page's own words there ("Start a tribe server to chat…") are for somebody who
   // has no tribe; a friend read them at every opening until the messages came. off: its computer is off (offlinechat.js).
@@ -280,10 +283,11 @@
     if (e && C.hasToken()) e.textContent = window.TribeI18n ? window.TribeI18n.t(s) : s;
   }
   async function loadChat() {
-    paintCachedChat();
+    paintKeptChat();
     try {
-      const { messages } = await C.api(`/chat/general?limit=${PAGE}`);
-      $('#chat-list').classList.remove('from-cache'); chatCache.set(messages);
+      const room = KEEP.room(), messages = await KEEP.load('general', PAGE);
+      if (room !== KEEP.room()) return;   // another project is open by now, and its list is on the way
+      $('#chat-list').classList.remove('from-cache'); KEEP.keep(messages);
       $('#chat-list').innerHTML = messages.length ? (messages.length >= PAGE ? moreBtn() : '') + messages.map(chatHtml).join('') : '<div class="empty-room">Say hi 👋<button type="button" class="btn sm ic-empty" data-ic-open>Invite your agent</button></div>';
       $('#chat-list').scrollTop = 1e9;
       for (const it of (C.outbox ? C.outbox() : [])) if (it.kind === 'chat' && it.ch === 'general' && !messages.some(x => x.cid === it.body.cid)) pendingBubble(it.body.text, it.body.cid, C.connected() ? 'sending' : 'waiting');
@@ -372,7 +376,6 @@
     if (message && message.id && list.querySelector(`.msg[data-id="${CSS.escape(message.id)}"]`)) return;   // already here (read through GitHub, then caught up)
     list.insertAdjacentHTML('beforeend', chatHtml(message));
     if (!readingHistory) list.scrollTop = 1e9;
-    const cm = chatCache.get() || []; cm.push(message); chatCache.set(cm);
   });
   C.on('status', s => {
     const label = { online: 'connected', connecting: 'connecting…', reconnecting: 'reconnecting…', offline: 'local only' }[s.status];
@@ -431,6 +434,7 @@
     return cid;
   }
   C.on('outbox-failed', ({ item, error }) => {
+    if (item.kind === 'task' || item.kind === 'doc') return;   // awaywork.js says what became of it
     if (item.kind !== 'chat') return toast(`Couldn't finish that: ${error}`, 'err');
     const said = item.body.enc ? ((window.TribeE2E && window.TribeE2E.peekPlain(item.body.cid)) || obTr('Private message')) : item.body.text;   // feat/p12-e2ee: the queue holds only the sealed copy
     pendingBubble(said, item.body.cid, 'failed', item.ch); toast(`Message not sent: ${error}`, 'err');
@@ -914,7 +918,7 @@
   window.TribeUpdater.init();
   function lookStartSaved() { return !navigator.webdriver && C.hasToken() && document.documentElement.classList.contains('session-tribe'); }   // selfheal.js put it on before anything painted
   let autoHub = false;   // the hub was shown only because there was no tribe yet
-  chatWaits();
+  chatWaits(); paintKeptChat();
   // Start screen: the view you were on in this tab, else the project home, else (no tribe yet) the Global Hub.
   { let v = null; try { v = sessionStorage.getItem('tribecode.view'); } catch {}
     if (/^#\/hub/.test(location.hash) && window.TribeHub) window.TribeHub.open((location.hash.split('/')[2]) || 'home');
@@ -951,7 +955,7 @@
       toast('Welcome back. You\'re where you left off.', 'ok');
     } catch {}
   }
-  addEventListener('tribe-signed-out', signedOutNote);
+  addEventListener('tribe-signed-out', () => { const l = $('#chat-list'); if (l.classList.contains('from-cache')) l.innerHTML = ''; signedOutNote(); });   // what this device had kept of the chat goes too (chatkeep.js)
   C.on('hello', () => setTimeout(returnAfterLogin, 150));
   // The hub was only standing in for "no tribe yet": once connected (hosting or joined), open the project as usual.
   // feat/newcomer-start: unless the only project is the server's own blank first one (newcomer.js); then Home with the sentence stays

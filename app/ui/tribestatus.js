@@ -57,7 +57,7 @@
   function describe0(i) {
     i = i || {};
     const n = i.waiting | 0, host = String(i.hostName || '').split(' ')[0], friends = i.friends | 0;
-    const waitTail = n ? (n === 1 ? T('1 message waiting to send') : T('{n} messages waiting to send', { n })) : '';
+    const waitTail = n ? (n === 1 ? T('1 change to send') : T('{n} changes to send', { n })) : '';
     const justYou = i.phone ? T('Just you · on this phone') : T('Just you · on this computer');
     const here = T('Everything works here, offline too. Share this tribe when you want friends in');
     if (i.demo) return { key: 'demo', label: T('Demo'), sub: T('Nothing leaves this browser'), tone: 'quiet', ring: 'local' };

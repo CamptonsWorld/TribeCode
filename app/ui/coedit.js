@@ -1,10 +1,14 @@
 // Live co-editing for Docs: OT client session per open doc, remote carets drawn over the textarea,
 // and the "Editing now" roster. The server (server/live.js) is authoritative; see server/ot.js.
+// Words the tribe hasn't answered for within a second (its computer is off, a dead line) are kept on this device as well.
+// They have one way out at a time: the session sends them itself, or hands them to the outbox when it can't (leave), or the
+// next window does that for one that was closed or crashed (orphans).
 (function () {
   const OT = window.TribeOT, C = window.TribeClient;
   const sessions = new Map();          // slug -> Session
   const tab = Math.random().toString(36).slice(2, 8);
   let cidSeq = 0;
+  const KEPT = () => 'tribecode.unsent:' + C.base() + '|', mine = () => C.state().me || (C.last() || {}).me || {};
 
   const textOn = hex => {               // readable label text on a member color
     const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return '#FFFFFF';
@@ -14,8 +18,8 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   class Session {
-    constructor(slug, hooks) {
-      this.slug = slug; this.hooks = hooks || {};
+    constructor(slug, hooks, project) {
+      this.slug = slug; this.hooks = hooks || {}; this.project = project || null; this.key = `${KEPT()}${tab}|${project || ''}|${slug}`;
       this.ot = null; this.sid = null; this.you = null;
       this.server = ''; this.doc = ''; this.dom = ''; this.queued = null; this.composing = false;
       this.cid = null; this.needResend = false; this.joined = false; this.joining = null; this.closed = false;
@@ -38,17 +42,42 @@
       if (!sent) this.joining.done(null);
       return promise;
     }
-    leave() {
+    // The page is left. With edits the tribe hasn't got yet it stays, without the page, until they are there; when that
+    // can't be (its computer is off, no answer for long, another project) `lost` gets them.
+    leave(lost, now) {
       if (this.closed) return;
-      this.closed = true; this.joined = false;
+      if (lost && this.unsent() && !this.going) {
+        this.lost = lost; if (!this.joined || now) return this.giveUp();
+        this.hooks = {}; this.ta = null; if (this.layer) this.layer.remove(); this.layer = null;
+        this.going = setTimeout(() => this.giveUp(), 30000); return;
+      }
+      if (!this.going) this.end();
+    }
+    giveUp() { this.lost(this.words()); this.end(); }
+    end() {
+      if (this.closed) return;
+      clearTimeout(this.going); this.going = null; this.closed = true; this.joined = false;
+      clearTimeout(this.minding); this.forget();
       C.send({ type: 'doc-leave', slug: this.slug });
-      sessions.delete(this.slug);
+      if (sessions.get(this.slug) === this) sessions.delete(this.slug);
       clearTimeout(this.cursorTimer); removeEventListener('resize', this.onWin);
       if (this.layer) this.layer.remove();
       if (this.joining) this.joining.done(null);
     }
     pending() { return !!(this.ot && this.ot.inflight); }
+    unsent() { return this.pending() && this.doc !== this.server && !this.refused; }
     text() { return this.doc; }
+    words() { return { was: this.server, sent: this.pending() ? OT.apply(this.server, this.ot.inflight) : this.server, text: this.doc }; }   // sent: what the tribe has once our last words get there
+
+    // ---------- words without an answer, kept on this device ----------
+    mind() { if (this.unsent()) this.minding = this.minding || setTimeout(() => this.keep(), 900); else this.forget(); }
+    keep() {
+      clearTimeout(this.minding); this.minding = null; if (this.closed || !this.unsent()) return this.forget();
+      const text = JSON.stringify({ slug: this.slug, project: this.project, of: mine().id, ...this.words() });
+      try { localStorage.setItem(this.key, text); } catch { try { window.TribeCopies.makeRoom(); localStorage.setItem(this.key, text); } catch { return; } }   // this device is full: your words go before copies of what the tribe has
+      this.kept = true; this.status();
+    }
+    forget() { if (this.kept) { this.kept = false; try { localStorage.removeItem(this.key); } catch {} } }
 
     // ---------- from the server ----------
     onState(m) {
@@ -63,25 +92,28 @@
         }
       } else if (typeof m.text === 'string') {
         if (first) { this.ot = new OT.Client(m.rev); this.server = this.doc = m.text; this.setDom(m.text); }
-        else if (!this.ot.inflight) { const op = OT.diff(this.doc, m.text); this.ot = new OT.Client(m.rev); this.server = m.text; if (!OT.isNoop(op)) this.applyRemote(op, null); }
-        else if (m.text === this.server) { this.ot.rev = m.rev; }                       // our edits never arrived: resend below
-        else if (m.text === OT.apply(this.server, this.ot.inflight)) {                  // they arrived but the ack did not
-          this.server = m.text; this.ot.rev = m.rev; this.ot.inflight = this.ot.buffer; this.ot.buffer = null; this.cid = null;
+        else if (!this.ot.inflight) {
+          const ta = this.ta, at = ta && document.activeElement === ta ? ta.selectionEnd : -1, on = at > this.doc.trimEnd().length || (at >= 0 && !this.doc.slice(0, at + 1).trim());   // you have just begun a line at the very start or end: it stays
+          const rest = on ? OT.edges(m.text, this.doc) : [], op = OT.diffLines(this.doc, OT.apply(m.text, rest));
+          this.ot = new OT.Client(m.rev); this.server = m.text; this.cid = null; if (!OT.isNoop(op)) this.applyRemote(op, null); if (!OT.isNoop(rest)) this.ot.local(rest);
         } else {
-          // Somebody else changed the doc and the server no longer has the history to merge our pending edits.
-          const mine = this.doc; this.leave();
-          return this.hooks.onConflict && this.hooks.onConflict(mine, m);
+          // The server has no history to merge our words with. As long as nobody else has changed the page, what isn't there yet goes out below.
+          const w = this.words(), { inflight, buffer } = this.ot;
+          const had = [[w.sent, buffer || []], [w.was, buffer ? OT.compose(inflight, buffer) : inflight], [w.text, []]].find(([x]) => OT.bare(x, m.text));
+          if (!had) { const h = this.hooks; this.leave(); return h.onConflict && h.onConflict(w); }
+          this.ot = new OT.Client(m.rev); this.server = m.text; this.cid = null;
+          const op = OT.compose(OT.diff(m.text, had[0]), had[1]); if (!OT.isNoop(op)) this.ot.local(op);
         }
         if (!first && m.resync) this.hooks.onToast && this.hooks.onToast('This doc was re-synced with the server');
       } else return;   // a catch-up for a state we are not in: ignore, a full state will follow on next join
-      this.sid = m.sid; this.you = m.you; this.joined = true;
+      this.sid = m.sid; this.you = m.you; this.joined = true; this.title = m.title; this.version = m.version;
       if (this.needResend && this.ot.inflight) this.sendOp(this.ot.inflight, true);
       if (m.title !== undefined && this.hooks.onTitle) this.hooks.onTitle(m.title, null);
       if (m.version !== undefined && this.hooks.onVersion) this.hooks.onVersion(m.version);
       this.setPeers(m.peers || []);
       for (const p of m.peers || []) if (p.cursor && p.peer !== this.you) this.cursors.set(p.peer, { ...p, pos: this.ot.toLocal(p.cursor.pos), sel: this.ot.toLocal(p.cursor.sel) });
       if (this.joining) this.joining.done(this);
-      this.status(); this.render(); this.queueCursor();
+      this.mind(); this.status(); this.render(); this.queueCursor();
     }
 
     onRemote(op, peer, by, ext) {
@@ -96,8 +128,8 @@
       if (!this.ot || !this.ot.inflight || m.cid !== this.cid) return;
       this.server = OT.apply(this.server, this.ot.inflight);
       const next = this.ot.ack();
-      if (next) this.sendOp(next); else { this.cid = null; if (this.cursorDirty) this.queueCursor(); }
-      this.status();
+      if (next) this.sendOp(next); else { this.cid = null; if (this.going) return this.end(); if (this.cursorDirty) this.queueCursor(); }
+      if (this.kept) this.keep(); this.status();
     }
 
     onCursor(m) {
@@ -126,17 +158,17 @@
       if (C.send({ type: 'doc-op', slug: this.slug, rev: this.ot.rev, op, cid: this.cid })) this.needResend = false;
     }
 
-    // Call after the textarea changed because of the user (typing, paste, slash menu, list continuation...).
-    localChange() {
+    // Call after the textarea changed because of the user (typing, paste, slash menu, list continuation...). known: the op, when the caller has it.
+    localChange(known) {
       const ta = this.ta; if (!ta || !this.ot || this.closed) return;
       const val = ta.value; if (val === this.dom) return;
-      let op = OT.diff(this.dom, val, ta.selectionEnd);
+      let op = known || OT.diff(this.dom, val, ta.selectionEnd);
       this.dom = val;
       if (this.queued) { const [l, q] = OT.transform(op, this.queued); op = l; this.queued = q; }
       this.doc = OT.apply(this.doc, op);
       for (const c of this.cursors.values()) { c.pos = OT.transformIndex(c.pos, op, false); c.sel = OT.transformIndex(c.sel, op, false); }
       const out = this.ot.local(op); if (out) this.sendOp(out);
-      this.status(); this.render(); this.queueCursor();
+      this.mind(); this.status(); this.render(); this.queueCursor();
       if (this.hooks.onChange) this.hooks.onChange(this.doc, false);
     }
 
@@ -257,18 +289,58 @@
   C.on('doc-ack', route((s, m) => s.onAck(m)));
   C.on('doc-cursor', route((s, m) => s.onCursor(m)));
   C.on('doc-peers', route((s, m) => s.setPeers(m.peers || [])));
-  C.on('doc-title', route((s, m) => s.hooks.onTitle && s.hooks.onTitle(m.title, m.by)));
-  C.on('doc-error', route((s, m) => s.hooks.onToast && s.hooks.onToast(m.error === 'spectators are read-only' ? 'Spectators can read along but not edit' : 'Live edit rejected: ' + m.error)));
-  C.on('status', st => { if (st.status !== 'online') for (const s of sessions.values()) { s.joined = false; s.status(); } });
+  C.on('doc-title', route((s, m) => { s.title = m.title; if (s.hooks.onTitle) s.hooks.onTitle(m.title, m.by); }));
+  C.on('doc-error', route((s, m) => { s.refused = m.error === 'spectators are read-only'; if (s.hooks.onToast) s.hooks.onToast(m.error === 'spectators are read-only' ? 'Spectators can read along but not edit' : 'Live edit rejected: ' + m.error); }));
+  C.on('status', st => { if (st.status !== 'online') for (const s of sessions.values()) { s.joined = false; if (s.going) s.giveUp(); else s.status(); } });
   C.on('hello', () => { for (const s of sessions.values()) if (!s.joined && !s.joining) s.join(); });
 
   Session.prototype.status = function () {
     if (!this.hooks.onStatus) return;
-    this.hooks.onStatus(!this.joined ? 'offline' : this.ot && this.ot.inflight ? 'syncing' : 'synced');
+    this.hooks.onStatus(!this.joined ? (this.kept ? 'kept' : 'offline') : this.ot && this.ot.inflight ? 'syncing' : 'synced');
   };
 
+  // Closed, put away on a phone (which may never bring it back): keep them right now, a timer may not come
+  const keepAll = () => { for (const s of sessions.values()) s.keep(); };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') keepAll(); }); addEventListener('pagehide', keepAll); addEventListener('beforeunload', keepAll);
+
+  // Every window holds a lock as long as it lives (on a plain http address there are none: there it says so when it is asked).
+  // What a window that is gone has kept is up to the others: `take` gets each once.
+  const WIN = 'tribecode.window:', LOCKS = navigator.locks, wins = !LOCKS && window.BroadcastChannel ? new BroadcastChannel('tribecode.windows') : null, heard = new Set();
+  if (LOCKS) LOCKS.request(WIN + tab, () => new Promise(() => {})).catch(() => {});
+  if (wins) wins.onmessage = ({ data }) => { if (data === 'who') wins.postMessage(WIN + tab); else heard.add(data); };
+  async function windows() {
+    if (LOCKS) return new Set((await LOCKS.query()).held.map(l => l.name));
+    heard.clear(); if (wins) { wins.postMessage('who'); await new Promise(r => setTimeout(r, 500)); } return heard;
+  }
+  let looking = null;
+  async function orphans(take) {
+    clearTimeout(looking); const of = k => WIN + k.slice(KEPT().length).split('|')[0], others = () => Object.keys(localStorage).filter(k => k.startsWith(KEPT()) && of(k) !== WIN + tab);
+    let left = []; try { left = others(); } catch {} if (!left.length || !mine().id) return;
+    const go = async () => {
+      const there = await windows();
+      for (const k of others()) {
+        if (there.has(of(k))) continue;
+        let w = null; try { w = JSON.parse(localStorage.getItem(k)); } catch {}
+        if (w && w.of && w.of !== mine().id) continue;   // somebody else's, on the same device: it waits for them
+        if (w && w.slug) take(w); localStorage.removeItem(k);
+      }
+    };
+    try { await (LOCKS ? LOCKS.request('tribecode.orphans', { ifAvailable: true }, l => (l ? go() : null)) : go()); } catch {}
+    looking = setTimeout(() => orphans(take), 4000);   // a window that is still there may be closed next
+  }
+  C.on('address-switched', ({ from, to }) => {   // the tribe is found at another address now: they come along
+    const was = 'tribecode.unsent:' + from + '|', now = 'tribecode.unsent:' + to + '|';
+    try { for (const k of Object.keys(localStorage)) if (k.startsWith(was)) { localStorage.setItem(now + k.slice(was.length), localStorage.getItem(k)); localStorage.removeItem(k); } } catch {}
+    for (const s of sessions.values()) if (s.key.startsWith(was)) s.key = now + s.key.slice(was.length);
+  });
+
   window.TribeCoedit = {
-    open(slug, hooks) { const old = sessions.get(slug); if (old) { old.hooks = hooks; return old; } const s = new Session(slug, hooks); sessions.set(slug, s); return s; },
+    orphans, KEPT,
+    open(slug, hooks, project) {
+      const old = sessions.get(slug); if (old && old.project === (project || null)) { old.hooks = hooks; clearTimeout(old.going); old.going = null; return old; }
+      if (old) { if (old.going) old.giveUp(); else old.end(); }
+      const s = new Session(slug, hooks, project); sessions.set(slug, s); return s;
+    },
     get: slug => sessions.get(slug) || null,
     sendTitle(slug, title) { const s = sessions.get(slug); return !!(s && s.joined && C.send({ type: 'doc-title', slug, title })); },
     flush(slug) { C.send({ type: 'doc-flush', slug }); },

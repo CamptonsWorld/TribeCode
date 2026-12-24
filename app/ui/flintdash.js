@@ -76,7 +76,7 @@
     }
     for (const a of d.agents || []) if (!out.some(o => o.who === a.name)) out.push({ k: 'agent', who: a.name, t: `${a.name} ${tr('is working')}${a.where ? ` · ${a.where}` : ''}`, at: a.since || '' });
     const ob = C() && C().outbox ? C().outbox().length : 0;
-    if (ob) out.push({ k: 'wait', t: ob === 1 ? tr('1 message waiting to send') : `${ob} ${tr('messages waiting to send')}`, at: '' });
+    if (ob) out.push({ k: 'wait', t: ob === 1 ? tr('1 change to send') : tr('{n} changes to send').replace('{n}', ob), at: '' });
     const W = window.TribeChanges && window.TribeChanges.waiting ? window.TribeChanges.waiting() : 0, wn = typeof W === 'number' ? W : (W && W.length) || 0;
     if (wn) out.push({ k: 'change', t: wn === 1 ? tr('1 suggested change is waiting') : `${wn} ${tr('suggested changes are waiting')}`, at: '' });
     const VERB = { task: tr('updated the task'), doc: tr('edited'), commit: tr('saved') };

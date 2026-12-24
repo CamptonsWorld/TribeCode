@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const OT = require('../../server/ot.js');
-const { apply, compose, transform, transformIndex, diff, Client, Server } = OT;
+const { apply, compose, transform, transformIndex, diff, diffLines, hunks, bare, edges, Client, Server } = OT;
 
 const ROOT = path.resolve(__dirname, '..', '..');
 let passed = 0;
@@ -158,6 +158,33 @@ function simulate(iter, nClients) {
     assert.equal(c.ot.state, 'synchronized'); assert.equal(c.ot.rev, server.rev);
   }
 }
+
+// ---------- line by line: somebody else's page, or one from a file ----------
+t('hunks: the lines that differ', () => {
+  assert.deepEqual(hunks(['a', 'b', 'c', 'd'], ['A', 'b', 'c', 'x', 'd']), [[0, 1, ['A']], [3, 3, ['x']]]);
+  assert.deepEqual(hunks(['a', 'b'], ['a', 'b']), []); assert.deepEqual(hunks(['a', 'b', 'c'], ['a', 'c']), [[1, 2, []]]);
+});
+t('diffLines: what somebody types between two changes stays in its line, and the caret too', () => {
+  const a = 'top\nmine\nbottom', b = 'TOP\nnew\nmine\nbottom, too\nlast', mine = diff(a, 'top\nmine: here\nbottom', 14), theirs = diffLines(a, b);
+  assert.equal(apply(a, theirs), b); assert.equal(apply(b, transform(mine, theirs)[0]), 'TOP\nnew\nmine: here\nbottom, too\nlast');
+  assert.equal(b.slice(0, transformIndex(8, theirs, false)), 'TOP\nnew\nmine');
+});
+t('transform: whole lines in front, words at the end behind, when the caller says so', () => {
+  const first = x => x.endsWith('\n'), over = (text, a, b) => apply(apply(text, b), transform(a, b, first)[0]);
+  assert.equal(over('one\ntwo', diffLines('one\ntwo', 'one\nnew\ntwo'), [4, 'my ']), 'one\nnew\nmy two'); assert.equal(over('one', diffLines('one', 'one\ntwo'), [3, ', more']), 'one, more\ntwo');
+});
+t('bare and edges: a file has no blanks at its start and end', () => {
+  assert.ok(bare('a b', '\na b \n') && !bare('a b', 'a  b') && !bare(null, '') && bare(null, null));
+  for (const [text, was, want] of [['abc', 'x\n', 'abc\n'], ['abc', '\n\nx ', '\n\nabc '], ['', '\n\n', '\n\n'], ['a\n', 'x\n\n', 'a\n'], ['a b', 'x', 'a b']]) assert.equal(apply(text, edges(text, was)), want);
+});
+t('randomized pages x 4000: diffLines gets there, and with any order both ways meet', () => {
+  const W = ['', '', 'a', 'a 1', '10', 'b 10', '😀', '- [ ] do'], line = () => W[ri(W.length)] + (ri(3) ? '' : ' ' + ri(30));
+  const other = lines => { const l = lines.slice(); for (let k = ri(4); k >= 0; k--) { const i = ri(l.length + 1); if (!ri(3)) l.splice(i, 0, line()); else if (!ri(3)) l.splice(i, 1 + ri(2)); else if (i < l.length) l[i] += ri(10); } return l.join('\n'); };
+  for (let i = 0; i < 4000; i++) {
+    const base = Array.from({ length: 1 + ri(8) }, line), text = base.join('\n'), x = other(base), y = other(base), a = diffLines(text, x), b = diffLines(text, y);
+    assert.equal(apply(text, a), x); assert.equal(apply(text, b), y); const [a1, b1] = transform(a, b, () => ri(2) === 0); assert.equal(apply(y, a1), apply(x, b1));
+  }
+});
 
 const N = Number(process.argv[2]) || 1000;
 t(`randomized convergence, 2 clients x ${N}`, () => { for (let i = 0; i < N; i++) simulate(i, 2); });

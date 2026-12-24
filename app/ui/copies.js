@@ -1,9 +1,10 @@
 // Every friend keeps a copy (p12, docs/COPIES.md).
 //
-// Each member's TribeCode keeps a copy of what they can see in the tribe: the projects list, the website and app
-// designs, docs, tasks and chat. tribe.js asks this module after every GET it may keep (keep()) and, when the computer
+// Each member's TribeCode keeps a copy of what they can see in the tribe: the projects list, the dashboard, the website
+// and app designs, docs, tasks and chat. tribe.js asks this module after every GET it may keep (keep()) and, when the computer
 // that runs the tribe can't be reached, answers from the copy instead (read()), so it can be read offline. Edits made
-// offline wait (the outbox, the designers' "on this device" drafts) and go when the tribe is back.
+// offline wait (the outbox, awaywork.js for tasks and pages, the designers' "on this device" drafts) and go when the
+// tribe is back. A copy is only for the member who saw it: somebody else who signs in on this device doesn't get it.
 //
 // When both sides changed a design, merge3() puts the two together block by block (a block is anything with an id: a
 // page, a section, a screen, a widget). Only when the same block changed on both sides does a person choose, in one
@@ -15,8 +16,8 @@
 // fetches the latest of the open project, fromGitHub() fills the copy from the GitHub backup when nobody's computer is
 // on (public repos; a private one says so plainly).
 //
-// Public: window.TribeCopies = { copyable, keep, read, peek, touch, setBase, getBase, merge3, choose, describe, mergeOrAsk,
-//                                pending, send, get, lastContact, history, fromGitHub, on }
+// Public: window.TribeCopies = { copyable, keep, read, peek, makeRoom, touch, setBase, getBase, merge3, choose, describe,
+//                                mergeOrAsk, pending, send, get, lastContact, history, fromGitHub, on }
 (function (root) {
   'use strict';
   const C = () => root.TribeClient;
@@ -32,16 +33,17 @@
   const on = fn => { listeners.push(fn); return () => { listeners = listeners.filter(f => f !== fn); }; };
 
   // ---------- the read-through copy ----------
-  const COPYABLE = /^\/(projects|members|tasks|messages(\?[^#]*)?|docs(\/[\w.%-]+)?|board|plan|projects\/[\w-]+\/(app-config|site-config|sync|tasks|docs))(\?[^#]*)?$/;
+  const COPYABLE = /^\/(projects|members|tasks|lanes|messages(\?[^#]*)?|docs(\/[\w.%-]+)?|board|plan|coord\/plan|brain|dash\/band|projects\/[\w-]+\/(app-config|site-config|sync|tasks|docs|pulse))(\?[^#]*)?$/;
   const NEVER = /token|secret|auth|oauth|invite|password|\bkey|\/dm|cloud\/|backup|github/i;
   const copyable = path => typeof path === 'string' && path.length < 300 && COPYABLE.test(path) && !NEVER.test(path.replace(/\/sync(\?|$)/, ''));
   const server = () => { try { return C().base(); } catch { return ''; } };
   const PFX = () => 'tribecode.copy:' + server() + '|';
   const keyOf = (srv, pid, path) => 'tribecode.copy:' + srv + '|' + (pid || '') + '|' + path;
   const MAX_ONE = 400000, MAX_ALL = 80;
+  const reader = () => { const c = C(), me = c && (c.state().me || (c.last && c.last() || {}).me); return (me && me.id) || ''; };
   function keep(srv, pid, path, data) {
-    if (!copyable(path) || data == null) return;
-    const text = JSON.stringify({ at: Date.now(), data }); if (text.length > MAX_ONE) return;
+    const who = reader(); if (!copyable(path) || data == null || !who) return;
+    const text = JSON.stringify({ at: Date.now(), who, data }); if (text.length > MAX_ONE) return;
     const k = keyOf(srv, pid, path);
     try { localStorage.setItem(k, text); }
     catch { trim(srv, 10); try { localStorage.setItem(k, text); } catch {} }
@@ -51,12 +53,13 @@
     const ks = store.keys('tribecode.copy:' + srv + '|').map(k => [k, (store.get(k, {}) || {}).at || 0]).sort((a, b) => b[1] - a[1]);
     ks.slice(n).forEach(([k]) => store.set(k, null));
   }
+  const makeRoom = () => trim(server(), 10);
   const mark = (data, at) => {
     const out = Array.isArray(data) ? data.slice() : data && typeof data === 'object' ? { ...data } : data;
     if (out && typeof out === 'object') { Object.defineProperty(out, '_fromCopy', { value: true }); Object.defineProperty(out, '_copyAt', { value: at || 0 }); }
     return out;
   };
-  function read(srv, pid, path) { if (!copyable(path)) return null; const c = store.get(keyOf(srv, pid, path), null); return c && c.data != null ? mark(c.data, c.at) : null; }
+  function read(srv, pid, path) { if (!copyable(path)) return null; const c = store.get(keyOf(srv, pid, path), null); return c && c.data != null && (!c.who || c.who === reader()) ? mark(c.data, c.at) : null; }
   const peek = (pid, path) => read(server(), pid, path);
   const touch = () => { store.set('tribecode.copies.contact:' + server(), Date.now()); };
   const lastContact = () => store.get('tribecode.copies.contact:' + server(), 0) || 0;
@@ -301,9 +304,22 @@
     if (o.asked && pid) { const st = await syncOf(c, pid); if (st && st.connected && st.hasFolder && !st.busy) { try { await c.api(`/projects/${encodeURIComponent(pid)}/sync/pull`, { method: 'POST', body: {} }); } catch {} } }
     const paths = ['/projects', ...(pid ? [`/projects/${encodeURIComponent(pid)}/site-config`, `/projects/${encodeURIComponent(pid)}/app-config`, `/projects/${encodeURIComponent(pid)}/sync`] : [])];
     const r = await Promise.all(paths.map(p => c.api(p).then(d => !d._fromCopy, () => false)));
-    const ok = r.some(Boolean); if (ok) { touch(); emit('got', { pid }); try { dispatchEvent(new CustomEvent('tribe:copies-got', { detail: { pid } })); } catch {} }
+    const ok = r.some(Boolean); if (ok) { fillSoon(); touch(); emit('got', { pid }); try { dispatchEvent(new CustomEvent('tribe:copies-got', { detail: { pid } })); } catch {} }
     return ok;
   }
+  // The Work board, Files and the newest pages too, so they are here when the tribe goes off, whether you opened them on this
+  // device or not. Quietly: a while after the app opened (the chat comes first), one after the other, and only what is new.
+  let filling = false, fillT = null;
+  async function fill() {
+    const c = C(), pid = c.project(); if (filling || !pid || !c.connected() || (navigator.connection || {}).saveData) return;
+    filling = true;
+    try {
+      for (const p of [`/projects/${encodeURIComponent(pid)}/pulse`, '/tasks', '/lanes', '/docs']) await c.api(p, { project: pid });
+      for (const d of ((peek(pid, '/docs') || {}).docs || []).slice(0, 12)) if (((peek(pid, '/docs/' + d.slug) || {}).doc || {}).version !== d.version) await c.api('/docs/' + d.slug, { project: pid });
+    } catch {} finally { filling = false; }
+  }
+  const fillSoon = () => { clearTimeout(fillT); fillT = setTimeout(fill, 8000); };
+  if (C() && C().on) { C().on('hello', fillSoon); C().on('project', fillSoon); }
   async function history() {
     const c = C(); if (!c || !c.api) return [];
     try { const r = await c.api('/copies/log'); return Array.isArray(r.log) ? r.log : []; } catch { return []; }
@@ -335,5 +351,5 @@
     return { ok: true, got, url: st.url };
   }
 
-  root.TribeCopies = { copyable, keep, read, peek, touch, setBase, getBase, merge3, choose, describe, mergeOrAsk, pending, send, get, lastContact, history, fromGitHub, on };
+  root.TribeCopies = { copyable, keep, read, peek, makeRoom, touch, setBase, getBase, merge3, choose, describe, mergeOrAsk, pending, send, get, lastContact, history, fromGitHub, on };
 })(typeof window !== 'undefined' ? window : globalThis);

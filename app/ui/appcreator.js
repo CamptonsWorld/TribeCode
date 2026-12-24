@@ -158,7 +158,7 @@
     if (st.local) { ls.set(LOCAL, st.doc); st.dirty = false; return; }
     if (!st.canEdit || !st.pid) return;
     const pid = st.pid, doc0 = st.doc; ls.set(UNSENT(pid), { doc: st.doc, base: st.rev, at: Date.now() });
-    C.api(`/projects/${encodeURIComponent(pid)}/app-config`, { method: 'PUT', body: { config: st.doc, base: st.rev }, keepalive: true }).then(r => { ls.set(UNSENT(pid), null); if (CP()) CP().setBase('app:' + pid, r.rev, doc0); if (st) { st.rev = r.rev; st.dirty = false; mark('Saved'); } }).catch(() => {});
+    C.api(`/projects/${encodeURIComponent(pid)}/app-config`, { method: 'PUT', body: { config: st.doc, base: st.rev }, keepalive: true }).then(r => { ls.set(UNSENT(pid), null); if (CP()) CP().setBase('app:' + pid, r.rev, doc0); if (st) { st.rev = r.rev; st.dirty = false; mark('Saved'); } }).catch(() => { if (st && st.open && st.pid === pid && st.dirty) save(); });   // it didn't get there: say so and try again
   }
   addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushNow(); });
   addEventListener('pagehide', flushNow);

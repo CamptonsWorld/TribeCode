@@ -1,6 +1,9 @@
 // Hide the console window on Windows release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod drops;
+mod window;
+
 use std::sync::{Arc, Mutex};
 use tauri::{Manager, RunEvent};
 use tauri_plugin_shell::{
@@ -404,6 +407,8 @@ fn host_diag(state: tauri::State<'_, Host>, port: u16) -> (Option<u16>, bool, bo
 
 fn main() {
     clear_stale_web_cache();   // before the web view opens, so it starts from this version's files
+    let mut context = tauri::generate_context!();
+    window::make_it_ourselves(&mut context);
     let app = tauri::Builder::default()
         // Must be first: a second launch (e.g. clicking a tribecode:// invite) focuses this window
         // and forwards the link to it instead of opening another copy.
@@ -425,8 +430,9 @@ fn main() {
         ))
         .manage(Host(Mutex::new(None)))
         .manage(HostLog(Arc::new(Mutex::new(Vec::new()))))
-        .invoke_handler(tauri::generate_handler![host_start, host_stop, host_status, host_diag, host_log, host_kill_stale, host_shutdown, clear_web_cache_and_restart])
+        .invoke_handler(tauri::generate_handler![host_start, host_stop, host_status, host_diag, host_log, host_kill_stale, host_shutdown, clear_web_cache_and_restart, drops::dropped_paths])
         .setup(|app| {
+            window::open(app)?;
             // Register tribecode:// at runtime too (needed for dev builds on Windows and Linux).
             #[cfg(any(windows, target_os = "linux"))]
             {
@@ -440,7 +446,7 @@ fn main() {
             }
             Ok(())
         })
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("error while building TribeCode");
 
     app.run(|handle, event| {

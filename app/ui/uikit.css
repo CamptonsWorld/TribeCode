@@ -114,6 +114,12 @@ li.ui-empty { list-style: none; }
 .ui-empty.mk-empty, .ui-empty.co-none, .ui-empty.nf-empty, .ui-empty.fg-empty { grid-column: 1 / -1; align-items: initial; color: inherit; }
 .ui-empty.center.mk-empty, .ui-empty.center.nf-empty, .ui-empty.center.fg-empty { justify-items: center; text-align: center; }
 
+/* ---------- printing (TribeUI.print): the printer sees that one page, from edge to edge, and nothing of the app ---------- */
+@media print {
+  html.ui-paper, html.ui-paper body { display: block !important; position: static !important; width: auto !important; height: auto !important; min-height: 0; margin: 0; padding: 0; overflow: visible !important; background: #fff; color-scheme: light; }
+  html.ui-paper.ui-paper body > :not(.ui-print), html.ui-paper body::before, html.ui-paper body::after { display: none !important; }   /* twice: stronger than the closed windows' own rule above */
+}
+
 /* ---------- the language picker (feat/languages): one control, from TribeI18n.picker() ----------
    Settings, the ? menu and the first screen show the same thing. Flat: one border, no shadow. The label is the
    36px target; the word "Language" is there for screen readers only. Direction-neutral properties throughout. */

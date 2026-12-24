@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- What the Mac says when it asks the person. Without the first three it refuses by itself, and nobody is asked. Tauri puts this into the app. -->
+<plist version="1.0">
+<dict>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>For calls and voice notes with your friends.</string>
+  <key>NSCameraUsageDescription</key>
+  <string>To show your camera in a call, when you turn it on.</string>
+  <key>NSSpeechRecognitionUsageDescription</key>
+  <string>To write down what you say, when you dictate.</string>
+  <key>NSLocalNetworkUsageDescription</key>
+  <string>To reach your friends’ tribes on the same Wi-Fi.</string>
+</dict>
+</plist>

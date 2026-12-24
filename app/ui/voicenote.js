@@ -74,6 +74,7 @@
         sheet.remove(); sheet = null; document.removeEventListener('keydown', key, true);
         if (!keep || st.elapsed < 0.7) { if (keep) toast('That was too short to keep.'); return resolve(null); }
         const blob = new Blob(st.chunks, { type: r.mimeType || mime || 'audio/webm' });
+        if (!blob.size) { toast('Nothing was recorded. This app or browser can’t save sound here.', 'warn'); return resolve(null); }   // Linux without the sound codecs
         const n = 32, L = st.levels, mx = Math.max(0.02, ...L);
         const w = Array.from({ length: n }, (_, i) => { const seg = L.slice(Math.floor(i * L.length / n), Math.floor((i + 1) * L.length / n)); return Math.round(1 + 8 * (seg.length ? Math.max(...seg) : 0) / mx); });
         resolve({ blob, mime: blob.type, dur: Math.round(st.elapsed), wave: w, transcript: [...st.words, st.interim].filter(Boolean).join(' ').trim() });

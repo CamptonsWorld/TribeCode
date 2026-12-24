@@ -131,5 +131,6 @@ moved or deleted.
 - Milestone tags, visuals and file claims are still tribe-wide.
 - Browser uploads are capped at 25 MB; bigger folders: paste the path on the host, use the desktop
   app, or push to GitHub and paste the URL.
-- The desktop drop handler listens for Tauri's `tauri://drag-drop` event; the Rust side was not
-  changed.
+- Only the desktop app knows where a dropped folder lives, so only there does the project work in the
+  folder itself (`app/src-tauri/src/drops.rs`, `realPaths` in `app/ui/dropzone.js`). A browser hands
+  over the files alone, and the project gets a copy.

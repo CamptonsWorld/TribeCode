@@ -78,7 +78,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [docs.js](../server/docs.js) | Shared docs: one Markdown file per page, versioned saves with conflict detection, and local-brain TL;DRs written next to each doc as… |  |
 | [docsx.js](../server/docsx.js) | Notion-lite extras for Docs, kept out of docs.js: templates/\*.md "New doc from template" (seeded with five, teams add their own) [[Page title]] links… |  |
 | [drift.js](../server/drift.js) | Drift radar: compares every branch in the project repo with the main line, so the tribe can see who is behind, who is ahead, and which branches… |  |
-| [dropzone.js](../server/dropzone.js) | the desktop app's drops. Tauri hands the page real paths (tauri://drag-drop), not File objects, so the page asks the host (this computer, the same… |  |
+| [dropzone.js](../server/dropzone.js) | the desktop app's drops on Linux |  |
 | [embeds.js](../server/embeds.js) | Link previews for chat: the host's server fetches a page's title / description / site / image so the chat can show a small card, and proxies preview… |  |
 | [export.js](../server/export.js) | Folders on the host's Desktop: export a project, keep a live copy, and drop a shortcut to its app |  |
 | [farm.js](../server/farm.js) | TribeCode Cloud: one always-on server that hosts everyone's tribes | [ONE-LINK-TRIBE](ONE-LINK-TRIBE.md) [CLOUD-TRIBES](CLOUD-TRIBES.md) |
@@ -636,11 +636,13 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 
 ## The desktop app
 
-`app/src-tauri/src/`, 1 file. A Tauri window around the same app, with the server inside it.
+`app/src-tauri/src/`, 3 files. A Tauri window around the same app, with the server inside it.
 
 | File | What it does | Doc |
 | --- | --- | --- |
+| [drops.rs](../app/src-tauri/src/drops.rs) | Where a dropped folder lies on this computer |  |
 | [main.rs](../app/src-tauri/src/main.rs) | The desktop window: starts the tribe server that ships inside the app, shows its page, and does what a web page can’t (links that open the app, notifications, updating itself) |  |
+| [window.rs](../app/src-tauri/src/window.rs) | The app's window: tauri.conf.json's own settings, plus what that file can't say |  |
 
 ## The relay and TribeCode Cloud
 
@@ -802,4 +804,4 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [try-app-builds.js](../scripts/dev/try-app-builds.js) | Builds and opens, on GitHub, the apps that TribeCode makes for people (Publish &gt; Android app, Computer app, iPhone app) | [PUBLISH](PUBLISH.md) |
 | [vapid-keys.js](../scripts/dev/vapid-keys.js) | Prints a fresh Web Push (VAPID) key pair as environment variables for hosts whose files get wiped (Render's free plan): set both on the service and… |  |
 
-728 files.
+730 files.

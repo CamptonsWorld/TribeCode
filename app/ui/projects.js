@@ -1077,9 +1077,11 @@ ${canEdit ? `        <section class="pj-context pj-files-slim${filesOpen ? ' ope
   async function fromDataTransfer(dt) {
     const it = [...(dt.items || [])].find(i => i.kind === 'file');
     const entry = it && it.webkitGetAsEntry ? it.webkitGetAsEntry() : null;
-    const uri = dt.getData && dt.getData('text/uri-list');
+    const uri = dt.getData && dt.getData('text/uri-list'), files = [...(dt.files || [])];
     if (!entry && uri && /^https?:\/\//.test(uri)) { if (!$('#np-input') || $('#invite-body').classList.contains('np-setup')) { $('#invite-body').classList.remove('np-setup'); openAdvanced(); } $('#np-input').value = uri.trim(); hint(); return; }
     if (!entry || !entry.isDirectory) throw new Error('Drop a folder (or a code folder). Single files go into Docs.');
+    const [at] = window.TribeDropZone ? await window.TribeDropZone.realPaths(files) : [];   // the desktop app: the project works in the folder itself, not in a copy
+    if (at) return fromPath(at);
     if (!$('#np-status') || $('#invite-body').classList.contains('np-setup')) { $('#invite-body').classList.remove('np-setup'); openAdvanced(); }
     status('<div class="faint">Reading the folder…</div>');
     return analyze(entry.name, await readEntry(entry));
@@ -1137,7 +1139,7 @@ ${canEdit ? `        <section class="pj-context pj-files-slim${filesOpen ? ' ope
     return create({ name, files: payload }, 'Committing…');
   }
 
-  // Home and sidebar "+" drop zones; desktop app drops give a real path.
+  // Home and sidebar "+" drop zones.
   const homeDz = $('#pj-dropzone');
   if (homeDz) {
     homeDz.addEventListener('dragover', e => { e.preventDefault(); homeDz.classList.add('over'); });
@@ -1150,10 +1152,6 @@ ${canEdit ? `        <section class="pj-context pj-files-slim${filesOpen ? ' ope
   document.addEventListener('dragover', e => { if (e.target.closest && e.target.closest(DROP) && isHost()) { e.preventDefault(); $('#pj-plus').classList.add('over'); } });
   document.addEventListener('dragleave', e => { if (e.target.closest && e.target.closest(DROP)) $('#pj-plus').classList.remove('over'); });
   document.addEventListener('drop', async e => { if (!(e.target.closest && e.target.closest(DROP)) || !isHost()) return; e.preventDefault(); $('#pj-plus').classList.remove('over'); gallery(); try { await fromDataTransfer(e.dataTransfer); } catch (err) { status(`<div class="np-err">${esc(err.message)}</div>`); } });
-  (async () => {   // Tauri v2: a dropped folder comes with its real path (guarded: the desktop shell only)
-    const ev = window.__TAURI__ && window.__TAURI__.event; if (!ev || !ev.listen) return;
-    try { await ev.listen('tauri://drag-drop', e => { if (window.TribeDropZone) return; const paths = e.payload && e.payload.paths; if (paths && paths[0] && C.connected() && isHost()) fromPath(paths[0]); }); } catch {}
-  })();
 
   // ---------- mobile: project switcher sheet ----------
   function sheet() {

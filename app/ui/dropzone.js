@@ -57,10 +57,20 @@
     const entries = items.map(i => (i.webkitGetAsEntry ? i.webkitGetAsEntry() : null));
     return { entries: entries.every(Boolean) && entries.length ? entries : null, files: [...((dt && dt.files) || [])], text: dt && (dt.getData && (dt.getData('text/uri-list') || dt.getData('text/plain'))) || '' };
   }
+  // The page is handed the files, not the place they came from, and a project can live in the dropped folder itself. The
+  // desktop app knows that place (app/src-tauri/src/drops.rs). A browser, or a tribe on another computer: no paths.
+  const here = () => { try { return /^(localhost|127\.0\.0\.1)$/.test(new URL(C.base()).hostname); } catch { return false; } };
+  const realPaths = files => new Promise(done => {
+    const T = window.__TAURI__, view = window.chrome && window.chrome.webview, none = () => done([]);
+    if (!T || !connected() || !isHost() || !here()) return none();
+    setTimeout(none, 1500);
+    if (!view) return T.core.invoke('dropped_paths').then(done, none);   // a Mac
+    T.event.once('dropped', e => done(e.payload)).then(() => view.postMessageWithAdditionalObjects({ dropped: files.length }, files)).catch(none);   // Windows
+  });
   const readAll = dir => new Promise((res, rej) => { const r = dir.createReader(), all = []; const more = () => r.readEntries(ents => { if (!ents.length) return res(all); all.push(...ents); more(); }, rej); more(); });
   const entryFile = e => new Promise((res, rej) => e.file(res, rej));
   async function walkEntries(entries) {
-    const set = newSet(entries.length === 1 && entries[0].isDirectory ? entries[0].name : '', 'drop'); set.folder = entries.some(e => e.isDirectory);
+    const set = newSet(entries.length === 1 && entries[0].isDirectory ? entries[0].name : '', 'drop'); set.folder = entries.some(e => e.isDirectory); set.tops = entries.length;
     let ignore = null;
     if (entries.length === 1 && entries[0].isDirectory) { try { const gi = await new Promise((res, rej) => entries[0].getFile('.gitignore', {}, res, rej)); ignore = FR().gitignore(await (await entryFile(gi)).text()); } catch {} }
     const rel = p => (set.name && p.startsWith(set.name + '/') ? p.slice(set.name.length + 1) : p);
@@ -163,9 +173,10 @@
   }
 
   // ---------- where am I: the zone under a point ----------
-  // places with their own drop handling (left alone): the new-project drop zones, the project rail, the AI bridge's box,
-  // the old Home drop zone, flows, the whiteboard, the deck strip, the calendar, the task board, ledger and offload.
-  const PASS = '#np-drop, #dropzone, #flow-drop, #pj-dropzone, #pj-rail, #pj-plus, #aib-drop, #ib-drop, #wbd, .dk-strip, #dk-strip, .plan-cell, .bug-col, .task-col, .col[data-status], [data-dz-pass]';
+  // places that take files themselves (left alone): the new-project drop zones, the project rail, the AI bridge's box, the
+  // old Home drop zone, flows and the whiteboard. A card, a slide or a day that is dragged around looks only for its own
+  // kind, so files dropped on a board get the choices like anywhere else.
+  const PASS = '#np-drop, #dropzone, #flow-drop, #pj-dropzone, #pj-rail, #pj-plus, #aib-drop, #ib-drop, #wbd, [data-dz-pass]';
   const ZONES = [
     ['choice', '#dz-ov [data-dz-choice]'],
     ['pass', PASS],
@@ -198,10 +209,10 @@
   // ---------- the overlay while dragging ----------
   let ov = null, depth = 0, hideT = null, dragKind = null;
   const isFiles = e => { const t = [...((e.dataTransfer && e.dataTransfer.types) || [])]; return t.includes('Files'); };
-  // "Make it the project's folder" goes through the folder-home API (livingrepo.js: TribeHome.folder). It needs the
-  // folder's real path, which only the desktop app has (its native drop); a browser drop has none, so no choice there.
+  // "Make it the project's folder" goes through the folder-home API (livingrepo.js: TribeHome.folder), in the desktop app
+  // only. The picker opens on the dropped folder where its place is known, and asks for it where it isn't.
   function folderHomes() { const H = window.TribeHome; if (!H || !H.folder || !H.canPickFolder) return null; let c = null; try { c = H.canPickFolder(); } catch {} return c && c.ok && c.how === 'native' ? H : null; }
-  const homeFor = set => !!(folderHomes() && set && set.folder && set.paths && set.paths.length === 1);
+  const homeFor = set => !!(folderHomes() && set && set.folder && (set.tops || (set.paths || []).length) === 1);
   function choices() {
     const p = connected() && pid(), out = [];
     out.push({ k: 'files', i: 'up', t: p ? `Add to ${projName() || 'this project'}’s files` : connected() ? 'Add to my files' : 'Keep it on this device', s: 'Uploads, keeps the folders' });
@@ -251,11 +262,13 @@
     collect(g).then(set => take(set, { k: 'any' })).catch(err => toast(err.message));
   });
   async function collect(g) {
-    if (g.entries) return walkEntries(g.entries);
-    return fromFiles(g.files);
+    if (!g.entries) return fromFiles(g.files);
+    const set = await walkEntries(g.entries);
+    if (set.folder && set.tops === 1) { const at = await realPaths(g.files); if (at && at.length === 1) set.paths = at; }
+    return set;
   }
 
-  // ---------- the desktop app (Tauri v2): native drag events with real paths ----------
+  // ---------- the desktop app on Linux: its page is handed no files, so the app itself says what was dropped, with real paths ----------
   (async () => {
     const ev = window.__TAURI__ && window.__TAURI__.event; if (!ev || !ev.listen) return;
     const at = p => { const d = devicePixelRatio || 1; return p ? document.elementFromPoint(p.x / d, p.y / d) : null; };
@@ -309,7 +322,7 @@
     if (k === 'inspo') return pins(set, pid() && connected() ? 'project' : 'me');
     if (k === 'home') {   // the picker opens on that folder, shows what is in it and asks once; the server checks the path (server/folderhome.js)
       if (!homeFor(set)) return toast(folderHomes() ? 'Drop one folder from this computer to make it the project’s folder.' : 'A folder home needs the TribeCode app on your computer.');
-      closeSheet(); try { await folderHomes().folder({ pid: pid() || undefined, path: set.paths[0] }); } catch (e) { toast(e.message); } return;
+      closeSheet(); try { await folderHomes().folder({ pid: pid() || undefined, path: (set.paths || [])[0] }); } catch (e) { toast(e.message); } return;
     }
     if (k === 'newproj') return newProject(set);
   }
@@ -833,7 +846,7 @@
   });
 
   window.TribeDropZone = {
-    pick, take, sheet, read, run, forget, flint, undo, history, fromFiles, fromItems, fromPaths, zoneAt, analyze,
+    pick, take, sheet, read, run, forget, flint, undo, history, fromFiles, fromItems, fromPaths, realPaths, zoneAt, analyze,
     context: () => ctx && { name: ctx.name, readOnly: ctx.readOnly, kind: ctx.report.kind.id, summary: ctx.report.summary, suggestions: ctx.report.suggestions.map(s => s.id) },
     state: () => ({ overlay: !!(ov && ov.classList.contains('on')), sheet: !!sh, set: cur && { name: cur.name, items: cur.items.length, skipped: cur.skipped.length, job: cur.job ? cur.job.list.map(j => ({ path: j.it.path, st: j.st, renamed: j.renamed || '' })) : null, batch: cur.job ? cur.job.batch : '' } }),
     CAP,

@@ -133,6 +133,30 @@
   const ask = (text, o = {}) => question(text, { calm: true, yes: 'Save', ...o }, `<input class="input" maxlength="${o.max || 200}" value="${esc(o.value)}" placeholder="${esc(tr(o.hint || ''))}" autocomplete="off">`);
   const copy = (text, title = 'Copy this') => question(title, { calm: true, yes: 'Done', only: true }, `<textarea class="input" rows="${text.length > 90 || text.includes('\n') ? 8 : 2}" readonly>${esc(text)}</textarea>`);
 
+  // ---------- printing ----------
+  //   TribeUI.print(html)      html: a whole page as text. Its own styles and @page rules count, its scripts don't run.
+  //     The page waits in a layer that only the printer sees, and the printer sees nothing else of the app. A second window
+  //     would do in most browsers, but the desktop app opens none, and the Mac app prints no frame.
+  let paper = null;
+  async function print(html) {
+    if (paper) paper();
+    const page = new DOMParser().parseFromString(html, 'text/html'), name = page.title, was = document.title, root = document.documentElement;
+    page.querySelectorAll('script, link, iframe, object, embed').forEach(x => x.remove());
+    const rules = [...page.querySelectorAll('style')].map(s => s.textContent.match(/@page[^{]*\{[^}]*\}/g) || []).flat();   // the paper's size counts only in the page itself
+    const layer = document.createElement('div'), size = document.createElement('style'), own = document.createElement('style');
+    layer.className = 'ui-print'; size.textContent = `@media print { ${rules.join(' ')} }`; own.textContent = ':host { all: initial; display: none; } @media print { :host { display: block; } }';
+    layer.attachShadow({ mode: 'open' }).append(own, page.documentElement); document.body.append(layer, size);
+    const pics = [...layer.shadowRoot.querySelectorAll('img')]; pics.forEach(i => { i.loading = 'eager'; });
+    await Promise.race([Promise.all(pics.map(i => i.decode().catch(() => {}))), new Promise(go => setTimeout(go, 8000))]);
+    root.classList.add('ui-paper'); if (name) document.title = name;   // the name of a saved PDF
+    const now = document.title, mine = paper = () => { if (paper === mine) paper = null; layer.remove(); size.remove(); root.classList.remove('ui-paper'); if (document.title === now) document.title = was; };
+    // The print window may still be open when print() is back, and draws the page again when its settings change. A press or
+    // a key in the app says that it is gone.
+    const over = () => { ['pointerdown', 'keydown'].forEach(t => removeEventListener(t, over, true)); setTimeout(() => { if (paper === mine) mine(); }, 5000); };
+    setTimeout(() => ['pointerdown', 'keydown'].forEach(t => addEventListener(t, over, true)), 500);
+    window.print();
+  }
+
   // ---------- one Esc rule ----------
   // Layers Esc should close when their own code did not. Each entry: a selector, and how to close it.
   const click = sel => el => { const b = el.querySelector(sel); if (b) { b.click(); return true; } return false; };
@@ -170,5 +194,5 @@
     return () => { if (had.size) all().forEach(x => { const h = had.get(name(x)); if (!h) return; if (tick(x)) x.checked = h.v; else x.value = h.v; if (h.on && x !== document.activeElement) { x.focus({ preventScroll: true }); try { x.setSelectionRange(h.s, h.e); } catch {} } }); };
   }
 
-  const TribeUI = window.TribeUI = { empty, emptyHTML, bindEmpty, typed, layers, sheet, adopt, dismiss, sure, ask, copy, emptyAction: null, emptyHow: (window.TribeUI && window.TribeUI.emptyHow) || null };
+  const TribeUI = window.TribeUI = { empty, emptyHTML, bindEmpty, typed, layers, sheet, adopt, dismiss, sure, ask, copy, print, emptyAction: null, emptyHow: (window.TribeUI && window.TribeUI.emptyHow) || null };
 })();

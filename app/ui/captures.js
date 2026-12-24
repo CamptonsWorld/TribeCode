@@ -362,6 +362,7 @@
       if (!keep) return toast('Discarded');
       if (r.interim) r.lines.push({ t: Math.max(0, dur - 2), text: r.interim });
       const blob = new Blob(r.chunks, { type: (mr.mimeType || 'audio/webm').split(';')[0] });
+      if (!blob.size && !r.lines.length) return toast('Nothing was recorded. This app or browser can’t save sound here.', 'warn');   // Linux without the sound codecs
       toast('Making notes…');
       try {
         const data = blob.size ? await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1] || ''); fr.onerror = rej; fr.readAsDataURL(blob); }) : '';

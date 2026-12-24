@@ -652,7 +652,7 @@
       await settle(() => [...document.querySelectorAll('[class*="caret"], [class*="cursor"]')].find(e => /Jay|Maya/.test(e.textContent || '') || e.style.borderColor), 'remote carets drawn', 1500);
       await wait(1200);
     } },
-    { id: 'website', title: 'The website', flint: ["#wt-website, #nest-website, #nest-docs", "Click Files, then Website: your project gets a public page."], after: "Pick what kind of site, then a template. Every word is yours to change, and Flint helps for free.", cap: 'A public page for your project, made in the website designer.', dur: 17000, async run() {
+    { id: 'website', title: 'The website', flint: ["#wt-website, #nest-website, #fg-new-menu, #dc-new, #nest-docs", "Your project can have a public page too. It starts in Files, with New, then Website."], after: "Pick what kind of site, then a template. Every word is yours to change, and Flint helps for free.", cap: 'A public page for your project, made in the website designer.', dur: 17000, async run() {
       if (window.TribeShell && window.TribeShell.go) window.TribeShell.go('website'); else if (window.TribeWebsite) window.TribeWebsite.open();
       const tab = $('#wt-website'); if (tab && !phone()) await click('me', tab, { noClick: true });
       const make = await settle('#wb-design', 'the website page open', 4000);

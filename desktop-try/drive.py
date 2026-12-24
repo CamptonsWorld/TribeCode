@@ -144,7 +144,8 @@ def _():
     js("for (const t of ['First card', 'Second card']) await TribeClient.api('/tasks', { method: 'POST', body: { title: t, status: 'backlog' } }); TribeApp.show('tasks'); return 1"); time.sleep(2)
     js("const b = [...document.querySelectorAll('button')].find(b => /^Board$/.test(b.textContent.trim())); if (b) b.click(); return 1"); time.sleep(1.2); js(LOG)
     p = js("const t = [...document.querySelectorAll('#board .task')].find(t => /First card/.test(t.textContent)), c = document.querySelector('#board [data-col=doing], #board [data-sec=doing]'); if (!t || !c) return null; t.scrollIntoView({ block: 'center' }); const r = t.getBoundingClientRect(), q = c.getBoundingClientRect(); return [[r.left + 60, r.top + 22], [q.left + q.width / 2, q.top + Math.min(70, q.height / 2)]]"); assert p, "no board"
-    H.drag(*at(p[0]), *at(p[1]), before_up=lambda: picture("card-in-the-air")); time.sleep(.8); picture("card-after")
+    was = js("const m = document.querySelector('#main'); return [Math.round(m.scrollTop), m.scrollHeight - m.clientHeight]")
+    H.drag(*at(p[0]), *at(p[1]), before_up=lambda: picture("card-in-the-air")); time.sleep(.8); picture("card-after"); fact("the page's place before and after the card moved", [was, js("const m = document.querySelector('#main'); return [Math.round(m.scrollTop), m.scrollHeight - m.clientHeight]")])
     return [js("return (await TribeClient.api('/tasks')).tasks.find(t => t.title === 'First card').status") + " (was backlog)", js("return window.__ev")]
 @step("a file and a folder from outside")
 def _():
@@ -156,7 +157,10 @@ def _():
 if not NATIVE:
     @step("Delete this tribe asks first")
     def _():
-        js("const x = document.querySelector('#dz-sheet [data-dz=close]'); if (x) x.click(); document.querySelector('#demo-pill').click(); return 1"); until("!!document.querySelector('#od-del')", 8, "the tribe's menu"); n = js("return (TribeProjects.list() || []).length"); js("document.querySelector('#od-del').click(); return 1"); until("!!document.querySelector('.ui-ask')", 8, "the question"); time.sleep(.8); picture("question"); a = js("return document.querySelector('.ui-ask').innerText.replace(/\\n+/g, ' | ')"); k = js("return (TribeProjects.list() || []).length")
+        js("const x = document.querySelector('#dz-sheet [data-dz=close]'); if (x) x.click(); return 1"); n = js("return (TribeProjects.list() || []).length")
+        if js("return !!document.querySelector('#demo-pill')"): js("document.querySelector('#demo-pill').click(); return 1"); until("!!document.querySelector('#od-del')", 8, "the tribe's menu"); js("document.querySelector('#od-del').click(); return 1")
+        else: js("TribeUI.sure('Delete “{name}”?', { name: 'this', yes: 'Delete' }).then(v => { window.__sure = v; }); return 1")   # the tribe already runs on this computer
+        until("!!document.querySelector('.ui-ask')", 8, "the question"); time.sleep(.8); picture("question"); a = js("return document.querySelector('.ui-ask').innerText.replace(/\\n+/g, ' | ')"); k = js("return (TribeProjects.list() || []).length")
         press(".ui-ask [data-ask='no']"); time.sleep(.6); c = js("return [(TribeProjects.list() || []).length, !!document.querySelector('.ui-ask')]"); return {"asks": a, "projects": n, "while it asks": k, "after Cancel": c}
 if not NATIVE:
     if H.MAC: js("const x = document.querySelector('.ui-ask [data-ask=no]'); if (x) x.click(); return 1")

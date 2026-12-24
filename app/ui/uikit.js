@@ -148,6 +148,16 @@
     draw();
     if (was && !on.isConnected && document.activeElement === document.body) { const n = [...el.querySelectorAll(on.localName)].find(x => x.outerHTML === was); if (n) n.focus({ preventScroll: true }); }
   }
+  // The page keeps its place. Safari's engine (an iPhone too, and the app on a Mac and on Linux) first lays a part with
+  // container-type out without what is new in it. For that moment the page is short, and it jumped up whenever a card moved
+  // on the Work board. A ruler beside the views holds the height until the new one is known.
+  function holdPlace(main) {
+    const box = document.createElement('div'), ruler = document.createElement('i'); box.className = 'ui-ruler'; box.setAttribute('aria-hidden', 'true'); box.append(ruler); main.prepend(box);
+    const fit = () => { ruler.style.height = 0; const h = main.scrollHeight; if (h > main.clientHeight) ruler.style.height = h - (box.offsetTop - main.offsetTop - main.clientTop) + 'px'; };
+    const sizes = new ResizeObserver(fit), follow = l => l.forEach(x => x.nodeType === 1 && x !== box && sizes.observe(x));
+    follow([main, ...main.children]); new MutationObserver(l => l.forEach(m => follow([...m.addedNodes]))).observe(main, { childList: true });
+  }
+  { const main = document.getElementById('main'); if (main && window.ResizeObserver) holdPlace(main); }
 
   // ---------- printing ----------
   //   TribeUI.print(html)      html: a whole page as text. Its own styles and @page rules count, its scripts don't run.

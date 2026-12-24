@@ -269,6 +269,21 @@ def main():
             pg.wait_for_selector("#board .task:has-text('Maya adds this while you drag')", timeout=4000); assert not pg.locator("#board.is-dragging, #board .dragging").count(), "the drag is over"
             pg.drag_and_drop(row(fx["id"]), '#board [data-sec="review"]'); wait(lambda: task(host, "Fix the totals rounding on the receipt")["status"] == "review", what="and back to review")
 
+            # 9c. the page keeps its place while a part is drawn anew. Safari's engine sees such a part empty for a moment (the
+            # page jumped up at every card that moved on an iPhone and in the Mac app); here it is empty on purpose
+            pg.set_viewport_size({"width": 1024, "height": 600}); pg.wait_for_timeout(300)
+            place = pg.evaluate("""() => { const m = document.querySelector('#main'), c = document.querySelector('#board .tk-cols'), h = c.innerHTML; m.scrollTop = 1e6; const was = m.scrollTop;
+              c.innerHTML = ''; const between = m.scrollHeight - m.clientHeight; c.innerHTML = h; return { was, between, now: m.scrollTop }; }""")
+            assert place["was"] > 300 and place["now"] == place["was"], ("the page jumped", place)
+            # what arrives above what you read doesn't push it away (the browser holds on to it; the ruler must not get in its way)
+            pg.evaluate("document.querySelector('#main').scrollTop -= 100"); pg.wait_for_timeout(150); was = pg.evaluate("document.querySelector('#main').scrollTop")
+            pg.evaluate("const d = document.createElement('div'); d.id = 'zz-news'; d.style.height = '60px'; document.querySelector('#view-tasks').prepend(d)"); pg.wait_for_timeout(200)
+            assert pg.evaluate("document.querySelector('#main').scrollTop") == was + 60, ("news above pushed the page away", was); pg.evaluate("document.querySelector('#zz-news').remove()")
+            pg.evaluate("document.querySelector('#board .tk-cols').firstElementChild.style.display = 'none'"); pg.wait_for_timeout(300)
+            room = pg.evaluate("() => { const m = document.querySelector('#main'), r = document.querySelector('.ui-ruler'), a = m.scrollHeight; r.style.display = 'none'; const b = m.scrollHeight; r.style.display = ''; return [a, b]; }")
+            assert room[0] == room[1], ("and no empty room is left below when the page gets shorter", room)
+            pg.set_viewport_size({"width": 1280, "height": 900}); pg.evaluate("document.querySelector('#board .tk-cols').firstElementChild.style.display = ''")
+
             # 10. Board view: four columns (two by two on a narrow board), wide enough for titles; the choice sticks
             pg.click('#view-tasks .view-head [data-view="board"]')   # List | Board sits in the page header, beside New task
             pg.wait_for_function("document.querySelector('#board').dataset.view === 'board'")

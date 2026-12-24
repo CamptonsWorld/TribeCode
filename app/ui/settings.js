@@ -231,7 +231,7 @@
       ${isHost() && on() ? row('Freesound sounds', '<form class="set-fs" id="set-fs" autocomplete="off"><input class="input" id="set-fs-key" type="password" placeholder="API key" aria-label="Freesound API key" maxlength="80"><button class="btn" type="submit" id="set-fs-save">Save</button></form>', 'With a free key from freesound.org/apiv2/apply, the inspiration board also searches Freesound. The key stays on this server and is never sent to anyone\'s browser. <span id="set-fs-st"></span>') : ''}`, { id: 'hosting' })
     + (isHost() && on() ? sec('Calls', row('Relay for calls', '<div id="set-relay" class="set-relay"><span class="faint">Looking…</span></div>', 'Calls connect people directly. Friends on different networks or on mobile data need a relay. The key stays on this computer; friends only get short-lived passwords.', { id: 'set-relay-row', wide: true, keys: 'calls relay turn cloudflare metered video voice network mobile data connect' }), { id: 'calls' }) : '')
     + ((role() === 'host' || role() === 'admin') && on() ? sec('Telegram', row('Flint in Telegram', '<div id="set-telegram" class="set-relay set-telegram"><span class="faint">Looking…</span></div>', 'Flint joins a Telegram group. People there write @flint and get answers from what the tribe knows, and the questions show up here.', { id: 'set-telegram-row', wide: true, keys: 'telegram bot group chat flint botfather mirror bridge connect' }), { id: 'telegram' }) : '')
-    + sec('Backups', isHost() ? row('Backup', '<button class="btn" id="set-backup">Download backup</button>', 'The whole tribe folder as one .tar.gz. GitHub keys stay on this computer.', { keys: 'export restore' }) : '')
+    + sec('Backups', isHost() ? row('Backup', '<button class="btn" id="set-backup">Download backup</button>', 'The whole tribe folder as one .tar.gz. GitHub keys stay on this computer.', { keys: 'export restore' }) + (on() && window.TribeRestorePoints ? row('Restore points', '<div class="rsp"></div>', 'TribeCode Cloud keeps how this tribe was on the last 7 days it was used.', { id: 'set-points', wide: true, keys: 'undo go back earlier version cloud lost deleted' }) : '') : '')
     + sec('Danger zone', desk && on() && role() === 'host' ? row('Start fresh', '<button class="btn danger" id="set-fresh">Start fresh…</button>', 'Moves this whole tribe (every account and guest, chat, projects, docs) into a backup folder next to it and starts an empty one. You become the host again. Nothing is deleted.', { keys: 'reset wipe' }) : '');
   }
   function tabA11y(st) {
@@ -474,6 +474,7 @@
       C().api('/inspo/freesound').then(r => say(r.configured), () => {});
       fsf.onsubmit = async e => { e.preventDefault(); const k = q('#set-fs-key'); try { const r = await C().api('/inspo/freesound', { method: 'PUT', body: { key: k.value } }); k.value = ''; say(r.configured); toast(r.configured ? 'Freesound is on for the inspiration board' : 'Freesound key removed'); saved(); } catch (err) { toast(err.message); } };
     }
+    const rsp = q('#set-points'); if (rsp) { rsp.hidden = true; window.TribeRestorePoints.mount(rsp); }   // docs/RESTORE-POINTS.md (restorepoints.js)
     click('#set-backup', backup);
     click('#set-fresh', freshStart);
 

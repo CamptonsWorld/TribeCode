@@ -109,6 +109,7 @@ async function leave(name, uid) {
 const running = new Map();   // name -> { child, port, ready: Promise<port> }
 const leaving = new Map();   // name -> its server that is still stopping: a new one waits, so two never share the folder
 const links = new Map();     // name -> relay link
+const turning = new Map();   // name -> going back to a restore point: nobody wakes it until that is done
 const making = new Set();    // names being made right now: the store has nothing for them yet
 let stopping = false;        // told to stop: nobody wakes any more
 const usedPorts = new Set();
@@ -139,7 +140,7 @@ function wake(name, tab = false) {
   const entry = { child: null, port, ready: null, stopped: false, savedAt: Date.now() };
   running.set(name, entry);
   entry.ready = (async () => {
-    await leaving.get(name);
+    await leaving.get(name); await turning.get(name);
     let had = false;
     if (STORE && !fs.existsSync(dir)) {   // asleep in the cloud: its folder is in the store
       try { had = await bring(name); } catch (e) { log(`${name}: its saved copy did not load (${e.message})`); throw new Error('TribeCode Cloud can’t open this tribe’s saved copy right now. Nothing is lost. Try again in a minute.'); }
@@ -158,6 +159,7 @@ function wake(name, tab = false) {
     let errTail = '', outTail = ''; child.stderr.on('data', d => { errTail = (errTail + d).slice(-2000); }); child.stdout.on('data', d => { outTail = (outTail + d).slice(-2000); });
     const t0 = Date.now(); entry.took = () => ((Date.now() - t0) / 1000).toFixed(1) + ' s';
     entry.tail = () => (errTail + '\n' + outTail).split('\n').filter(Boolean).slice(-6).join(' | ');
+    child.on('message', m => { points.asked(name, m).then(a => { if (a && child.connected) child.send(a, () => {}); }); });
     child.on('exit', code => { if (running.get(name) === entry) running.delete(name); usedPorts.delete(port); if (code && code !== 143 && code !== null) log(`${name}: stopped (${code}) ${errTail.split('\n').slice(-3).join(' | ')}`); });
     for (let i = 0; i < 900; i++) {   // up to 90 s: a small cloud CPU starts a tribe far slower than a PC
       if (child.exitCode !== null) throw new Error('this tribe could not start');
@@ -252,6 +254,7 @@ function save(name) {
   if (!STORE) return Promise.resolve(true);
   const [key, cwd, items, what] = name ? [`tribes/${name}.tar.gz`, path.join(DIR, 'tribes'), [name], path.join(DIR, 'tribes', name)] : ['farm.tar.gz', DIR, ['farm.json', 'keys'], REG];
   const next = (saving.get(name) || Promise.resolve()).then(async () => {
+    if (name && fs.existsSync(what)) await points.daily(name);
     const at = Date.now();
     for (let i = 0; fs.existsSync(what); i++) {
       try { await upload(key, cwd, items, i > 0); break; }
@@ -270,6 +273,67 @@ function tell(name) {
   const r = running.get(name), t = unsaved.get(name), since = t && Date.now() - t >= TELL_MS ? t : 0;
   if (r && r.child && r.child.connected && (r.told || 0) !== since) { r.told = since; r.child.send({ farm: 'save', unsavedSince: since }, () => {}); }
 }
+// ---------- restore points (docs/RESTORE-POINTS.md) ----------
+// Before the first save of a day the archive from the day before is copied to points/<name>/, inside the store. The store
+// keeps the last few. The host can go back to one (Settings > Tribe & admin); how it was until then becomes a point too.
+const POINT_MS = Number(process.env.FARM_POINT_MS) || 24 * 3600_000;
+const points = (() => {
+  const made = new Map();     // name -> when its newest point was made
+  const outcome = new Map();  // name -> how the last going back went, for the people waiting in the tribe
+  const busyWith = new Set();
+  const list = async name => ((await (await ask(`points/${name}/`)).json()).points || []).sort((a, b) => b.at - a.at);
+  const take = name => ask(`points/${name}/`, { method: 'POST' });
+  async function daily(name) {   // never in the way of the save itself
+    try {
+      if (!made.has(name)) made.set(name, Math.max(0, ...(await list(name)).map(p => p.made)));
+      if (Date.now() - made.get(name) < POINT_MS) return;
+      made.set(name, Date.now()); await take(name);
+    } catch (e) {
+      if (e.status === 404) return void made.set(name, Date.now());   // nothing saved yet, so nothing to keep
+      made.set(name, Date.now() - POINT_MS + 3600_000); log(`${name}: no restore point (${e.message})`);   // again in an hour
+    }
+  }
+  // Resolves once the point is here and whole, so a bad one changes nothing. The rest (done) goes on after the answer.
+  async function back(name, at, by) {
+    if (turning.has(name)) throw new Error('It is already going back.');
+    const p = (await list(name)).find(x => x.at === at); if (!p) throw new Error('That restore point is gone.');
+    const aside = path.join(DIR, 'tmp', 'point-' + crypto.randomBytes(4).toString('hex')), there = path.join(aside, name), dir = path.join(DIR, 'tribes', name), drop = () => fs.rmSync(aside, { recursive: true, force: true });
+    try { if (!(await restore(`points/${name}/${at}.tar.gz`, aside)) || !fs.existsSync(path.join(there, '.tribe'))) throw new Error('not whole'); }
+    catch (e) { drop(); log(`${name}: a restore point did not open (${e.message})`); throw new Error('That restore point could not be opened. Nothing changed.'); }
+    outcome.delete(name);
+    const done = wait(400).then(async () => {
+      if (!(running.has(name) ? await sleep(name) : await save(name))) throw new Error('How it is now could not be saved first');
+      await take(name); made.set(name, Date.now());
+      fs.chmodSync(there, 0o700); fs.renameSync(dir, path.join(there, '.before'));
+      try {
+        fs.renameSync(there, dir);
+        const uid = APART ? await own(name, true) : 0;
+        if (await run(process.execPath, [path.join(__dirname, 'goback.js'), dir, String(at), String(by)], uid ? { uid, gid: uid, cwd: dir } : {}) !== 0) throw new Error('its people could not be kept');
+      } catch (e) {   // as it was
+        const half = fs.existsSync(path.join(dir, '.before')) ? dir : there; fs.renameSync(path.join(half, '.before'), path.join(aside, 'was'));
+        fs.rmSync(dir, { recursive: true, force: true }); fs.renameSync(path.join(aside, 'was'), dir); throw e;
+      }
+      fs.renameSync(path.join(dir, '.before'), path.join(aside, 'was'));
+      await save(name); outcome.set(name, { ok: true, at }); log(`${name}: went back to ${new Date(at).toISOString()}`);
+    }).catch(e => { outcome.set(name, { ok: false, at }); log(`${name}: did not go back (${e.message})`); }).finally(() => { turning.delete(name); drop(); });
+    turning.set(name, done);
+    return { done };
+  }
+  // What a tribe's own server may ask for, about itself only: `name` is the one this farm started it as.
+  async function asked(name, m) {
+    if (!m || typeof m !== 'object' || (m.farm !== 'points' && m.farm !== 'back')) return null;
+    const answer = o => ({ farm: 'answer', id: String(m.id).slice(0, 40), ...o });
+    if (!STORE) return answer({ on: false, points: [] });
+    if (busyWith.has(name)) return answer({ error: 'One moment, still working on the last one.' });
+    busyWith.add(name);
+    try {
+      if (m.farm === 'points') return answer({ on: true, points: (await list(name)).map(p => ({ at: p.at, size: p.size })), last: outcome.get(name) || null });
+      await back(name, Number(m.at), String(m.by || '').slice(0, 60)); return answer({ ok: true });
+    } catch (e) { return answer({ error: e.status || !e.message ? 'TribeCode Cloud can’t reach the restore points right now. Try again in a minute.' : e.message }); }
+    finally { busyWith.delete(name); }
+  }
+  return { daily, back, asked, list };
+})();
 // ---------- moving a tribe in (docs/CLOUD-TRIBES.md) ----------
 // import/<name>.tar.gz in the store: one folder <name>/ holding the tribe's data folder, with its project in project/.
 // The farm unpacks it to tribes/<name>, points the tribe's projects at that copy, registers it, saves it as
@@ -323,6 +387,7 @@ async function importNow() {
 // is not there yet, so stay on. What failed before is tried first, and while it still fails nobody is put to sleep for
 // nothing. last: the farm is stopping whatever the answer is, so save all that can be saved.
 async function flush(last = false) {
+  await Promise.all([...turning.values()]);
   await Promise.all([...unsaved.keys()].map(save));
   if (unsaved.size && !last) return false;
   await Promise.all([...running.keys()].map(n => sleep(n))); await Promise.all([...saving.values()]); await saveFarm();
@@ -463,4 +528,4 @@ if (require.main === module) {
     for (const name of Object.keys(reg.tribes)) { try { linkFor(name).start(name); } catch (e) { log(`${name}: ${e.message}`); } await wait(50); }   // a gentle start: 20 links a second
   }));
 }
-module.exports = { wake, sleep, save, restore, flush, importTribes, running, links, unsaved, reg: () => reg, APART };
+module.exports = { wake, sleep, save, restore, flush, points, turning, importTribes, running, links, unsaved, reg: () => reg, APART };

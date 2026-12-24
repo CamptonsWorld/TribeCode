@@ -198,7 +198,7 @@ Good to know:
 | `FARM_PORT_BASE` | `6000` | The first port for the tribes' own servers. |
 | `FARM_APART` | on | Each tribe is a user of its own when the farm runs as root on Linux ([Kept apart](CLOUD-TRIBES.md#kept-apart)). `0` turns that off. |
 | `TRIBE_FARM` | set by the farm | Tells a tribe's server that it shares its machine with other tribes: the farm holds its link, and it runs no project scripts, opens no folders by path and shows no ports. |
-| `FARM_CONTAINER`, `FARM_HTTP_PORT`, `FARM_TOKEN`, `FARM_STORE`, `FARM_SAVE_MS` | set by the relay | For running inside the relay's container: how the two talk, where tribe folders are saved, and how often (5 minutes). |
+| `FARM_CONTAINER`, `FARM_HTTP_PORT`, `FARM_TOKEN`, `FARM_STORE`, `FARM_SAVE_MS`, `FARM_POINT_MS` | set by the relay | For running inside the relay's container: how the two talk, where tribe folders are saved, how often (5 minutes), and how long between two restore points (a day). |
 | `FARM_RETRY_MS`, `FARM_TELL_MS` | `60000`, `600000` | When a tribe can't be saved: how often it is tried again, and when the people in it are told. |
 
 ## For people working on TribeCode

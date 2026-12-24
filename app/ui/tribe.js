@@ -143,6 +143,7 @@
     }).catch(() => { failing = false; lastFailover = Date.now(); });
   }
 
+  let seenEra = '';   // which life of the tribe this page shows (hello.era)
   let seenBoot = 0;   // fix/dev-refresh: the dev server's boot stamp (hello.boot), only sent by `--dev`
   function devReload() {
     const busy = (window.TribeDocs && window.TribeDocs.isDirty()) || (window.TribeHuddle && window.TribeHuddle.inCall());
@@ -164,6 +165,8 @@
     sock.onmessage = e => {
       let m; try { m = JSON.parse(e.data); } catch { return; }
       emit('ws', m);   // every message, for feature modules (captions, typing, DMs…)
+      // the tribe went back to a restore point (server/goback.js): this page still shows what was undone, so it starts again
+      if (m.type === 'hello' && m.tribe) { const e = m.tribe.id + ':' + (m.era || 0); if (seenEra && seenEra !== e && seenEra.startsWith(m.tribe.id + ':')) { location.reload(); return; } seenEra = e; }
       if (m.type === 'hello') { setProject(m.project, m.projects); learnAddresses(m.tribe, m.addresses); }
       if (m.type === 'addresses' && m.tribeId) learnAddresses({ ...(state.tribe || {}), id: m.tribeId }, m.addresses);
       if (m.type === 'chat' && m.message && m.message.cid) document.querySelectorAll(`.msg.pending[data-cid="${CSS.escape(m.message.cid)}"]`).forEach(el => el.remove());   // the outbox's instant bubble -> the real one

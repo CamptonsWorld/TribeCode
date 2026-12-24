@@ -59,8 +59,9 @@ const said = []; console.error = (...a) => said.push(a.join(' ')); const log = c
   f.flush = () => new Response('{"ok":true}'); await f.minute(); ok(!f.box.running && !f.kept.has('oldSince'), 'saved: the new version starts');
 
   // ---- the store ----
-  const bucket = new Map(), open = new Map(), R2 = {
-    get: async k => (bucket.has(k) ? { body: bucket.get(k) } : null), put: async (k, v) => { bucket.set(k, Buffer.from(v)); }, delete: async k => { bucket.delete(k); }, list: async () => ({ objects: [...bucket.keys()].map(key => ({ key })) }),
+  let stamp = 1700000000000, big = 0; const bucket = new Map(), open = new Map(), R2 = {
+    get: async k => (bucket.has(k) ? { body: bucket.get(k), uploaded: new Date(stamp) } : null), head: async k => (bucket.has(k) ? { uploaded: new Date(stamp) } : null), put: async (k, v) => { bucket.set(k, Buffer.from(v)); }, delete: async k => { for (const x of [k].flat()) bucket.delete(x); },
+    list: async ({ prefix }) => ({ objects: [...bucket.keys()].filter(k => k.startsWith(prefix)).map(key => ({ key, size: big || bucket.get(key).length, uploaded: new Date(stamp) })) }),
     createMultipartUpload: async k => { const id = 'u' + open.size; open.set(id, new Map()); return { key: k, uploadId: id }; },
     resumeMultipartUpload: (k, id) => ({ uploadPart: async (i, v) => { open.get(id).set(i, Buffer.from(v)); return { partNumber: i, etag: 'e' + i }; }, complete: async ps => { bucket.set(k, Buffer.concat(ps.map(p => open.get(id).get(p.partNumber)))); } }) };
   const starter = { idFromName: n => n, get: () => ({ fetch: async (u, o) => new Response(null, { status: o.headers['x-farm-token'] === 'the farm' ? 204 : 403 }) }) };   // the object that started the farm knows its token
@@ -74,6 +75,16 @@ const said = []; console.error = (...a) => said.push(a.join(' ')); const log = c
   ok((await call('POST', `${K}?upload=${id}`, JSON.stringify(parts))).status === 204 && await text(K) === 'a big archive', 'the last call puts the new one in its place');
   for (const [m, p] of [['PUT', 'other.txt'], ['POST', 'other.txt?parts'], ['GET', 'tribes/../farm.json']]) ok((await call(m, p, m === 'GET' ? undefined : 'x')).status === 404, `${m} ${p} is no key here`);
   ok((await call('DELETE', K)).status === 405 && bucket.has(K), 'and nobody deletes a tribe');
+
+  // restore points (docs/RESTORE-POINTS.md)
+  const PT = 'points/lantern/', list = async (m = 'GET') => (await (await call(m, PT)).json()).points;
+  ok((await call('POST', 'points/nobody/')).status === 404 && !(await list()).length, 'nothing saved, nothing to keep'); bucket.set('points/lantern-two/1700000000000.tar.gz', Buffer.from('x'));
+  const s0 = stamp; for (let i = 0; i < 9; i++) { bucket.set(K, Buffer.from('day ' + i)); stamp = s0 + i * 1000; await list('POST'); }
+  let ps = await list(); ok(ps.length === 7 && ps[0].at === s0 + 8000 && ps[6].at === s0 + 2000 && await text(`${PT}${ps[6].at}.tar.gz`) === 'day 2' && await text(K) === 'day 8', 'the last seven stay, each as the archive was then');
+  ok(bucket.has('points/lantern-two/1700000000000.tar.gz'), 'another tribe’s are left alone');
+  big = 300 * 1048576; ps = await list('POST'); ok(ps.length === 1, 'big ones: fewer are kept, but always the newest'); big = 0;
+  const one = `${PT}${ps[0].at}.tar.gz`; for (const [m, p, code] of [['PUT', one, 405], ['DELETE', one, 405], ['POST', one + '?parts', 405], ['DELETE', PT, 405], ['GET', 'points/', 404], ['GET', PT + 'x.tar.gz', 404]]) ok((await call(m, p, m === 'PUT' ? 'x' : undefined)).status === code, `${m} ${p}: ${code}`);
+  ok((await ask('a tribe', 'POST', PT)).status === 403 && (await ask('a tribe', 'GET', one)).status === 403, 'only the farm may');
 
   // ---- who runs a tribe ----
   const TOKEN = 'the-farm-token', box = farm(), wsx = require(path.join(ROOT, 'server', 'ws.js')), relayLink = require(path.join(ROOT, 'server', 'relaylink.js')); box.kept.set('token', TOKEN);

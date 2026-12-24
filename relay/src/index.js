@@ -267,7 +267,10 @@ export class TribeRelay {
 // the farm itself may ask: it sends the token its container was started with (x-farm-token), which no tribe is given.
 // import/<name>.tar.gz: a tribe moved in from someone's PC (docs/CLOUD-HOME-PC-LINK.md), put in the bucket by hand; GET import/
 // lists them, and the farm deletes each once it is moved in.
-const STORE_KEY = /^(farm\.tar\.gz|(?:tribes|import)\/[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?\.tar\.gz|import\/[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?\.tar\.gz\.part[1-9]of[1-9])$/;
+// points/<name>/<when>.tar.gz: a tribe's restore points (docs/RESTORE-POINTS.md), copies of its archive made here: POST
+// points/<name>/ copies the archive as it is now and drops the oldest, GET points/<name>/ lists them.
+const POINTS = /^points\/([a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?)\/$/, POINTS_KEPT = 7, POINTS_BYTES = 500 * 1048576;
+const STORE_KEY = /^(farm\.tar\.gz|(?:tribes|import)\/[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?\.tar\.gz|import\/[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?\.tar\.gz\.part[1-9]of[1-9]|points\/[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?\/\d{13}\.tar\.gz)$/;
 export class FarmStore extends WorkerEntrypoint {
   async fetch(req) {
     if (!(await this.fromFarm(req.headers.get('x-farm-token') || ''))) return new Response('only for the farm', { status: 403 });
@@ -276,7 +279,9 @@ export class FarmStore extends WorkerEntrypoint {
       const l = await this.env.TRIBES.list({ prefix: 'import/', limit: 100 });
       return Response.json({ keys: l.objects.map(o => o.key).filter(k => STORE_KEY.test(k)) });
     }
+    const of = POINTS.exec(key); if (of) return this.points(req.method, key, of[1], meta);
     if (!STORE_KEY.test(key)) return new Response('no such key', { status: 404 });
+    if (key.startsWith('points/') && req.method !== 'GET') return new Response('GET only', { status: 405 });
     if (req.method === 'GET') { const o = await this.env.TRIBES.get(key); return o ? new Response(o.body, { headers: { 'Content-Type': 'application/gzip' } }) : new Response('not found', { status: 404 }); }
     // An archive too big for one request (100 MB out of a container, 128 MB of memory here) comes in parts: POST ?parts starts
     // it, PUT ?upload=<id>&part=<n> brings one, POST ?upload=<id> puts them together. Until then the old archive stays, and
@@ -287,6 +292,18 @@ export class FarmStore extends WorkerEntrypoint {
     if (req.method === 'PUT') { await this.env.TRIBES.put(key, await req.arrayBuffer(), meta); return new Response(null, { status: 204 }); }
     if (req.method === 'DELETE' && key.startsWith('import/')) { await this.env.TRIBES.delete(key); return new Response(null, { status: 204 }); }
     return new Response('GET, PUT or DELETE', { status: 405 });
+  }
+  async points(method, prefix, name, meta) {
+    if (method !== 'GET' && method !== 'POST') return new Response('GET or POST', { status: 405 });
+    if (method === 'POST') {
+      const from = `tribes/${name}.tar.gz`, o = await this.env.TRIBES.head(from); if (!o) return new Response('not found', { status: 404 });
+      const key = `${prefix}${o.uploaded.getTime()}.tar.gz`;
+      if (!(await this.env.TRIBES.head(key))) await this.env.TRIBES.put(key, (await this.env.TRIBES.get(from)).body, meta);   // streamed: it can be bigger than this Worker's memory
+    }
+    const all = (await this.env.TRIBES.list({ prefix, limit: 100 })).objects.filter(o => STORE_KEY.test(o.key)).map(o => ({ key: o.key, at: Number(o.key.slice(prefix.length, -7)), size: o.size, made: o.uploaded.getTime() })).sort((a, b) => b.at - a.at);
+    let bytes = 0; const kept = all.filter((p, i) => { bytes += p.size; return !i || (i < POINTS_KEPT && bytes <= POINTS_BYTES); }), gone = all.filter(p => !kept.includes(p));
+    if (method === 'POST' && gone.length) await this.env.TRIBES.delete(gone.map(p => p.key));
+    return Response.json({ points: kept.map(({ at, size, made }) => ({ at, size, made })) });
   }
   async fromFarm(token) {   // the object that started the farm knows its token; it is asked again if a deploy just replaced it
     for (let i = 0; ; i++) {

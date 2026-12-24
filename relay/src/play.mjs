@@ -28,7 +28,7 @@ function clean(e) {
 const sizeOf = entries => { const seen = new Map(); for (const e of entries) for (const f of e.files) seen.set(f.h, f.s); let n = 0; for (const s of seen.values()) n += s; return n; };
 
 export class Plays {
-  constructor(state, env, send) { this.state = state; this.env = env; this.send = send; this.kept = null; this.job = null; this.off = { at: 0, is: false }; this.turn = 0; this.asked = 0; this.loose = new Set(); this.newer = 0; }   // loose: stored files no list uses yet
+  constructor(state, env, send, changed = async () => {}) { this.changed = changed; this.state = state; this.env = env; this.send = send; this.kept = null; this.job = null; this.off = { at: 0, is: false }; this.turn = 0; this.asked = 0; this.loose = new Set(); this.newer = 0; }   // loose: stored files no list uses yet
   async all() { return this.kept || (this.kept = new Map([...(await this.state.storage.list({ prefix: 'play:' }))].map(([k, v]) => [k.slice(5), v]))); }
   async blocked(name) {
     if (Date.now() - this.off.at > OFF_MS) this.off = { at: Date.now(), is: !!(await this.env.TRIBES.head(`play/${name}/off`)) };
@@ -95,6 +95,7 @@ export class Plays {
     this.loose.clear();
     for (let i = 0; i < drop.length; i += 1000) await this.env.TRIBES.delete(drop.slice(i, i + 1000));
     if (used.size || job.before.size) await this.room(job.name, sizeOf([...all.values()]));
+    await this.changed(job.name).catch(() => {});
     if (!job.bad.size) this.send(job.ws, { t: 'kept', slugs: [...all.keys()] });   // with a file missing the host sends the list again later
   }
 

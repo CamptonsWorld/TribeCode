@@ -15,6 +15,7 @@
 //   relay -> host  open {id, u, h}          both ways      msg {id, d}, close {id, code}
 //                                           host -> relay  pub {s}   (a tribe's public counts, or null: docs/TRIBE-ORIGIN.md)
 //                                           host -> relay  pnew, play {list}, pfile {h, q, b | end | fail}
+//                                           host -> relay  jam {s}   (open game jams: docs/OPEN-JAMS.md); jamok {ok} back
 //   relay -> host  pget {h, q}, kept {slugs}   (published play links: docs/PLAY-LINKS.md)
 // The first host to authenticate claims the name; after that only the same key can be the host.
 //
@@ -22,6 +23,7 @@
 
 import { WorkerEntrypoint } from 'cloudflare:workers';
 import { Plays, playRoom } from './play.mjs';   // play links that stay online (docs/PLAY-LINKS.md)
+import { Jams, FROM as JAM } from './jam.mjs';   // open game jams between tribes (docs/OPEN-JAMS.md)
 import { ghAuth } from './ghauth.mjs';   // GitHub web sign-in broker on auth.<ROOT_DOMAIN> (docs/GITHUB-CONNECT.md)
 
 const MAX_BODY = 12 << 20;       // a request body the relay will carry: the app's 8 MB files, sent as base64 (a third more)
@@ -99,7 +101,8 @@ export class TribeRelay {
     this.state = state; this.env = env;
     this.waiting = new Map();   // request id -> { resolve, writer, timer }
     this.seq = 0;
-    this.plays = new Plays(state, env, (ws, o) => this.send(ws, o));
+    this.plays = new Plays(state, env, (ws, o) => this.send(ws, o), name => this.jams.again(name));
+    this.jams = new Jams(state, env, this.plays);
   }
   host() { return this.state.getWebSockets('host').find(ws => { const a = ws.deserializeAttachment() || {}; return a.authed && ws.readyState === 1; }) || null; }
   send(ws, o) { try { ws.send(JSON.stringify(o)); return true; } catch { return false; } }
@@ -108,6 +111,7 @@ export class TribeRelay {
     const url = new URL(req.url), name = req.headers.get('x-relay-name') || '';
     const upgrade = (req.headers.get('upgrade') || '').toLowerCase() === 'websocket';
     if (name === '_play') return playRoom(this.state, this.env, url);   // the one object that adds up what every tribe keeps; no request from outside can have this name
+    if (name.startsWith(JAM)) { await this.jams.take(name.slice(JAM.length), await req.json()); return new Response('ok'); }   // another tribe's object; from outside the name is always the host name's
     if (url.pathname === '/_relay/host') {
       if (!upgrade) return new Response('websocket only', { status: 426 });
       const pair = new WebSocketPair(), nonce = b64(crypto.getRandomValues(new Uint8Array(24)));
@@ -128,6 +132,7 @@ export class TribeRelay {
     }
     // What a tribe published (docs/PLAY-LINKS.md) is answered here: with the tribe's computer off, and without waking a cloud one.
     if (!upgrade && (url.pathname.startsWith('/play/') || url.pathname.startsWith('/_relay/play/'))) { const kept = await this.plays.serve(req, url, name, !!this.host()); if (kept) return kept; }
+    if (!upgrade) { const jam = await this.jams.serve(req, url, name); if (jam) return jam; }   // the same for the open jam it runs
     let host = this.host();
     const cloud = await this.isCloud(name);
     // A friend's live socket never wakes the farm by itself (an open tab would keep it awake forever); their next request does.
@@ -210,6 +215,7 @@ export class TribeRelay {
     if (m.t === 'pub') return this.pub(m.s);
     if (m.t === 'pnew') return this.plays.soon();
     if (m.t === 'play') return this.plays.list(ws, a.name, m.list);
+    if (m.t === 'jam') { let ok = true; try { await this.jams.said(a.name, m.s); } catch { ok = false; } return this.send(ws, { t: 'jamok', ok }); }
     if (m.t === 'pfile') return this.plays.file(ws, m);
   }
   // The host's public counts (server/relaylink.js): only these fields, whole numbers, times and an https link; null clears.

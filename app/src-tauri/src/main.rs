@@ -1,6 +1,7 @@
 // Hide the console window on Windows release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod drops;
 mod window;
 
 use std::sync::{Arc, Mutex};
@@ -429,7 +430,7 @@ fn main() {
         ))
         .manage(Host(Mutex::new(None)))
         .manage(HostLog(Arc::new(Mutex::new(Vec::new()))))
-        .invoke_handler(tauri::generate_handler![host_start, host_stop, host_status, host_diag, host_log, host_kill_stale, host_shutdown, clear_web_cache_and_restart])
+        .invoke_handler(tauri::generate_handler![host_start, host_stop, host_status, host_diag, host_log, host_kill_stale, host_shutdown, clear_web_cache_and_restart, drops::dropped_paths])
         .setup(|app| {
             window::open(app)?;
             // Register tribecode:// at runtime too (needed for dev builds on Windows and Linux).

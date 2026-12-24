@@ -5,10 +5,14 @@
      nothing of the app is on the paper, no script of the page runs, and afterwards the app is as it was.
   2. A call where the web view can't make one (the app on Linux has no WebRTC): one question, and the person's own browser
      opens on their tribe, signed in as them. Never mind opens nothing. In a browser it says what would help.
-  3. The app's own files: a Mac refuses the microphone by itself unless the app says what it is for.
+  3. A folder dropped on the app: the page gets the files, the app looks up where the folder lies (src/drops.rs, played here
+     the way Windows and a Mac answer), and the project works in the folder itself. A browser never asks.
+  4. The app's own files: a Mac refuses the microphone by itself unless the app says what it is for.
 Usage: python app/test/e2e_desktop_window.py
 """
 import json, os, plistlib, re, struct, subprocess, tempfile, time, urllib.request, zlib
+from pathlib import Path
+import e2e_dropzone as DZ
 import e2e_easy_start as ES
 from playwright.sync_api import sync_playwright
 
@@ -77,6 +81,25 @@ def calls(b, token):
         cx = b.new_context(); cx.add_init_script(extra or "0"); signed_in(cx, token); q = cx.new_page(); q.goto(url + "/?skipIntro=1"); ready(q); q.evaluate("TribeHuddle.join()"); q.get_by_text(say).first.wait_for(timeout=5000); assert not q.locator(".ui-ask").count(); cx.close()
 
 
+def folders(b, token, home):
+    # a Mac: the command knows what was dragged last. Windows: the page hands the files to its web view, and the app answers
+    mac = "{ const c = window.__TAURI__.core, was = c.invoke; c.invoke = async (k, a) => k === 'dropped_paths' ? [window.__lies] : was(k, a); }"
+    windows = "window.chrome = Object.assign(window.chrome || {}, { webview: { postMessageWithAdditionalObjects: (m, files) => { window.__asked = [m, files.length]; window.__answer({ payload: [window.__lies] }); } } }); window.__TAURI__.event.once = async (name, fn) => { if (name === 'dropped') window.__answer = fn; return () => {}; };"
+    for name, how in (("corner-shop", mac), ("book-club", windows)):
+        lies = Path(home) / name; lies.mkdir(); (lies / "README.md").write_text("# " + name); (lies / "index.html").write_text("<h1>hi</h1>")
+        pg = desktop(b, token, how); pg.evaluate("([fx, lies]) => { window.__lies = lies; window.__fx = fx; }", [{name: {"README.md": "# " + name, "index.html": "<h1>hi</h1>"}}, str(lies)]); DZ.setup(pg); pg.evaluate("Object.assign(__FX, __fx)")
+        if how is mac: pg.evaluate("n => __dropTree('#pj-plus', n)", name)   # on the +
+        else:   # anywhere, and then the choice
+            pg.evaluate("n => __dropTree(document.body, n, 700, 400)", name); pg.click("#dz-sheet [data-dz-choice=newproj]")
+            ES.until(pg, "(document.querySelector('#np-input') || {}).value === window.__lies", 9, "the new project is that folder"); pg.click("#np-create")
+        ES.until(pg, f"TribeProjects.list().some(p => p.name === '{name}')", 20, "the project"); at = next(p for p in api("/projects", token=token)["projects"] if p["name"] == name); assert at["hasFolder"] and not at["workspace"] and str(lies) in (Path(home) / "tribe" / ".tribe" / "projects.json").read_text(), ("in its own place, no copy", at)
+        assert not pg.__dict__["errs"], pg.__dict__["errs"]; pg.context.close()
+    # "Make it the project's folder" opens the picker on it; a tribe that runs on another computer can't work in a folder here
+    pg = desktop(b, token, mac + "window.__TAURI__.dialog = { open: async () => null };"); pg.evaluate("lies => { window.__lies = lies; }", str(lies)); DZ.setup(pg)
+    pg.evaluate("__dropTree(document.body, 'weather-py', 700, 400)"); pg.evaluate("TribeHome.folder = o => { window.__home = o; }"); pg.click("#dz-sheet [data-dz-choice=home]"); ES.until(pg, "!!window.__home", 5, "the picker"); assert pg.evaluate("window.__home.path") == str(lies)
+    assert pg.evaluate("TribeDropZone.realPaths([])") == [str(lies)]; pg.evaluate("TribeClient.base = () => 'https://friends.example.com'"); assert pg.evaluate("TribeDropZone.realPaths([])") == []; pg.context.close()
+
+
 def own_files():
     says = plistlib.loads((SHELL / "Info.plist").read_bytes())
     for k in ("NSMicrophoneUsageDescription", "NSCameraUsageDescription", "NSSpeechRecognitionUsageDescription"): assert says.get(k, "").strip(), ("without it a Mac refuses, and nobody is asked", k)
@@ -96,9 +119,9 @@ def main():
         with sync_playwright() as p:
             b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-proxy-server", "--host-resolver-rules=MAP tribe.test 127.0.0.1", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream",
                                                                                   "--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessSendPreflights"])
-            printing(b, token); calls(b, token); b.close()
+            printing(b, token); calls(b, token); folders(b, token, tmp); b.close()
     finally: srv.terminate(); srv.wait(10)
-    print("e2e_desktop_window: OK (documents and slides print clean, without a second window; a call goes on in the person's own browser; the Mac is told what the microphone is for)")
+    print("e2e_desktop_window: OK (documents and slides print clean, without a second window; a call goes on in the person's own browser; a dropped folder becomes a project in its own place; the Mac is told what the microphone is for)")
 
 
 if __name__ == "__main__":

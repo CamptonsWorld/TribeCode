@@ -50,7 +50,7 @@ jobs:
         run: Set-DisplayResolution -Width 1920 -Height 1080 -Force; Get-DisplayResolution
       - name: The app
         shell: bash
-        timeout-minutes: 7
+        timeout-minutes: 10
         env: { PYTHONUTF8: '1' }
         run: |
           if [ "$RUNNER_OS" = macOS ]; then A=$(ls -d app/src-tauri/target/debug/bundle/macos/*.app | head -1); /usr/libexec/PlistBuddy -c Print "$A/Contents/Info.plist" | grep -i "usage\|Transport" ; else A=$(ls app/src-tauri/target/debug/*.exe | grep -vi "server" | head -1); fi

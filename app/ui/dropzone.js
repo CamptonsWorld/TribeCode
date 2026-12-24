@@ -57,6 +57,16 @@
     const entries = items.map(i => (i.webkitGetAsEntry ? i.webkitGetAsEntry() : null));
     return { entries: entries.every(Boolean) && entries.length ? entries : null, files: [...((dt && dt.files) || [])], text: dt && (dt.getData && (dt.getData('text/uri-list') || dt.getData('text/plain'))) || '' };
   }
+  // The page is handed the files, not the place they came from, and a project can live in the dropped folder itself. The
+  // desktop app knows that place (app/src-tauri/src/drops.rs). A browser, or a tribe on another computer: no paths.
+  const here = () => { try { return /^(localhost|127\.0\.0\.1)$/.test(new URL(C.base()).hostname); } catch { return false; } };
+  const realPaths = files => new Promise(done => {
+    const T = window.__TAURI__, view = window.chrome && window.chrome.webview, none = () => done([]);
+    if (!T || !connected() || !isHost() || !here()) return none();
+    setTimeout(none, 1500);
+    if (!view) return T.core.invoke('dropped_paths').then(done, none);   // a Mac
+    T.event.once('dropped', e => done(e.payload)).then(() => view.postMessageWithAdditionalObjects({ dropped: files.length }, files)).catch(none);   // Windows
+  });
   const readAll = dir => new Promise((res, rej) => { const r = dir.createReader(), all = []; const more = () => r.readEntries(ents => { if (!ents.length) return res(all); all.push(...ents); more(); }, rej); more(); });
   const entryFile = e => new Promise((res, rej) => e.file(res, rej));
   async function walkEntries(entries) {
@@ -200,7 +210,7 @@
   let ov = null, depth = 0, hideT = null, dragKind = null;
   const isFiles = e => { const t = [...((e.dataTransfer && e.dataTransfer.types) || [])]; return t.includes('Files'); };
   // "Make it the project's folder" goes through the folder-home API (livingrepo.js: TribeHome.folder), in the desktop app
-  // only. On Linux the drop brings the folder's real path and the picker opens on it; elsewhere the picker asks for it.
+  // only. The picker opens on the dropped folder where its place is known, and asks for it where it isn't.
   function folderHomes() { const H = window.TribeHome; if (!H || !H.folder || !H.canPickFolder) return null; let c = null; try { c = H.canPickFolder(); } catch {} return c && c.ok && c.how === 'native' ? H : null; }
   const homeFor = set => !!(folderHomes() && set && set.folder && (set.tops || (set.paths || []).length) === 1);
   function choices() {
@@ -252,8 +262,10 @@
     collect(g).then(set => take(set, { k: 'any' })).catch(err => toast(err.message));
   });
   async function collect(g) {
-    if (g.entries) return walkEntries(g.entries);
-    return fromFiles(g.files);
+    if (!g.entries) return fromFiles(g.files);
+    const set = await walkEntries(g.entries);
+    if (set.folder && set.tops === 1) { const at = await realPaths(g.files); if (at && at.length === 1) set.paths = at; }
+    return set;
   }
 
   // ---------- the desktop app on Linux: its page is handed no files, so the app itself says what was dropped, with real paths ----------
@@ -834,7 +846,7 @@
   });
 
   window.TribeDropZone = {
-    pick, take, sheet, read, run, forget, flint, undo, history, fromFiles, fromItems, fromPaths, zoneAt, analyze,
+    pick, take, sheet, read, run, forget, flint, undo, history, fromFiles, fromItems, fromPaths, realPaths, zoneAt, analyze,
     context: () => ctx && { name: ctx.name, readOnly: ctx.readOnly, kind: ctx.report.kind.id, summary: ctx.report.summary, suggestions: ctx.report.suggestions.map(s => s.id) },
     state: () => ({ overlay: !!(ov && ov.classList.contains('on')), sheet: !!sh, set: cur && { name: cur.name, items: cur.items.length, skipped: cur.skipped.length, job: cur.job ? cur.job.list.map(j => ({ path: j.it.path, st: j.st, renamed: j.renamed || '' })) : null, batch: cur.job ? cur.job.batch : '' } }),
     CAP,

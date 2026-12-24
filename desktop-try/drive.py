@@ -126,7 +126,8 @@ if not NATIVE:
         time.sleep(2); picture("print"); fact("windows while it prints", H.windows())
         if os.environ.get("PDF"):   # Linux: into a file
             import re; g = re.search(r"Position: (\d+),(\d+)", next(w for w in H.windows() if w.startswith("Print"))); x, y = int(g[1]), int(g[2]); H.click(x + 81, y + 86); time.sleep(1.2); picture("print-to-file"); H.click(x + 582, y + 487); time.sleep(4); fact("files", [str(f) for f in Path.home().rglob("*.pdf")])
-        H.key("esc"); time.sleep(2); picture("print-closed")
+        if H.MAC: fact("the Mac asked", H.answer())
+        H.key("esc"); time.sleep(2); H.cancel_print() and time.sleep(1.5); picture("print-closed")
         try: return js("return String(window.__p)", 10)
         except TimeoutError: return "the page is still held by the print window"
 
@@ -181,6 +182,30 @@ if not NATIVE:
             r = js("""const a = new RTCPeerConnection(), b = new RTCPeerConnection(); a.onicecandidate = e => e.candidate && b.addIceCandidate(e.candidate).catch(() => {}); b.onicecandidate = e => e.candidate && a.addIceCandidate(e.candidate).catch(() => {});
                 const got = new Promise(r => { b.ondatachannel = e => { e.channel.onmessage = m => r('connected, heard ' + m.data); }; }); const c = a.createDataChannel('x'); c.onopen = () => c.send('hello'); await a.setLocalDescription(await a.createOffer()); await b.setRemoteDescription(a.localDescription); await b.setLocalDescription(await b.createAnswer()); await a.setRemoteDescription(b.localDescription); return Promise.race([got, new Promise(r => setTimeout(r, 12000, 'not connected: ' + a.iceConnectionState))]);""", 20)
             m = js("return Promise.race([navigator.mediaDevices.getUserMedia({ audio: true }).then(s => 'got ' + s.getAudioTracks().map(t => t.label).join(), e => e.name + ': ' + e.message), new Promise(r => setTimeout(r, 9000, 'still asking'))])", 20); picture("allowed-mic"); return {"answered": a, "a call": r, "microphone": m, "what is on the screen": H.windows()}
+if not NATIVE or os.environ.get("HOSTED"):
+    @step("the tribe on this computer")
+    def _():
+        js("const x = document.querySelector('.ui-ask [data-ask=no]'); if (x) x.click(); document.querySelectorAll('#zz-b').forEach(x => x.remove()); TribeApp.show('home'); return 1"); t = time.time(); until("!!document.querySelector('#sc-online') || !!(TribeClient.connected() && window.TribeOffline && !TribeOffline.active() && TribeClient.state().tribe)", 25, "the way online"); js("const b = document.querySelector('#sc-online'); if (b) b.click(); return 1")
+        try: until("!!(TribeClient.connected() && window.TribeOffline && !TribeOffline.active() && TribeClient.state().tribe)", 100, "the tribe runs here")
+        finally: picture("hosted")
+        s = round(time.time() - t); time.sleep(6); H.answer(); until("!!(window.TribeClient && TribeClient.connected() && TribeClient.state().me && window.TribeProjects && TribeProjects.list().length)", 60, "settled"); picture("settled"); return [f"{s} s", js("return [TribeClient.base(), TribeClient.state().me.role, TribeProjects.list().map(p => p.name).join()]")]
+    @step("a folder on the + becomes a project in its own place")
+    def _():
+        d = (OUT / "outside" / "corner shop").resolve(); shutil.rmtree(d, ignore_errors=True); d.mkdir(parents=True); (d / "index.html").write_text("<h1>shop</h1>"); (d / "README.md").write_text("# Corner shop")
+        js(LOG); x, y = at(js("return [innerWidth - 260, innerHeight - 260]")); q = H.files_window(int(x), int(y), [str(d)])
+        try: H.drag(x + 70, y + 35, *at(js("const r = document.querySelector('#pj-plus').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]")), before_up=lambda: picture("folder-in-the-air")); time.sleep(3); picture("folder-dropped")
+        finally: q.terminate()
+        got = js("const i = document.querySelector('#np-input'); return { path: i ? i.value : 'no field', hint: (document.querySelector('#np-hint') || {}).textContent, drop: window.__drop, events: window.__ev, status: (document.querySelector('#np-status') || {}).innerText, says: [...document.querySelectorAll('[class*=toast]')].map(x => x.innerText).filter(Boolean).join(' / ') }"); n = js("return TribeProjects.list().length")
+        try: until("TribeProjects.list().some(p => /corner shop/i.test(p.name))", 25, "the project")
+        except AssertionError as e: got["project"] = str(e)
+        time.sleep(2); picture("folder-project"); got["on disk"] = str(d) in next((p.read_text(encoding="utf-8") for p in [Path.home() / "TribeCode" / ".tribe" / "projects.json"] if p.exists()), "no file").replace("\\\\", "\\"); js("const b = document.querySelector('#np-later'); if (b) b.click(); return 1"); time.sleep(1.5); got["projects"] = js("return (await TribeClient.api('/projects')).projects.map(p => [p.name, p.repo && (p.repo.path || p.repo), p.folder && (p.folder.path || p.folder)])"); return got
+    @step("Make it the project's folder")
+    def _():
+        js("document.querySelectorAll('.modal:not(.hidden) [data-close]').forEach(b => b.click()); TribeApp.show('home'); return 1"); time.sleep(1); d = (OUT / "outside" / "book club").resolve(); shutil.rmtree(d, ignore_errors=True); d.mkdir(parents=True); (d / "notes.md").write_text("# Books")
+        js(LOG); x, y = at(js("return [innerWidth - 260, innerHeight - 320]")); q = H.files_window(int(x), int(y), [str(d)])
+        try: H.drag(x + 70, y + 35, *at(js("return [innerWidth * .45, innerHeight * .5]"))); time.sleep(3); picture("folder-sheet"); js("const b = document.querySelector('#dz-sheet [data-dz-choice=home]'); if (b) b.click(); return !!b"); time.sleep(3); picture("folder-home")
+        finally: q.terminate()
+        return js("return { chosen: (document.querySelector('#lr-chosen') || {}).textContent || 'nothing', sheet: (document.querySelector('#lr-folder') || {}).innerText || 'no sheet' }")
 fact("what the page complained about", logs[:12]); proc.terminate()
 try: proc.wait(10)
 except Exception: proc.kill()

@@ -42,6 +42,12 @@ def answer():
             if w.get("kCGWindowOwnerName") in ("UserNotificationCenter", "UserNotificationCenterAgent"):
                 b = dict(w["kCGWindowBounds"]); click(b["X"] + b["Width"] * .727, b["Y"] + b["Height"] - 31); said.append(f"{b['Width']:.0f}x{b['Height']:.0f}"); time.sleep(1.2)
     return said
+def cancel_print():
+    """The Mac's print window hangs on ours: press its Cancel."""
+    if MAC:
+        for w in Q.CGWindowListCopyWindowInfo(Q.kCGWindowListOptionOnScreenOnly, 0):
+            b = dict(w["kCGWindowBounds"])
+            if w.get("kCGWindowOwnerName") == "TribeCode" and not w.get("kCGWindowName") and 700 < b["Width"] < 860: click(b["X"] + b["Width"] * .824, b["Y"] + b["Height"] - 31); return "Cancel pressed"
 def click(x, y): mouse("move", x, y); time.sleep(.15); mouse("down", x, y); time.sleep(.08); mouse("up", x, y); time.sleep(.15)
 def drag(x1, y1, x2, y2, before_up=None):
     mouse("move", x1, y1); time.sleep(.3); mouse("down", x1, y1); time.sleep(.3)

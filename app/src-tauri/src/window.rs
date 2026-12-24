@@ -6,9 +6,10 @@
 //!   Linux has nobody who asks about the microphone, so the web view says no to every voice note: here it says yes. A page in
 //!   a frame, like a game somebody made, still can't have it. (Windows and Mac ask the person.)
 //!   Cards, slides and pages are dragged with the mouse, and files come in from the desktop. On Windows and on a Mac only one
-//!   of the two worked, because the app took every drag for files. Now the page takes both, as it does in a browser.
-//!   A small laptop has less room than the window's usual size (1080p at 150% is 1280 by 720), and the top bar, which moves
-//!   and closes this window, stood above the edge of the screen. The window starts no bigger than the screen.
+//!   of the two worked, because the app took every drag for files. Now the page takes both, as it does in a browser, and
+//!   drops.rs tells it where a dropped folder lies.
+//!   A small laptop has less room than the window's usual size (1080p at 150% is 1280 by 720): the chat box lay behind the
+//!   task bar, or on a Mac the top bar above the screen, which moves and closes this window. There it fills the screen.
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use tauri::{webview::NewWindowResponse, App, Context, WebviewWindowBuilder};
@@ -53,8 +54,11 @@ pub fn open(app: &App) -> tauri::Result<()> {
     let mut window = if std::env::var_os("TC_NATIVE_DROPS").is_some() { window } else { window.prevent_overflow() };
     if let (Some(screen), Some(w), Some(h)) = (app.primary_monitor()?, config.min_width.filter(|_| std::env::var_os("TC_NATIVE_DROPS").is_none()), config.min_height) {
         let room = screen.work_area().size.to_logical::<f64>(screen.scale_factor());
-        window = window.min_inner_size(w.min(room.width), h.min(room.height));
+        window = window.min_inner_size(w.min(room.width), h.min(room.height)).maximized(config.width > room.width || config.height > room.height);
     }
-    window.build()?;
+    #[allow(unused_variables)]
+    let window = window.build()?;
+    #[cfg(windows)]
+    crate::drops::tell_the_page(&window)?;
     Ok(())
 }

@@ -103,6 +103,7 @@
 
   async function openSheet() {
     if (!C || !C.hasToken()) { haveCode(); return; }
+    if (window.TribeNextOpts && window.TribeOffline && window.TribeOffline.solo && window.TribeOffline.solo()) { window.TribeNextOpts.sheet('devices'); return; }   // kept only in this browser: there is nothing to scan yet
     if (el) return;
     el = document.createElement('div'); el.className = 'sgn-scrim'; el.id = 'sgn-sheet';
     el.innerHTML = `<div class="sgn-card" role="dialog" aria-modal="true" aria-labelledby="sgn-title">

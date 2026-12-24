@@ -178,6 +178,9 @@ def phone_only(b, errors):
     no_sideways(pg, "next options"); shot(pg, "mc-next-options")
     pg.click("#nx-sheet [data-nx=laptop]"); pg.wait_for_selector("#nx-sheet .nx-qr svg")
     pg.keyboard.press("Escape"); pg.wait_for_selector("#nx-sheet", state="detached")
+    for what in ("TribeDevLink", "TribeTestLink", "TribeReview"):   # nobody and nothing else can get in yet: the ways to share it, never a code that isn't there
+        pg.evaluate(f"() => {{ {what}.open(); }}"); pg.wait_for_selector("#nx-sheet .nx-row"); assert not pg.locator("#sgn-sheet, #tst-sheet, #rv-sheet").count(), what
+        pg.keyboard.press("Escape"); pg.wait_for_selector("#nx-sheet", state="detached")
     pg.evaluate("TribeShell.go('ws-agents')"); pg.wait_for_timeout(1500)
 
     # 9. reload: everything stayed, and no screen hit a raw "needs the tribe online"

@@ -110,6 +110,7 @@
   function open(id) {
     cur = id || ''; side = 'copy'; writing = ''; src = null;
     if (sh) { paint(); return; }
+    if (window.TribeNextOpts && window.TribeOffline && window.TribeOffline.solo && window.TribeOffline.solo()) { window.TribeNextOpts.sheet('generic'); return; }
     sh = window.TribeUI.sheet({ id: 'rv-sheet', eyebrow: 'Review', title: 'Review copies', wide: true, body: '<p class="rv-empty">…</p>', onClose: () => { sh = null; } });
     sh.body.addEventListener('click', e => {
       const o = e.target.closest('[data-rv-open]'); if (o) { cur = o.dataset.rvOpen; side = 'copy'; writing = ''; src = null; paint(); return; }

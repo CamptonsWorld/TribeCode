@@ -55,7 +55,7 @@
     l.innerHTML = X().html(r.root, a.ch) + (r.replies.length ? `<div class="thr-n">${esc(count(r.replies.length))}</div>` : '') + r.replies.map(m => X().html(m, a.ch)).join('');
     X().regroup(l); l.querySelectorAll('.day-sep, .time-sep').forEach(s => s.remove());
     l.querySelectorAll('.quote[data-jump]').forEach(q => { if (q.dataset.jump === a.root) q.dataset.root = '1'; });   // everything here answers the first message: only a reply to a reply says so
-    const f = $('#thr-form'); if (f) f.hidden = !!(r.root.enc || r.root.deleted) || (C.state().me || {}).role === 'spectator';
+    const f = $('#thr-form'); if (f) f.hidden = !!(r.root.enc || r.root.deleted) || window.TribeE2E.status(a.ch) === 'private' || (C.state().me || {}).role === 'spectator';
     if (end) l.scrollTop = l.scrollHeight;
     return true;
   }

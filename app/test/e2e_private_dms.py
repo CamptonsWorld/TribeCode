@@ -16,6 +16,7 @@ A host (Camp), a friend (Maya) and a third member (Jo), each in their own browse
      new-device line and what is not private.
   8. An agent DM is not sealed and says so ("Not private: … its AI provider sees it too").
   9. Edit and Forward are not offered (and are refused by the server) for a private message.
+  10. Words typed with a picture are sealed too: they follow it as a message of their own.
 Usage: python app/test/e2e_private_dms.py"""
 import json, os, subprocess, sys, tempfile, time, urllib.request, urllib.error
 from pathlib import Path
@@ -189,6 +190,14 @@ def main():
             ok("the compare screen: the same 10-group safety number on both sides, the new-device line, what isn't private")
             maya2.keyboard.press("Escape")
 
+            # 10. words typed with a picture: pictures aren't sealed yet (the sheet says so), words are
+            PIC = "async () => { const c = document.createElement('canvas'); c.width = c.height = 8; const bl = await new Promise(r => c.toBlob(r, 'image/png')); await TribeChatRich.sendImages([new File([bl], 'a.png', { type: 'image/png' })]); }"
+            maya.evaluate("id => TribeDM.open(id)", hostId); maya.fill("#chat-input", "secret-epsilon caption"); maya.evaluate(PIC)
+            for pg in (maya, host): pg.wait_for_function("[...document.querySelectorAll('#dm-list .msg.pv-msg')].some(x => x.textContent.includes('secret-epsilon caption'))", timeout=10000)
+            ms = api(f"/chat/{dm}", token=mtok)[1]["messages"]; assert ms[-2].get("media") and not ms[-2].get("text") and ms[-1].get("enc"), ms[-2:]
+            assert maya.input_value("#chat-input") == "" and not files_with(tmp, "secret-epsilon")
+            ok("words typed with a picture follow it as a sealed message of their own")
+
             # 8. an agent DM is not sealed and says so
             st, ag = api("/agents", "POST", {}, mtok); assert st == 200, (st, ag)
             agId = (ag.get("agent") or ag.get("member") or {}).get("id"); assert agId, ag
@@ -199,6 +208,8 @@ def main():
             maya.fill("#chat-input", "helper-plain question"); maya.press("#chat-input", "Enter"); maya.wait_for_timeout(1200)
             agch = maya.evaluate("TribeDM.channelWith(%r)" % agId)
             st, d = api(f"/chat/{agch}", token=mtok); assert any(m.get("text") == "helper-plain question" and not m.get("enc") for m in d["messages"]), d
+            maya.fill("#chat-input", "look at this one"); maya.evaluate(PIC)
+            assert any(m.get("media") and m.get("text") == "look at this one" for m in api(f"/chat/{agch}", token=mtok)[1]["messages"]), "for an agent the words stay with the picture"
             ok("an agent DM stays readable by the agent and says so")
 
             assert not errors, errors

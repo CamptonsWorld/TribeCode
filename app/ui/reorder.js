@@ -221,6 +221,7 @@
     watch(); applyAll();
     const c = C(); if (c && c.on) {
       c.on('project', () => setTimeout(() => { watch(); applyAll(); }, 0));
+      c.on('hello', () => { watch(); applyAll(); });   // only now is it known which tribe this is, and each tribe has its own order
       c.on('status', s => { if (s && s.status === 'online') { applyAll(); pull(); } });
     }
     matchMedia('(min-width: 821px)').addEventListener('change', () => { placeWrench(); apply('rail'); flush(); });

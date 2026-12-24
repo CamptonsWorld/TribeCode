@@ -281,7 +281,7 @@ def main():
                     for pid in (sp, pq):
                         sel = f"#pj-rail .pj-circle[data-pj-open='{pid}']"
                         pz.evaluate(f"TribeProjects.switchTo('{pid}', 'home')"); pz.wait_for_selector(sel + ".on"); pz.wait_for_function("!document.body.classList.contains('global')"); pz.mouse.move(700, 600); pz.wait_for_timeout(350)
-                        rail_aligned(pz, [(pid, sel, sel + " .pj-face", 4)])
+                        rail_aligned(pz, [(pid, sel, sel + " .pj-face", 7)])   # 7 px in: past the face's own border, also where its corners round
                         if scale == 1 and th == "campfire" and pid == sp: pz.screenshot(path=str(SHOTS / "rail-aligned.png"), clip={"x": 0, "y": 0, "width": 340, "height": 420})
                     pz.click("#rail-workshop"); pz.wait_for_function("TribeWorkshop.isOpen()"); pz.mouse.move(700, 600); pz.wait_for_timeout(350)
                     rail_aligned(pz, [("workshop", "#rail-workshop", None, 6)])

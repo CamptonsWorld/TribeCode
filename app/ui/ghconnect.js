@@ -117,7 +117,7 @@
     async function resolve() {
       const v = value();
       if (st.local) { if (!v.repo) throw new Error('Type where it is on GitHub as owner/name.'); return { repo: v.repo, token: v.token, created: false }; }
-      if (!st.signedIn) throw new Error('Sign in to GitHub first.');
+      if (!st.signedIn) throw new Error('Connect GitHub first.');
       if (v.create) {
         if (!st.name) throw new Error('Give it a name.');
         const r = (await C().api('/github/repos', { method: 'POST', body: { name: st.name, private: st.priv, description: o.name ? `${o.name}: built together in TribeCode` : '' } })).repo;

@@ -41,7 +41,7 @@
       <div class="stg-acts">
         ${desk && s.folder ? `<button class="btn sm" data-stg="open">${T('st.open', 'Open the folder')}</button>` : ''}
         ${repos.length ? `<button class="btn sm" data-stg="repo">${T('st.sync', 'Code repository & sync')}</button>` : ''}
-        ${!s.github.signedIn ? `<button class="btn sm" data-stg="gh">${T('st.gh', 'Sign in to GitHub')}</button>` : ''}
+        ${!s.github.signedIn ? `<button class="btn sm" data-stg="gh">${T('st.gh', 'Connect GitHub')}</button>` : ''}
         <button class="btn sm" data-stg="copy">${T('st.copy', 'Save a copy')}</button>
         ${s.folder ? `<button class="btn sm" data-stg="backup">${T('st.backup', 'Download backup')}</button>` : ''}
       </div></div>`;

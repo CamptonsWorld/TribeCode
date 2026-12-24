@@ -370,11 +370,11 @@
     };
   }
   function guideSheet(d) {
-    const s = sheet(`<header class="ph-h">${back}<div><span class="eyebrow">A GitHub repo</span><h3>Sign in to GitHub first</h3></div></header>
+    const s = sheet(`<header class="ph-h">${back}<div><span class="eyebrow">A GitHub repo</span><h3>Connect GitHub first</h3></div></header>
       <p class="ph-lead">To put ${esc(((OFF() && OFF().state && (OFF().state().projects || []).find(x => x.id === pid())) || {}).name || 'the project')} on GitHub, TribeCode needs a way to write to it. Pick one; each takes a minute.</p>
       ${guideWays(d)}
       <p class="ph-err hidden" id="su-gh-gerr" role="alert"></p>
-      <div class="ph-acts su-gh-acts"><button class="btn" id="su-gh-ro" title="Public repos can be viewed without signing in">Continue read-only</button><button class="btn primary" id="su-gh-recheck">Check again</button></div>`, 'su-gh-guide', 'Sign in to GitHub');
+      <div class="ph-acts su-gh-acts"><button class="btn" id="su-gh-ro" title="Public repos can be viewed without signing in">Continue read-only</button><button class="btn primary" id="su-gh-recheck">Check again</button></div>`, 'su-gh-guide', 'Connect GitHub');
     const err = t => { const e = s.querySelector('#su-gh-gerr'); e.textContent = t; e.classList.toggle('hidden', !t); };
     const recheck = async (quiet) => {
       const b = s.querySelector('#su-gh-recheck'); if (!quiet) { b.disabled = true; b.textContent = 'Checking…'; }

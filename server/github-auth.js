@@ -124,7 +124,7 @@ module.exports = function githubAuth({ W, store, getMembers, isLocal, str, broad
   const repoView = r => ({ name: String(r.full_name || ''), private: r.private !== false, url: r.html_url || (r.full_name ? `https://github.com/${r.full_name}` : null), updated: r.pushed_at || r.updated_at || null });
   function mine(me) {
     const t = W.readSecret(me.id).githubToken;
-    if (!t) throw err(401, 'Sign in to GitHub first.');
+    if (!t) throw err(401, 'Connect GitHub first.');
     return t;
   }
   async function repos(me) {

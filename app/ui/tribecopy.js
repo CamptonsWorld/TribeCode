@@ -343,7 +343,7 @@
     const list = o => [['1 file', '{n} files', o.files], ['1 design', '{n} designs', o.designs], ['1 doc', '{n} docs', o.docs], ['1 task', '{n} tasks', o.tasks], ['1 message', '{n} messages', o.chat]].filter(x => x[2] > 0).map(([one, many, n]) => some(n, one, many));
     const has = list({ ...c, designs: c.designs - c.missed }).join(', '), less = list({ ...c.short, designs: c.missed });
     if (c.left.length) less.push(`${some(c.left.length, '1 file', '{n} files')} (${c.left.slice(0, 4).join(', ')}${c.left.length > 4 ? '…' : ''})`);
-    return `<li><b>${esc(c.name)}</b>: ${esc(has || T('nothing in it yet'))}${less.length ? `<br><span class="faint tcp-left">${esc(F('Stayed here: {what}', { what: less.join(', ') }))}</span>` : ''}${c.github && !c.linked ? `<br><span class="faint">${esc(F('It is not connected to GitHub ({repo}) there yet. Sign in to GitHub in the new tribe to back it up.', { repo: c.github }))}</span>` : ''}</li>`;
+    return `<li><b>${esc(c.name)}</b>: ${esc(has || T('nothing in it yet'))}${less.length ? `<br><span class="faint tcp-left">${esc(F('Stayed here: {what}', { what: less.join(', ') }))}</span>` : ''}${c.github && !c.linked ? `<br><span class="faint">${esc(F('It is not connected to GitHub ({repo}) there yet. Connect GitHub in the new tribe to back it up.', { repo: c.github }))}</span>` : ''}</li>`;
   }
 
   let job = null, moveSheet = null;   // job: { say, pick, result, error } the move under way, kept while its sheet is closed

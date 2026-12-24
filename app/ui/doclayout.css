@@ -304,4 +304,16 @@ body.light .md .tc-green { color: #1E7F43; }
 .dl-head .dl-top .dl-acts { flex: 1; flex-wrap: nowrap; min-width: 0; }
 .dl-acts [data-dictate], .dl-acts #dx-comment { display: none; }
 .dl-acts .dl-save { margin-left: auto; }
+/* a small laptop with Flint beside the page: every button keeps its shape, the voice note is its picture */
+.dl-head .dl-top { container: dl-bar / inline-size; }
+.dl-acts .seg button { white-space: nowrap; }
+.dl-acts .dl-side-open, .dl-acts .mic-btn { flex: none; }
+@container dl-bar (max-width: 660px) {
+  .dl-acts .seg button { padding: 0 8px; }
+  .dl-acts .mic-btn { width: 34px; padding: 0; }
+  .dl-acts .mic-btn > span { display: none; }
+  .dl-acts .dl-save { padding: 0 6px; }
+  .dl-acts .dl-done { padding: 0 12px; }
+}
+@container dl-bar (max-width: 520px) { .dl-head .dl-top .dl-acts { flex-wrap: wrap; row-gap: 6px; } }
 .dl-page .doc-title { margin-bottom: 14px; }

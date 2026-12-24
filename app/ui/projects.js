@@ -42,7 +42,7 @@
     if (!C.hasToken() || !C.connected()) return fromCopy();
     if (refreshing) { again = true; return refreshing; }
     refreshing = (async () => {
-      try { const r = await C.api('/projects'); projects = r.projects || []; loaded = true; render(); remember(); } catch {}
+      try { const r = await C.api('/projects'); projects = r.projects || []; C.setProjects(projects); loaded = true; render(); remember(); } catch {}
       { const ov = $('#pj-overview'); if (ov && !ov.firstElementChild && App() && App().view && App().view() === 'home' && curP()) overviewSoon(); }   // the dashboard was shown before the list arrived: draw it now
       refreshing = null; if (again) { again = false; refresh(); }
     })();

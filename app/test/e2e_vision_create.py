@@ -51,7 +51,10 @@ def static_server():
     threading.Thread(target=srv.serve_forever, daemon=True).start(); return srv
 
 def first_version(pg):
-    pg.wait_for_selector("#fpv .fpv-acts", timeout=60000); pg.wait_for_timeout(900)
+    try: pg.wait_for_selector("#fpv .fpv-acts", timeout=60000); pg.wait_for_timeout(900)
+    except Exception:   # say what is there instead: it happened once, on a busy computer (2026-12-24)
+        raise AssertionError("no first version: " + pg.evaluate("""() => JSON.stringify({ view: document.body.dataset.view, making: (document.querySelector('#fpv') || {}).innerText, waits: localStorage.getItem('tribecode.tribenew.look'),
+          tribe: TribeClient.state().status, project: TribeClient.project(), says: [...document.querySelectorAll('.toast')].map(t => t.innerText) })"""))
     return pg.evaluate("(() => { const s = TribeFirstLook.state(); return { pid: s.pid, kind: s.kind, idea: s.idea, name: s.name, saved: s.saved }; })()")
 
 def today(pg):   # the dashboard of a project with a running app starts with the app; Today opens the rest. A website's dashboard is all there
@@ -119,6 +122,7 @@ def computer(p, tmp):
         pg.click("#tn-create"); pg.wait_for_selector("#tn[data-step='3'] #tn-invite", timeout=20000)
         pg.click("#tn-invite")
         r2 = first_version(pg); assert r2["idea"] == RUN and r2["kind"] == "app" and r2["name"] == "Run Club" and r2["pid"] != r["pid"], r2
+        pg.wait_for_function("(document.querySelector('.ssn-sh-name') || {}).textContent === 'Run Club'", timeout=5000)   # over the sidebar too: it kept the old name, or "this project", until a reload
         assert not pg.evaluate("TribeInvite.isOpen()"), "one thing at a time"
         vis = pg.evaluate("TribeClient.api('/vision').then(d => d.text)"); assert vis.startswith("# Run Club") and RUN in vis, vis
         pg.click("#fpv [data-fpv=close]"); pg.wait_for_selector("#fpv", state="detached")

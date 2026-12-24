@@ -436,6 +436,11 @@
      "status": "done"
     },
     {
+     "file": "docs/FIRST-VISIT.md",
+     "what": "A friend's first visit: a faster start on a phone, one welcome at a time, mentions on the tab bar",
+     "status": "done"
+    },
+    {
      "file": "docs/SIGN-IN-PLAIN.md",
      "what": "Sign-in made plain: \"Who am I here?\" (four rows, yes or no), Log in on the website (\"Which tribe?\"), and GitHub sign-in with no setup through the relay (USER-JOURNEY item 9)",
      "status": "done"

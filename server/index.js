@@ -589,13 +589,18 @@ const claims = makeClaims({ store, id, broadcast, nameOf, project: () => P.curre
 // Pages carry the server version they were served with (<meta name="tribe-version">): app/ui/selfheal.js compares it
 // with the running server's version, so a page cached before an update (service worker, an old tab) knows it is stale.
 const shell = require('./shellbundle')({ ui: UI });   // docs/ONE-LINK-TRIBE.md wave 1: index.html's ~490 files in a few bundles
-const stampHtml = (file, data, bundle = true) => {
+// own: the page at a phone's own link (/m/<key>/), see shell.rooted below.
+const stampHtml = (file, data, bundle = true, own = false) => {
+  const what = path.relative(UI, file);
+  if (bundle && what === 'sw.js') return Buffer.from(shell.worker(String(data)));
   if (path.extname(file) !== '.html') return data;
   let t = String(data).replace(/<meta name="tribe-version" content="[^"]*">/, `<meta name="tribe-version" content="${VERSION}">`);
-  if (bundle && file === path.join(UI, 'index.html')) t = shell.rewrite(t);
+  if (bundle && what === 'index.html') { t = shell.rewrite(t); if (own) t = shell.rooted(t); }
+  if (what === 'index.html') t = t.replace('<meta name="tribe-build"', `<meta name="tribe-look" content="${isSession() || feature('look') ? 'on' : 'off'}">\n<meta name="tribe-build"`);   // which look this tribe has, so a first visit starts with it (app/ui/selfheal.js)
+  if (bundle && what === 'join.html') t = t.replace('__SHELL__', shell.early());
   return Buffer.from(t);
 };
-const devices = makeDevices({ store, id, hash, str, getMembers: () => members, publicMember, tribe, stamp: stampHtml, virtual: (req, res, rel) => shell.serve(req, res, rel) });
+const devices = makeDevices({ store, id, hash, str, getMembers: () => members, publicMember, tribe, virtual: (req, res, rel) => shell.serve(req, res, rel), sendFile: (...x) => sendFile(...x) });
 const cloudLink = require('./cloudlink')({ P, getMembers: () => members, authed: r => authed(r), cookieToken, sessionCookie });   // docs/CLOUD-TRIBES.md
 // feat/devicelink: Sign in on another device: a QR (one-time link) or a typed code the first device approves (server/signin.js),
 // and a small Wi-Fi question "who holds this code?" for a desktop app that knows no address yet (server/lanfind.js).
@@ -2228,7 +2233,7 @@ function joinGuideMd(req, res, code) {
 // perf: the app's text files go out gzipped when the browser asks (about 13 MB of scripts and styles become about 4 MB,
 // which matters for friends on a phone over the invite tunnel). Each packed file is kept in memory until it changes on disk.
 const zlib = require('node:zlib');
-const GZIP_EXT = new Set(['.html', '.js', '.css', '.json', '.svg', '.webmanifest']);
+const GZIP_EXT = new Set(['.html', '.js', '.css', '.json', '.svg', '.webmanifest', '.bin']);
 const gzCache = new Map();   // absolute path -> { base: the file's size/mtime/version key, body: gzipped bytes }
 const acceptsGzip = req => /\bgzip\b(?!;\s*q=0(\.0+)?\b)/i.test(String(req.headers['accept-encoding'] || ''));
 function serveStatic(req, res, url) {
@@ -2257,25 +2262,31 @@ function serveStatic(req, res, url) {
   if (shell.serve(req, res, rel)) return;
   const file = path.resolve(UI, '.' + rel);
   if (!file.startsWith(UI + path.sep)) return fail(res, 403, 'forbidden');
-  const noBundle = url.searchParams.get('bundle') === '0';
+  sendFile(req, res, file, { joinCode: rel === '/join.html' ? joinCode : '', noBundle: url.searchParams.get('bundle') === '0' });
+}
+// One of the app's files, packed when the browser asks and with a tag (ETag), so a browser that has it already gets a short
+// "unchanged" (304). A phone opens the app at its own link (/m/<key>/, server/devices.js), which sends its files through
+// here too: before, a friend's phone fetched 31 MB on the first visit and 5 MB on every one after it (docs/FIRST-VISIT.md).
+function sendFile(req, res, file, { joinCode = '', noBundle = false, own = false, head: more = {} } = {}) {
+  const made = ['index.html', 'join.html', 'sw.js'].includes(path.relative(UI, file));   // these name the bundles, which change without the file's own time changing
+  const make = data => { const b = stampHtml(file, data, !noBundle, own); return joinCode ? Buffer.from(b.toString().split('__JOIN_MD__').join(`/join/${joinCode}.md`)) : b; };
   fs.stat(file, (serr, st) => {
     if (serr || !st.isFile()) return fail(res, 404, 'not found');
     const gz = GZIP_EXT.has(path.extname(file)) && st.size >= 1024 && acceptsGzip(req);
     let base = `${st.size.toString(36)}-${Math.round(st.mtimeMs).toString(36)}-${VERSION}-${BUILD}`;
-    if (rel === '/index.html' && !noBundle) { try { base += '-' + require('node:crypto').createHash('sha1').update(stampHtml(file, fs.readFileSync(file))).digest('hex').slice(0, 10); } catch {} }   // a bundled file changed: index.html changes too
+    if (made) { try { base += '-' + require('node:crypto').createHash('sha1').update(make(fs.readFileSync(file))).digest('hex').slice(0, 10); } catch {} }
     const tag = `W/"${base}${gz ? '-gz' : ''}"`;
-    const head = { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache', ETag: tag, ...(GZIP_EXT.has(path.extname(file)) ? { Vary: 'Accept-Encoding' } : {}), ...SAFE_HEADERS(file) };
+    const head = { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache', ETag: tag, ...(GZIP_EXT.has(path.extname(file)) ? { Vary: 'Accept-Encoding' } : {}), ...SAFE_HEADERS(file), ...more };
     if (req.headers['if-none-match'] === tag) { res.writeHead(304, head); return res.end(); }
-    const join = joinCode && rel === '/join.html';
-    const cached = gz && !join && !noBundle && rel !== '/index.html' && gzCache.get(file);   // index.html's bundles can change without its own mtime
+    const keep = gz && !made && !noBundle, cached = keep && gzCache.get(file);
     if (cached && cached.base === base) { res.writeHead(200, { ...head, 'Content-Encoding': 'gzip' }); return res.end(cached.body); }
     fs.readFile(file, (err, data) => {
       if (err) return fail(res, 404, 'not found');
-      const body = join ? Buffer.from(stampHtml(file, data).toString().split('__JOIN_MD__').join(`/join/${joinCode}.md`)) : stampHtml(file, data, !noBundle);
+      const body = make(data);
       if (!gz) { res.writeHead(200, head); return res.end(body); }
       zlib.gzip(body, { level: 6 }, (zerr, packed) => {
         if (zerr) { res.writeHead(200, head); return res.end(body); }
-        if (!join && !noBundle && rel !== '/index.html') { gzCache.delete(file); gzCache.set(file, { base, body: packed }); if (gzCache.size > 800) gzCache.delete(gzCache.keys().next().value); }
+        if (keep) { gzCache.delete(file); gzCache.set(file, { base, body: packed }); if (gzCache.size > 800) gzCache.delete(gzCache.keys().next().value); }
         res.writeHead(200, { ...head, 'Content-Encoding': 'gzip' }); res.end(packed);
       });
     });

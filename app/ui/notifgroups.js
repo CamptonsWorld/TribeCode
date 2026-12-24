@@ -8,7 +8,7 @@
 // The server applies them to pushes, the inbox and in-app notifications (server/notify.js groupVerdict); this file
 // mirrors the same rules for what only the app draws: unread dots, the circle's muted look, sounds, pop-ups, the title count.
 // window.TribeNotifGroups = { verdict, allows, countsChat, isMuted, level, chanLevel, projectMenu, channelMenu, dmMenu,
-//   chatBell, settingsRows, wireSettings, setApp, mentions, clearMentions, refOf, load, state }
+//   chatBell, settingsRows, wireSettings, setApp, mentions, clearMentions, refOf, projectOfRef, load, state }
 (function () {
   'use strict';
   const C = window.TribeClient;
@@ -431,6 +431,6 @@
     el.querySelectorAll('[data-ng-reset]').forEach(b => b.onclick = () => { put({ groups: { channels: { [b.dataset.ngReset]: null } } }); b.closest('.set-row') && b.closest('.set-row').remove(); });
   }
 
-  window.TribeNotifGroups = { circleState, verdict, allows, countsChat, isMuted, level, chanLevel, defaultOf, projectMenu, channelMenu, dmMenu, chatBell, settingsRows, wireSettings, setApp, mentions, clearMentions, refOf, load, close, paint: paintAll,
+  window.TribeNotifGroups = { circleState, verdict, allows, countsChat, isMuted, level, chanLevel, defaultOf, projectMenu, channelMenu, dmMenu, chatBell, settingsRows, wireSettings, setApp, mentions, clearMentions, refOf, projectOfRef, load, close, paint: paintAll,
     state: () => ({ groups: JSON.parse(JSON.stringify(groups)), defaults: { ...defaults }, skew, pending: pending.length, mentions: { ...mentionN } }) };
 })();

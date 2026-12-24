@@ -70,6 +70,8 @@
   .fine span + span::before { content: '·'; margin-right: 8px; }
   .done-ico { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--edge); color: var(--live); margin-bottom: 16px; }
   .done-ico svg { width: 26px; height: 26px; }
+  .bar { height: 3px; max-width: 240px; background: var(--surface-2); }
+  .bar i { display: block; width: 0; height: 100%; background: var(--accent); }
   .skeleton { height: 14px; border-radius: 4px; background: var(--surface-2); margin-bottom: 10px; }
   @media (max-width: 520px) {
     .jw { padding: 0; place-items: stretch; }
@@ -153,7 +155,7 @@
   async function oauthBack() {
     $('#eyebrow').innerHTML = '<span class="dot"></span>Signing you in'; $('#title').textContent = 'One moment…'; $('#lead').textContent = '';
     const d = await OA.finish();
-    if (d && !d.error) { joined(d.member.name || 'friend'); return OA.enter(d); }
+    if (d && !d.error) { joined(d.member.name || 'friend'); await app.here(); return OA.enter(d); }
     await load(true);
     $('#err').textContent = (d && d.error) || 'Sign-in failed';
   }
@@ -217,6 +219,7 @@
         }
       }
       $('#form').classList.remove('hidden'); swatches(); if (!testInfo) oauthButtons();
+      if (!testInfo || testInfo.opens === 'tribe') { $('#form').addEventListener('focusin', app.early, { once: true }); if (st.name) app.early(); }   // the first tap says they mean to join
       if (!mobile && !testInfo) { const oa = $('#open-app'); oa.href = `tribecode://join?server=${encodeURIComponent(location.origin)}&code=${encodeURIComponent(code)}`; oa.classList.remove('hidden'); }
       $('#name').value = /^(me|you)$/i.test(st.name || '') ? '' : st.name || ''; me();   // what the app calls somebody who hasn't said their name
       $('#name').addEventListener('input', me);
@@ -315,8 +318,25 @@
 
   function joined(name) {
     $('#jbody').innerHTML = `<div class="done-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></div>
-      <div class="eyebrow"><span class="dot"></span>Joined</div><h1>You're in, ${esc(name.split(' ')[0])}</h1><p class="lead">Opening your tribe…</p>`;
+      <div class="eyebrow"><span class="dot"></span>Joined</div><h1>You're in, ${esc(name.split(' ')[0])}</h1><p class="lead">Opening your tribe…</p><div class="bar" id="bar" hidden><i></i></div>`;
   }
+
+  // The app itself (its scripts and styles, in a few files), fetched while somebody types their name, so it opens at once
+  // after Join (docs/FIRST-VISIT.md). The tribe's server lists the files and their sizes here; without that list, or with
+  // Data Saver on, nothing is fetched early. app.here(): after Join, wait for the rest behind a thin line that fills up. The
+  // app would ask for the same files from the start again. Nothing new for five seconds: open it anyway.
+  const app = (() => {
+    const files = '__SHELL__'.split(' ').map(x => x.split(':')).filter(([f, n]) => f[0] === '/' && +n > 0), all = files.reduce((s, [, n]) => s + +n, 0);
+    let got = 0, last = 0, started = false, over = !files.length;
+    const paint = () => { const b = $('#bar'); if (b) { b.hidden = over; b.firstChild.style.width = Math.min(100, Math.round(got / all * 100)) + '%'; } };
+    async function start() {
+      if (started || over) return; started = true; last = Date.now();
+      try { for (const [f] of files) { const r = (await fetch(f)).body.getReader(); for (let x; !(x = await r.read()).done;) { got += x.value.length; last = Date.now(); paint(); } } } catch {}
+      over = true;
+    }
+    const here = () => new Promise(done => { start(); const look = () => { paint(); if (over || Date.now() - last > 5000) return done(); setTimeout(look, 100); }; look(); });
+    return { early: () => { if (!(navigator.connection || {}).saveData) start(); }, here };
+  })();
 
   $('#form').addEventListener('submit', async e => {
     e.preventDefault();
@@ -347,12 +367,12 @@
         try {
           const k = await fetch('/api/device-link', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + d.token }, body: '{}' });
           const kd = await k.json();
-          if (k.ok && kd.path) { location.replace(kd.path); return; }
+          if (k.ok && kd.path) { await app.here(); location.replace(kd.path); return; }
         } catch { /* fall back to the plain app */ }
       }
       // A computer: open the app with "Connect your Claude Code" ready, so the same link connects their agent too.
       if (!testInfo) try { localStorage.setItem('tribecode.afterJoin', '1'); } catch {}
-      location.replace(inside());
+      await app.here(); location.replace(inside());
     } catch (err) {
       const off = err instanceof TypeError;
       $('#err').textContent = off ? "This tribe's computer is off right now. Your name is kept: press Join again when it's back." : /expired|invalid/i.test(err.message || '') ? 'This link has expired. Ask your friend for a new one.' : (err.message || 'Could not join');

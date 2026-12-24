@@ -273,6 +273,12 @@
     const m = chatCache.get(); if (!m || !m.length) return;
     list.innerHTML = m.map(chatHtml).join(''); list.classList.add('from-cache'); list.scrollTop = 1e9;
   }
+  // The chat before the tribe has answered. The page's own words there ("Start a tribe server to chat…") are for somebody who
+  // has no tribe; a friend read them at every opening until the messages came. off: its computer is off (offlinechat.js).
+  function chatWaits(off) {
+    const e = $('#chat-list > [data-none]'), s = off ? 'Earlier messages show when your tribe is back. You can still write: it sends then.' : 'Loading…';
+    if (e && C.hasToken()) e.textContent = window.TribeI18n ? window.TribeI18n.t(s) : s;
+  }
   async function loadChat() {
     paintCachedChat();
     try {
@@ -326,11 +332,12 @@
     let fresh = false; try { fresh = localStorage.getItem('tribecode.afterJoin') === '1'; localStorage.removeItem('tribecode.afterJoin'); } catch {}
     if (!fresh) return;
     if (window.TribeHub && window.TribeHub.close) try { window.TribeHub.close(); } catch {}
-    show('home');
+    if (!document.documentElement.classList.contains('session-tribe')) show('home');   // with the Test look a tribe opens on Messages (session.js)
     setTimeout(joinWelcome, 500);
   });
   function joinWelcome() {
     if (document.getElementById('jw-card')) return;
+    if (window.TribeSession && window.TribeSession.busy()) return void setTimeout(joinWelcome, 400);   // one welcome at a time: the newcomer's guide first
     const me = C.state().me || {}, p = window.TribeProjects && window.TribeProjects.cur ? window.TribeProjects.cur() : null;
     const where = (p && p.name) || (C.state().tribe && C.state().tribe.name) || 'the tribe';
     let by = ''; try { by = localStorage.getItem('tribecode.invitedBy') || ''; localStorage.removeItem('tribecode.invitedBy'); } catch {}   // p13: name who invited you
@@ -905,8 +912,9 @@
     }
   })();
   window.TribeUpdater.init();
-  function lookStartSaved() { try { return !navigator.webdriver && C.hasToken() && localStorage.getItem(`tribecode.lookStart:${C.base()}`) === '1'; } catch { return false; } }
+  function lookStartSaved() { return !navigator.webdriver && C.hasToken() && document.documentElement.classList.contains('session-tribe'); }   // selfheal.js put it on before anything painted
   let autoHub = false;   // the hub was shown only because there was no tribe yet
+  chatWaits();
   // Start screen: the view you were on in this tab, else the project home, else (no tribe yet) the Global Hub.
   { let v = null; try { v = sessionStorage.getItem('tribecode.view'); } catch {}
     if (/^#\/hub/.test(location.hash) && window.TribeHub) window.TribeHub.open((location.hash.split('/')[2]) || 'home');
@@ -949,5 +957,5 @@
   // feat/newcomer-start: unless the only project is the server's own blank first one (newcomer.js); then Home with the sentence stays
   C.on('hello', () => { if (autoHub && current === 'hub') { const N = window.TribeNewcomer; if (N && N.live()) N.whenKnown(b => { if (!b && current === 'hub') show('home'); }); else show('home'); } autoHub = false; });
   setTimeout(iosHint, 1500);
-  Object.assign(window.TribeApp, { sendQueued, pendingBubble, show, hostHere, hostProblem, startFirst, fresh: () => !!window.__tribeFresh && !C.hasToken(), setHosting, stopHost, view: () => current, reloadChat: loadChat, openInvite, joinOrHost, joinLink, parseInvite, joinWelcome, connectClaude, refreshRoom: () => renderRoom(C.state().members) });
+  Object.assign(window.TribeApp, { sendQueued, pendingBubble, chatWaits, show, hostHere, hostProblem, startFirst, fresh: () => !!window.__tribeFresh && !C.hasToken(), setHosting, stopHost, view: () => current, reloadChat: loadChat, openInvite, joinOrHost, joinLink, parseInvite, joinWelcome, connectClaude, refreshRoom: () => renderRoom(C.state().members) });
 })();

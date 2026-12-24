@@ -36,6 +36,7 @@ jobs:
           node app/test/flat_matte_test.js
           node app/test/static_gzip_test.js
           node app/test/shell_bundle_live_test.js
+          node app/test/first_visit_live_test.js
           node scripts/dev/pwa-audit.js
           python3 app/test/security_test.py
           python3 app/test/security2_test.py
@@ -45,5 +46,6 @@ jobs:
           python3 app/test/e2e_tribe_look.py
           python3 app/test/e2e_look_noflash.py
           python3 app/test/e2e_tribe_jump.py
+          python3 app/test/e2e_first_visit.py
           python3 app/test/e2e_session.py
           python3 app/test/e2e_outbox.py

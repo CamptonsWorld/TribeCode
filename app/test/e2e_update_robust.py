@@ -150,10 +150,11 @@ def main():
             pg.wait_for_function("document.querySelector('meta[name=\"tribe-build\"]').content === 'new-b'", timeout=20000)
             pg.wait_for_function("caches.keys().then(k => k.includes('tribecode-shell-v99001') && !k.includes('tribecode-shell-v1') && !k.some(x => /^tribecode-shell-v4\\d\\d$/.test(x)))", timeout=20000)
             pg.wait_for_function("navigator.serviceWorker.controller && navigator.serviceWorker.controller.scriptURL.endsWith('sw.js')", timeout=20000)
+            pg.wait_for_function("+sessionStorage.getItem('loadsB') >= 4", timeout=20000)   # the new worker takes the page, which reloads once (pwa.js)
             pg.wait_for_timeout(2500)
-            assert pg.evaluate("document.querySelector('meta[name=\"tribe-build\"]').content") == "new-b"
-            assert not pg.query_selector("#sh-build"), "page and server match: no banner"
-            loads = int(pg.evaluate("sessionStorage.getItem('loadsB')")); assert loads <= 5, f"no reload loop ({loads})"
+            assert ev(pg, "document.querySelector('meta[name=\"tribe-build\"]').content") == "new-b"
+            assert not ev(pg, "!!document.querySelector('#sh-build')"), "page and server match: no banner"
+            loads = int(ev(pg, "sessionStorage.getItem('loadsB')")); assert loads <= 5, f"no reload loop ({loads})"
             print(f"ok  (b) service worker: next navigation got the new page (network first); new worker deleted the old shell caches ({loads} loads)")
             ctx.close()
 
@@ -165,12 +166,13 @@ def main():
             fr.fill("#name", "Jay"); fr.click("#go"); fr.wait_for_url(BASE + "/")
             fr.goto(BASE + "/?skipIntro=1&updateEarly=500&updateIdle=1500"); fr.wait_for_function("window.TribeClient && TribeClient.connected()", timeout=20000)
             assert fr.evaluate("document.querySelector('meta[name=\"tribe-build\"]').content") == "new-b"
-            fr.wait_for_timeout(1200)
+            fr.wait_for_timeout(1200); fr.wait_for_function("navigator.serviceWorker.controller", timeout=20000); fr.reload(); fr.wait_for_function("window.TribeClient && TribeClient.connected()", timeout=20000)   # somebody who was here before: the offline worker is in charge
+            fr.wait_for_timeout(2500); fr.evaluate("document.querySelectorAll('.ssn-guide [data-g=skip], .ssn-guide .x').forEach(b => b.click())"); fr.wait_for_timeout(300)   # and the newcomer's guide is read
             stop(s)
             newer = ui_copy(tmp, "ui-newer", "newer-c", 99002)
             s = start({"TRIBE_BUILD_ID": "newer-c"}, ui=newer)
             # the friend is typing when the server comes back
-            fr.evaluate("""(() => { const t = document.createElement('textarea'); t.id = 'upd-typing'; document.body.appendChild(t); t.value = 'half a sentence'; t.focus(); })()""")
+            fr.evaluate("""(() => { const t = document.createElement('textarea'); t.id = 'upd-typing'; document.body.appendChild(t); t.focus(); })()"""); fr.keyboard.type("half a sentence")
             fr.wait_for_selector("#sh-build[data-kind=reload]", timeout=30000)
             assert "TribeCode was updated" in fr.inner_text("#sh-build")
             fr.screenshot(path=str(SHOTS / "update-reload-desktop.png"))

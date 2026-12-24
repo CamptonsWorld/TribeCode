@@ -381,7 +381,7 @@ Nothing below is removed until Campton approves. "Safe" means nothing in the rep
 |---|---|---|---|---|
 | 1 | Screenshots in `docs/screenshots` that nothing names | 190 | 40.8 MB | Safe |
 | 2 | Screenshots named only by the test that writes them (stop committing test output; keep the 60 that the README and docs use) | 303 | 54.9 MB | Check that no test compares against one |
-| 3 | App fonts from `.otf` to `.woff2` | 5 | 2.7 MB of app download | Five callers to update |
+| 3 | App fonts from `.otf` to `.woff2`. Done ([FIRST-VISIT.md](FIRST-VISIT.md)); the full fonts are kept in `scripts/fonts/` | 5 | 2.7 MB of app download | Five callers to update |
 | 4 | Finished audits, research and reviews moved to `docs/archive/` | about 40 | Clarity | Fix paths in code comments |
 | 5 | One handoff doc instead of four (three are stale); fix `AGENTS.md` | 4 | Clarity | Low |
 | 6 | `DOCS-INDEX.md` built by a script (67 docs missing today) | 1 | Clarity | Safe |

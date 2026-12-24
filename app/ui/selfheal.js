@@ -11,7 +11,7 @@
 //  3. Error budget. Identical errors are de-duplicated and rate-limited before anything is filed
 //     (TribeSelfHeal.shouldFile, used by bugs.js for automatic crash reports).
 //  4. Build check (fix/p15-updates, docs/UPDATES.md): the page build (<meta name="tribe-build">) vs the server build; Repair install.
-// Public: window.TribeSelfHeal = { clearCache (= repair), repair, about, buildCheck, restartServer, check, shouldFile, report, reportsOn, versionCheck, logs, state }.
+// Public: window.TribeSelfHeal = { clearCache (= repair), repair, about, buildCheck, whenQuiet, restartServer, check, shouldFile, report, reportsOn, versionCheck, logs, state }.
 // Docs: docs/EXPLORER.md ("Self-heal").
 (function () {
   'use strict';
@@ -32,10 +32,13 @@
   // The Test look (html.session-tribe) used to switch on only after the tribe said hello, so every launch painted the classic
   // screen first and then jumped to the new one, which read as "two versions of the app". session.js saves the last answer
   // per tribe (tribecode.lookStart:<base>); put it on before anything paints. session.js still corrects it on hello.
+  // A page from the tribe's own server says it (<meta name="tribe-look">, server/index.js), so a first visit starts with the
+  // right look too. Without it, the welcomes of the classic look came up before the tribe had answered (docs/FIRST-VISIT.md).
   try {
     const served = /^https?:$/.test(location.protocol) && !/(^|\.)tauri\.localhost$/i.test(location.hostname);
     const sv = settings().server || {}, base = served ? location.origin : (sv.url || 'http://localhost:4747');
-    if (sv.token && ls.get(`tribecode.lookStart:${base}`) === '1') document.documentElement.classList.add('session-tribe');
+    const says = served && document.querySelector('meta[name="tribe-look"]'), look = says ? says.content === 'on' : ls.get(`tribecode.lookStart:${base}`) === '1';
+    if (look && (sv.token || /^\/m\/[\w-]{32,64}\//.test(location.pathname))) document.documentElement.classList.add('session-tribe');
   } catch {}
 
   // ---------- one-time clean-up of old UI state (fix/desk-demo, docs/UI-CLEANUP.md) ----------
@@ -287,10 +290,15 @@
   const localHost = u => /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/.test(String(u || ''));
   const tr = s => { try { return window.TribeI18n && window.TribeI18n.t ? window.TribeI18n.t(s) : s; } catch { return s; } };
   const healState = () => { try { return JSON.parse(ss.get(BUILDHEAL) || '{}') || {}; } catch { return {}; } };
-  let lastServer = { build: '', version: '' }, idleTimer = null, lastInput = Date.now();
-  ['keydown', 'pointerdown', 'input', 'wheel'].forEach(ev => addEventListener(ev, () => { lastInput = Date.now(); }, { passive: true, capture: true }));
+  let lastServer = { build: '', version: '' }, idleTimer = null, lastInput = Date.now(), touched = false;
+  ['keydown', 'pointerdown', 'input', 'wheel'].forEach(ev => addEventListener(ev, () => { lastInput = Date.now(); touched = true; }, { passive: true, capture: true }));
   const typing = () => { const a = document.activeElement; return !!(a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && !/^(button|submit|checkbox|radio|range)$/.test(a.type)) || a.isContentEditable) && String(a.value || a.textContent || '').trim()); };
   const IDLE = Math.max(500, Number(params.get('updateIdle')) || 15000), EARLY = Math.max(0, Number(params.get('updateEarly')) || 15000);   // ?updateIdle= / ?updateEarly= (tests)
+  // A reload nobody asked for waits until it takes nothing away: nobody is typing or in a call, and nothing was touched for a
+  // while, or not at all yet. (pwa.js, when a new offline worker took the page: it used to reload in the middle of a sentence.)
+  const inCall = () => !!(window.TribeHuddle && window.TribeHuddle.inCall && window.TribeHuddle.inCall());
+  const quiet = () => !typing() && !inCall() && (!touched || Date.now() - lastInput >= IDLE);
+  function whenQuiet(go) { if (quiet()) return go(); const t = setInterval(() => { if (quiet()) { clearInterval(t); go(); } }, 1000); }
   function hideBuildBar() { const b = document.getElementById('sh-build'); if (b) b.remove(); if (idleTimer) { clearInterval(idleTimer); idleTimer = null; } }
   function buildBar(kind) {
     style(); hideBuildBar();
@@ -344,7 +352,7 @@
     const early = o.from !== 'hello' || Date.now() - t0 < EARLY;
     if (early) { log(`page build ${page} vs server ${serverBuild}: dropping stored app files and reloading once`); await freshReload(serverBuild); return 'reload'; }
     buildBar('reload');   // mid-session (the server was updated): ask, and reload by itself once nobody is typing
-    idleTimer = setInterval(() => { if (!typing() && Date.now() - lastInput >= IDLE && document.getElementById('sh-build')) { clearInterval(idleTimer); idleTimer = null; freshReload(serverBuild); } }, 1000);
+    idleTimer = setInterval(() => { if (!typing() && !inCall() && Date.now() - lastInput >= IDLE && document.getElementById('sh-build')) { clearInterval(idleTimer); idleTimer = null; freshReload(serverBuild); } }, 1000);
     return 'reload-soon';
   }
   // Ask this computer's server to restart (it can when started by the update script or the .bat loop: TRIBE_SUPERVISED).
@@ -396,5 +404,5 @@
   }, 300);
   if (pageBuild() && servedHere()) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startCheck, { once: true }); else startCheck(); }
 
-  window.TribeSelfHeal = { clearCache: repair, repair, about, buildCheck, restartServer, check, refresh, shouldFile, report, reportsOn, versionCheck, healthy, logs: () => logs.slice(), state: () => ({ settled, bootErrors: bootErrors.slice(), healed: ss.get(HEAL), page: pageVersion() }) };
+  window.TribeSelfHeal = { clearCache: repair, repair, about, buildCheck, whenQuiet, restartServer, check, refresh, shouldFile, report, reportsOn, versionCheck, healthy, logs: () => logs.slice(), state: () => ({ settled, bootErrors: bootErrors.slice(), healed: ss.get(HEAL), page: pageVersion() }) };
 })();

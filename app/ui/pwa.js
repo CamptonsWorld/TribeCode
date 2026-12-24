@@ -242,14 +242,15 @@
       });
       navigator.serviceWorker.ready.then(r => { if (r.active) r.active.postMessage({ type: 'tribe-strategy' }); }).catch(() => {});
       // fix/desk-demo: a new worker took this page (an update): reload once so the page and its scripts are the new version.
-      // Not on the first install (no worker before), and at most once per minute (no reload loops).
+      // Not on the first install (no worker before), at most once per minute (no reload loops), and not while somebody is
+      // typing or in a call (selfheal.js whenQuiet).
       const had = !!navigator.serviceWorker.controller;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
         if (!had) return;
         let last = 0; try { last = Number(sessionStorage.getItem('tribecode.swReload')) || 0; } catch {}
         if (Date.now() - last < 60000) return;
-        try { sessionStorage.setItem('tribecode.swReload', String(Date.now())); } catch {}
-        location.reload();
+        const go = () => { try { sessionStorage.setItem('tribecode.swReload', String(Date.now())); } catch {} location.reload(); }, H = window.TribeSelfHeal;
+        if (H && H.whenQuiet) H.whenQuiet(go); else go();
       });
       navigator.serviceWorker.getRegistration().then(r => { if (r && r.waiting) r.waiting.postMessage({ type: 'SKIP_WAITING' }); }).catch(() => {});
     }

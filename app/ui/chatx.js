@@ -806,7 +806,7 @@
       : peer.role === 'agent' ? `<span class="cb-av av-agent">${icon('i-sparkle')}</span>`
       : `<span class="cb-av" style="background:${esc(peer.color || '#6C7CFF')};color:${ink(peer.color || '#6C7CFF')}">${esc(initials(peer.name))}</span>`;
     const humans = mem.filter(x => x.role !== 'agent'), on = humans.filter(x => x.online).length;
-    const sub = !peer ? (chan && chan.topic ? chan.topic : `${humans.length} ${humans.length === 1 ? 'member' : 'members'} · ${on} online`)
+    const sub = !peer ? (chan && chan.topic ? chan.topic : mem.length ? `${humans.length} ${humans.length === 1 ? 'member' : 'members'} · ${on} online` : '')
       : peer.role === 'agent' ? 'Your AI · private' : C.state().status !== 'online' ? 'offline' : peer.online ? 'online' : 'offline';   // fix/p7: never "online" while the tribe can't be reached
     const kids = [...h.childNodes];
     h.classList.add('cb');
@@ -820,7 +820,7 @@
       <button type="button" class="cb-btn" data-cb="info" title="${peer ? 'Profile' : 'Who is here'}" aria-label="Details">${icon('i-info')}</button></span>`;
     const tt = h.querySelector('.cb-tt'); kids.forEach(k => tt.appendChild(k));
     tt.insertAdjacentHTML('beforeend', `<span class="cb-sub">${esc(sub)}</span>`);
-    alone(!peer && humans.length <= 1);
+    alone(!peer && humans.length <= 1 && (mem.length > 0 || !C.hasToken()));   // not before the tribe has said who is in it
   }
   // Just you in the tribe: one quiet line under the header says so and invites, until someone joins.
   function alone(on) {

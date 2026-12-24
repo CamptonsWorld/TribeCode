@@ -1,8 +1,10 @@
 """No look flash (docs/VERSION-JUMP.md): the second launch paints the Test look from the first frame.
 
 Before the fix, html.session-tribe came on only after the tribe said hello, so each launch showed the classic screen first
-and then jumped to the Test look. This loads a tribe once (session.js saves the answer), then reloads and checks that the
-class is already on when <body> first exists, and that a tribe with the look turned off never gets it.
+and then jumped to the Test look. A page from the tribe's own server now says which look it has (<meta name="tribe-look">),
+so the very first launch paints it too (docs/FIRST-VISIT.md); a page that doesn't say, like the desktop app's, goes by what
+session.js saved the last time. This checks that the class is already on when <body> first exists: at the first launch, at
+the next one, and at the next one without the page saying it; and that a tribe with the look turned off never gets it.
 
 Usage: python app/test/e2e_look_noflash.py
 """
@@ -47,13 +49,18 @@ def run(look_off):
             if look_off:
                 pg.wait_for_timeout(2500)
                 assert not pg.evaluate("document.documentElement.classList.contains('session-tribe')"), "look off: no Test look"
-            else:
-                pg.wait_for_function("document.documentElement.classList.contains('session-tribe')", timeout=15000)
+            first = pg.evaluate("window.__lookAtStart")
+            assert first is (not look_off), f"class at the first launch's start was {first} (look_off={look_off})"
+            pg.wait_for_function(f"localStorage.getItem('tribecode.lookStart:{base}') !== null", timeout=15000)   # the tribe has answered
             saved = pg.evaluate(f"localStorage.getItem('tribecode.lookStart:{base}')")
             assert saved == ("0" if look_off else "1"), saved
             pg.reload()
             at_start = pg.evaluate("window.__lookAtStart")
             assert at_start is (not look_off), f"class at start was {at_start} (look_off={look_off})"
+            # a page that doesn't say it: what was saved counts
+            ctx.add_init_script("""new MutationObserver(() => { const m = document.querySelector('meta[name="tribe-look"]'); if (m) m.name = 'nothing'; }).observe(document, { childList: true, subtree: true });""")
+            pg.reload(); assert pg.evaluate("!document.querySelector('meta[name=tribe-look]') && !!document.querySelector('meta[name=nothing]')"), "the page no longer says it"
+            assert pg.evaluate("window.__lookAtStart") is (not look_off), "what was saved the last time counts"
             print(f"ok: look {'off' if look_off else 'on'}, class at first paint = {at_start}")
             b.close()
     finally:

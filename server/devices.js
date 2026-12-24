@@ -15,7 +15,7 @@ const MAX_DEVICES = 20;        // per member
 const IDLE_DAYS = 90, DAY = 86400_000, MAX_DAYS = 365;
 const TOUCH_MS = 3600_000;     // "last used" is saved at most once an hour per device
 
-module.exports = function makeDevices({ store, id, hash, str, getMembers, publicMember, tribe, stamp = (f, d) => d, virtual = () => false }) {
+module.exports = function makeDevices({ store, id, hash, str, getMembers, publicMember, tribe, sendFile, virtual = () => false }) {
   let devices = store.readJSON('.tribe/devices.json', []);
   const save = () => store.writeJSON('.tribe/devices.json', devices);
   const memberById = mid => getMembers().find(m => m.id === mid) || null;
@@ -119,8 +119,6 @@ module.exports = function makeDevices({ store, id, hash, str, getMembers, public
   // ---- static: the app under /m/<key>/ so "Add to Home Screen" keeps the key in its start URL ----
   // Every relative URL in index.html resolves under /m/<key>/, so the same UI files are served there,
   // plus a per-key manifest whose start_url and scope are /m/<key>/.
-  const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png',
-    '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' };
   function serveApp(req, res, url, UI) {
     const mm = url.pathname.match(/^\/m\/([^/]+)(\/.*)?$/);
     if (!mm) return false;
@@ -139,11 +137,7 @@ module.exports = function makeDevices({ store, id, hash, str, getMembers, public
     if (virtual(req, res, rel)) return true;   // the app shell's bundles (server/shellbundle.js)
     const file = path.resolve(UI, '.' + rel);
     if (!file.startsWith(UI + path.sep)) { res.writeHead(403); res.end(); return true; }
-    fs.readFile(file, (err, data) => {
-      if (err) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('not found'); }
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', ...headers, 'Cache-Control': rel === '/index.html' ? 'no-store' : 'no-cache' });
-      res.end(stamp(file, data));
-    });
+    sendFile(req, res, file, { own: true, head: { ...headers, 'Cache-Control': rel === '/index.html' ? 'no-store' : 'no-cache' } });   // packed and remembered like any other visit's
     return true;
   }
 

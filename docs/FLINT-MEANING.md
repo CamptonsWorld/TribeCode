@@ -17,7 +17,7 @@ An optional helper makes it sharper.
 
 | Level | What it is | Download |
 |---|---|---|
-| Built-in | A table of about 21,000 everyday words (`app/ui/flintwords.bin`, about 1.1 MB over the wire). Part of the app, cached for offline, read when the page is idle. | None |
+| Built-in | A table of about 21,000 everyday words (`app/ui/flintwords.bin`, about 1.1 MB over the wire). Part of the app. Read when the page is idle on the computer the tribe runs on, and when Flint or Ctrl K is first used anywhere else; kept for offline from then on. | None |
 | Helper | The local helper on Flint's page (`app/ui/flintmodel.js`). It reads whole phrases and is stacked on top of the table. | One download, opt-in |
 
 Both run on the device. Nothing typed or searched leaves it. Only what a person can already see is searched. Private

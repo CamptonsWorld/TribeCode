@@ -244,7 +244,7 @@
     if (e.target.closest('input, label, .nf-comment, .nf-offer')) return;
     const it = e.target.closest('.nf-item'); if (!it || it.dataset.type === 'approval') return;
     if (isUnread(items.find(i => i.id === it.dataset.id) || {})) setMark(it.dataset.id, { read: true });
-    go(it.dataset.view, it.dataset.ref);
+    go(it.dataset.view, it.dataset.ref, (items.find(i => i.id === it.dataset.id) || {}).project);
   });
   document.querySelectorAll('[data-nf]').forEach(b => b.onclick = () => { filter = b.dataset.nf; meta.history = false; document.querySelectorAll('[data-nf]').forEach(x => x.classList.toggle('on', x === b)); render(); });
 
@@ -278,7 +278,7 @@
       const b = e.target.closest('[data-m]'); if (!b) return;
       menu.classList.add('hidden');
       const k = b.dataset.m;
-      if (k === 'open') { if (isUnread(item)) setMark(item.id, { read: true }); return item.type === 'approval' ? highlight(item.id) : go(item.view, item.ref); }
+      if (k === 'open') { if (isUnread(item)) setMark(item.id, { read: true }); return item.type === 'approval' ? highlight(item.id) : go(item.view, item.ref, item.project); }
       if (k === 'read' || k === 'unread') return setMark(item.id, { read: k === 'read' });
       if (k === 'snooze') { const [, label, when] = snoozeTimes().find(s => s[0] === b.dataset.s); await setMark(item.id, { snooze: when.toISOString() }); return toast(`Snoozed ${label.toLowerCase()}`); }
       if (k === 'mute') { try { await C.api('/notify/mute', { method: 'POST', body: { type: item.type } }); toast(`Muted. ${LABEL[item.type] || 'These'}s go to your digest now. Undo in Settings.`); } catch (err) { toast(err.message); } return; }
@@ -315,10 +315,35 @@
     chatList.addEventListener('click', e => { const a = e.target.closest('a[href^="#notif:"]'); if (!a) return; e.preventDefault(); highlight(a.getAttribute('href').slice(7)); });
   }
 
-  function go(view, ref) {
+  // The chat a mention or a message came from: its project, then the channel or the private chat. (It opened whichever chat
+  // was on screen last, so a mention somewhere else looked lost.)
+  async function openChat(ref, project) {
+    const D = window.TribeDM, P = window.TribeProjects, NG = window.TribeNotifGroups;
+    const pid = project || (NG ? NG.projectOfRef(ref) : null);
+    if (pid && pid !== C.project() && P && P.switchTo) try { await P.switchTo(pid, 'chat'); } catch {}
+    window.TribeApp.show('chat');
+    if (!ref || !D) return;
+    const other = /^dm-/.test(ref) && ((C.state() || {}).members || []).find(m => m.id !== meId() && D.channelWith(m.id) === ref);
+    if (other) D.open(other.id); else if (D.isChannel(ref)) D.openChannel(ref); else if (NG && NG.refOf('general') === ref && D.current() !== 'general') D.back();
+  }
+  // A mention or a message in the chat you are looking at counts as read, so the count is about what you haven't seen: as it
+  // arrives, and once you have opened that chat or come back to the window.
+  function seen() {
+    const D = window.TribeDM, NG = window.TribeNotifGroups, A = window.TribeApp, MW = window.TribeMessages;
+    if (document.hidden || !document.hasFocus() || idle || !D || !NG || !A || !items.some(isUnread)) return;
+    const list = document.querySelector('.chat:not(.hidden)'), covered = document.body.classList.contains('pvw-on') || !!document.querySelector('.ssn-veil');
+    const ref = !covered && A.view() === 'chat' && list && list.offsetParent && list.scrollHeight - list.scrollTop - list.clientHeight <= 160 ? NG.refOf(D.current()) : '';   // '' while reading further up
+    const got = items.filter(i => i.view === 'chat' && ['mention', 'dm'].includes(i.type) && isUnread(i) && ((ref && i.ref === ref) || (MW && MW.showing(i.ref))));
+    if (!got.length) return;
+    for (const i of got) { marks()[i.id] = { ...(marks()[i.id] || {}), read: true }; C.api(`/notify/items/${encodeURIComponent(i.id)}`, { method: 'POST', body: { read: true } }).catch(() => {}); }
+    render();
+  }
+  setInterval(seen, 1200);
+
+  function go(view, ref, project) {
     closeInbox();
     if (!view || view === 'inbox') return openInbox();
-    if (view === 'chat') { window.TribeApp.show('chat'); return; }
+    if (view === 'chat') return openChat(ref, project || (items.find(i => i.view === 'chat' && i.ref === ref) || {}).project);
     if (/^msg:/.test(view) && window.TribeSched) { const p = view.split(':'); return window.TribeSched.openMsg(p[1], p.slice(2).join(':')); }   // p16: a reminder opens its message
     if (view === 'members') { if (window.TribeMembers) window.TribeMembers.open('people'); return; }   // someone left and may still be on the code on GitHub (members.js)
     if (view === 'github') { if (window.TribeSettings) window.TribeSettings.open('projects', 'set-github'); return; }   // GitHub ended this person's sign-in (server/github-auth.js)
@@ -364,7 +389,8 @@
     } catch {}
   }
   setInterval(() => { if (items.some(i => (marks()[i.id] || {}).snooze)) render(); }, 60_000);   // snoozed items wake up
-  function openInbox() {
+  function openInbox(unfold) {   // unfold: rows with something new are open already (a phone's More, session.js)
+    if (unfold === true) grouped(items).filter(g => g.items.length > 1 && g.items.some(isUnread)).forEach(g => openGroups.add(g.items[0].id));
     $('#nf-panel').classList.remove('hidden'); $('#nf-scrim').classList.remove('hidden');
     render();
   }
@@ -400,7 +426,8 @@
     if (!items.some(x => x.id === m.item.id)) items.unshift(m.item);
     items = items.slice(0, 200);
     const loud = window.TribePrefs ? window.TribePrefs.onNotification(m.item) : true;   // feat/settings-tabs: sound, quiet hours, pop-ups (prefs.js)
-    if ($('#nf-panel').classList.contains('hidden') && !document.hidden && m.item.priority === 'high' && !meta.away && loud && !(m.item.type === 'dm' && window.TribeMessages && window.TribeMessages.showing(m.item.ref))) toast(m.item.title);   // not for the chat open in the Messages window
+    seen();
+    if ($('#nf-panel').classList.contains('hidden') && !document.hidden && m.item.priority === 'high' && !meta.away && loud && isUnread(m.item) && !(m.item.type === 'dm' && window.TribeMessages && window.TribeMessages.showing(m.item.ref))) toast(m.item.title);   // not for the chat on screen, or open in the Messages window
     render();
   });
   C.on('approval', m => { if (m.approval) { approvals.set(m.approval.id, m.approval); render(); } });

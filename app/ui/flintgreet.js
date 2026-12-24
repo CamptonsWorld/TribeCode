@@ -4,9 +4,10 @@
 //   Panel     an empty Flint panel (no conversation yet) shows Flint's face, "Good morning, Camp.", one sentence of
 //             context and at most three chips (Catch me up, Plan my day, Open <project>, Invite a friend, Make
 //             something new). A chip asks Flint, or does the thing directly (open, invite).
-//   Bubble    once a day at most (localStorage), after any screen intro or sheet has gone, near Flint's Ask box (on a
-//             phone: above the bottom bar). It fades after about 6 s, never covers the composer or a sheet. Dismissed
-//             twice in a row: weekly only. Settings › Plan & AI › Flint › "Flint says hello when TribeCode opens".
+//   Bubble    once a day at most (localStorage) and not on the day somebody joins, after any screen intro or sheet has
+//             gone, near Flint's Ask box (on a phone: above the bottom bar). It fades after about 6 s, never covers the
+//             composer or a sheet. Dismissed twice in a row: weekly only. Settings › Plan & AI › Flint › "Flint says
+//             hello when TribeCode opens".
 //   Automated browsers see neither unless the address has ?flintgreet=1 (?flintgreet=0: never).
 // Public: window.TribeFlintGreet = { on(), html(where), context(), chips(), bubble(force), hide(), enabled(), state() }
 (function () {
@@ -79,7 +80,7 @@
     if (f.online.length) return f.online.length === 1 ? TV('{name} is online.', { name: first(f.online[0].name) }) : TV('{n} friends are online.', { n: f.online.length });
     if (f.change && f.project && f.project.name) return new Date(f.change.at).toDateString() === new Date().toDateString() ? TV('{project} changed today.', { project: f.project.name }) : TV('{project} changed yesterday.', { project: f.project.name });
     if (f.solo) return T('It’s just you so far. Invite a friend whenever you like.');
-    return T('Nothing new since yesterday.');
+    return T(joinedToday() ? 'Ask me anything. I can start a project with you, no AI needed.' : 'Nothing new since yesterday.');
   }
   // at most three, each one does something real
   function chips(f = facts()) {
@@ -145,9 +146,15 @@
     for (const el of document.querySelectorAll(OVERLAYS)) { if (el.closest('#flg-bubble') || el.closest('[hidden], .hidden')) continue; if (vis(el)) return true; }
     return false;
   }
+  // Somebody who joined today was greeted by the newcomer's guide a moment ago and has no yesterday here yet: Flint's
+  // hello begins the day after (docs/FIRST-VISIT.md). ?flintgreet=... asks for it anyway.
+  const me = () => { const c = C(); return (c && c.state && c.state().me) || {}; };
+  function joinedToday() { const j = Date.parse(me().joined || ''); return !!j && (ymd(new Date(j)) === ymd() || Date.now() - j < DAY / 2); }
+  // signed in here, and the tribe hasn't said yet who this is: a slow line, or its computer is off
+  const unknown = () => !!(C() && C().hasToken && C().hasToken() && !me().id);
   function due() {
     const s = ls.get(), today = ymd();
-    if (s.last === today) return false;
+    if (s.last === today || (flag() === null && joinedToday())) return false;
     if ((s.dismiss || 0) >= 2 && Date.now() - (s.at || 0) < 7 * DAY) return false;
     return true;
   }
@@ -202,7 +209,7 @@
     const t0 = Date.now(); let clearSince = 0;
     const tick = () => {
       if (Date.now() - t0 > 60000 || !enabled()) return;
-      if (blocked() || document.visibilityState !== 'visible') { clearSince = 0; return setTimeout(tick, 600); }
+      if (blocked() || unknown() || document.visibilityState !== 'visible') { clearSince = 0; return setTimeout(tick, 600); }
       if (!clearSince) clearSince = Date.now();
       if (Date.now() - clearSince < 1200) return setTimeout(tick, 300);   // an intro may be about to open: let it go first
       refresh().then(() => { if (!blocked()) bubble(); else { clearSince = 0; setTimeout(tick, 600); } });

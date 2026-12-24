@@ -4,7 +4,8 @@ The app opens on Home at every launch (app.js), and the Test look opens every tr
 one after the other, so a launch showed the project dashboard, then Home, then Messages, and a tribe clicked on Home in
 that first second was pulled over to Messages. Now:
   * once the person clicks, taps or types, nothing moves the screen for them;
-  * a launch where the tribe had the Test look last time opens straight on Messages (no Home first).
+  * a launch opens straight on Messages, no Home first: the page from the tribe's server says which look it has
+    (docs/FIRST-VISIT.md), and a page that doesn't, like the desktop app's, goes by the last time.
 
 Usage: python app/test/e2e_tribe_jump.py
 """
@@ -23,6 +24,8 @@ TRACE = """
   window.__trace = []; let lv = '', lh = '';
   setInterval(() => { const v = (document.body && document.body.dataset.view) || '', h = location.hash; if (v !== lv || h !== lh) { window.__trace.push(v); lv = v; lh = h; } }, 15);
 """
+# A page that doesn't say which look the tribe has, like the desktop app's: the line that says it goes before any script runs.
+UNSAID = """new MutationObserver(() => { const m = document.querySelector('meta[name="tribe-look"]'); if (m) m.name = 'nothing'; }).observe(document, { childList: true, subtree: true });"""
 
 
 def api(path, method="GET", body=None, token=None):
@@ -62,9 +65,12 @@ def main():
               localStorage.setItem('tribecode.personalized', '1'); localStorage.setItem('tribecode.flint.tour', 'done'); localStorage.setItem('tribecode.firstrun.done', '1'); }} catch (e) {{}}""")
             pg = ctx.new_page(); pg.on("pageerror", lambda e: errors.append(str(e)))
 
-            # 1. first launch: Home, then (no choice made yet) the tribe opens on Messages, as the Test look says
+            # 1. first launch: the page says the tribe has the Test look, so it opens on Messages, never Home or the dashboard first
             pg.goto(BASE + "/?skipIntro=1")
-            until(pg, "window.TribeApp && TribeApp.view() === 'chat'", 20, "the first launch settles on Messages")
+            until(pg, "window.TribeApp && TribeApp.view() === 'chat' && window.TribeClient && TribeClient.connected()", 20, "the first launch opens on Messages")
+            pg.wait_for_timeout(2500)
+            tr = [v for v in pg.evaluate("window.__trace") if v]
+            assert tr and set(tr) == {"chat"}, f"a first launch opens on Messages with no jump: {tr}"
 
             # 2. a relaunch: straight to Messages, never Home or the dashboard first
             pg.evaluate("sessionStorage.clear()"); pg.reload()
@@ -73,8 +79,10 @@ def main():
             tr = [v for v in pg.evaluate("window.__trace") if v]
             assert tr and set(tr) == {"chat"}, f"a relaunch opens on Messages with no jump: {tr}"
 
-            # 3. Home, then a tribe clicked straight away: its dashboard stays, nothing pulls it to Messages
+            # 3. a first launch that starts on Home, because the page doesn't say which look the tribe has (the desktop app's
+            #    page): a tribe clicked straight away keeps its dashboard, nothing pulls it to Messages
             ctx2 = b.new_context(viewport={"width": 1400, "height": 900})
+            ctx2.add_init_script(UNSAID)
             ctx2.add_init_script(TRACE + f"""try {{ localStorage.setItem('tribecode.settings.v1', {json.dumps(seed)});
               localStorage.setItem('tribecode.personalized', '1'); localStorage.setItem('tribecode.flint.tour', 'done'); localStorage.setItem('tribecode.firstrun.done', '1'); }} catch (e) {{}}""")
             pg2 = ctx2.new_page(); pg2.on("pageerror", lambda e: errors.append(str(e)))
@@ -92,7 +100,7 @@ def main():
             assert [v for v in pg2.evaluate("window.__trace") if v] == [], pg2.evaluate("window.__trace")
             b.close()
         assert not errors, errors
-        print("e2e_tribe_jump: OK (a relaunch opens on Messages with no jump; a tribe clicked on Home stays put; Home stays Home)")
+        print("e2e_tribe_jump: OK (a launch opens on Messages with no jump; a tribe clicked on Home stays put; Home stays Home)")
     finally:
         srv.terminate()
 

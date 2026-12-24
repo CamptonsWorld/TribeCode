@@ -67,6 +67,12 @@ def main():
             n0 = host.evaluate("+document.querySelector('#pj-check .ock-bar').getAttribute('aria-valuenow')")
             host.wait_for_selector("#pj-check [data-step=task]:not(.on) [data-ck=newtask]", state="attached")
             assert host.locator("#pj-check .ock-next .btn.primary").count() == 1 and host.locator("#pj-check .btn.primary").count() == 1, "one solid button: the next step"
+            # with a vision the step brings first tasks along: they get a line of their own, so the step's words are not squashed beside them
+            st, _ = api("/vision", "PUT", {"text": "# My Tribe\n\nA cozy platformer for friends.\n"}, token=tok, headers={"X-Project": pid}); assert st == 200, st
+            host.evaluate("TribeProjects.overview()"); host.wait_for_selector("#pj-check .ock-next .ock-inline", timeout=10000)
+            room = host.evaluate("document.querySelector('#pj-check .ock-next .ock-main').getBoundingClientRect().width")
+            assert room > 200, f"the next step's words are squashed into {room:.0f} px"
+            api("/vision", "PUT", {"text": ""}, token=tok, headers={"X-Project": pid}); host.evaluate("TribeProjects.overview()"); host.wait_for_function("/Add what you/.test(document.querySelector('#pj-bio').textContent)", timeout=10000)
             st, _ = api("/tasks", "POST", {"title": "Draw the title screen"}, token=tok, headers={"X-Project": pid}); assert st in (200, 201), st
             # v0.24: the step cards stay until every step is done, so nobody skips the AI and the repository
             host.wait_for_selector("#pj-check.hero [data-step=task].on", timeout=10000, state="attached")

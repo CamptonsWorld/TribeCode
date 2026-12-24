@@ -25,6 +25,9 @@ html.session-tribe #pj-flint-slot[hidden] { display: none; }
 #pj-fresh #pj-check.hero .ock-card .ock-box { display: none; }
 #pj-fresh #pj-check.hero.one .ock-card:not(.ock-next) { display: none; }   /* one step at a time; See all steps has the rest */
 #pj-fresh #pj-check.hero .ock-card .ock-main { flex: 1; min-width: 0; }
+/* what comes with a step (first tasks from the vision) gets a line of its own under the step */
+#pj-fresh #pj-check.hero .ock-card { flex-wrap: wrap; }
+#pj-fresh #pj-check.hero .ock-card .ock-inline { flex: 1 0 100%; }
 #pj-fresh #pj-check.hero .ock-l { font-size: 14px; }
 #pj-fresh #pj-check.hero .ock-sub { font-size: 13px; margin: 2px 0 0; }
 

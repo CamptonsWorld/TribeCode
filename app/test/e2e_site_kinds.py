@@ -13,7 +13,8 @@ Checks:
  6 Flint with no AI: "make a website" opens the kinds; "make a page for my app" opens App or project page; "send people
    to my app" (after asking, since a site is there) starts the page that sends visitors on, and "make a redirect to
    <address>" sets where; the exported page moves on by itself and the editor's preview never does;
- 7 a 390px phone: the kinds fit with no sideways scroll and 40px targets; Spanish shows the screen in Spanish.
+ 7 a 390px phone: the kinds fit with no sideways scroll and 40px targets, and what is at the foot of the page (Import
+   HTML, + Add block) scrolls clear of Flint's box, so a block can be added by hand; Spanish shows the screen in Spanish.
 No console errors. --shots DIR saves site-kinds-*.png.
 Usage: TRIBE_PORT_OFFSET=62 python3 app/test/e2e_site_kinds.py [--shots DIR]
 """
@@ -196,6 +197,12 @@ def main():
             ph.click("#wdz-start .wdz-kmain [data-kind='app']"); gallery_ids(ph)
             assert ph.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
             shot(ph, "site-kinds-app-390.png")
+            ph.evaluate("TribeSiteDesigner.close()"); ph.evaluate(f"TribeSiteDesigner.open({{ pid: '{pid}', start: true }})"); kinds_shown(ph)
+            ph.tap("#wdz-start [data-import]", trial=True, timeout=8000)
+            ph.evaluate(f"TribeSiteDesigner.open({{ pid: '{pid}', cfg: TribeSiteCfg.fromTemplate('cafe', {{ name: 'Tidepool' }}) }})"); ph.wait_for_selector("#wdz-blocks > li")
+            n = ph.locator("#wdz-blocks > li").count()
+            ph.tap("#wdz .wdz-add", timeout=8000); ph.tap("#wdz-picker [data-add='faq']", timeout=8000)
+            ph.wait_for_function("n => document.querySelectorAll('#wdz-blocks > li').length === n + 1", arg=n, timeout=5000)
             es = page(lang="es")
             es.evaluate("TribeI18n && TribeI18n.set && TribeI18n.set('es')")
             es.evaluate(f"TribeSiteDesigner.open({{ pid: '{pid}', start: true }})"); kinds_shown(es)

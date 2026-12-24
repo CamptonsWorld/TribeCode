@@ -37,7 +37,7 @@
   }
 
   const listeners = new Set();
-  let state = load();
+  let state = load(), gone = false;   // gone: this device was cleared
 
   window.TribeStore = {
     get: () => state,
@@ -48,6 +48,8 @@
       return state;
     },
     reset() { state = merge(DEFAULTS, {}); try { localStorage.removeItem(KEY); } catch {} listeners.forEach(fn => fn(state)); },
+    // Everything this device keeps, not only the settings. The page may stay open behind a card: from here on it saves nothing.
+    wipe() { gone = true; try { localStorage.clear(); sessionStorage.clear(); } catch {} try { Storage.prototype.setItem = () => {}; } catch {} },
     on(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     defaults: DEFAULTS,
   };
@@ -55,7 +57,8 @@
   // This device was cleared in another tab (Delete from this device, Start fresh). This one still holds the old sign-in in
   // memory and would save it with the next change: it saves nothing more and starts over too.
   window.addEventListener('storage', e => {
-    if (!(e.key === null || (e.key === KEY && e.newValue === null)) || e.storageArea === window.sessionStorage) return;
+    if (gone || !(e.key === null || (e.key === KEY && e.newValue === null)) || e.storageArea === window.sessionStorage) return;
+    if (e.key === null) window.TribeStore.wipe();   // and what this tab saved in the moment before it heard
     try { Storage.prototype.setItem = () => {}; } catch {}
     location.reload();
   });

@@ -132,12 +132,15 @@ def main():
             pg.evaluate("TribeModeration.deleteAccount()"); pg.wait_for_selector("#mod-dlg.mod-delete", timeout=8000)
             t = pg.inner_text("#mod-dlg"); assert "host's computer" in t and "this device" in t, t
             assert pg.is_disabled("#mod-del-go"); pg.fill("#mod-del-in", "delete"); assert not pg.is_disabled("#mod-del-go")
+            # the second tab is busy just then, and saves some more before it hears that the device was cleared
+            tab2.evaluate("setTimeout(() => { const t0 = Date.now(); while (Date.now() - t0 < 1500); localStorage.setItem('tribecode.chatcache:late', 'one more message'); }, 0)")
             pg.click("#mod-del-go")
             pg.wait_for_function("document.querySelector('#mod-dlg') && document.querySelector('#mod-dlg').innerText.includes('This device is clear')", timeout=10000)
             # it stays clear: with a message coming in, with the other tab open, and after Close
             left = "k => Object.entries(localStorage).filter(([n, v]) => v.includes(k) || /chatcache|tribecode.copy:|e2e.keys|tribeid|addrbook/.test(n)).map(([n]) => n)"
-            assert pg.evaluate(left, sam) == [], "local data deleted"
             tab2.wait_for_function("window.TribeStore && !(TribeStore.get().server || {}).token", timeout=10000)
+            assert pg.evaluate(left, sam) == [], f"local data deleted: {pg.evaluate(left, sam)}"
+            assert "This device is clear" in pg.inner_text("#mod-dlg"), "and the card stays"
             tab2.evaluate("TribeStore.set({ density: 'compact' })")
             ok(api("/chat/general", "POST", {"text": "one more, after Sam left"}, htok)); pg.wait_for_timeout(1500)
             assert pg.evaluate(left, sam) == [], "nothing is saved again behind the card"

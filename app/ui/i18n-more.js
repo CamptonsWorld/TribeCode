@@ -3809,6 +3809,7 @@
     '1 new message': ['1 mensaje nuevo', '1 mensagem nova', '1 nouveau message', '1 neue Nachricht', '新しいメッセージ1件', '1 条新消息', '새 메시지 1개'],
     '{n} new messages': ['{n} mensajes nuevos', '{n} mensagens novas', '{n} nouveaux messages', '{n} neue Nachrichten', '新しいメッセージ{n}件', '{n} 条新消息', '새 메시지 {n}개'],
     '{n} new message': ['{n} mensaje nuevo', '{n} mensagem nova', '{n} nouveau message', '{n} neue Nachricht', '新しいメッセージ{n}件', '{n} 条新消息', '새 메시지 {n}개'],
+    '{name} was busy': ['{name} tuvo actividad', '{name} teve atividade', '{name} a travaillé', '{name} war aktiv', '{name}が活動していました', '{name} 很忙', '{name}님이 활동했어요'],
     '{names} were busy': ['{names} estuvieron activos', '{names} estiveram ativos', '{names} ont été actifs', '{names} waren aktiv', '{names}が活動していました', '{names} 很忙', '{names}님이 활동했어요'],
     'Today and tomorrow': ['Hoy y mañana', 'Hoje e amanhã', 'Aujourd’hui et demain', 'Heute und morgen', '今日と明日', '今天和明天', '오늘과 내일'],
     'What they are doing': ['Lo que están haciendo', 'O que eles estão fazendo', 'Ce qu’ils font', 'Was sie gerade tun', '何をしているか', '它们在做什么', '무엇을 하고 있는지'],

@@ -69,7 +69,7 @@
     const bits = [];
     if (a.changes) bits.push(a.projects > 1 ? fill('{n} changes in {p} projects', { n: a.changes, p: a.projects }) : a.changes === 1 ? t('1 change') : fill('{n} changes', { n: a.changes }));
     if (a.messages) bits.push(a.messages === 1 ? t('1 new message') : fill('{n} new messages', { n: a.messages }));
-    if (a.names.length) bits.push(fill('{names} were busy', { names: a.names.join(', ') }));
+    if (a.names.length) bits.push(a.names.length === 1 ? fill('{name} was busy', { name: a.names[0] }) : fill('{names} were busy', { names: a.names.join(', ') }));
     return `<p class="dash-away" id="dash-away">${ic('clock', 14)}<span><b>${esc(t('While you were away'))}</b> · ${esc(bits.join(' · '))}</span></p>`;
   }
 

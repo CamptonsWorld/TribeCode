@@ -13,6 +13,7 @@ in dark mode, an approval approved, a company made), and it ends on the "Your tu
 removes every overlay (dim, ring, cursors, caption, Flint's cards). The chapter dots jump to a chapter (and from the end
 card back into the tour). Auto-play ▸ / Pause switches the mode, 1x/2x (auto-play only), Skip to end lands on Your turn. Help › "See how TribeCode works"
 and the empty Home's "Tour with Flint" start it. Exit puts your own settings back exactly. No console errors.
+On a phone (390 px) Next in a loop finds every target too, and what Flint shows stays over his caption.
 Usage: python app/test/e2e_demo_watch.py [--shots]   (--shots saves docs/screenshots/demo-blank-start.png, demo-next.png, demo-blank-mid.png, demo-watch-end.png)
 """
 import functools, http.server, json, os, sys, threading, time
@@ -31,6 +32,7 @@ SHOTS = ROOT / "docs" / "screenshots"
 REAL = {"name": "Milo", "color": "#7C5CFF", "onboarded": True, "server": {"url": "http://192.0.2.10:4747", "token": ""}, "hosting": False}
 SEED = "try { if (!localStorage.getItem('tribecode.settings.v1')) localStorage.setItem('tribecode.settings.v1', %s) } catch (e) {}" % json.dumps(json.dumps(REAL))
 STEPS = ["blank", "tribe", "project", "vision", "friend", "tasks", "make", "site", "preview", "approve", "company", "end"]
+OVER = {"tribe": "#tn-create", "friend": "#chat-list .msg", "tasks": "#board .task", "site": "#wdz-framewrap"}   # what a phone has to show over the caption
 NO_DIM = "!document.querySelector('#dw-dim.on, #dw-ring.on, .dw-cur, #dw-cap, #dw-pin, #dw-huddle, #dw-boost, #dt-spot:not(.wide), .fg-root.on')"
 
 
@@ -51,6 +53,11 @@ def state(pg): return pg.evaluate("TribeDemoWatch._test.state()")
 
 def rest_at(pg, sid, timeout=30000):   # Flint finished the beat of chapter sid and waits for Next
     pg.wait_for_function("(id) => { const s = TribeDemoWatch._test.state(); return s.id === id && s.resting && !s.acting && !document.querySelector('#dw-next').disabled }", arg=sid, timeout=timeout, polling=50)
+
+
+def step_reads(pg, least):   # a vision brings first tasks along with the next step: each has a line of its own, neither is squashed beside the other
+    room = pg.evaluate("[...document.querySelectorAll('#pj-check .ock-next .ock-main, #pj-check .ock-next .ock-inline')].map(e => Math.round(e.getBoundingClientRect().width))")
+    assert len(room) == 2 and min(room) >= least, f"the next step's words and the first tasks have {room} px"
 
 
 def main():
@@ -115,7 +122,7 @@ def main():
                 pg.screenshot(path=str(SHOTS / "demo-next.png"))
             pg.keyboard.press("Enter")   # Enter is Next too
             pg.wait_for_function("TribeDemoWatch._test.state().id === 'vision'", timeout=3000, polling=20)
-            rest_at(pg, "vision")
+            rest_at(pg, "vision"); step_reads(pg, 300)
             pg.click("#dw-back")   # Back: replay the beat before
             pg.wait_for_function("TribeDemoWatch._test.state().id === 'project'", timeout=3000, polling=20)
             rest_at(pg, "project")
@@ -240,6 +247,27 @@ def main():
             pg.evaluate("TribeDemoWatch.exit()")
             pg.wait_for_function("window.TribeOffline && !TribeOffline.active()", timeout=15000)
             assert pg.evaluate("JSON.parse(localStorage.getItem('tribecode.settings.v1')).server") == REAL["server"]
+            ctx.close()
+
+            # ---- on a phone: nothing is missed, and Flint's caption never covers what he shows ----
+            ctx = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True); ctx.add_init_script(SEED); ES.route_external(ctx, "ok", [])
+            pg = ctx.new_page(); watch(pg, "phone", errors); t0 = time.time()
+            pg.goto(APP + "?demo=watch&speed=4&mode=step")
+            pg.wait_for_function("window.TribeDemoWatch && TribeDemoWatch._test.state().running", timeout=20000)
+            for sid in STEPS[:-1]:
+                rest_at(pg, sid)
+                assert "couldn’t find" not in pg.text_content("#dw-cap") and "couldn't find" not in pg.text_content("#dw-cap"), pg.text_content("#dw-cap")
+                if sid in OVER:
+                    r = pg.evaluate("""sel => { const el = [...document.querySelectorAll(sel)].filter(e => e.getClientRects().length).pop(), b = el && el.getBoundingClientRect();
+                      return b && { top: Math.round(b.top), bottom: Math.round(b.bottom), cap: Math.round(document.querySelector('#dw-cap').getBoundingClientRect().top) } }""", OVER[sid])
+                    assert r and r["top"] >= 0 and (r["bottom"] <= r["cap"] or r["cap"] - r["top"] > 300), f"a phone's {sid}: {OVER[sid]} is under Flint's caption or off the screen: {r}"
+                if sid == "vision": step_reads(pg, 200)
+                pg.click("#dw-next")
+            pg.wait_for_selector("#dw-end .dw-end-card", state="visible", timeout=30000)
+            log = pg.evaluate("TribeDemoWatch._test.log()")
+            assert not [e for e in log if not e["found"]], [e for e in log if not e["found"]]
+            assert pg.evaluate("!!(TribeOffline.state().company || {})['demo_ember-cafe']"), "a phone's tour made it a company too"
+            print(f"  phone: {len(STEPS)} chapters in {time.time() - t0:.1f} s, {len(log)} targets all found")
             ctx.close(); b.close()
     finally:
         srv.shutdown()

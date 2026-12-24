@@ -83,6 +83,7 @@ body.dw-on .toast { bottom: auto; top: 76px; }
 @media (max-width: 820px) {
   body.dw-on .shell { height: auto; }
   .dw-cap { bottom: 60px; padding: 10px 12px; }
+  body.dw-on .ph-sheet { bottom: var(--dw-room, 0px); max-height: calc(100dvh - var(--dw-room, 0px) - 16px); }   /* a sheet comes up to the caption, not behind it */
   .dw-foot { flex-wrap: wrap; } .dw-dots { flex-basis: 100%; } .dw-back { margin-left: auto; }
   .dw-t { font-size: 15px; } .dw-say { font-size: 14px; }
   .dw-time, #dw-speed { display: none; }

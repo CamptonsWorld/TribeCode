@@ -121,12 +121,12 @@
     const on = connected(), tribe = (C.state().tribe || {}).name;
     const pj = blankPj() ? [] : projects(), live = (data && data.status) || {};   // a blank first project is no project yet
     const sub = on ? [greeting(), `${pj.length} project${pj.length === 1 ? '' : 's'}`, live.activeToday ? `${live.activeToday} active today` : ''].filter(Boolean).join(' · ')
-      : C.hasToken() && !(window.TribeOffline && window.TribeOffline.asleep && window.TribeOffline.asleep()) ? `${greeting()}. ${offlineWord()}` : `${greeting()}. Not in a tribe yet: everything here works on this device.`;
+      : C.hasToken() && !asleep() ? `${greeting()}. ${offlineWord()}` : `${greeting()}. Not in a tribe yet: everything here works on this device.`;
     // desktop-home-easy (docs/DESKTOP-HOME-EASY-START.md): your personal parts (Messages and DMs, tasks, your agent, your
     // tribes) show as soon as you are in a tribe, project or not. While the first project is still blank its start card
     // sits on top as the one hero, and Right now steps aside.
     const bpNow = on ? blankPj() : null;
-    const hubOn = C.hasToken() && !!window.TribeHomeHub;
+    const hubOn = C.hasToken() && !asleep() && !!window.TribeHomeHub;
     const startCard = !hubOn || !!bpNow || (!on && hostFailed());
     keepFocus(() => {
       el.innerHTML = `<div class="hub hub-home">${isPhone() ? `<div class="hub-ptop" id="hub-ptop"><button class="hpt-btn hpt-me" id="hpt-me" aria-label="Your profile">${meFace()}</button>
@@ -182,7 +182,7 @@
     const agents = ((C.state() || {}).members || []).filter(m => m.role === 'agent' && m.online).length;
     const chip = (k, n, l) => `<span class="hid-chip k-${k}"><b>${n}</b>${l}</span>`;
     const chips = on ? chip('ember', pj.length, pj.length === 1 ? 'project' : 'projects') + (people ? chip('indigo', people, people === 1 ? 'friend online' : 'friends online') : '') + (agents ? chip('teal', agents, agents === 1 ? 'Agent working' : 'Agents working') : '') + (tribe ? `<span class="hid-chip k-muted">${esc(tribe)}</span>` : '')
-      : C.hasToken() && !(window.TribeOffline && window.TribeOffline.asleep && window.TribeOffline.asleep()) ? `<span class="hid-chip k-muted">${offlineChip()}</span>` : '';   // no tribe yet: said once, in the user bar
+      : C.hasToken() && !asleep() ? `<span class="hid-chip k-muted">${offlineChip()}</span>` : '';   // no tribe yet: said once, in the user bar
     return `<header class="hub-head hub-id">
       <div class="hid-art" aria-hidden="true"><img src="assets/illustrations/campfire.svg" alt=""></div>
       <div class="hid-t">
@@ -265,7 +265,8 @@
   }
   const pj1 = () => projects()[0] || null;
   const blankPj = () => (window.TribeNewcomer ? window.TribeNewcomer.blank() : null);   // feat/newcomer-start (newcomer.js)
-  const hadPj = () => !!(PJ() && PJ().hadProject && C.hasToken() && PJ().hadProject());   // feat/p10-home: this device has seen a project in this tribe
+  const asleep = () => !!(window.TribeOffline && window.TribeOffline.asleep && window.TribeOffline.asleep());   // the hands-off tour's blank slate: no tribe until Flint makes one
+  const hadPj = () => !!(PJ() && PJ().hadProject && C.hasToken() && !asleep() && PJ().hadProject());   // feat/p10-home: this device has seen a project in this tribe
   let sugOpen = false;
   function sugItems() {
     const need = [...((data && data.hero) || []), ...((data && data.more) || [])].slice(0, 4).map(x => ({ ...x, need: true }));

@@ -114,10 +114,13 @@
       el => click('[data-close], [aria-label="Close"], .x, [class$="-x"]')(el) || (el.click(), true)],
   ];
   const shown = el => { if (!el || el.hidden) return false; const r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return false; const cs = getComputedStyle(el); return cs.display !== 'none' && cs.visibility !== 'hidden'; };
+  // Which one lies on top: the z-index of the outermost box it stands in, then whichever comes later on the page.
+  // Flint at work (#frun) stays the last one to close.
+  const height = el => { let z = 0; if (el.id === 'frun') return -1; for (let n = el; n && n !== document.body; n = n.parentElement) { const v = parseInt(getComputedStyle(n).zIndex, 10); if (!isNaN(v)) z = v; } return z; };
   function layers() {
     const out = [];
-    for (const [sel, close] of LAYERS) document.querySelectorAll(sel).forEach(el => { if (shown(el)) out.push({ el, close }); });
-    return out;
+    for (const [sel, close] of LAYERS) document.querySelectorAll(sel).forEach(el => { if (shown(el)) out.push({ el, close, z: height(el) }); });
+    return out.sort((x, y) => x.z - y.z || (x.el.compareDocumentPosition(y.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
   }
   // Runs last (window, bubble). If a feature's own handler already dealt with the key (it called preventDefault, or
   // the layer is gone a tick later), nothing happens here.

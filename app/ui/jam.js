@@ -115,7 +115,7 @@
     const go = async () => {
       const b = $('#jam-in'), link = $('#jam-at').value.trim(); if (!link) return $('#jam-at').focus();
       b.disabled = true; b.textContent = 'Looking…';
-      try { await C.api('/jam/enter', { method: 'POST', body: { link } }); toast('Your tribe is in the jam'); await load(); open(); }
+      try { await C.api('/jam/enter', { method: 'POST', body: { link } }); await load(); open(); }
       catch (e) { toast(e.message); b.disabled = false; b.textContent = 'Enter the jam'; }
     };
     $('#jam-in').onclick = go; $('#jam-form').onsubmit = e => { e.preventDefault(); go(); };

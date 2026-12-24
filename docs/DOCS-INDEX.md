@@ -125,6 +125,7 @@ Start with [HOSTING.md](HOSTING.md).
 | [CLOUD-FRONT-DOOR.md](CLOUD-FRONT-DOOR.md) | A free cloud tribe from the website and the app, and Connect your AI never dead-ends (USER-JOURNEY items 2 and 3) | built |
 | [TRIBE-ORIGIN.md](TRIBE-ORIGIN.md) | A tribe that starts knowing its idea: a site that makes a cloud tribe (World of Ideas) sends the idea's summary and link; the tribe starts with VISION.md and a chat line, links back to the idea, and shares counts-only progress the idea page reads through the relay | built |
 | [GITHUB-CARDS.md](GITHUB-CARDS.md) | GitHub links in chat as cards: what they show, why no sign-in is used, how they work | built |
+| [OPEN-JAMS.md](OPEN-JAMS.md) | Open game jams between tribes: the page, entering, one vote for each tribe, what keeps it honest | built |
 | [RESTORE-POINTS.md](RESTORE-POINTS.md) | Restore points for cloud tribes: what is kept, what does not go back, how it stays safe | built |
 | [REPLY-THREADS.md](REPLY-THREADS.md) | Reply threads and links to a message: what they do, what was left out on purpose, how they work | built |
 | [PLAY-LINKS.md](PLAY-LINKS.md) | Play links that stay online with the computer off, and Remix this for anyone: what the relay keeps, the limits, safety | built |
@@ -295,4 +296,4 @@ Start with [DEV-TOOLS.md](DEV-TOOLS.md).
 
 In the archive: [archive/RESEARCH-2026-11.md](archive/RESEARCH-2026-11.md) (Research: the vibe-coding landscape, November 2026) · [archive/CLEANUP-REPORT.md](archive/CLEANUP-REPORT.md) (Cleanup report (2026-11-12, after v0.31.2)) · [archive/REPO-CLEANUP.md](archive/REPO-CLEANUP.md) (Repository clean-up (2026-11-13)) · [archive/board-tab-icons.md](archive/board-tab-icons.md) (Board tab icons (handoff)) · [archive/README.md](archive/README.md) (What the archive is) · [archive/EASY-EVERYTHING.md](archive/EASY-EVERYTHING.md) (Easy everything: one tap for every part of TribeCode) · [archive/FEATURE-ASSESSMENT-SHIP-FLOW.md](archive/FEATURE-ASSESSMENT-SHIP-FLOW.md) (Feature assessment: sharing, sending and working together) · [archive/FEATURE_SPEC.md](archive/FEATURE_SPEC.md) (The v0.0.1 feature spec) · [archive/NEXT-PHASE.md](archive/NEXT-PHASE.md) (The plan written after v0.25) · [archive/PHONE-APPS.md](archive/PHONE-APPS.md) (Phone apps (plan), replaced by APP-STORE.md and PHONE-HOSTING.md) · [archive/README-2026-12-16.md](archive/README-2026-12-16.md) (The README as it was before it was shortened)
 
-218 docs.
+219 docs.

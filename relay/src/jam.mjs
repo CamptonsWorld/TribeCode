@@ -73,12 +73,14 @@ export class Jams {
   // ---------- to a visitor ----------
   async view(name) {
     const j = await this.state.storage.get('jam'); if (!j || j.hidden || (await this.plays.blocked(name))) return null;
-    const phase = phaseOf(j), n = {}; for (const v of Object.values(j.votes)) n[v] = (n[v] || 0) + 1;
+    const phase = phaseOf(j), n = {}, tribes = new Set(j.entries.map(e => e.tribe)), games = new Set(j.entries.map(keyOf));
+    const votes = Object.entries(j.votes).filter(([t, v]) => tribes.has(t) && games.has(v));   // gone with the game or the tribe
+    for (const [, v] of votes) n[v] = (n[v] || 0) + 1;
     let entries = j.entries.map(e => ({ tribe: e.tribe, slug: e.slug, title: e.title, by: e.by, card: e.card, at: e.at, ...(phase === 'done' ? { votes: n[keyOf(e)] || 0 } : {}) }));
     entries.sort((a, b) => (phase === 'done' ? b.votes - a.votes : 0) || a.at - b.at);
     if (phase === 'voting') entries = entries.map(e => [Math.random(), e]).sort((a, b) => a[0] - b[0]).map(x => x[1]);   // nobody is first in line for votes
     const iso = t => new Date(t).toISOString();
-    return { v: 1, host: name, tribe: j.tribe || name, id: j.id, theme: j.theme, rules: j.rules, start: iso(j.start), end: iso(j.end), voteEnd: iso(j.voteEnd), closed: j.closed, phase, voted: Object.keys(j.votes).filter(t => j.entries.some(e => e.tribe === t)).length, entries };
+    return { v: 1, host: name, tribe: j.tribe || name, id: j.id, theme: j.theme, rules: j.rules, start: iso(j.start), end: iso(j.end), voteEnd: iso(j.voteEnd), closed: j.closed, phase, voted: votes.length, entries };
   }
   async serve(req, url, name) {
     if (!/^\/jam(\/|\.json)?$/.test(url.pathname) || !['GET', 'HEAD'].includes(req.method)) return null;

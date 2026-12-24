@@ -49,7 +49,7 @@ module.exports = function jam({ P, W, base, setupFlow, publish, getMembers, broa
       entries: j.entries.slice(0, 300).filter(e => e && NAME.test(e.tribe) && SLUG.test(e.slug)).map(e => ({ tribe: e.tribe, slug: e.slug, title: line(e.title, 80) || e.slug, by: line(e.by, 60), card: e.card === true, votes: Math.max(0, Number(e.votes) || 0) })) };
   }
   let pulled = 0, pulling = false;
-  async function pull(j = db.current, fresh = 20_000) {
+  async function pull(j = db.current, fresh = dev ? 1000 : 20_000)   /* dev: a relay on this computer, in tests */ {
     if (!j || !j.open || pulling || now() - pulled < fresh || (j.remote && j.remote.phase === 'done')) return;
     pulling = true; pulled = now();
     try {
@@ -61,13 +61,14 @@ module.exports = function jam({ P, W, base, setupFlow, publish, getMembers, broa
       }
       const was = JSON.stringify(j.remote); j.remote = r;
       if (!j.open.host) Object.assign(j, { end: r.end, voteEnd: r.voteEnd, closed: r.closed });   // it can end early
-      if (JSON.stringify(r) !== was) { save(); push(); }
+      if (JSON.stringify(r) !== was) { save(); push(); tell(); }
     } catch {} finally { pulling = false; }
   }
   const every = setInterval(() => { if (db.current && db.current.open) { pull(db.current).then(maybeFinish); } }, 60_000); if (every.unref) every.unref();
   // What our people picked: the most votes, and the one that got there first when it is a tie.
   function tribeVote(j) {
-    const n = new Map(); for (const v of Object.values(j.votes || {})) n.set(v, (n.get(v) || 0) + 1);
+    const n = new Map(), there = new Set(((j.remote || {}).entries || []).map(e => `${e.tribe}/${e.slug}`));   // a game that was taken out takes its votes with it
+    for (const v of Object.values(j.votes || {})) if (there.has(v)) n.set(v, (n.get(v) || 0) + 1);
     let best = ''; for (const [k, c] of n) if (!best || c > n.get(best)) best = k;
     return best;
   }
@@ -208,7 +209,8 @@ module.exports = function jam({ P, W, base, setupFlow, publish, getMembers, broa
     if (!prev) announce(`🎮 ${nameOf(by)} entered **${pub.title}** in the ${j.theme} jam: ${pub.url}`);
     return view(j, me);
   }
-  function vote(me, body) {
+  async function vote(me, body) {
+    if (db.current && db.current.open && phaseOf(db.current) === 'live') await pull(db.current, 2000);   // the tribe that runs it may have ended it early
     const j = db.current; if (!j || phaseOf(j) !== 'voting') throw err(409, 'voting is not open');
     if (!me || me.role === 'agent') throw err(403, 'Agents don\'t vote');
     if (j.open) {
@@ -249,7 +251,7 @@ module.exports = function jam({ P, W, base, setupFlow, publish, getMembers, broa
       if (m === 'POST' && !b) return send(res, 200, { jam: start(me, await readBody(req, 8 * 1024).catch(() => ({}))) });
       if (m === 'POST' && b === 'join') return send(res, 200, await join(me));
       if (m === 'POST' && b === 'submit') return send(res, 200, { jam: submit(me, await readBody(req, 4096).catch(() => ({}))) });
-      if (m === 'POST' && b === 'vote') return send(res, 200, { jam: vote(me, await readBody(req, 4096).catch(() => ({}))) });
+      if (m === 'POST' && b === 'vote') return send(res, 200, { jam: await vote(me, await readBody(req, 4096).catch(() => ({}))) });
       if (m === 'POST' && b === 'enter') return send(res, 200, { jam: await enter(me, await readBody(req, 4096).catch(() => ({}))) });
       if (m === 'POST' && b === 'remove') return send(res, 200, { jam: remove(me, await readBody(req, 4096).catch(() => ({}))) });
       if (m === 'POST' && b === 'end') return send(res, 200, { jam: end(me) });

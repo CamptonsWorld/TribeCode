@@ -196,7 +196,7 @@ html.session-tribe :is(#dash-coach, #tst-strip) { display: none !important; }   
   .ssn-tabs button svg.i { width: 24px; height: 24px; }
   .ssn-tabs button.on { color: var(--text); }
   .ssn-tabs button.on svg.i { color: var(--accent); }
-  html.session-tribe body.kb-open .ssn-tabs, html.session-tribe body.drawer-open .ssn-tabs { display: none; }
+  html.session-tribe body.kb-open .ssn-tabs, html.session-tribe body.drawer-open .ssn-tabs, html.session-tribe body:has(#invite-modal:not(.hidden)) .ssn-tabs { display: none; }   /* an open sheet reaches the bottom: its buttons are there */
   /* the app's own tab rack gives way to these tabs */
   html.session-tribe #tabbar, html.session-tribe #m2-homebar { display: none !important; }
   html.session-tribe :is(.shell, .shell .window) { height: calc(100dvh - 58px - env(safe-area-inset-bottom)) !important; min-height: 0 !important; }

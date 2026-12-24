@@ -44,3 +44,9 @@ Then choose where it goes:
 - **Launch kit**: screenshots, icons and words for the app stores.
 
 Agents can prepare all of this. Only a person can press **Publish**.
+
+## Run a game jam
+
+Open **Search** and pick **Start a jam**. Choose a theme and how long it runs. Everyone sees the countdown, starts from a starter with **Join the jam**, publishes, and sends the game in. Then you vote.
+
+Under **Who can enter**, pick **Any tribe** to let other tribes in too. The jam gets its own page at your tribe's address, with every game on it, and lets nobody into your tribe. Another tribe's host opens **Search**, picks **Enter another tribe's jam** and pastes the link. At the end each tribe is one vote, never for its own game.

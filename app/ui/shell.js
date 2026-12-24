@@ -640,7 +640,7 @@
     const pct = a.tokens && a.budget ? Math.min(100, Math.round(a.tokens / a.budget * 100)) : null;
     const ctx = pp && pp.context && Number.isFinite(pp.context.usedPct) ? pp.context.usedPct : null;
     const html = `<div class="ad">
-      <div class="ad-head"><span class="ad-dot ${a.online ? 'on' : ''}"></span><div><b>${esc(a.name)}</b><small>${a.online ? `active · ${esc(a.where || 'working')}` : a.lastActive ? `idle · last seen ${esc(agoS(a.lastActive))} ago` : 'not connected yet'}${a.ownerName ? ` · ${a.yours ? 'yours' : esc(a.ownerName) + "'s"}` : ''}</small></div></div>
+      <div class="adp-head"><span class="adp-dot ${a.online ? 'on' : ''}"></span><div><b>${esc(a.name)}</b><small>${a.online ? `active · ${esc(a.where || 'working')}` : a.lastActive ? `idle · last seen ${esc(agoS(a.lastActive))} ago` : 'not connected yet'}${a.ownerName ? ` · ${a.yours ? 'yours' : esc(a.ownerName) + "'s"}` : ''}</small></div></div>
       ${a.control ? `<div class="ad-ctl">${esc(a.control.action === 'stop' ? 'Stop' : 'Pause')} requested by ${esc(a.control.by)}${a.control.note ? `: ${esc(a.control.note)}` : ''}</div>` : ''}
       ${sec('Now', `<div class="ad-now"><b>${a.task ? esc(a.task.title) : 'No task'}</b>${a.task ? `<small>${esc(a.task.status)}${branch ? ` · <code>${esc(branch)}</code>` : ''}</small>` : ''}
         ${ctx !== null ? `<div class="ad-meter" title="Context window used: ${ctx}%"><span>Context</span><i><em style="width:${ctx}%"></em></i><span>${ctx}%</span></div>` : ''}
@@ -658,7 +658,7 @@
       ...(steer && a.online ? [{ label: paused ? 'Resume' : 'Pause', run: async () => { try { await C.api(`/coord/agents/${encodeURIComponent(id)}/control`, { method: 'POST', body: { action: paused ? 'resume' : 'pause' } }); previewAgent(id); } catch (e) { toast(e.message); } } }] : []),
     ];
     // the buttons sit under the detail, so the panel header keeps the name readable
-    const btns = `<div class="ad-acts">${acts.map((x, i) => `<button class="btn ${x.primary ? 'primary' : ''}" data-ad="${i}">${esc(x.label)}</button>`).join('')}</div>`;
+    const btns = `<div class="adp-acts">${acts.map((x, i) => `<button class="btn ${x.primary ? 'primary' : ''}" data-ad="${i}">${esc(x.label)}</button>`).join('')}</div>`;
     preview({ kind: 'Agent', title: a.name, html: html + btns });
     document.querySelectorAll('#preview-body [data-ad]').forEach(btn => btn.onclick = () => acts[+btn.dataset.ad].run());
     $('#tour-room').dataset.agent = id;

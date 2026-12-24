@@ -42,10 +42,10 @@
 .ns-card-t p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; max-width: 65ch; }
 
 /* the chip in the project header */
-.ns-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--edge); background: var(--surface); color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; flex: none; }
-.ns-chip:hover, .ns-chip:focus-visible { background: var(--surface-2); }
-.ns-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.ns-chip svg { color: var(--accent); }
+.ns-next { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--edge); background: var(--surface); color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; flex: none; }
+.ns-next:hover, .ns-next:focus-visible { background: var(--surface-2); }
+.ns-next:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ns-next svg { color: var(--accent); }
 
 /* one empty state: title, one line, one action */
 .ns-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 20px; border: 1px dashed var(--edge); border-radius: var(--r, 12px); background: var(--surface); max-width: 520px; }
@@ -62,7 +62,7 @@
   .ns-card-b { align-items: stretch; flex-direction: column; }
   .ns-acts .btn, .ns-card .ns-acts .btn { min-height: 44px; flex: 1; }
   .ns-strip li span { font-size: 12px; }
-  .ns-chip { min-height: 40px; }
+  .ns-next { min-height: 40px; }
   .ns-ask { min-height: 40px; }
 }
 @media (prefers-reduced-motion: reduce) { .ns-sheet, .ns-nudge { animation: none; } }

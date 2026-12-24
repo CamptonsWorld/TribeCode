@@ -35,7 +35,7 @@
     const el = host; if (!el) return;
     const t = data.tasks.find(x => x.id === st.task);
     el.innerHTML = `
-      <p class="ac-lead of-lead">Some jobs don't need your tribe's agents. Use a free AI tool elsewhere, then bring the result back here so everyone (and every agent) can use it.</p>
+      <p class="ac-blurb of-lead">Some jobs don't need your tribe's agents. Use a free AI tool elsewhere, then bring the result back here so everyone (and every agent) can use it.</p>
       <details class="of-safe"><summary><b>Before you paste anything:</b> never share passwords, keys or customer data with a free tool.</summary><ul>${data.safety.map(s => `<li>${esc(s)}</li>`).join('')}</ul></details>
       <div class="sec-head ac-sh"><span class="eyebrow">1 · Pick the job</span></div>
       <div class="of-tasks" role="radiogroup" aria-label="Task">${data.tasks.map(x => `<button role="radio" aria-checked="${x.id === st.task}" class="of-chip ${x.id === st.task ? 'on' : ''}" data-task="${esc(x.id)}" title="${esc(x.blurb)}">${esc(x.emoji)} ${esc(x.title)}</button>`).join('')}</div>
@@ -54,12 +54,12 @@
         <label class="lg-field" for="of-input"><span>What do you need? <small>(optional: it goes into the prompt)</small></span>
           <textarea class="input" id="of-input" rows="2" placeholder="${esc(t.id === 'research' ? 'e.g. other apps that take cake orders for small bakeries' : t.id === 'copy' ? 'e.g. the headline and two lines for our landing page' : 'Describe it, or paste the text')}">${esc(st.input)}</textarea></label>
         <textarea class="input of-prompt" id="of-prompt" rows="7" readonly aria-label="Prompt to copy">${esc(prompt(t.id, st.input))}</textarea>
-        <div class="ac-row"><button class="btn primary" id="of-copy">Copy prompt</button><span class="ac-meta">Includes the project's name and a short gist. No keys or private notes.</span></div>
+        <div class="ac-btns"><button class="btn primary" id="of-copy">Copy prompt</button><span class="ac-meta">Includes the project's name and a short gist. No keys or private notes.</span></div>
       </section>
       <div class="sec-head ac-sh"><span class="eyebrow">4 · Bring the result in</span></div>
       <section class="card of-bring" id="of-bring">
-        <p class="ac-lead">${esc(t.bringHint)}</p>
-        ${t.bring === 'inspo' ? '<div class="ac-row"><button class="btn" id="of-inspo">Open the inspiration board</button></div>' : ''}
+        <p class="ac-blurb">${esc(t.bringHint)}</p>
+        ${t.bring === 'inspo' ? '<div class="ac-btns"><button class="btn" id="of-inspo">Open the inspiration board</button></div>' : ''}
         <textarea class="input of-drop" id="of-text" rows="6" placeholder="Paste the answer here, or drop a .txt or .md file"></textarea>
         <div class="of-bring-row">
           <input class="input" id="of-title" placeholder="Title (optional)" maxlength="120">

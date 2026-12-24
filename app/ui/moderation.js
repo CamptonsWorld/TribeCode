@@ -96,7 +96,7 @@
       <form id="mod-form"><fieldset class="mod-reasons"><legend>What's wrong?</legend>${REASONS.map(([k, l], i) => `<label><input type="radio" name="reason" value="${k}" ${i === 0 ? 'required' : ''}><span>${l}</span></label>`).join('')}</fieldset>
       <label class="mod-note"><span class="eyebrow">Anything else <span class="faint">(optional)</span></span><textarea name="note" rows="2" maxlength="500" placeholder="What happened"></textarea></label>
       <p class="mod-small">The host and the tribe's mods see your report and who sent it. ${esc(first(who))} isn't told.</p>
-      <div class="mod-acts"><button type="button" class="btn ghost" data-mclose>Cancel</button><button class="btn primary" type="submit">Send report</button></div></form>`);
+      <div class="mod-btns"><button type="button" class="btn ghost" data-mclose>Cancel</button><button class="btn primary" type="submit">Send report</button></div></form>`);
     dlg.querySelector('#mod-form').onsubmit = async ev => {
       ev.preventDefault();
       const f = new FormData(ev.target), reason = f.get('reason'); if (!reason) return;
@@ -105,7 +105,7 @@
         await C().api('/moderation/report', { method: 'POST', body: { ...o, reason, note: f.get('note') || '' } });
         const canBlock = member(o.target) && member(o.target).role !== 'host' && !isBlocked(o.target);
         dialog(`<span class="eyebrow">Report sent</span><h2 id="mod-t">Thanks for telling us</h2><p class="mod-p">The host and mods will look at it. You can also block ${esc(first(who))} so you don't see their messages.</p>
-          <div class="mod-acts"><button class="btn ghost" data-mclose>Done</button>${canBlock ? `<button class="btn" data-modx="block" data-by="${esc(o.target)}">Block ${esc(first(who))}</button>` : ''}</div>`);
+          <div class="mod-btns"><button class="btn ghost" data-mclose>Done</button>${canBlock ? `<button class="btn" data-modx="block" data-by="${esc(o.target)}">Block ${esc(first(who))}</button>` : ''}</div>`);
         dlg.querySelector('[data-modx]') && dlg.querySelector('[data-modx]').addEventListener('click', () => setTimeout(closeDlg, 0));
       } catch (err) { btn.disabled = false; toast(err.message, 'err'); }
     };
@@ -135,10 +135,10 @@
       <section class="mod-sec"><span class="eyebrow">Blocked</span>${blocked ? `<ul class="mod-list">${blocked}</ul>` : '<p class="mod-p">Nobody. Block someone from their profile or a message\'s "…" menu.</p>'}</section>
       ${st.staff ? `<section class="mod-sec" id="mod-reports"><span class="eyebrow">Reports</span>${reports ? `<ul class="mod-list">${reports}</ul>` : '<p class="mod-p">No reports. When someone reports a message or a person, it shows here.</p>'}</section>` : ''}
       ${st.staff && ['host', 'admin'].includes(role) ? `<section class="mod-sec"><span class="eyebrow">Word filter</span><p class="mod-p">Words listed here show as •••• in every message as it's posted. One per line.</p>
-        <textarea id="mod-words" class="input" rows="3" maxlength="6000" spellcheck="false">${esc(((st.filter || {}).words || []).join('\n'))}</textarea><div class="mod-acts"><button class="btn sm" id="mod-words-save">Save filter</button></div></section>` : ''}
+        <textarea id="mod-words" class="input" rows="3" maxlength="6000" spellcheck="false">${esc(((st.filter || {}).words || []).join('\n'))}</textarea><div class="mod-btns"><button class="btn sm" id="mod-words-save">Save filter</button></div></section>` : ''}
       <section class="mod-sec" id="mod-ai"><span class="eyebrow">Cloud AI</span>${aiRows()}</section>
       <section class="mod-sec"><span class="eyebrow">Your data</span><p class="mod-p">Your tribe's chat, tasks and docs live on the host's computer or server, not with TribeCode. Read the <a href="privacy.html" target="_blank" rel="noopener">privacy policy</a> and the <a href="terms.html" target="_blank" rel="noopener">terms</a>. Need help? <a href="support.html" target="_blank" rel="noopener">Support</a> · <a href="delete-account.html" target="_blank" rel="noopener">Ask for deletion on the web</a>.</p>
-        <div class="mod-acts"><button class="btn danger" id="mod-delete">Delete my account…</button></div></section>`;
+        <div class="mod-btns"><button class="btn danger" id="mod-delete">Delete my account…</button></div></section>`;
     if (!dlg) dialog(html, 'mod-safety'); else dlg.querySelector('.mod-card').innerHTML = html;
     dlg.querySelectorAll('[data-rep]').forEach(b => b.onclick = async () => { try { await C().api(`/moderation/reports/${b.dataset.rep}`, { method: 'POST', body: { status: b.dataset.to } }); await refresh(); drawSafety(); } catch (err) { toast(err.message, 'err'); } });
     const ws = dlg.querySelector('#mod-words-save'); if (ws) ws.onclick = async () => { try { const r = await C().api('/moderation/filter', { method: 'PUT', body: { words: dlg.querySelector('#mod-words').value } }); st.filter = r.filter; toast(`Filter saved (${r.filter.words.length} word${r.filter.words.length === 1 ? '' : 's'})`); } catch (err) { toast(err.message, 'err'); } };
@@ -171,7 +171,7 @@
         : `<p class="mod-p">Your account lives on the host's computer, in <b>${esc(tribe)}</b>, not with TribeCode. ${host ? 'You are the host: Settings › More settings › Start fresh moves the whole tribe into a backup folder, and deleting that folder removes everything.' : 'Ask the host to remove you, or report a problem to them. They can delete everything you posted.'}</p>
            <p class="mod-p">Here you can delete everything this device keeps: your sign-in, settings, drafts, unsent messages and the offline copy.</p>`}
       <label class="mod-note"><span class="eyebrow">Type DELETE to confirm</span><input class="input" id="mod-del-in" autocomplete="off" spellcheck="false" aria-label="Type DELETE to confirm"></label>
-      <div class="mod-acts"><button class="btn ghost" data-mclose>Cancel</button><button class="btn danger" id="mod-del-go" disabled>${canServer ? 'Delete my account' : 'Delete from this device'}</button></div>`, 'mod-delete');
+      <div class="mod-btns"><button class="btn ghost" data-mclose>Cancel</button><button class="btn danger" id="mod-del-go" disabled>${canServer ? 'Delete my account' : 'Delete from this device'}</button></div>`, 'mod-delete');
     const inp = dlg.querySelector('#mod-del-in'), go = dlg.querySelector('#mod-del-go');
     inp.oninput = () => { go.disabled = inp.value.trim().toUpperCase() !== 'DELETE'; };
     go.onclick = async () => {
@@ -179,7 +179,7 @@
       try {
         if (canServer) await C().api('/account', { method: 'DELETE', body: { confirm: 'DELETE' } });
         await wipeDevice();
-        dialog(`<span class="eyebrow">Done</span><h2 id="mod-t">${canServer ? 'Your account is deleted' : 'This device is clear'}</h2><p class="mod-p">${canServer ? 'Everything tied to it is gone from the tribe.' : 'TribeCode starts fresh here next time.'}</p><div class="mod-acts"><button class="btn primary" id="mod-reload">Close</button></div>`);
+        dialog(`<span class="eyebrow">Done</span><h2 id="mod-t">${canServer ? 'Your account is deleted' : 'This device is clear'}</h2><p class="mod-p">${canServer ? 'Everything tied to it is gone from the tribe.' : 'TribeCode starts fresh here next time.'}</p><div class="mod-btns"><button class="btn primary" id="mod-reload">Close</button></div>`);
         dlg.querySelector('#mod-reload').onclick = () => location.replace(location.pathname);
       } catch (err) { go.disabled = false; go.textContent = 'Try again'; toast(err.message, 'err'); }
     };

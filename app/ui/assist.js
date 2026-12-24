@@ -161,9 +161,9 @@
   }
   const few = () => { const T = window.TribeTasks; return !T || !T.all || T.all().length < 3; };
   function paintIdeas(slot, items, opts) {
-    slot.innerHTML = `<div class="as-head"><span class="eyebrow">${esc(opts.eyebrow || 'Suggested')}</span><b class="as-t">${esc(opts.title || 'Ideas for next tasks')}</b><button type="button" class="linkish as-more" data-as-more>More ideas</button>${opts.closable ? `<button type="button" class="as-close" data-as-close aria-label="Hide the suggestions" title="Hide">${X}</button>` : ''}</div>
+    slot.innerHTML = `<div class="asst-head"><span class="eyebrow">${esc(opts.eyebrow || 'Suggested')}</span><b class="as-t">${esc(opts.title || 'Ideas for next tasks')}</b><button type="button" class="linkish asst-more" data-as-more>More ideas</button>${opts.closable ? `<button type="button" class="as-close" data-as-close aria-label="Hide the suggestions" title="Hide">${X}</button>` : ''}</div>
       <div class="as-list">${items.length ? items.map(i => `<div class="as-idea" data-sid="${esc(i.id)}"><button type="button" class="as-add" data-as-add title="Add to Backlog">${PLUS}<span class="as-it"><b>${esc(i.title)}</b><small>${esc(i.why || '')}</small></span></button><button type="button" class="as-x" data-as-dismiss aria-label="Dismiss: ${esc(i.title)}" title="Not now">${X}</button></div>`).join('')
-        : '<p class="as-empty">No new ideas right now. Try More ideas.</p>'}</div>`;
+        : '<p class="asst-empty">No new ideas right now. Try More ideas.</p>'}</div>`;
     slot._items = items; slot._opts = opts;
   }
   const allSlots = () => [...document.querySelectorAll('.as-ideas')];

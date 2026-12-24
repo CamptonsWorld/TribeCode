@@ -152,7 +152,7 @@
 .rc-people { display: flex; flex-wrap: wrap; gap: 8px 12px; }
 .rc-person { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; }
 .rc-agent { color: var(--live-ink); display: inline-flex; } .rc-agent .i { width: 14px; height: 14px; }
-.rc-acts { display: flex; gap: 8px; margin-top: 10px; align-items: center; flex-wrap: wrap; }
+.rcl-acts { display: flex; gap: 8px; margin-top: 10px; align-items: center; flex-wrap: wrap; }
 .rc-note { font-size: 12px; margin-top: 8px; }
 .rc-folders { display: flex; flex-wrap: wrap; gap: 6px; }
 .role-card .fchip { --rc: inherit; }

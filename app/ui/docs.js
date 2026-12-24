@@ -181,8 +181,8 @@
     if (!inLive() || !peersNow.length) { el.innerHTML = ''; el.classList.add('hidden'); return; }
     const fg = c => { const n = parseInt(String(c || '#888888').slice(1), 16); return ((n >> 16 & 255) * 0.299 + (n >> 8 & 255) * 0.587 + (n & 255) * 0.114) > 150 ? '#12151A' : '#FFFFFF'; };
     el.classList.remove('hidden');
-    el.innerHTML = `<span class="co-avs">${peersNow.slice(0, 5).map(p => `<span class="co-av" title="${esc(p.name)}" style="background:${esc(p.color)};color:${fg(p.color)}">${esc((p.name || '?').trim().charAt(0).toUpperCase())}</span>`).join('')}</span>` +
-      `<span class="co-who">Editing now: ${peersNow.map(p => esc(p.name)).join(', ')}</span>`;
+    el.innerHTML = `<span class="ce-avs">${peersNow.slice(0, 5).map(p => `<span class="ce-av" title="${esc(p.name)}" style="background:${esc(p.color)};color:${fg(p.color)}">${esc((p.name || '?').trim().charAt(0).toUpperCase())}</span>`).join('')}</span>` +
+      `<span class="ce-who">Editing now: ${peersNow.map(p => esc(p.name)).join(', ')}</span>`;
   }
   // ---------- what the tribe can't take right now (awaywork.js) ----------
   const titleNow = () => (($('#doc-title') || {}).value || '').trim() || 'Untitled';

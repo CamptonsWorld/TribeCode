@@ -138,11 +138,11 @@
       const where = st.id === 'flint' ? T('Any channel, when someone writes @flint') : d.channels.length ? d.channels.map(x => '#' + (channels().find(c => c.id === x) || { name: x }).name).join(', ') : T('Any channel it is asked in');
       st.el.innerHTML = `${head}<div class="ap-body">${d.bio ? `<p class="ap-bio">${esc(d.bio)}</p>` : `<p class="ap-bio faint">${esc(T('No bio yet.'))}</p>`}
         <dl class="ap-dl"><dt>${esc(T('Speaks in'))}</dt><dd>${esc(where)}</dd>${st.id !== 'flint' ? `<dt>${esc(T('Edited by'))}</dt><dd>${esc(T('Its owner, the host or an admin'))}</dd>` : ''}</dl>
-        <div class="ap-acts">${st.id === 'flint' ? `<button class="btn primary" data-ap="askflint">${esc(T('Ask Flint in chat'))}</button>` : `<button class="btn" data-ap="mention">${esc(T('Mention in chat'))}</button>${window.TribeAiCan ? `<button class="btn" data-ap="can">${esc(T('What it can do'))}</button>` : ''}`}<button class="btn ghost" data-ap="close">${esc(T('Close'))}</button></div></div>`;
+        <div class="apf-acts">${st.id === 'flint' ? `<button class="btn primary" data-ap="askflint">${esc(T('Ask Flint in chat'))}</button>` : `<button class="btn" data-ap="mention">${esc(T('Mention in chat'))}</button>${window.TribeAiCan ? `<button class="btn" data-ap="can">${esc(T('What it can do'))}</button>` : ''}`}<button class="btn ghost" data-ap="close">${esc(T('Close'))}</button></div></div>`;
       return;
     }
     const pend = d.pending ? `<div class="ap-pend" role="status"><p><b>${esc(T('{name} suggests a change', { name: d.name }))}</b><br>${[d.pending.name && `${esc(T('Name'))}: ${esc(d.pending.name)}`, d.pending.role && `${esc(T('Role'))}: ${esc(d.pending.role)}`, d.pending.bio && `${esc(T('Bio'))}: ${esc(d.pending.bio)}`].filter(Boolean).join('<br>')}</p>
-      <div class="ap-acts"><button class="btn sm primary" data-ap="accept">${esc(T('Accept'))}</button><button class="btn sm" data-ap="dismiss">${esc(T('Not now'))}</button></div></div>` : '';
+      <div class="apf-acts"><button class="btn sm primary" data-ap="accept">${esc(T('Accept'))}</button><button class="btn sm" data-ap="dismiss">${esc(T('Not now'))}</button></div></div>` : '';
     const ch = channels();
     const sw = palette().map(h => `<button type="button" class="ap-sw ${String(dr.color).toUpperCase() === h.toUpperCase() ? 'on' : ''}" data-sw="${esc(h)}" style="background:${esc(h)}" aria-label="${esc(T('Colour'))} ${esc(h)}" aria-pressed="${String(dr.color).toUpperCase() === h.toUpperCase()}"></button>`).join('');
     st.el.innerHTML = `${head}<form class="ap-body ap-form" id="ap-form" autocomplete="off" novalidate>${pend}
@@ -159,7 +159,7 @@
         <label class="ap-r"><input type="radio" name="ap-only" value="any" ${dr.only ? '' : 'checked'}> ${esc(T('Any channel it is asked in'))}</label>
         <label class="ap-r"><input type="radio" name="ap-only" value="only" ${dr.only ? 'checked' : ''}> ${esc(T('Only these channels'))}</label>
         <div class="ap-chl ${dr.only ? '' : 'hidden'}">${ch.map(c => `<label class="ap-ck"><input type="checkbox" data-ch="${esc(c.id)}" ${dr.channels.includes(c.id) ? 'checked' : ''}> #${esc(c.name)}</label>`).join('')}</div></fieldset>
-      <div class="ap-acts"><button type="submit" class="btn primary" id="ap-save">${esc(T('Save'))}</button><button type="button" class="btn ghost" data-ap="close">${esc(T('Cancel'))}</button>${window.TribeAiCan ? `<button type="button" class="linkish ap-can" data-ap="can">${esc(T('What it can do'))}</button>` : ''}${d.mine && window.TribeYoke ? `<button type="button" class="linkish ap-yoke" data-ap="yoke" id="ap-yoke">${esc(T('You and {name}', { name: d.name }))}</button>` : ''}</div></form>`;   // simplicity pass: Save is the one button; the private thread is a link
+      <div class="apf-acts"><button type="submit" class="btn primary" id="ap-save">${esc(T('Save'))}</button><button type="button" class="btn ghost" data-ap="close">${esc(T('Cancel'))}</button>${window.TribeAiCan ? `<button type="button" class="linkish ap-can" data-ap="can">${esc(T('What it can do'))}</button>` : ''}${d.mine && window.TribeYoke ? `<button type="button" class="linkish ap-yoke" data-ap="yoke" id="ap-yoke">${esc(T('You and {name}', { name: d.name }))}</button>` : ''}</div></form>`;   // simplicity pass: Save is the one button; the private thread is a link
     st.el.querySelector('#ap-form').addEventListener('submit', ev => { ev.preventDefault(); save(); });
   }
   function contrastLine(hex) {

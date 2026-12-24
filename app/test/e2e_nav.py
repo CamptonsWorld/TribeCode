@@ -331,7 +331,7 @@ def main():
             host.click("#nest-chat"); host.wait_for_selector("#view-chat:not(.hidden)")
             host.wait_for_selector(f"#room-agents [data-agent='{ag['agent']['id']}']", timeout=10000)
             host.click(f"#room-agents [data-agent='{ag['agent']['id']}']")
-            host.wait_for_selector("#tour-room.previewing .ad-head")
+            host.wait_for_selector("#tour-room.previewing .adp-head")
             wait_text(host, "#preview-kind", "Agent")
             host.wait_for_function("ts => ts.every(t => document.querySelector('#preview-body').textContent.includes(t))", arg=["Now", "Hand-offs", "Conflict radar", "Review queue", "Timeline"])
             assert host.locator("#view-chat:not(.hidden)").count() == 1, "the detail opens beside chat"

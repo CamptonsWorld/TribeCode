@@ -38,7 +38,7 @@
   function cardHtml(d) {
     const k = d.kit, done = new Set(d.me.done || []), n = done.size, all = k.items.length;
     const who = ((C.state().members || []).find(m => m.id === k.by) || {}).name || '';
-    return `<section class="sec hub-sec ob-card" id="ob-card" aria-labelledby="ob-t"><div class="ob-top"><div class="sec-head"><span class="eyebrow">${esc(t('Welcome'))}</span><h2 id="ob-t">${esc(t('Glad you are here'))}</h2></div><button type="button" class="btn sm ghost" id="ob-hide">${esc(t('Hide'))}</button></div>
+    return `<section class="sec hub-sec ob-card" id="ob-card" aria-labelledby="ob-t"><div class="ob-cardtop"><div class="sec-head"><span class="eyebrow">${esc(t('Welcome'))}</span><h2 id="ob-t">${esc(t('Glad you are here'))}</h2></div><button type="button" class="btn sm ghost" id="ob-hide">${esc(t('Hide'))}</button></div>
       ${k.msg ? `<p class="ob-msg">${esc(k.msg)}${who ? `<small class="faint"> · ${esc(who)}</small>` : ''}</p>` : ''}
       ${all ? `<p class="ob-n faint" id="ob-n">${n === all ? esc(t('All done. Nice.')) : esc(`${n} / ${all}`)}</p><ul class="ob-list">${k.items.map(it => { const on = done.has(it.id), a = it.auto && ACT[it.auto]; return `<li class="ob-row${on ? ' on' : ''}" data-ob="${esc(it.id)}"><button type="button" class="ob-ck" role="checkbox" aria-checked="${on}" data-ob-ck="${esc(it.id)}" aria-label="${esc(it.text)}">${on ? ic('check', 14) : ''}</button><span class="ob-tx">${esc(it.text)}</span>${a && !on ? `<button type="button" class="btn sm" data-ob-go="${esc(it.auto)}" data-ob-id="${esc(it.id)}">${ic(a[1], 13)}${esc(t(a[0]))}</button>` : ''}</li>`; }).join('')}</ul>` : ''}</section>`;
   }

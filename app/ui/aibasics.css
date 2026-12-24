@@ -23,19 +23,19 @@
 .ab-via { font: 11px/1.2 var(--mono); color: var(--faint); padding: 4px 7px; border: 1px solid var(--border); border-radius: 999px; background: var(--canvas); }
 .ab-via.ai { color: var(--live); } .ab-via.busy { color: var(--muted); }
 .ab-out { font-size: 14px; line-height: 1.55; color: var(--muted); }
-.ab-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; } .ab-list li { color: var(--text); }
+.aib2-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; } .aib2-list li { color: var(--text); }
 .ab-checks { display: flex; flex-direction: column; gap: 6px; }
-.ab-check { display: flex; gap: 8px; align-items: flex-start; color: var(--text); } .ab-check em { color: var(--faint); font-style: normal; }
+.aib2-check { display: flex; gap: 8px; align-items: flex-start; color: var(--text); } .aib2-check em { color: var(--faint); font-style: normal; }
 .ab-big { margin: 0; font-size: 16px; color: var(--text); } .ab-big b { font-size: 20px; }
 .ab-md { max-height: 300px; overflow-y: auto; color: var(--text); } .ab-md h1, .ab-md h2 { font-size: 15px; margin: 8px 0 4px; }
 .ab-pre { margin: 0; white-space: pre-wrap; font: 13px/1.5 var(--code); color: var(--text); background: var(--canvas); border: 1px solid var(--border); border-radius: var(--r-ctl); padding: 8px 10px; }
 .ab-files { display: flex; flex-direction: column; gap: 10px; } .ab-file { display: flex; flex-direction: column; gap: 3px; } .ab-file b { color: var(--text); font-size: 13.5px; }
-.ab-tags { display: flex; flex-wrap: wrap; gap: 4px; } .ab-tags i { font: 11px/1 var(--mono); font-style: normal; color: var(--muted); padding: 3px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--canvas); }
-.ab-dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; } .ab-dl dt { font: 11px/1.6 var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--faint); } .ab-dl dd { margin: 0; color: var(--text); }
-.ab-acts { display: flex; flex-wrap: wrap; gap: 6px; } .ab-acts:empty { display: none; }
+.aib2-tags { display: flex; flex-wrap: wrap; gap: 4px; } .aib2-tags i { font: 11px/1 var(--mono); font-style: normal; color: var(--muted); padding: 3px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--canvas); }
+.aib2-dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; } .aib2-dl dt { font: 11px/1.6 var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--faint); } .aib2-dl dd { margin: 0; color: var(--text); }
+.aib2-acts { display: flex; flex-wrap: wrap; gap: 6px; } .aib2-acts:empty { display: none; }
 @media (prefers-reduced-motion: reduce) { .ab-pop { animation: none; } .ab-spark { transition: none; } }
 /* feat/flint-runthrough: the local document kinds (summary, key points, titles, tags, reading time, glossary) */
-.ab-sub { margin: 8px 0 4px; font: 600 11px/1.4 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.aib2-sub { margin: 8px 0 4px; font: 600 11px/1.4 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .ab-picks { display: flex; flex-direction: column; gap: 6px; }
 .ab-pick { text-align: left; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--r-ctl); background: var(--surface-2); color: var(--text); font: inherit; cursor: pointer; }
 .ab-pick:hover { border-color: var(--brand); }

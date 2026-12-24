@@ -68,7 +68,7 @@
       : `<span class="sx-thumb" aria-hidden="true"><span class="sx-emo">${esc(it.emoji || '💡')}</span></span>`;
     return `<div class="sx-item" data-sx="${esc(it.id)}" data-type="${esc(it.type)}">${thumb}
       <div class="sx-body"><b>${esc(it.title)}</b><p title="${esc(it.text || '')}">${esc(it.text || '')}</p>
-        ${it.task && C.state && (C.state().me || {}).role !== 'spectator' ? `<div class="sx-acts"><button class="btn sm sx-task" data-task="${esc(it.id)}" ${added ? 'disabled' : ''}>${added ? 'Added to tasks' : 'Make it a task'}</button></div>` : ''}</div>
+        ${it.task && C.state && (C.state().me || {}).role !== 'spectator' ? `<div class="sx-do"><button class="btn sm sx-task" data-task="${esc(it.id)}" ${added ? 'disabled' : ''}>${added ? 'Added to tasks' : 'Make it a task'}</button></div>` : ''}</div>
       <button class="sx-x" data-dismiss="${esc(it.id)}" title="Hide this idea" aria-label="Hide this idea">×</button></div>`;
   }
   function wire(slot) {

@@ -117,7 +117,7 @@
       render();
     } catch (e) {
       const el = host();
-      el.innerHTML = `${skeleton(mid).split('<div class="pp-body">')[0]}<div class="pp-body"><p class="pp-empty">${esc(e.status === 403 ? 'They are not in this project.' : e.message)}</p></div>`;
+      el.innerHTML = `${skeleton(mid).split('<div class="pp-body">')[0]}<div class="pp-body"><p class="pp-none">${esc(e.status === 403 ? 'They are not in this project.' : e.message)}</p></div>`;
     } finally { loading = false; }
   }
 
@@ -181,12 +181,12 @@
       const open = expanded.has(x.sha);
       return `<li class="pp-it k-commit ${open ? 'open' : ''}" data-kind="commit" data-sha="${esc(x.sha)}" data-at="${esc(x.at)}"><span class="pp-k">${ico('i-git')}</span>
         <button class="pp-main" aria-expanded="${open}"><span class="pp-tx">${esc(x.text)}</span><span class="pp-meta"><code>${esc(x.short)}</code>${x.files.length ? `<span class="pp-files">${esc(x.files.slice(0, 2).map(f => f.split('/').pop()).join(', '))}${x.files.length > 2 || x.moreFiles ? '…' : ''}</span>` : ''}</span></button>${t}
-        <div class="pp-x" ${open ? '' : 'hidden'}></div></li>`;
+        <div class="pp-opened" ${open ? '' : 'hidden'}></div></li>`;
     }
     if (x.kind === 'prompt') {
       const open = expanded.has('p' + x.at);
       return `<li class="pp-it k-prompt ${x.shared ? 'shared' : ''} ${open ? 'open' : ''}" data-kind="prompt" data-at="${esc(x.at)}"><span class="pp-k">${ico('i-sparkle')}</span>
-        <button class="pp-main" aria-expanded="${open}"><span class="pp-tx">${esc(x.text)}</span></button>${t}<div class="pp-x" ${open ? '' : 'hidden'}></div></li>`;
+        <button class="pp-main" aria-expanded="${open}"><span class="pp-tx">${esc(x.text)}</span></button>${t}<div class="pp-opened" ${open ? '' : 'hidden'}></div></li>`;
     }
     if (x.kind === 'chat') return `<li class="pp-it k-chat" data-kind="chat" data-id="${esc(x.id)}" data-at="${esc(x.at)}"><span class="pp-k">${ico('i-chat')}</span>
         <button class="pp-main" title="Show in chat"><span class="pp-tx">${esc(x.text)}</span></button>${t}</li>`;
@@ -198,7 +198,7 @@
     const chips = KINDS.filter(([v]) => v === 'all' || k[v]).map(([v, l]) => `<button class="pp-chip ${kind === v ? 'on' : ''}" data-kind-f="${v}" aria-pressed="${kind === v}" title="${v === 'all' ? '' : `${k[v]} ${l.toLowerCase()}`}">${l}</button>`).join('');
     const items = d.timeline.items;
     return `<section class="pp-sec pp-tl"><span class="eyebrow">Timeline</span>${total ? `<div class="pp-filter" role="group" aria-label="Filter">${chips}</div>` : ''}
-      ${items.length ? `<ol class="pp-list">${items.map(item).join('')}</ol>` : `<p class="pp-empty">${total ? 'Nothing here yet.' : `Quiet so far. Commits, ${d.member.agent ? 'prompts' : 'their AI’s prompts'}, chat and notes show up here.`}</p>`}
+      ${items.length ? `<ol class="pp-list">${items.map(item).join('')}</ol>` : `<p class="pp-none">${total ? 'Nothing here yet.' : `Quiet so far. Commits, ${d.member.agent ? 'prompts' : 'their AI’s prompts'}, chat and notes show up here.`}</p>`}
       ${d.timeline.more ? '<button class="linkish pp-older" data-pp="older">Older</button>' : ''}</section>`;
   }
   function foot(d) {
@@ -237,7 +237,7 @@
     flash(el); return true;
   }
   async function expand(li, quiet) {
-    const box = li.querySelector('.pp-x'); if (!box) return;
+    const box = li.querySelector('.pp-opened'); if (!box) return;
     const sha = li.dataset.sha, key = sha || 'p' + li.dataset.at;
     if (!quiet && expanded.has(key)) { expanded.delete(key); li.classList.remove('open'); box.hidden = true; li.querySelector('.pp-main').setAttribute('aria-expanded', 'false'); return; }
     expanded.add(key); li.classList.add('open'); box.hidden = false; li.querySelector('.pp-main').setAttribute('aria-expanded', 'true');

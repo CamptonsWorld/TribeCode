@@ -11,10 +11,10 @@
 .ac-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 #ac-body { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 .ac-empty { color: var(--faint); font-size: 13.5px; margin: 0; }
-.ac-lead { color: var(--muted); font-size: 14px; line-height: 1.6; margin: 0; max-width: 65ch; }
+.ac-blurb { color: var(--muted); font-size: 14px; line-height: 1.6; margin: 0; max-width: 65ch; }
 .ac-meta { color: var(--faint); font-size: 12.5px; }
 .ac-note { color: var(--faint); font-size: 12px; line-height: 1.5; margin: 0; max-width: 70ch; }
-.ac-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ac-btns { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .ac-wrap .sec-head.ac-sh { margin: 4px 0 -8px; }
 .ac-view textarea.input { font-family: inherit; }
 .ac-back { align-self: flex-start; margin-bottom: -6px; padding-left: 6px; }
@@ -98,7 +98,7 @@
   .ac-hero-ring { position: absolute; top: 12px; right: 12px; }
   .ac-hero-ring .ac-ring { width: 46px; height: 46px; }
   .ac-hero-b > .eyebrow, .ac-hero-b > h3 { padding-right: 54px; }
-  .ac-hero .ac-row .ac-meta { flex-basis: 100%; }
+  .ac-hero .ac-btns .ac-meta { flex-basis: 100%; }
   .ac-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
   .ac-card { padding: 12px; }
   .ac-card small { -webkit-line-clamp: 2; }

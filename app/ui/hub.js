@@ -1339,7 +1339,7 @@
       const draft = lsGet(DRAFT, '') || '';
       return `<div class="sc-head"><h6>Scratchpad</h6><span class="sc-sub">${remote() ? 'Only you see this' : 'On this device'}</span></div>
         <div class="sc-new"><textarea class="sc-in" placeholder="Jot a thought or paste a snippet…" rows="2" aria-label="New scratchpad note">${esc(draft)}</textarea><button class="btn sc-add" type="button" title="Add (Ctrl Enter)">Add</button></div>
-        <div class="sc-list">${notes.map(n => `<div class="sc-note" data-sn="${esc(n.id || '')}">
+        <div class="sc-notes">${notes.map(n => `<div class="sc-note" data-sn="${esc(n.id || '')}">
           <div class="sc-text" tabindex="0" role="textbox" aria-label="Edit note" title="Click to edit">${esc(n.text)}</div>
           <div class="sc-acts"><span class="sc-at">${esc(ago(n.updated || n.at))}</span><button class="linkish" data-sc="move">Move to project…</button><button class="linkish" data-sc="task">Make a task</button><button class="sc-x" data-sc="del" title="Delete" aria-label="Delete note">${ico('i-x', 12)}</button></div></div>`).join('')}</div>`;
     }

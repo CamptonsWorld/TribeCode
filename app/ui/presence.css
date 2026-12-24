@@ -24,16 +24,16 @@
 .pz-hello-float { position: fixed; top: 52px; left: 50%; transform: translateX(-50%); z-index: 60; animation-name: tm-fade-in; }
 
 /* Settings › Show where I am / Appear away */
-.pz-sw { display: inline-flex; align-items: center; cursor: pointer; }
-.pz-sw input { appearance: none; width: 36px; height: 20px; border-radius: 10px; border: 1px solid var(--edge); background: var(--surface-2); position: relative; margin: 0; cursor: pointer;
+.pz-switch { display: inline-flex; align-items: center; cursor: pointer; }
+.pz-switch input { appearance: none; width: 36px; height: 20px; border-radius: 10px; border: 1px solid var(--edge); background: var(--surface-2); position: relative; margin: 0; cursor: pointer;
   transition: background-color var(--dur-quick) var(--ease-out), border-color var(--dur-quick) var(--ease-out); }
-.pz-sw input::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--muted); transition: transform var(--dur-quick) var(--ease-out), background-color var(--dur-quick) var(--ease-out); }
-.pz-sw input:checked { background: var(--live); border-color: var(--live); }
-.pz-sw input:checked::after { transform: translateX(16px); background: var(--on-live, var(--canvas)); }
-.pz-sw input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.pz-sw .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.pz-switch input::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--muted); transition: transform var(--dur-quick) var(--ease-out), background-color var(--dur-quick) var(--ease-out); }
+.pz-switch input:checked { background: var(--live); border-color: var(--live); }
+.pz-switch input:checked::after { transform: translateX(16px); background: var(--on-live, var(--canvas)); }
+.pz-switch input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pz-switch .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-@media (prefers-reduced-motion: reduce) { .pz-hello { animation: none; } .pz-hello, .pz-sw input, .pz-sw input::after { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .pz-hello { animation: none; } .pz-hello, .pz-switch input, .pz-switch input::after { transition: none; } }
 /* the doc's top bar orders its items (doclayout.css): sit just before "✓ Saved", pushed right with it */
 .dl-acts > .pz-slot { order: 7; margin-left: auto; }
 .dl-acts > .pz-slot + .dl-save, .dl-acts > .pz-slot ~ .pz-hello + .dl-save { margin-left: 0; }

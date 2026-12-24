@@ -37,10 +37,10 @@ const shot = async (pg, name) => { if (OUT) await pg.screenshot({ path: path.joi
       await pg.goto(B + '/?skipIntro=1'); await pg.waitForFunction('window.TribeClient && TribeClient.connected() && window.TribeReview', null, { timeout: 25000 }); await sleep(800);
       if (name === 'phone') await pg.evaluate(() => TribeReview.open());
       else { await pg.evaluate(() => { TribePreview.open(); }); await pg.click('#pvw [data-act=more]'); await pg.click('#pvw-more [data-act=review]'); }   // on a computer: the preview's ⋯ menu
-      await pg.waitForSelector('#rv-sheet .rv-row');
-      assert.match(await pg.textContent('#rv-sheet .rv-row'), /Bigger stage/); assert.match(await pg.textContent('#rv-sheet .rv-row'), /1 of 2 said yes/);
+      await pg.waitForSelector('#rv-sheet .rv-copy');
+      assert.match(await pg.textContent('#rv-sheet .rv-copy'), /Bigger stage/); assert.match(await pg.textContent('#rv-sheet .rv-copy'), /1 of 2 said yes/);
       await shot(pg, `review-list-${name}`);
-      await pg.click('#rv-sheet .rv-row'); await pg.waitForSelector('#rv-sheet [data-pane="copy"] iframe');
+      await pg.click('#rv-sheet .rv-copy'); await pg.waitForSelector('#rv-sheet [data-pane="copy"] iframe');
       const frames = await pg.$$eval('#rv-sheet .rv-pane', ps => ps.map(p => getComputedStyle(p).display !== 'none'));
       assert.deepEqual(frames, name === 'phone' ? [false, true] : [true, true], 'side by side on a computer; one at a time on a phone');
       await sleep(900); await shot(pg, `review-compare-${name}`);

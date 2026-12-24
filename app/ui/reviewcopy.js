@@ -38,7 +38,7 @@
 
   function listHtml() {
     const cs = (data && data.copies) || [];
-    const rows = cs.map(c => `<button type="button" class="rv-row" data-rv-open="${esc(c.id)}">
+    const rows = cs.map(c => `<button type="button" class="rv-copy" data-rv-open="${esc(c.id)}">
         <span class="rv-rt"><b>${esc(c.title)}</b><small>${esc(c.byName || '')}${c.status === 'promoted' ? '' : ` · ${c.files.length === 1 ? t('1 file changed') : t('{n} files changed').replace('{n}', c.files.length)}`}</small><small class="rv-st">${esc(statusLine(c))}</small></span>
         <span class="rv-faces">${c.votes.map(face).join('')}</span></button>`).join('');
     const start = writing === 'new' ? `<form class="rv-new" data-rv-new><input class="input" name="t" maxlength="60" placeholder="${esc(t('What are you trying? e.g. Bigger stage'))}" aria-label="${esc(t('Name the copy'))}" required>

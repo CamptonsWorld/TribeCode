@@ -56,10 +56,10 @@
   }
 
   const mock = {
-    chat: `<div class="wl-m wl-m-chat"><p><i style="--c:#6C7CFF">M</i><span><b>Maya</b> the jump feels floaty</span></p><p><i style="--c:#38C6B1">🤖</i><span><b>Maya’s agent</b> On it: shorter hang time ✓</span></p><p class="me"><span>/task add a title screen</span></p></div>`,
-    setup: `<div class="wl-m wl-m-setup"><p class="on">✨ Vision <s>done</s></p><p class="on">✅ First task <s>done</s></p><p class="nx">🤖 Connect your AI</p><p>📦 Create the code repository</p></div>`,
-    agents: `<div class="wl-m wl-m-agents"><p><i>🤖</i><span>Jay’s agent</span><em class="d">Doing</em></p><p><i>🤖</i><span>Your agent</span><em class="r">Review</em></p><p><i>🤖</i><span>Maya’s agent</span><em class="k">Done</em></p></div>`,
-    preview: `<div class="wl-m wl-m-prev"><div class="sky"><b class="p1"></b><b class="p2"></b><b class="hero"></b></div><p>Preview · <span>updated just now</span></p></div>`,
+    chat: `<div class="wl-mock wl-m-chat"><p><i style="--c:#6C7CFF">M</i><span><b>Maya</b> the jump feels floaty</span></p><p><i style="--c:#38C6B1">🤖</i><span><b>Maya’s agent</b> On it: shorter hang time ✓</span></p><p class="me"><span>/task add a title screen</span></p></div>`,
+    setup: `<div class="wl-mock wl-m-setup"><p class="on">✨ Vision <s>done</s></p><p class="on">✅ First task <s>done</s></p><p class="nx">🤖 Connect your AI</p><p>📦 Create the code repository</p></div>`,
+    agents: `<div class="wl-mock wl-m-agents"><p><i>🤖</i><span>Jay’s agent</span><em class="d">Doing</em></p><p><i>🤖</i><span>Your agent</span><em class="r">Review</em></p><p><i>🤖</i><span>Maya’s agent</span><em class="k">Done</em></p></div>`,
+    preview: `<div class="wl-mock wl-m-prev"><div class="sky"><b class="p1"></b><b class="p2"></b><b class="hero"></b></div><p>Preview · <span>updated just now</span></p></div>`,
   };
 
   function open() {
@@ -70,7 +70,7 @@
     const el = document.createElement('div');
     el.className = 'wl'; el.id = 'wl'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Welcome to TribeCode');
     el.innerHTML = `<div class="wl-card">
-        <header class="wl-top"><img class="wl-face" src="assets/flint.svg" alt="" width="44" height="44"><div class="wl-say" aria-live="polite"><span class="wl-who">Flint</span><p id="wl-line"></p></div>
+        <header class="wl-top"><img class="wl-face" src="assets/flint.svg" alt="" width="44" height="44"><div class="wl-say" aria-live="polite"><span class="wl-says">Flint</span><p id="wl-line"></p></div>
           <button class="wl-skip" id="wl-skip" type="button">Skip</button></header>
         <div class="wl-body" id="wl-body"></div>
         <footer class="wl-foot"><div class="wl-dots" id="wl-dots">${[0, 1, 2, 3, 4, 5].map(i => `<i data-d="${i}"></i>`).join('')}</div>

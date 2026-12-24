@@ -184,7 +184,7 @@ def main():
                 page.click("#person-panel [data-kind-f='commit']")
                 page.wait_for_function("document.querySelectorAll('#person-panel .pp-it').length === 1 && document.querySelector('#person-panel .pp-it').dataset.kind === 'commit'")
                 page.click("#person-panel .pp-it.k-commit .pp-main")
-                wait_text(page, "#person-panel .pp-x", "src/game.js"); wait_text(page, "#person-panel .pp-x .pp-around", "Morning! Starting")
+                wait_text(page, "#person-panel .pp-opened", "src/game.js"); wait_text(page, "#person-panel .pp-opened .pp-around", "Morning! Starting")
                 page.wait_for_timeout(300)
                 page.screenshot(path=str(SHOTS / "people-desktop.png"))
                 page.click("#person-panel [data-kind-f='chat']")

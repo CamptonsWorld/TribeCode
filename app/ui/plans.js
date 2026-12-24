@@ -70,7 +70,7 @@
     el.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.hasAttribute('data-plp-x')) return close();
-      if (b.hasAttribute('data-plp-ai')) { close(); if (window.TribeBrain && window.TribeBrain.open) window.TribeBrain.open(); else if (window.TribeConnectAI && window.TribeConnectAI.open) window.TribeConnectAI.open(); return; }
+      if (b.hasAttribute('data-plp-ai')) { close(); if (window.TribeBrain) window.TribeBrain.open(); return; }
       // feat/auth3-pay: the buttons are real. With payments off they say so, here and in a toast.
       const buy = b.hasAttribute('data-plp-pack') ? b.dataset.plpPack : b.hasAttribute('data-plp-plan') ? b.dataset.plpPlan : '';
       if (buy || b.hasAttribute('data-plp-manage')) {

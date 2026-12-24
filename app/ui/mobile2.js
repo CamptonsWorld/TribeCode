@@ -265,7 +265,6 @@
     if (view === 'agents') return window.TribeShell ? window.TribeShell.go('ws-agents') : talkTo();   // feat/agents-office: the one view (desks, agents, what needs you)
     if (view === 'hub') return window.TribeHub ? window.TribeHub.open('home') : App().show('home');
     if (view !== 'updates') return App().show(view);
-    if (window.TribeFlow && window.TribeFlow.isFlow && window.TribeFlow.isFlow() && window.TribeFlow.openUpdates) return window.TribeFlow.openUpdates();   // flow projects: the living plan + gists
     if (!phone()) return window.TribeNotify ? window.TribeNotify.openInbox() : App().show('home');
     App().show('home');                                  // resets the shell (drawer, breadcrumbs, previews)
     $$('#main > section').forEach(s => s.classList.add('hidden'));

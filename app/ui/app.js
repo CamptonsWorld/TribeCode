@@ -336,7 +336,6 @@
   C.on('hello', () => {
     let fresh = false; try { fresh = localStorage.getItem('tribecode.afterJoin') === '1'; localStorage.removeItem('tribecode.afterJoin'); } catch {}
     if (!fresh) return;
-    if (window.TribeHub && window.TribeHub.close) try { window.TribeHub.close(); } catch {}
     if (!document.documentElement.classList.contains('session-tribe')) show('home');   // with the Test look a tribe opens on Messages (session.js)
     setTimeout(joinWelcome, 500);
   });

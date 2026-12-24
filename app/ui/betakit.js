@@ -126,7 +126,7 @@
   { const orig = console.error; console.error = function (...a) { try { push(a.map(x => (x && x.message) || (typeof x === 'string' ? x : '')).filter(Boolean).join(' ')); } catch {} return orig.apply(this, a); }; }
   function scrub(t) {
     let s = String(t || '');
-    try { const tok = C.token ? C.token() : (window.TribeStore && window.TribeStore.get().server || {}).token; if (tok && tok.length > 6) s = s.split(tok).join('[hidden]'); } catch {}
+    try { const tok = (window.TribeStore && window.TribeStore.get().server || {}).token; if (tok && tok.length > 6) s = s.split(tok).join('[hidden]'); } catch {}
     return s.replace(/(Bearer\s+)[\w.\-~+/=]+/gi, '$1[hidden]')
       .replace(/((?:token|key|secret|password|pass|auth|cookie|code)["'\s:=]+)["']?[^\s"'&,;]{4,}/gi, '$1[hidden]')
       .replace(/\b(sk-ant-|gh[pousr]_|github_pat_|tca?_)[\w-]+/g, '$1[hidden]')

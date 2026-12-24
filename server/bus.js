@@ -5,7 +5,7 @@
 //   const bus = require('./bus');
 //   bus.notify({
 //     type: 'approval' | 'mention' | 'task-assigned' | 'reminder' | 'meeting-notes' | 'repo' |
-//           'proposal' | 'release' | 'bug-critical' | 'huddle' | 'dm' | 'digest' | <new types>,
+//           'proposal' | 'release' | 'bug-critical' | 'huddle' | 'dm' | 'digest' | 'security' | <new types>,
 //     to: ['memberId', ...] | 'all',      // recipients (default 'all')
 //     title: 'Short title', body: 'One or two lines',
 //     view: 'tasks' | 'docs' | 'board' | ..., ref: 'id of the thing',   // where tapping it should go

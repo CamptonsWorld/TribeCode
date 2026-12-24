@@ -29,6 +29,7 @@
     digest: '<path d="M4 7h16M4 12h16M4 17h10"/>',
     'approval-question': '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.7M12 17h.01"/>',
     'approval-result': '<path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/>',
+    security: '<path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="M12 8v5M12 16h.01"/>',
     test: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>',
     gear: '<path d="M10.3 2.6h3.4l.5 2.6a7.3 7.3 0 0 1 1.9 1.1l2.5-.9 1.7 2.9-2 1.8a7.4 7.4 0 0 1 0 2.2l2 1.8-1.7 2.9-2.5-.9a7.3 7.3 0 0 1-1.9 1.1l-.5 2.6h-3.4l-.5-2.6a7.3 7.3 0 0 1-1.9-1.1l-2.5.9-1.7-2.9 2-1.8a7.4 7.4 0 0 1 0-2.2l-2-1.8 1.7-2.9 2.5.9a7.3 7.3 0 0 1 1.9-1.1z"/><circle cx="12" cy="12" r="2.8"/>',
     x: '<path d="M6 6l12 12M18 6 6 18"/>',
@@ -320,6 +321,9 @@
     if (view === 'chat') { window.TribeApp.show('chat'); return; }
     if (/^msg:/.test(view) && window.TribeSched) { const p = view.split(':'); return window.TribeSched.openMsg(p[1], p.slice(2).join(':')); }   // p16: a reminder opens its message
     if (view === 'members') { if (window.TribeMembers) window.TribeMembers.open('people'); return; }   // someone left and may still be on the code on GitHub (members.js)
+    if (view === 'github') { if (window.TribeSettings) window.TribeSettings.open('projects', 'set-github'); return; }   // GitHub ended this person's sign-in (server/github-auth.js)
+    if (view === 'settings') { if (window.TribeSettings) window.TribeSettings.open(); return; }
+    if (view === 'reports') { if (window.TribeModeration) window.TribeModeration.openSafety(); return; }   // someone was reported (server/moderation.js)
     if (view === 'pins') { if (window.TribePins) window.TribePins.openRef(ref); return; }
     if (view === 'reviews') { if (window.TribeReview) window.TribeReview.open(ref); return; }   // review copies (reviewcopy.js)
     if (view === 'call') { if (window.TribeCall) window.TribeCall.open(); return; }   // voice-video: rung / missed huddle   // P1-E: a comment pin on the preview (app/ui/pins.js)

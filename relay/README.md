@@ -8,7 +8,7 @@ One Cloudflare Worker that gives every tribe an address of its own, with nothing
 
 **What it keeps:** each name with the public key that owns it, the public counts of tribes made from an idea ([TRIBE-ORIGIN.md](../docs/TRIBE-ORIGIN.md)), the folders of cloud tribes, and what any tribe published with a play link ([PLAY-LINKS.md](../docs/PLAY-LINKS.md)). Everything else of a tribe on someone's computer it passes on and keeps none. The GitHub sign-in keeps nothing.
 
-**Who owns a name:** the first server to use it. After that only the same key (`.tribe/relay.json` in the tribe folder, or `TRIBE_RELAY_KEY`) can answer for it.
+**Who owns a name:** the first server to use it. After that only the same key (`.tribe/relay.json` in the tribe folder, or `TRIBE_RELAY_KEY`) can answer for it. For a cloud tribe the key is not enough: only TribeCode Cloud itself can ([Kept apart](../docs/CLOUD-TRIBES.md#kept-apart)).
 
 ## Files
 

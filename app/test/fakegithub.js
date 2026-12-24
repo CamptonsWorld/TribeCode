@@ -44,7 +44,7 @@ function make() {
     let body = {}, rawBody = ''; if (m !== 'GET') { const ch = []; for await (const c of req) ch.push(c); rawBody = Buffer.concat(ch).toString(); try { body = JSON.parse(rawBody || '{}'); } catch {} }
     if (p === '/_fake/state') { const files = {}; for (const l of refs.keys()) files[l] = filesOf(l); return send(200, { refs: Object.fromEntries(refs), files, writes, pages: Object.fromEntries(pages), collabs, invites: [...invites.values()], grants: web.grants, revoked: web.revoked }); }
     if (p === '/_fake/inject' && m === 'POST') { commitFiles(body.line || 'tribe-data', { [body.path]: body.text }, body.login || 'outsider'); return send(200, { ok: true }); }
-    if (p === '/_fake/web' && m === 'POST') { Object.assign(web, body); return send(200, { ok: true }); }
+    if (p === '/_fake/web' && m === 'POST') { const { forget, ...set } = body; Object.assign(web, set); if (forget) web.refreshes.clear(); return send(200, { ok: true }); }   // forget: every sign-in was taken back
     if (p === '/_fake/collab' && m === 'POST') { collabs.push({ repo: body.repo, login: body.login, permission: 'push' }); return send(200, { ok: true }); }
     if (p === '/_fake/rename' && m === 'POST') { known(body.from); renamed.set(body.from, body.to); for (const c of collabs) if (c.login === body.from) c.login = body.to; return send(200, { ok: true }); }
     if (web.down) return send(503, { message: 'GitHub is having a bad day' });

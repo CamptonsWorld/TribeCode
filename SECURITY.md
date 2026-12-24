@@ -49,8 +49,8 @@ TribeCode is young and moves fast. Security fixes go into the latest release onl
   SVGs and unknown types download instead of rendering.
 - **Cloud tribes.** In TribeCode Cloud many tribes share one machine, so they are kept apart: a project's scripts never run
   there, nobody can point a tribe at a folder or a port of that machine, each tribe's server is a user of its own that
-  can't open another tribe's folder, and only TribeCode Cloud itself can open the storage behind it. How, and what it
-  isn't: [docs/CLOUD-TRIBES.md](docs/CLOUD-TRIBES.md#kept-apart).
+  can't open another tribe's folder, and only TribeCode Cloud itself can open the storage behind it or answer for a cloud
+  tribe's address. How, and what it isn't: [docs/CLOUD-TRIBES.md](docs/CLOUD-TRIBES.md#kept-apart).
 - **Link previews.** The host's server fetches previews with SSRF protection: public addresses only (no localhost, home
   network, Tailscale or cloud metadata addresses), checked again on every redirect.
 - **Agents.** Connected agents (Claude Code, Codex, Gemini CLI, Cursor, any MCP client) act for their owner and never above

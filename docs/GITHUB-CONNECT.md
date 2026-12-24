@@ -198,7 +198,9 @@ Study plan and how-to for "Connect GitHub" without a code. (Asked 2026-12-12: Gi
 2. **Least privilege.**
    - With a **GitHub App** (client id `Iv…`), a member's sign-in reaches only the repos the app is installed on, with
      only the app's permissions (Contents and Pull requests read/write, Metadata read). No "all your private repos",
-     no Workflow. Sign-ins last 8 hours and renew themselves (refresh token).
+     no Workflow. Sign-ins last 8 hours and renew themselves (refresh token), and a renewal ends every older copy. When
+     GitHub turns one down (the sign-in was taken back there, ran out, or a copy of it was renewed somewhere else),
+     TribeCode forgets the sign-in and tells the person to connect again.
    - With the old **OAuth App** (client id `Ov…`), TribeCode now asks for `repo` only, not `workflow`
      (`TRIBE_GITHUB_SCOPE` changes it). OAuth Apps can't be narrowed to single repos: that is why the GitHub App is the goal.
 

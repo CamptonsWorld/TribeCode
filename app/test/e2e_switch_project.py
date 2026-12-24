@@ -7,9 +7,12 @@ something in the wrong one. (It used to show the one before until every answer w
    other project. From a quarter of a second on no word of the one before is on the page, and the new one's words come.
 3. On a phone: "Up next" on the Dashboard and the Work board follows too. (It kept the other project's task, with Take it.)
    Words you are typing under it stay when a friend adds a task. (They were wiped.)
+4. The tribe is asked the same thing once, however many parts of the page want to know it at that moment, and each part gets
+   an answer of its own; after something was sent it is asked again. What you look at is asked first.
+   (Opening a project asked for its changes 16 times, and its preview waited behind sixty other questions.)
 No page errors.
 Usage: python3 app/test/e2e_switch_project.py [page ...]"""
-import json, os, subprocess, sys, tempfile, time, urllib.request
+import collections, json, os, subprocess, sys, tempfile, time, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -20,6 +23,19 @@ LATE, GRACE = 400, 250   # ms: how late each answer is; how long the page may st
 PAGES = [a for a in sys.argv[1:] if not a.startswith("-")] or ["tasks", "docs", "bugs", "board", "calendar", "repo", "requests", "agents"]
 errors = []
 
+# A made-up list, answered here as a tribe would (what it held when the question came in). Three ask at once; one changes what
+# it got. Then: asked, something is sent, asked again while the first answer is still on its way.
+ONCE = """async () => {
+  const api = TribeClient.api, real = window.fetch, out = {}, list = ['one']; let sent = 0, hold = null;
+  window.fetch = async (u, o) => { if (!String(u).endsWith('/api/made-up')) return real(u, o);
+    if (o.method === 'POST') list.push('two'); else sent++;
+    const answer = JSON.stringify({ list }); if (hold) await hold; return new Response(answer, { status: 200 }); };
+  try {
+    const [a, b, c] = await Promise.all([api('/made-up'), api('/made-up'), api('/made-up')]); out.once = sent; a.list.length = 0; out.own = b.list.length + c.list.length;
+    let go; hold = new Promise(ok => { go = ok; }); const early = api('/made-up'); hold = null;
+    await api('/made-up', { method: 'POST', body: {} }); out.after = (await api('/made-up')).list.length; go(); await early;
+  } finally { window.fetch = real; }
+  return out; }"""
 # Each frame: are words of the project before on the page (WRONG, from GRACE after the switch on), and of the new one (RIGHT)?
 WATCH = """([old, now, grace]) => {
   const at = window.__sw = { from: 0, wrong: [], right: 0, stop: false }, main = document.querySelector('#main');
@@ -89,6 +105,15 @@ def main():
                 pc.evaluate("v => TribeShell.go(v)", view)
                 switch(pc, slow, view, lambda pid: pc.click(f'#pj-rail [data-pj-open="{pid}"]'))
             print("ok: the page you are on follows the project at once")
+
+            # ---------------- one question, one answer ----------------
+            got = pc.evaluate(ONCE); assert got == {"once": 1, "own": 2, "after": 2}, got
+            sent, back = [], []; here = lambda r: "/api/" in r.url and r.method == "GET"; path = lambda r: r.url.split("/api", 1)[1].split("?")[0]
+            pc.on("request", lambda r: here(r) and sent.append(path(r))); pc.on("requestfinished", lambda r: here(r) and back.append(path(r)))
+            pid = next(i for i in ids.values() if i != pc.evaluate("TribeClient.project()")); slow(LATE)
+            pc.evaluate("id => TribeProjects.switchTo(id, 'home')", pid); pc.wait_for_timeout(6000); slow(0)
+            most, first = collections.Counter(sent).most_common(3), back.index("/dash/band")
+            assert most[0][1] <= 4 and first < len(back) / 2, (most, first, len(sent), len(back)); print(f"ok: {len(sent)} questions, none more than {most[0][1]} times; the preview's was answered as number {first + 1}")
 
             # ---------------- a phone ----------------
             phone, slow = opened("phone", viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)

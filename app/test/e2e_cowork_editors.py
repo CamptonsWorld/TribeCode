@@ -194,8 +194,9 @@ def main():
             reqs = ok(api(f"/projects/{pid}/changes", token=host))["requests"]
             rq = [x for x in reqs if x["tool"] == "app" and x["status"] == "open"][0]
             assert rq["byName"] == "Maya" and rq["canDecide"] and rq["why"] == "The title reads better" and rq["hasPictures"], rq
-            # Camp: the requests list, Approve
-            cp.evaluate("TribeChanges.sheet()"); cp.wait_for_selector(f"#cr-list [data-cr='{rq['id']}'] [data-cr-act='approve']", timeout=10000)
+            # Camp's dashboard says by itself that somebody waits for an OK, and leads there: the requests list, Approve
+            cp.evaluate("TribeApp.show('home')"); cp.locator("#flint .flp-row", has_text="Look at 1 suggested change").click(timeout=10000)
+            cp.wait_for_selector(f"#cr-list [data-cr='{rq['id']}'] [data-cr-act='approve']", timeout=10000)
             cp.wait_for_selector(f"#cr-list [data-cr='{rq['id']}'] .cr-pics img", timeout=10000)
             if SHOTS.exists(): cp.screenshot(path=str(SHOTS / "cowork-approve-1366.png"))
             cp.click(f"#cr-list [data-cr='{rq['id']}'] [data-cr-act='approve']")
@@ -204,6 +205,7 @@ def main():
                 if st["status"] != "open": break
                 time.sleep(0.2)
             assert st["status"] == "applied" and st["decidedByName"] == "Camp", st
+            cp.wait_for_function("!/suggested change/.test(document.querySelector('#flint .flp-for-list').textContent)", timeout=10000)   # nobody waits any more
             saved = ok(api(f"/projects/{pid}/app-config", token=host))
             assert "(new)" in json.dumps(saved["config"]) and saved["savedBy"] == "Camp", "applied, saved by the approver"
             # Maya's open App Creator takes the approved version without a reload

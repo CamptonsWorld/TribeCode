@@ -25,6 +25,19 @@
   const lastProject = () => { try { return state.project || (token() && localStorage.getItem(projKey())) || null; } catch { return null; } };   // the one that was open last, until the tribe has said which one it is now
   const T = s => (window.TribeI18n && window.TribeI18n.t ? window.TribeI18n.t(s, s) || s : s);
   const noAnswer = () => Object.assign(new Error(T('Your tribe can’t be reached right now. Try again when it’s back.')), { offline: true });
+  // Several parts of the page ask for the same thing at the same moment (opening a project asked for its changes 16 times).
+  // The same question shares one answer while that is on its way, as long as this device sent nothing and the tribe said
+  // nothing in between. Everybody reads it for themselves, so one part can't change what another one got.
+  const asked = new Map(), WHERE = /^(place|typing|cursor|presence)$/;   // messages about where people are, not about what the tribe has
+  function share(key, ask) {
+    const a = asked.get(key); if (a && Date.now() - a.at < 4000) return a.res;
+    const it = { at: Date.now(), res: ask() }, over = () => { if (asked.get(key) === it) asked.delete(key); };
+    asked.set(key, it); it.res.then(r => r.said.then(over, over), over);
+    return it.res;
+  }
+  // A project that opens asks about sixty things, and a browser sends six at a time: what you look at goes first.
+  const FRONT = /^\/(chat\/|channels|docs\b|dash\/band|preview|(projects|tasks)(\?|$)|projects\/[^/]+\/(pulse|site-config|app-config)(\?|$))/;
+  let opened = 0;   // when this project was opened
   async function api(path, { method = 'GET', body, project: pj, keepalive, now } = {}) {
     const pid = pj || project();
     // awaywork.js: a task or a page the tribe can't take right now waits in the outbox; whoever asked gets it back as it will be
@@ -36,17 +49,22 @@
     // p12 (copies.js): what you can see is kept on this device, and read from there when the tribe can't be reached
     const CP = method === 'GET' && !now && window.TribeCopies && window.TribeCopies.copyable(path) ? window.TribeCopies : null;
     const copy = () => { const c = CP && (CP.read(base(), pid || lastProject(), path) || CP.read(base(), pid, path)); return c && window.TribeAway ? window.TribeAway.over(path, c, pid) : c; };
-    let res;
+    const send = () => fetch(base() + '/api' + path, {
+      method, headers: { 'Content-Type': 'application/json', ...(token() ? { Authorization: 'Bearer ' + token() } : {}), ...(pid ? { 'X-Project': pid } : {}) },
+      body: text, ...(keepalive && (!text || text.length < 60000) ? { keepalive: true } : {}),   // feat/site-v2: a save that outlives the page
+      ...(method === 'GET' && Date.now() - opened < 3000 && !FRONT.test(path) ? { priority: 'low' } : {}),
+    }).then(r => { const said = r.text(); said.catch(() => {}); return { ok: r.ok, status: r.status, statusText: r.statusText, said }; });
+    if (method !== 'GET') asked.clear();
+    let res, said;
     try {
-      const ask = fetch(base() + '/api' + path, {
-        method, headers: { 'Content-Type': 'application/json', ...(token() ? { Authorization: 'Bearer ' + token() } : {}), ...(pid ? { 'X-Project': pid } : {}) },
-        body: text, ...(keepalive && (!text || text.length < 60000) ? { keepalive: true } : {}),   // feat/site-v2: a save that outlives the page
-      });
+      const ask = method === 'GET' && !now ? share([base(), token(), pid, path].join(' '), send) : send();
       // out of reach, and there is a copy: a computer that is off can take a minute to not answer, so don't wait for that
       res = await (CP && state.status !== 'online' && copy() ? Promise.race([ask, new Promise((ok, no) => setTimeout(no, 1500))]) : ask);
+      said = await res.said.catch(e => { if (res.ok) throw e; return ''; });   // the line broke in the middle of the answer
     } catch { const c = copy(); if (c) return c; if (AW) return AW.wait(method, path, body, pid); throw noAnswer(); }
     if (res.status === 502 || res.status === 503 || res.status === 504 || res.status === 530) { const c = copy(); if (c) return c; if (AW) return AW.wait(method, path, body, pid); throw Object.assign(noAnswer(), { status: res.status }); }   // a tunnel answering for a computer that is off
-    const data = await res.json().catch(() => ({}));
+    let data = {}; try { data = JSON.parse(said); } catch {}
+    if (method !== 'GET') asked.clear();   // asked while this was on its way: that answer may not have it yet
     if (res.ok && window.TribeCopies) { if (CP) CP.keep(base(), pid, path, data); else if (method !== 'GET') window.TribeCopies.touch(); }
     if (res.status === 402 && data && data.need) { try { window.dispatchEvent(new CustomEvent('tribe-402', { detail: data })); } catch {} }   // harden: the server's plan/credits gate -> the plans pop-out (premium.js)
     if (res.status === 403 && data && data.need) { try { window.dispatchEvent(new CustomEvent('tribe-403', { detail: data })); } catch {} }   // feat/group-styles: the refusal says who can do it -> the "Ask them" bar (groupstyle.js)
@@ -248,6 +266,7 @@
     sock.onopen = () => { retry = 0; setStatus('online'); sendActivity(); };
     sock.onmessage = e => {
       let m; try { m = JSON.parse(e.data); } catch { return; }
+      if (!WHERE.test(m.type)) asked.clear();
       emit('ws', m);   // every message, for feature modules (captions, typing, DMs…)
       // the tribe went back to a restore point (server/goback.js): this page still shows what was undone, so it starts again
       if (m.type === 'hello' && m.tribe) { const e = m.tribe.id + ':' + (m.era || 0); if (seenEra && seenEra !== e && seenEra.startsWith(m.tribe.id + ':')) { location.reload(); return; } seenEra = e; }
@@ -304,6 +323,7 @@
 
   function setProject(pid, list) {
     if (list) state.projects = list;
+    opened = Date.now();
     state.project = pid || null;
     try { if (pid) localStorage.setItem(projKey(), pid); } catch {}
   }

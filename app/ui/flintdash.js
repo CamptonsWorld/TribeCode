@@ -29,8 +29,7 @@
     const gone = new Set(ls.get(DKEY(p.id), []));
     const add = x => { if (!gone.has(x.id) && !out.some(o => o.id === x.id)) out.push(x); };
     // 1. things waiting on people
-    const W = window.TribeChanges && window.TribeChanges.waiting ? window.TribeChanges.waiting() : 0;
-    const waiting = typeof W === 'number' ? W : (W && W.length) || 0;
+    const waiting = window.TribeChanges ? window.TribeChanges.count(p.id) : 0;
     if (waiting) add({ id: 'changes', t: waiting === 1 ? tr('Look at 1 suggested change') : `${tr('Look at')} ${waiting} ${tr('suggested changes')}`, why: tr('Someone is waiting for an OK'), btn: tr('Look'), act: 'changes', tone: '--peer' });
     const review = tasks.filter(t => t.status === 'review');
     if (review.length) add({ id: 'review', t: review.length === 1 ? `${tr('Review')} “${review[0].title}”` : `${tr('Review')} ${review.length} ${tr('tasks')}`, why: tr('Done and waiting for a look'), btn: tr('Open'), act: 'go:tasks', tone: '--live' });
@@ -77,7 +76,7 @@
     for (const a of d.agents || []) if (!out.some(o => o.who === a.name)) out.push({ k: 'agent', who: a.name, t: `${a.name} ${tr('is working')}${a.where ? ` · ${a.where}` : ''}`, at: a.since || '' });
     const ob = C() && C().outbox ? C().outbox().length : 0;
     if (ob) out.push({ k: 'wait', t: ob === 1 ? tr('1 change to send') : tr('{n} changes to send').replace('{n}', ob), at: '' });
-    const W = window.TribeChanges && window.TribeChanges.waiting ? window.TribeChanges.waiting() : 0, wn = typeof W === 'number' ? W : (W && W.length) || 0;
+    const wn = window.TribeChanges ? window.TribeChanges.count(p.id) : 0;
     if (wn) out.push({ k: 'change', t: wn === 1 ? tr('1 suggested change is waiting') : `${wn} ${tr('suggested changes are waiting')}`, at: '' });
     const VERB = { task: tr('updated the task'), doc: tr('edited'), commit: tr('saved') };
     for (const r of (d.recent || []).slice(0, Math.max(6, ctx.max || 0))) {

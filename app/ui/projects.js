@@ -158,6 +158,7 @@
 
   // ---------- Overview (pulse) ----------
   let ot; const overviewSoon = () => { clearTimeout(ot); ot = setTimeout(overview, 400); };
+  addEventListener('tribe-waiting', () => { if (App() && App().view && App().view() === 'home') overviewSoon(); });   // Flint's card: a change waits for your OK (changes.js)
   ['tribe:firstlook', 'tribe:firstlook-fail'].forEach(t => addEventListener(t, () => { lastOv = ''; overviewSoon(); }));   // pass 6: the first preview was made (or not): the dashboard follows
   // Put the standup/drop nodes (wired in app.js) back in #home-start, hidden, before a redraw wipes the overview.
   function stash() {
@@ -207,6 +208,9 @@
     const seq = ++ovSeq;   // the latest call wins: an older, slower render never paints over a newer one
     const p = curP();
     if (!p) { stash(); el.innerHTML = ''; return; }
+    // all at once: one after the other they took five trips to the tribe, and on a slow line you looked at an empty page
+    const soft = path => C.api(path, { project: p.id }).catch(() => ({}));
+    const rest = Promise.all([soft('/coord/plan'), soft('/tasks'), soft(`/projects/${encodeURIComponent(p.id)}/sync`), soft('/dash/band')]);
     let d; try { d = await C.api(`/projects/${encodeURIComponent(p.id)}/pulse`); } catch (e) { stash(); el.innerHTML = `<div class="pj-empty">${esc(e.message)}</div>`; return; }
     const team = d.team.filter(m => m.kind !== 'agent');
     const meId = me().id, members = C.state().members || [];
@@ -214,10 +218,10 @@
     const whereOf = m => (m.here ? 'here' : m.online ? 'elsewhere' : 'away') + (m.role === 'host' ? ' · host' : m.role === 'spectator' ? ' · watching' : '');
     const who = m => `<div class="pj-person"><span class="avatar" style="background:${esc(m.color)};color:${ink(m.color)}">${esc(initials(m.name))}</span><span>${esc(m.name)}${m.id === meId ? ' <span class="faint">(you)</span>' : ''}</span><span class="faint">${whereOf(m)}</span></div>`;
     const kindIco = { task: 'i-check', doc: 'i-doc', commit: 'i-git' };
-    let plan = null; try { plan = (await C.api('/coord/plan')).plan; } catch {}
-    let tasksAll = []; try { tasksAll = (await C.api('/tasks')).tasks || []; } catch {}   // simple-dashboard: the Tasks tile and Up next
-    let syn = null; try { syn = (await C.api(`/projects/${encodeURIComponent(p.id)}/sync`)).status || null; } catch {}   // feat/folder-sync: where it lives = the folder, the host's repo, GitHub
-    let band = null; try { band = (await C.api('/dash/band', { project: p.id })).band || null; } catch {}   // feat/dash-layout: is there a first version yet, and what kind
+    const [r1, r2, r3, r4] = await rest, plan = r1.plan;
+    const tasksAll = r2.tasks || [];   // simple-dashboard: the Tasks tile and Up next
+    const syn = r3.status || null;   // feat/folder-sync: where it lives = the folder, the host's repo, GitHub
+    const band = r4.band || null;   // feat/dash-layout: is there a first version yet, and what kind
     if (!$('#pj-overview') || (curP() || {}).id !== p.id) return;   // switched away while loading (by id: a list refresh mid-load makes new objects for the same project)
     const sec = (id, title, inner) => `<section class="sec pj-sec" id="${id}"><h2 class="pj-sec-t">${title}</h2>${inner}</section>`;
     const L = d.living, canEdit = me().role !== 'spectator' && me().role !== 'agent';

@@ -138,6 +138,7 @@
   let tm = null; const soon = () => { clearTimeout(tm); tm = setTimeout(refresh, 250); };
   const hook = () => { const C0 = C(); if (!C0 || !C0.on) return setTimeout(hook, 300); ['presence', 'task', 'doc', 'claims', 'outbox', 'outbox-sent'].forEach(e => C0.on(e, soon)); };
   hook();
+  addEventListener('tribe-waiting', soon);
   setInterval(() => { if (!document.hidden && $('#pj-fresh')) { const fe = $('#dfr-feed'); if (fe && live) { const fh = feedHtml().replace(/ fresh/g, ''); fe.innerHTML = fh; fe._dfr = fh; } } }, 30000);   // "5 min" stays true
 
   // Flint's pane reads these for the tribe dashboard

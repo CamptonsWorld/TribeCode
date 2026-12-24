@@ -49,12 +49,18 @@
     asked = at;
     const mine = loading = (async () => {
       const [got, rq] = await Promise.all([C.api('/lanes').catch(() => d),   // no answer: what is on the screen stays
-        window.TribeRequests && at ? window.TribeRequests.list({ project: at }).catch(() => []) : []]);
+        window.TribeRequests && at ? window.TribeRequests.list({ project: at }).catch(() => []) : [], d ? 0 : staged()]);
       if (at !== pid()) return;   // another project is open by now
-      d = got; reqs = rq; draw();
+      d = got; reqs = rq; { const v = $('#view-tasks'); if (v) v.classList.remove('ln-wait'); } draw();
     })().finally(() => { if (loading === mine) loading = null; });
     return loading;
   }
+  // how far the project is decides if the row of tabs stands above the board (stage.js, shell.js): the first time, know that before the board shows
+  const staged = () => new Promise(ok => {
+    if (!window.TribeStage || window.TribeStage.steps()) return ok();
+    const done = e => { if (e && !e.detail.steps) return; removeEventListener('tribe:stage', done); ok(); };
+    addEventListener('tribe:stage', done); setTimeout(done, 3000);
+  });
   // another project is open: the board of the one before goes at once
   function clear() {
     of = pid(); d = null; reqs = []; sig = '';
@@ -121,7 +127,7 @@
   function draw() {
     mountShell();
     const top = $('#lanes-top'), list = $('#lanes-list'); if (!top || !list) return;
-    const v = $('#view-tasks'); if (v) { v.dataset.lane = cur; v.classList.remove('ln-wait'); }
+    const v = $('#view-tasks'); if (v) { v.dataset.lane = cur; if (d || !loading) v.classList.remove('ln-wait'); }   // the tasks can come before the Overview: it still waits
     const s = JSON.stringify([d, reqs.map(r => [r.key, r.status]), cur, tasks().map(t => [t.id, t.title, t.assignee, t.status, t.took, (t.progress || []).length, TK() && TK().stale(t)])]);
     const editing = top.querySelector('#ln-pr-form');
     if (!editing) { const th = principlesHtml() + chipsHtml(); if (top.__h !== th) { top.__h = th; top.innerHTML = th; wireTop(top); } }

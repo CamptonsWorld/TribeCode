@@ -292,7 +292,7 @@
     }
     FU.work(html);
     if (keepSel) { const n = el.querySelector(`#ao-work ${keepSel}`); if (n) n.focus({ preventScroll: true }); }
-    if (AO) { AO.wire(el); AO.fill(el).catch(() => {}); }
+    if (AO) AO.wire(el);   // and fills in the lines that need the server
     FU.sync();
     if (F) F.wire(el, { scope: 'project', reload: () => { if (el.isConnected && onView()) render(el); } });
     { const v = el.querySelector('#ad-views'); if (v) v.onclick = () => openMenu(v); }

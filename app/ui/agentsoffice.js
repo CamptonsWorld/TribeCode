@@ -98,7 +98,7 @@
     </div></section>`;
   }
   // The lines that need the server: people here, and where the backup stands.
-  async function fill(root) {
+  function people(root) {
     const fr = root.querySelector('#ao-friend [data-ao-line]');
     if (fr && hasTribe()) {
       const ms = ((C().state && C().state().members) || []).filter(m => m.role !== 'agent' && m.role !== 'spectator');
@@ -106,12 +106,17 @@
       if (ms.length > 1) fr.textContent = `${T('{n} people in this tribe', { n: ms.length })} · ${T('{n} online', { n: on })}. ${T('A phone joins by scanning the QR code.')}`;
       else fr.textContent = T('Just you so far. Send a link, or show the QR code to a phone.');
     }
-    const gh = root.querySelector('#ao-github'); if (!gh) return;
+  }
+  let turn = 0;
+  async function fill(root) {
+    people(root);
+    const gh = root.querySelector('#ao-github'), n = ++turn, pid = pidNow(); if (!gh) return;
+    const mine = () => n === turn && gh.isConnected && pid === pidNow();   // the page was drawn again, or left: the newest asks, the others stop
     const line = gh.querySelector('[data-ao-line]'), btn = gh.querySelector('[data-ao="github"]');
     if (solo()) { const s = window.TribeGitHubConnect ? await window.TribeGitHubConnect.status().catch(() => null) : null; line.textContent = s && s.on ? T('A copy is on GitHub.') : T('Not backed up yet. A copy on GitHub keeps it safe, even with this computer off.'); return; }
     const G = window.TribeGitHubConnect;
-    if (G && G.backup && hasTribe()) { gh.classList.add('ao-card-backup'); gh.innerHTML = '<div class="ghb-in"></div>'; await G.backup(gh.firstChild, { pid: pidNow() }); ghLoad().catch(() => {}); return; }   // p12: the one Backup on GitHub card
-    const g = await ghLoad(); if (!g || !gh.isConnected) { if (!g && hasTribe()) line.textContent = T('Not backed up yet.'); return; }
+    if (G && G.backup && hasTribe()) { gh.classList.add('ao-card-backup'); gh.innerHTML = '<div class="ghb-in"></div>'; await G.backup(gh.firstChild, { pid }); if (mine() && gh.offsetParent) ghLoad().catch(() => {}); return; }   // p12: the one Backup on GitHub card
+    const g = await ghLoad(); if (!g || !mine()) { if (!g && hasTribe()) line.textContent = T('Not backed up yet.'); return; }
     gh.dataset.state = g.state; line.innerHTML = g.html; btn.textContent = T(g.btn);
   }
   // Where the backup stands, for the GitHub card and the office's ⋯ menu: { state, text, html, btn }
@@ -261,7 +266,7 @@
   // the lead and the cards follow the office and the GitHub status
   if (window.TribeClient && window.TribeClient.on) {
     let soon = 0;
-    window.TribeClient.on('presence', () => { clearTimeout(soon); soon = setTimeout(() => { refreshLead(); const r = document.getElementById('ao-setup'); if (r) fill(r.parentElement || document).catch(() => {}); }, 500); });
+    window.TribeClient.on('presence', () => { clearTimeout(soon); soon = setTimeout(() => { refreshLead(); const r = document.getElementById('ao-setup'); if (r) people(r.parentElement || document); }, 500); });
     window.TribeClient.on('ws', m => { if (m && m.type === 'office') setTimeout(refreshLead, 300); });
   }
   addEventListener('tribe:github-connected', () => { ghLast = null; const r = document.getElementById('ao-setup'); if (r) fill(r).catch(() => {}); else ghLoad().catch(() => {}); });

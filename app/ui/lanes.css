@@ -222,7 +222,8 @@
   .ln-card-sub { display: none; }
   .ln-drow { flex-wrap: wrap; }
   .ln-drow .ln-acts { flex-basis: 100%; padding-left: 15px; }
-  .ln-dm { max-width: 100%; }
+  .ln-dt { flex-basis: 55%; }   /* the name gets more than half of the row: what doesn't fit beside it goes under it */
+  .ln-dm { max-width: 100%; padding-left: 15px; }
 }
 @media (prefers-reduced-motion: reduce) { .ln-qa-k, .ln-stat { transition: none; } }
 

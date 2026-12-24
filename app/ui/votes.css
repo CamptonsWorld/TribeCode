@@ -50,7 +50,6 @@
 .vt-sug { display: flex; align-items: center; gap: 5px; margin-top: 3px; font-size: 12.5px; color: var(--live-ink); }
 .vt-sug svg.i { width: 12px; height: 12px; } .vt-sug span { color: var(--muted); }
 .vt-opts { display: grid; gap: 6px; margin-top: 10px; }
-.vt-opts.two { grid-template-columns: 1fr 1fr; }
 .vt-o { position: relative; display: flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 10px; overflow: hidden; border: 1px solid var(--edge); border-radius: var(--r-sm);
   background: var(--surface-2); color: var(--text); font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; transition: border-color .12s var(--ease); }
 .vt-o:hover:not(:disabled) { border-color: var(--edge-pop); }
@@ -129,7 +128,7 @@
   .vt { padding: 11px 11px 9px; }
   .vt-q { font-size: 14.5px; }
   .vt-o { min-height: 42px; }
-  .vt-opts.two .vt-faces { display: none; }   /* two columns are narrow on phones: keep the label whole */
+  .vt-opts.two .vt-faces { display: none; }   /* two columns are narrow on phones */
   .vt-layer { place-items: end stretch; }
   .vt-sheet { width: 100%; max-height: 88vh; border-radius: var(--r-lg) var(--r-lg) 0 0; border-bottom: 0; padding: 8px 16px calc(14px + env(safe-area-inset-bottom)); transform: translateY(24px); }
   .vt-grab { display: block; width: 36px; height: 4px; margin: 0 auto 10px; border-radius: 2px; background: var(--surface-3); }
@@ -159,7 +158,10 @@
 /* Approve / Not yet as two solid keys (Campton 2026-12-04): whole blocks of green and amber, flat matte, no bevel and no
    darker edge, compact. The share bar is dropped: the count sits on the key. Your pick is a touch deeper; after the vote
    the losing key fades. */
-.vt-opts.two { gap: 8px; }
+/* side by side while both words fit, else one under the other: a small phone, or a language with longer words */
+.vt-opts.two { display: flex; flex-wrap: wrap; gap: 8px; }
+.vt-opts.two .vt-o { flex: 1 1 calc(50% - 4px); min-width: max-content; }
+@media (max-width: 380px) { .vt-opts.two .vt-ic { display: none; } }
 .vt-o.yes, .vt-o.no { --k: var(--online); justify-content: center; min-height: 38px; padding: 0 12px; border: 0; border-radius: var(--r-sm);
   background: var(--k); color: #0E1013; font-weight: 700; font-size: 13.5px; transition: background-color .12s var(--ease), opacity .12s var(--ease); }
 .vt-o.no { --k: var(--amber); }
@@ -175,8 +177,7 @@
 /* a card in a narrow column (the side chat beside the preview or Messages): the faces step aside so "Approve" and
    "Not yet" stay whole, and the header stacks */
 .sc-msg .vt-opts.two .vt-faces { display: none; }
-.sc-msg .vt-opts.two button { min-width: 0; padding-left: 8px; padding-right: 8px; }
-.sc-msg .vt-opts.two .vt-l { flex-shrink: 0; overflow: visible; text-overflow: clip; white-space: nowrap; }
+.sc-msg .vt-opts.two button { padding-left: 8px; padding-right: 8px; }
 /* session links: the host's Claude's short plan on a request card, before people vote */
 .vt-plan { margin-top: 8px; padding: 8px 10px; border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--canvas); font-size: 13px; }
 .vt-plan b { display: block; font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 4px; }

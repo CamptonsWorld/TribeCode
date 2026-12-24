@@ -336,7 +336,7 @@ setInterval(() => { for (const name of [...running.keys()]) { const l = links.ge
 
 function linkFor(name) {
   if (links.has(name)) return links.get(name);
-  const l = relayLink({ store: keyStore(name), port: tab => wake(name, tab), awake: () => running.has(name), env: false, farm: CONTAINER, log: m => log(`${name}: ${m}`) });
+  const l = relayLink({ store: keyStore(name), port: tab => wake(name, tab), awake: () => running.has(name), env: false, farm: TOKEN, log: m => log(`${name}: ${m}`) });
   links.set(name, l);
   return l;
 }
@@ -455,7 +455,7 @@ async function boot() {
 if (require.main === module) {
   boot().then(() => startPage.listen(Number(process.env.FARM_HTTP_PORT) || 0, CONTAINER ? '0.0.0.0' : '127.0.0.1', async () => {
     const port = startPage.address().port;
-    const front = relayLink({ store: keyStore('_' + START), port, env: false, farm: CONTAINER, log: m => log(`${START}: ${m}`) });
+    const front = relayLink({ store: keyStore('_' + START), port, env: false, farm: TOKEN, log: m => log(`${START}: ${m}`) });
     front.start(START);
     log(`TribeCode Cloud: ${Object.keys(reg.tribes).length} tribes in ${DIR}; start page on ${port} -> https://${START}.${ROOT_DOMAIN}`);
     await importTribes();

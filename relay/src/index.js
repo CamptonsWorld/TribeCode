@@ -9,6 +9,7 @@
 //
 // Frames on the host socket (JSON text):
 //   relay -> host  hello {nonce}            host -> relay  auth {key, sig}   (Ed25519 over "tribecode-relay:<name>:<nonce>")
+//                                           TribeCode Cloud adds farm: HMAC-SHA256(FARM_TOKEN, "tribecode-farm:<name>:<nonce>")
 //   relay -> host  ready {name, url}
 //   relay -> host  req {id, m, u, h, b}     host -> relay  head {id, s, h}, chunk {id, b}, end {id}  (b = base64)
 //   relay -> host  open {id, u, h}          both ways      msg {id, d}, close {id, code}
@@ -116,8 +117,8 @@ export class TribeRelay {
       return new Response(null, { status: 101, webSocket: pair[0] });
     }
     if (url.pathname === '/_relay/status') {
-      const key = await this.state.storage.get('key');
-      return Response.json({ name, claimed: !!key, online: !!this.host() }, { headers: { 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' } });
+      const key = await this.state.storage.get('key'), h = this.host();   // cloud: TribeCode Cloud is behind this name right now (auth, below)
+      return Response.json({ name, claimed: !!key, online: !!h, cloud: !!h && !!h.deserializeAttachment().farm }, { headers: { 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' } });
     }
     // A tribe made for an idea (docs/TRIBE-ORIGIN.md wave 3): its last counts, for the idea page. Answered here, so reading
     // it never wakes the tribe or the farm. 404 when the tribe has none or its host turned it off.
@@ -229,12 +230,19 @@ export class TribeRelay {
       ok = await crypto.subtle.verify({ name: 'Ed25519' }, key, b64url(m.sig), new TextEncoder().encode(`tribecode-relay:${a.name}:${a.nonce}`));
     } catch {}
     if (!ok) return ws.close(4003, 'bad signature');
+    // TribeCode Cloud's own farm proves itself with the token its container was started with. Without an answer from the
+    // farm's object the link is closed, and the farm dials again in a moment: a cloud tribe must never pass for an ordinary one.
+    let farm = false;
+    if (typeof m.farm === 'string' && this.env.FARM && this.env.FARM_OFF !== '1') {
+      try { farm = (await (await this.farm().fetch('https://farm/proof', { method: 'POST', body: JSON.stringify({ name: a.name, nonce: a.nonce, proof: m.farm }) })).json()).ok === true; }
+      catch { return ws.close(1013, 'try again'); }
+    }
     const stored = await this.state.storage.get('key');
     if (stored && stored !== m.key) return ws.close(4009, 'this name belongs to another tribe');
     if (!stored) await this.state.storage.put({ key: m.key, claimed: new Date().toISOString() });
-    if (m.farm === true && this.env.FARM && !(await this.state.storage.get('cloud'))) { await this.state.storage.put('cloud', true); this.cloud = true; }   // the relay may wake it
+    if (farm && !(await this.state.storage.get('cloud'))) { await this.state.storage.put('cloud', true); this.cloud = true; }   // the relay may wake it
     for (const old of this.state.getWebSockets('host')) if (old !== ws && (old.deserializeAttachment() || {}).authed) { try { old.close(4010, 'replaced by a newer connection'); } catch {} }
-    ws.serializeAttachment({ ...a, authed: true });
+    ws.serializeAttachment({ ...a, authed: true, ...(farm ? { farm: true } : {}) });
     const root = this.env.ROOT_DOMAIN || 'tribecode.org';
     this.send(ws, { t: 'ready', name: a.name, url: `https://${a.name}.${root}` });
   }
@@ -299,6 +307,12 @@ export class TribeFarm {
       await this.rollIfOld();
       if (p === '/wake' || !this.box.running) await this.ensure();
       return Response.json({ ok: true, running: this.box.running });
+    }
+    if (p === '/proof') {   // a host says it is this farm (TribeRelay.auth): only the container has the token
+      const { name, nonce, proof } = await req.json(), token = await this.state.storage.get('token'), bytes = t => new TextEncoder().encode(t);
+      let ok = false;
+      if (token) try { ok = await crypto.subtle.verify('HMAC', await crypto.subtle.importKey('raw', bytes(token), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']), b64url(proof), bytes(`tribecode-farm:${name}:${nonce}`)); } catch {}
+      return Response.json({ ok });
     }
     if (p === '/store') {   // is this the farm asking for its store (FarmStore)?
       // A farm from before the token sends none and keeps saving until it is replaced. Once this container's farm has sent

@@ -1744,7 +1744,7 @@ async function apiInProject(req, res, url) {
   if (a === 'projects' && c === 'website') { if ((await siteFlint.route(req, res, ctx())) !== null) return; const h = await showcase.route(req, res, ctx()); if (h !== null) return; }   // Website (signed preview links need no key)
   if (a === 'oauth') { const h = await oauth.route(req, res, { m, b, c, me, url, readBody, send, fail }); if (h !== null) return; }   // Sign in with Discord/GitHub/Google (server/oauth.js)
   if (a === 'site-library' && parts[2] === 'thumb.png') return siteLib.route(req, res, ctx());   // template thumbnails are public (gallery <img> tags carry no key)
-  if (a === 'github' && b === 'web' && (c === 'done' || c === 'callback') && m === 'GET' && !me) { const h = await githubAuth.route(req, res, ctx()); if (h !== null) return; }   // back from GitHub's web sign-in (docs/GITHUB-CONNECT.md)
+  if (a === 'github' && b === 'web' && (c === 'done' || c === 'callback') && ['GET', 'POST'].includes(m) && !me) { const h = await githubAuth.route(req, res, ctx()); if (h !== null) return; }   // back from GitHub's web sign-in (docs/GITHUB-CONNECT.md)
   if (a === 'github' && b === 'detect' && m === 'GET' && !me) { const h = await githubAuth.route(req, res, ctx()); if (h !== null) return; }   // feat/tasks-company: setup on the host computer, before a tribe exists
   if (a === 'folders') return folderHome.route(req, res, ctx());
   if (a === 'tribe' && b === 'desktop' && ['save-copy', 'save-files', 'changes', 'sent'].includes(c)) return tribeFolder.route(req, res, { ...ctx(), isLocal });   // p13: a friend's copy as a folder on their own Desktop (this computer only)   // feat/folder-sync: the folder picker (host computer only, server/folderhome.js)

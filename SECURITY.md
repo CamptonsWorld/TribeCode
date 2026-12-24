@@ -80,9 +80,11 @@ TribeCode is young and moves fast. Security fixes go into the latest release onl
   TribeCode takes them off again, only where it added them, and deletes their saved GitHub sign-in. Someone added by hand,
   or whom GitHub won't let it take off, is on the owner's list at the top of Members ("Still on your code"). What they
   copied to their own computer stays with them.
-- **Other services you turn on.** Signing in with GitHub goes through TribeCode's sign-in page at `auth.tribecode.org`,
-  which hands the answer to your tribe and keeps nothing. Flint in Telegram reads and writes in the group you add it to. A
-  tribe started from an idea on World of Ideas can show that page its progress as counts only, with a switch to turn it off.
+- **Other services you turn on.** Signing in with GitHub goes through TribeCode's sign-in page at `auth.tribecode.org`. It
+  names the tribe's address and waits for you before it sends you to GitHub (not for a tribe on this computer or in
+  TribeCode Cloud), hands the answer to that tribe and keeps nothing. Read the address before you press Continue. Flint in
+  Telegram reads and writes in the group you add it to. A tribe started from an idea on World of Ideas can show that page
+  its progress as counts only, with a switch to turn it off.
   Link previews make the host's server visit the linked site. GIF search goes to GIPHY.
   The Workshop's community shelf comes from GitHub through jsDelivr. The in-browser AI model and the 3D viewer download
   pinned code from jsDelivr when you first use them; it is checked against a SHA-384 hash before it runs (a changed file

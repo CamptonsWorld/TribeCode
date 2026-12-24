@@ -17,6 +17,9 @@
 //   GET    /api/github/device       -> { state: pending|ok|expired|denied|error|none, login?, error? }
 //   DELETE /api/github/device       cancel
 //   POST   /api/github/gh           host computer only: use the gh CLI's login
+//   POST   /api/github/web          { origin }   web sign-in: -> { verificationUri }, and a cookie for the way back
+//   GET    /api/github/web/done, /callback        the browser is back from GitHub; no key needed (see finishWeb)
+//   POST   /api/github/web/done     the form on the page that asks "Link @them to Maya?" (see askPage)
 //   POST   /api/github/token        { token }   checked against GitHub, then saved
 //   POST   /api/github/signout
 //   GET    /api/github/repos                    the signed-in person's own places on GitHub, newest first (feat/setup-github)
@@ -184,6 +187,7 @@ module.exports = function githubAuth({ W, store, getMembers, isLocal, str, broad
   // ---------- web sign-in (docs/GITHUB-CONNECT.md) ----------
   const crypto = require('node:crypto');
   const b64u = b => Buffer.from(b).toString('base64url');
+  const sha = s => crypto.createHash('sha256').update(String(s)).digest('base64url');
   const expiry = t => {
     const now = Date.now(), o = {};
     if (t.refresh_token) o.githubRefresh = String(t.refresh_token);
@@ -237,8 +241,12 @@ module.exports = function githubAuth({ W, store, getMembers, isLocal, str, broad
   async function startWeb(req, me, origin) {
     const mode = await webMode(); if (!mode) throw err(400, 'GitHub web sign-in is not set up here: use the code instead');
     const old = flows.get(me.id); if (old) clearTimeout(old.timer);
-    const id = b64u(crypto.randomBytes(18)), base = returnBase(req, origin), cid = clientId();
-    const f = { web: true, mode, id, userCode: null, uri: null, expires: Date.now() + 15 * 60_000, interval: 2, state: 'pending', timer: null };
+    const id = b64u(crypto.randomBytes(18)), base = returnBase(req, origin), cid = clientId(), https = base.startsWith('https:');
+    if (mode === 'broker' && !https && !/^http:\/\/(localhost|127(\.\d+){3}|\[::1\]|[\w.-]+\.localhost)(:\d+)?$/i.test(base)) throw err(400, 'web sign-in needs a secure address (https): use the code instead');   // the broker sends a sign-in nowhere else
+    // The sign-in belongs to the browser where Connect GitHub was pressed: it gets a cookie, and has it when it comes back.
+    // On https the name starts with __Host-, so no other name on the same domain can set it. mark: that cookie, hashed.
+    const pair = `${https ? '__Host-' : ''}tc_github=${b64u(crypto.randomBytes(24))}`, cookie = `${pair}; Path=${https ? '/' : '/api/github/web'}; HttpOnly; SameSite=Lax; Max-Age=900${https ? '; Secure' : ''}`;
+    const f = { web: true, mode, id, mark: sha(pair), ask: null, userCode: null, uri: null, expires: Date.now() + 15 * 60_000, interval: 2, state: 'pending', timer: null };
     if (mode === 'broker') {
       const ecdh = crypto.createECDH('prime256v1'); ecdh.generateKeys(); f.ecdh = ecdh;
       const u = new URL(broker() + '/gh/start');
@@ -253,8 +261,8 @@ module.exports = function githubAuth({ W, store, getMembers, isLocal, str, broad
       f.uri = u.href;
     }
     flows.set(me.id, f);
-    f.timer = setTimeout(() => { if (f.state === 'pending') f.state = 'expired'; }, 15 * 60_000); if (f.timer.unref) f.timer.unref();
-    return { ...viewFlow(f), web: true };
+    f.timer = setTimeout(() => { if (f.state === 'pending') f.state = 'expired'; f.ask = null; }, 15 * 60_000); if (f.timer.unref) f.timer.unref();
+    return { flow: { ...viewFlow(f), web: true }, cookie };
   }
   const byFlow = id => { for (const [mid, f] of flows) if (f.web && f.id === id && f.state === 'pending' && Date.now() < f.expires) return [mid, f]; return [null, null]; };
   function unseal(f, sealed) {
@@ -269,21 +277,45 @@ module.exports = function githubAuth({ W, store, getMembers, isLocal, str, broad
     if (!r.data || !r.data.access_token) throw err(502, `GitHub said: ${scrub((r.data && (r.data.error_description || r.data.error)) || 'HTTP ' + r.status)}`);
     return r.data;
   }
-  async function finishWeb(url, how) {
+  const OLD = { ok: false, msg: 'That sign-in is finished or too old. Go back to TribeCode and press Connect GitHub again.' };
+  const failed = (f, e) => { f.state = e.denied ? 'denied' : 'error'; f.error = e.denied ? null : scrub(e.message); return { ok: false, msg: e.denied ? 'GitHub sign-in was cancelled.' : 'GitHub sign-in did not finish. Go back to TribeCode and try again.' }; };
+  async function keep(mid, f, t) { f.login = await save(mid, t.access_token, 'web', t); f.state = 'ok'; return { ok: true, login: f.login }; }
+  // Back from GitHub. In the browser that started: saved at once. In any other (a Home Screen app on a phone opens GitHub in
+  // a browser of its own, or someone was sent the link) nothing is saved until the person there has said yes (askPage).
+  async function finishWeb(req, url, how) {
     const q = url.searchParams, [mid, f] = byFlow(how === 'callback' ? q.get('state') : q.get('f'));
-    if (!f) return { ok: false, msg: 'That sign-in is finished or too old. Go back to TribeCode and press Connect GitHub again.' };
-    f.deviceCode = null;
+    if (!f || f.ask) return OLD;
     try {
       let t;
       if (how === 'callback') { if (q.get('error')) throw Object.assign(new Error(q.get('error')), { denied: q.get('error') === 'access_denied' }); t = await swap({ code: q.get('code') || '', redirect_uri: f.callback, code_verifier: f.verifier }); }
       else { if (q.get('err')) throw Object.assign(new Error(q.get('err')), { denied: q.get('err') === 'denied' }); t = unseal(f, q.get('gh')); }
-      f.login = await save(mid, t.access_token, 'web', t); f.state = 'ok';
-      return { ok: true, login: f.login };
-    } catch (e) {
-      f.state = e.denied ? 'denied' : 'error'; f.error = e.denied ? null : scrub(e.message);
-      return { ok: false, msg: e.denied ? 'GitHub sign-in was cancelled.' : 'GitHub sign-in did not finish. Go back to TribeCode and try again.' };
-    } finally { f.ecdh = null; f.verifier = null; }
+      if (String(req.headers.cookie || '').split(/;\s*/).some(c => sha(c) === f.mark)) return await keep(mid, f, t);
+      const { login } = await whoami(t.access_token), code = b64u(crypto.randomBytes(24)), who = getMembers().find(m => m.id === mid) || {};
+      f.ask = { t, code: sha(code) };
+      return { ask: { flow: f.id, code, login, name: who.name || '', tribe: (store.readJSON('.tribe/tribe.json', {}) || {}).name || 'this tribe' } };
+    } catch (e) { return failed(f, e); }
+    finally { f.ecdh = null; f.verifier = null; }
   }
+  // Yes or no from that page. Its code was never anywhere else.
+  async function answerWeb(req) {
+    const text = await new Promise((ok, no) => { let s = ''; req.on('data', d => { s += d; if (s.length > 4096) { no(err(413, 'too large')); req.destroy(); } }); req.on('end', () => ok(s)); req.on('error', no); });
+    const q = new URLSearchParams(text), [mid, f] = byFlow(q.get('flow')), a = f && f.ask;
+    if (!a || sha(q.get('code') || '') !== a.code) return OLD;
+    f.ask = null;
+    if (q.get('link') !== 'yes') { f.state = 'denied'; return { ok: false, msg: 'Nothing was linked. You can close this tab.' }; }
+    try { return await keep(mid, f, a.t); } catch (e) { return failed(f, e); }
+  }
+  const escq = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  const askPage = (res, a) => {
+    const [login, name, tribe] = [a.login, a.name, a.tribe].map(escq);
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'same-origin', 'X-Frame-Options': 'DENY', 'Content-Security-Policy': "frame-ancestors 'none'" });
+    res.end(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Link GitHub · TribeCode</title><link rel="stylesheet" href="/tokens.css"><link rel="stylesheet" href="/fonts.css"><link rel="stylesheet" href="/styles.css">`
+      + `<style>body{display:grid;place-items:center;min-height:100dvh;margin:0;padding:24px 16px}form{width:100%;max-width:420px}h1{font:700 24px/1.25 var(--display);margin:0 0 12px;overflow-wrap:anywhere}p{font-size:15px;line-height:1.55;margin:0 0 12px;overflow-wrap:anywhere}.btn{width:100%;height:48px;margin-top:8px;font-size:15px}</style>`
+      + `<body class="dark"><form method="post" action="/api/github/web/done"><h1>Link @${login} to ${name}?</h1>`
+      + `<p>${name} is in ${tribe}. TribeCode there will save ${name}’s code with this GitHub account.</p><p style="color:var(--muted)">Press Link GitHub only if you are ${name} and you started this just now. If someone sent you a link, press No.</p>`
+      + `<input type="hidden" name="flow" value="${a.flow}"><input type="hidden" name="code" value="${a.code}"><button class="btn primary" name="link" value="yes">Link GitHub</button><button class="btn" name="link" value="no">No</button></form></body></html>`);
+    return true;
+  };
   const donePage = (res, o) => {
     const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GitHub · TribeCode</title><link rel="stylesheet" href="/tokens.css">`
       + `<body style="font:16px system-ui;background:var(--bg,#12151A);color:var(--text,#E6E9EE);display:grid;place-items:center;min-height:90vh;margin:0;padding:24px;text-align:center"><div style="max-width:28em">`
@@ -353,8 +385,9 @@ module.exports = function githubAuth({ W, store, getMembers, isLocal, str, broad
   }
 
   async function route(req, res, { m, b, c, me, url, readBody, send, fail }) {
-    // the browser coming back from GitHub (no TribeCode sign-in on that request: the flow id and the sealed token are the proof)
-    if (b === 'web' && (c === 'done' || c === 'callback') && m === 'GET') return donePage(res, await finishWeb(url || new URL(req.url, 'http://x'), c));
+    // the browser coming back from GitHub (no TribeCode key on that request: the flow id, the sealed token and the cookie are the proof)
+    if (b === 'web' && (c === 'done' || c === 'callback') && m === 'GET') { const o = await finishWeb(req, url || new URL(req.url, 'http://x'), c); return o.ask ? askPage(res, o.ask) : donePage(res, o); }
+    if (b === 'web' && c === 'done' && m === 'POST') return donePage(res, await answerWeb(req).catch(() => OLD));
     if (b === 'detect' && m === 'GET') {
       if (!me && !isLocal(req)) return fail(res, 401, 'not a member of this tribe');
       try { return send(res, 200, { detect: await detect(req, me && human(me) ? me : null, /[?&]force=1\b/.test(req.url || '')) }); } catch (e) { return fail(res, e.status || 500, e.message); }
@@ -378,7 +411,7 @@ module.exports = function githubAuth({ W, store, getMembers, isLocal, str, broad
         if (body.open && isLocal(req) && !process.env.TRIBE_NO_REVEAL) openUrl(out.verificationUri);
         return send(res, 200, out);
       }
-      if (b === 'web' && !c && m === 'POST') { const body = await readBody(req); return send(res, 200, await startWeb(req, me, body.origin)); }
+      if (b === 'web' && !c && m === 'POST') { const body = await readBody(req), w = await startWeb(req, me, body.origin); return send(res, 200, w.flow, { 'Set-Cookie': w.cookie }); }
       if (b === 'device' && m === 'GET') return send(res, 200, viewFlow(flows.get(me.id)));
       if (b === 'device' && m === 'DELETE') { const f = flows.get(me.id); if (f) clearTimeout(f.timer); flows.delete(me.id); return send(res, 200, { ok: true }); }
       if (b === 'gh' && m === 'POST') {

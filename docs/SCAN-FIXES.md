@@ -2,7 +2,8 @@
 
 The scan found nine known problems ([HANDOFF-2026-12-23.md](HANDOFF-2026-12-23.md#known-problems-found-on-2026-12-23)).
 Number 1 was fixed the same day (#130). Campton's word on the rest: park the money part, do the others. This page is the
-study plan for numbers 2 to 5, written before each one was built (CAMPTON_PHILOSOPHY.md §12).
+study plan for numbers 2 to 5, written before each one was built (CAMPTON_PHILOSOPHY.md §12). Part 6 comes from the same
+scan. So does one more, which has its own page: cloud tribes are kept apart ([CLOUD-TRIBES.md](CLOUD-TRIBES.md#kept-apart)).
 
 ## 1. A game made before the tribe is shared is kept (known problem 2)
 
@@ -165,3 +166,29 @@ leaves, they go on the owner's list.
 
 **Tests.** `app/test/ghcollab_leave_test.js` (the server against a stand-in for GitHub) and
 `app/test/e2e_github_leave.py` (the windows and the list, on a computer and a phone).
+
+## 6. GitHub asks you first, and the sign-in ends where it began
+
+**Problem.** **Connect GitHub** gives a tribe a sign-in that can change your code. The sign-in service at
+`auth.tribecode.org` has to be sure of two things: that you meant this tribe, and that the browser coming back from
+GitHub is the one that left. It wasn't strict enough about either.
+
+**Fix** (`relay/src/ghauth.mjs`, `relay/src/index.js`, `server/github-auth.js`, `server/farm.js`, `server/relaylink.js`).
+
+- **It asks first.** Before anything goes to GitHub, a page shows the tribe's address and waits for **Continue to GitHub**.
+  The same page comes before **Continue with GitHub**, the way to sign in to a tribe.
+- **No page where there is nothing to ask:** a tribe on this computer's own address, and a tribe that TribeCode Cloud runs.
+  An address under `tribecode.org` isn't enough for that, because a tribe on anyone's computer can have one. The cloud
+  proves itself to the relay each time it connects, and the sign-in service asks the relay.
+- **It ends in the browser where it began.** GitHub's answer counts only in the browser that the service sent to GitHub.
+  The tribe saves the sign-in at once only in the browser where Connect GitHub was pressed. In any other one, like the
+  browser a phone opens from a Home Screen app, the tribe asks first, by name: "Link @maya-gh to Maya?", with **No**.
+- **A plain `http` address on your Wi-Fi** goes straight to the short code, because the service never sends a sign-in there.
+
+**Know this.** A tribe on your own computer with a `<name>.tribecode.org` link shows one page more than before. The
+service's part works for every version of TribeCode at once. The tribe's part reaches the installed app with the next
+release.
+
+**Tests.** `app/test/gh_web_signin_test.js`, `app/test/gh_signin_broker_test.js` and `app/test/farm_hold_test.js` (the
+cloud's proof), all against a pretend GitHub, and `app/test/e2e_gh_web_signin.py` and `app/test/e2e_gh_signin_built_in.py`
+(the pages in a browser).

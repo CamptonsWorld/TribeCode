@@ -4402,6 +4402,8 @@
     '{n} archived projects stayed here.': [{ one: '{n} proyecto archivado se quedó aquí.', other: '{n} proyectos archivados se quedaron aquí.' }, { one: '{n} projeto arquivado ficou aqui.', other: '{n} projetos arquivados ficaram aqui.' }, { one: '{n} projet archivé est resté ici.', other: '{n} projets archivés sont restés ici.' }, { one: '{n} archiviertes Projekt ist hier geblieben.', other: '{n} archivierte Projekte sind hier geblieben.' }, 'アーカイブしたプロジェクト{n}件はここに残りました。', '{n} 个已归档的项目留在了这里。', '보관한 프로젝트 {n}개는 여기에 남았어요.'],
     '{n} tasks': [{ one: '{n} tarea', other: '{n} tareas' }, { one: '{n} tarefa', other: '{n} tarefas' }, { one: '{n} tâche', other: '{n} tâches' }, { one: '{n} Aufgabe', other: '{n} Aufgaben' }, '{n}件のタスク', '{n} 个任务', '작업 {n}개'],
     '{n} projects': [{ one: '{n} proyecto', other: '{n} proyectos' }, { one: '{n} projeto', other: '{n} projetos' }, { one: '{n} projet', other: '{n} projets' }, { one: '{n} Projekt', other: '{n} Projekte' }, '{n}件のプロジェクト', '{n} 个项目', '프로젝트 {n}개'],
+  });
+  I.add({
     // fix/p15-qa: calendar all-day events, Day view, reminders, delete one of a repeating event
     'All day': ['Todo el día', 'Dia inteiro', 'Toute la journée', 'Ganztägig', '終日', '全天', '하루 종일'],
     'all day': ['todo el día', 'dia inteiro', 'toute la journée', 'ganztägig', '終日', '全天', '하루 종일'],
@@ -4445,7 +4447,6 @@
     'A line or two': ['Una o dos líneas', 'Uma ou duas linhas', 'Une ligne ou deux', 'Ein, zwei Zeilen', '1〜2行で', '一两行', '한두 줄'],
     'Have a sign-in code?': ['¿Tienes un código de acceso?', 'Tem um código de acesso?', 'Vous avez un code de connexion ?', 'Hast du einen Anmeldecode?', 'サインインコードをお持ちですか？', '有登录码吗？', '로그인 코드가 있나요?'],
     'Tap the circle for a picture': ['Toca el círculo para poner una foto', 'Toque no círculo para pôr uma foto', 'Touchez le cercle pour une photo', 'Tippe auf den Kreis für ein Bild', '丸をタップして写真を設定', '点圆圈换照片', '동그라미를 눌러 사진을 넣어요'],
-    'Owner': ['Dueño', 'Dono', 'Propriétaire', 'Besitzer', 'オーナー', '所有者', '소유자'],
     'Via GitHub': ['Vía GitHub', 'Via GitHub', 'Via GitHub', 'Über GitHub', 'GitHub 経由', '通过 GitHub', 'GitHub 경유'],
     'Waking up…': ['Despertando…', 'A acordar…', 'Réveil en cours…', 'Wird geweckt…', '起動中…', '正在唤醒…', '깨우는 중…'],
     'Your messages': ['Tus mensajes', 'As tuas mensagens', 'Vos messages', 'Deine Nachrichten', 'あなたのメッセージ', '你的消息', '내 메시지'],

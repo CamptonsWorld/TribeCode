@@ -181,19 +181,24 @@ def main():
         job = list(wf["jobs"].values())[0]
         assert job["runs-on"].startswith("ubuntu") and len(job["steps"]) >= 5 and all(("uses" in s) != ("run" in s) for s in job["steps"])
         yml = t[".github/workflows/tribecode-android.yml"].decode()
-        assert "gradle --no-daemon assembleRelease" in yml and "gradle/actions/setup-gradle@v4" in yml and "bubblewrap" not in yml, "plain Gradle, nothing that stops to ask a question"
+        assert "gradle --no-daemon assembleRelease" in yml and "gradle/actions/setup-gradle@v5" in yml and "bubblewrap" not in yml, "plain Gradle, nothing that stops to ask a question"
         assert "secrets.ANDROID_KEYSTORE_BASE64" in yml and "app.apk" in yml and "assetlinks.json" in yml and "gh release create" in yml and TOKEN not in yml
         assert "${{ secrets." not in "".join(l for l in yml.splitlines() if l.strip().startswith(("run:", "echo", "gradle", "keytool"))), "secrets only reach steps through env"
         info = json.loads(t["android/app.json"]); pkg = w["dest"]["android"]["pkg"]
         assert info["packageId"] == pkg and info["host"] == "camp-test.github.io" and info["startUrl"] == r["url"] and info["name"] == "Star Hopper" and info["versionCode"] >= 1, info
         gradle = t["android/app/build.gradle"].decode()
         assert f"applicationId '{pkg}'" in gradle and f"namespace '{pkg}'" in gradle and "com.google.androidbrowserhelper:androidbrowserhelper:" in gradle and "System.getenv('KEYSTORE_PW')" in gradle and "VERSION_1_8" in gradle, gradle
+        assert "targetSdk 36" in gradle and "compileSdk 36" in gradle and "minifyEnabled true" in gradle, "Android 16: Google Play refuses less since 31 August 2026 (docs/PUBLISH.md)"
         assert "com.android.application" in t["android/build.gradle"].decode() and "google()" in t["android/settings.gradle"].decode()
         import xml.dom.minidom as minidom
         man = minidom.parseString(t["android/app/src/main/AndroidManifest.xml"]); act = man.getElementsByTagName("activity")[0]
         assert act.getAttribute("android:name") == "com.google.androidbrowserhelper.trusted.LauncherActivity" and act.getAttribute("android:exported") == "true"
         md = {m.getAttribute("android:name"): m for m in man.getElementsByTagName("meta-data")}
         assert md["android.support.customtabs.trusted.DEFAULT_URL"].getAttribute("android:value") == r["url"] and md["asset_statements"].getAttribute("android:resource") == "@string/asset_statements"
+        # the helper switches this page on at every start: an app whose manifest doesn't name it builds, then closes itself when it's opened
+        manage = "com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity"
+        assert manage in [x.getAttribute("android:name") for x in man.getElementsByTagName("activity")] and man.getElementsByTagName("application")[0].getAttribute("android:manageSpaceActivity") == manage
+        assert md["android.support.customtabs.trusted.MANAGE_SPACE_URL"].getAttribute("android:value") == r["url"]
         data = man.getElementsByTagName("data")[0]; assert data.getAttribute("android:host") == "camp-test.github.io" and data.getAttribute("android:scheme") == "https" and data.getAttribute("android:pathPrefix") == "/star-hopper/"
         strs = {x.getAttribute("name"): x.firstChild.data for x in minidom.parseString(t["android/app/src/main/res/values/strings.xml"]).getElementsByTagName("string")}
         assert strs["app_name"] == "Star Hopper" and "https://camp-test.github.io" in strs["asset_statements"] and "delegate_permission/common.handle_all_urls" in strs["asset_statements"]
@@ -221,11 +226,28 @@ def main():
         dy = t[".github/workflows/tribecode-desktop.yml"].decode(); assert "@tauri-apps/cli@2 build" in dy and "libwebkit2gtk-4.1-dev" in dy and "NOT signed" in dy and "secrets." not in dy
         conf = json.loads(t["desktop/src-tauri/tauri.conf.json"])
         assert conf["build"]["frontendDist"] == r["url"] and conf["productName"] == "Star Hopper" and re.match(r"^[A-Za-z0-9.-]+$", conf["identifier"]) and re.match(r"^1\.0\.\d+$", conf["version"]) and conf["bundle"]["active"] is True, conf
+        assert json.loads(t["desktop/src-tauri/tauri.windows.conf.json"])["bundle"]["targets"] == ["nsis"] and conf["mainBinaryName"] == ".".join(conf["identifier"].split(".")[2:]).replace(".", "-") and conf["bundle"]["publisher"] == conf["identifier"].split(".")[2], conf
         assert 'tauri = { version = "2"' in t["desktop/src-tauri/Cargo.toml"].decode() and f'version = "{conf["version"]}"' in t["desktop/src-tauri/Cargo.toml"].decode() and "generate_context!" in t["desktop/src-tauri/src/main.rs"].decode()
         assert png_size(t["desktop/app-icon.png"]) == (512, 512) and "Run anyway" in t["desktop/README.md"].decode() and "Open Anyway" in t["desktop/README.md"].decode(), "how to open an unsigned app"
         bd = ok(api("/publish/real/build" + Q + "&what=desktop", token=camp)); assert bd["state"] == "ready" and bd["releases"] == f"https://github.com/{full}/releases" and "download" not in bd, bd
         assert ok(api("/publish/real/build" + Q, token=camp))["download"].endswith("/releases/latest/download/app.apk"), "the Android link is untouched"
         assert api("/publish/real/wrapper", "POST", {"project": pid, "kind": "windows", "on": True}, token=camp)[0] == 400
+        # names the tools refuse, found when GitHub built them for real: a Linux package takes plain letters only, and an
+        # Android id has no part that starts with a digit or is a word of Java
+        odd = json.loads(subprocess.check_output(["node", "-e", '''const c = require("./app/ui/pubcore.js"), out = [];
+          for (const [login, title] of [["Kim", "星の冒険"], ["0xabc", "2048"], ["new", "Switch"], ["Kim", "Müllers Spiel"], ["Kim", "Kim's Game & Co"], ["Kim", "...Wait {{for}} it..."]]) {
+            const pkg = c.pkgId(login, c.slug(title)), f = Object.fromEntries(c.wrapperFiles("desktop", { url: "https://kim.github.io/a/", title, pkg, version: 1 }).map(x => [x.path.split("/").pop(), x.text]));
+            out.push({ title, pkg, conf: JSON.parse(f["tauri.conf.json"]), linux: JSON.parse(f["tauri.linux.conf.json"]).productName, menu: f["app.desktop"] }); }
+          console.log(JSON.stringify(out));'''], cwd=ROOT, text=True))
+        for o in odd:
+            assert re.match(r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$", o["pkg"]) and not {"new", "switch", "app"} & set(o["pkg"].split(".")), o
+            assert re.match(r"^[A-Za-z0-9][\x20-\x7e]*$", o["linux"]) and o["conf"]["app"]["windows"][0]["title"] == o["title"] and f'Name={re.sub("[{}]+", " ", o["title"])}\n' in o["menu"], o   # what people read keeps the real name
+        assert [o["linux"] for o in odd] == ["kim-myapp", "2048", "Switch", "kim-mullersspiel", "Kims Game Co", "Wait for it"] and odd[0]["conf"]["productName"] == "星の冒険", odd
+        # the tool that builds and opens these apps on GitHub still fits the build files, and can't release or change anything
+        tries = Path(tmp) / "tries"; subprocess.check_call(["node", "scripts/dev/try-app-builds.js", "write", str(tries)], cwd=ROOT, stdout=subprocess.DEVNULL)
+        ymls = sorted((tries / ".github/workflows").glob("*.yml")); assert [f.name for f in ymls] == ["android-japanese.yml", "android-plain.yml", "desktop-japanese.yml", "desktop-plain.yml", "iphone.yml"]
+        for f in ymls:
+            y = yaml.safe_load(f.read_text()); assert y.get("on", y.get(True)) == {"push": {"branches": ["try/app-builds"]}} and y["permissions"] == {"contents": "read"} and "secrets." not in f.read_text() and "gh release" not in f.read_text(), f.name
         # a message with a number in it travels as a sentence + its parts, so the sheet can say it in any language
         Path(app, "index.html").write_text(GAME.replace("</body>", '<img src="art/missing.png"><script src="gone.js"></script></body>'))
         lo = {c["id"]: c for c in ok(api("/publish/real" + Q, token=camp))["checks"]}["loads"]

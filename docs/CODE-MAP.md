@@ -730,7 +730,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 
 ## Tools for working on TribeCode
 
-`scripts/dev/`, 65 files. More on the ones you will use: [DEV-TOOLS.md](DEV-TOOLS.md).
+`scripts/dev/`, 66 files. More on the ones you will use: [DEV-TOOLS.md](DEV-TOOLS.md).
 
 | File | What it does | Doc |
 | --- | --- | --- |
@@ -798,6 +798,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [test.js](../scripts/dev/test.js) | npm run dev:test — the whole `npm test` suite, in parallel | [TEST-REPORT](TEST-REPORT.md) |
 | [toolbox-shots.py](../scripts/dev/toolbox-shots.py) | Web sizes of the real tool screenshots listed in templates/studio-shots.json | [SCREENSHOT-PERMISSIONS](SCREENSHOT-PERMISSIONS.md) |
 | [trending-check.js](../scripts/dev/trending-check.js) | Validates templates/trending.json (the "Trending on GitHub" feed) before a daily job commits it |  |
+| [try-app-builds.js](../scripts/dev/try-app-builds.js) | Builds and opens, on GitHub, the apps that TribeCode makes for people (Publish &gt; Android app, Computer app, iPhone app) | [PUBLISH](PUBLISH.md) |
 | [vapid-keys.js](../scripts/dev/vapid-keys.js) | Prints a fresh Web Push (VAPID) key pair as environment variables for hosts whose files get wiped (Render's free plan): set both on the service and… |  |
 
-726 files.
+727 files.

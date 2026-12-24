@@ -11,6 +11,7 @@ module.exports = function drift({ repo, getTasks, members }) {
 
   async function mainBranch() {
     for (const b of ['main', 'master', 'trunk']) { try { await git(['rev-parse', '--verify', '--quiet', b]); return b; } catch {} }
+    try { const d = (await git(['symbolic-ref', '--short', '--quiet', 'refs/remotes/origin/HEAD'])).replace(/^origin\//, ''); await git(['rev-parse', '--verify', '--quiet', `refs/heads/${d}`]); return d; } catch {}   // the same answer as gitutil.js mainBranch
     return (await git(['rev-parse', '--abbrev-ref', 'HEAD'])).trim();
   }
 
@@ -18,9 +19,10 @@ module.exports = function drift({ repo, getTasks, members }) {
     if (!repo || !fs.existsSync(path.join(repo, '.git'))) return { enabled: false, reason: 'Give this project a repo (a folder or a GitHub repo, from its overview) to see the drift radar.' };
     if (Date.now() - lastFetch > 5 * 60_000) { lastFetch = Date.now(); git(['fetch', '--all', '--prune', '--quiet']).catch(() => {}); }
     const main = await mainBranch();
-    const refs = (await git(['for-each-ref', '--format=%(refname:short)|%(authorname)|%(committerdate:iso8601)', 'refs/heads', 'refs/remotes'])).split('\n').filter(Boolean)
-      .map(l => { const [ref, author, date] = l.split('|'); return { ref, author, date }; })
-      .filter(r => !/\/HEAD$/.test(r.ref) && r.ref !== main && r.ref !== `origin/${main}`);
+    const refs = (await git(['for-each-ref', '--format=%(refname:short)|%(symref)|%(committerdate:iso8601)|%(authorname)', 'refs/heads', 'refs/remotes'])).split('\n').filter(Boolean)
+      .map(l => { const [ref, link, date, ...who] = l.split('|'); return { ref, link, date, author: who.join('|') }; })
+      .filter(r => !r.link && !/\/HEAD$/.test(r.ref) && r.ref !== main && r.ref !== `origin/${main}`);   // origin/HEAD only points at a branch: its short name is "origin", which showed up as a branch of its own
+    const online = new Set(refs.filter(r => r.ref.startsWith('origin/')).map(r => r.ref.slice(7)));
     const seen = new Set(); const tasks = getTasks();
     const rows = [];
     for (const r of refs) {
@@ -32,7 +34,7 @@ module.exports = function drift({ repo, getTasks, members }) {
       const member = members().find(m => m.name.toLowerCase() === String(r.author).toLowerCase() || short.toLowerCase().startsWith(m.name.toLowerCase() + '/'));
       const days = Math.floor((Date.now() - Date.parse(r.date)) / 86400_000);
       const level = behind > 20 || (!task && ahead > 0 && files.length > 10) ? 'drifting' : behind > 5 || !task ? 'watch' : 'ok';
-      rows.push({ branch: short, author: r.author, member: member ? member.id : null, behind, ahead, files: files.length, sample: files.slice(0, 5), allFiles: files.slice(0, 500), lastCommit: r.date, days, task: task ? { id: task.id, title: task.title, status: task.status } : null, level });
+      rows.push({ branch: short, online: online.has(short), author: r.author, member: member ? member.id : null, behind, ahead, files: files.length, sample: files.slice(0, 5), allFiles: files.slice(0, 500), lastCommit: r.date, days, task: task ? { id: task.id, title: task.title, status: task.status } : null, level });
     }
     const order = { drifting: 0, watch: 1, ok: 2 };
     rows.sort((a, b) => order[a.level] - order[b.level] || b.behind - a.behind);

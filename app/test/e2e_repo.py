@@ -120,12 +120,11 @@ def main():
             host.evaluate("TribeApp.show('repo')")
             wait_text(host, "#repo-strip", "main")
             wait_text(host, "#br-list", "feat/fast-run"); wait_text(host, "#br-list", "feat/slow-mo")
-            wait_text(host, "#br-list", "conflicts with feat/slow-mo", 15000)
-            assert "clean" in host.inner_text("#repo-strip"), host.inner_text("#repo-strip")
-            assert "↑0" in host.inner_text("#repo-strip") and "↓0" in host.inner_text("#repo-strip")
-            wait_text(host, "#ap-body", "Auto-pull main when clean")
+            wait_text(host, "#br-list", "Changes the same lines as feat/slow-mo", 15000)
+            wait_text(host, "#rp-say", "Both are the same"); assert "↑0 ↓0" in host.get_attribute("#rp-say", "title")   # the branch here beside the one on GitHub
+            host.click("#ap-card > summary"); wait_text(host, "#ap-body", "Auto-pull main when clean")   # folded up until somebody wants it
             assert host.locator('#ap-body [data-sw="autopilot.enabled"]:not([disabled])').count() == 1, "host can toggle autopilot"
-            assert host.inner_text("#crumb-label") == "Work board › Code"   # v0.52.0: Board is now Work board
+            assert host.inner_text("#crumb-label") == "Code", host.inner_text("#crumb-label")   # a page of its own, not a tab of the Work board
 
             # ---- 2. phone sends a change with a patch; desktop takes it and applies it ----
             code = api("/invites", "POST", {"hours": 1, "maxUses": 2}, htok)[1]["invite"]["code"]
@@ -136,8 +135,8 @@ def main():
             wait_text(phone, "#sync-status", "connected")
             ptok = phone.evaluate("TribeStore.get().server.token")
             phone.evaluate("localStorage.setItem('tribecode.iosHint', '1'); document.querySelector('.ios-hint') && document.querySelector('.ios-hint').remove()")
-            phone.click('#menu-btn'); phone.click("#nest-ws-tasks"); phone.click("#wt-more"); phone.click("#wt-more-pop #wm-repo")   # v0.51.0: Code sits under More on the Work board;   # phones: Project Hub lives in the panel
-            phone.wait_for_selector('#ap-body [data-sw="autopilot.enabled"][disabled]')  # only the host toggles autopilot
+            phone.click('#menu-btn'); phone.click("#pin-repo [data-pnav='repo']")   # phones: the project's rows live in the panel
+            phone.wait_for_selector('#ap-body [data-sw="autopilot.enabled"][disabled]', state="attached")  # only the host toggles autopilot
             phone.click("#repo-send")
             phone.fill("#sd-title", "Amber lantern at night")
             phone.fill("#sd-desc", "The campfire lantern should glow amber after dark.")
@@ -258,6 +257,7 @@ def main():
             assert sh("git", "-C", repo, "rev-parse", "--verify", "--quiet", r["branch"]), "integration/<date> branch kept"
             assert len(sh("git", "-C", repo, "worktree", "list").splitlines()) == 1
             wait_text(host, "#int-list", "merged")
+            host.click("#act-card > summary")   # Activity is folded up; its line says the newest thing
             wait_text(host, "#act-list", "Integrated feat/fast-run")
 
             # the conflicting branch is stopped, nothing is pushed

@@ -101,12 +101,17 @@
   const tabsOf = w => DEST.filter(d => d.group === w && shown(d));
   const wsOf = key => { const d = byKey(key); return d && WS[d.group] ? d.group : null; };
   const TKEY = w => `tribecode.tab.${w}`;
+  // The tab a workspace opens on. Code is never the one the Work board comes back to: its row said "Work board" and Code
+  // opened again, so there was no way back from Code with that row.
+  const lastTab = w => { const k = lsGet(TKEY(w)); return k === 'repo' ? '' : k; };
+  // A project with code has a Code row of its own (pinned(), below): there Code is a page like Files, not a tab of the Work board.
+  const codePage = () => { const p = PJ() && PJ().cur && PJ().cur(); return !!(p && p.hasRepo); };
   // A workspace opens on its last tab (if it is still there).
   // feat/setup-flow: until the project is "going" (stage.js), the Work board is just the Work board (deep links still work)
   const gated = w => w === 'tasks' && !!document.body.dataset.stage && document.body.dataset.stage !== 'going' && document.body.dataset.repo !== '1';   // qa-pass: brought-in code keeps the tabs
   window.addEventListener('tribe:stage', () => { tabsSig = ''; drawTabs(); });
   function openWs(w) {
-    const last = gated(w) ? 'tasks' : lsGet(TKEY(w)), list = adTabs(w, tabsOf(w), null);
+    const last = gated(w) ? 'tasks' : lastTab(w), list = adTabs(w, tabsOf(w), null);
     // feat/agents-free: a Beginner (modes.js) sees no Agents Hub tabs, and the row used to do nothing, leaving Files on
     // screen. The row always opens its workspace: the first tab of the group, whatever the mode.
     const d = list.find(x => x.key === last) || list[0] || DEST.find(x => x.group === w && (!x.when || x.when()));
@@ -177,13 +182,19 @@
     const TI = window.TribeIcons, tabIco = k => TI && TAB_ICO[k] ? `<span class="wt-ic">${TI.svg(TAB_ICO[k], 16)}</span>` : '';   // a quiet stroke icon beside each tab (app/ui/icons.js)
     const w = wsOf(cur);
     if (gated(w) && cur === 'tasks') { if (document.body.classList.contains('ws-tabbed')) document.body.classList.remove('ws-tabbed'); if (!bar.classList.contains('hidden')) bar.classList.add('hidden'); tabsSig = ''; return; }   // feat/setup-flow
+    if (cur === 'repo' && codePage()) {   // its own page: its own title, no Work board tabs over it; the address stays the same
+      if (document.body.classList.contains('ws-tabbed')) document.body.classList.remove('ws-tabbed'); if (!bar.classList.contains('hidden')) bar.classList.add('hidden'); tabsSig = '';
+      if (location.hash !== '#/tasks/repo') history.replaceState(null, '', location.pathname + location.search + '#/tasks/repo');
+      setCrumb('Code');   // the project's code can turn up after the page opened
+      return;
+    }
     document.body.classList.toggle('ws-tabbed', !!w);
     if (!w) {
       if (!bar.classList.contains('hidden')) bar.classList.add('hidden');
       if (/^#\/(tasks|agents|docs)\//.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
       return;
     }
-    lsSet(TKEY(w), cur);
+    if (cur !== 'repo') lsSet(TKEY(w), cur);
     const ad = AD(w), list = adTabs(w, tabsOf(w), cur).filter(t => !gated(w) || t.key === 'tasks' || t.key === cur), d = byKey(cur);
     const CF = window.TribeCodeFiles, code = w === 'docs' && !!document.getElementById('cf-switch'), cfm = code && CF ? CF.mode() : 'files';
     const sig = w + '|' + cur + '|' + list.map(t => t.key + (counts[t.key] || 0)).join(',') + (ad ? '|' + ad.sig() : '') + (w === 'docs' ? '|' + code + cfm : '');
@@ -210,16 +221,18 @@
     if (onTab && row && (onTab.offsetLeft < row.scrollLeft || onTab.offsetLeft + onTab.offsetWidth > row.scrollLeft + row.clientWidth)) row.scrollLeft = onTab.offsetLeft - 12;   // the current tab stays in view
     const want = `#/${w}/${d.slug}`;
     if (location.hash !== want && !/^#\/(agents-hub|secretary)$/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search + want);
-    const crumb = $("#crumb-label"), text = WS[w].label === d.tab ? WS[w].label : `${WS[w].label} › ${d.tab}`;   // no "Files › Files"
-    // feat/languages: the label on screen may be this text in the person's language. Comparing the live text with the
-    // English rewrote it on every pass, the translator translated it again, and the watcher below (crumb-label) called
-    // this again: Files froze in every language but English. The label is up to date when it shows either form.
-    const shown = crumb ? crumb.textContent : '', local = window.TribeI18n && window.TribeI18n.t ? window.TribeI18n.t(text) : text;
+    setCrumb(WS[w].label === d.tab ? WS[w].label : `${WS[w].label} › ${d.tab}`);   // no "Files › Files"
+  }
+  // feat/languages: the label on screen may be this text in the person's language. Comparing the live text with the
+  // English rewrote it on every pass, the translator translated it again, and the watcher below (crumb-label) called
+  // drawTabs again: Files froze in every language but English. The label is up to date when it shows either form.
+  function setCrumb(text) {
+    const crumb = $('#crumb-label'), shown = crumb ? crumb.textContent : '', local = window.TribeI18n && window.TribeI18n.t ? window.TribeI18n.t(text) : text;
     if (crumb && shown !== text && shown !== local) crumb.textContent = text;
   }
   // More views (the Work board): Bugs inbox, Proposals, Milestones, Code, Visuals, Roles, Requests: a small menu under the button
   function moreViews(anchor) {
-    const cur = current(), extra = tabsOf('tasks').filter(t => !TASKS_MAIN.includes(t.key));
+    const cur = current(), extra = tabsOf('tasks').filter(t => !TASKS_MAIN.includes(t.key) && !(t.key === 'repo' && codePage()));
     const el = pop(anchor, `<div class="sh-menu" id="wt-more-menu">${extra.map(t => { const n = COUNT[t.key] && counts[t.key] ? counts[t.key] : 0;
       return `<button data-dest="${esc(t.key)}" id="wm-${esc(t.key)}" class="${t.key === cur ? 'on' : ''}">${ico(t.icon)}<span>${esc(t.label)}</span>${n ? `<span class="n ${HOT[t.key] ? 'hot' : ''}">${n}</span>` : ''}</button>`; }).join('')}</div>`, { id: 'wt-more-pop', side: 'below' });
     el.querySelectorAll('[data-dest]').forEach(b => b.onclick = () => go(b.dataset.dest));
@@ -236,7 +249,7 @@
   // The Tasks & Board row also carries data-nav="tasks" (the Work board); with another tab remembered it opens that one instead.
   addEventListener('click', e => {
     const r = e.target.closest && e.target.closest('#nest-ws-tasks'); if (!r) return;
-    const last = lsGet(TKEY('tasks')); if (!last || last === 'tasks' || !tabsOf('tasks').some(t => t.key === last)) return;
+    const last = lastTab('tasks'); if (!last || last === 'tasks' || !tabsOf('tasks').some(t => t.key === last)) return;
     e.preventDefault(); e.stopImmediatePropagation(); go('ws-tasks');
   }, true);
   // Deep links: #/tasks/bugs, #/agents/conflicts.
@@ -539,8 +552,9 @@
     const repo = $('#pin-repo');
     // Pinned links sit in the tool list as plain rows (no separate card): the code repository. Preview game / app and Website are
     // rows under the core ones now, shown only when they apply (feat/sidebar-widgets, app/ui/widgets.js).
-    if (repo) repo.innerHTML = p && p.hasRepo ? `<button class="nest-row pin-row" data-nav="repo" data-pnav="repo" title="The project’s code: versions and saved changes">${ico('i-git', 20)}<span>Code</span></button>` : '';
-    setTimeout(markActive, 0);   // re-drawn rows keep the lit state
+    const row = p && p.hasRepo ? `<button class="nest-row pin-row" data-nav="repo" data-pnav="repo" title="The project’s code: versions and saved changes">${ico('i-git', 20)}<span>Code</span></button>` : '';
+    if (repo && repo.dataset.row !== String(!!row)) { repo.dataset.row = String(!!row); repo.innerHTML = row; }   // only when it comes or goes: drawn anew each time, the lit row blinked
+    setTimeout(markActive, 0);   // a row that just came gets its lit state
     if (p && p.hasRepo && repoBranch[p.id] === undefined) { repoBranch[p.id] = ''; C.api(`/projects/${encodeURIComponent(p.id)}/workspace`).then(w => { const b = w.branch && w.branch.exists ? w.branch.branch : (w.repo ? (w.repo.remote ? w.repo.remote.replace(/^https?:\/\/(www\.)?/, '').replace(/\.git$/, '') : 'local repo') : ''); repoBranch[p.id] = b; const el = $('#pin-repo [data-pnav]'); if (el && b) el.title = `The project’s code (${b === 'local repo' ? 'on this computer' : b})`; }).catch(() => {}); }
     const chats = $('#pin-chats'), strip = $('#pin-strip'), m = strip && !strip.classList.contains('hidden') && /(\d+) pinned/.exec(strip.textContent);
     if (chats) chats.innerHTML = m ? `<button class="nest-row small" id="pin-chat-open">${ico('i-pin')}<span>${m[1]} pinned in chat</span></button>` : '';

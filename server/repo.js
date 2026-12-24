@@ -80,12 +80,13 @@ module.exports = function repoHub({ repo, store, str, broadcast, postChat, creat
 
   async function computeStatus() {
     if (!enabled()) return { enabled: false, reason: 'No repo yet: give this project a folder or a GitHub repo (from its overview) and it shows up here.' };
-    const branch = (await G.gitTry(['rev-parse', '--abbrev-ref', 'HEAD'])).out || '(no commits)';
+    const named = await G.headBranch(), sha = (await G.gitTry(['rev-parse', '--short', '--verify', '--quiet', 'HEAD'])).out;
+    const branch = named || 'HEAD';   // 'HEAD': an older version is open, no branch
     const main = await G.mainBranch();
     let upstream = null;
     const u = await G.gitTry(['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}']);
     if (u.code === 0 && u.out) upstream = u.out;
-    else if ((await G.gitTry(['rev-parse', '--verify', '--quiet', `refs/remotes/origin/${branch}`])).code === 0) upstream = `origin/${branch}`;
+    else if (named && (await G.gitTry(['rev-parse', '--verify', '--quiet', `refs/remotes/origin/${branch}`])).code === 0) upstream = `origin/${branch}`;
     let ahead = 0, behind = 0;
     if (upstream) { const c = await G.gitTry(['rev-list', '--left-right', '--count', `${upstream}...HEAD`]); if (c.code === 0) [behind, ahead] = c.out.split(/\s+/).map(Number); }
     const porcelain = (await G.gitTry(['--no-optional-locks', 'status', '--porcelain=v1'])).out.split('\n').filter(Boolean)
@@ -100,11 +101,13 @@ module.exports = function repoHub({ repo, store, str, broadcast, postChat, creat
     const commits = (await G.gitTry(['log', '-n', '8', '--format=%h%x1f%an%x1f%s%x1f%cI'])).out.split('\n').filter(Boolean)
       .map(l => { const [sha, author, subject, at] = l.split('\x1f'); return { sha, author, subject, at }; });
     const remoteUrl = cleanUrl((await G.gitTry(['remote', 'get-url', 'origin'])).out);
-    const gh = remoteUrl.match(/github\.com[:/]+([^/]+\/[^/.]+?)(?:\.git)?\/?$/);
+    const gh = remoteUrl.match(/github\.com[:/]+([^/]+\/[^/]+?)(?:\.git)?\/?$/);
     let radar = { branches: [] }; try { radar = await drift.radar(); } catch {}
-    const branches = (radar.branches || []).map(b => ({ branch: b.branch, author: b.author, ahead: b.ahead, behind: b.behind, files: b.files, level: b.level, days: b.days, task: b.task, lastCommit: b.lastCommit }));
-    const originHead = upstream ? (await G.gitTry(['log', '-1', '--format=%cI', upstream])).out : '';
-    return { enabled: true, name: path.basename(repo), branch, main, upstream, ahead, behind,
+    const branches = (radar.branches || []).map(b => ({ branch: b.branch, author: b.author, ahead: b.ahead, behind: b.behind, files: b.files, level: b.level, days: b.days, online: b.online, task: b.task, lastCommit: b.lastCommit }));
+    const [originHead = '', tipBy = '', ...tipText] = upstream ? (await G.gitTry(['log', '-1', '--format=%cI%x1f%an%x1f%s', upstream])).out.split('\x1f') : [];
+    // the branch on GitHub that belongs to the open one: its name there, and the last change it got
+    const online = upstream ? { branch: upstream.replace(/^[^/]+\//, ''), at: originHead || null, author: tipBy, subject: tipText.join(' ') } : null;
+    return { enabled: true, name: path.basename(repo), branch, detached: !named, sha: sha || null, online, main, upstream, ahead, behind,
       dirty: dirty.slice(0, 40), dirtyCount: dirty.length, untrackedCount: untracked.length,
       commits, branches, remote: remoteUrl ? { url: remoteUrl, github: gh ? gh[1] : null } : null,
       ci: await ciStatus(gh && gh[1], main), lastPush: settings.lastPush || null, originUpdated: originHead || null,
@@ -126,11 +129,11 @@ module.exports = function repoHub({ repo, store, str, broadcast, postChat, creat
   }
 
   const strip = s => JSON.stringify({ ...s, lastFetch: undefined, checked: undefined });
-  async function poll({ force = false } = {}) {
+  async function poll({ force = false, fetch = true } = {}) {
     if (!enabled() || (polling && !force)) return status;
     polling = true;
     try {
-      if (Date.now() - lastFetch > FETCH_MS && await G.hasRemote()) { lastFetch = Date.now(); await G.locked(() => G.gitTry(['fetch', '--all', '--prune', '--quiet'], repo, { timeout: 60_000 })); }
+      if (fetch && Date.now() - lastFetch > FETCH_MS && await G.hasRemote()) { lastFetch = Date.now(); await G.locked(() => G.gitTry(['fetch', '--all', '--prune', '--quiet'], repo, { timeout: 60_000 })); }
       let next = await computeStatus();
       if (settings.autopilot.enabled && await autopilot(next)) next = await computeStatus();
       next.checked = new Date().toISOString();
@@ -142,6 +145,13 @@ module.exports = function repoHub({ repo, store, str, broadcast, postChat, creat
     } catch (e) { console.error('repo poll:', e.message); }
     finally { polling = false; }
     return status;
+  }
+
+  // Somebody opens the Code page: a branch opened a moment ago (in VS Code, say) shows at once, not at the next round.
+  async function fresh() {
+    if (!enabled() || status.loading) return;   // loading: the first round is on its way and tells everyone
+    if ((await G.headBranch() || 'HEAD') !== status.branch) return Promise.race([poll({ force: true, fetch: false }), new Promise(r => setTimeout(r, 1500))]);
+    if (Date.now() - Date.parse(status.checked || 0) > 5000) poll().catch(() => {});   // the rest follows on its own (a 'repo' message when something changed)
   }
 
   // ---------- autopilot ----------
@@ -161,7 +171,7 @@ module.exports = function repoHub({ repo, store, str, broadcast, postChat, creat
       else log('push-failed', `Autopilot could not push ${st.main}: ${(r.err || r.out).split('\n')[0]}`);
     }
     // 2. Commit + push TRIBE_CONTEXT.md and the tribe folder docs (only when on main and in sync).
-    if (o.commitContext && st.branch === st.main && st.behind === 0 && Date.now() - (settings.lastContextCommit || 0) > COMMIT_EVERY_MS) {
+    if (o.commitContext && st.sha && st.branch === st.main && st.behind === 0 && Date.now() - (settings.lastContextCommit || 0) > COMMIT_EVERY_MS) {
       const paths = [...(settings.contextInRepo && !settings.keepContextLocal ? [CONTEXT_FILE] : []), ...(tribeRel() ? [tribeRel()] : [])];
       if (paths.length && (await G.gitTry(['status', '--porcelain', '--', ...paths])).out) {
         settings.lastContextCommit = Date.now(); saveSettings();
@@ -297,6 +307,7 @@ module.exports = function repoHub({ repo, store, str, broadcast, postChat, creat
       return res.end(md);
     }
     if (a === 'repo') {
+      if (m === 'GET' && !b) await fresh();
       if (m === 'GET' && !b) return send(res, 200, { status, settings: publicSettings(), activity: activity(40), master: integrator.masterAgent(), gitVersion: (await G.gitVersion()).join('.') });
       if (m === 'GET' && b === 'activity') return send(res, 200, { activity: activity(200) });
       if (m === 'GET' && b === 'branches') return send(res, 200, enabled() ? await integrator.collect() : { enabled: false, branches: [], pairs: [] });

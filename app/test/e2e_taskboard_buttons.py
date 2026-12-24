@@ -78,8 +78,10 @@ def main():
             pg.wait_for_function("window.TribeClient && TribeClient.connected() && window.TribeShell", timeout=20000)
             pg.evaluate(f"TribeProjects.switchTo('{pid}', 'home')"); pg.wait_for_timeout(900)
             def go(v):
+                if pg.locator("body > .ui-scrim").count(): pg.keyboard.press("Escape"); pg.wait_for_function("!document.querySelector('body > .ui-scrim')", timeout=3000)   # Connect GitHub on the Code page
                 pg.evaluate(CLOSE); pg.evaluate("try { localStorage.setItem('tribecode.tasksView', 'list'); TribeTasks.view('list'); TribeTasks.filter(''); } catch (e) {}")
                 pg.evaluate(f"TribeShell.go('{v}')"); pg.wait_for_timeout(1100)
+                if v == "repo": pg.evaluate("document.querySelectorAll('#view-repo .rp-fold').forEach(d => d.open = true)")   # Autopilot is folded up; its switches count too
 
             # ---- the named buttons, exactly
             go("board")

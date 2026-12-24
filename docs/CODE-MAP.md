@@ -509,7 +509,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [reco.js](../app/ui/reco.js) | Recommended next (v0.27): a small card on the project dashboard that senses what the project is (server/sense.js: game, site, app, business…), where… |  |
 | [relaysettings.js](../app/ui/relaysettings.js) | Calls that work anywhere: Settings › Tribe & admin › Calls | [TEST-LINK](TEST-LINK.md) |
 | [reorder.js](../app/ui/reorder.js) | Put the rail and the sidebar in your own order |  |
-| [repo.js](../app/ui/repo.js) | Repo view: live status of the project’s code repository, autopilot (host), "needs a desktop" change requests, branches with drift + conflict hints… |  |
+| [repo.js](../app/ui/repo.js) | The Code page: which branch is open in TribeCode and which one is on GitHub, side by side; every branch and whether GitHub has it; "needs a desktop… |  |
 | [repohero.js](../app/ui/repohero.js) | The pinned repo hero, with "Flare": real imagery on the screen's one hero area | [DESIGN-SYSTEM](DESIGN-SYSTEM.md) |
 | [requests.js](../app/ui/requests.js) | Requests: the one way to put your changes into the main version, and the one list of what others asked to add | [LIVING-REPO](LIVING-REPO.md) [REQUESTS-RESEARCH](REQUESTS-RESEARCH.md) |
 | [restorepoints.js](../app/ui/restorepoints.js) | Restore points of a cloud tribe: the list in Settings &gt; Tribe & admin &gt; Backups, and going back to one | [RESTORE-POINTS](RESTORE-POINTS.md) |

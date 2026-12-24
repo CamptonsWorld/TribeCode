@@ -1,18 +1,20 @@
-// Repo view: live status of the project’s code repository, autopilot (host), "needs a desktop" change requests,
-// branches with drift + conflict hints, integrations, and the activity log. Also the floating
-// Context window (TRIBE_CONTEXT.md, Ctrl+Shift+K).
+// The Code page: which branch is open in TribeCode and which one is on GitHub, side by side; every branch and whether
+// GitHub has it; "needs a desktop" change requests, integrations, the last saved changes; autopilot (host) and the
+// activity log folded away. Also the floating Context window (TRIBE_CONTEXT.md, Ctrl+Shift+K).
 (function () {
   const $ = s => document.querySelector(s);
   const C = window.TribeClient;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const ago = iso => { if (!iso) return '–'; const s = (Date.now() - Date.parse(iso)) / 1000; return s < 60 ? 'just now' : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : `${Math.floor(s / 86400)} d ago`; };
+  const ago = iso => { if (!iso) return '–'; const I = window.TribeI18n; if (I && I.rel && I.lang && I.lang() !== 'en') return I.rel(iso); const s = (Date.now() - Date.parse(iso)) / 1000; return s < 60 ? 'just now' : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : `${Math.floor(s / 86400)} d ago`; };
   const toast = m => window.TribeApp && window.TribeApp.toast(m);
   const me = () => C.state().me || {};
   const isHost = () => me().role === 'host';
   const canEdit = () => me().role && me().role !== 'spectator';
   const icon = (id, sz = 15) => `<svg class="i" style="width:${sz}px;height:${sz}px"><use href="#i-${id}"/></svg>`;
   let st = { status: null, settings: null, activity: [], master: null }, changes = [], integrations = [], branches = null, openCr = new Set(), checks = {}, busy = new Set();
-  let visible = false;
+  let visible = false, of = null, allBr = false;   // of: the project the page was filled for
+  const T = (x, v) => { let t = window.TribeI18n && window.TribeI18n.t ? window.TribeI18n.t(x, x) || x : x; if (v) for (const k in v) t = t.split('{' + k + '}').join(v[k]); return t; };
+  const N = (n, one, many, v) => T(n === 1 ? one : many, { n, ...v });
 
   // ---------- DOM: rail button, side item, view section, title-bar Context button ----------
   function inject() {
@@ -21,24 +23,19 @@
     const main = $('#main');
     if (main && !$('#view-repo')) main.insertAdjacentHTML('beforeend', `
      <section id="view-repo" class="hidden">
-      <div class="view-head"><h1>Code repository</h1><span class="faint" id="repo-sub"></span>
-        <button class="btn" id="repo-refresh" style="margin-left:auto" title="Fetch and refresh">${icon('refresh')}Refresh</button>
-        <button class="btn primary" id="repo-send">${icon('upload')}Send to a desktop</button></div>
+      <div class="view-head"><h1><span class="rp-h1i" aria-hidden="true">${icon('git', 18)}</span>Code</h1><span class="faint" id="repo-sub"></span>
+        <span class="rp-acts"><button class="btn" id="repo-files">${icon('folder')}Browse files</button>
+        <button class="btn" id="repo-send" title="Hand a change to someone at a computer">${icon('upload')}Send to a desktop</button>
+        <button class="btn rp-ico" id="repo-refresh" title="Refresh" aria-label="Refresh">${icon('refresh')}</button></span></div>
       <div class="repo-strip" id="repo-strip"></div>
-      <div class="repo-grid">
-        <div class="repo-col">
-          <section class="card" id="cr-card"><h3>${icon('upload', 17)}Change requests<span class="chip" id="cr-count">0</span></h3>
-            <div class="lead">Changes sent from phones and anywhere you can't push. Anyone (or any agent) can take one; patches apply into <code>change/&lt;id&gt;</code> with one click.</div>
-            <div id="cr-list"></div></section>
-          <section class="card" id="br-card"><h3>${icon('git', 17)}Branches</h3><div class="lead" id="br-lead">Every branch compared with main, with drift and conflict hints.</div><div id="br-list"></div></section>
-          <section class="card" id="int-card"><h3>${icon('vote', 17)}Integrations</h3><div class="lead">The integrator agent proposes a merge order; humans approve on the Work board; then it merges, checks and pushes.</div><div id="int-list"></div></section>
-        </div>
-        <div class="repo-col">
-          <section class="card" id="ap-card"><h3>${icon('zap', 17)}Autopilot</h3><div id="ap-body"></div></section>
-          <section class="card" id="act-card"><h3>${icon('list', 17)}Activity</h3><div id="act-list" class="act-list"></div></section>
-          <section class="card" id="cm-card"><h3>${icon('git', 17)}Recent saved changes</h3><div id="cm-list"></div></section>
-        </div>
-      </div>
+      <section class="card" id="br-card"><h3>${icon('git', 17)}Branches<span class="chip" id="br-count" hidden></span></h3><div class="lead" id="br-lead"></div><div id="br-list"></div></section>
+      <section class="card" id="cr-card" hidden><h3>${icon('upload', 17)}Change requests<span class="chip" id="cr-count">0</span></h3>
+        <div class="lead">Changes sent from phones. Anyone at a computer can take one.</div>
+        <div id="cr-list"></div></section>
+      <section class="card" id="int-card" hidden><h3>${icon('merge', 17)}Integrations</h3><div class="lead">Branches brought together into the main version, once people approve.</div><div id="int-list"></div></section>
+      <section class="card" id="cm-card"><h3>${icon('check', 17)}Recent saved changes</h3><div id="cm-list"></div></section>
+      <details class="card rp-fold" id="ap-card"><summary>${icon('zap', 17)}<b>Autopilot</b><span class="faint" id="ap-state"></span></summary><div id="ap-body"></div></details>
+      <details class="card rp-fold" id="act-card"><summary>${icon('list', 17)}<b>Activity</b><span class="faint" id="act-last"></span></summary><div id="act-list" class="act-list"></div></details>
      </section>`);
     const tb = $('.titlebar'), sync = $('#sync-status');
     if (tb && sync && !$('#ctx-btn')) sync.insertAdjacentHTML('beforebegin', `<button class="ctx-btn" id="ctx-btn" title="Tribe context (Ctrl Shift K)">${icon('doc', 14)}<span>Context</span></button>`);
@@ -48,9 +45,12 @@
   // ---------- loading ----------
   async function load() {
     visible = true;
+    const pj = C.project && C.project();
+    if (of !== pj) { of = pj; st = { status: null, settings: null, activity: [], master: null }; changes = []; integrations = []; branches = null; checks = {}; openCr = new Set(); allBr = false; if (C.connected()) renderAll(); }   // the project before goes at once
     if (!C.connected()) return renderOffline();
     try {
       const [r, cr, ints] = await Promise.all([C.api('/repo'), C.api('/changes'), C.api('/integrations')]);
+      if (of !== pj) return;
       st = r; changes = cr.changes; integrations = ints.integrations;
       renderAll();
       loadBranches();
@@ -60,52 +60,69 @@
       toast('Could not load the code repository: ' + e.message);
     }
   }
+  // none: no code yet · wait: being read · ok: all of it. CSS hides the cards that have nothing to say (repo.css).
+  const phase = k => { $('#view-repo').dataset.code = k; };
   function renderLocal() {
-    $('#repo-sub').textContent = '';
+    phase('none'); $('#repo-sub').textContent = '';
     $('#repo-strip').innerHTML = window.TribeNextOpts.card('repo');
-    // the cards that need git (shared workspace, shipping, change requests) step aside on a phone-only tribe
-    document.querySelectorAll('#view-repo .card, #view-repo section').forEach(c => { if (!c.contains($('#repo-strip')) && !c.querySelector('#repo-strip')) c.hidden = true; });
-    if ($('#repo-send')) $('#repo-send').hidden = true;
     for (const id of ['#cr-list', '#br-list', '#int-list', '#ap-body', '#act-list', '#cm-list']) $(id).innerHTML = '';
+    $('#cr-card').hidden = $('#int-card').hidden = true;
   }
   let brTimer = null;
   async function loadBranches() {
-    if (!st.status || !st.status.enabled) { branches = null; renderBranches(); return; }
-    try { branches = await C.api('/repo/branches'); } catch { branches = null; }
+    if (!st.status || !st.status.enabled || st.status.loading) { branches = null; renderBranches(); return; }
+    const pj = of; let got = null; try { got = await C.api('/repo/branches'); } catch {}
+    if (of !== pj) return;
+    branches = got;
     renderBranches();
   }
   const reloadBranchesSoon = () => { clearTimeout(brTimer); brTimer = setTimeout(loadBranches, 800); };
   function renderAll() { renderStrip(); renderChanges(); renderBranches(); renderIntegrations(); renderAutopilot(); renderActivity(); renderCommits(); }
 
   function renderOffline() {
-    $('#repo-sub').textContent = '';
+    phase('none'); $('#repo-sub').textContent = '';
     $('#repo-strip').innerHTML = '<span class="faint">The code repository view is shared, so it needs a tribe. Click <b>Invite friends</b> to start or join one.</span>';
     for (const id of ['#cr-list', '#br-list', '#int-list', '#ap-body', '#act-list', '#cm-list']) $(id).innerHTML = '';
+    $('#cr-card').hidden = $('#int-card').hidden = true;
   }
 
-  // ---------- status strip ----------
+  // ---------- the two copies: the branch open in TribeCode, and the one on GitHub ----------
+  const ghUrl = branch => { const g = st.status && st.status.remote && st.status.remote.github; return g ? `https://github.com/${g}${branch ? '/tree/' + String(branch).split('/').map(encodeURIComponent).join('/') : ''}` : ''; };
   function renderStrip() {
-    const s = st.status || {};
+    const s = st.status, box = $('#repo-strip'), sub = $('#repo-sub');
+    if (!s || s.loading) { phase('wait'); sub.textContent = ''; box.innerHTML = `<span class="faint">${esc(T('Reading the code…'))}</span>`; return; }
     if (!s.enabled) {
-      $('#repo-sub').textContent = '';
-      $('#repo-strip').innerHTML = `<span class="rs-item">${icon('git')}<span class="faint">${esc(s.reason || (s.loading ? 'Reading the code…' : 'No code repository connected to this project yet.'))}</span></span>`;
+      phase('none'); sub.textContent = '';
+      box.innerHTML = `<div class="rp-none"><b>${esc(T('No code here yet'))}</b><span class="faint">${esc(T('Give this project a folder or a GitHub repository, and its code and branches show up here.'))}</span></div>`;
       return;
     }
-    $('#repo-sub').textContent = s.remote && s.remote.github ? s.remote.github : s.name;
-    const ci = s.ci ? `<span class="rs-item" title="${esc(s.ci.workflow || '')}"><span class="dot" style="background:${s.ci.conclusion === 'success' ? 'var(--online)' : s.ci.conclusion === 'failure' ? 'var(--ember)' : 'var(--amber)'}"></span>CI ${esc(s.ci.conclusion || s.ci.status)}</span>` : '';
-    $('#repo-strip').innerHTML = `
-      <span class="rs-item rs-branch" title="Checked-out branch">${icon('git')}<b>${esc(s.branch)}</b></span>
-      <span class="rs-item" title="${s.upstream ? `Compared with ${esc(s.upstream)}` : 'No upstream branch'}"><span class="${s.ahead ? 'up' : ''}">↑${s.ahead || 0}</span> <span class="${s.behind ? 'down' : ''}">↓${s.behind || 0}</span></span>
-      <span class="rs-item ${s.dirtyCount ? 'warn' : ''}" title="${esc((s.dirty || []).map(f => f.code + ' ' + f.path).join('\n') || 'Working tree clean')}">${s.dirtyCount ? `${s.dirtyCount} changed file${s.dirtyCount > 1 ? 's' : ''}` : 'clean'}${s.untrackedCount ? ` · ${s.untrackedCount} untracked` : ''}</span>
-      <span class="rs-item" title="Last push by TribeCode / last update on origin">last push ${esc(ago(s.lastPush || s.originUpdated))}</span>
-      ${ci}
-      <span class="rs-item faint rs-end" title="Polled every 20 s, fetched every 2 min">${st.settings && st.settings.autopilot.enabled ? '<span class="dot" style="background:var(--live)"></span>autopilot on · ' : ''}checked ${esc(ago(s.checked))}</span>`;
+    phase('ok');
+    const gh = s.remote && s.remote.github, on = s.online, a = s.ahead || 0, b = s.behind || 0;
+    sub.innerHTML = gh ? `<a href="${esc(ghUrl())}" target="_blank" rel="noopener" title="${esc(T('Open on GitHub'))}">${esc(gh)}</a>` : esc(s.name || '');
+    const unsaved = (s.dirtyCount || 0) + (s.untrackedCount || 0);
+    const there = !s.remote ? '' : gh ? T('On GitHub') : T('Shared copy');
+    const left = `<div class="rp-side"><span class="eyebrow">${esc(T('In TribeCode'))}</span>
+        <b class="rp-br" id="rp-here">${icon('git', 16)}<span>${esc(s.detached ? T('An older version') : s.branch)}</span></b>
+        <span class="${unsaved ? 'rp-warn' : 'faint'}" title="${esc((s.dirty || []).map(f => f.path).join('\n'))}">${esc(!s.sha && !s.detached ? T('Nothing saved yet') : unsaved ? N(unsaved, '1 file not saved yet', '{n} files not saved yet') : T('Everything is saved'))}</span></div>`;
+    const tag = gh && on ? 'a' : 'div';
+    const right = !s.remote ? `<div class="rp-side rp-off"><span class="eyebrow">GitHub</span><b class="rp-br">${esc(T('Not connected'))}</b>${window.TribeHome && isHost() ? `<button class="linkish" id="rp-connect">${esc(T('Connect GitHub'))}</button>` : `<span class="faint">${esc(T('The code is only in TribeCode.'))}</span>`}</div>`
+      : `<${tag} class="rp-side${on ? '' : ' rp-off'}"${tag === 'a' ? ` href="${esc(ghUrl(on.branch))}" target="_blank" rel="noopener" title="${esc(T('Open on GitHub'))}"` : ''}><span class="eyebrow">${esc(there)}</span>
+        <b class="rp-br" id="rp-there">${on ? `${icon('git', 16)}<span>${esc(on.branch)}</span>${gh ? icon('link', 14).replace('class="i"', 'class="i rp-out"') : ''}` : esc(T('Not there yet'))}</b>
+        <span class="faint rp-tip" title="${esc(on ? on.subject : '')}">${on ? `${esc(on.subject)}${on.at ? ` · ${esc(ago(on.at))}` : ''}` : esc(s.detached ? T('An older version has no branch.') : T('This branch is only in TribeCode.'))}</span></${tag}>`;
+    const say = !on ? '' : a && b ? T('Both changed: {a} new here, {b} new there', { a, b }) : a ? N(a, '1 saved change to send', '{n} saved changes to send') : b ? N(b, '1 new change to get', '{n} new changes to get') : T('Both are the same');
+    const ci = s.ci && s.ci.conclusion ? `<span class="rp-ci" title="${esc(s.ci.workflow || '')}"><span class="dot" style="background:${s.ci.conclusion === 'success' ? 'var(--online)' : s.ci.conclusion === 'failure' ? 'var(--ember)' : 'var(--amber)'}"></span>${esc(s.ci.conclusion === 'success' ? T('Checks passed') : s.ci.conclusion === 'failure' ? T('Checks failed') : s.ci.conclusion)}</span>` : '';
+    box.innerHTML = `<div class="rp-two">${left}${right}</div>
+      <div class="rp-line"><span class="rp-say" id="rp-say" data-tone="${!on ? '' : a || b ? 'diff' : 'same'}" title="${esc(on ? `↑${a} ↓${b}` : '')}">${say ? `<span class="dot"></span>${esc(say)}` : ''}</span>${ci}
+        <span class="faint rp-when">${esc(T('Checked {when}', { when: ago(s.checked) }))}</span>
+        ${isHost() && b ? `<button class="btn sm" id="ap-sync-now">${esc(T('Update now'))}</button>` : ''}</div>`;
+    const cn = $('#rp-connect'); if (cn) cn.onclick = () => window.TribeHome.github(load);
   }
 
   // ---------- change requests ----------
   const crChip = c => c.status === 'done' ? '<span class="chip teal">done</span>' : c.status === 'claimed' ? `<span class="chip peer">taken · ${esc(c.claimedByName || '')}</span>` : '<span class="chip amber">open</span>';
   function renderChanges() {
     const list = changes.filter(c => c.status !== 'done').concat(changes.filter(c => c.status === 'done').slice(0, 3));
+    $('#cr-card').hidden = !list.length;
     $('#cr-count').textContent = String(changes.filter(c => c.status !== 'done').length);
     $('#cr-list').innerHTML = list.length ? list.map(c => {
       const mine = c.claimedBy === me().id, open = openCr.has(c.id);
@@ -123,7 +140,7 @@
           ${c.status === 'claimed' && (mine || c.by === me().id || isHost()) ? '<button class="btn sm" data-done>Done</button>' : ''}
           ${!open && (c.description || c.hasPatch) ? '<button class="btn ghost sm" data-cr-toggle>Details</button>' : ''}
         </div></div>`;
-    }).join('') : '<div class="empty">No change requests. On a phone? Tap <b>Send to a desktop</b> to hand a change to someone who can push.</div>';
+    }).join('') : '';
     list.filter(c => openCr.has(c.id) && c.hasPatch).forEach(async c => {
       try { const { change } = await C.api('/changes/' + c.id); const pre = document.querySelector(`[data-patch="${c.id}"]`); if (pre) pre.innerHTML = diffHtml(change.patch); } catch {}
     });
@@ -146,41 +163,45 @@
   }
   const strip = c => { const { patch, ...rest } = c; return { ...rest, patchLines: patch ? patch.split('\n').length : rest.patchLines || 0 }; };
 
-  // ---------- branches ----------
-  const LV = { ok: 'var(--live)', watch: 'var(--amber)', drifting: 'var(--ember)' };
+  // ---------- branches: the main one first, then the ones worked on last ----------
+  const FEW = 8;
   function renderBranches() {
-    const s = st.status || {};
-    if (!s.enabled) { $('#br-lead').textContent = s.reason || 'No code repository connected to this project yet.'; $('#br-list').innerHTML = ''; return; }
-    const rows = (s.branches || []);
+    const s = st.status || {}, box = $('#br-list'), n = $('#br-count');
+    if (!s.enabled || s.loading) { $('#br-lead').textContent = ''; box.innerHTML = ''; n.hidden = true; return; }
     const info = branches && branches.branches ? Object.fromEntries(branches.branches.map(b => [b.branch, b])) : {};
     const overlaps = (branches && branches.pairs) || [];
-    $('#br-lead').textContent = `Compared with ${s.main}. ${branches ? (branches.conflicts.length ? `${branches.conflicts.length} conflicting pair${branches.conflicts.length > 1 ? 's' : ''} found by a dry-run merge.` : 'No conflicts between branches.') : 'Checking for conflicts…'}`;
-    const max = Math.max(10, ...rows.map(b => b.behind));
-    $('#br-list').innerHTML = rows.length ? rows.map(b => {
-      const x = info[b.branch] || {};
+    const rest = (s.branches || []).slice().sort((a, b) => (b.branch === s.branch) - (a.branch === s.branch) || Date.parse(b.lastCommit) - Date.parse(a.lastCommit));
+    n.hidden = !rest.length; n.textContent = String(rest.length + 1);
+    $('#br-lead').textContent = rest.length ? T('A branch is a side copy where work happens without touching {main}.', { main: s.main }) : T('Only {main} so far. Everyone works in the same version.', { main: s.main });
+    const gh = s.remote && s.remote.github, head = (name, chips) => `<div class="br-main"><span class="br-n">${icon('git', 15)}<b>${esc(name)}</b></span>${name === s.branch ? `<span class="chip">${esc(T('Open now'))}</span>` : ''}${chips}</div>`;
+    const out = name => gh ? `<a class="btn ghost sm rp-ico" href="${esc(ghUrl(name))}" target="_blank" rel="noopener" title="${esc(T('Open on GitHub'))}" aria-label="${esc(T('Open {name} on GitHub', { name }))}">${icon('link', 15)}</a>` : '';
+    const only = `<span class="chip rp-quiet">${esc(T('Only in TribeCode'))}</span>`;
+    const shown = allBr ? rest : rest.slice(0, FEW);
+    box.innerHTML = `<div class="br" data-br="${esc(s.main)}">${head(s.main, `<span class="chip rp-quiet">${esc(T('Main version'))}</span>`)}<div class="br-act">${s.remote ? out(s.main) : ''}</div></div>` + shown.map(b => {
+      const x = info[b.branch] || {}, ck = checks[b.branch];
+      const clash = o => ((overlaps.find(p => (p.a === o || p.b === o) && (p.a === b.branch || p.b === b.branch)) || {}).conflictFiles || []);
       const hints = [
-        ...(x.conflictsWithMain && x.conflictsWithMain.length ? [`<span class="chip ember" title="${esc(x.conflictsWithMain.join(', '))}">conflicts with ${esc(s.main)}</span>`] : []),
-        ...(x.conflictsWith || []).map(o => `<span class="chip ember" title="${esc((overlaps.find(p => (p.a === o || p.b === o) && (p.a === b.branch || p.b === b.branch)) || {}).conflictFiles || '')}">conflicts with ${esc(o)}</span>`),
-        ...overlaps.filter(p => !p.conflict && (p.a === b.branch || p.b === b.branch)).map(p => `<span class="chip amber" title="${esc(p.overlap.join(', '))}">overlaps ${esc(p.a === b.branch ? p.b : p.a)}</span>`),
-        ...(x.changeRequest ? [`<span class="chip peer">${esc(x.changeRequest.id)}</span>`] : []),
+        ...(x.conflictsWithMain && x.conflictsWithMain.length ? [`<span class="br-hint bad" title="${esc(x.conflictsWithMain.join(', '))}">${esc(T('Changes the same lines as {name}', { name: s.main }))}</span>`] : []),
+        ...(x.conflictsWith || []).map(o => `<span class="br-hint bad" title="${esc([].concat(clash(o)).join(', '))}">${esc(T('Changes the same lines as {name}', { name: o }))}</span>`),
+        ...overlaps.filter(p => !p.conflict && (p.a === b.branch || p.b === b.branch)).map(p => `<span class="br-hint" title="${esc(p.overlap.join(', '))}">${esc(T('Works in the same files as {name}', { name: p.a === b.branch ? p.b : p.a }))}</span>`),
       ];
-      const ck = checks[b.branch];
+      const meta = [b.author, b.lastCommit ? ago(b.lastCommit) : '', b.ahead ? N(b.ahead, '1 change not in {main} yet', '{n} changes not in {main} yet', { main: s.main }) : T('Everything is in {main}', { main: s.main }),
+        b.behind ? N(b.behind, 'misses 1 newer change', 'misses {n} newer changes') : '', b.task ? T('Task: {title}', { title: b.task.title }) : ''].filter(Boolean);
       return `<div class="br" data-br="${esc(b.branch)}">
-        <div class="br-main"><span class="lv" style="background:${LV[b.level]}" title="${esc(b.level)}"></span><b>${esc(b.branch)}</b>
-          <span class="br-meta">${esc(b.author || '')} · ${b.days === 0 ? 'today' : b.days + ' d ago'} · ${b.files} file${b.files === 1 ? '' : 's'}${b.task ? ' · ' + esc(b.task.title) : ''}</span></div>
-        <div class="dbar"><i style="width:${Math.max(4, (b.behind / max) * 100)}%;background:${LV[b.level]}"></i></div>
-        <span class="dlab" style="color:${LV[b.level]}">${b.ahead} ahead · ${b.behind} behind</span>
-        ${isHost() ? `<button class="btn ghost sm" data-check ${ck === 'running' ? 'disabled' : ''}>${ck === 'running' ? 'Checking…' : 'Run checks'}</button>` : ''}
+        ${head(b.branch, s.remote && b.online === false ? only : '')}
+        <div class="br-act">${isHost() ? `<button class="btn ghost sm" data-check title="${esc(T('Try this branch in a copy: does it still work?'))}" ${ck === 'running' ? 'disabled' : ''}>${esc(ck === 'running' ? T('Checking…') : T('Run checks'))}</button>` : ''}${b.online ? out(b.branch) : ''}</div>
+        <div class="br-meta">${esc(meta.join(' · '))}</div>
         ${hints.length ? `<div class="br-hints">${hints.join('')}</div>` : ''}
         ${ck && ck !== 'running' ? `<div class="br-check ${ck.ok ? 'ok' : ck.skipped ? '' : 'bad'}">${ck.skipped ? esc(ck.note) : `${ck.ok ? 'Checks passed' : 'Checks failed'} · <code>${esc(ck.command)}</code> · ${(ck.ms / 1000).toFixed(1)} s`}${ck.tail ? `<pre>${esc(ck.tail)}</pre>` : ''}</div>` : ''}
       </div>`;
-    }).join('') : `<div class="empty">Only ${esc(s.main)} exists. Everyone is in sync.</div>`;
+    }).join('') + (rest.length > FEW ? `<button class="btn ghost sm br-all" id="br-all">${esc(allBr ? T('Show fewer') : T('Show all {n} branches', { n: rest.length + 1 }))}</button>` : '');
   }
 
   // ---------- integrations ----------
   const intChip = i => ({ pending: '<span class="chip amber">awaiting approval</span>', approved: '<span class="chip teal">approved</span>', running: '<span class="chip peer">running</span>',
     merged: '<span class="chip teal">merged</span>', failed: '<span class="chip ember">stopped</span>', rejected: '<span class="chip">rejected</span>' }[i.state] || `<span class="chip">${esc(i.state)}</span>`);
   function renderIntegrations() {
+    $('#int-card').hidden = !integrations.length;
     $('#int-list').innerHTML = integrations.length ? integrations.slice(0, 8).map(i => {
       const r = i.result || {};
       return `<div class="int" data-int="${esc(i.id)}" data-prop="${esc(i.proposal)}">
@@ -193,7 +214,7 @@
           ${i.state === 'pending' && me().role !== 'agent' && canEdit() ? '<button class="btn sm" data-approve>Approve</button><button class="btn ghost sm" data-reject>Reject</button>' : ''}
           ${(i.state === 'approved' || (i.state === 'failed' && i.proposalStatus === 'approved')) && isHost() ? `<button class="btn primary sm" data-integrate ${busy.has(i.id) ? 'disabled' : ''}>${busy.has(i.id) ? 'Integrating…' : 'Integrate now'}</button>` : (i.state === 'approved' || i.state === 'proposed') ? '<button class="btn sm" data-gs-ask="repo.merge">Ask to send it to the main copy</button>' : ''}
         </div></div>`;
-    }).join('') : `<div class="empty">No integrations yet. ${st.master && st.master.name ? `<b>${esc(st.master.name)}</b> (the integrator agent) proposes one with <code>propose_integration</code>.` : 'Turn on the integrator agent in Autopilot.'}</div>`;
+    }).join('') : '';
   }
 
   // ---------- autopilot (host) ----------
@@ -202,12 +223,12 @@
   function renderAutopilot() {
     const s = st.settings; if (!s) { $('#ap-body').innerHTML = ''; return; }
     const ap = s.autopilot, off = !ap.enabled;
+    $('#ap-state').textContent = off ? T('Off') : ap.autoPull && ap.autoPush ? T('On: gets new work and sends saved changes') : ap.autoPull ? T('On: gets new work') : ap.autoPush ? T('On: sends saved changes') : T('On');
     // the master is the host's agent: work it out from live presence so it updates when it connects
     const people = C.state().members || [], host = people.find(m => m.role === 'host'), agent = host && people.find(m => m.role === 'agent' && m.owner === host.id);
     if (host) st.master = s.integrator ? (agent ? { id: agent.id, name: agent.name } : { id: null, name: `Claude · ${host.name}`, pending: true }) : null;
     $('#ap-body').innerHTML = `
       <div class="lead">${isHost() ? 'Keeps the code repository in sync for you. Off by default. It never force-pushes and never merges code branches without an approved integration.' : 'Only the host changes these. Here is what is on.'}</div>
-      <div class="ap-sync" id="ap-sync">${syncLine()}</div>
       ${sw('autopilot.enabled', ap.enabled, 'Autopilot', 'Syncs every 20 seconds while TribeCode runs. Every action is logged below')}
       <div class="ap-sub">
         ${sw('autopilot.autoPull', ap.autoPull, 'Auto-pull main when clean', 'Brings in friends\' pushed work. Fast-forward only', off)}
@@ -223,20 +244,12 @@
         ${isHost() ? '<button class="btn sm" id="ap-cmd-save">Save</button>' : ''}</div>
         <span class="faint">Runs in a temporary worktree, never in your working tree. Timeout ${Math.round(s.checkTimeoutSec / 60)} min.</span></div>`}`;
   }
-  // v0.26: where the repo stands against GitHub, in one line, plus "Update now"
-  function syncLine() {
-    const x = st.status || {}, s = st.settings || {}, A = s.autopilot || {};
-    const state = !x.upstream ? 'Not connected to GitHub yet' : x.behind && x.ahead ? `${x.ahead} to push · ${x.behind} to pull (both changed)` : x.behind ? `${x.behind} new on GitHub to pull` : x.ahead ? `${x.ahead} saved commit${x.ahead > 1 ? 's' : ''} to push` : 'In sync with GitHub';
-    const mode = !A.enabled ? 'Autopilot off: sync by hand' : A.autoPull && A.autoPush ? 'Autopilot: pull + push' : A.autoPull ? 'Autopilot: pull only' : A.autoPush ? 'Autopilot: push only' : 'Autopilot on, sync off';
-    const when = s.lastSync || s.lastPush;
-    return `<div class="ap-sync-t"><span class="eyebrow">Sync</span><b>${esc(state)}</b><span class="faint">${esc(mode)}${when ? ' · last synced ' + esc(ago(when)) : ''}${x.dirtyCount ? ` · ${x.dirtyCount} unsaved change${x.dirtyCount > 1 ? 's' : ''}` : ''}</span></div>
-      ${isHost() && x.upstream ? '<button class="btn sm primary" id="ap-sync-now">Update now</button>' : ''}`;
-  }
+  // "Update now" (v0.26, beside the two copies): get what is new on GitHub
   document.addEventListener('click', async e => {
     const b = e.target.closest && e.target.closest('#ap-sync-now'); if (!b) return;
     b.disabled = true; b.textContent = 'Updating…';
     try { const r = await C.api('/repo/sync', { method: 'POST' }); st.status = r.status; if (st.settings) st.settings.lastSync = r.lastSync; toast(r.note || (r.done && r.done.length ? 'Synced: ' + r.done.join(', ') : 'Already up to date')); renderAutopilot(); renderStrip(); }
-    catch (err) { toast(err.message); b.disabled = false; b.textContent = 'Update now'; }
+    catch (err) { toast(err.message); b.disabled = false; b.textContent = T('Update now'); }
   });
   async function setSetting(key, value) {
     const body = key.startsWith('autopilot.') ? { autopilot: { [key.split('.')[1]]: value } } : { [key]: value };
@@ -248,6 +261,7 @@
   const KIND = { pull: 'var(--live)', push: 'var(--live)', sync: 'var(--live)', commit: 'var(--live)', tag: 'var(--brand)', apply: 'var(--live)', integrate: 'var(--live)', checks: 'var(--peer)', propose: 'var(--peer)', settings: 'var(--faint)' };
   function renderActivity() {
     const a = st.activity || [];
+    $('#act-last').textContent = a.length ? `${a[0].text} · ${ago(a[0].at)}` : T('Nothing yet');
     $('#act-list').innerHTML = a.length ? a.slice(0, 30).map(e => `<div class="act"><span class="dot" style="background:${/failed/.test(e.kind) ? 'var(--ember)' : KIND[e.kind] || 'var(--faint)'}"></span>
       <span class="act-t">${esc(e.text)}${e.detail ? `<span class="faint"> · ${esc(e.detail)}</span>` : ''}</span><time>${esc(ago(e.at))}</time></div>`).join('')
       : '<div class="empty">Nothing yet. Autopilot actions, applied patches, checks and integrations show up here.</div>';
@@ -296,6 +310,8 @@
   document.addEventListener('click', async e => {
     const t = e.target;
     if (t.closest('#repo-send')) return sendForm();
+    if (t.closest('#repo-files')) return browse();
+    if (t.closest('#br-all')) { allBr = !allBr; return renderBranches(); }
     if (t.closest('#repo-refresh')) { t.closest('#repo-refresh').disabled = true; try { const r = await C.api('/repo/refresh', { method: 'POST' }); st.status = r.status; renderAll(); loadBranches(); toast(r.status && r.status.enabled === false ? (r.status.reason || 'No code repository yet') : `Refreshed${r.status && r.status.branch ? ' ' + r.status.branch : ''} · ${r.status && r.status.behind ? r.status.behind + ' new from GitHub' : 'up to date'}`); } /* feat/tasks-company: say what Refresh found */ catch (er) { toast(er.message); } $('#repo-refresh').disabled = false; return; }
     if (t.closest('#ctx-btn')) return Ctx.toggle();
     const cr = t.closest('[data-cr]');
@@ -337,8 +353,13 @@
     if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'k' && !(e.target && e.target.id === 'cf-ed')) { e.preventDefault(); e.stopImmediatePropagation(); Ctx.toggle(); }
   }, true);
   async function refreshIntegrations() { try { integrations = (await C.api('/integrations')).integrations; renderIntegrations(); } catch {} }
+  // the files themselves: Files > Code (codefiles.js)
+  function browse() {
+    const go = () => { window.TribeApp.show('docs'); setTimeout(() => window.TribeCodeFiles && window.TribeCodeFiles.set('code'), 0); };
+    window.TribeMotion ? window.TribeMotion.swap(go) : go();
+  }
   const isShown = () => !$('#view-repo').classList.contains('hidden');
-  C.on('repo', m => { st.status = m.status; if (isShown()) { renderStrip(); renderCommits(); const sy = document.getElementById('ap-sync'); if (sy) sy.innerHTML = syncLine(); renderBranches(); reloadBranchesSoon(); } });
+  C.on('repo', m => { st.status = m.status; if (isShown()) { renderStrip(); renderCommits(); renderBranches(); reloadBranchesSoon(); } });
   C.on('repo-settings', m => { st.settings = m.settings; if (isShown()) { renderAutopilot(); renderStrip(); } });
   C.on('repo-activity', m => { st.activity = [m.entry, ...(st.activity || [])].slice(0, 60); if (isShown()) renderActivity(); if (/integrate|propose/.test(m.entry.kind)) refreshIntegrations(); });
   C.on('change', m => {
@@ -350,6 +371,7 @@
   C.on('proposal', () => { if (isShown()) refreshIntegrations(); });
   C.on('presence', () => { if (isShown() && st.settings) renderAutopilot(); });
   C.on('hello', () => { if (isShown()) load(); Ctx.refresh(); });
+  C.on('project', () => { if (isShown()) load(); });
 
   // ---------- floating Context window ----------
   const Ctx = (() => {

@@ -53,8 +53,8 @@ button.claude[data-give]::before { content: '✨'; }
 #view-bugs .view-head h1::before { content: '🐞'; }
 #view-board .view-head h1::before { content: '🗳️'; }
 .cal-headbar h1::before { content: '🗓️'; }
-.repo-view .view-head h1::before, #view-repo .view-head h1::before { content: '🌿'; }
-#view-tasks .view-head h1::before, #view-bugs .view-head h1::before, #view-board .view-head h1::before, .cal-headbar h1::before, .repo-view .view-head h1::before, #view-repo .view-head h1::before {
+.repo-view .view-head h1::before { content: '🌿'; }
+#view-tasks .view-head h1::before, #view-bugs .view-head h1::before, #view-board .view-head h1::before, .cal-headbar h1::before, .repo-view .view-head h1::before {
   font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; font-size: .78em; margin-right: .38em; vertical-align: .06em; filter: saturate(.8) contrast(.95); }
 
 /* ---- project faces: an emoji fills its tile, centred, on a soft tint of the project's color (no frame, no bottom bar),

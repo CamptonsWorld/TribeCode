@@ -42,14 +42,14 @@
     const turbo = d.turbo && d.turbo.on ? `<span class="sh-turbo" title="${esc(d.turbo.state || 'Watching for a calm moment')}">Turbo is on</span>` : '';
     const head = `<div class="sh-head"><h3>Ready to go live</h3>${turbo}<span class="sh-sp"></span><button class="btn sm" id="ship-share" type="button" title="Copy a progress summary, the GitHub link and an invite link">Share progress</button></div>`;
     if (!d.enabled) { card.innerHTML = `${head}<p class="sh-note">${esc(d.blocker)}</p>`; bind(card); return; }
-    const sub = d.count ? `<b>${plural(d.count, 'saved change')}</b> · ${plural(d.fileCount, 'file')}${lines(d.stat)} since the last backup on GitHub`
+    const sub = d.count ? `<b>${plural(d.count, 'saved change')}</b> · ${plural(d.fileCount, 'file')}${lines(d.stat)} ${d.upstream || d.lastShip ? 'since the last backup on GitHub' : 'not on GitHub yet'}`
       : '';
     const block = d.blocker ? `<p class="sh-note ${d.count ? 'warn' : 'ok'}">${d.count ? SI('flag') : SI('check')} ${esc(d.blocker)}${d.lastShip && !d.count ? ` <span class="faint">Last shipped ${esc(ago(d.lastShip.at))}.</span>` : ''}</p>` : '';
     const commits = (d.commits || []).slice(0, 6).map(c => `<div class="sh-commit"><span class="sh-ci">${c.kind === 'agent' ? SI('agent') : SI('git')}</span><span class="sh-cs">${esc(c.subject)}</span><span class="faint">${esc(c.author)} · ${esc(ago(c.at))}</span></div>`).join('');
     const more = d.count > 6 ? `<div class="faint sh-more">+${d.count - 6} more saved changes</div>` : '';
     const files = (d.files || []).slice(0, 10).map(f => `<code>${esc(f)}</code>`).join('') + (d.fileCount > 10 ? `<span class="faint">+${d.fileCount - 10} more</span>` : '');
     const tasks = (d.tasks || []).slice(0, 5).map(t => `<span class="sh-task">${t.status === 'done' ? SI('check') : SI('eye')} ${esc(t.title)}${t.who ? ` <span class="faint">· ${t.agent ? SI('agent', 12) + ' ' : ''}${esc(t.who)}</span>` : ''}</span>`).join('');
-    const waiting = (d.waiting || []).length ? `<p class="sh-wait">${plural(d.waiting.length, 'copy', 'copies')} still waiting to be added first: ${d.waiting.slice(0, 3).map(b => `<code>${esc(b.branch)}</code>${b.author ? ` (${esc(b.author)})` : ''}`).join(', ')}. They join through Integrations below.</p>` : '';
+    const waiting = (d.waiting || []).length ? `<p class="sh-wait">${plural(d.waiting.length, 'copy', 'copies')} still waiting to be added first: ${d.waiting.slice(0, 3).map(b => `<code>${esc(b.branch)}</code>${b.author ? ` (${esc(b.author)})` : ''}`).join(', ')}. They are listed under Branches below.</p>` : '';
     let action = '';
     if (rq) {
       const t = rq.tally, myVote = (rq.votes || []).find(v => v.id === me().id);

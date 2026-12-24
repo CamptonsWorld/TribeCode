@@ -73,9 +73,14 @@ module.exports = function gitutil(repo) {
     return ident;
   }
 
+  // The branch that is checked out, also in a new repository without a first commit ('' when none is).
+  const headBranch = async () => { const r = await gitTry(['symbolic-ref', '--short', '--quiet', 'HEAD']); return r.code ? '' : r.out; };
   async function mainBranch() {
     for (const b of ['main', 'master', 'trunk']) if ((await gitTry(['rev-parse', '--verify', '--quiet', `refs/heads/${b}`])).code === 0) return b;
-    return (await gitTry(['rev-parse', '--abbrev-ref', 'HEAD'])).out || 'main';
+    // none of the usual names: what GitHub calls its main version (origin/HEAD), else the branch that is checked out
+    const d = (await gitTry(['symbolic-ref', '--short', '--quiet', 'refs/remotes/origin/HEAD'])).out.replace(/^origin\//, '');
+    if (d && await branchExists(d)) return d;
+    return await headBranch() || (await gitTry(['rev-parse', '--abbrev-ref', 'HEAD'])).out || 'main';
   }
   // Branch name -> a ref git can use (local branch first, then origin/<name>).
   async function resolveRef(name) {
@@ -103,7 +108,7 @@ module.exports = function gitutil(repo) {
     }
   }
 
-  return { git, gitTry, locked, gitVersion, hasMergeTree, identity, mainBranch, resolveRef, branchExists, hasRemote, withWorktree, run, runShell, tail };
+  return { git, gitTry, locked, gitVersion, hasMergeTree, identity, headBranch, mainBranch, resolveRef, branchExists, hasRemote, withWorktree, run, runShell, tail };
 };
 module.exports.run = run;
 module.exports.runShell = runShell;

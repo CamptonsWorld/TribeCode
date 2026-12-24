@@ -157,7 +157,7 @@
     const b = e.target.closest && e.target.closest('[data-nav]'); if (!b || b.disabled) return;
     const v = ALIAS[b.dataset.nav] || b.dataset.nav;
     if (v === 'hub' && window.TribeHub) window.TribeHub.open('home');
-    else if (VIEWS[v]) show(v);
+    else if (VIEWS[v]) { if (v === 'docs' && current === 'docs' && window.TribeDocs.shelf) window.TribeDocs.shelf(); show(v); }   // Files, with a page open: back to the list
     else if (v === 'brain') { show('home'); document.querySelector('#standup-card').scrollIntoView({ block: 'center' }); }
   });
 

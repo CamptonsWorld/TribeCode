@@ -231,7 +231,7 @@
     el.querySelectorAll('[data-dest]').forEach(b => b.onclick = () => go(b.dataset.dest));
   }
   document.addEventListener('click', e => { const m = e.target.closest && e.target.closest('#wt-more'); if (!m) return; e.preventDefault(); e.stopPropagation(); popEl && popEl.id === 'wt-more-pop' ? closePop() : moreViews(m); });
-  document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('#view-tabs [data-tab]'); if (t) { e.preventDefault(); go(t.dataset.tab); if (t.dataset.cfseg && window.TribeCodeFiles) setTimeout(() => window.TribeCodeFiles.set(t.dataset.cfseg), 0); } });
+  document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('#view-tabs [data-tab]'); if (t) { e.preventDefault(); if (t.dataset.tab === 'docs-files' && t.classList.contains('on') && window.TribeDocs && window.TribeDocs.shelf) window.TribeDocs.shelf(); go(t.dataset.tab); if (t.dataset.cfseg && window.TribeCodeFiles) setTimeout(() => window.TribeCodeFiles.set(t.dataset.cfseg), 0); } });
   window.addEventListener('tribe:cf', () => { tabsSig = ''; drawTabs(); });
   document.addEventListener('keydown', e => {   // arrow keys move along the tabs
     const t = e.target.closest && e.target.closest('#view-tabs [data-tab]'); if (!t || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;

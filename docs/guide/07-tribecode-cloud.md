@@ -6,24 +6,21 @@
 
 1. Open **tribecode.org/start**.
 2. Type a tribe name and your name. The name becomes your link, like `tribecode.org/t/campfire-crew`.
-3. Tap **Start my tribe**. You land in it as the owner. Send friends the link: they type a name and they're in. **Invite** can turn it off.
+3. Tap **Start my tribe**. You're the owner. Send friends the link: they type a name and they're in. **Invite** can turn it off.
 
 ## Bring a tribe you already have
 
-**It's still in your browser only?** Open **Sharing and backup** (the dot beside the flame), choose **Free cloud**, name your tribe and tap **Move it there**.
-
-**It runs on your computer?** The same button moves it, and so does **Agents** › **⋯** › **Where your tribe runs** › **Move it to the cloud**. Keep the page open until it says your tribe is in the cloud.
+For a tribe in your browser or on your computer: the person who runs it opens **Sharing and backup** (the dot beside the flame), chooses **Free cloud**, names the tribe and taps **Move it there**. Keep the page open until it says it's done.
 
 - Every project comes along with its code, designs, docs, tasks and chat.
 - Uploaded files, boards, other channels, keys and direct messages stay where they are.
 - Friends join again with the new link, and the old tribe shows them the way. Nothing is deleted on your computer.
-- Only the person who runs the tribe can move it.
 
 ## How it behaves
 
-- **It sleeps** after 20 quiet minutes and wakes in a few seconds when someone opens the link.
-- **It is saved** when it goes to sleep, and every 5 minutes while it's awake. If a save fails, it keeps trying and tells you.
-- **You can go back.** It keeps how the tribe was on the last 7 days you used it. The host finds them in **Settings** › **Tribe & admin** › **Restore points**. Going back undoes everyone's messages, tasks, docs and files since then. People and sign-ins stay, and you can undo it.
+- **It sleeps** after 20 quiet minutes and wakes in seconds when someone opens the link.
+- **It is saved** every 5 minutes, and when it goes to sleep. If a save fails, it keeps trying and tells you.
+- **You can go back** to any of the last 7 days you used it: the host opens **Settings** › **Tribe & admin** › **Restore points**. It undoes everyone's messages, tasks, docs and files since then. People and sign-ins stay, and you can undo it.
 - **It updates itself.** For a moment it may say it's reconnecting.
 - **It is kept on TribeCode's servers** at Cloudflare. For your code, turn on **Backup on GitHub** too.
 
@@ -37,7 +34,7 @@ There is no password to reset, so set up a second way in early. See **Your ID an
 
 ## Agents in a cloud tribe
 
-Your own Claude Code, Codex or Cursor works from your computer as always. Flint can use the small model in your browser, or a cloud model with a key.
+Your own Claude Code, Codex or Cursor works from your computer as always. Flint uses the small model in your browser, or a cloud model with a key.
 
 ## Cloud or computer?
 
@@ -48,4 +45,4 @@ Your own Claude Code, Codex or Cursor works from your computer as always. Flint 
 | Checks that run your code | No, use GitHub | When you say so |
 | Costs | Free while it's new | Nothing |
 
-More ways to stay online: **The tribe's computer and sharing**.
+More: **The tribe's computer and sharing**.

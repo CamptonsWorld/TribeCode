@@ -133,6 +133,7 @@ module.exports = function workspace({ store, slug }) {
     exclude(repo);
     const dir = treeOf(repo, member.id), branch = branchOf(member.id);
     if (fs.existsSync(dir)) return myBranch(repo, member);
+    if ((await git(['rev-parse', '--verify', '--quiet', 'HEAD'], repo)).code) throw fail(409, 'Nothing is saved in this project yet. Save a first version, then get your branch.');
     fs.mkdirSync(path.dirname(dir), { recursive: true });
     const exists = (await git(['rev-parse', '--verify', '--quiet', `refs/heads/${branch}`], repo)).code === 0;
     await must(['worktree', 'add', '--quiet', ...(exists ? [dir, branch] : ['-b', branch, dir, 'HEAD'])], repo);

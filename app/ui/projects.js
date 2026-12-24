@@ -653,7 +653,7 @@ ${canEdit ? `        <section class="pj-context pj-files-slim${filesOpen ? ' ope
           <div class="pj-small faint">The token stays on the host (in the tribe's .tribe/secrets, readable only by the host's account) and is only used for your pushes. It is never sent back to any browser.</div></div>`;
     }
     box.innerHTML = html;
-    const pid = encodeURIComponent(p.id), again = () => workspacePanel(box);
+    const pid = encodeURIComponent(p.id), again = () => workspacePanel(box.isConnected ? box : $('#pj-ws'));   // the Dashboard may have been drawn anew meanwhile
     const act = (sel, fn) => { const x = box.querySelector(sel); if (x) x.onclick = async () => { x.disabled = true; try { await fn(); } catch (e) { toast(e.message); } x.disabled = false; again(); }; };
     act('#pj-gitinit', async () => { await C.api(`/projects/${pid}/git-init`, { method: 'POST' }); toast('It’s a code repository now, with its first saved version.'); refresh(); });
     act('#pj-mkrepo', async () => { await createRepo(p); if (window.TribeRepo && window.TribeRepo.load) window.TribeRepo.load(); });   // feat/tasks-company

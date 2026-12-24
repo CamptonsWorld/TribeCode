@@ -142,12 +142,17 @@ def main():
             ph.keyboard.press("Escape")
             assert ph.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
             ph.screenshot(path=str(SHOTS / "phone-stage.png"))
+
+            # Ctrl K > Share my screen without a call: into the call first, then the screen (it did nothing at all)
+            o.evaluate("TribeHuddle.leave()"); o.wait_for_function("!TribeHuddle.inCall()", timeout=8000)
+            o.keyboard.press("Control+k"); o.fill("#pal-input", "Share my screen"); o.locator("#pal-list .pal-item", has_text="Share my screen").first.click()
+            m.wait_for_selector("#call-stage .cs-tile.screen", timeout=15000); assert o.evaluate("TribeHuddle.inCall()")
             b.close()
     finally:
         srv.terminate()
     if errors:
         print("\n".join(errors)); sys.exit(1)
-    print(f"e2e_video: OK (camera tiles, face without camera, speaker view, PiP offered, screen share tile + window, laser + pen, present/follow, stop, phone can't share)  shots: {SHOTS}")
+    print(f"e2e_video: OK (camera tiles, face without camera, speaker view, PiP offered, screen share tile + window, laser + pen, present/follow, stop, phone can't share, share from Ctrl K)  shots: {SHOTS}")
 
 
 if __name__ == "__main__":

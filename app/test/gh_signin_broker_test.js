@@ -3,19 +3,22 @@
 // only when the broker says it can vouch for sign-ins; a friend joins from an invite and later signs back in, going
 // tribe -> broker -> GitHub -> broker -> tribe; the browser only ever carries a ticket, never a GitHub token, and the
 // broker takes the token back; a made-up ticket, a ticket for another flow, a ticket for another address, an old
-// ticket, a replay and a missing cookie are all refused; an OAuth App asks only "read:user"; an address outside the
-// relay's domain gets the "Sign in with GitHub to the tribe at <address>" page; an older broker changes nothing; the
-// host can turn it off; a host's own GitHub app still wins.
+// ticket, a replay and a missing cookie are all refused; an OAuth App asks only "read:user"; an address on the internet
+// gets the "Sign in to this tribe with GitHub?" page, unless TribeCode Cloud runs that tribe, and Continue goes on to
+// GitHub and back; an older broker changes nothing; the host can turn it off; a host's own GitHub app still wins.
 // Usage: node app/test/gh_signin_broker_test.js
 'use strict';
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process'), fs = require('node:fs'), os = require('node:os'), path = require('node:path'), http = require('node:http');
 const ROOT = path.resolve(__dirname, '..', '..');
+const { browser, press } = require('./ghbroker');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const APP_ID = 'Iv23liTestApp0001', OAUTH_ID = 'Ov23liTestOAuth01', SECRET = 's3cret-for-tests', STATE_KEY = 'k'.repeat(40);
+// a port nothing else has: up to five tribe servers run here at once, and two random picks could be the same one
+const freePort = () => new Promise((ok, no) => { const p = require('node:net').createServer(); p.once('error', no); p.listen(0, '127.0.0.1', () => { const { port } = p.address(); p.close(() => ok(port)); }); });
 
 async function tribe(env) {
-  const port = 7960 + Math.floor(Math.random() * 30), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ghsi-'));
+  const port = await freePort(), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ghsi-'));
   const s = spawn(process.execPath, [ROOT + '/server/index.js', '--port', String(port), '--dir', dir + '/tribe', '--ollama', 'http://localhost:9'], { env: { ...process.env, HOME: dir, TRIBE_TEST: '1', TRIBE_NO_GH: '1', TRIBE_NO_DOWNLOAD: '1', ...env }, stdio: 'ignore' });
   const B = `http://127.0.0.1:${port}`;
   for (let i = 0; i < 150; i++) { try { await fetch(B + '/api/health'); break; } catch { await sleep(150); } }
@@ -23,18 +26,10 @@ async function tribe(env) {
   const call = async (p, m = 'GET', body, token = boot.token) => { const r = await fetch(B + '/api' + p, { method: m, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) }); const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch {} return { s: r.status, j, t }; };
   return { B, call, dir, kill: () => s.kill(), port };
 }
-// A browser with one cookie jar for the tribe: follows redirects and keeps every hop. stopAt(url) -> true leaves that hop unfetched.
-async function browse(u, { cookie = '', stopAt = () => false, tribeBase = '' } = {}) {
-  const hops = []; let jar = cookie;
-  for (let i = 0; i < 10; i++) {
-    if (stopAt(u)) return { hops, stopped: u, cookie: jar };
-    const r = await fetch(u, { redirect: 'manual', headers: jar && tribeBase && u.startsWith(tribeBase + '/api/oauth/') ? { Cookie: jar } : {} });
-    const sc = r.headers.get('set-cookie'); if (sc && /^tc_oauth=/.test(sc)) jar = sc.split(';')[0];
-    hops.push({ url: u, status: r.status });
-    if (r.status >= 300 && r.status < 400) { u = new URL(r.headers.get('location'), u).href; continue; }
-    return { hops, status: r.status, text: await r.text(), url: u, cookie: jar };
-  }
-  throw new Error('too many redirects');
+// A new browser that starts at u. stopAt(url) -> true leaves that hop unfetched. cookie: what it has by then.
+async function browse(u, { stopAt } = {}) {
+  const b = browser(), r = await b.go(u, { stop: stopAt });
+  return { ...r, cookie: [...b.jar].map(([k, v]) => `${k}=${v}`).join('; ') };
 }
 const frag = (u, k) => new URLSearchParams((u.split('#')[1] || '')).get(k);
 const isDone = t => u => u.startsWith(t.B + '/api/oauth/github/done');
@@ -57,7 +52,7 @@ const isDone = t => u => u.startsWith(t.B + '/api/oauth/github/done');
     // a friend joins from an invite with GitHub
     const code = (await t.call('/invites', 'POST', { maxUses: 2 })).j.invite.code;
     let s = await t.call('/oauth/github/start', 'POST', { mode: 'join', code }, null); assert.equal(s.s, 200, s.t);
-    let go = await browse(s.j.url, { tribeBase: t.B });
+    let go = await browse(s.j.url);
     const urls = go.hops.map(h => h.url);
     assert.ok(urls[1].startsWith(BR + '/gh/id/start?'), 'the tribe sends the browser to the broker: ' + urls[1]);
     assert.ok(urls.some(u => u.startsWith(GH + '/login/oauth/authorize')), 'through GitHub’s own page');
@@ -76,14 +71,14 @@ const isDone = t => u => u.startsWith(t.B + '/api/oauth/github/done');
 
     // the same person signs back in on a new device: no invite
     s = await t.call('/oauth/github/start', 'POST', { mode: 'signin' }, null);
-    go = await browse(s.j.url, { tribeBase: t.B }); assert.equal(new URL(go.url).pathname, '/signin.html');
+    go = await browse(s.j.url); assert.equal(new URL(go.url).pathname, '/signin.html');
     const lastUrl = go.hops.map(h => h.url).reverse().find(u => u.includes('#oauth=')) || go.url;
     fin = await t.call('/oauth/finish', 'POST', { rc: frag(lastUrl, 'oauth') }, null);
     assert.equal(fin.s, 200, fin.t); assert.equal(fin.j.mode, 'signin'); assert.equal(fin.j.member.id, maya.id); assert.ok(fin.j.token, 'a new device key');
     r = await t.call('/oauth/me', 'GET', null, fin.j.token); assert.equal(r.j.linked[0].provider, 'github');
 
     // ---------- what is refused ----------
-    const begin = async () => { const x = await t.call('/oauth/github/start', 'POST', { mode: 'signin' }, null); return browse(x.j.url, { tribeBase: t.B, stopAt: isDone(t) }); };
+    const begin = async () => { const x = await t.call('/oauth/github/start', 'POST', { mode: 'signin' }, null); return browse(x.j.url, { stopAt: isDone(t) }); };
     const landed = async (u, cookie) => { const x = await fetch(u, { redirect: 'manual', headers: cookie ? { Cookie: cookie } : {} }); return x.headers.get('location') || ''; };
     // a made-up ticket
     let a = await begin(); let u = new URL(a.stopped); u.searchParams.set('t', 'A'.repeat(120));
@@ -115,8 +110,11 @@ const isDone = t => u => u.startsWith(t.B + '/api/oauth/github/done');
     await fetch(GH + '/_fake/web', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: 'web-user' }) });
 
     // ---------- the broker's own doors ----------
-    r = await fetch(`${BR}/gh/id/start?r=${encodeURIComponent('https://elsewhere.example/api/oauth/github/done')}&f=${'f'.repeat(24)}`, { redirect: 'manual' });
-    assert.equal(r.status, 200); assert.match(await r.text(), /Sign in with GitHub to the tribe at[\s\S]*elsewhere\.example/, 'an address outside the relay’s domain is shown first');
+    const door = host => `https://${host}/api/oauth/github/done`, from = host => `${BR}/gh/id/start?r=${encodeURIComponent(door(host))}&f=${'f'.repeat(24)}`, out = x => x.startsWith('https://'), guest = browser();
+    benv.TRIBE = { idFromName: x => x, get: x => ({ fetch: async () => Response.json({ cloud: x === 'camp' }) }) };
+    for (const host of ['x.tribecode.test', 'elsewhere.example']) { a = await guest.go(from(host)); assert.equal(a.status, 200); assert.match(a.text, /Sign in to this tribe with GitHub\?/); assert.ok(a.text.includes(`>${host}<`), host + ' is shown first'); assert.match(a.text, /It can’t touch your code/); }
+    a = await press(guest, a, {}, { headers: { Origin: BR }, stop: out }); assert.ok(a.stopped.startsWith(door('elsewhere.example') + '?f='), a.stopped); assert.ok(new URL(a.stopped).searchParams.get('t') && !a.stopped.includes('gh='), 'Continue brings a ticket there, no token');
+    a = await guest.go(from('camp.tribecode.test'), { stop: out }); assert.ok(a.stopped.startsWith(door('camp.tribecode.test') + '?f='), 'a tribe TribeCode Cloud runs: no page');
     r = await fetch(`${BR}/gh/id/start?r=${encodeURIComponent(t.B + '/api/github/web/done')}&f=${'f'.repeat(24)}`, { redirect: 'manual' }); assert.equal(r.status, 400, 'sign-in only returns to the sign-in door');
     r = await fetch(`${BR}/gh/start?r=${encodeURIComponent(t.B + '/api/oauth/github/done')}&k=${'A'.repeat(87)}&f=${'f'.repeat(24)}`, { redirect: 'manual' }); assert.equal(r.status, 400, 'and a token never goes to the sign-in door');
 
@@ -130,7 +128,7 @@ const isDone = t => u => u.startsWith(t.B + '/api/oauth/github/done');
     const broker2 = await require('./ghbroker').start(0, { ...benv, GH_CLIENT_ID: OAUTH_ID }); extra.push(broker2);
     const t2 = await tribe({ TRIBE_GITHUB_BROKER: `http://127.0.0.1:${broker2.address().port}` }); ts.push(t2);
     const code2 = (await t2.call('/invites', 'POST', { maxUses: 1 })).j.invite.code;
-    s = await t2.call('/oauth/github/start', 'POST', { mode: 'join', code: code2 }, null); await browse(s.j.url, { tribeBase: t2.B });
+    s = await t2.call('/oauth/github/start', 'POST', { mode: 'join', code: code2 }, null); await browse(s.j.url);
     st = await (await fetch(GH + '/_fake/state')).json();
     assert.equal(st.grants.filter(g => g.cid === OAUTH_ID).pop().scope, 'read:user', 'never "repo" for a sign-in');
 

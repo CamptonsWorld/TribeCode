@@ -67,8 +67,9 @@ friend ──https──▶ <name>.tribecode.org ──▶ TribeRelay DO "<name>
                                                                                      Storage entrypoint ◀┘ ──▶ R2 "tribecode-tribes"
 ```
 
-1. **Which tribes are cloud tribes.** When the farm runs in the container (`FARM_CONTAINER=1`), its relay links say so in
-   the auth frame (`farm: true`). The tribe's Durable Object remembers it. PC-hosted tribes never set it and behave as today.
+1. **Which tribes are cloud tribes.** When the farm runs in the container (`FARM_CONTAINER=1`), its relay links prove it in
+   the auth frame (`farm`: a signature made with the token the container was started with, which only the farm has). The
+   tribe's Durable Object checks it with `TribeFarm` and remembers it. PC-hosted tribes can't make one and behave as today.
 2. **Waking.** A request or socket for a cloud tribe with no host calls `TribeFarm.wake()`, which starts the container if
    needed and marks activity. The request waits up to 25 s for the host. If that runs out, an HTML request gets a calm
    "Waking up your tribe…" page that retries by itself; an API request gets `503 {waking: true}` with `Retry-After: 3`,
@@ -103,9 +104,9 @@ lets the status line say "Waking up…" instead of "Offline".
 - [x] `relay/`: `TribeFarm` Durable Object with the container (`durable_object` scheduling), `FarmStore` entrypoint for
   R2, wake-and-wait in `TribeRelay`, waking page, `[[containers]]`, R2 binding and migration in `wrangler.toml`.
 - [x] `server/farm.js`: container mode (`FARM_CONTAINER=1`): listen on 0.0.0.0:8080, save and restore through
-  `store.internal` (`FARM_STORE`), `/_farm/flush` and `/_farm/state`, `farm: true` in the relay auth frame. A farm that
+  `store.internal` (`FARM_STORE`), `/_farm/flush` and `/_farm/state`, its proof in the relay auth frame. A farm that
   can't read its store exits instead of starting empty.
-- [x] `server/relaylink.js`: optional `farm` flag in the auth frame.
+- [x] `server/relaylink.js`: the farm's proof in the auth frame (a plain flag until 2026-12-23).
 - [x] Tests: `app/test/farm_store_test.js` (save, wipe, restore a tribe and farm.json against a fake store; a store that
   can't be read stops the farm). Relay tests run `wrangler dev --enable-containers=false --var FARM_OFF:1`.
 - [x] Deploy: Actions › Relay creates the `tribecode-tribes` bucket if it's missing, then `wrangler deploy` builds the

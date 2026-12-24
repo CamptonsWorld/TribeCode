@@ -5,9 +5,12 @@
 //   - a farm that never gets everything saved is stopped after a day, one that doesn't answer after five minutes
 //   - a deploy restarts the farm the same way: not while something is unsaved, awake tribes or not
 //   - an archive that comes in parts replaces the old one only when the last part is in
+// And how the relay knows a cloud tribe (section 6): its host, the real server/relaylink.js, proves it has the farm's token.
+//   - without the token a tribe works as before, but doesn't count as one TribeCode Cloud runs, whatever it says
+//   - when the farm's object doesn't answer, the relay hangs up and the host dials again
 // Usage: node app/test/farm_hold_test.js
 'use strict';
-const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), assert = require('node:assert/strict'), { pathToFileURL } = require('node:url');
+const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), http = require('node:http'), crypto = require('node:crypto'), assert = require('node:assert/strict'), { pathToFileURL } = require('node:url');
 const ROOT = path.join(__dirname, '..', '..'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'farm-hold-'));
 // Node has no 'cloudflare:workers': the relay's code, with that one import pointed at a stand-in
 fs.cpSync(path.join(ROOT, 'relay', 'src'), dir, { recursive: true });
@@ -19,7 +22,7 @@ const MIN = 60_000, HOUR = 60 * MIN, now = Date.now; let shift = 0; Date.now = (
 const said = []; console.error = (...a) => said.push(a.join(' ')); const log = console.log; console.log = () => {};
 
 (async () => {
-  const { TribeFarm, FarmStore } = await import(pathToFileURL(path.join(dir, 'index.mjs')));
+  const { TribeFarm, FarmStore, TribeRelay } = await import(pathToFileURL(path.join(dir, 'index.mjs')));
   function farm({ version = 'v1', idle = 21 * MIN } = {}) {
     const kept = new Map([['token', 't'], ['ver', 'v1'], ['last', Date.now() - idle]]), f = { asked: 0, signals: [], alarm: 0, awake: 0, flush: () => new Response('{"ok":true}') };
     const box = { running: true, signal: s => { f.signals.push(s); box.running = false; }, destroy: () => { box.running = false; },
@@ -69,5 +72,37 @@ const said = []; console.error = (...a) => said.push(a.join(' ')); const log = c
   ok((await call('POST', `${K}?upload=${id}`, JSON.stringify(parts))).status === 204 && await text(K) === 'a big archive', 'the last call puts the new one in its place');
   for (const [m, p] of [['PUT', 'other.txt'], ['POST', 'other.txt?parts'], ['GET', 'tribes/../farm.json']]) ok((await call(m, p, m === 'GET' ? undefined : 'x')).status === 404, `${m} ${p} is no key here`);
   ok((await call('DELETE', K)).status === 405 && bucket.has(K), 'and nobody deletes a tribe');
+
+  // ---- who runs a tribe ----
+  const TOKEN = 'the-farm-token', box = farm(), wsx = require(path.join(ROOT, 'server', 'ws.js')), relayLink = require(path.join(ROOT, 'server', 'relaylink.js')); box.kept.set('token', TOKEN);
+  const proves = async (secret, what, name = 'lantern', nonce = 'n1') => (await (await box.it.fetch(new Request('https://farm/proof', { method: 'POST', body: JSON.stringify({ name, nonce, proof: secret === null ? what : crypto.createHmac('sha256', secret).update(what).digest('base64url') }) }))).json()).ok;
+  ok(await proves(TOKEN, 'tribecode-farm:lantern:n1') === true, 'the farm knows its own proof');
+  for (const [secret, what, why] of [['another', 'tribecode-farm:lantern:n1', 'another token'], [TOKEN, 'tribecode-farm:other:n1', 'another tribe'], [TOKEN, 'tribecode-farm:lantern:n0', 'an old question'], [null, '%%%', 'nonsense'], [null, undefined, 'nothing']]) ok(await proves(secret, what) === false, 'not with ' + why);
+  box.kept.delete('token'); ok(await proves('undefined', 'tribecode-farm:lantern:n1') === false, 'no farm was ever started: nobody is one'); box.kept.set('token', TOKEN);
+
+  let asks = 0, away = false; const FARM = { idFromName: x => x, get: () => ({ fetch: async (u, o) => { asks++; if (away) throw new Error('the object is restarting'); return box.it.fetch(new Request(u, o)); } }) };
+  const relays = new Map(), at = name => { if (!relays.has(name)) { const kept = new Map(), socks = new Set(), storage = { get: async k => kept.get(k), put: async (k, v) => { for (const [a, b] of typeof k === 'string' ? [[k, v]] : Object.entries(k)) kept.set(a, b); }, delete: async k => kept.delete(k) };
+    relays.set(name, { kept, socks, env: { FARM, ROOT_DOMAIN: 'tribecode.test' }, state: { storage, getWebSockets: () => [...socks] } }); relays.get(name).it = new TribeRelay(relays.get(name).state, relays.get(name).env); } return relays.get(name); };
+  const srv = http.createServer().on('upgrade', (req, sock) => {   // the relay's front door: one socket for each host
+    const name = req.headers['x-relay-tribe'], t = at(name), s = wsx.accept(req, sock); let mine = { role: 'host', nonce: crypto.randomUUID(), name, authed: false };
+    const w = { readyState: 1, send: m => s.send(JSON.parse(m)), close: (code, why) => { t.closed = code; w.readyState = 3; t.socks.delete(w); s.close(code, why); }, serializeAttachment: a => { mine = a; }, deserializeAttachment: () => mine };
+    t.socks.add(w); s.on('message', m => t.it.webSocketMessage(w, JSON.stringify(m))); s.on('close', () => { w.readyState = 3; t.socks.delete(w); }); w.send(JSON.stringify({ t: 'hello', nonce: mine.nonce, name }));
+  });
+  await new Promise(r => srv.listen(0, '127.0.0.1', r));
+  const links = [], online = async (name, secret) => { const kv = new Map(), l = relayLink({ store: { readJSON: k => kv.get(k) || null, writeJSON: (k, v) => kv.set(k, v) }, port: 9, env: false, dev: `http://127.0.0.1:${srv.address().port}`, relay: 'tribecode.test', farm: secret }); links.push(l); l.start(name); return l.whenOnline(8000); };
+  const status = async name => (await at(name).it.fetch(new Request('https://relay/_relay/status', { headers: { 'x-relay-name': name } }))).json();
+  ok(await online('lantern', TOKEN), 'the farm brings a tribe online'); let st = await status('lantern'); ok(st.online && st.cloud === true && at('lantern').kept.get('cloud') === true, 'the relay knows it runs in the cloud, and may wake it');
+  ok(await online('home', false), 'a tribe on somebody’s computer comes online'); st = await status('home'); ok(st.online && st.cloud === false && !at('home').kept.has('cloud') && asks === 1, 'as an ordinary one, and the farm isn’t asked');
+  for (const [name, says] of [['says-so', true], ['guesses', 'guess']]) {
+    const t = at(name), keys = crypto.generateKeyPairSync('ed25519'); let mine = { role: 'host', nonce: 'n', name }; const w = { readyState: 1, sent: [], send: m => w.sent.push(JSON.parse(m)), close: code => { w.code = code; }, serializeAttachment: a => { mine = a; }, deserializeAttachment: () => mine }; t.socks.add(w);
+    await t.it.auth(w, mine, { t: 'auth', key: keys.publicKey.export({ format: 'jwk' }).x, sig: crypto.sign(null, Buffer.from(`tribecode-relay:${name}:n`), keys.privateKey).toString('base64url'), farm: says });
+    st = await status(name); ok(w.sent[0].t === 'ready' && st.online && st.cloud === false && !t.kept.has('cloud'), `a host that only says it (${says}) is an ordinary one`);
+  }
+  away = true; await online('sleepy', TOKEN);
+  ok(at('sleepy').closed === 1013 && !(await status('sleepy')).online && !at('sleepy').kept.has('key'), 'no answer from the farm: the relay hangs up instead of taking it for an ordinary tribe');
+  away = false; for (let i = 0; i < 100 && !(await status('sleepy')).online; i++) await new Promise(r => setTimeout(r, 50));
+  ok((await status('sleepy')).cloud === true, 'and the host dials again');
+  at('lantern').env.FARM_OFF = '1'; ok(!(await at('lantern').it.isCloud('lantern')), 'a relay with no farm has no cloud tribes');
+  for (const l of links) l.stop(); srv.close(); srv.closeAllConnections();
   log(`farm_hold_test: OK (${n} checks)`); fs.rmSync(dir, { recursive: true, force: true });
 })().catch(e => { log(e); process.exit(1); });

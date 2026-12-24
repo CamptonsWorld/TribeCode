@@ -53,7 +53,7 @@ It needs these repository secrets: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUN
 
 | Address | What it says |
 |---|---|
-| `https://<name>.tribecode.org/_relay/status` | Is the name taken, and is its server connected right now. |
+| `https://<name>.tribecode.org/_relay/status` | Is the name taken, is its server connected right now, and does TribeCode Cloud run it (`cloud`). |
 | `https://auth.tribecode.org/gh/health` | Is GitHub sign-in set up. |
 | `https://<name>.tribecode.org/_relay/progress` | The public counts of a tribe made from an idea, or 404. |
 

@@ -65,7 +65,7 @@ function connect(url, headers = {}) {
 // ---------- the link ----------
 // port: this server's port, or (for server/farm.js) an async function that wakes the tribe and returns its port.
 // env: false when a farm drives this link (the tribe's name and key come from the farm, not this process's environment).
-// farm: true when that farm runs in a Cloudflare Container the relay can start (docs/CLOUD-TRIBES.md).
+// farm: that farm runs in a Cloudflare Container the relay can start (docs/CLOUD-TRIBES.md): its token, to prove it.
 module.exports = function relayLink({ store, port, log = () => {}, onChange = () => {}, relay = process.env.TRIBE_RELAY || 'tribecode.org', dev = process.env.TRIBE_RELAY_DEV || '', env = true, farm = false, awake = null }) {
   const portNow = tab => Promise.resolve(typeof port === 'function' ? port(tab) : port);   // tab: only a live socket asks (an open tab), not a person's request
   let lastUse = Date.now();
@@ -129,7 +129,7 @@ module.exports = function relayLink({ store, port, log = () => {}, onChange = ()
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (m.t === 'hello') {
       const sig = crypto.sign(null, Buffer.from(`tribecode-relay:${cfg.name}:${m.nonce}`), cfg.privateKey);
-      return me.send(JSON.stringify({ t: 'auth', key: cfg.publicKey, sig: b64u(sig), ...(farm ? { farm: true } : {}) }));   // farm: a cloud tribe the relay may wake (docs/CLOUD-TRIBES.md)
+      return me.send(JSON.stringify({ t: 'auth', key: cfg.publicKey, sig: b64u(sig), ...(farm ? { farm: crypto.createHmac('sha256', farm).update(`tribecode-farm:${cfg.name}:${m.nonce}`).digest('base64url') } : {}) }));
     }
     if (m.t === 'ready') { retry = 0; state = { ...state, online: true, url: m.url, error: '' }; cfg.url = m.url; save(); log('relay: online at ' + m.url); onChange(); pubSent = undefined; playSent = ''; pubSoon(); return; }
     if (m.t === 'pget') return playFile(me, String(m.h || ''), m.q);

@@ -37,6 +37,7 @@ const log = m => console.log(new Date().toISOString().slice(11, 19), m);
 // In a Cloudflare Container (docs/CLOUD-TRIBES.md): the relay starts this farm on demand and stops it when every tribe is
 // quiet, and the disk is wiped then, so tribe folders live in the store between runs.
 const CONTAINER = process.env.FARM_CONTAINER === '1';
+const TOKEN = (CONTAINER && process.env.FARM_TOKEN) || ''; delete process.env.FARM_TOKEN;   // it proves to the relay that this is the farm, so the tribes started here never get it
 const STORE = String(process.env.FARM_STORE || (CONTAINER ? 'http://store.internal' : '')).replace(/\/+$/, '');
 const SAVE_MS = Number(process.env.FARM_SAVE_MS) || 5 * 60_000;
 
@@ -266,7 +267,7 @@ setInterval(() => { for (const name of [...running.keys()]) { const l = links.ge
 
 function linkFor(name) {
   if (links.has(name)) return links.get(name);
-  const l = relayLink({ store: keyStore(name), port: tab => wake(name, tab), awake: () => running.has(name), env: false, farm: CONTAINER, log: m => log(`${name}: ${m}`) });
+  const l = relayLink({ store: keyStore(name), port: tab => wake(name, tab), awake: () => running.has(name), env: false, farm: TOKEN, log: m => log(`${name}: ${m}`) });
   links.set(name, l);
   return l;
 }
@@ -354,7 +355,7 @@ const startPage = http.createServer(async (req, res) => {
   if (req.method === 'GET' && u.pathname === '/api/check') { const n = slug(u.searchParams.get('name')); return json(res, 200, { name: n, free: NAME.test(n) && !RESERVED.has(n) && !taken(n) }); }
   if (req.method === 'GET' && u.pathname === '/api/health') return json(res, 200, { ok: true, farm: true, tribes: Object.keys(reg.tribes).length, awake: running.size, unsaved: unsaved.size });
   // Only the relay's TribeFarm object knows FARM_TOKEN (it starts the container with it).
-  if (CONTAINER && u.pathname.startsWith('/_farm/') && process.env.FARM_TOKEN && req.headers['x-farm-token'] === process.env.FARM_TOKEN) {
+  if (TOKEN && u.pathname.startsWith('/_farm/') && req.headers['x-farm-token'] === TOKEN) {
     if (req.method === 'GET' && u.pathname === '/_farm/state') return json(res, 200, { awake: running.size, ready, idle: Math.min(...[...links.values()].map(l => l.idleFor()), Infinity) });
     if (req.method === 'POST' && u.pathname === '/_farm/flush') { const ok = await flush(); return json(res, ok ? 200 : 503, { ok, unsaved: [...unsaved].map(([n, t]) => `${n || 'the list of tribes'} since ${new Date(t).toISOString()}`) }); }
     if (req.method === 'POST' && u.pathname === '/_farm/import') { const names = await importTribes(); for (const n of names) linkFor(n).start(n); return json(res, 200, { ok: true, imported: names }); }
@@ -385,7 +386,7 @@ async function boot() {
 if (require.main === module) {
   boot().then(() => startPage.listen(Number(process.env.FARM_HTTP_PORT) || 0, CONTAINER ? '0.0.0.0' : '127.0.0.1', async () => {
     const port = startPage.address().port;
-    const front = relayLink({ store: keyStore('_' + START), port, env: false, farm: CONTAINER, log: m => log(`${START}: ${m}`) });
+    const front = relayLink({ store: keyStore('_' + START), port, env: false, farm: TOKEN, log: m => log(`${START}: ${m}`) });
     front.start(START);
     log(`TribeCode Cloud: ${Object.keys(reg.tribes).length} tribes in ${DIR}; start page on ${port} -> https://${START}.${ROOT_DOMAIN}`);
     await importTribes();

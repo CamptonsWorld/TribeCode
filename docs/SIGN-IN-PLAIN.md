@@ -54,8 +54,8 @@ tribe server                                       from here on exactly the host
 - The broker still keeps nothing.
 - A tribe uses this only when `/gh/health` answers `signin: true` with the built-in client id. A host who set up
   their own GitHub app keeps theirs. `TRIBE_GITHUB_BROKER=off` turns it off.
-- A tribe at an address outside tribecode.org gets the broker's "Sign in with GitHub to the tribe at <address>" page
-  first, as Connect GitHub does. A tribe on this computer's own address skips it.
+- The broker's page "Sign in to this tribe with GitHub?" comes first, with the tribe's address, as Connect GitHub does. A
+  tribe on this computer's own address, or one that TribeCode Cloud runs, skips it.
 - The broker asks GitHub to take the sign-in's token back as soon as it has read the name (best effort).
 - The host sees "On · built in" under Settings > Account & sign-in > GitHub, with one switch, "Built in", to turn it
   off for the tribe (`PUT /api/oauth/config/github { builtin: false }`).

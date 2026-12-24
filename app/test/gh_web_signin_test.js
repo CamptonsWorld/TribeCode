@@ -2,15 +2,19 @@
 // Runs the relay's real broker (relay/src/ghauth.mjs) under Node against a fake GitHub (fakegithub.js), and real tribe
 // servers. Checks: a tribe sees the broker only when it is there with the same client id; Connect GitHub goes tribe ->
 // broker -> GitHub -> broker -> tribe and the token arrives sealed (the browser only ever carries ciphertext); a GitHub
-// App asks for no scope and an OAuth App for "repo" only (no "workflow"); PKCE is checked; an address outside the
-// relay's domain gets the "Continue to GitHub for <address>?" page; a changed state, a foreign origin and a replayed
-// flow are refused; the 8-hour GitHub App sign-in is renewed through the broker; a self-hoster's own secret works with
-// no broker; the device flow stays when there is no web sign-in.
+// App asks for no scope and an OAuth App for "repo" only (no "workflow"); PKCE is checked; a changed state, a foreign
+// origin and a replayed flow are refused; the 8-hour GitHub App sign-in is renewed through the broker; a self-hoster's own
+// secret works with no broker; the device flow stays when there is no web sign-in, and on a plain http address.
+// Who is asked (docs/SCAN-FIXES.md section 6): any address on the internet gets the page that names it, also a name on the
+// relay's own domain, unless TribeCode Cloud runs that tribe; nothing in a link skips it; its answer works only in that
+// browser, for ten minutes; GitHub's answer counts only in the browser that was sent there. The tribe saves the sign-in at
+// once in the browser where Connect GitHub was pressed, and asks first in any other.
 // Usage: node app/test/gh_web_signin_test.js
 'use strict';
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process'), fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 const ROOT = path.resolve(__dirname, '..', '..');
+const { browser, press } = require('./ghbroker');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const APP_ID = 'Iv23liTestApp0001', OAUTH_ID = 'Ov23liTestOAuth01', SECRET = 's3cret-for-tests';
 // a port nothing else has: up to three tribe servers run here at once, and two random picks could be the same one
@@ -23,18 +27,8 @@ async function tribe(env) {
   for (let i = 0; i < 150; i++) { try { await fetch(B + '/api/health'); break; } catch { await sleep(150); } }
   const boot = await (await fetch(B + '/api/bootstrap', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Camp' }) })).json();
   const H = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + boot.token };
-  const call = async (p, m = 'GET', body) => { const r = await fetch(B + '/api' + p, { method: m, headers: H, ...(body ? { body: JSON.stringify(body) } : {}) }); const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch {} return { s: r.status, j, t }; };
+  const call = async (p, m = 'GET', body, more = {}) => { const r = await fetch(B + '/api' + p, { method: m, headers: { ...H, ...more }, ...(body ? { body: JSON.stringify(body) } : {}) }); const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch {} return { s: r.status, j, t, cookie: r.headers.get('set-cookie') || '' }; };
   return { B, call, dir, kill: () => s.kill(), proc: s, port, env };
-}
-// a browser following redirects, keeping every hop
-async function browse(u) {
-  const hops = [];
-  for (let i = 0; i < 8; i++) {
-    const r = await fetch(u, { redirect: 'manual' }); hops.push({ url: u, status: r.status });
-    if (r.status >= 300 && r.status < 400) { u = new URL(r.headers.get('location'), u).href; continue; }
-    return { hops, status: r.status, text: await r.text(), url: u };
-  }
-  throw new Error('too many redirects');
 }
 
 (async () => {
@@ -49,9 +43,10 @@ async function browse(u) {
     const t = await tribe({ TRIBE_GITHUB_API: GH, TRIBE_GITHUB_WEB: GH, TRIBE_GITHUB_CLIENT_ID: APP_ID, TRIBE_GITHUB_BROKER: BR }); ts.push(t);
     let g = (await t.call('/github')).j.github; assert.equal(g.web, true, 'the broker is there with our client id'); assert.equal(g.app, true);
     r = await t.call('/github/web', 'POST', { origin: 'https://evil.example' }); assert.equal(r.s, 400, 'only this tribe’s own address: ' + r.t);
-    const f = (await t.call('/github/web', 'POST', { origin: t.B })).j;
+    const me = browser(), connect = async (b, x = t) => { const w = await x.call('/github/web', 'POST', { origin: x.B }); assert.equal(w.s, 200, w.t); if (b) b.put(w.cookie); return w.j; };   // b: the browser where it was pressed
+    const f = await connect(me);
     assert.equal(f.state, 'pending'); assert.equal(f.web, true); assert.equal(f.userCode, null, 'no code to type');
-    const go = await browse(f.verificationUri);
+    const go = await me.go(f.verificationUri);
     assert.equal(go.status, 200, go.text); assert.match(go.text, /GitHub is linked as @web-user/);
     assert.ok(go.hops.some(h => h.url.startsWith(GH + '/login/oauth/authorize')), 'went through GitHub’s own page');
     const sealedHop = go.hops.find(h => h.url.includes('/api/github/web/done')).url;
@@ -61,26 +56,67 @@ async function browse(u) {
     g = (await t.call('/github')).j.github; assert.equal(g.signedIn, true); assert.equal(g.login, 'web-user'); assert.equal(g.via, 'web');
     const sec = JSON.parse(fs.readFileSync(fs.readdirSync(t.dir + '/tribe/.tribe/secrets').map(x => t.dir + '/tribe/.tribe/secrets/' + x)[0], 'utf8'));
     assert.match(sec.githubRefresh, /^ghr_/); assert.ok(Date.parse(sec.githubExpires) > Date.now());
-    const again = await browse(BR + '/gh/callback?' + new URL(go.hops.find(h => h.url.startsWith(BR + '/gh/callback')).url).search.slice(1));
-    assert.notEqual(again.status, 200, 'a used code does not link twice');
-    let replay = await browse(sealedHop); assert.equal(replay.status, 400, 'a finished flow can’t be replayed'); assert.match(replay.text, /finished or too old/);
+    const wayBack = go.hops.find(h => h.url.startsWith(BR + '/gh/callback')).url;
+    assert.notEqual((await me.go(wayBack)).status, 200, 'a used code does not link twice');
+    let replay = await me.go(sealedHop); assert.equal(replay.status, 400, 'a finished flow can’t be replayed'); assert.match(replay.text, /finished or too old/);
 
-    // a link someone else made, for an address outside tribecode: one page that names the address first
-    const k = Buffer.alloc(65, 4).toString('base64url');
-    let p = await browse(`${BR}/gh/start?r=${encodeURIComponent('https://evil.example/api/github/web/done')}&k=${k}&f=abcdefghijklmnopqrst`);
-    assert.equal(p.status, 200); assert.match(p.text, /evil\.example/); assert.match(p.text, /Continue to GitHub/); assert.equal(p.hops.length, 1, 'nothing sent to GitHub yet');
-    p = await fetch(`${BR}/gh/start?r=${encodeURIComponent('https://x.tribecode.test/api/github/web/done')}&k=${k}&f=abcdefghijklmnopqrst`, { redirect: 'manual' });
-    assert.equal(p.status, 302, 'a tribe on the relay’s own domain goes straight to GitHub');
-    p = await fetch(`${BR}/gh/start?r=${encodeURIComponent('http://evil.example/api/github/web/done')}&k=${k}&f=abcdefghijklmnopqrst`); assert.equal(p.status, 400, 'plain http only on this computer');
-    p = await fetch(`${BR}/gh/start?r=${encodeURIComponent('https://evil.example/steal')}&k=${k}&f=abcdefghijklmnopqrst`); assert.equal(p.status, 400, 'only a tribe’s done address');
-    const loc = (await fetch(`${BR}/gh/start?r=${encodeURIComponent('https://x.tribecode.test/api/github/web/done')}&k=${k}&f=abcdefghijklmnopqrst`, { redirect: 'manual' })).headers.get('location');
-    const state = new URL(loc).searchParams.get('state'), [body, sig] = state.split('.');
-    const forged = Buffer.from(JSON.stringify({ ...JSON.parse(Buffer.from(body, 'base64url')), r: 'https://evil.example/api/github/web/done' })).toString('base64url');
-    p = await fetch(`${BR}/gh/callback?code=x&state=${forged}.${sig}`, { redirect: 'manual' }); assert.equal(p.status, 400, 'a changed state is refused');
+    // ---------- who is asked first ----------
+    const K = require('node:crypto').createECDH('prime256v1').generateKeys().toString('base64url'), F = 'abcdefghijklmnopqrst', at = host => `${/^127/.test(host) ? 'http' : 'https'}://${host}/api/github/web/done`;
+    const link = (r, more = '') => `${BR}/gh/start?r=${encodeURIComponent(r)}&k=${K}&f=${F}${more}`;
+    const out = u => !u.startsWith(BR) && !u.startsWith(GH), callback = u => u.startsWith(BR + '/gh/callback'), sent = async () => (await (await fetch(GH + '/_fake/state')).json()).grants.length;
+    const cloud = new Set(['camp']); benv.TRIBE = { idFromName: n => n, get: n => ({ fetch: async q => Response.json({ name: q.headers.get('x-relay-name'), online: true, cloud: cloud.has(n) }) }) };
+    let n = await sent(), p;
+    for (const [host, more] of [['elsewhere.example', ''], ['elsewhere.example', '&go=1'], ['x.tribecode.test', ''], ['a.camp.tribecode.test', ''], ['camp.tribecode.test:8443', ''], ['camp.tribecode.test.elsewhere.example', '']]) {
+      p = await browser().go(link(at(host), more)); assert.equal(p.status, 200, host); assert.equal(p.hops.length, 1, host + ' is asked about first');
+      assert.match(p.text, /Connect GitHub to this tribe\?/); assert.ok(p.text.includes(`>${host}<`), 'the page names ' + host); assert.match(p.text, /Continue to GitHub/);
+      assert.equal(p.headers.get('x-frame-options'), 'DENY'); assert.match(p.headers.get('content-security-policy'), /frame-ancestors 'none'/, 'it can’t be put inside another page');
+    }
+    assert.equal(await sent(), n, 'nothing sent to GitHub yet');
+    p = await me.go(link(at('elsewhere.example'))); const page = p;
+    p = await press(me, page, {}, { headers: { Origin: BR }, stop: out }); assert.ok(p.stopped.startsWith(at('elsewhere.example') + `?f=${F}&gh=`), 'Continue goes to GitHub and on to that tribe'); assert.equal(await sent(), n + 1);
+    p = await me.go(link(at('camp.tribecode.test')), { stop: out }); assert.ok(p.stopped.startsWith(at('camp.tribecode.test') + '?'), 'a tribe TribeCode Cloud runs: no page');
+    p = await me.go(link(at('127.0.0.1:9')), { stop: out }); assert.ok(p.stopped.startsWith(at('127.0.0.1:9') + '?'), 'nor for this computer');
+    p = await me.go(link('http://elsewhere.example/api/github/web/done')); assert.equal(p.status, 400, 'plain http only on this computer');
+    p = await me.go(link('https://elsewhere.example/other')); assert.equal(p.status, 400, 'only a tribe’s done address');
+
+    // ---------- the page's answer: from that page, in that browser, in time ----------
+    const change = (text, by) => { const [body, sig] = text.split('.'); return `${Buffer.from(JSON.stringify({ ...JSON.parse(Buffer.from(body, 'base64url')), ...by })).toString('base64url')}.${sig}`; };
+    const c = /name="c" value="([^"]+)"/.exec(page.text)[1], other = browser(); await other.go(link(at('elsewhere.example'))); n = await sent();
+    const later = async (ms, run) => { const now = Date.now; Date.now = () => now() + ms; try { return await run(); } finally { Date.now = now; } };
+    for (const [what, run] of [['in another browser', () => press(browser(), page)], ['in one with a page of its own', () => press(other, page)], ['changed', () => press(me, page, { c: change(c, { r: at('x.tribecode.test') }) })],
+      ['none', () => press(me, page, { c: '' })], ['from another site', () => press(me, page, {}, { headers: { Origin: 'https://elsewhere.example' } })], ['after eleven minutes', () => later(11 * 60_000, () => press(me, page))]]) assert.equal((await run()).status, 400, 'an answer ' + what);
+    assert.equal(await sent(), n, 'none of them got to GitHub');
+
+    // ---------- GitHub's answer: in the browser that was sent there, once ----------
+    const there = (await me.go(link(at('127.0.0.1:9')), { stop: callback })).stopped;
+    p = await browser().go(there); assert.equal(p.status, 400); assert.match(p.text, /another browser/);
+    const u = new URL(there); u.searchParams.set('state', change(u.searchParams.get('state'), { r: at('elsewhere.example') }));
+    assert.equal((await me.go(u.href)).status, 400, 'a changed state is refused');
+    p = await me.go(there, { stop: out }); assert.ok(p.stopped.includes('&gh='), 'none of that used it up'); assert.equal((await me.go(there)).status, 400, 'once');
+    p = await me.go(link(at('camp.tribecode.test')), { stop: callback }); cloud.delete('camp'); assert.equal((await me.go(p.stopped)).status, 400, 'a tribe that left the cloud meanwhile');
+
+    // ---------- the tribe: the browser where Connect GitHub was pressed, or a question ----------
+    const github = async () => (await t.call('/github')).j.github; await t.call('/github/signout', 'POST');
+    let w = await t.call('/github/web', 'POST', { origin: t.B }); assert.match(w.cookie, /^tc_github=[\w-]{32}; Path=\/api\/github\/web; HttpOnly; SameSite=Lax; Max-Age=900$/);
+    const phone = browser(); let q = await phone.go(w.j.verificationUri);
+    assert.equal(q.status, 200, q.text); assert.match(q.text, /Link @web-user to Camp\?/); assert.ok(!/ghu_|ghr_/.test(q.text), 'the page has no token');
+    g = await github(); assert.equal(g.signedIn, false, 'nothing is saved before the answer'); assert.equal(g.flow.state, 'pending');
+    assert.equal((await browser().go(q.url)).status, 400, 'its address shows the page once');
+    assert.equal((await press(phone, q, { link: 'yes', code: 'x'.repeat(32) })).status, 400, 'a made-up answer');
+    p = await press(phone, q, { link: 'no' }); assert.match(p.text, /Nothing was linked/); g = await github(); assert.equal(g.signedIn, false); assert.equal(g.flow.state, 'denied');
+    assert.equal((await press(phone, q, { link: 'yes' })).status, 400, 'no is no'); assert.equal((await github()).signedIn, false);
+    q = await phone.go((await connect(null)).verificationUri); p = await press(phone, q, { link: 'yes' }); assert.match(p.text, /GitHub is linked as @web-user/); assert.equal((await github()).login, 'web-user');
+    assert.equal((await press(phone, q, { link: 'yes' })).status, 400, 'and once');
+    // on https the cookie is one that no other name on the domain can set, and only that one counts
+    const CAMP = 'https://camp.tribecode.test', X = { 'x-forwarded-host': 'camp.tribecode.test', 'x-forwarded-proto': 'https' }; cloud.add('camp'); await t.call('/github/signout', 'POST');
+    const round = async cookie => { const o = await t.call('/github/web', 'POST', { origin: CAMP }, X), b = await browser().go(o.j.verificationUri, { stop: out }), r = await fetch(b.stopped.replace(CAMP, t.B), { headers: { Cookie: cookie(o.cookie.split(';')[0]) } }); return { cookie: o.cookie, text: await r.text() }; };
+    q = await round(pair => pair.replace('__Host-', '')); assert.match(q.cookie, /^__Host-tc_github=[\w-]{32}; Path=\/; HttpOnly; SameSite=Lax; Max-Age=900; Secure$/); assert.match(q.text, /Link @web-user to Camp\?/); assert.equal((await github()).signedIn, false);
+    q = await round(pair => 'a=b; ' + pair); assert.match(q.text, /GitHub is linked as @web-user/); assert.equal((await github()).signedIn, true);
+    r = await t.call('/github/web', 'POST', { origin: 'http://192.168.1.5:4747' }, { 'x-forwarded-host': '192.168.1.5:4747' }); assert.equal(r.s, 400); assert.match(r.t, /use the code instead/, 'plain http on the Wi-Fi: the code');
 
     // renewal: an 8-hour sign-in about to run out is renewed through the broker at start
     await fetch(GH + '/_fake/web', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ expires: 60, login: 'dani-web' }) });
-    const f2 = (await t.call('/github/web', 'POST', { origin: t.B })).j; assert.equal((await browse(f2.verificationUri)).status, 200);
+    assert.equal((await me.go((await connect(me)).verificationUri)).status, 200);
     t.kill(); await new Promise(r => t.proc.once('exit', r));
     const t2 = spawn(process.execPath, [ROOT + '/server/index.js', '--port', String(t.port), '--dir', t.dir + '/tribe', '--ollama', 'http://localhost:9'], { env: { ...process.env, HOME: t.dir, TRIBE_TEST: '1', TRIBE_NO_GH: '1', TRIBE_NO_DOWNLOAD: '1', ...t.env }, stdio: 'ignore' });   // same tribe, restarted
     ts.push({ kill: () => t2.kill() });
@@ -91,8 +127,8 @@ async function browse(u) {
     const s = await tribe({ TRIBE_GITHUB_API: GH, TRIBE_GITHUB_WEB: GH, TRIBE_GITHUB_CLIENT_ID: OAUTH_ID, TRIBE_GITHUB_CLIENT_SECRET: SECRET }); ts.push(s);
     assert.equal((await s.call('/github')).j.github.web, true);
     await fetch(GH + '/_fake/web', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: 'self-host' }) });
-    const f3 = (await s.call('/github/web', 'POST', { origin: s.B })).j;
-    const done3 = await browse(f3.verificationUri); assert.equal(done3.status, 200, done3.text); assert.match(done3.text, /@self-host/);
+    let done3 = await browser().go((await connect(null, s)).verificationUri); assert.match(done3.text, /Link @self-host to Camp\?/, 'here too: another browser is asked');
+    done3 = await me.go((await connect(me, s)).verificationUri); assert.equal(done3.status, 200, done3.text); assert.match(done3.text, /linked as @self-host/);
     st = await (await fetch(GH + '/_fake/state')).json();
     assert.equal(st.grants.find(x => x.cid === OAUTH_ID).scope, 'repo', 'an OAuth App asks for repo only, no workflow');
 

@@ -209,15 +209,19 @@ relay (relay/src/ghauth.mjs, the same Cloudflare worker as docs/ONE-LINK-TRIBE.m
 `https://auth.tribecode.org/gh/callback` for every tribe:
 
 1. The tribe server makes a flow id and a one-time P-256 key pair (`POST /api/github/web`), and sends the browser to
-   `auth.tribecode.org/gh/start` with its done address and public key.
-2. The broker sends the browser to GitHub (PKCE S256, signed state). GitHub sends it back to the broker.
-3. The broker swaps the code for a token, seals it to the tribe's key (ECDH + AES-GCM) and sends the browser to the
+   `auth.tribecode.org/gh/start` with its done address and public key. That browser keeps a cookie from the tribe.
+2. The broker shows the tribe's address and waits for **Continue to GitHub**. No page for this computer's own address, nor
+   for a tribe that TribeCode Cloud runs right now (the relay knows, see [CLOUD-TRIBES.md](CLOUD-TRIBES.md)).
+3. The broker sends the browser to GitHub (PKCE S256, signed state, a cookie). GitHub sends it back to the broker, which
+   takes the answer only in that same browser.
+4. The broker swaps the code for a token, seals it to the tribe's key (ECDH + AES-GCM) and sends the browser to the
    tribe's `/api/github/web/done`. Only that tribe server can open it; the broker keeps nothing.
-4. The tribe server saves the sign-in as before (server/github-auth.js), so pushes, the collab invites
-   (docs/GITHUB-CONNECT.md) and everything else work unchanged.
+5. With the tribe's cookie from step 1 the tribe server saves the sign-in as before (server/github-auth.js), so pushes,
+   the collab invites and everything else work unchanged. In a browser without it (a phone opens GitHub outside a Home
+   Screen app) the tribe first asks "Link @login to Maya?".
 
-A tribe whose address isn't on tribecode.org or this computer gets one "Connect GitHub to your tribe at <address>?"
-page first, so a link someone else made can't quietly send your sign-in to their server.
+A tribe on a plain `http` address on the Wi-Fi uses the short code, because the broker sends a sign-in only to https or to
+this computer. Why it asks and checks: [SCAN-FIXES.md](SCAN-FIXES.md), part 6.
 
 A self-hoster with a fixed address can skip the broker: set `TRIBE_GITHUB_CLIENT_SECRET` and register
 `<their address>/api/github/web/callback` on their own app. `TRIBE_GITHUB_BROKER=off` turns the broker off.

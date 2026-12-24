@@ -1,0 +1,21 @@
+{
+  "packageId": "io.github.example.before",
+  "host": "tribecode.org",
+  "origin": "https://tribecode.org",
+  "startUrl": "https://tribecode.org/app/",
+  "path": "/app/",
+  "name": "Star Hopper before",
+  "themeColor": "#F26B1D",
+  "versionCode": 3,
+  "versionName": "3",
+  "minSdk": 21,
+  "targetSdk": 35,
+  "built": {
+    "agp": "8.7.3",
+    "gradle": "8.10.2",
+    "sdk": 35,
+    "minSdk": 21,
+    "helper": "2.4.0",
+    "jdk": "17"
+  }
+}

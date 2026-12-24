@@ -219,6 +219,9 @@ const isLocal = req => !sharedHost.shared() && ['127.0.0.1', '::1', '::ffff:127.
   && LOCAL_HOST.test(String(req.headers.host || '')) && (req.headers.origin === undefined
     ? !['cross-site', 'same-site'].includes(String(req.headers['sec-fetch-site'] || ''))   // no Origin (a GET from an <img>, a form): not from another site
     : LOCAL_ORIGIN.test(String(req.headers.origin)));
+// A cloud tribe's own link (server/farm.js), which reads what the relay may keep: it shows the key this server was started with.
+const LINK_KEY = process.env.TRIBE_LINK_KEY || ''; delete process.env.TRIBE_LINK_KEY;
+const isOwnLink = req => { const k = String(req.headers['x-tribe-link'] || ''); return !!LINK_KEY && k.length === LINK_KEY.length && require('node:crypto').timingSafeEqual(Buffer.from(k), Buffer.from(LINK_KEY)); };
 function authed(req) {
   const h = req.headers.authorization || '';
   const u = new URL(req.url, 'http://x');
@@ -1751,7 +1754,7 @@ async function apiInProject(req, res, url) {
   if (a === 'work' && b === 'feed.json' && m === 'GET' && !me) return workFeed.route(req, res, ctx());   // feat/build-feeds: the gig feed, readable without sign-in only when the host published it openly
   if (a === 'testlink') return testLinks.route(req, res, { m, b, me, readBody, send, fail });   // feat/test-link (server/testlink.js)
   if (a === 'publish' && b === 'shelf' && m === 'GET') {   // docs/PLAY-LINKS.md: what the relay keeps so play links stay online; only this computer's own relay link asks
-    if (!isLocal(req)) return fail(res, 404, 'not found');
+    if (!isLocal(req) && !isOwnLink(req)) return fail(res, 404, 'not found');
     if (!c) return send(res, 200, publishHub.shelf.shelf());
     const f = publishHub.shelf.file(c); if (!f) return fail(res, 404, 'not found');
     res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store' }); return fs.createReadStream(f).pipe(res);

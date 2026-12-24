@@ -44,7 +44,7 @@ const fail = (status, msg) => Object.assign(new Error(msg), { status });
 // Anything that looks like a credential is cut out of every message that leaves this module.
 const scrub = s => String(s || '').replace(/(gh[pousr]_|github_pat_)[A-Za-z0-9_]+/g, '[token]').replace(/\/\/[^/@\s]+@/g, '//').replace(/password=\S+/gi, 'password=[token]');
 
-module.exports = function sync({ serial = null, loose = null, P, W, base, getMembers, approvals, broadcast, postChat, nameOf, perms, pushAuth, brain = null, resetHub, checkShared = null, onShipped = null, onPulled = null, display = p => p, tribeName = () => 'tribe', log = () => {} }) {
+module.exports = function sync({ serial = null, loose = null, P, W, base, getMembers, approvals, broadcast, postChat, nameOf, perms, pushAuth, brain = null, resetHub, checkShared = null, onShipped = null, onPulled = null, onRepo = null, display = p => p, tribeName = () => 'tribe', log = () => {} }) {
   const file = pid => `.tribe/sync/${String(pid).replace(/[^\w-]/g, '_')}.json`;
   const load = pid => { const d = base.readJSON(file(pid), null) || {}; if (sharedHost.shared() && d.settings && d.settings.kind === 'folder') d.settings = {};   // a cloud tribe has no shared folder on the machine it is on
     return { settings: { ...DEFAULTS(), ...(d.settings || {}) }, log: d.log || [], conflict: d.conflict || null, lastShip: d.lastShip || null, lastPull: d.lastPull || null, lastAuto: d.lastAuto || 0, pending: d.pending || null, remote: d.remote || null }; };
@@ -181,6 +181,7 @@ module.exports = function sync({ serial = null, loose = null, P, W, base, getMem
       if (was !== s.settings.repo) { s.conflict = null; s.lastShip = null; }
     }
     save(pid, s); push(pid);
+    if (s.settings.repo && was !== s.settings.repo && s.settings.kind !== 'folder' && onRepo) try { onRepo(pid); } catch {}   // people who linked GitHub get on it (server/ghcollab.js)
     if (s.settings.repo && was !== s.settings.repo) try { P.inProject(pid, () => postChat('general', 'tribecode', `${me.name} connected **${s.settings.repo}** ${s.settings.kind === 'folder' ? 'as a shared folder' : 'on GitHub'}. ${s.settings.mode === 'auto' ? `It ships by itself (${triggerText(s.settings)}).` : 'Nothing ships until someone presses Ship.'}`)); } catch {}
     return view(pid, me);
   }

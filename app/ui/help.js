@@ -14,7 +14,7 @@
   // Back to the main website (tribecode.org). The web app served from the site itself (/app/) goes there in the same tab;
   // a self-hosted browser app opens it in a new tab so the app stays; the desktop app opens it in the system browser.
   const SITE = 'https://tribecode.org/';
-  const website = () => { let same = false; try { same = !window.__TAURI__ && /(^|\.)tribecode\.org$/.test(location.hostname); } catch {} if (same) location.href = location.origin + '/'; else ext(SITE); };
+  const website = () => { let same = false; try { same = !window.__TAURI__ && /^(www\.)?tribecode\.org$/.test(location.hostname); } catch {} if (same) location.href = location.origin + '/'; else ext(SITE); };
 
   // feat/help-next (docs/HELP-NEXT.md): the ? menu is six entries by intent. Everything the long list had is still one
   // tap further, inside the Help center (guide.js draws ALL below with the same data-help keys).

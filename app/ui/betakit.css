@@ -2,6 +2,7 @@
 .bk-lines { margin: 0 0 14px; padding-left: 18px; display: grid; gap: 6px; color: var(--muted); font-size: 14px; line-height: 1.5; }
 .bk-fine { margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
 .bk-field { display: grid; gap: 6px; margin-top: 10px; font-size: 13px; color: var(--muted); }
+.bk-field[hidden] { display: none; }
 .bk-field .input { min-height: 40px; }
 
 /* switches: a row you tap anywhere */

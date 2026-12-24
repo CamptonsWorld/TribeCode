@@ -475,12 +475,13 @@ END`;
   async function saveCopy() {
     try {
       if (!window.TribePreview || !window.TribePreview.url) throw new Error('The app is still loading. Try again in a moment.');
-      let u = window.TribePreview.url();
-      if (!u) { try { window.TribePreview.open(); } catch {} await new Promise(r => setTimeout(r, 900)); u = window.TribePreview.url(); }
+      const here = () => window.TribePreview.html(), own = () => (here() ? location.href : window.TribePreview.url());   // here: the page itself, in a tribe that lives in this browser
+      let u = own();
+      if (!u) { try { window.TribePreview.open(); } catch {} await new Promise(r => setTimeout(r, 900)); u = own(); }
       if (!u) throw new Error('There is no app to download yet.');
       toast('Making your copy…');
       const base = new URL(u, location.href), get = async x => { const r = await fetch(x, { credentials: 'include' }); if (!r.ok) throw new Error('Could not read ' + x.pathname.split('/').pop()); return r.text(); };
-      const doc = new DOMParser().parseFromString(await get(base), 'text/html');
+      const doc = new DOMParser().parseFromString(here() || await get(base), 'text/html');
       const local = h => { try { const x = new URL(h, base); return x.origin === base.origin ? x : null; } catch { return null; } };
       // the page's own fonts go inside too, so the copy looks the same with no internet
       const fonts = async (css, at) => {

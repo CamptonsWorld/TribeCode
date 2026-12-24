@@ -22,7 +22,7 @@ Legend: ✅ works · ◐ partly (note) · ➜ needs a computer or host: shows th
 | Task Board (board, tasks, settings) | ◐ settings 404 | ✅ | ✅ | ✅ | Lead/Council mode kept locally |
 | Proposals, milestones, drift radar | ◐ radar 404 | ✅ | ✅ | ✅ | Radar explains it needs a repository |
 | Calendar | **broken** (crash) | ✅ | ✅ | ✅ | Events, repeats, due tasks, kept locally |
-| Design flow (apps, games, screens) | ◐ project builds needed a host | ✅ | ✅ | ✅ | (a) builds on the device and plays in a sandboxed frame |
+| Design flow (apps, games, screens) | ◐ project builds needed a host | ✅ | ✅ | ✅ | (a) builds on the device, plays in a sandboxed frame, and a game's files are kept in Files › Code |
 | Design canvas, Simple mode + Flint | ✅ | ✅ | ✅ | ✅ | |
 | Website designer v2 + templates | ◐ config 404 (draft only) | ✅ | ✅ | ✅ | (a) saves to the phone, versions, comments, Download HTML/zip; Publish keeps it on the phone and offers a host for a public link |
 | Preview + Flint pane | ◐ | ◐ | ✅ | ✅ | (a) previews designs and starters on the device; a project's own dev server needs a host |
@@ -38,7 +38,7 @@ Legend: ✅ works · ◐ partly (note) · ➜ needs a computer or host: shows th
 | Comment pins | ✅ | ✅ | ✅ | ✅ | |
 | Publish play links | ◐ | ◐ | ✅ | ✅ | (a) Download works; a public link ➜ host |
 | Jam mode | ◐ | ◐ | ✅ | ✅ | Needs other people ➜ host |
-| Code files (Files › Code) | **404** | ✅ | ✅ | ✅ | (a) files on the phone, edit + save |
+| Code files (Files › Code) | **404** | ✅ | ✅ | ✅ | (a) files on the phone, edit + save; Preview and the dashboard show them, and they move with the tribe |
 | GitHub | ◐ light home only | ✅ | ✅ | ✅ | (a) token: bring a repo in, edit, push commits, pull (`app/ui/ghphone.js`) |
 | Code repository view (git, branches, ship) | pretend data | ➜ | ✅ | ✅ | Card offers GitHub from the phone + next options |
 | Agents / Agents Hub / MCP | raw error | ➜ | ◐ | ◐ | Agents run on a computer; on (b) the phone watches, approves and talks to them |

@@ -41,10 +41,10 @@ Every tribe has one home, and you can change it later:
 |---|---|
 | **TribeCode Cloud** | [tribecode.org/start](https://tribecode.org/start) makes one for free at `<name>.tribecode.org`. Nobody's computer has to stay on. It sleeps after 20 quiet minutes and wakes in a few seconds when someone opens the link. Saved every 5 minutes while it's awake. |
 | **A computer** | The desktop app, or Node on any machine. Everything is one folder you own. **Share beyond my Wi-Fi** gives friends an https link: a permanent `<name>.tribecode.org` address first, then Tailscale Funnel or a Cloudflare tunnel if that can't be reached. |
-| **This browser** | Start alone with nothing installed. Move it to the cloud or a computer when friends join; its chat, tasks and docs come along. |
+| **This browser** | Start alone with nothing installed. Move it to the cloud or a computer when friends join; its chat, tasks and docs come along, and so does the website, app or game you made. |
 | **Your own server** | Render, a VPS or Docker. See [HOSTING.md](HOSTING.md) and [CLOUD.md](CLOUD.md). |
 
-**Sharing and backup** (the dot on the flame, or ask Flint) says which one you have and has every way to change it. To move a tribe from a computer to the cloud, open **Agents › ⋯ › Where your tribe runs**: it saves a copy, opens the new place and leaves a notice in the old one, and friends join again with the new link. More: [CLOUD-TRIBES.md](CLOUD-TRIBES.md), [ONLINE-MODES.md](ONLINE-MODES.md).
+**Sharing and backup** (the dot on the flame, or ask Flint) says which one you have and has every way to change it. Any **Free cloud** button there, or in **Agents › ⋯ › Where your tribe runs**, moves a tribe from a computer to the cloud: every project goes with its code, designs, docs, tasks and chat, the old place shows everyone the new address, and friends join again with the new link. More: [CLOUD-TRIBES.md](CLOUD-TRIBES.md), [ONLINE-MODES.md](ONLINE-MODES.md).
 
 Some tribes start from an idea on World of Ideas. Those know what they're for from the first message, link back to **The idea**, and share counts only (never names or words) with its page unless the host turns that off. See [TRIBE-ORIGIN.md](TRIBE-ORIGIN.md).
 
@@ -52,7 +52,7 @@ Some tribes start from an idea on World of Ideas. Those know what they're for fr
 
 **Invite** opens one sheet:
 
-- **Your tribe link** (`<address>/t/<tribe-name>`): copy it once and use it everywhere. It works for a year; the host can rename it, renew it or turn it off.
+- **Your tribe link** (`<address>/t/<tribe-name>`; in TribeCode Cloud also `tribecode.org/t/<tribe-name>`): copy it once and use it everywhere, also where the app asks for an invite link. It works for a year; the host can rename it, renew it or turn it off.
 - **The same link works for an agent.** Paste it to Claude, Cursor or Codex: it reads the tribe's guide from the link and joins as your agent once you say yes.
 - **People you know** from other projects: invite them with one tap.
 - **A one-time link instead:** you pick how long it lasts, how many can use it, and whether they can build or only watch.
@@ -179,7 +179,7 @@ The app you're building opens in a full window with Flint beside it, at computer
 
 Pick how you show up: an avatar (initials, an emoji, 24 pixel critters or a photo), a name color, pronouns, an About me, a banner and a status. Each project can have its own banner, colors and channels.
 
-- **Roles:** Owner, Admin, Mod, Builder and Spectator. **Settings › Tribe & admin › Members** has everyone, what each role can do, the invites and an activity log. [ROLES-AND-PERMISSIONS.md](ROLES-AND-PERMISSIONS.md)
+- **Roles:** Owner, Admin, Mod, Builder and Spectator. **Settings › Tribe & admin › Members** has everyone, what each role can do, the invites and an activity log. Whoever leaves or is removed also comes off the tribe's code on GitHub, where TribeCode had added them. [ROLES-AND-PERMISSIONS.md](ROLES-AND-PERMISSIONS.md)
 - **How we decide:** pick the kind of group you are (friends, a game studio, a class, a company, an open project), then how changes get approved: one lead, a council, open, or roles of your own.
 - **Where people are:** small avatars show who is where. Turn off **Show where I am** in Settings › Privacy & presence.
 

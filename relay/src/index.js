@@ -62,6 +62,8 @@ const WAKE_WAIT_MS = 25_000;     // how long a request waits for a waking cloud 
 const TOUCH_MS = 60_000;         // a cloud tribe tells the farm it's in use at most this often
 const FARM_IDLE_MS = 20 * 60_000; // the farm sleeps after this long with no use in any tribe
 const FARM_ROLL_MS = 3 * 60_000;   // after a deploy, a busy farm moves to the new version at most this long after its first request
+const FARM_HOLD_MS = 24 * 3600_000; // a farm with work it can't save stays on this long and keeps trying (about $1 for a day: docs/CLOUD-TRIBES.md)
+const FARM_DEAF_MS = 5 * 60_000;   // and one that doesn't even answer, this long
 const FARM_PORT = 8080;
 
 export default {
@@ -73,7 +75,11 @@ export default {
     const root = String(env.ROOT_DOMAIN || 'tribecode.org').toLowerCase();
     if (url.hostname.toLowerCase() === root) {
       const t = /^\/t\/([a-z0-9-]{1,40})(\/.*)?$/i.exec(url.pathname);
-      if (t) return Response.redirect(`https://${t[1].toLowerCase()}.${root}${t[2] || '/'}${url.search}`, 302);
+      if (t) {
+        const to = new URL(`https://${t[1].toLowerCase()}.${root}${t[2] || '/'}${url.search}`);
+        if (to.pathname === '/') to.searchParams.set('door', '1');   // somebody new gets the join page (server/index.js door())
+        return Response.redirect(to.href, 302);
+      }
       if (/^\/start\/?$/.test(url.pathname)) return Response.redirect(`https://start.${root}/`, 302);
     }
     if (!name) {
@@ -257,14 +263,20 @@ const STORE_KEY = /^(farm\.tar\.gz|(?:tribes|import)\/[a-z0-9](?:[a-z0-9-]{0,38}
 export class FarmStore extends WorkerEntrypoint {
   async fetch(req) {
     if (!(await this.fromFarm(req.headers.get('x-farm-token') || ''))) return new Response('only for the farm', { status: 403 });
-    const key = decodeURIComponent(new URL(req.url).pathname.slice(1));
+    const url = new URL(req.url), key = decodeURIComponent(url.pathname.slice(1)), id = url.searchParams.get('upload'), meta = { httpMetadata: { contentType: 'application/gzip' } };
     if (key === 'import/' && req.method === 'GET') {
       const l = await this.env.TRIBES.list({ prefix: 'import/', limit: 100 });
       return Response.json({ keys: l.objects.map(o => o.key).filter(k => STORE_KEY.test(k)) });
     }
     if (!STORE_KEY.test(key)) return new Response('no such key', { status: 404 });
     if (req.method === 'GET') { const o = await this.env.TRIBES.get(key); return o ? new Response(o.body, { headers: { 'Content-Type': 'application/gzip' } }) : new Response('not found', { status: 404 }); }
-    if (req.method === 'PUT') { await this.env.TRIBES.put(key, await req.arrayBuffer(), { httpMetadata: { contentType: 'application/gzip' } }); return new Response(null, { status: 204 }); }
+    // An archive too big for one request (100 MB out of a container, 128 MB of memory here) comes in parts: POST ?parts starts
+    // it, PUT ?upload=<id>&part=<n> brings one, POST ?upload=<id> puts them together. Until then the old archive stays, and
+    // R2 drops an upload that never finished after a week.
+    if (req.method === 'POST' && url.searchParams.has('parts')) return Response.json({ upload: (await this.env.TRIBES.createMultipartUpload(key, meta)).uploadId });
+    if (req.method === 'POST' && id) { await this.env.TRIBES.resumeMultipartUpload(key, id).complete(await req.json()); return new Response(null, { status: 204 }); }
+    if (req.method === 'PUT' && id) { const p = await this.env.TRIBES.resumeMultipartUpload(key, id).uploadPart(Number(url.searchParams.get('part')), await req.arrayBuffer()); return Response.json({ partNumber: p.partNumber, etag: p.etag }); }
+    if (req.method === 'PUT') { await this.env.TRIBES.put(key, await req.arrayBuffer(), meta); return new Response(null, { status: 204 }); }
     if (req.method === 'DELETE' && key.startsWith('import/')) { await this.env.TRIBES.delete(key); return new Response(null, { status: 204 }); }
     return new Response('GET, PUT or DELETE', { status: 405 });
   }
@@ -317,7 +329,7 @@ export class TribeFarm {
       });
       this.box.monitor().catch(() => {}).finally(() => { this.state.storage.deleteAlarm().catch(() => {}); });
       try { this.box.setInactivityTimeout(FARM_IDLE_MS + 10 * 60_000); } catch {}
-      await this.state.storage.put('ver', this.version());
+      await this.state.storage.put('ver', this.version()); await this.state.storage.delete('unsaved');
       await this.state.storage.setAlarm(Date.now() + 60_000);
     })().finally(() => { this.starting = null; });
     return this.starting;
@@ -333,24 +345,41 @@ export class TribeFarm {
     let awake = 0;
     try { const r = await this.farmCall('/_farm/state'); if (!r.ok) throw new Error('state ' + r.status); awake = (await r.json()).awake; }
     catch (e) { if (ver) { console.log('farm: no state from the old farm (' + e.message + '); waiting for it to go idle'); return; } }   // only the very first farm (no version kept) is stopped blind
-    // a deploy reaches everyone within FARM_ROLL_MS even while a tribe stays busy: every tribe is saved to R2 first (stopFarm
-    // flushes), then the farm restarts on the new version and the next request wakes each tribe again (a short reconnect)
+    // a deploy reaches everyone within FARM_ROLL_MS even while a tribe stays busy: every tribe is saved to R2 first
+    // (stopFarm), then the farm restarts on the new version and the next request wakes each tribe again (a short reconnect)
     if (awake) {
       const since = (await this.state.storage.get('oldSince')) || 0;
       if (!since || since.v !== this.version()) { await this.state.storage.put('oldSince', { v: this.version(), at: Date.now() }); return; }
       if (Date.now() - since.at < FARM_ROLL_MS) return;
-      try { const r = await this.farmCall('/_farm/flush', { method: 'POST' }); if (!r.ok) throw new Error('flush ' + r.status); }
-      catch (e) { console.log('farm: could not save before the update (' + e.message + '); trying again later'); return; }
     }
+    if (!(await this.stopFarm())) return;
     await this.state.storage.delete('oldSince');
     console.log('farm: started by an older version (' + (ver || 'none') + '); restarting it on ' + this.version() + (awake ? ' (' + awake + ' awake, saved first)' : ''));
-    await this.stopFarm();
   }
+  // False: something isn't saved, so it stays on. The next minute asks again.
   async stopFarm() {
-    try { await this.farmCall('/_farm/flush', { method: 'POST' }); } catch {}
+    if (!(await this.allSaved())) return false;
     try { this.box.signal(15); } catch {}
     for (let t = 0; t < 10_000 && this.box.running; t += 250) await pause(250);
     if (this.box.running) { try { this.box.destroy(); } catch {} }
+    return true;
+  }
+  // Is every tribe in R2? Stopping wipes the farm's disk, so "no" keeps it on, for FARM_HOLD_MS at most: a farm that can
+  // never stop would cost money for ever, and no update would reach it.
+  async allSaved() {
+    if (Date.now() < (this.askAgain || 0)) return false;
+    let why = '', limit = FARM_HOLD_MS;
+    try {
+      const r = await this.farmCall('/_farm/flush', { method: 'POST' });
+      if (r.ok) { await this.state.storage.delete('unsaved'); return true; }
+      why = (await r.text()).slice(0, 400);
+    } catch (e) { why = 'no answer: ' + (e && e.message); limit = FARM_DEAF_MS; }
+    const since = (await this.state.storage.get('unsaved')) || Date.now();
+    await this.state.storage.put('unsaved', since);
+    if (Date.now() - since >= limit) { console.error('farm: stopping with work that was never saved, after ' + Math.round((Date.now() - since) / 60_000) + ' minutes of trying (' + why + ')'); await this.state.storage.delete('unsaved'); return true; }
+    console.error('farm: staying on, because not everything is saved yet (' + why + ')');
+    this.askAgain = Date.now() + 45_000;
+    return false;
   }
 
   // The container's own port can be reached only from this object; the token proves a call came from here (the network may
@@ -366,8 +395,6 @@ export class TribeFarm {
     if (!this.box.running) return;
     const last = (await this.state.storage.get('last')) || 0;
     if (Date.now() - last < FARM_IDLE_MS) return this.state.storage.setAlarm(Date.now() + 60_000);
-    try { await this.farmCall('/_farm/flush', { method: 'POST' }); }   // every tribe saved to R2 before the disk goes
-    catch { if (Date.now() - last < FARM_IDLE_MS + 5 * 60_000) return this.state.storage.setAlarm(Date.now() + 60_000); }   // try again; give up after 5 more minutes
-    await this.stopFarm();
+    if (!(await this.stopFarm())) return this.state.storage.setAlarm(Date.now() + 60_000);
   }
 }

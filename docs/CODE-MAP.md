@@ -95,7 +95,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [flow.js](../server/flow.js) | The one-click project flow: Create project -&gt; this computer hosts the room -&gt; invite link (+ public https when share.js can) -&gt; chat opens with a… |  |
 | [folderhome.js](../server/folderhome.js) | A folder on this computer as a project's home |  |
 | [ghcards.js](../server/ghcards.js) | GitHub links in chat: turns a link to a pull request, an issue or a repository into what its card shows (title, state, who, size) | [GITHUB-CARDS](GITHUB-CARDS.md) |
-| [ghcollab.js](../server/ghcollab.js) | Instant GitHub collaboration: link GitHub once, and you are on the tribe's code at once | [GITHUB-CONNECT](GITHUB-CONNECT.md) |
+| [ghcollab.js](../server/ghcollab.js) | Instant GitHub collaboration: link GitHub once, and you are on the tribe's code at once | [GITHUB-CONNECT](GITHUB-CONNECT.md) [SCAN-FIXES](SCAN-FIXES.md) |
 | [ghmailbox.js](../server/ghmailbox.js) | Keep the tribe going on GitHub when everyone's offline | [GITHUB-MAILBOX](GITHUB-MAILBOX.md) |
 | [gifs.js](../server/gifs.js) | GIFs for the chat composer |  |
 | [gists.js](../server/gists.js) | Gists: short structured updates from agents (and TribeCode itself) instead of code dumps. { kind: progress/upgrade/plan/blocker/assessment, title… |  |
@@ -384,7 +384,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [ghconnect.js](../app/ui/ghconnect.js) | Connect GitHub: the one flow | [GITHUB-CONNECT](GITHUB-CONNECT.md) [LIVING-REPO](LIVING-REPO.md) |
 | [ghmailbox.js](../app/ui/ghmailbox.js) | Keep the tribe going on GitHub when everyone's offline | [GITHUB-MAILBOX](GITHUB-MAILBOX.md) |
 | [ghmailcore.js](../app/ui/ghmailcore.js) | The GitHub mailbox core: shared by the tribe's computer (server/ghmailbox.js) and a friend's device (app/ui/ghmailbox.js) | [GITHUB-MAILBOX](GITHUB-MAILBOX.md) |
-| [ghnudge.js](../app/ui/ghnudge.js) | One reminder to link GitHub | [GITHUB-CONNECT](GITHUB-CONNECT.md) |
+| [ghnudge.js](../app/ui/ghnudge.js) | One reminder to link GitHub | [GITHUB-CONNECT](GITHUB-CONNECT.md) [SCAN-FIXES](SCAN-FIXES.md) |
 | [ghphone.js](../app/ui/ghphone.js) | GitHub from a phone, no server | [MOBILE-COMPLETE](MOBILE-COMPLETE.md) [AUTH-PLAN](archive/AUTH-PLAN.md) |
 | [ghwords.js](../app/ui/ghwords.js) | GitHub in plain words: TribeCode says "saved version" and "Send my changes"; github.com says "commit" and "push" | [GITHUB-PLAIN-WORDS](GITHUB-PLAIN-WORDS.md) |
 | [gists.js](../app/ui/gists.js) | Gists, client side: compact cards for the short structured updates agents post (server/gists.js) |  |
@@ -569,7 +569,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [threads.js](../app/ui/threads.js) | Reply threads and links to a message | [REPLY-THREADS](REPLY-THREADS.md) |
 | [tidy.js](../app/ui/tidy.js) | Tidy up: one sheet to put projects away and get them back | [TIDY-PROJECTS](TIDY-PROJECTS.md) |
 | [tribe.js](../app/ui/tribe.js) | Connection to the tribe server: REST + WebSocket with auto-reconnect |  |
-| [tribecopy.js](../app/ui/tribecopy.js) | Copies of the tribe: one way to keep, send, show and move a tribe |  |
+| [tribecopy.js](../app/ui/tribecopy.js) | Copies of the tribe: one way to keep, send, show and move a tribe | [SCAN-FIXES](SCAN-FIXES.md) |
 | [tribefolder.js](../app/ui/tribefolder.js) | The tribe's folder on the Desktop |  |
 | [tribehow.js](../app/ui/tribehow.js) | How your tribe works: the same plain words for the person who makes a tribe and for a friend who joins |  |
 | [tribeid.js](../app/ui/tribeid.js) | Tribe ID: your own cryptographic ID, made and kept on this device | [DM-WINDOW-PLAN](DM-WINDOW-PLAN.md) [TRIBE-ID-SAVED](TRIBE-ID-SAVED.md) |

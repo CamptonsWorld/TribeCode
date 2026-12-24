@@ -145,8 +145,8 @@ def main():
             assert ok(api(A, "/tribe/folder", token=maya))["movedTo"] == "https://lantern.example.org"
             pm = page(A, maya, "Maya"); pm.evaluate("TribeCopy.movedBanner()")
             pm.wait_for_selector("#tcp-moved a[href='https://lantern.example.org']", timeout=10000)
-            pa.evaluate("TribeCopy.move()"); pa.wait_for_selector("#tcp-move .tcp-step", state="visible")
-            assert pa.locator("#tcp-move .tcp-step").count() == 4
+            pa.evaluate("TribeCopy.byHand()"); pa.wait_for_selector("#tcp-hand .tcp-step", state="visible")   # to a server of your own; the one button is e2e_move_to_cloud.py
+            assert pa.locator("#tcp-hand .tcp-step").count() == 4
             b.close()
         bad = [e for e in errors if "ResizeObserver" not in e]
         assert not bad, bad

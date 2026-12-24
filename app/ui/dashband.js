@@ -206,7 +206,7 @@
   const FL = () => window.TribeFirstLook;
   async function liveUrl(b) {
     const pid = b.project.id;
-    if (b.pick === 'app') { const r = await api('/preview/token', { method: 'POST', project: pid }); return { url: r.path ? C().base() + r.path : null, share: r.share || (r.path ? C().base() + r.path : null) }; }
+    if (b.pick === 'app') { const r = await api('/preview/token', { method: 'POST', project: pid }); return { url: r.path ? C().base() + r.path : null, share: r.share || (r.path ? C().base() + r.path : null), html: r.html || '' }; }   // html: a tribe that lives in this browser has no address, the page itself comes (phonelocal.js)
     if (b.pick === 'site') { const w = (await api(`/projects/${encodeURIComponent(pid)}/website`, { project: pid })).website || {}; const u = (w.gen && w.gen.draftUrl) || w.previewUrl; return { url: u ? C().base() + u : null, share: u ? C().base() + u : null }; }
     return { url: null };
   }
@@ -235,7 +235,7 @@
       f.className = 'db-frame'; f.dataset.kind = b.pick === 'phone' ? 'phone' : 'page'; f.setAttribute('sandbox', SANDBOX); f.setAttribute('tabindex', '-1'); f.setAttribute('aria-hidden', 'true');
       f.title = `${b.project.name}: live ${LABEL[b.pick].toLowerCase()}`; f.loading = 'eager'; f.referrerPolicy = 'no-referrer';
       f.onload = () => { if (!f.isConnected) return; f.classList.add('on'); stage.classList.add('live'); setTimeout(() => stage.querySelectorAll('.db-frame.old').forEach(x => x.remove()), 320); };
-      if (html) f.srcdoc = html; else f.src = url;
+      if (html) f.srcdoc = window.TribeFrameRun ? window.TribeFrameRun.wrap(html) : html; else f.src = url;
       stage.querySelector('.db-pic').appendChild(f); fit(stage, f); if (ro) ro.observe(stage);
       const lv = band.querySelector('.db-live'); if (lv) lv.hidden = false;
     }).catch(() => { stage.classList.remove('loading'); delete stage.dataset.going; });

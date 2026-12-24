@@ -43,7 +43,7 @@
     tool: { lang: 'Python', code: 'print("done")', try: 'Runs with one click', scr: '⚙️' },
   };
 
-  function staticHost() { return /(^|\.)tribecode\.org$|\.github\.io$/.test(location.hostname); }
+  function staticHost() { return /^(www\.)?tribecode\.org$|\.github\.io$/.test(location.hostname); }   // the website's copy of the app; <name>.tribecode.org is somebody's tribe, where a newcomer wants to get in (tribe.js ensureMember)
   function shouldShow() {
     if (params.has('skipIntro') || params.has('demo') || params.has('reset') || params.has('code') || params.has('notour')) return false;
     if (navigator.webdriver && !params.has('welcome')) return false;

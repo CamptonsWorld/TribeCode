@@ -32,6 +32,7 @@ const store = http.createServer((req, res) => {
   Object.assign(process.env, { FARM_DIR: dir, FARM_CONTAINER: '1', FARM_TOKEN: TOKEN, FARM_STORE: `http://127.0.0.1:${store.address().port}`, FARM_PORT_BASE: String(24000 + Math.floor(Math.random() * 3000)),
     TRIBE_RELAY_DEV: 'http://127.0.0.1:9', TRIBE_TEST: '1', TRIBE_NO_GH: '1', TRIBE_NO_DOWNLOAD: '1', HOME: dir });
   fs.writeFileSync(path.join(dir, 'farm.json'), JSON.stringify({ tribes: { alpha: { title: 'Alpha', code: 'code-a' }, bravo: { title: 'Bravo', code: 'code-b' }, empty: { title: 'Empty', code: 'code-e' } } }));
+  for (const t of ['alpha', 'bravo', 'empty']) fs.mkdirSync(path.join(dir, 'tribes', t), { recursive: true });   // still the farm's own user's, as before every tribe was one
   fs.mkdirSync(path.join(dir, 'keys')); fs.writeFileSync(path.join(dir, 'keys', 'alpha.json'), '{"key":"private"}', { mode: 0o600 });
   const say = console.log; console.log = () => {};   // the farm's own lines
   const farm = require(path.join(ROOT, 'server', 'farm.js')), folder = name => path.join(dir, 'tribes', name);

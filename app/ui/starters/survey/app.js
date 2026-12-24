@@ -24,7 +24,7 @@ function show() {
   else if (q.type === 'long') h += '<textarea class="input" id="a" rows="4"></textarea>';
   else h += '<input class="input" id="a" type="' + q.type + '" autocomplete="off">';
   box.innerHTML = h;
-  var a = box.querySelector('#a'); if (a && 'value' in a && q.type !== 'choice' && q.type !== 'scale') { a.value = v; a.focus(); }
+  var a = box.querySelector('#a'); if (a && 'value' in a && q.type !== 'choice' && q.type !== 'scale') { a.value = v; if (document.hasFocus()) a.focus(); }   // a page shown inside another may not take the focus by itself
   document.getElementById('step').textContent = 'Question ' + (i + 1) + ' of ' + QUESTIONS.length;
   document.getElementById('back').disabled = i === 0;
   document.getElementById('next').textContent = i === QUESTIONS.length - 1 ? 'Send' : 'Next';

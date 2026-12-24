@@ -1,6 +1,7 @@
 // Connection to the tribe server: REST + WebSocket with auto-reconnect.
 (function () {
   const S = window.TribeStore;
+  const CAME = location.hash;   // the address somebody opened, before the app writes its own
   const listeners = {};
   let sock = null, retry = 0, state = { status: 'offline', members: [], me: null, tribe: null };
 
@@ -237,6 +238,7 @@
   // Called after first-run setup on the host machine (UI served by the server, no token yet).
   // defer: an empty local tribe (no members yet, not a cloud server) is not claimed on open. The person sees their
   // Dashboard first and becomes host when they start their first project (app.js startFirst). Returns 'fresh'.
+  // 'door': on the way to the join page.
   // Signed out, a guest or a TEST account on this device (accounts.js): nothing signs in on its own (the boot's auto-claim,
   // the sign-in cookie, the host reclaim). A person's own click (Start your first project, Log in) still does.
   const autoBlocked = () => { try { const a = JSON.parse(localStorage.getItem('tribecode.accounts.v1') || 'null'); return !!a && !!a.mode && a.mode !== 'signedin'; } catch { return false; } };
@@ -271,6 +273,11 @@
       if (reclaim) {   // the desktop app on the host computer: sign back in as the host (server checks it's really this machine)
         const r = await api('/host/reclaim', { method: 'POST', body: {} }).catch(e => { window.__authError = `Signing back in as the host failed: ${e.message || e}`; return null; });
         if (r && r.token) { S.set({ server: { url: base(), token: r.token }, name: r.member.name, color: r.member.color }); connect(); return 'reclaimed'; }
+      }
+      // Somebody this tribe doesn't know, at its own address (docs/SCAN-FIXES.md section 3), when the app opens: to the join
+      // page, with the message link they came with. The server picks the page (server/index.js door()).
+      if (h.door !== undefined && 'defer' in (opts || {}) && base() === location.origin && location.pathname === '/' && !location.search && /^(#\/.*)?$/.test(CAME)) {
+        location.replace('/?door=1' + (/^#\/msg\//.test(CAME) ? CAME : '')); return 'door';
       }
     } catch (e) { window.__authError = `Could not sign in to the TribeCode server at ${base()}: ${e && e.message || e}`; }
     return false;

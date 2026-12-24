@@ -117,20 +117,45 @@ denied sign-in, the secrecy checks, and a 390px phone.
 
 ## Instant GitHub collaboration
 
-Link GitHub once and you are on the tribe's code at once. No invite emails, no waiting.
+Link GitHub once and you are on the tribe's code at once. No invite emails, no waiting. Leave the tribe, and you are off
+it again.
 
 ### How it works
 
 - The **owner** links GitHub in the tribe (Settings › Projects and backup) and lists the **team code** repos (same tab,
-  Team code, saved as `collabRepos` in `.tribe/github.json`). Every project's GitHub backup repo counts too.
+  Team code, saved as `collabRepos` in `.tribe/github.json`). The GitHub backup repo of each project counts too, for the
+  people who can open that project.
 - When a **member** links GitHub (the short code approved on github.com, the device flow with TribeCode's OAuth App
   `config/github-client-id`), `server/ghcollab.js` uses the owner's sign-in to add them to each repo
   (`PUT /repos/{repo}/collaborators/{login}`, `push` by default), then accepts the invitation with the member's own new
   sign-in (`PATCH /user/repository_invitations/{id}`). So they are in before the sheet closes.
 - The owner's sign-in is, in order: the host's GitHub link in the tribe, `TRIBE_GITHUB_ADMIN_TOKEN`, the GitHub CLI login
-  on the host computer. With none, nothing happens and the member's status says "The tribe owner has not linked GitHub yet".
-- A sweep at start (and when the owner saves the list) adds everyone who linked GitHub earlier. Agents and spectators are
-  never added. `collabAuto: false` in `.tribe/github.json` turns it off.
+  on the host computer. When GitHub turns one down, the next is tried. With none, nothing happens and the member's status
+  says "The tribe owner has not linked GitHub yet".
+- **TribeCode's own GitHub app can't add or take off people.** It only has Contents and Pull requests, and managing people
+  needs GitHub's Administration right. The GitHub CLI login, a token with that right, or an OAuth App (`Ov…`) can. When
+  every sign-in is turned down, the owner gets a link to the page on GitHub.
+- A sweep at start (and when the owner links GitHub or saves the list) adds everyone who linked GitHub earlier. Agents,
+  spectators and guest passes are never added (the friends in a session tribe are, until its link ends). `collabAuto:
+  false` in `.tribe/github.json` turns it off.
+
+### When someone leaves
+
+- **Off the code at once** when they are removed, leave, delete their account, or their guest pass runs out. Taken out of
+  one project, they come off that project's repo. Made a spectator, they come off all of them. An invitation they never
+  accepted is taken back.
+- **Only where TribeCode added them.** It keeps a list, `.tribe/github-collab.json`, with the number of their GitHub
+  account, so a changed name on GitHub doesn't matter. Someone who was on the repo before, or was added by hand, stays,
+  and the owner decides.
+- **Then it asks GitHub whether they are off.** GitHub answers at once and finishes a moment later, and an organization or
+  a team can still let them in.
+- **Who is left is on the owner's list,** "Still on your code": at the top of Members, and in Settings › Projects and
+  backup › Team code. Each line has the reason, **Take them off** (or **Try again**) and **They can stay**. The owner also
+  gets one notice. When GitHub was only out of reach, TribeCode tries again every five minutes.
+- **Their saved GitHub sign-in is deleted** from the tribe's computer, also for people who left before this was built.
+- The windows for removing someone and for leaving name the repos before anything happens, and the activity log has a
+  line for each person who came off.
+- Taking a repo off the team code list, or a project off GitHub, takes nobody off.
 
 ### The one reminder
 
@@ -144,11 +169,17 @@ only with `?ghnudge=1`.
 ### API
 
 - `GET /api/github` has `nudge: true` while the reminder is due (never in a tribe with no code on GitHub).
-- `GET /api/github/collab` → `{ repos, teamRepos, auto, permission, owner: { ready, via }, me, members? }` (members: owner only).
+- `GET /api/github/collab` → `{ repos, teamRepos, auto, permission, owner: { ready, via }, me, members?, left? }` (members
+  and left: owner only).
 - `PUT /api/github/collab` `{ repos?, auto? }` owner only, then a sweep. `POST /api/github/collab`: sweep now.
+- `POST /api/github/collab` `{ off: { id, repo? } }` takes someone on the list off, `{ keep: { id, repo? } }` lets them stay.
+  Owner only.
+- `GET /api/team/remove?member=<id>` → `{ comesOff }`: the repos somebody would come off. `GET /api/team/me` has the same for
+  yourself.
 - `POST /api/github/nudge`: the reminder was shown.
 
-Tests: `app/test/ghcollab_live_test.js`, `app/test/e2e_gh_nudge.py` (both against `app/test/fakegithub.js`).
+Tests: `app/test/ghcollab_live_test.js`, `app/test/ghcollab_leave_test.js`, `app/test/e2e_gh_nudge.py`,
+`app/test/e2e_github_leave.py` (all against `app/test/fakegithub.js`).
 
 *Brought in from `GITHUB-COLLAB.md` on 2026-12-16. The page as it was is kept in [archive/GITHUB-COLLAB.md](archive/GITHUB-COLLAB.md).*
 

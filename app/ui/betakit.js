@@ -40,6 +40,11 @@
         <label class="bk-field" id="bk-type" hidden><span>${esc(T('Type their name to confirm'))}</span><input class="input" id="bk-type-in" autocomplete="off" spellcheck="false" placeholder="${esc(name)}" data-nosave></label>`}`,
       foot: `<button type="button" class="btn" data-bk="no">${esc(T('Cancel'))}</button><button type="button" class="btn bk-danger" id="bk-remove-go">${esc(T('Remove'))} ${esc(name)}</button>` });
     const el = sh.el, go = el.querySelector('#bk-remove-go'), msgs = el.querySelector('#bk-msgs'), inp = el.querySelector('#bk-type-in');
+    if (!ai) C.api('/team/remove?member=' + encodeURIComponent(m.id)).then(r => {   // the code on GitHub TribeCode takes them off (server/ghcollab.js)
+      const en = 'They also come off your code on GitHub: {title}', title = (r.comesOff || []).join(', '); if (!title) return;
+      const li = document.createElement('li'); li.textContent = window.TribeI18n && window.TribeI18n.t ? window.TribeI18n.t(en, { title }) : en.replace('{title}', title);
+      el.querySelector('.bk-lines').children[1].after(li);
+    }).catch(() => {});
     const ready = () => { const on = msgs && msgs.getAttribute('aria-checked') === 'true'; go.disabled = !!on && norm(inp.value) !== norm(name); };
     if (msgs) msgs.onclick = () => { const on = msgs.getAttribute('aria-checked') !== 'true'; msgs.setAttribute('aria-checked', String(on)); el.querySelector('#bk-type').hidden = !on; if (on) inp.focus(); ready(); };
     if (inp) inp.oninput = ready;

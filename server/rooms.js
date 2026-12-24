@@ -280,7 +280,7 @@ module.exports = function rooms({ checkFolder = null, watchFolder = null, P, W, 
       if (!host(me)) return fail(res, 403, 'only the host');
       if (body.role === null) { delete p.members[who.id]; if (Array.isArray(who.projects)) { who.projects = who.projects.filter(x => x !== b); saveMembers(); } P.update(b, {}); }
       else { P.addMember(b, who.id, ['builder', 'spectator', 'host'].includes(body.role) ? body.role : 'builder'); if (Array.isArray(who.projects) && !who.projects.includes(b)) { who.projects.push(b); saveMembers(); } }
-      pushProjects(); return send(res, 200, { project: P.view(P.get(b)) });
+      pushProjects(); broadcast({ type: 'perms', member: who.id }); return send(res, 200, { project: P.view(P.get(b)) });
     }
     if (c === 'workspace' && m === 'GET') return send(res, 200, await workspaceInfo(p, me));
     if (c === 'branch' && m === 'POST') {

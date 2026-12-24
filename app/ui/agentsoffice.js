@@ -145,6 +145,7 @@
     const H = window.TribeHome, fo = H && H.canPickFolder ? H.canPickFolder() : { ok: false, why: T('Shared folders work in the TribeCode app on a computer.') };
     const row = (k, icon, title, sub, btn) => `<div class="ao-opt" data-ao-opt="${k}"><span class="ao-card-i" aria-hidden="true">${ico(icon, 18)}</span><div class="ao-opt-t"><b>${esc(T(title))}</b><small>${esc(T(sub))}</small></div><div class="ao-opt-a">${btn}</div></div>`;
     const b = (k, label, primary, dis) => `<button type="button" class="btn${primary ? ' primary' : ''}" data-ao-go="${k}"${dis ? ` disabled title="${esc(dis)}"` : ''}>${esc(T(label))}</button>`;
+    const running = !['device', 'demo', 'none'].includes(S.key), inCloud = running && !!(window.TribeCopy && window.TribeCopy.inCloud && window.TribeCopy.inCloud());
     const here = S.key === 'device' || S.key === 'demo' ? b('online', 'Put it on this computer', true)
       : S.key === 'here' ? `<span class="ao-on">${esc(T('Runs here now'))}</span>${b('reach', 'Who can reach it')}`
       : `<span class="faint ao-small">${esc(T('It runs somewhere else now.'))}</span>`;
@@ -154,10 +155,9 @@
         ${row('here', 'monitor', 'This computer', 'TribeCode on this computer keeps the tribe. Friends join with a link while it is on.', here)}
         ${row('direct', 'link', 'A friend’s computer, connected directly', 'Tailscale links your computers privately, with no cloud in between. The computer that runs the tribe has to be on.', b('direct', 'Connect directly'))}
         ${row('folder', 'files', 'A shared folder', 'A Dropbox, OneDrive, Google Drive or iCloud folder you already use. Friends with the same folder join from it.', b('folder', 'Pick the shared folder', false, fo.ok ? '' : fo.why))}
-        ${row('cloud', 'cloud', 'Free cloud', (window.TribeCloudHome && window.TribeCloudHome.SUB) || 'Online when your computer is off. Free, and it naps when nobody is there', b('cloud', 'Set up free cloud'))}
+        ${row('cloud', 'cloud', 'Free cloud', (window.TribeCloudHome && window.TribeCloudHome.SUB) || 'Online when your computer is off. Free, and it naps when nobody is there', inCloud ? `<span class="ao-on">${esc(T('Runs here now'))}</span>` : b('cloud', running ? 'Move it there' : 'Set up free cloud'))}
       </div>
-      ${window.TribeCopy ? `<div class="ao-opts ao-keep">${row('keep', 'download', 'Keep a copy', window.TribeCopy.line() || 'One file with your projects, designs, docs, tasks and chat. Keys and direct messages stay out.', `${b('save', 'Save on this computer', S.key === 'device' || S.key === 'demo')}${b('open', 'Open a saved tribe')}`)}
-        ${S.key !== 'device' && S.key !== 'demo' && S.key !== 'none' ? row('move', 'cloud', 'Move it to the cloud', 'Keep every project and bring your friends along, step by step.', b('move', 'Move it')) : ''}</div>` : ''}
+      ${window.TribeCopy ? `<div class="ao-opts ao-keep">${row('keep', 'download', 'Keep a copy', window.TribeCopy.line() || 'One file with your projects, designs, docs, tasks and chat. Keys and direct messages stay out.', `${b('save', 'Save on this computer', S.key === 'device' || S.key === 'demo')}${b('open', 'Open a saved tribe')}`)}</div>` : ''}
       ${fo.ok ? '' : `<p class="faint ao-small" id="ao-folder-why">${esc(fo.why || '')}</p>`}
       <p class="faint ao-small">${esc(T('Messages, tasks and edits made while it can’t be reached wait and send by themselves.'))} <button type="button" class="linkish" data-ao-go="server">${esc(T('Run your own server'))}</button></p></div>`;
     const sh = whereSheet = SH().sheet({ id: 'ao-where-sheet', wide: true, eyebrow: NAME, title: 'Where your tribe runs', body, onClose: () => { if (whereSheet === sh) whereSheet = null; } });
@@ -177,29 +177,16 @@
       const TC = window.TribeCopy; if (!TC) return;   // fix/p12-copies: keep, open and move copies (app/ui/tribecopy.js)
       if (k === 'save') return TC.save();
       if (k === 'open') return TC.open();
-      if (k === 'move') return TC.move();
     });
     return sh;
   }
-  // Free cloud: a tribe kept in this browser moves there (setuplocal.js); a tribe that is already shared opens the
-  // cloud tribe beside it, the same way Run your own server does.
+  // Free cloud: a tribe kept in this browser moves there (setuplocal.js), a tribe that runs on a computer or a server
+  // moves with everything in it (tribecopy.js move), and with no tribe yet a new one starts (phonehost.js).
   function cloud() {
-    const L = window.TribeLocalSetup, CH = window.TribeCloudHome;
+    const L = window.TribeLocalSetup, PH = window.TribePhoneHost;
     if (solo() && L && L.choose) return L.choose('cloud');
-    if (!CH || !SH()) return toast(T('This part did not load. Reload the app.'));
-    const sh = SH().sheet({ id: 'ao-cloud-sheet', eyebrow: 'Free cloud', title: 'Keep a tribe online without your computer', body: `${CH.fields('ao')}<p class="ph-note">${esc(T('Your tribe on this computer stays as it is. The cloud tribe opens beside it, and you can invite friends there.'))}</p><p class="ph-err hidden" id="ao-cloud-err" role="alert"></p>`, foot: `<span style="flex:1"></span><button type="button" class="btn primary" id="ao-cloud-go">${esc(T('Connect'))}</button>` });
-    const root = sh.el, go = root.querySelector('#ao-cloud-go'), err = root.querySelector('#ao-cloud-err');
-    CH.wire(root, 'ao', go);
-    go.onclick = async () => {
-      err.classList.add('hidden'); go.disabled = true; go.textContent = T('Connecting…');
-      try {
-        const me = (window.TribeStore && window.TribeStore.get()) || {};
-        const c = await CH.connect({ ...CH.read(root, 'ao'), name: me.name, color: me.color });
-        if (window.TribeStore) window.TribeStore.set({ server: { url: c.server, token: c.token }, hosting: false });
-        toast(T('Connected. Opening your cloud tribe.')); setTimeout(() => location.reload(), 400);
-      } catch (e) { err.textContent = (e && e.message) || String(e); err.classList.remove('hidden'); go.disabled = false; go.textContent = T('Connect'); }
-    };
-    return sh;
+    if (!PH || !window.TribeCloudHome) return toast(T('This part did not load. Reload the app.'));
+    return PH.cloud();
   }
 
   // ---------- What's private: only what is true (docs/CLAIMS.md, checked by e2e_agents_office) ----------

@@ -184,13 +184,17 @@ def main():
             pg.click("#tn-go"); assert "free cloud" in pg.inner_text("#tn-err")
             pg.context.close()
 
-            ph = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, user_agent="Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1")
-            ph.add_init_script(FRESH); pg = ph.new_page()
-            pg.on("pageerror", lambda e: errors.append(f"pageerror (phone): {e}"))
-            pg.goto(BASE + "/?skipIntro=1"); pg.wait_for_function("window.TribePhoneHost && window.TribeCloudHome", timeout=15000)
+            def phone():
+                ph = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, user_agent="Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1")
+                ph.add_init_script(FRESH); pg = ph.new_page()
+                pg.on("pageerror", lambda e: errors.append(f"pageerror (phone): {e}"))
+                return pg
+            # a new person's phone: nothing to move, so it starts one
+            pg = phone(); pg.goto(BASE + "/?freshopen=1&skipIntro=1#/hub"); pg.wait_for_function("window.TribePhoneHost && window.TribeCloudHome && window.TribeApp && TribeApp.fresh()", timeout=15000)
             pg.evaluate("TribePhoneHost.open()"); pg.wait_for_selector("#ph-start")
             assert "naps" in pg.inner_text("#ph-start [data-ph='cloud']")
             pg.click("#ph-start [data-ph='cloud']"); pg.wait_for_selector("#ph-cloud #ph-cname")
+            assert pg.inner_text("#ph-cloud-go").strip() == "Start it" and "Start a tribe in the cloud" in pg.inner_text("#ph-cloud"), pg.inner_text("#ph-cloud")
             for sel in ("#ph-cname", "#ph-cloud-go"):
                 bb = pg.locator(sel).bounding_box(); assert bb and bb["height"] >= 40 and bb["x"] >= 0 and bb["x"] + bb["width"] <= 391, (sel, bb)
             pg.click("#ph-own > summary"); pg.wait_for_selector("#ph-cloud #ph-render")
@@ -201,7 +205,13 @@ def main():
                 bb = pg.locator(sel).bounding_box(); assert bb and bb["height"] >= 40 and bb["x"] >= 0 and bb["x"] + bb["width"] <= 391, (sel, bb)
             if SHOTS: time.sleep(0.3); pg.screenshot(path=str(SHOT_DIR / "cloud-home-phone.png"))
             pg.click("#ph-cloud [data-ph-back]"); pg.wait_for_selector("#ph-start")
-            ph.close(); b.close()
+            pg.context.close()
+            # a tribe that already runs somewhere: the same button moves that tribe (tribecopy.js), it never opens an empty one
+            pg = phone(); pg.goto(BASE + "/?skipIntro=1"); pg.wait_for_function("window.TribePhoneHost && window.TribeCloudHome && TribeCloudHome.running()", timeout=15000)
+            pg.evaluate("TribePhoneHost.open()"); pg.wait_for_selector("#ph-start"); pg.click("#ph-start [data-ph='cloud']")
+            pg.wait_for_selector("#tcp-move #tcm-go"); assert pg.locator("#ph-cloud").count() == 0
+            pg.context.close()
+            b.close()
         assert not errors, errors
         print("e2e_cloud_home: OK (TribeCode Cloud by name, honest sheet, one button, address + code claims the cloud tribe and moves the project, wrong code and taken tribe, invite link, create flow, 390px)")
     finally:

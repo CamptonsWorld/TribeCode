@@ -120,6 +120,7 @@ Start with [HOSTING.md](HOSTING.md).
 | [relay/README.md](../relay/README.md) | The relay at Cloudflare: permanent links, GitHub sign-in and TribeCode Cloud, how to try it and how it goes live | current |
 | [DOWNLOAD-NOTES.md](DOWNLOAD-NOTES.md) | Download notes on the site: Browser or desktop, what to know first (the Mac notes), what happens next (USER-JOURNEY item 10) | built |
 | [SMALL-JOURNEY-FIXES.md](SMALL-JOURNEY-FIXES.md) | Small journey fixes: Skip leaves the welcome, and a game's suggested next things are game things (USER-JOURNEY item 11) | built |
+| [SCAN-FIXES.md](SCAN-FIXES.md) | Fixes from the 2026-12-23 scan: a game made before sharing is kept, moving to the free cloud, a cloud save that fails, leaving and GitHub | being built |
 | [SIGN-IN-PLAIN.md](SIGN-IN-PLAIN.md) | Sign-in made plain: "Who am I here?" (four rows, yes or no), Log in on the website ("Which tribe?"), and GitHub sign-in with no setup through the relay (USER-JOURNEY item 9) | built |
 | [CLOUD-FRONT-DOOR.md](CLOUD-FRONT-DOOR.md) | A free cloud tribe from the website and the app, and Connect your AI never dead-ends (USER-JOURNEY items 2 and 3) | built |
 | [TRIBE-ORIGIN.md](TRIBE-ORIGIN.md) | A tribe that starts knowing its idea: a site that makes a cloud tribe (World of Ideas) sends the idea's summary and link; the tribe starts with VISION.md and a chat line, links back to the idea, and shares counts-only progress the idea page reads through the relay | built |
@@ -293,4 +294,4 @@ Start with [DEV-TOOLS.md](DEV-TOOLS.md).
 
 In the archive: [archive/RESEARCH-2026-11.md](archive/RESEARCH-2026-11.md) (Research: the vibe-coding landscape, November 2026) · [archive/CLEANUP-REPORT.md](archive/CLEANUP-REPORT.md) (Cleanup report (2026-11-12, after v0.31.2)) · [archive/REPO-CLEANUP.md](archive/REPO-CLEANUP.md) (Repository clean-up (2026-11-13)) · [archive/board-tab-icons.md](archive/board-tab-icons.md) (Board tab icons (handoff)) · [archive/README.md](archive/README.md) (What the archive is) · [archive/EASY-EVERYTHING.md](archive/EASY-EVERYTHING.md) (Easy everything: one tap for every part of TribeCode) · [archive/FEATURE-ASSESSMENT-SHIP-FLOW.md](archive/FEATURE-ASSESSMENT-SHIP-FLOW.md) (Feature assessment: sharing, sending and working together) · [archive/FEATURE_SPEC.md](archive/FEATURE_SPEC.md) (The v0.0.1 feature spec) · [archive/NEXT-PHASE.md](archive/NEXT-PHASE.md) (The plan written after v0.25) · [archive/PHONE-APPS.md](archive/PHONE-APPS.md) (Phone apps (plan), replaced by APP-STORE.md and PHONE-HOSTING.md) · [archive/README-2026-12-16.md](archive/README-2026-12-16.md) (The README as it was before it was shortened)
 
-216 docs.
+217 docs.

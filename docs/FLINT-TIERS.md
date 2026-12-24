@@ -13,7 +13,7 @@ subscription, and this repository holds no prices.
 
 | Tier | Runs on | What it does |
 |---|---|---|
-| **Free · no AI** (`rules`) | Anywhere, even a phone with no signal | Guide answers, tasks, notes, navigation, built-in sounds and sprites, docs/sheets/decks from templates, and edits to the element you pick in the preview: words, color (named or hex), size, font size, bold/italic/underline, alignment, padding, rounded corners, hide or remove, dark or light page |
+| **Free · no AI** (`rules`) | Anywhere, even a phone with no signal | Guide answers, tasks, notes, navigation, built-in sounds and sprites, docs/sheets/decks from templates, and edits to the element you pick in the preview: words, color (named or hex), size, font size, bold/italic/underline, alignment, padding, rounded corners, hide or remove, dark or light page. Beside a starter game or app: its settings ("make it faster", "purple"), also in a tribe that lives in the browser |
 | **Free · recipes** (`recipe`) | The host, no AI | First versions from the open-source build kit: a landing page for anything, a to-do app, a 3D game (three.js), a 2D platformer, a video editor. Name, words and accent color come from what you said |
 | **Free · small model** (`small`) | Qwen in this browser (WebGPU) or on the host (Ollama) | Chat, short copy, fuller docs/sheets/decks, small one-page edits |
 | **A stronger AI** (`agent`) | A member's own Claude Code, Codex or Gemini; or the host's AI key | Many-file changes, new game systems (multiplayer, saves, AI enemies, level editors), accounts, databases, payments, servers, refactors, ports, performance, hard debugging |

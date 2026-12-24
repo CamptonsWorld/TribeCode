@@ -34,6 +34,8 @@
 
   let me = null;            // GET /api/team/me
   let tab = 'people', data = null, grid = null, invs = null, log = null, open_ = null, fresh = null;
+  let left = [];            // the owner only: people who left and may still be on the code on GitHub (ghnudge.js, server/ghcollab.js)
+  const say = (en, vars) => { try { return window.TribeI18n.t(en, vars); } catch { return en.replace(/\{(\w+)\}/g, (m, k) => vars[k]); } };
   const q = { text: '', role: '', project: '' }, lf = { kind: '', who: '' }, mk = { expiry: '7d', uses: '0', project: 'tribe' };
   const isLead = () => !!(me && me.lead);
   async function refresh() {
@@ -60,11 +62,17 @@
   }
   async function load() {
     try {
-      if (tab === 'people') data = await C.api('/team');
+      if (tab === 'people') { data = await C.api('/team'); codeLeft(); }
       if (tab === 'roles') grid = await C.api('/team/perms');
       if (tab === 'invites') { invs = await C.api('/team/invites'); if (!data) data = await C.api('/team').catch(() => null); }
       if (tab === 'activity') { log = await C.api(`/team/activity?kind=${encodeURIComponent(lf.kind)}&who=${encodeURIComponent(lf.who)}`); if (!data) data = await C.api('/team').catch(() => null); }
     } catch (e) { toast(e.message); }
+  }
+  async function codeLeft() {   // asks GitHub's side on its own: the people list never waits for it
+    if (((C.state() || {}).me || {}).role !== 'host') return;
+    const had = left.length;
+    try { left = (await C.api('/github/collab')).collab.left || []; } catch { return; }
+    if (left.length || had) draw();
   }
   function draw() {
     const box = $('#mb-body'); if (!box || modal().classList.contains('hidden')) return;
@@ -98,7 +106,7 @@
         <span class="mb-who"><span class="mb-nm"><b>${esc(m.name)}</b>${m.me ? '<span class="mb-you">you</span>' : ''}${pill(m.role)}${m.guest ? '<span class="mb-you">guest pass</span>' : ''}</span><small>${sub}</small></span><span class="mb-chev" aria-hidden="true">${ico('chev', 14)}</span></button>
         ${isOpen ? detail(m, P) : ''}</li>`;
     }).join('');
-    return `<div class="mb-tools"><label class="mb-search">${ico('search', 15)}<input class="input" id="mb-q" type="search" placeholder="Search people" aria-label="Search people" value="${esc(q.text)}" autocomplete="off" data-nosave></label>
+    return `${window.TribeGhNudge ? window.TribeGhNudge.leftHtml(left) : ''}<div class="mb-tools"><label class="mb-search">${ico('search', 15)}<input class="input" id="mb-q" type="search" placeholder="Search people" aria-label="Search people" value="${esc(q.text)}" autocomplete="off" data-nosave></label>
         <select class="input" id="mb-f-role" aria-label="Filter by role"><option value="">Every role</option>${Object.entries(ROLE).map(([k, l]) => `<option value="${k}"${q.role === k ? ' selected' : ''}>${l}</option>`).join('')}</select>
         <select class="input" id="mb-f-proj" aria-label="Filter by project"><option value="">Every project</option>${P.map(p => `<option value="${esc(p.id)}"${q.project === p.id ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>
       <p class="mb-count"><span>${nP} ${nP === 1 ? 'person' : 'people'}</span> · <span>${nA} ${nA === 1 ? 'agent' : 'agents'}</span></p>
@@ -167,6 +175,7 @@
       case 'left-project': return `${by} left ${p}`;
       case 'tribe-remove': return `${by} removed ${t} from the tribe${e.agents ? ', with their agents' : ''}`;
       case 'remove': return `${by} removed ${t} from ${p}`;
+      case 'github-off': return esc(say('{name} was taken off {title} on GitHub', { name: e.targetName || 'someone', title: e.what || '' }));
       case 'role': return `${by} changed ${t} from ${R(e.from)} to ${R(e.to)}${e.scope === 'project' ? ` in ${p}` : ''}`;
       case 'owner': return `${by} handed ownership to ${t}`;
       case 'invite-create': return `${by} made an invite link (${e.expiry === 'never' ? 'never ends' : e.expiry === '1d' ? 'ends in 1 day' : 'ends in 7 days'}, ${e.maxUses ? `${e.maxUses} ${e.maxUses === 1 ? 'use' : 'uses'}` : 'no limit'})`;
@@ -265,6 +274,7 @@
   });
 
   // ---------- leaving ----------
+  const offLine = repos => (repos && repos.length ? [say('You also come off the code on GitHub: {title}', { title: repos.join(', ') })] : []);
   async function leaveProject(pid) {
     pid = pid || (C.state().project);
     await refresh();
@@ -277,7 +287,7 @@
       if (del) SH.deleteProject(pid);
       return;
     }
-    const ok = await confirmSheet({ title: `Leave ${p.name}?`, button: 'Leave project', lines: ['Your messages and work in it stay.', 'You stop seeing it, and so do your agents.', 'Someone can invite you back.'] });
+    const ok = await confirmSheet({ title: `Leave ${p.name}?`, button: 'Leave project', lines: ['Your messages and work in it stay.', 'You stop seeing it, and so do your agents.', ...offLine(p.comesOff), 'Someone can invite you back.'] });
     if (!ok) return;
     try {
       await C.api('/team/leave', { method: 'POST', body: { project: pid } }); toast(`You left ${p.name}`);
@@ -290,7 +300,7 @@
     await refresh();
     if (!me) return;
     if (me.leaveTribe) return toast(me.leaveTribe);
-    const ok = await confirmSheet({ title: `Leave ${me.tribe}?`, button: 'Leave the tribe', lines: ['Your messages and work stay with the tribe.', 'You are signed out here and on every other device.', 'Your agents leave with you.', 'Someone can invite you back.'] });
+    const ok = await confirmSheet({ title: `Leave ${me.tribe}?`, button: 'Leave the tribe', lines: ['Your messages and work stay with the tribe.', 'You are signed out here and on every other device.', 'Your agents leave with you.', ...offLine(me.comesOff), ...(me.github ? ['Your saved GitHub sign-in is deleted from this tribe.'] : []), 'Someone can invite you back.'] });
     if (!ok) return;
     try {
       await C.api('/team/leave', { method: 'POST', body: {} });
@@ -304,7 +314,8 @@
     $('#mb-gone-ok').onclick = () => { location.href = location.pathname; };
   }
   document.addEventListener('tribe-member-removed', () => { open_ = null; if (modal() && !modal().classList.contains('hidden')) reloadDraw(); });
-  C.on('ws', m => { if (m && m.type === 'team-removed' && !$('#mb-gone')) gone('You are no longer in this tribe'); if (m && m.type === 'perms') { refresh(); if (modal() && !modal().classList.contains('hidden')) reloadDraw(); } });
+  document.addEventListener('tribe-gh-left', e => { left = e.detail.left || []; draw(); });
+  C.on('ws', m => { if (m && m.type === 'github-collab' && tab === 'people' && modal() && !modal().classList.contains('hidden')) codeLeft(); if (m && m.type === 'team-removed' && !$('#mb-gone')) gone('You are no longer in this tribe'); if (m && m.type === 'perms') { refresh(); if (modal() && !modal().classList.contains('hidden')) reloadDraw(); } });
 
   // ---------- where it opens from ----------
   function addPeopleButton() {

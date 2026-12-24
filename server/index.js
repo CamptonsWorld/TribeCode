@@ -249,7 +249,7 @@ function addToProject(mem, inv) {
   const proj = inv.project && P.get(inv.project);
   if (proj && Array.isArray(mem.projects) && !mem.projects.includes(proj.id)) { mem.projects.push(proj.id); inv.uses++; saveInvites(); }
   if (proj) P.addMember(proj.id, mem.id, P.scoped(mem) ? inv.role : mem.role);
-  saveMembers(); pushPresence(); rooms.pushProjects();
+  saveMembers(); pushPresence(); rooms.pushProjects(); broadcast({ type: 'perms', member: mem.id });
   if (inv.talent && talent) try { talent.onJoin(inv, mem); } catch (e) { console.error(e); }   // v0.27 company: a hire opened their invite
   return proj ? proj.id : null;
 }
@@ -323,6 +323,7 @@ const PULSE = new Set(['chat', 'task', 'proposal', 'change', 'approval', 'doc', 
 const memberById = mid => members.find(x => x.id === mid);
 function broadcast(msg, except) {
   const type = String(msg.type || '');
+  if (type === 'perms' && msg.member && ghCollab) ghCollab.changed(msg.member);   // every change of someone's role or projects is announced here: the code on GitHub follows it
   let pid = null;
   if (!UNSCOPED.has(type)) {
     const ch = typeof msg.channel === 'string' ? msg.channel : null;
@@ -538,10 +539,11 @@ function brainSave(text, by) {
   return rec;
 }
 
+let lastTaskAt = 0;   // a tribe that moves here makes hundreds at once: each gets a moment of its own, so no two share an id (the name of its file) and the board keeps their order
 function createTask({ title, by, status = 'backlog', assignee = null, body = '', source, due, type, extra }) {
-  const now = new Date().toISOString();
-  const t = { id: `t-${Date.now().toString(36)}-${id(3).toLowerCase()}`, title: str(title, 200) || 'Untitled task', status: STATUSES.includes(status) ? status : 'backlog',
-    assignee, by, created: now, updated: now, order: Date.now(), source, body: str(body, 20000), due: dueOk(due), project: P.current() || P.defaultId() };
+  const now = new Date().toISOString(), at = lastTaskAt = Math.max(Date.now(), lastTaskAt + 1);
+  const t = { id: `t-${at.toString(36)}-${id(3).toLowerCase()}`, title: str(title, 200) || 'Untitled task', status: STATUSES.includes(status) ? status : 'backlog',
+    assignee, by, created: now, updated: now, order: at, source, body: str(body, 20000), due: dueOk(due), project: P.current() || P.defaultId() };
   if (TASK_TYPES.includes(type)) t.type = type;   // feat/setup-flow
   if (extra && extra.request && extra.request.ch && extra.request.vote) t.request = { ch: String(extra.request.ch).slice(0, 80), vote: String(extra.request.vote).slice(0, 80) };   // a request card in chat (server/votes.js)
   return saveTask(t);
@@ -609,7 +611,8 @@ if (args['public-url'] || process.env.TRIBE_PUBLIC_URL) site.warm();   // a trib
 // Sign in with Discord / GitHub / Google to join a tribe or sign back in on a new device (server/oauth.js, docs/SIGN-IN.md).
 const accounts = require('./accounts')({ store: baseStore, getMembers: () => members, isLocal, limited, hash, id, log: m => console.log('  ' + m),
   forgetMembers: ids => {   // DELETE /api/account: the member and their agents leave the tribe (keys, device links, project seats)
-    members = members.filter(x => !ids.includes(x.id)); saveMembers();
+    const went = members.filter(x => ids.includes(x.id));
+    members = members.filter(x => !ids.includes(x.id)); saveMembers(); goneFromGithub(went);
     try { store.writeJSON('.tribe/devices.json', (store.readJSON('.tribe/devices.json', []) || []).filter(d => !ids.includes(d.member))); devices.reload(); } catch {}
     for (const p of P.all()) if (p.members && ids.some(x => p.members[x])) { for (const x of ids) delete p.members[x]; P.update(p.id, {}); }
     try { pushPresence(); rooms.pushProjects(); } catch {}
@@ -630,8 +633,12 @@ const oauth = require('./oauth')({ store: baseStore, getMembers: () => members, 
   ghBroker: () => githubAuth.signinBroker(), ghBrokerNow: () => githubAuth.signinBrokerNow() });   // docs/SIGN-IN-PLAIN.md: GitHub sign-in with no setup, through the relay
 let ghCollab = null;   // instant GitHub collaboration (server/ghcollab.js, docs/GITHUB-CONNECT.md)
 const githubAuth = require('./github-auth')({ W, store: baseStore, getMembers: () => members, isLocal, str, log: m => console.log('  ' + m), collab: () => ghCollab });
-ghCollab = require('./ghcollab')({ W, store: baseStore, getMembers: () => members, broadcast: x => broadcast(x), log: m => console.log('  ' + m),
-  projectRepos: () => { try { return syncHub ? P.all().map(p => syncHub.load(p.id).settings).filter(st => st && st.kind !== 'folder' && st.repo).map(st => st.repo) : []; } catch { return []; } } });
+ghCollab = require('./ghcollab')({ W, store: baseStore, getMembers: () => members, broadcast: x => broadcast(x), log: m => console.log('  ' + m), canSee: (m, pid) => P.canSee(m, pid),
+  projectRepos: () => { try { return syncHub ? P.all().map(p => ({ id: p.id, st: syncHub.load(p.id).settings })).filter(({ st }) => st && st.kind !== 'folder' && st.repo).map(({ id, st }) => ({ id, repo: st.repo })) : []; } catch { return []; } },
+  onOff: (x, by) => perms.audit(by || null, 'github-off', { id: x.id, name: x.name }, { what: x.repo }),
+  onStill: x => { const h = members.find(m => m.role === 'host'); if (h) bus.notify({ type: 'roles', priority: 'normal', to: [h.id], title: `${x.name} may still be on your code on GitHub`, body: 'Open Members to take them off.', view: 'members' }); } });
+// Someone left the tribe or was removed: off the code on GitHub first (that reads their GitHub name), then their saved sign-in goes.
+const goneFromGithub = went => { try { ghCollab.gone(went); } catch (e) { console.log('  GitHub collab: ' + e.message); } for (const m of went) githubAuth.forget(m.id); };
 const hubs = new Map();
 function hubFor(pid) {
   const p = P.get(pid) || P.get(P.defaultId());
@@ -736,7 +743,7 @@ const coord = makeCoord({ designBrief: (pid, kind, me) => (aiGuides ? aiGuides.b
 const ship = shipHub = require('./ship')({ styleOf: pid => perms.styleOf(pid), counting: pid => perms.counting(pid), passMark: perms.passMark, P, store, hubFor, approvals, getMembers: () => members, loadTasks: () => loadTasks(), createTask: o => createTask(o), postChat, broadcast, bus, str, nameOf,
   can: (m, cap) => m.role === 'host' || perms.can(m, cap, P.current()), pushAuth: () => githubAuth.pushAuth(), coord, claims, id, brain });
 // feat/folder-sync: a folder on this computer as the project's home (server/folderhome.js), GitHub as its synced copy (server/sync.js)
-syncHub = require('./sync')({ serial: (pid, fn) => (livingHub ? livingHub.serial(pid, fn) : fn()), loose: (pid, me) => (livingHub ? livingHub.savedNow(pid, null, []) : null), onShipped: (pid, me, entry) => checksHub && checksHub.onShipped(pid, me, entry), onPulled: (pid, me) => requestsHub && requestsHub.onPulled(pid, me), P, W, base: baseStore, getMembers: () => members, approvals, broadcast, postChat, nameOf, perms, pushAuth: () => githubAuth.pushAuth(), brain, resetHub,
+syncHub = require('./sync')({ serial: (pid, fn) => (livingHub ? livingHub.serial(pid, fn) : fn()), loose: (pid, me) => (livingHub ? livingHub.savedNow(pid, null, []) : null), onShipped: (pid, me, entry) => checksHub && checksHub.onShipped(pid, me, entry), onPulled: (pid, me) => requestsHub && requestsHub.onPulled(pid, me), onRepo: () => ghCollab && ghCollab.sweep().catch(() => {}), P, W, base: baseStore, getMembers: () => members, approvals, broadcast, postChat, nameOf, perms, pushAuth: () => githubAuth.pushAuth(), brain, resetHub,
   checkShared: sharedHost.shared() ? null : (p, pid) => folderHome.checkShared(p, pid), display: p => folderHome.display(p), tribeName: () => tribe.name, log: m => console.error('  ' + m) });
 folderHome = require('./folderhome')({ P, W, baseStore, isLocal, broadcast, perms, resetHub, postChat, nameOf, str, appRoot: path.join(__dirname, '..'), onSave: (pid, files) => { syncHub.onSave(pid); versionsHub.onSave(pid, files); }, log: m => console.error('  ' + m) });
 versionsHub = require('./versions')({ P, W, perms, broadcast, nameOf, syncLog: pid => syncHub.load(pid).log, plainDir: pid => baseStore.p('projects', String(pid).replace(/[^\w-]/g, '')), canRestore: (me, pid) => !livingHub || livingHub.canMain(me, pid), log: m => console.error('  ' + m) });
@@ -898,6 +905,17 @@ function tribeLinkView() {
   const lasting = !!pub && !tribeAddresses().some(x => x.url === host && x.changes);
   return { slug: t.slug, on: t.on !== false, short: `${host}/t/${t.slug}`, link: l.link, kind: l.kind, lasting, code: t.on !== false ? t.code : null };
 }
+// The way in at the tribe's own address. tribecode.org/t/<name>, the link a cloud tribe tells people to send, leads to
+// <name>.tribecode.org, so somebody new there gets the tribe link's join page (docs/SCAN-FIXES.md section 3). Not when the
+// host turned the tribe link off or gave it a name of its own: then a page says whose tribe it is, and to ask for an invite.
+//   GET /?door=1      that page; the tribe's own people go on to the app
+//   GET /api/health   has door: true or false at such an address, for a visitor who isn't signed in
+function door() {
+  const at = relayAt(), t = at && tribeLink(false);
+  return t && t.on !== false && [at.name, slug(tribe.name)].some(n => n.slice(0, 32) === t.slug) && findInvite(t.code) ? `/join/${t.code}` : '';
+}
+// A tribe link pasted into the app: the app can't follow /t/<name> to the join page, so the name works like a code there.
+const codeNamed = n => { const t = tribeLink(false), at = relayAt(); return t && t.on !== false && (t.slug === n || (at && at.name === n && door())) ? t.code : ''; };
 flow = makeFlow({ P, W, base: baseStore, id, str, slug, broadcast, postChat, bus, getMembers: () => members, nameOf, docs, brain, coord, createTask: o => createTask(o), loadTasks: () => loadTasks(), saveTask: t => saveTask(t),
   rooms, hubFor, resetHub, share, makeInvite, linkFor, isLocal, perms, approvals });   // fix/security-2: perms + approvals for Connect GitHub
 W.onCommit = x => flow.onCommit(x);   // commits through "Commit my changes" become gists
@@ -944,12 +962,16 @@ const suggestEngine = require('./suggest')({ P, base: baseStore, nameOf, loadTas
 const launchKit = require('./launchkit')({ P, base: baseStore, broadcast: m => broadcast(m), perms, requests: () => changeReq });   // Launch kit: store screenshots, icon, text, paywalls, checklist (server/launchkit.js)
 const appCreator = require('./appcreator')({ guides: () => aiGuides, files: designFiles, P, store: baseStore, perms, requests: () => changeReq, brand: pid => siteDesign.brandGet(pid), root: require('./tpldir').root(), broadcast: m => broadcast(m), nameOf, ensureRepo: (pid, me) => setupFlow.ensureRepo(pid, me), log: m => console.error('  ' + m) });   // App Creator (server/appcreator.js)
 const siteLib = require('./sitelib')({ P, W, root: require('./tpldir').root(), getMembers: () => members, broadcast, ensureRepo: (pid, me) => setupFlow.ensureRepo(pid, me), log: m => console.error('  ' + m) });   // website template library (server/sitelib.js)
-const flintFree = require('./flintfree')({ P, W, root: require('./tpldir').root(), startersDir: path.join(UI, 'starters'), getMembers: () => members, broadcast, ensureRepo: (pid, me) => setupFlow.ensureRepo(pid, me), siteLib, appDesign: () => appCreator, llmStatus: () => (llm.status ? llm.status() : {}), log: m => console.error('  ' + m) });   // Flint's free tier (server/flintfree.js)
+const flintFree = require('./flintfree')({ P, W, root: require('./tpldir').root(), base: baseStore, binding: pid => repoBinding.get(pid), startersDir: path.join(UI, 'starters'), getMembers: () => members, broadcast, ensureRepo: (pid, me) => setupFlow.ensureRepo(pid, me), siteLib, appDesign: () => appCreator, llmStatus: () => (llm.status ? llm.status() : {}), log: m => console.error('  ' + m) });   // Flint's free tier (server/flintfree.js)
 const flintRun = require('./flintrun')({ P, root: baseStore.root, tribe, getMembers: () => members, publicMember, visibleMembers: me => presenceFor(me).map(x => x.id), log: m => console.error('  ' + m) });   // feat/flint-runthrough: proof-of-work ZIPs + the Blender bridge stub (server/flintrun.js)
 // v0.27 breakout: one-click Publish to a public play link (with a safety check) and tribe game jams (server/publish.js, server/jam.js)
 const visualCard = pid => P.inProject(pid, () => { let best = null; const root = store.p('visuals'); try { for (const d of fs.readdirSync(root)) { let fl = []; try { fl = fs.readdirSync(path.join(root, d)); } catch { continue; } for (const f of fl) if (f.endsWith('.png')) { const full = path.join(root, d, f), t = fs.statSync(full).mtimeMs; if (!best || t > best.t) best = { full, t }; } } } catch {} return best && best.full; });
 // Where this tribe sits behind the relay (docs/PLAY-LINKS.md): a cloud tribe's link is the farm's, so it is read from its address.
 const cloudAt = process.env.TRIBE_FARM === '1' ? /^https:\/\/([a-z0-9-]+)\.([a-z0-9.-]+)$/.exec(process.env.TRIBE_PUBLIC_URL || '') : null;
+// TribeCode Cloud says when it can't save this tribe, and when it can again (tell() in server/farm.js). Everyone in it sees
+// that, with a way to keep a copy (cloudBanner in app/ui/tribecopy.js).
+let unsavedSince = 0;
+if (cloudAt && process.send) process.on('message', m => { if (m && m.farm === 'save') { unsavedSince = Number(m.unsavedSince) || 0; broadcast({ type: 'tribe', tribe }); } });
 const relayRoot = () => (cloudAt ? cloudAt[2] : relay.status().relay);
 const relayAt = () => (cloudAt ? { name: cloudAt[1], root: cloudAt[2] } : relay.status().online ? { name: relay.status().name, root: relay.status().relay } : null);
 const publishHub = require('./publish')({ P, W, base: baseStore, preview, setupFlow, getMembers: () => members, broadcast: m => { broadcast(m); if (m.type === 'publish') relay.playNow(); }, postChat, approvals, nameOf, visualCard, relayAt, log: m => console.error('  ' + m),
@@ -972,7 +994,7 @@ const pinsHub = require('./pins')({ P, base: baseStore, broadcast, bus, getMembe
 const designCanvas = require('./canvas')({ P, base: baseStore, broadcast, perms, nameOf, memberColor: mid => (memberById(mid) || {}).color || '#F26B1D' });   // P1-A: the design canvas (server/canvas.js)   // feat/whiteboard: the shared team board (server/whiteboard.js)
 const designPlans = require('./designplans')({ P, base: baseStore, broadcast, perms });
 const motionStudio = require('./motionstudio')({ P, base: baseStore, broadcast, perms, requests: () => changeReq });
-const tribeCopy = require('./tribecopy')({ P, store, docs, loadTasks: () => loadTasks(), siteDesign, appCreator, motionStudio, tribe: () => tribe, nameOf: id => nameOf(id), slug: s => slug(s), root: baseStore.root, isLocal, saveTribe: t => baseStore.writeJSON('.tribe/tribe.json', t), broadcast: m => broadcast(m) });   // fix/p12-copies: the tribe in one .tribe file
+const tribeCopy = require('./tribecopy')({ P, W, store, docs, loadTasks: () => loadTasks(), siteDesign, appCreator, motionStudio, tribe: () => tribe, nameOf: id => nameOf(id), slug: s => slug(s), root: baseStore.root, isLocal, saveTribe: t => baseStore.writeJSON('.tribe/tribe.json', t), broadcast: m => broadcast(m), unsavedSince: () => unsavedSince });   // fix/p12-copies: the tribe in one .tribe file
 // feat/cowork-editors: change requests across the creator tools (server/changereq.js). A request is an approval; when it
 // passes the change is applied here as one step and can be undone.
 const changeReq = require('./changereq')({ P, store: baseStore, perms, groupStyle, approvals, bus, broadcast: m => broadcast(m), getMembers: () => members, str, id, tools: {
@@ -1028,6 +1050,7 @@ const storeHub = require('./storehouse')({ P, lanes: lanesHub, versions: version
 const teamHub = require('./team')({ P, base: baseStore, perms, tribe, saveTribe: () => baseStore.writeJSON('.tribe/tribe.json', tribe), getMembers: () => members, saveMembers, invites: () => invites, saveInvites, code, linkFor,
   dropDevices: ids => { store.writeJSON('.tribe/devices.json', (store.readJSON('.tribe/devices.json', []) || []).filter(d => !ids.includes(d.member))); devices.reload(); },
   kick: ids => { for (const x of ids) { const o = online.get(x); if (o) for (const s of [...o.sockets]) { try { s.send({ type: 'team-removed' }); s.close(4003); } catch {} } } },
+  onGone: goneFromGithub, comesOff: (m, pid) => ghCollab.comesOff(m, pid), hasGithub: m => W.hasToken(m.id),
   revokeAgent: x => claudeAuth && claudeAuth.revokeAgent(x), isOnline: mid => online.has(mid), pushPresence, pushProjects: () => rooms.pushProjects(), broadcast: m => broadcast(m), postChat: (...x) => postChat(...x), bus, str });
 const betaKit = require('./betakit')({ P, base: baseStore, store, perms, team: teamHub, bugs, bus, broadcast: m => broadcast(m), getMembers: () => members, invites: () => invites, saveInvites, makeInvite, tribeLink: c => tribeLink(c), tlFile: TL_FILE, linkFor, slug, str });   // feat/betakit: remove + links off, feedback, the note for new people (server/betakit.js)
 // session links: SESSION.md grows in the project's own folder (server/sessionmd.js, docs/SESSION-LINKS.md)
@@ -1198,6 +1221,7 @@ async function apiInProject(req, res, url) {
   if (a === 'site-form' && b && m === 'POST') { if (limited(req, 6)) { res.writeHead(429, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Too many messages just now. Please try again in a while.'); } return siteDesign.form(req, res, b, { send, postInProject: (pid, text) => P.inProject(pid, () => postChat('general', 'tribecode', text)) }); }
   if (a === 'health') return send(res, 200, { ok: true, cloud: CLOUD, cloudSave: cloudsave.enabled, version: VERSION, build: BUILD, uiBuild: uiBuild(), pid: isLocal(req) ? process.pid : undefined, tribe: tribe.name, tribeId: tribe.id, members: members.length, startedAt: new Date(makePeople.STARTED).toISOString(), uptime: Math.round((Date.now() - makePeople.STARTED) / 1000), site: site.url(),
     ...(me || isLocal(req) ? { lan: [...share.lanEntry(), ...lanUrls()], addresses: tribeAddresses() } : {}),   // fix/security-review: home network and Tailscale addresses only for members and this machine
+    ...(me || isLocal(req) || !relayAt() ? {} : { door: !!door() }),
     ...(isLocal(req) ? { user: (() => { try { return os.userInfo().username; } catch { return undefined; } })() } : {}) });   // the OS user name, only for this machine (zero-step setup)
 
   // feat/stablelinks: "are you my tribe?" before a device sends its key to an address it hasn't used yet (app/ui/addrbook.js).
@@ -1624,7 +1648,7 @@ async function apiInProject(req, res, url) {
   }
   if (a === 'invites' && b && m === 'GET') {
     if (limited(req)) return fail(res, 429, 'slow down');
-    const inv = invites.find(i => i.code === b);
+    const inv = invites.find(i => i.code === b) || invites.find(i => i.code === codeNamed(b));
     if (!inv || inv.revoked) return fail(res, 404, 'invite not found');
     if (Date.parse(inv.expires) < Date.now() || inv.uses >= inv.maxUses) return fail(res, 410, 'invite expired');
     const by = members.find(x => x.id === inv.by), proj = inv.project && P.get(inv.project);
@@ -1641,7 +1665,7 @@ async function apiInProject(req, res, url) {
   if (a === 'join' && m === 'POST') {
     if (limited(req, 10)) return fail(res, 429, 'slow down');
     const body = await readBody(req);
-    const inv = findInvite(str(body.code, 16));
+    const inv = findInvite(str(body.code, 16)) || findInvite(codeNamed(str(body.code, 40)));
     if (!inv) return fail(res, 410, 'invite expired or invalid');
     // Already a member (signed in on this device): a project invite adds that project instead of making a second account.
     const already = authed(req);
@@ -2007,7 +2031,7 @@ async function apiInProject(req, res, url) {
   if (a === 'flint' && b === 'model') return flintModel.route(req, res, ctx());   // feat/build-feeds: where the browser gets Flint's small local model (server/flintmodel.js)
   if (a === 'flint' && b === 'kb') return flintKB.route(req, res, ctx());   // flint-local: how-to answers from the docs, no model (server/flintkb.js)
   if (a === 'flint' && ['memory', 'skills', 'vocab', 'draft', 'learned'].includes(b)) return flintMem.route(req, res, ctx());   // v0.27.1; flint-local: phrases people taught Flint
-  if (a === 'import' && b === 'solo') { const r = await soloImport.route(req, res, { ...ctx(), isBoss: x => x.role === 'host' || perms.can(x, 'project.create') }); if (res.statusCode === 200) tribeFolder.onImported(); return r; }   // p13: a tribe moved here gets its Desktop folder   // a phone tribe moves to this host (server/soloimport.js)
+  if (a === 'import' && (b === 'solo' || b === 'more')) { const r = await soloImport.route(req, res, { ...ctx(), isBoss: x => x.role === 'host' || perms.can(x, 'project.create') }); if (res.statusCode === 200) tribeFolder.onImported(); return r; }   // p13: a tribe moved here gets its Desktop folder   // a phone tribe moves to this host (server/soloimport.js)
   if (a === 'flint') return flint.route(req, res, ctx());   // feat/flint: GET status, POST /ask streams the local model's reply
   if (a === 'look') return look.route(req, res, ctx());   // feat/customize: Settings › Look + the project menu's Customize (server/look.js)
   if (a === 'llm') return llm.route(req, res, ctx());   // feat/any-llm: Settings › Flint's brain (host sets provider + key; key never leaves the host)
@@ -2171,6 +2195,10 @@ function serveStatic(req, res, url) {
   if (applink.serve(req, res, url)) return;   // /app/<key>/: a project's app for the Home Screen (server/applink.js)
   if (devices.serveApp(req, res, url, UI)) return;
   let rel; try { rel = decodeURIComponent(url.pathname); } catch { return fail(res, 400, 'bad path'); }
+  if (rel === '/' && url.searchParams.has('door')) {
+    const mine = cookieToken(req), known = !members.length || (mine && authed({ headers: { authorization: 'Bearer ' + mine }, url: '/' }));
+    res.writeHead(302, { Location: known ? '/' : door() || '/join/closed', 'Cache-Control': 'no-store' }); return res.end();
+  }
   if (rel === '/' ) rel = '/index.html';
   // feat/invite-one-step: the same invite link works for agents. An agent asking for text (/join/<code>.md, or
   // Accept: text/markdown on the link itself) gets a short plain guide instead of the join page's script.

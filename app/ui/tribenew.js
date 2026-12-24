@@ -373,7 +373,7 @@
       if (G) st.ghCtl = G.mount($('#tn-gh', box), { name: st.name, repo: st.repo || '', local: !inTribe(), onChange: c => { st.repo = (c && c.repo) || ''; st.ghNew = !!(c && c.create); st.ghTok = (c && c.token) || ''; err(''); } });
     } else if (w === 'cloud') {
       // cloudhome.js: the same fields as every other place that offers Free cloud
-      box.innerHTML = `<div class="tn-cloud">${window.TribeCloudHome.fields('tn', { value: st.cloud || '', code: st.cloudCode || '', cloud: st.cloudName || st.name || '' })}</div>`;
+      box.innerHTML = `<div class="tn-cloud">${window.TribeCloudHome.fields('tn', { value: st.cloud || '', code: st.cloudCode || '', cloud: st.cloudName || st.name || '', lead: window.TribeCloudHome.NEW })}</div>`;
       const ca = $('#tn-addr', box), cc = $('#tn-code', box);
       window.TribeCloudHome.wire(box, 'tn');
       ca.oninput = () => { st.cloud = ca.value; err(''); }; cc.oninput = () => { st.cloudCode = cc.value; err(''); };

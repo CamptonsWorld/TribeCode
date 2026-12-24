@@ -90,7 +90,7 @@
     if (home === 'github') return githubGate();
     if (home === 'bfolder') return browserFolder();
     if (home === 'computer') return computer();
-    if (home === 'cloud') return cloud();
+    if (home === 'cloud') return OFF() && OFF().solo && OFF().solo() ? cloud() : PH() && PH().cloud();   // a tribe that is not in this browser: phonehost.js sends it to the right place
     if (home === 'phone') return phone();
   }
 
@@ -166,38 +166,63 @@
     }
     return await importTo(location.origin, tok, { hosting: false, step: say, noReload: o.noReload });
   }
-  // feat/easy-start: the website, the app and the motion graphics made in this browser come along too. They are sent
-  // before this device forgets its copy; if one does not arrive the move stops there and Try again sends them again
-  // (the host makes no second project: it remembers the draft). data: what exportSolo() sent; d: the host's answer.
+  // feat/easy-start: the website, the app and the motion graphics made in this browser come along too, and so does the
+  // project's code (a game made from a sentence, files written in Files › Code). They are sent before this device
+  // forgets its copy; if one does not arrive the move stops there and Try again sends them again (the host makes no
+  // second project: it remembers the draft). data: what exportSolo() sent; d: the host's answer.
   async function sendDesigns(server, token, data, d, say = () => {}) {
-    const DS = (window.TribePhoneLocal && window.TribePhoneLocal.designs && window.TribePhoneLocal.designs()) || {};
-    if (!Object.keys(DS).length) return 0;
-    const put = (path, body) => realFetch(`${server}/api${path}`, { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify(body) }).then(x => x.ok).catch(() => false);
-    let sent = 0, missed = 0; say('Bringing your designs over…');
+    const PL = window.TribePhoneLocal || {}, DS = (PL.designs && PL.designs()) || {};
+    const send = (method, path, body, project) => realFetch(`${server}/api${path}`, { method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token, ...(project ? { 'X-Project': project } : {}) }, body: JSON.stringify(body) }).then(x => ({ ok: x.ok, status: x.status })).catch(() => ({ ok: false, status: 0 }));
+    let sent = 0, missed = 0;
     for (let i = 0; i < ((data && data.projects) || []).length; i++) {
-      const from = data.projects[i], to = ((d && d.projects) || [])[i], ds = DS[from.key]; if (!ds || !to || !to.id) continue;
-      const pp = `/projects/${encodeURIComponent(to.id)}`, one = async (path, body) => ((await put(path, body)) ? sent++ : missed++);
+      const from = data.projects[i], to = ((d && d.projects) || [])[i]; if (!to || !to.id) continue;
+      const ds = DS[from.key] || {}, code = PL.madeCode ? PL.madeCode(from.key) : null, show = PL.shown ? PL.shown(from.key) : '';
+      const pp = `/projects/${encodeURIComponent(to.id)}`, one = async (path, body) => { say('Bringing your designs over…'); if ((await send('PUT', path, body)).ok) sent++; else missed++; };
       if (ds.site) await one(`${pp}/site-config`, { config: ds.site, force: true });
       if (ds.app) await one(`${pp}/app-config`, { config: ds.app, force: true });
       for (const [k, doc] of Object.entries(ds.motion || {})) await one(`${pp}/motion/${encodeURIComponent(k)}`, { doc });
+      if (code) { say('Bringing your files over…'); if (await sendCode(send, pp, to.id, code)) sent++; else missed++; }
+      if (show && (code || ds.site || ds.app)) await send('PUT', '/dash/show', { show }, to.id);   // what the dashboard was showing here; there the code's page would always come first
     }
-    if (missed) throw new Error('Your project arrived, but what you designed did not come along yet. It is still safe on this device.');
+    if (missed) throw new Error('Your project arrived, but what you made did not come along yet. It is still safe on this device.');
     return sent;
   }
-  // Send the draft (idempotent: the host remembers draftId), then switch this device over to the host. The local copy
-  // is forgotten only after the host answered that it has everything.
+  async function sendCode(send, pp, pid, code) {
+    const r = await send('POST', `${pp}/flint/bring`, code); if (r.ok || (r.status !== 404 && r.status !== 405)) return r.ok;
+    // a host from before that call existed: its code folder, then the files one by one, as Files › Code saves them
+    if (!(await send('POST', `${pp}/setup/repo`, {})).ok) return false;
+    for (const [path, text] of Object.entries(code.files)) {
+      if (/^(README|VISION)\.md$/i.test(path)) continue;   // the project's own are there already
+      if (!(await send('PUT', '/code/file', { path, text, message: `${code.name || 'A game'}, made in a browser before this tribe was shared` }, pid)).ok) return false;
+    }
+    return true;
+  }
+  // Everything in this browser into a tribe: the projects, then what was made in them. Answers the host's list. The host
+  // remembers the draft, so sending it again makes no second copy; when something was added here since the first try, it
+  // all goes over again as a new draft. Nothing is forgotten here: the caller does that once this has answered.
+  const short = (data, d) => data.projects.some((p, i) => { const g = (d.projects || [])[i]; return !g || p.tasks.length > g.tasks || p.docs.filter(x => x.title || x.body).length > g.docs; });
+  async function sendAll(server, token, say = () => {}) {
+    const post = async data => {
+      for (let i = 0; ; i++) {   // a dropped connection sends the same draft again
+        let r, d; try { r = await realFetch(`${server}/api/import/solo`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify(data) }); d = await r.json().catch(() => ({})); }
+        catch (e) { if (i === 2) throw new Error('Couldn’t reach the tribe server. Is it still running?'); await new Promise(res => setTimeout(res, 600 * (i + 1))); continue; }
+        if (!r.ok) throw new Error(d.error || `The server said ${r.status}.`);
+        return d;
+      }
+    };
+    const full = d => (d.projects || []).length === 12 || (d.projects || []).some(g => g.tasks === 300 || g.docs === 60);   // an older TribeCode takes that much, and drops the rest without a word
+    let data = OFF().exportSolo(), d = await post(data);
+    if (d.again && short(data, d) && !full(d)) d = await post(data = OFF().exportSolo({ again: true }));
+    if (short(data, d)) throw new Error('Not all of it fits in that version of TribeCode. Update TribeCode there, then try again. Everything is still safe on this device.');
+    await sendDesigns(server, token, data, d, say);
+    return d;
+  }
+  // Send it, then switch this device over to the host. The local copy is forgotten only after the host has everything.
   async function importTo(server, token, { hosting, step: say = step, noReload, place } = {}) {
     say('Bringing your project over…');
-    const data = OFF().exportSolo();
-    let r, d;
-    for (let i = 0; i < 3; i++) {   // a dropped connection retries the same draft; the host makes no second copy
-      try { r = await realFetch(`${server}/api/import/solo`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify(data) }); d = await r.json().catch(() => ({})); break; }
-      catch (e) { if (i === 2) throw new Error('Couldn’t reach the tribe server. Is it still running?'); await new Promise(res => setTimeout(res, 600 * (i + 1))); }
-    }
-    if (!r.ok) throw new Error(d.error || `The server said ${r.status}.`);
+    const d = await sendAll(server, token, say);
     const name = S().get().name, first = (d.projects || [])[0];
-    await sendDesigns(server, token, data, d, say);
-    OFF().forget();
+    OFF().forget(); if (window.TribeCloudHome) window.TribeCloudHome.done(server);
     S().set({ server: { url: server, token }, hosting: !!hosting, ...(hosting ? { hostOff: false, tribeHere: true } : {}), name });
     try { if (first && first.id) localStorage.setItem('tribecode.project:' + server, first.id); sessionStorage.setItem('tribecode.view', 'home'); } catch {}
     say('Done. Opening it…');
@@ -482,7 +507,7 @@
 
   // feat/easy-start: another screen's attempt failed (the dashboard's Put this tribe online): the same calm screen.
   function showFailed(msg) { syncing('Putting your tribe on this computer'); failed(msg, computer); }
-  const api = { start, where, choose, close, failed: showFailed, host: { computer: hostComputer, importTo, sendDesigns, desktopApp, phoneLike }, github: { connect, live, mirror, files, guide: { detect: detectGitHub, html: guideWays, bind: bindWays, checks: guideSheetChecks } }, state: () => ({ open: el ? el.id : null, pid: pid(), home: homeOf() }), pid };
+  const api = { start, where, choose, close, failed: showFailed, host: { computer: hostComputer, importTo, sendAll, desktopApp, phoneLike }, github: { connect, live, mirror, files, guide: { detect: detectGitHub, html: guideWays, bind: bindWays, checks: guideSheetChecks } }, state: () => ({ open: el ? el.id : null, pid: pid(), home: homeOf() }), pid };
   window.TribeLocalSetup = api;
   // Also on window.TribeSetup (setup.js owns that name for the role cards): TribeSetup.start() / .where() for other screens.
   const alias = () => { const t = window.TribeSetup; if (!t) return; if (!t.start) t.start = start; if (!t.where) t.where = where; };

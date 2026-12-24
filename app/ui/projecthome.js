@@ -48,7 +48,9 @@
   // super wave 6b: the Studio's tabs. The tribe's app first, then your creations, then the ones others shared.
   const curMake = () => [...makes.mine, ...makes.shared].find(m => m.id === tab) || null;
   // super wave 6d: Beginner sees one tab (the tribe's app) until they have a creation of their own; tabs come with Intermediate
-  const tabsOn = () => !(window.TribeMode && window.TribeMode.get && window.TribeMode.get() === 'beginner') || makes.mine.length > 0;
+  // a tribe that lives in this browser has the one app: creations need a host (whose answer has an address in local)
+  const inBrowser = () => !!info && info.local === true;
+  const tabsOn = () => !inBrowser() && (!(window.TribeMode && window.TribeMode.get && window.TribeMode.get() === 'beginner') || makes.mine.length > 0);
   function tabsHtml() {
     if (!opts.studio || !tabsOn()) return '';
     const tb = (id, name, sub) => `<button type="button" role="tab" class="ph-tab" data-ph-tab="${esc(id)}" aria-selected="${String(id === tab)}"><b>${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</button>`;
@@ -73,7 +75,7 @@
     const copy = window.__TAURI__ && window.TribeDesktopFolder ? `<button type="button" class="btn sm" data-ph="copy">${esc(t('Keep a copy'))}</button>` : '';
     const n = (window.TribeDigest && window.TribeDigest.facts) ? window.TribeDigest.facts().length : 0;
     return `<div class="ph-band"><h2 class="ph-name">${esc(p.name || t('This project'))}</h2>${whoRow}<span class="ph-sp"></span>
-      ${opts.studio && window.TribeBugs ? `<button type="button" class="btn sm" data-ph="bug">${esc(t('Report a bug'))}</button>` : ''}<button type="button" class="btn sm" data-ph="ask">${esc(t('Ask'))}</button><button type="button" class="btn sm" data-ph="invite">${esc(t('Invite'))}</button>${copy}
+      ${opts.studio && window.TribeBugs && !inBrowser() ? `<button type="button" class="btn sm" data-ph="bug">${esc(t('Report a bug'))}</button>` : ''}<button type="button" class="btn sm" data-ph="ask">${esc(t('Ask'))}</button><button type="button" class="btn sm" data-ph="invite">${esc(t('Invite'))}</button>${copy}
       ${opts.studio ? `<button type="button" class="btn sm" data-ph="dash">${esc(t('Dashboard'))}</button>` : `<button type="button" class="btn sm primary" data-ph="today" aria-expanded="false">${esc(t('Today'))}${n ? ` · ${n}` : ''}</button>`}</div>`;
   }
   function sideHtml() {
@@ -95,7 +97,8 @@
     let open = false; try { open = localStorage.getItem(todayKey()) === '1'; } catch {}
     slot.hidden = false;
     slot.innerHTML = `<div class="ph">${tabsHtml()}${bandHtml()}<div class="ph-body"><div class="ph-stage"><iframe class="ph-frame" title="${esc(t('Your app, live'))}" sandbox="${SANDBOX}" referrerpolicy="no-referrer" allow="fullscreen; gamepad; autoplay"></iframe></div>${sideHtml()}</div></div>`;
-    slot.querySelector('.ph-frame').src = abs(tk.path || tk.url);
+    const f = slot.querySelector('.ph-frame');
+    if (tk.html) f.srcdoc = window.TribeFrameRun ? window.TribeFrameRun.wrap(tk.html) : tk.html; else f.src = abs(tk.path || tk.url);   // html: a tribe that lives in this browser has no address, the page itself comes (phonelocal.js)
     { const sg = slot.querySelector('#ph-sugg-slot'); if (sg && window.TribeSuggest.panel) window.TribeSuggest.panel(sg, { compact: true, max: 2, title: t('Suggestions') }); }
     if (hub) { hub.classList.add('has-home'); hub.classList.toggle('today-open', open); }
     slot.querySelectorAll('[data-ph="today"]').forEach(b => b.setAttribute('aria-expanded', String(open)));
@@ -164,7 +167,7 @@
   C.on('project', () => each(h => { h.reset(); h.paint(); }));
   C.on('ws', m => {
     if (!m || (m.project && m.project !== pid())) return;
-    if (m.type === 'living' || m.type === 'versions') each(h => h.paint());
+    if (m.type === 'living' || m.type === 'versions' || (m.type === 'repo' && m.local)) each(h => h.paint());   // local: a file changed in this browser (a host's page reloads itself)
   });
   window.TribeProjectHome = { mount, paint: () => each(h => h.paint()) };
 })();

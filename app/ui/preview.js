@@ -66,7 +66,11 @@
     paintWho(); if (frame) load(url()); else render();
   }
   const absUrl = p => (/^https?:/.test(p) ? p : C.base() + p);
+  // A tribe that lives in this browser has no address to load: the page itself comes along (phonelocal.js), new each time
+  const inBrowser = () => !!(window.TribeOffline && window.TribeOffline.solo && window.TribeOffline.solo());
+  const pageHere = () => (info && info.local === true ? (src === 'site' ? site && site.html : info.html) || '' : '');
   async function token(force) {
+    if (inBrowser()) force = true;
     const fresh = info && Date.parse(info.expires) - Date.now() > 10 * 60_000 && info.project === C.project() && (info.line || '') === who;
     if (!force && fresh && stale) { await status(); return info; }
     if (!force && fresh && Date.now() - infoAt < 60_000) return info;
@@ -82,7 +86,7 @@
     if (pane && frame && src === 'site' && live !== siteLive()) { frame = null; render(); }   // the project's link serves something else now
     return r.preview;
   }
-  const appUrl = () => (info ? absUrl(info.path) : null);
+  const appUrl = () => (info && info.path ? absUrl(info.path) : null);
   // something to run on the App side: a page in the code (or the dev server), else the app the tribe made in App Creator
   const runs = () => !!info && (!!(info.hasRepo && info.hasIndex) || info.made === 'app');
   const url = () => (src === 'site' && !siteLive() ? (site && site.draftUrl ? absUrl(site.draftUrl) : null) : appUrl());
@@ -90,6 +94,10 @@
   const srcKey = () => 'tribecode.preview.src:' + (C.project() || '');
   async function loadSite() {
     const pid = C.project(); if (!pid) return null;
+    if (inBrowser()) {   // the website designer's site, drawn here like the first preview (firstlook.js)
+      const F = window.TribeFirstLook, r = F && F.rendered ? await F.rendered(pid, 'site').catch(() => null) : null, html = (r && r.html) || '';
+      return (site = { pid, has: !!html, built: !!html, designed: !!html, html, started: null, draftUrl: null, updated: '', canDraft: false });
+    }
     try {
       const w = (await C.api(`/projects/${encodeURIComponent(pid)}/website`)).website || {}, g = w.gen || {}, kind = (w.started && w.started.kind) || '';
       // the website designer's site comes first. feat/tasks-company: a website the team already started counts: the draft, else the built page (it and the designer's are shown as they are)
@@ -178,6 +186,7 @@
   function enterFocus() {
     if (!backTo) backTo = { hash: PREV_RE.test(location.hash) ? '' : location.hash, view: document.body.dataset.view || '' };
     document.body.classList.add('pvw-focus');
+    viewWatch.takeRecords();   // a view that changed just before this (Keep editing goes to the dashboard, then here) is not someone leaving
     hidePill();
     const want = '#/preview/' + encodeURIComponent(C.project() || '');
     if (location.hash !== want) {
@@ -296,8 +305,8 @@
   }
   setInterval(() => { if (pane && document.body.classList.contains('pvw-focus')) paintBar(); }, 2000);
   // going somewhere else in the app (Ctrl K, a notification, a link) while the workspace is up leaves it, with the pill to come back
-  new MutationObserver(() => { if (pane && pane.isConnected && document.body.classList.contains('pvw-focus') && !isPhone()) { close(); showPill(); } })
-    .observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
+  const viewWatch = new MutationObserver(() => { if (pane && pane.isConnected && document.body.classList.contains('pvw-focus') && !isPhone()) { close(); showPill(); } });
+  viewWatch.observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
   // Esc peels the innermost layer first: pin thread → picker/edit mode → a text box → the workspace.
   addEventListener('keydown', e => {
     if (e.key !== 'Escape' || !pane || !pane.isConnected) return;
@@ -382,13 +391,13 @@
     pane.querySelector('[data-act="gear"]').classList.toggle('hidden', !info.canConfigure);
     const meta = pane.querySelector('#pvw-meta');
     meta.textContent = info.mode === 'dev' ? `dev :${info.port}` : info.root ? (info.root === '.' ? 'top folder of the code' : info.root + '/') : info.made === 'app' ? 'from App Creator' : '';
-    meta.title = info.mode === 'dev' ? `Proxying the dev server on localhost:${info.port} on the host` : info.made === 'app' ? 'The app as it was last saved in App Creator' : 'Serving index.html from the code repository';
+    meta.title = info.mode === 'dev' ? `Proxying the dev server on localhost:${info.port} on the host` : info.made === 'app' ? 'The app as it was last saved in App Creator' : inBrowser() ? 'From the project\'s files, kept in this browser' : 'Serving index.html from the code repository';
     const empty = !runs();
     pane.classList.toggle('is-empty', empty);
-    pane.querySelector('#pvw-path').classList.remove('hidden');
+    pane.querySelector('#pvw-path').classList.toggle('hidden', inBrowser());   // one page, no addresses inside it
     if (window.TribePhoneApp) window.TribePhoneApp.preview(pane, { empty });   // phone app mode: open it on a device (app/ui/phoneapp.js)
-    pane.querySelectorAll('[data-act="tab"],[data-act="share"],[data-act="shot"],[data-act="reload"]').forEach(b => { b.disabled = empty; });
-    pane.querySelector('.pvw-edit').disabled = !!madeIn();
+    pane.querySelectorAll('[data-act="tab"],[data-act="share"],[data-act="shot"],[data-act="reload"]').forEach(b => { b.disabled = empty || (inBrowser() && /^(tab|shot)$/.test(b.dataset.act)); });
+    pane.querySelector('.pvw-edit').disabled = !!madeIn() || inBrowser();
     const holder = pane.querySelector('#pvw-frame');
     if (empty) {
       frame = null; helperAlive = false;
@@ -432,7 +441,7 @@
     const meta = pane.querySelector('#pvw-meta'); meta.textContent = site && site.designed ? 'from the website designer' : site && site.built ? `the team's page · ${site.started.path}` : site && site.unpublished ? 'draft · not published yet' : site && site.has ? 'draft' : ''; meta.title = 'Only the tribe sees the draft. The host or the project lead publishes it from Files › Website.';
     const empty = !(site && site.has);
     pane.classList.toggle('is-empty', empty);
-    pane.querySelectorAll('[data-act="tab"],[data-act="share"],[data-act="shot"],[data-act="reload"],[data-act="edit"],[data-act="shelf"]').forEach(b => { b.disabled = empty || (site.built && (b.dataset.act === 'edit' || (b.dataset.act === 'shot' && !siteLive()))); });   // shown as it is: nothing to pick, and a picture only from the project's own link
+    pane.querySelectorAll('[data-act="tab"],[data-act="share"],[data-act="shot"],[data-act="reload"],[data-act="edit"],[data-act="shelf"]').forEach(b => { b.disabled = empty || (site.built && (b.dataset.act === 'edit' || (b.dataset.act === 'shot' && !siteLive()))) || (inBrowser() && /^(tab|shot)$/.test(b.dataset.act)); });   // shown as it is: nothing to pick, and a picture only from the project's own link
     if (window.TribePhoneApp) window.TribePhoneApp.preview(pane, { empty: true });
     if (empty) {
       frame = null; helperAlive = false;
@@ -489,7 +498,8 @@
   // every save kept a busy page from ever showing up); the page's own live reload (SSE) covers the rest.
   let loadingSince = 0, pendingReload = false;
   function load(u) {
-    if (!frame || !u) return; helperAlive = false; loadingSince = Date.now(); frame.src = u;
+    const h = pageHere(); if (!frame || (!u && !h)) return; helperAlive = false; loadingSince = Date.now();
+    if (h) frame.srcdoc = window.TribeFrameRun ? window.TribeFrameRun.wrap(h) : h; else frame.src = u;
     frame.onload = () => { loadingSince = 0; if (pendingReload) { pendingReload = false; setTimeout(() => reload(), 50); } };
   }
   function softReload() { if (loadingSince && Date.now() - loadingSince < 8000) { pendingReload = true; return; } reload(); }
@@ -522,7 +532,7 @@
     if (src === 'site') { if (manual) await loadSite(); if (!site || !site.has) return render(); if (!frame) return render(); return load(siteSrc()); }
     try { await token(); } catch (e) { return toast(e.message); }
     if (!runs()) return render();
-    const base = url(), sub = lastHref && info && lastHref.startsWith(info.path) ? lastHref.slice(info.path.length) : '';
+    const base = url() || '', sub = lastHref && info && lastHref.startsWith(info.path) ? lastHref.slice(info.path.length) : '';
     if (!frame) return render();
     load(base + (manual ? sub : sub));
   }
@@ -543,6 +553,7 @@
     let ok = false; try { ok = document.execCommand('copy'); } catch {} t.remove(); return ok;
   }
   async function copyShare() {
+    if (inBrowser() && window.TribeShare) return window.TribeShare.online('friends');   // no link yet: the one step that makes one
     try { await token(); } catch (e) { return toast(e.message); }
     const draft = src === 'site' && !siteLive(), link = draft ? (url() || '').replace('&edit=1', '') : info.share || appUrl();
     if (!link) return toast('Make the website first.');
@@ -668,8 +679,9 @@
     const st = pane && pane.querySelector('#pvw-bstat'), go = pane && pane.querySelector('#pvw-bgo');
     const say = m => { if (st) st.textContent = m; };
     if (!text) { say('Say what it should be first.'); return; }
-    if (go) go.disabled = true;
     const pid = (info && info.project) || C.project(), name = ((C.state().projects || []).find(p => p.id === pid) || {}).name || 'Our project';
+    if (inBrowser() && window.TribeFirstLook) { close(); return window.TribeFirstLook.start({ pid, idea: text, name }); }   // the first version is made right here, with no AI
+    if (go) go.disabled = true;
     try {
       say('Writing it down as the project vision…');
       try { const v = await C.api('/vision'); if (!String(v.text || '').trim()) await C.api('/vision', { method: 'PUT', body: { text: `# ${name}\n\n${text}\n` } }); } catch {}
@@ -711,6 +723,7 @@
       if ((m.files || []).some(f => /(^|\/)index\.html?$/i.test(f))) status().then(() => { if (!runs()) render(); }).catch(() => {});   // index.html deleted or moved: back to the start screen
       if (window.TribePreviewFlint && (m.files || []).length) window.TribePreviewFlint.reloaded(m.files);
     }
+    if (m.type === 'repo' && m.local) { if (pane && src === 'app') softReload(); return; }   // a file changed in a tribe that lives in this browser (phonelocal.js)
     if (m.type === 'repo' && pane && !info.root && info.mode !== 'dev') status().then(() => { if (pane && info.root && src === 'app') { frame = null; render(); } }).catch(() => {});   // the code's first page: it comes before what was made
     if (m.type === 'repo' && m.status && pane) {   // a commit landed (pull, merge): show it
       const sha = ((m.status.commits || [])[0] || {}).sha;
@@ -805,11 +818,12 @@
     if (!pane || !pane.isConnected) await open();
     if (src !== 'app') { src = 'app'; lsSet(srcKey(), 'app'); frame = null; if (window.TribePreviewFlint && window.TribePreviewFlint.source) window.TribePreviewFlint.source('app'); }
     try { await token(!(info && info.hasIndex)); } catch {}
+    if (inBrowser()) return render();
     if (!info || !info.path) return;
     const sub = String(rel || '').replace(/^\/+/, '');
     render(); if (!frame) return;
     want = sub ? { sub, until: Date.now() + 5000 } : null;
     lastHref = info.path + sub; load(url() + sub);
   }
-  window.TribePreview = { open, openTab, refresh, close, url, show, repick: p => repick(p), info: () => info, source: () => src, made: madeIn, commentInDesigner, setSource, site: () => site, shelf: on => toggleShelf(on), phoneTab };
+  window.TribePreview = { open, openTab, refresh, close, url, html: pageHere, show, repick: p => repick(p), info: () => info, source: () => src, made: madeIn, commentInDesigner, setSource, site: () => site, shelf: on => toggleShelf(on), phoneTab };
 })();

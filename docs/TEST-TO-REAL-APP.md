@@ -74,6 +74,7 @@ of step 5; what is left is in [HANDOFF-2026-12-23.md](HANDOFF-2026-12-23.md).
    "Put my tribe in the cloud" (`scripts/cloud-move.js` from inside the app) and the PC link (`cloud-link.js`).
    Check the UCPS move finished: ucps.tribecode.org shows the old messages and members.
    *Built 2026-12-17 (v0.55.0):* the app moves a tribe itself (Agents › ⋯ › Where your tribe runs › Move it to the cloud).
+   Since 2026-12-23 it is one button, and the code comes along (SCAN-FIXES.md, section 2).
    Linking a PC is still a script, `scripts/cloud-link.js`.
 6. **The PC lanes shrink to Release and Dev** (OVERHAUL §4). The Test copy follows main on every start. "Start UCPS
    Link.bat" runs the cloud link instead of a home-network server. "Gather all messages.bat" reads the cloud tribe. The

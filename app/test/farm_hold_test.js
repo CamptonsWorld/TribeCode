@@ -1,0 +1,75 @@
+#!/usr/bin/env node
+// The relay's side of TribeCode Cloud's saves (relay/src/index.js, docs/SCAN-FIXES.md section 4), without Cloudflare: its
+// TribeFarm object with a pretend container and clock, and its FarmStore with a pretend bucket.
+//   - a quiet farm is stopped only when it says every tribe is saved; a "no" keeps it on, and it is asked again
+//   - a farm that never gets everything saved is stopped after a day, one that doesn't answer after five minutes
+//   - a deploy restarts the farm the same way: not while something is unsaved, awake tribes or not
+//   - an archive that comes in parts replaces the old one only when the last part is in
+// Usage: node app/test/farm_hold_test.js
+'use strict';
+const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), assert = require('node:assert/strict'), { pathToFileURL } = require('node:url');
+const ROOT = path.join(__dirname, '..', '..'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'farm-hold-'));
+// Node has no 'cloudflare:workers': the relay's code, with that one import pointed at a stand-in
+fs.cpSync(path.join(ROOT, 'relay', 'src'), dir, { recursive: true });
+fs.writeFileSync(path.join(dir, 'stand-in.mjs'), 'export class WorkerEntrypoint { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }\n');
+for (const f of fs.readdirSync(dir)) { const p = path.join(dir, f), s = fs.readFileSync(p, 'utf8'); if (s.includes('cloudflare:workers')) fs.writeFileSync(p, s.replaceAll('cloudflare:workers', './stand-in.mjs')); }
+fs.renameSync(path.join(dir, 'index.js'), path.join(dir, 'index.mjs'));
+let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
+const MIN = 60_000, HOUR = 60 * MIN, now = Date.now; let shift = 0; Date.now = () => now() + shift;
+const said = []; console.error = (...a) => said.push(a.join(' ')); const log = console.log; console.log = () => {};
+
+(async () => {
+  const { TribeFarm, FarmStore } = await import(pathToFileURL(path.join(dir, 'index.mjs')));
+  function farm({ version = 'v1', idle = 21 * MIN } = {}) {
+    const kept = new Map([['token', 't'], ['ver', 'v1'], ['last', Date.now() - idle]]), f = { asked: 0, signals: [], alarm: 0, awake: 0, flush: () => new Response('{"ok":true}') };
+    const box = { running: true, signal: s => { f.signals.push(s); box.running = false; }, destroy: () => { box.running = false; },
+      getTcpPort: () => ({ fetch: async url => { if (url.endsWith('/state')) return Response.json({ awake: f.awake }); f.asked++; return f.flush(); } }) };
+    const storage = { get: async k => kept.get(k), put: async (k, v) => { kept.set(k, v); }, delete: async k => kept.delete(k), setAlarm: async t => { f.alarm = t; }, deleteAlarm: async () => { f.alarm = 0; } };
+    f.box = box; f.kept = kept; f.it = new TribeFarm({ container: box, storage, exports: {} }, { CF_VERSION: { id: version } });
+    f.minute = async () => { shift += MIN; f.alarm = 0; await f.it.alarm(); };
+    return f;
+  }
+  const no = () => new Response('{"ok":false,"unsaved":["lantern since 2026-12-23"]}', { status: 503 });
+
+  // ---- a quiet farm ----
+  let f = farm(); await f.minute();
+  ok(f.asked === 1 && f.signals[0] === 15 && !f.box.running, 'everything saved: a quiet farm stops');
+  f = farm({ idle: 5 * MIN }); await f.minute(); ok(!f.asked && f.box.running && f.alarm, 'a farm in use is left alone');
+  f = farm(); f.flush = no; await f.minute();
+  ok(f.asked === 1 && f.box.running && !f.signals.length && Math.abs(f.alarm - Date.now() - MIN) < 2000, 'something is not saved: it stays on and is asked again in a minute');
+  ok(/staying on.*lantern since/.test(said.at(-1)), 'and the log names the tribe');
+  for (let i = 0; i < 90; i++) await f.minute();
+  ok(f.asked === 91 && f.box.running, 'an hour and a half later it still stays on');
+  f.flush = () => new Response('{"ok":true}'); await f.minute(); ok(!f.box.running && !f.kept.has('unsaved'), 'saved at last: it stops');
+
+  f = farm(); f.flush = no; await f.minute(); shift += 24 * HOUR - 3 * MIN; await f.minute(); ok(f.box.running, 'just under a day of trying');
+  await f.minute(); await f.minute(); ok(!f.box.running && /never saved/.test(said.at(-1)), 'after a day it stops, and the log says what was lost');
+  f = farm(); f.flush = () => { throw new Error('refused'); }; for (let i = 0; i < 5; i++) await f.minute();
+  ok(f.box.running, 'a farm that does not answer gets five minutes'); await f.minute(); ok(!f.box.running, 'and is stopped then');
+
+  // ---- a deploy ----
+  f = farm({ version: 'v2', idle: 0 }); f.flush = no; await f.minute(); ok(f.asked === 1 && f.box.running, 'a new version waits for work that is not saved, with every tribe asleep');
+  f.kept.set('last', Date.now()); f.flush = () => new Response('{"ok":true}'); await f.minute(); ok(!f.box.running, 'and restarts the farm when it is');
+  f = farm({ version: 'v2', idle: 0 }); f.awake = 2; await f.minute(); ok(!f.asked && f.box.running, 'people are in: first a few minutes'); f.kept.set('last', Date.now() + HOUR);
+  f.flush = no; for (let i = 0; i < 4; i++) await f.minute(); ok(f.asked && f.box.running && f.kept.has('oldSince'), 'then it asks, and a "no" is respected');
+  const was = f.asked; await f.it.rollIfOld(); await f.it.rollIfOld(); ok(f.asked === was, 'not at every request, only every minute');
+  f.flush = () => new Response('{"ok":true}'); await f.minute(); ok(!f.box.running && !f.kept.has('oldSince'), 'saved: the new version starts');
+
+  // ---- the store ----
+  const bucket = new Map(), open = new Map(), R2 = {
+    get: async k => (bucket.has(k) ? { body: bucket.get(k) } : null), put: async (k, v) => { bucket.set(k, Buffer.from(v)); }, delete: async k => { bucket.delete(k); }, list: async () => ({ objects: [...bucket.keys()].map(key => ({ key })) }),
+    createMultipartUpload: async k => { const id = 'u' + open.size; open.set(id, new Map()); return { key: k, uploadId: id }; },
+    resumeMultipartUpload: (k, id) => ({ uploadPart: async (i, v) => { open.get(id).set(i, Buffer.from(v)); return { partNumber: i, etag: 'e' + i }; }, complete: async ps => { bucket.set(k, Buffer.concat(ps.map(p => open.get(id).get(p.partNumber)))); } }) };
+  const starter = { idFromName: n => n, get: () => ({ fetch: async (u, o) => new Response(null, { status: o.headers['x-farm-token'] === 'the farm' ? 204 : 403 }) }) };   // the object that started the farm knows its token
+  const store = new FarmStore({}, { TRIBES: R2, FARM: starter }), ask = (token, method, p, body) => store.fetch(new Request('http://store.internal/' + p, { method, body, headers: { 'x-farm-token': token } })), call = (...a) => ask('the farm', ...a);
+  const K = 'tribes/lantern.tar.gz', text = async p => (await call('GET', p)).text();
+  ok((await call('PUT', K, 'old')).status === 204 && await text(K) === 'old', 'one request saves a small archive');
+  const id = (await (await call('POST', K + '?parts')).json()).upload, parts = [];
+  for (const [i, t] of ['a big ', 'archive'].entries()) parts.push(await (await call('PUT', `${K}?upload=${id}&part=${i + 1}`, t)).json());
+  ok(await text(K) === 'old', 'half way, the old archive is still the one');
+  for (const [m, p, b] of [['PUT', `${K}?upload=${id}&part=1`, 'x'], ['POST', `${K}?upload=${id}`, '[]'], ['POST', K + '?parts', '']]) ok((await ask('a tribe', m, p, b)).status === 403, `only the farm may: ${m} a part`);
+  ok((await call('POST', `${K}?upload=${id}`, JSON.stringify(parts))).status === 204 && await text(K) === 'a big archive', 'the last call puts the new one in its place');
+  for (const [m, p] of [['PUT', 'other.txt'], ['POST', 'other.txt?parts'], ['GET', 'tribes/../farm.json']]) ok((await call(m, p, m === 'GET' ? undefined : 'x')).status === 404, `${m} ${p} is no key here`);
+  ok((await call('DELETE', K)).status === 405 && bucket.has(K), 'and nobody deletes a tribe');
+  log(`farm_hold_test: OK (${n} checks)`); fs.rmSync(dir, { recursive: true, force: true });
+})().catch(e => { log(e); process.exit(1); });

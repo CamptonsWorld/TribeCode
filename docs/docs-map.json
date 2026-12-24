@@ -431,6 +431,11 @@
      "status": "done"
     },
     {
+     "file": "docs/SCAN-FIXES.md",
+     "what": "Fixes from the 2026-12-23 scan: a game made before sharing is kept, moving to the free cloud, a cloud save that fails, leaving and GitHub",
+     "status": "plan"
+    },
+    {
      "file": "docs/SIGN-IN-PLAIN.md",
      "what": "Sign-in made plain: \"Who am I here?\" (four rows, yes or no), Log in on the website (\"Which tribe?\"), and GitHub sign-in with no setup through the relay (USER-JOURNEY item 9)",
      "status": "done"

@@ -65,6 +65,10 @@ assert.ok(!/<p class="ax-sub">/.test(html.replace(/<div class="ax-b ax-b-(?:head
 for (const k of Object.keys(P.KITS)) { const r = A.kit(d, k); assert.ok(r.added.length >= 1, k + ' adds a screen'); const hs = r.doc.screens.filter(s => r.added.includes(s.id)).map(s => A.screenHTML(r.doc, s, {})).join(''); assert.ok(!/undefined|NaN/.test(hs), k + ' renders cleanly'); }
 const css = A.css(d); for (const t of ['ax-seg', 'ax-rate', 'ax-trk', 'ax-otpb', 'ax-kb']) assert.ok(css.includes('.' + t), 'styles for ' + t);
 const web = A.pwa(d); assert.ok(web.some(([, t]) => /ax-b-weather/.test(t)), 'the web app carries the new parts');
+for (const font of Object.keys(A.FONTS)) {   // whatever the look, the exported app brings every font file it asks for, also for its offline copy
+  const files = Object.fromEntries(A.pwa(A.normalize({ name: 'Fonts', theme: { font } }), { fonts: x => x }));
+  for (const [, file] of files['index.html'].matchAll(/url\('(fonts\/[^']+)'\)/g)) { assert.ok(files[file], `${font}: ${file} is asked for and not there`); assert.ok(files['sw.js'].includes(file), `${font}: ${file} is not in the offline copy`); }
+}
 const ex = A.expo(d), app = (ex.find(([p]) => /App\.js$/.test(p)) || [])[1] || ''; assert.ok(app.length > 1000, 'Expo export');
 for (const t of Object.keys(P.BLOCKS)) assert.ok(P.basic(t, P.DEFAULTS[t] || {}), t + ' has a plain stand-in for Expo');
 // tap sounds

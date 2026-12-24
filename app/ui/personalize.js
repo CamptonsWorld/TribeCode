@@ -183,7 +183,7 @@
     q('#pz-next').onclick = () => { if (step === 0) saveProfile(true); go(step + 1); };
     const b = q('#pz-back'); if (b) b.onclick = () => go(step - 1);
     const nm = q('#pz-name');
-    if (nm) nm.oninput = () => { d.name = nm.value; repaintPreview(); all('[data-av="initials"]', x => { x.innerHTML = P() ? P().avatar({ name: d.name || '?', color: P().palette[d.tint] }, 'pz-face') : ''; }); saveProfile(); };
+    if (nm) nm.oninput = () => { d.name = nm.value; d.named = true; repaintPreview(); all('[data-av="initials"]', x => { x.innerHTML = P() ? P().avatar({ name: d.name || '?', color: P().palette[d.tint] }, 'pz-face') : ''; }); saveProfile(); };
     all('[data-av]', x => x.onclick = () => {
       const v = x.dataset.av;
       if (v === 'photo') return q('#pz-file').click();
@@ -218,6 +218,10 @@
     if (!el) return;
     if (e.key === 'Escape') { e.preventDefault(); finish(true); }
     else if (e.key === 'Enter' && e.target && (e.target.id === 'pz-name' || e.target === document.body)) { e.preventDefault(); el.querySelector('#pz-next').click(); }
+    else if (step === 0 && e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey && e.target.id !== 'pz-name') {   // a picture picked first: what you type is still your name
+      const n = el.querySelector('#pz-name'); if (!n) return;
+      n.focus(); if (d.named) n.setSelectionRange(n.value.length, n.value.length); else n.select();
+    }
   }
 
   function open(at, how) {

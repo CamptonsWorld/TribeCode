@@ -1177,6 +1177,7 @@
     if (document.body.dataset.view !== 'hub' || mode !== 'home' || e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
     if (e.target.closest && e.target.id !== 'pal-input' && e.target.closest('input, textarea, select, [contenteditable="true"], .modal:not(.hidden), .sh-pop, .pf-menu')) return;
     if (!$('#palette').classList.contains('hidden')) return;
+    const mid = document.elementFromPoint(innerWidth / 2, innerHeight / 2); if (mid && !mid.closest('#view-hub')) return;   // something lies over Home (Make it yours, a first version, a sheet): the keys are meant for that
     e.preventDefault(); search(e.key);
   });
 

@@ -1,0 +1,33 @@
+name: Try the released app
+on:
+  push:
+    branches: ['try/app-android']
+permissions:
+  contents: read
+concurrency: { group: try-released, cancel-in-progress: true }
+jobs:
+  released:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: '3.12' }
+      - name: Get the released installers
+        shell: bash
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          pip install playwright | tail -1
+          for v in 0.55.0 0.54.1 0.54.0 0.53.0 0.52.1 0.52.0 0.51.1; do gh release download v$v --repo CamptonsWorld/TribeCode --pattern '*x64-setup.exe' --dir rel/$v 2>&1 | tail -1 || true; f=$(ls rel/$v/*.exe 2>/dev/null | head -1); [ -n "$f" ] && 7z x -y -oold/v$v "$f" > /dev/null && echo "v$v: $f"; done; ls old
+      - name: The services, one release after the other
+        shell: bash
+        env: { PYTHONUTF8: '1' }
+        run: python desktop-try/released.py service old/*
+      - name: Install v0.55.0 and open it
+        shell: pwsh
+        env: { PYTHONUTF8: '1' }
+        run: |
+          $s = Get-ChildItem rel/0.55.0/*.exe | Select-Object -First 1
+          Start-Process -Wait $s.FullName -ArgumentList '/S'
+          $a = Get-ChildItem "$env:LOCALAPPDATA/TribeCode/*.exe","$env:LOCALAPPDATA/Programs/TribeCode/*.exe","C:/Program Files/TribeCode/*.exe" -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch 'server|unins' } | Select-Object -First 1
+          "installed: $($a.FullName)"; python desktop-try/released.py app $a.FullName 'v0.55.0 installed'

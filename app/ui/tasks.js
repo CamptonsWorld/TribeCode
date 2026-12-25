@@ -331,7 +331,7 @@
   }
   // The board follows the tribe live, but not under your hand: a press is still a click (TribeUI.calm), and a card in the
   // air is drawn anew once it is down (Firefox never says that the drag of a card which is gone has ended).
-  function render() { const board = $('#board'); if (board && !dragId) window.TribeUI.calm(board, () => draw(board)); }
+  function render() { const board = $('#board'); if (board && !dragId) window.TribeUI.calm(board, () => dragId || draw(board)); }   // a press can turn into a drag while it waits: dragend draws then
   function draw(board) {
     shell(board);
     const total = tasks.length, done = tasks.filter(t => t.status === 'done').length;

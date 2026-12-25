@@ -65,7 +65,10 @@
     if (!T || !connected() || !isHost() || !here()) return none();
     setTimeout(none, 1500);
     if (!view) return T.core.invoke('dropped_paths').then(done, none);   // a Mac
-    T.event.once('dropped', e => done(e.payload)).then(() => view.postMessageWithAdditionalObjects({ dropped: files.length }, files)).catch(none);   // Windows
+    // Windows. As text, never as an object: Tauri's own listener stands before ours in the line and takes text only, and where
+    // one fails the rest hear nothing. Text of this shape, without its key, it lays aside without a word.
+    const word = JSON.stringify({ cmd: 'dropped', callback: 0, error: 0, payload: null, __TAURI_INVOKE_KEY__: '' });
+    T.event.once('dropped', e => done(e.payload)).then(() => view.postMessageWithAdditionalObjects(word, files)).catch(none);
   });
   const readAll = dir => new Promise((res, rej) => { const r = dir.createReader(), all = []; const more = () => r.readEntries(ents => { if (!ents.length) return res(all); all.push(...ents); more(); }, rej); more(); });
   const entryFile = e => new Promise((res, rej) => e.file(res, rej));
@@ -242,7 +245,8 @@
   }
   addEventListener('dragenter', e => { if (!isFiles(e)) return; depth++; showOverlay(); }, true);
   addEventListener('dragleave', e => { if (!isFiles(e)) return; depth = Math.max(0, depth - 1); if (!depth || !e.relatedTarget) hideOverlay(); }, true);
-  addEventListener('dragover', e => { if (!isFiles(e)) return; clearTimeout(hideT); if (!ov || !ov.classList.contains('on')) showOverlay(); const z = zoneAt(e.target); hint(z); if (z) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
+  // dragover comes again and again while files are in the air. Silence means that they went elsewhere, and a browser doesn't always say so.
+  addEventListener('dragover', e => { if (!isFiles(e)) return; clearTimeout(hideT); if (!ov || !ov.classList.contains('on')) showOverlay(); hideT = setTimeout(hideOverlay, 2000, true); const z = zoneAt(e.target); hint(z); if (z) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
   addEventListener('dragend', () => hideOverlay(true));
   // drops: the zones this file owns run first (capture); "anywhere else" runs last (bubble), if nobody took it
   addEventListener('drop', e => {

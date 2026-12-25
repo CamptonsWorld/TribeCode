@@ -142,3 +142,6 @@ jobs:
           name: TribeCode-nightly-windows-${{ github.run_number }}
           path: app/src-tauri/target/release/bundle/nsis/*.exe
           retention-days: 14
+      # The other tests drive a browser, or the service alone. This is the app a person installs
+      - name: Install it, open it, put a tribe on this computer
+        run: node app/test/installed_app_test.js (Get-ChildItem app/src-tauri/target/release/bundle/nsis/*.exe | Select-Object -First 1).FullName

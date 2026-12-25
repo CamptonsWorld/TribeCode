@@ -182,6 +182,9 @@ def main():
             for kind, x in (("dragEnter", 380), ("dragOver", 380), ("dragOver", 600), ("dragOver", 610), ("drop", 610)):
                 mouse.send("Input.dispatchDragEvent", {"type": kind, "x": x, "y": 350, "data": {"items": [], "files": [str(f)], "dragOperationsMask": 1}}); pg.wait_for_timeout(60)
             pg.wait_for_selector("#dz-sheet.dz-choose", timeout=5000); assert "over the preview.txt" in pg.inner_text("#dz-title"); pg.keyboard.press("Escape"); pg.evaluate("document.querySelector('#inner').remove()")
+            # files that went elsewhere without a word: the overlay doesn't stay on the screen
+            for kind in ("dragEnter", "dragOver"): mouse.send("Input.dispatchDragEvent", {"type": kind, "x": 380, "y": 350, "data": {"items": [], "files": [str(f)], "dragOperationsMask": 1}})
+            assert pg.evaluate("TribeDropZone.state().overlay"); pg.wait_for_function("!TribeDropZone.state().overlay", timeout=4000)
 
             # ---- 2. dropping anywhere: the sheet with Flint's read, the walk skipped node_modules + dist (.gitignore)
             pg.evaluate("__dropTree(document.body, 'recipe-site', 700, 400)")

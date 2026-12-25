@@ -84,7 +84,7 @@ def calls(b, token):
 def folders(b, token, home):
     # a Mac: the command knows what was dragged last. Windows: the page hands the files to its web view, and the app answers
     mac = "{ const c = window.__TAURI__.core, was = c.invoke; c.invoke = async (k, a) => k === 'dropped_paths' ? [window.__lies] : was(k, a); }"
-    windows = "window.chrome = Object.assign(window.chrome || {}, { webview: { postMessageWithAdditionalObjects: (m, files) => { window.__asked = [m, files.length]; window.__answer({ payload: [window.__lies] }); } } }); window.__TAURI__.event.once = async (name, fn) => { if (name === 'dropped') window.__answer = fn; return () => {}; };"
+    windows = "window.chrome = Object.assign(window.chrome || {}, { webview: { postMessageWithAdditionalObjects: (m, files) => { if (typeof m !== 'string') return; window.__asked = [m, files.length]; window.__answer({ payload: [window.__lies] }); } } }); window.__TAURI__.event.once = async (name, fn) => { if (name === 'dropped') window.__answer = fn; return () => {}; };"
     for name, how in (("corner-shop", mac), ("book-club", windows)):
         lies = Path(home) / name; lies.mkdir(); (lies / "README.md").write_text("# " + name); (lies / "index.html").write_text("<h1>hi</h1>")
         pg = desktop(b, token, how); pg.evaluate("([fx, lies]) => { window.__lies = lies; window.__fx = fx; }", [{name: {"README.md": "# " + name, "index.html": "<h1>hi</h1>"}}, str(lies)]); DZ.setup(pg); pg.evaluate("Object.assign(__FX, __fx)")

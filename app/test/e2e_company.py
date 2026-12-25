@@ -93,7 +93,7 @@ def main():
             pg.click("#invite-body .co-more summary"); pg.fill("#cs-budget", "25")
             pg.select_option("#cs-person", maya_id); pg.select_option("#cs-agent", ag_id)
             pg.click("#cs-save"); pg.wait_for_selector("#invite-modal.hidden", state="attached", timeout=15000)
-            pg.wait_for_function("document.querySelector(\"#view-company .co-seat[data-seat='growth']\").innerText.includes('Maya')", timeout=15000)
+            pg.wait_for_function("(document.querySelector(\"#view-company .co-seat[data-seat='growth']\") || { innerText: '' }).innerText.includes('Maya')", timeout=15000)
             g = next(s for s in ok(api(f"/projects/{pid}/company", token=host, project=pid))["company"]["seats"] if s["id"] == "growth")
             assert g["charter"]["goal"].startswith("Get 40") and "merge into main" in g["charter"]["mayDo"] and g["charter"]["budgetWeekly"] == 25, g
             assert g["holder"] == {"person": maya_id, "agent": ag_id} and g["status"] == "on-track", g

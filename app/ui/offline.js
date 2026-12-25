@@ -48,26 +48,97 @@
     set(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch {} },
     del(k) { try { sessionStorage.removeItem(k); } catch {} },
   };
+  // ---------- the browser's big store (IndexedDB): pictures, files, and texts too long for the small one ----------
+  const mem = new Map(); let idb = null;   // mem: until this tab closes, where there is no big store or no room in it
+  function store() {
+    if (idb) return idb;
+    return idb = new Promise(res => {
+      try { const r = indexedDB.open('tribecode-offline-demo', 1); r.onupgradeneeded = () => r.result.createObjectStore('blobs'); r.onsuccess = () => { r.result.onclose = () => { idb = null; }; res(r.result); }; r.onerror = () => { idb = null; res(null); }; }
+      catch { res(null); }
+    });
+  }
+  // One step in it. A phone lets go of it while the app sleeps: then it is opened once more. undefined: it didn't work
+  async function inStore(mode, fn) {
+    for (let n = 0; n < 2; n++) {
+      const d = await store(); if (!d) return undefined;
+      try { return await new Promise((res, rej) => { const tx = d.transaction('blobs', mode), r = fn(tx.objectStore('blobs')); if (mode === 'readonly') { r.onsuccess = () => res(r.result === undefined ? null : r.result); r.onerror = () => rej(r.error); } else tx.oncomplete = () => res(true); tx.onerror = tx.onabort = () => rej(tx.error); }); }
+      catch (e) { if (e && e.name === 'QuotaExceededError') return undefined; idb = null; }
+    }
+    return undefined;
+  }
+  // true: it is kept
+  async function blobPut(id, blob) {
+    if (await inStore('readwrite', s => s.put(blob, id))) { mem.delete(id); return true; }
+    if (typeof blob !== 'string') { mem.set(id, blob); if (db && !eph) full(); } return false;
+  }
+  async function blobGet(id) { return mem.has(id) ? mem.get(id) : (await inStore('readonly', s => s.get(id))) || null; }
+  async function blobDel(id) { mem.delete(id); await inStore('readwrite', s => s.delete(id)); }
+  // What no tribe on this device names any more goes: everything, or only the long texts. One gets its name a moment before the tribe says so.
+  async function blobClear(texts) {
+    if (!texts) mem.clear(); const all = await inStore('readonly', s => s.getAllKeys()); if (!all || !all.length) return;
+    const kept = [KEY, ...asideKeys()].map(k => rawGet(k) || '').join('\n'), young = k => { const m = /^txt-([a-z0-9]+)-/.exec(k); return !!m && Date.now() - parseInt(m[1], 36) < 6e5; };
+    const gone = all.map(String).filter(k => (!texts || k.startsWith('txt-')) && !kept.includes(k) && !keep.wants(k) && !young(k)); if (gone.length) await inStore('readwrite', s => { for (const k of gone) s.delete(k); });
+  }
+
+  // ---------- your own tribe: how it is written down (solostore.js) ----------
+  const ASIDE = 'tribecode.solo.';
+  const say = t => { const I = window.TribeI18n; return (I && I.t && I.t(t, t)) || t; };
+  const keep = window.TribeSoloStore({
+    key: KEY, store: { getItem: k => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v), removeItem: k => localStorage.removeItem(k) },
+    blobs: { put: blobPut, get: blobGet }, merge: () => window.TribeMerge, aside: () => asideKeys(),
+    room: () => { try { window.TribeCopies.makeRoom(); } catch {} },   // copies of what is kept elsewhere too go before what you just did
+    full: () => full(), sorry: () => say('This text can’t be read right now. Close TribeCode and open it again.'),
+  });
   let eph = !!ss.get(KEY);
-  let db = eph ? ss.get(KEY) : ls.get(KEY);
+  let db = eph ? ss.get(KEY) : keep.open();
   const active = () => !!(db && db.on && ((S.get().server || {}).token === TOKEN));
-  const save = () => { if (!db) return; if (eph) ss.set(KEY, db); else ls.set(db.on === false ? ASIDE + db.id : KEY, db); };
+  const save = () => {
+    if (!db) return; if (eph) return ss.set(KEY, db);
+    if (db.on === false) { try { localStorage.setItem(ASIDE + db.id, keep.text(db)); } catch {} return; }
+    if (!keep.save(db)) elsewhere();
+  };
+  // Before anything is read or changed: what another tab did is in, and long texts are here. false: this tribe was closed in another tab
+  const upToDate = () => (eph || !db || !db.on || db.mode !== 'solo' ? true : keep.fresh(db));
+  // Another tab wrote. What it did shows here as if the line had been gone for a moment; a tab nobody looks at waits until somebody does.
+  let newsT = null, left = false;
+  window.addEventListener('storage', e => { if (eph || !db || (e.key !== null && e.key !== KEY && e.key !== KEY + '.rev')) return; keep.hear(e.key === KEY ? e.newValue : null); clearTimeout(newsT); newsT = setTimeout(elsewhere, 150); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) elsewhere(); });
+  window.addEventListener('pagehide', () => { if (!eph && db && db.on) keep.leave(db); });
+  async function elsewhere() {
+    if (eph || !db || !db.on || db.mode !== 'solo' || left) return;
+    if (document.hidden) return;
+    if ((await upToDate()) === false) { left = true; location.reload(); return; }   // moved, closed, or another one was opened there: this tab opens what is here now
+    if (!active() || !keep.news()) return;
+    for (const slug of sessions.keys()) liveNews(slug);
+    for (const s of sockets) if (s.readyState === 1) { if (s.onopen) s.onopen({}); s._recv(hello()); }
+    mediaWarm().catch(() => {});
+  }
+  // No room anywhere: say so, and offer the two ways out.
+  let toldFull = 0;
+  function full() {
+    if (!active() || Date.now() - toldFull < 6e5 || !document.body) return; toldFull = Date.now();
+    const old = document.getElementById('od-full'), c = document.createElement('div'); if (old) old.remove();
+    c.id = 'od-full'; c.className = 'od-needs'; c.setAttribute('role', 'alert');
+    c.innerHTML = '<span class="od-dot" aria-hidden="true"></span><div class="od-needs-t"><b>This browser has no room left</b><small>What you do now is gone when you close this tab. Save a copy of this tribe, or give it a place of its own.</small></div><button type="button" class="btn sm primary" data-full>Save a copy</button><button type="button" class="btn sm" data-device-where>Share this tribe</button><button type="button" class="od-needs-x" aria-label="Close">×</button>';
+    c.querySelector('[data-full]').onclick = () => window.TribeCopy && window.TribeCopy.saveFile(); c.querySelector('.od-needs-x').onclick = () => c.remove();
+    document.body.appendChild(c);
+  }
   const S0 = { get: S.get, set: S.set };
   // Your own tribes on this device that aren't open right now: you joined another tribe, logged out, or opened another one.
   // Each waits under its own key, with its pictures, and opens again from Switch account (accounts.js). "Where is my
   // stuff?" (mystuff.js) brings it into the tribe you are in. Only "Delete this tribe" and forgetting this device remove it.
-  const ASIDE = 'tribecode.solo.';
   const asideKeys = () => { try { return Object.keys(localStorage).filter(k => k.startsWith(ASIDE)); } catch { return []; } };
   const sizes = (d, pid) => ({ tasks: ((d.tasks || {})[pid] || []).length, docs: ((d.docs || {})[pid] || []).length });
   const brief = d => ({ id: d.id, tribe: (d.tribe || {}).name || '', name: ((d.members || []).find(m => m.id === 'me') || {}).name || '', color: ((d.members || []).find(m => m.id === 'me') || {}).color || '', at: d.aside || d.created || '', projects: (d.projects || []).map(p => ({ id: p.id, name: p.name, ...sizes(d, p.id) })) });
   const aside = () => asideKeys().map(k => ls.get(k)).filter(d => d && d.id && !(db && db.on && !eph && db.id === d.id)).map(brief).sort((a, b) => String(b.at).localeCompare(String(a.at)));
   // From one key to another. Both at once may not fit in this browser's storage, so then the old one goes first; it comes back if even that fails.
   function moveKey(from, to, d) {
-    const raw = JSON.stringify(d), put = () => { try { localStorage.setItem(to, raw); return true; } catch { return false; } };
-    if (put()) { ls.del(from); return true; }
-    let old = null; try { old = localStorage.getItem(from); } catch {}
-    ls.del(from); if (put()) return true;
-    try { if (old != null) localStorage.setItem(from, old); } catch {} return false;
+    const raw = keep.text(d), put = () => { try { localStorage.setItem(to, raw); return true; } catch { return false; } };
+    let done = put(); if (done) ls.del(from); else {
+      let old = null; try { old = localStorage.getItem(from); } catch {}
+      ls.del(from); done = put(); if (!done) try { if (old != null) localStorage.setItem(from, old); } catch {}
+    }
+    keep.moved(); return done;
   }
   // a first project nobody has touched is nothing to keep
   function worth(d) {
@@ -79,24 +150,26 @@
   }
   // the one that is open steps aside; true when nothing of it is left under KEY
   function putAside() {
-    const d = db; if (!d || eph || d.mode !== 'solo') return false;
-    if (!d.id) d.id = 'd-' + rid(12);
-    if (worth(d)) { if (!moveKey(KEY, ASIDE + d.id, { ...d, on: false, aside: iso() })) return false; } else ls.del(KEY);
+    let d = db; if (!d || eph || d.mode !== 'solo') return false;
+    if (keep.fresh(d) !== true) { d = ls.get(KEY); if (!d || d.id !== db.id) { db = null; return true; } }   // closed in another tab: nothing of it is left here
+    if (worth(d)) { if (!moveKey(KEY, ASIDE + d.id, { ...d, on: false, aside: iso() })) return false; } else keep.clear();
     ls.del(BKEY); db = null; return true;
   }
+  // your own tribe that is open in this browser, but not in this tab: another tab has it, or a demo runs here in front of it
+  const beside = () => { const d = ls.get(KEY); return d && d.on && d.mode === 'solo' ? d : null; };
   // Open one that waits. The caller reloads the page: a clean start.
   function open(id) {
     const d = ls.get(ASIDE + id); if (!d) return false;
-    if (eph) { endDemo(true); db = ls.get(KEY); }
+    if (eph) endDemo(true); if (!db) db = beside();
     if (db && db.on && db.mode === 'solo') { if (!putAside()) return false; } else if ((S0.get().server || {}).token) ls.set(BKEY, backup());
     delete d.aside; d.on = true; if (!moveKey(ASIDE + id, KEY, d)) return false;
-    db = d; S0.set({ server: { url: ORIGIN, token: TOKEN }, hosting: false }); return true;
+    db = keep.open(); S0.set({ server: { url: ORIGIN, token: TOKEN }, hosting: false }); return true;
   }
   // Read one that waits as if it were open while fn runs (exportSolo, the designs, a download); the app stays in the tribe it is in.
   async function reading(id, fn) {
     if (active() || eph) return null;
     const d = ls.get(ASIDE + id); if (!d) return null;
-    db = d; try { return await fn(d); } finally { if (db === d) db = null; }
+    await keep.wake(d); db = d; try { return await fn(d); } finally { if (db === d) db = null; }
   }
   function drop(id) { ls.del(ASIDE + id); return blobClear(); }   // its copy has another home now, or you said so
   // For every button that clears this device: the projects that are nowhere else, in one sentence ('' when there are none).
@@ -349,9 +422,18 @@
       setTimeout(() => this._open(), 20);
     }
     // fix/desk-demo: the tour's blank slate (db.blank) has no tribe yet, so nothing connects until Flint makes one (wake())
-    _open() { if (this.readyState !== 0 || !active() || (db && db.blank)) return; this.readyState = 1; if (this.onopen) this.onopen({}); this._recv(hello()); }
+    _open() {
+      if (this.readyState !== 0 || !active() || (db && db.blank)) return;
+      const r = upToDate(); if (r !== true) { if (r) r.then(() => this._open()); else elsewhere(); return; }
+      this.readyState = 1; if (this.onopen) this.onopen({}); this._recv(hello());
+    }
     _recv(msg) { if (this.readyState !== 1) return; const data = JSON.stringify(msg); setTimeout(() => { if (this.readyState === 1 && this.onmessage) this.onmessage({ data }); }, 0); }
-    send(raw) { let m; try { m = JSON.parse(raw); } catch { return; } if (active()) onSocket(this, m); }
+    send(raw) {   // one after the other, also when one has to wait
+      let m; try { m = JSON.parse(raw); } catch { return; }
+      const go = () => { const r = active() ? upToDate() : false; if (r === true) onSocket(this, m); else if (r) return r.then(go); };
+      if (!this.line) { const p = go(); if (!p) return; this.line = p; } else this.line = this.line.then(go);
+      const last = this.line; last.then(() => { if (this.line === last) this.line = null; });
+    }
     close() { if (this.readyState === 3) return; this.readyState = 3; sockets.delete(this); setTimeout(() => this.onclose && this.onclose({}), 0); }
   }
   let presT = null, hud = null;
@@ -371,41 +453,60 @@
     if (m.type === 'cnv-op') { cnvApply(String(m.file || 'main'), m.ops); return; }   // one person, so nobody to tell
   }
 
-  // Live docs for one person: a tiny version of server/live.js (no one else edits, so every op lands at the current rev).
-  const sessions = new Map();
+  // Open pages: a tiny version of server/live.js. What another tab, Flint or a pretend friend writes into a page that is open here comes in as an edit.
+  const sessions = new Map();   // address -> { pid, doc: TribeOT.Server, was: what doc and the page last had in common, title, timer }
+  const pageOf = (pid, slug) => (db.docs[pid] || []).find(x => x.slug === slug);
+  const mePeer = () => ({ peer: 'me~1', id: 'me', name: me().name, color: me().color });
   function live(sock, m) {
-    const OT = window.TribeOT, slug = String(m.slug || ''), list = db.docs[cur()] || [], d = list.find(x => x.slug === slug);
-    const state = (s, extra) => ({ type: 'doc-state', slug, sid: 'demo', rev: s.rev, title: s.title, version: d ? d.version : 1, you: 'me~1', peers: [{ peer: 'me~1', id: 'me', name: me().name, color: me().color }], ...extra });
+    const OT = window.TribeOT, slug = String(m.slug || ''), d = pageOf(cur(), slug);
+    const state = (s, extra) => ({ type: 'doc-state', slug, sid: 'demo', rev: s.doc.rev, text: s.doc.text, title: s.title, version: d ? d.version : 1, you: 'me~1', peers: [mePeer()], ...extra });
     if (m.type === 'doc-join') {
-      if (!d) return sock._recv({ type: 'doc-state', slug, error: 'doc not found' });
-      const s = { rev: 0, text: d.body || '', title: d.title, timer: null }; sessions.set(slug, s);
-      return sock._recv(state(s, { text: s.text }));
+      if (!d || !OT) return sock._recv({ type: 'doc-state', slug, error: 'doc not found' });
+      persist(slug);   // words that wait to be written go first
+      const s = { pid: cur(), doc: new OT.Server(d.body || ''), was: d.body || '', title: d.title, timer: null }; sessions.set(slug, s);
+      return sock._recv(state(s));
     }
-    const s = sessions.get(slug); if (!s || !d) return;
-    const persist = () => { clearTimeout(s.timer); s.timer = null; if (!active()) return; if (d.body === s.text && d.title === s.title) return; d.body = s.text; d.title = s.title; d.version = (d.version || 1) + 1; d.updated = iso(); d.updatedBy = 'me'; save(); push({ type: 'doc', doc: { slug, title: d.title, version: d.version, updated: d.updated, updatedBy: 'me' } }); };
+    const s = sessions.get(slug); if (!s) return;
+    const soon = () => { clearTimeout(s.timer); s.timer = setTimeout(persist, 400, slug); };
     if (m.type === 'doc-op') {
-      if (!OT || m.rev !== s.rev || !OT.valid(m.op)) return sock._recv(state(s, { text: s.text, resync: 'out of step' }));
-      try { s.text = OT.apply(s.text, m.op); } catch { return sock._recv(state(s, { text: s.text, resync: 'bad op' })); }
-      s.rev++; sock._recv({ type: 'doc-ack', slug, rev: s.rev, cid: m.cid });
-      clearTimeout(s.timer); s.timer = setTimeout(persist, 400); return;
+      try { if (!OT.valid(m.op)) throw new Error('bad op'); s.doc.receive(m.rev, m.op); } catch { return sock._recv(state(s, { resync: 'out of step' })); }
+      sock._recv({ type: 'doc-ack', slug, rev: s.doc.rev, cid: m.cid }); return soon();
     }
-    if (m.type === 'doc-title') { s.title = String(m.title || '').slice(0, 120) || 'Untitled'; clearTimeout(s.timer); s.timer = setTimeout(persist, 400); return; }
-    if (m.type === 'doc-flush') return persist();
-    if (m.type === 'doc-leave') { persist(); sessions.delete(slug); }
+    if (m.type === 'doc-title') { s.title = String(m.title || '').slice(0, 120) || 'Untitled'; return soon(); }
+    if (m.type === 'doc-flush') return persist(slug);
+    if (m.type === 'doc-leave') { persist(slug); sessions.delete(slug); }
+  }
+  function persist(slug) {
+    const s = sessions.get(slug); if (!s) return; clearTimeout(s.timer); s.timer = null;
+    const d = active() && pageOf(s.pid, slug); if (!d || (d.body === s.doc.text && d.title === s.title)) return;
+    d.body = s.was = s.doc.text; d.title = s.title; d.version = (d.version || 1) + 1; d.updated = iso(); d.updatedBy = 'me'; save();
+    push({ type: 'doc', doc: { slug, title: d.title, version: d.version, updated: d.updated, updatedBy: 'me' } });
+    if (d.body !== s.doc.text) liveNews(slug);   // another tab changed it in the same moment
+  }
+  // The page changed outside of the open one: what is new goes in, and what you are typing stays.
+  function liveNews(slug) {
+    const s = sessions.get(slug), d = s && pageOf(s.pid, slug), M = window.TribeMerge; if (!d) return;
+    const now = d.body || '', text = M ? M.keep(s.was, s.doc.text, now, 'both') : now; s.was = now;
+    if (d.title !== s.title && !s.timer) { s.title = d.title; push({ type: 'doc-title', slug, title: d.title }); }
+    foreign(s, slug, text, { peer: 'me~2', id: 'me' }); if (s.doc.text !== now && !s.timer) s.timer = setTimeout(persist, 400, slug);
+  }
+  function foreign(s, slug, text, who) {
+    const OT = window.TribeOT, op = OT.diffLines(s.doc.text, text); if (OT.isNoop(op)) return;
+    s.doc.receive(s.doc.rev, op); push({ type: 'doc-op', slug, op, peer: who.peer, by: who.id });
   }
   // feat/demo-tour: a pretend friend edits a live doc (director.js): the new text goes out as an op from their peer, with
   // their caret, so coedit.js draws them like a real co-editor. all: everyone editing besides you [{ peer, id, name, color }].
   function peerEdit(slug, who, text, pos, all) {
-    const OT = window.TribeOT, s = sessions.get(slug), d = (db.docs[cur()] || []).find(x => x.slug === slug); if (!d) return false;
-    const peers = [{ peer: 'me~1', id: 'me', name: me().name, color: me().color }, ...(all || [who]).map(({ peer, id, name, color }) => ({ peer, id, name, color }))];
+    const OT = window.TribeOT, s = sessions.get(slug), d = pageOf(cur(), slug); if (!d) return false;
+    const peers = [mePeer(), ...(all || [who]).map(({ peer, id, name, color }) => ({ peer, id, name, color }))];
     if (!s || !OT) { d.body = text; save(); return false; }
-    const op = OT.diff(s.text, text);
-    if (op && !OT.isNoop(op)) { s.text = text; s.rev++; d.body = text; save(); push({ type: 'doc-op', slug, op, peer: who.peer, by: who.id }); }
+    const op = OT.diff(s.doc.text, text);
+    if (op && !OT.isNoop(op)) { s.doc.receive(s.doc.rev, op); d.body = s.was = text; save(); push({ type: 'doc-op', slug, op, peer: who.peer, by: who.id }); }
     push({ type: 'doc-peers', slug, peers });
     if (pos != null) push({ type: 'doc-cursor', slug, peer: who.peer, id: who.id, name: who.name, color: who.color, pos, sel: pos });
     return true;
   }
-  const liveText = slug => { const s = sessions.get(slug); return s ? s.text : null; };
+  const liveText = slug => { const s = sessions.get(slug); return s ? s.doc.text : null; };
 
   // ---------- the pretend people ----------
   const later = (ms, fn) => setTimeout(() => { if (active()) { try { fn(); } catch (e) { console.warn('offline demo:', e); } } }, ms);
@@ -539,25 +640,6 @@
     });
   }
 
-  // ---------- uploads: small files kept as blobs in IndexedDB (memory if IndexedDB is unavailable) ----------
-  const mem = new Map(); let idb = null;
-  function store() {
-    if (idb) return idb;
-    idb = new Promise(res => {
-      try { const r = indexedDB.open('tribecode-offline-demo', 1); r.onupgradeneeded = () => r.result.createObjectStore('blobs'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); }
-      catch { res(null); }
-    });
-    return idb;
-  }
-  async function blobPut(id, blob) { const d = await store(); if (!d) return mem.set(id, blob); await new Promise(res => { const tx = d.transaction('blobs', 'readwrite'); tx.objectStore('blobs').put(blob, id); tx.oncomplete = tx.onerror = () => res(); }); }
-  async function blobGet(id) { if (mem.has(id)) return mem.get(id); const d = await store(); if (!d) return null; return new Promise(res => { const r = d.transaction('blobs').objectStore('blobs').get(id); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); }); }
-  async function blobDel(id) { mem.delete(id); const d = await store(); if (d) d.transaction('blobs', 'readwrite').objectStore('blobs').delete(id); }
-  async function blobClear() {   // the pictures of a tribe that waits on this device stay
-    mem.clear(); const d = await store(); if (!d) return;
-    const kept = asideKeys().map(k => rawGet(k) || '').join('\n'), s = d.transaction('blobs', 'readwrite').objectStore('blobs');
-    if (!kept) return void s.clear();
-    s.getAllKeys().onsuccess = e => e.target.result.forEach(k => { if (!kept.includes(String(k))) s.delete(k); });
-  }
   const KIND = n => { const e = (String(n).split('.').pop() || '').toLowerCase(); return /^(png|jpe?g|gif|webp|avif|bmp|svg)$/.test(e) ? 'image' : /^(mp3|wav|ogg|m4a|flac)$/.test(e) ? 'audio' : /^(webm|mp4|mov)$/.test(e) ? 'video' : e === 'pdf' ? 'pdf' : /^(md|txt|csv|log)$/.test(e) ? 'text' : /^(js|ts|py|json|html|css)$/.test(e) ? 'code' : 'file'; };
   const MAX_UPLOAD = 8 * 1024 * 1024;
 
@@ -1122,12 +1204,13 @@
           list.push(d); save(); push({ type: 'doc', doc: { slug: s, title, version: 1, updated: now, updatedBy: 'me' } }); return ok({ doc: { ...d, summary: '' } });
         }
         const d = list.find(x => x.slug === b); if (!d) return no(404, 'doc not found');
-        if (!c && GET) { const s = sessions.get(b); return ok({ doc: { ...d, body: s ? s.text : d.body, summary: '' } }); }
+        const mine = [sessions.get(b)].find(x => x && x.pid === pid);   // the page is open: what is typed there counts
+        if (!c && GET) return ok({ doc: { ...d, body: mine ? mine.doc.text : d.body, summary: '' } });
         if (!c && PUT) {
           if (!body.force && body.baseVersion !== undefined && Number(body.baseVersion) !== Number(d.version)) return [409, { error: 'conflict', doc: { ...d, summary: '' } }];
           if (body.title !== undefined) d.title = String(body.title).slice(0, 120) || d.title;
           if (typeof body.body === 'string') d.body = body.body.slice(0, 400000);
-          d.version = (d.version || 1) + 1; d.updated = iso(); d.updatedBy = 'me'; save();
+          d.version = (d.version || 1) + 1; d.updated = iso(); d.updatedBy = 'me'; save(); if (mine) liveNews(b);
           push({ type: 'doc', doc: { slug: d.slug, title: d.title, version: d.version, updated: d.updated, updatedBy: 'me' } }); return ok({ doc: { ...d, summary: '' } });
         }
         if (!c && DEL) { db.docs[pid] = list.filter(x => x !== d); sessions.delete(b); save(); push({ type: 'doc-removed', slug: b }); return ok({ ok: true }); }
@@ -1376,6 +1459,7 @@
       if (typeof body === 'string') { try { body = JSON.parse(body || '{}'); } catch { body = {}; } }
       else if (body == null) body = {};
       let out;
+      if ((await upToDate()) === false) { elsewhere(); return new Response(JSON.stringify({ error: 'This tribe was closed in another tab.' }), { status: 409, headers: { 'Content-Type': 'application/json' } }); }
       try { out = await route(method, u.pathname.replace(/^\/api/, ''), u.searchParams, body, hdr); }
       catch (e) { console.warn('offline demo:', e); out = [500, { error: 'The offline demo hit a snag: ' + (e && e.message || e) }]; }
       if (out instanceof Response) return out;
@@ -1424,10 +1508,11 @@
     if (active() && (db?.mode || 'quiet') === mode && !draft) { enterUi(); return; }
     const wasReal = !active() && !!(C() && C().hasToken()), wasDemo = active();
     if (mode === 'solo') {   // your own tribe in this browser: kept in localStorage, the old settings backed up
-      if (!eph && db && db.on && solo()) { if (active()) restore(); if (!putAside()) return toast('This browser has no room for one more project. Download a copy of this one first: “Where is my stuff?”.'); }   // one more, beside the one that is open
+      if (eph) endDemo(true); if (!db) db = beside();
+      if (db && db.on && solo()) { if (active()) restore(); if (!putAside()) return toast('This browser has no room for one more project. Download a copy of this one first: “Where is my stuff?”.'); }   // one more, beside the one that is open
       endDemo(true);
       if (!ls.get(BKEY)) ls.set(BKEY, backup());
-      db = seedSolo(draft); save(); blobClear();
+      keep.start(); db = seedSolo(draft); save(); blobClear();
       S.set({ server: { url: ORIGIN, token: TOKEN }, hosting: false });
     } else { eph = true; db = seed(mode); save(); }   // a solo tribe in localStorage stays as it is
     if (wasReal || wasDemo) { try { sessionStorage.setItem('tribecode.view', 'home'); } catch {} location.reload(); return; }
@@ -1473,9 +1558,9 @@
     const wasEph = eph; eph = false;
     // fix/desk-demo: the tour's projects leave nothing behind (checklist, canvas view, seen tasks, the start sheet's flag)
     if (wasEph && db && (db.mode === 'watch' || db.mode === 'showcase')) wipeKeys((db.projects || []).map(p => p.id));
-    if (wasEph) ss.del(KEY); else { restore(); ls.del(KEY); }   // a demo in this tab never changed your settings; a solo tribe put back what it changed
+    if (wasEph) ss.del(KEY); else if (db || !beside()) { restore(); keep.clear(); }   // a demo in this tab never changed your settings; a solo tribe put back what it changed. One that another tab has open stays
     db = null; media.forEach(u => { try { URL.revokeObjectURL(u); } catch {} }); media.clear();
-    if (!keepBlobs && !(ls.get(KEY) || {}).on) blobClear();   // a phone tribe kept beside the demo keeps its pictures
+    if (!keepBlobs) blobClear();
     cleanKeys();
     try { sessionStorage.removeItem('tribecode.view'); localStorage.removeItem('tribecode.welcome.tribe'); } catch {}
     document.body && document.body.classList.remove('offline-demo', 'od-watch');
@@ -1496,9 +1581,9 @@
     location.reload();
   }
   // Another tribe was opened meanwhile, or you logged out: your own tribe on this device steps aside (a demo is over), the new sign-in stays.
-  if (db && db.on && !eph && (S0.get().server || {}).token !== TOKEN) { if (db.mode === 'solo') putAside(); else { ls.del(KEY); ls.del(BKEY); db = null; } }
+  if (db && db.on && !eph && (S0.get().server || {}).token !== TOKEN) { if (db.mode === 'solo') putAside(); else { keep.clear(); ls.del(BKEY); db = null; } }
   // A pretend tribe saved by an older version (localStorage, not this tab): the real app comes back, clean.
-  if (db && db.on && !eph && db.mode !== 'solo') { restore(); ls.del(KEY); db = null; blobClear(); cleanKeys(); }
+  if (db && db.on && !eph && db.mode !== 'solo') { restore(); keep.clear(); db = null; blobClear(); cleanKeys(); }
   // In no tribe any more (you left it, or were taken off it): your own on this device opens again. Not after Log out, and
   // not where the desktop app has a tribe on this computer, which starts by itself (app.js).
   if (!db) {
@@ -1507,7 +1592,9 @@
     if (mine) open(mine.id); else if (sv.url === ORIGIN) S0.set({ server: { url: '', token: '' } });   // a leftover of a tribe that isn't here
   }
   if (!db) cleanKeys();
+  if (db && db.on && !eph && !db.id) { db.id = 'd-' + rid(12); save(); }   // from an older version
   if (db && db.on) setTimeout(() => mediaWarm().catch(() => {}), 700);
+  if (db && db.on && !eph) setTimeout(() => blobClear(true).catch(() => {}), 20000);
 
   // ---------- the pill (where the Hosting pill sits) and its popout ----------
   let pill = null, pop = null;
@@ -1629,9 +1716,9 @@
     homes: () => (active() && db.homes) || {}, setHome: (pid, h) => { if (!db) return; db.homes = db.homes || {}; db.homes[pid] = { ...(db.homes[pid] || {}), ...h }; save(); try { dispatchEvent(new CustomEvent('tribe-local-home', { detail: { pid } })); } catch {} if (pill) { pill.remove(); pill = null; } paint(); },
     // forget the draft after its home confirmed it has everything (keeps your current sign-in as it is). part: something stayed
     // here, so the whole tribe waits on this device like any other (aside)
-    forget: part => { closePop(); for (const s of [...sockets]) s.close(); if (!part || !putAside()) ls.del(KEY); ss.del(KEY); ls.del(BKEY); eph = false; blobClear(); db = null; paint(); },
+    forget: part => { closePop(); for (const s of [...sockets]) s.close(); if (!part || !putAside()) keep.clear(); ss.del(KEY); ls.del(BKEY); eph = false; blobClear(); db = null; paint(); },
     // After a move: forget the phone copy and sign in to the real host (no restore of the old settings).
-    finishMove: (server, token, name, go, part) => { closePop(); if (!part || !putAside()) ls.del(KEY); ss.del(KEY); eph = false; ls.del(BKEY); blobClear(); try { sessionStorage.setItem('tribecode.view', 'home'); } catch {} if (go) { try { const k = 'tribecode.settings.v1', v = JSON.parse(localStorage.getItem(k) || '{}'); localStorage.setItem(k, JSON.stringify({ ...v, name, server: { url: '', token: '' }, hosting: false })); } catch {} location.href = go; return; } for (const s of [...sockets]) s.close(); db = null; S.set({ name, server: { url: server, token }, hosting: false }); location.reload(); },   // go: a web page on another origin opens the host's own page (a device link signs it in there)
+    finishMove: (server, token, name, go, part) => { closePop(); if (!part || !putAside()) keep.clear(); ss.del(KEY); eph = false; ls.del(BKEY); blobClear(); try { sessionStorage.setItem('tribecode.view', 'home'); } catch {} if (go) { try { const k = 'tribecode.settings.v1', v = JSON.parse(localStorage.getItem(k) || '{}'); localStorage.setItem(k, JSON.stringify({ ...v, name, server: { url: '', token: '' }, hosting: false })); } catch {} location.href = go; return; } for (const s of [...sockets]) s.close(); db = null; S.set({ name, server: { url: server, token }, hosting: false }); location.reload(); },   // go: a web page on another origin opens the host's own page (a device link signs it in there)
     socket: url => new FakeSocket(url),
     mediaUrl, ephemeral: () => active() && eph, exit: () => leave(), end, needsReal,
     saved: k => rawGet(k),   // what is really stored (the tour masks your identity from the app's own raw reads)

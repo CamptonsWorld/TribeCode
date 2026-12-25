@@ -183,25 +183,34 @@
   // ---------- the focused workspace (v0.28): just the preview and Flint, full window ----------
   // Opening the preview hides the circle rail, the sidebar and the page (body.pvw-focus, preview.css); the bar has Back,
   // quick jumps into the app and everything else. Back / Esc / browser Back return exactly where you were.
-  let backTo = null, pushed = false, returning = false, retPill = null;
+  let backTo = null, pushed = false, returning = null, retPill = null;   // returning: what waits for the browser's step back
   const PREV_RE = /^#\/preview(?:\/([^/?#]+))?$/;
   function enterFocus() {
     if (!backTo) backTo = { hash: PREV_RE.test(location.hash) ? '' : location.hash, view: document.body.dataset.view || '' };
     document.body.classList.add('pvw-focus');
     viewWatch.takeRecords();   // a view that changed just before this (Keep editing goes to the dashboard, then here) is not someone leaving
     hidePill();
-    const want = '#/preview/' + encodeURIComponent(C.project() || '');
-    if (location.hash !== want) {
-      try { history.pushState({ pvw: 1 }, '', location.pathname + location.search + want); pushed = true; } catch { pushed = false; }
-    }
+    // The last preview's step back may still be on its way. An address added now would be the one it takes away, and you would
+    // stand in the project of the preview before.
+    if (returning) returning.push(ownAddress); else ownAddress();
   }
+  function ownAddress() {   // one step in the browser's history, also when another project's preview follows
+    const want = '#/preview/' + encodeURIComponent(C.project() || ''); if (location.hash === want || !document.body.classList.contains('pvw-focus')) return;
+    const on = pushed && history.state && history.state.pvw;
+    try { history[on ? 'replaceState' : 'pushState']({ pvw: 1 }, '', location.pathname + location.search + want); pushed = true; } catch { pushed = false; }
+  }
+  function stepBack() {   // router.js: this Back is the preview's own
+    const mine = returning = []; document.body.dataset.pvwBack = '1'; history.back();
+    setTimeout(() => { if (returning === mine) stepped(); }, 2000);   // a browser that doesn't
+  }
+  function stepped() { const l = returning; returning = null; l.forEach(f => f()); }
   function leaveFocus() {
     if (!document.body.classList.contains('pvw-focus')) return;
     document.body.classList.remove('pvw-focus');
     moreMenu(false);
     const to = backTo; backTo = null;
-    if (PREV_RE.test(location.hash)) {
-      if (pushed && history.state && history.state.pvw) { returning = true; document.body.dataset.pvwBack = '1'; history.back(); }   // router.js: this Back is the preview's own
+    if (!returning && PREV_RE.test(location.hash)) {
+      if (pushed && history.state && history.state.pvw) stepBack();
       else { try { history.replaceState(null, '', location.pathname + location.search + ((to && to.hash) || '')); } catch {} }
     }
     pushed = false;
@@ -209,7 +218,7 @@
   function exit() { close(); }
   const clearBack = () => setTimeout(() => { delete document.body.dataset.pvwBack; }, 0);   // only for this one popstate
   addEventListener('popstate', () => {
-    if (returning) { returning = false; clearBack(); return; }
+    if (returning) { clearBack(); setTimeout(() => returning && stepped(), 0); return; }   // once the router has seen it too
     if (document.body.classList.contains('pvw-focus') && !PREV_RE.test(location.hash)) { pushed = false; document.body.dataset.pvwBack = '1'; clearBack(); close(); }
     else if (!document.body.classList.contains('pvw-focus') && PREV_RE.test(location.hash)) fromHash();
   });
@@ -331,7 +340,7 @@
       document.body.classList.add('pvw-on');
       enterFocus();
       const host = $('#preview-body');
-      const mo = new MutationObserver(() => { if (!el.isConnected) { mo.disconnect(); cleanup(); } });
+      const mo = new MutationObserver(() => { if (!el.isConnected) { mo.disconnect(); if (pane === el) cleanup(); } });   // not when the next one is open already
       mo.observe(host, { childList: true });
       return;
     }

@@ -63,6 +63,7 @@ jobs:
           python3 app/test/e2e_chat_at_once.py
           python3 app/test/e2e_away_work.py
           python3 app/test/e2e_page_together.py
+          python3 app/test/e2e_tabs_apart.py
           python3 app/test/e2e_solo_tabs.py
           python3 app/test/e2e_solo_server.py
           python3 app/test/e2e_move_work.py

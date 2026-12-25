@@ -123,7 +123,7 @@ def main():
             row = pg.inner_text("#su-where [data-su='cloud']")
             assert "naps" in row and "Always online" not in row, row
             pg.click("#su-where [data-su='cloud']"); pg.wait_for_selector("#su-cloud #su-cname")
-            pg.click("#su-own > summary"); pg.wait_for_selector("#su-cloud #su-render")
+            pg.click("#su-own > summary"); pg.wait_for_selector("#su-cloud #su-render.primary")
             text = pg.inner_text("#su-cloud")
             for w in ("naps after 15 minutes", "about a minute to wake", "wipes its files", "GitHub", "your own free Render account"):
                 assert w in text, f"the sheet says {w!r}: {text}"

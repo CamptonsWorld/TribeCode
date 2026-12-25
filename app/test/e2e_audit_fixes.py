@@ -2,7 +2,7 @@
 
 A project that lives on this device (no server answers): Website templates, notification settings, the GIF picker and
 the Agent fleet's office used to throw or show "undefined"; the Guide showed 'Nothing about ""'. Esc closes every layer
-it opens: the home pill's sheets, the free-AI bridge, Read a link, Work's needs-a-tribe notice. Notification settings
+it opens: the home pill's sheets, the free-AI bridge, what Read a link needs, Work's needs-a-tribe notice. Notification settings
 have one home (Settings › Notifications) from the profile menu and the inbox's gear. No duplicate icon symbols.
 With a hosted tribe: the same Esc and one-home checks.
 Usage: TRIBE_PORT_OFFSET=2700 python3 app/test/e2e_audit_fixes.py
@@ -32,7 +32,7 @@ def clean(pg, sel, what):
 
 
 def layers(pg):
-    return pg.evaluate("""() => [...document.querySelectorAll('#lr-folder, #lr-share, #lr-sync, .lr-sheet, #aib:not([hidden]), #cap-link-sheet, #wk-need, #gif-pick, .slx, #nf-settings:not(.hidden)')].filter(e => e.offsetParent !== null || getComputedStyle(e).position === 'fixed').filter(e => getComputedStyle(e).display !== 'none').map(e => e.id || e.className)""")
+    return pg.evaluate("""() => [...document.querySelectorAll('#lr-folder, #lr-share, #lr-sync, .lr-sheet, #aib:not([hidden]), #cap-link-sheet, #nx-sheet, #wk-need, #gif-pick, .slx, #nf-settings:not(.hidden)')].filter(e => e.offsetParent !== null || getComputedStyle(e).position === 'fixed').filter(e => getComputedStyle(e).display !== 'none').map(e => e.id || e.className)""")
 
 
 def esc_closes(pg, what):
@@ -97,8 +97,9 @@ def main():
             # the free-AI bridge and Read a link
             pg.evaluate("TribeAIBridge.open({ src: 'audit' })"); pg.wait_for_selector("#aib:not([hidden])"); pg.evaluate("document.activeElement && document.activeElement.blur()")
             esc_closes(pg, "free-AI bridge")
-            pg.evaluate("TribeCaptures.addLink({})"); pg.wait_for_selector("#cap-link-sheet"); pg.wait_for_timeout(120)
-            esc_closes(pg, "Read a link")
+            # a browser can't read another website for you: "Read a link" says what it needs
+            pg.evaluate("TribeCaptures.addLink({})"); pg.wait_for_selector("#nx-sheet"); assert "Reading a link needs a computer" in pg.inner_text("#nx-sheet"), pg.inner_text("#nx-sheet")
+            esc_closes(pg, "what reading a link needs")
             # the folder picker never shows "Failed to fetch"
             src = (ROOT / "app" / "ui" / "livingrepo.js").read_text(); assert "Failed to fetch|NetworkError|Load failed" in src
             pg.context.close()
@@ -106,6 +107,8 @@ def main():
             # ---------- 2. a hosted tribe ----------
             host = api("/bootstrap", "POST", {"name": "Milo"})[1]["token"]
             h = page("Milo", host)
+            h.evaluate("TribeCaptures.addLink({})"); h.wait_for_selector("#cap-link-sheet"); h.wait_for_timeout(120)
+            esc_closes(h, "Read a link")
             # one home for notification settings: the profile menu and the inbox's gear open Settings › Notifications
             h.evaluate("TribeNotify.settingsTab()"); h.wait_for_function("TribeSettings.isOpen() && TribeSettings.current() === 'notifications'", timeout=8000)
             assert h.evaluate("document.querySelector('#nf-settings').classList.contains('hidden')"), "the older window stays closed"

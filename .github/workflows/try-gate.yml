@@ -1,0 +1,44 @@
+name: Try the gate before a release is published
+on:
+  push:
+    branches: ['try/app-android']
+permissions:
+  contents: read
+jobs:
+  # each pair is release.yml's build and publish, with builds that only end one way or the other
+  build-mac-fails:
+    strategy: { fail-fast: false, matrix: { platform: [windows-latest, macos-latest, ubuntu-22.04] } }
+    runs-on: ubuntu-latest
+    continue-on-error: ${{ matrix.platform == 'macos-latest' }}
+    steps: [{ run: "[ '${{ matrix.platform }}' != macos-latest ]" }]
+  publish-mac-fails:
+    needs: build-mac-fails
+    if: ${{ always() && (needs.build-mac-fails.result == 'success' || needs.build-mac-fails.result == 'cancelled') }}
+    runs-on: ubuntu-latest
+    steps: [{ run: "echo 'published, build was ${{ needs.build-mac-fails.result }}'" }]
+  build-mac-never-ends:
+    strategy: { fail-fast: false, matrix: { platform: [windows-latest, macos-latest, ubuntu-22.04] } }
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    continue-on-error: ${{ matrix.platform == 'macos-latest' }}
+    steps: [{ run: "if [ '${{ matrix.platform }}' = macos-latest ]; then sleep 200; fi" }]
+  publish-mac-never-ends:
+    needs: build-mac-never-ends
+    if: ${{ always() && (needs.build-mac-never-ends.result == 'success' || needs.build-mac-never-ends.result == 'cancelled') }}
+    runs-on: ubuntu-latest
+    steps: [{ run: "echo 'published, build was ${{ needs.build-mac-never-ends.result }}'" }]
+  build-windows-fails:
+    strategy: { fail-fast: false, matrix: { platform: [windows-latest, macos-latest, ubuntu-22.04] } }
+    runs-on: ubuntu-latest
+    continue-on-error: ${{ matrix.platform == 'macos-latest' }}
+    steps: [{ run: "[ '${{ matrix.platform }}' != windows-latest ]" }]
+  publish-windows-fails:
+    needs: build-windows-fails
+    if: ${{ always() && (needs.build-windows-fails.result == 'success' || needs.build-windows-fails.result == 'cancelled') }}
+    runs-on: ubuntu-latest
+    steps: [{ run: "echo 'published, build was ${{ needs.build-windows-fails.result }}'" }]
+  say:
+    needs: [build-mac-fails, build-mac-never-ends, build-windows-fails]
+    if: always()
+    runs-on: ubuntu-latest
+    steps: [{ run: "echo 'mac fails: ${{ needs.build-mac-fails.result }} | mac never ends: ${{ needs.build-mac-never-ends.result }} | windows fails: ${{ needs.build-windows-fails.result }}'" }]

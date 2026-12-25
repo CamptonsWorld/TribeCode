@@ -68,10 +68,24 @@ const root = path.resolve(__dirname, '..', '..'), sleep = ms => new Promise(r =>
       await call(at, 'PUT', maya, { dir: made.dir, data: { ...was, [words[0]]: 'Words by Maya' }, was }); const r = await call(at, 'PUT', sam, { dir: made.dir, data: { ...was, [words[1]]: 'Words by Sam' }, was });
       assert.equal(r.s, 200); assert.deepEqual([r.data[words[0]], r.data[words[1]]], ['Words by Maya', 'Words by Sam']); assert.deepEqual((await call(`${at}?dir=${made.dir}`, 'GET', maya)).data, r.data); ok('a website made from a template: two fields by two people');
     }
+    // ---------- a task on the Work board ----------
+    {
+      const st = (t, done = false) => ({ t, done }), put = async (who, id, set, was) => (await call(`/api/tasks/${id}`, 'PATCH', who, was ? { ...set, was } : set)).task, steps = t => (t.subtasks || []).map(s => (s.done ? 'x ' : '') + s.t).join(', ');
+      const make = async (set = {}) => put(maya, (await call('/api/tasks', 'POST', maya, { title: 'Paint the door', body: 'Blue.\n\nIt squeaks.' })).task.id, set), key = (await call('/api/agents', 'POST', maya, { kind: 'claude-code', label: 'Claude Code' })).token;
+      let was = await make(), r; assert.match((await tool(key, 'update_task', { id: was.id, note: 'Bought the paint.' })).text, /Updated/);
+      r = await put(maya, was.id, { body: 'Green.\n\nIt squeaks a lot.' }, { body: was.body }); assert.match(r.body, /^Green\.\n\nIt squeaks a lot\.\n\n\*\*Claude Code · Maya\*\* · [\d: -]+: Bought the paint\.$/); ok('a task: what an agent noted while you wrote its text stays');
+      was = await make({ subtasks: [st('Sand it'), st('Paint it')] }); await put(sam, was.id, { subtasks: [st('Sand it', true), st('Paint it'), st('Open a window')] }, { subtasks: was.subtasks });
+      r = await put(maya, was.id, { subtasks: [st('Sand it'), st('Paint it', true), st('Hang it')] }, { subtasks: was.subtasks }); assert.equal(steps(r), 'x Sand it, x Paint it, Hang it, Open a window');
+      const l = r.subtasks; await put(sam, was.id, { subtasks: l.slice(1) }, { subtasks: l }); r = await put(maya, was.id, { subtasks: l.map(s => (s.t === 'Hang it' ? st(s.t, true) : s)) }, { subtasks: l }); assert.equal(steps(r), 'x Paint it, x Hang it, Open a window'); ok('its steps: two people tick, add and take out');
+      was = await make({ labels: ['door', 'old'] }); await put(sam, was.id, { labels: ['door', 'old', 'blue'] }, { labels: was.labels }); r = await put(maya, was.id, { labels: ['door', 'outside'] }, { labels: was.labels }); assert.deepEqual(r.labels.sort(), ['blue', 'door', 'outside']); ok('its labels');
+      assert.equal(steps(await put(maya, was.id, { subtasks: [{ t: 'Only this', done: 1 }] })), 'x Only this'); for (const junk of ['x', 5, [], { subtasks: 'no', body: {}, labels: 7 }, { subtasks: [null, 5, { t: 3 }] }]) assert.equal(steps(await put(maya, was.id, { subtasks: [st('Only this')] }, junk)).includes('Only this'), true);
+      r = await put(maya, was.id, { subtasks: Array.from({ length: 50 }, (_, i) => st('s' + i)), labels: Array.from({ length: 12 }, (_, i) => 'l' + i) }, { subtasks: [], labels: [] }); assert.deepEqual([r.subtasks.length, r.labels.length], [30, 6]); ok('an app from before sends the list as it is, and 30 steps and 6 labels are still the most');
+    }
     // ---------- the vision ----------
     {
       const V = '# Game\n\nA cozy game.\n\nFor two players.', put = (who, text, was) => call('/api/vision', 'PUT', who, { text, was }); await put(maya, V);
       await put(maya, V.replace('cozy', 'very cozy'), V); const r = await put(maya, V.replace('two', 'four'), V); assert.equal(r.text, '# Game\n\nA very cozy game.\n\nFor four players.'); assert.equal((await call('/api/vision', 'GET', maya)).text.trim(), r.text); ok('the vision: two lines by two people');
+      const first = '# Game\n\n' + require('node:fs').readFileSync(require('node:path').join(__dirname, '..', '..', 'templates', 'flow-starter', 'VISION.md'), 'utf8'); await put(maya, first); assert.equal((await put(maya, V, '')).text, V); assert.equal((await put(maya, V, '')).text, V); ok('the first vision takes the place of the starter\'s own lines, also when it is sent twice');
     }
     // ---------- the browser's half: TribeCopies.follow, with a tribe that goes away, doesn't answer and says no ----------
     {

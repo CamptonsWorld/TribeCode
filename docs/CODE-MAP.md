@@ -235,7 +235,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 
 ## The app people see
 
-`app/ui/`, 370 files. Plain browser JavaScript, loaded by `index.html`. A file ending in `-core` or `core` has no screen: the browser, the server and the tests share it. The styles are in the `.css` file of the same name.
+`app/ui/`, 371 files. Plain browser JavaScript, loaded by `index.html`. A file ending in `-core` or `core` has no screen: the browser, the server and the tests share it. The styles are in the `.css` file of the same name.
 
 | File | What it does | Doc |
 | --- | --- | --- |
@@ -571,6 +571,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [takeit-core.js](../app/ui/takeit-core.js) | Take it, the pure part. One button on every piece of work claims it and says \*how\* it gets done: by hand, by your own AI, with any AI (a copied… | [TAKE-IT](TAKE-IT.md) |
 | [takeit.js](../app/ui/takeit.js) | Take it: one button on every task and bug | [TAKE-IT](TAKE-IT.md) |
 | [talent.js](../app/ui/talent.js) | Work (server/talent.js), redesigned in feat/work-v2 | [WORK-BOARD-PLAN](WORK-BOARD-PLAN.md) |
+| [taskcore.js](../app/ui/taskcore.js) | What a task holds besides its title: one rule for everybody who writes one | [COPIES](COPIES.md) |
 | [tasknews.js](../app/ui/tasknews.js) | Task news (v0.26): the Work board badge counts task updates you haven't seen — a task someone else added, moved, assigned or finished since you last… |  |
 | [tasks.js](../app/ui/tasks.js) | Task Board. A strip of status counts that filter (Needs someone · In progress · Waiting for review · Done this week · Overdue), one full-width "Add a… |  |
 | [telegram.js](../app/ui/telegram.js) | Flint in Telegram: Settings › Tribe & admin › Telegram | [TELEGRAM](TELEGRAM.md) |
@@ -805,4 +806,4 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [try-app-builds.js](../scripts/dev/try-app-builds.js) | Builds and opens, on GitHub, the apps that TribeCode makes for people (Publish &gt; Android app, Computer app, iPhone app) | [PUBLISH](PUBLISH.md) |
 | [vapid-keys.js](../scripts/dev/vapid-keys.js) | Prints a fresh Web Push (VAPID) key pair as environment variables for hosts whose files get wiped (Render's free plan): set both on the service and… |  |
 
-731 files.
+732 files.

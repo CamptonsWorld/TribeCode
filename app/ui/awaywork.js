@@ -69,7 +69,7 @@
       const id = idOf(it);
       if (it.method === 'POST') out.push(asTask(it));
       else if (it.method === 'DELETE') out = out.filter(t => t.id !== id);
-      else { const { was, ...set } = it.body; out = out.map(t => (t.id === id ? { ...window.TribeMerge.over(t, set, was), updated: iso(it.at), waiting: true } : t)); }
+      else out = out.map(t => (t.id === id ? { ...window.TribeTaskCore.lay({ ...t }, it.body), updated: iso(it.at), waiting: true } : t));
     }
     return out;
   }

@@ -45,6 +45,8 @@ take also sets `claimed`, and the claim limit applies.
 - MCP `work_update { id, note }`, `work_done { id, note }` (only the AI that has the task)
 
 ## Files
-`app/ui/takeit-core.js` (the brief, the card line, the nudge; shared with the server), `app/ui/takeit.js` + `.css`
-(sheet, chip, Hand back), `server/takeit.js`, hooks in `app/ui/tasks.js` and `app/ui/lanes.js`.
-Test: `app/test/take_it_test.js` (TAKEIT_SHOTS=<folder> saves screenshots).
+`app/ui/takeit-core.js` (the brief, the card line, the nudge, what changes in the task; shared with the server),
+`app/ui/takeit.js` + `.css` (sheet, chip, Hand back), `server/takeit.js`, hooks in `app/ui/tasks.js` and `app/ui/lanes.js`.
+A tribe that lives in a browser answers the same calls (`app/ui/offline.js`); there is nobody else in it, so the sheet
+leaves out the two quieter links.
+Tests: `app/test/take_it_test.js` (TAKEIT_SHOTS=<folder> saves screenshots), `app/test/e2e_solo_tasks.py` (in a browser).

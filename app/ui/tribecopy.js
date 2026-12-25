@@ -62,7 +62,7 @@
       const ds = obj(p.designs), motion = ds && obj(ds.motion);
       return {
         key: S(p.key, 64), name: S(p.name, 48) || T('A copy'), emoji: S(p.emoji, 4), color: /^#[0-9a-f]{6}$/i.test(p.color || '') ? p.color : '', bio: S(p.bio, 200), vision: S(p.vision, 20000),
-        tasks: (Array.isArray(p.tasks) ? p.tasks : []).slice(0, 3000).filter(obj).map(t => ({ title: S(t.title, 200), status: S(t.status, 12), body: S(t.body, 20000), due: typeof t.due === 'string' ? S(t.due, 30) : null, type: S(t.type, 20) || undefined, subtasks: Array.isArray(t.subtasks) ? t.subtasks.slice(0, 30).filter(obj).map(x => ({ t: S(x.t, 200), done: !!x.done })) : undefined })).filter(t => t.title),
+        tasks: (Array.isArray(p.tasks) ? p.tasks : []).slice(0, 3000).filter(obj).map(t => window.TribeTaskCore.put({ title: S(t.title, 200), status: S(t.status, 12) }, t)).filter(t => t.title),
         docs: (Array.isArray(p.docs) ? p.docs : []).slice(0, 600).filter(obj).map(d => ({ title: S(d.title, 120), body: S(d.body, 400000), ...(d.kind === 'sheet' || d.kind === 'deck' ? { kind: d.kind } : {}) })),
         chat: (Array.isArray(p.chat) ? p.chat : []).slice(-1500).filter(obj).map(m => ({ by: m.by === 'me' ? 'me' : m.by === 'tribecode' ? 'tribecode' : 'friend', name: S(m.name, 32), at: S(m.at, 30), text: S(m.text, 4000) })).filter(m => m.text),
         designs: ds ? { site: obj(ds.site), app: obj(ds.app), game: gameOf(ds.game), motion: motion ? Object.fromEntries(Object.entries(motion).slice(0, 100).filter(([k, v]) => /^[a-z0-9][a-z0-9-]{0,63}$/.test(k) && obj(v))) : null } : null,
@@ -104,7 +104,7 @@
     if (!only && SH() && SH().sheet) {
       const sh = SH().sheet({ id: 'tcp-saved', eyebrow: 'Save on this computer', title: 'Saved',
         body: `<p>${esc(F('{file} is in your Downloads. It has your projects, designs, docs, tasks and the chat you can see. Keys and direct messages stay out.', { file: name }))}</p>
-          ${ownCode(only) ? `<p class="faint" id="tcp-code">${esc(T('Code you wrote or changed yourself is not in this file. Download the zip in Where is my stuff? to keep it.'))}</p>` : ''}
+          ${ownCode(only) ? `<p class="faint" id="tcp-code">${esc(T('Code you wrote or changed yourself is not in this file. Download the zip in Where is my stuff? to keep it.'))}</p>` : (copy.codeLeftOut || []).length ? `<p class="faint" id="tcp-code">${esc(F('The code of {names} is not in this file. Download the zip in Where is my stuff? to keep it.', { names: copy.codeLeftOut.join(', ') }))}</p>` : ''}
           ${solo() && !desktop() ? `<p class="faint">${esc(T('For a real folder you can open, get TribeCode for your computer and open this file there.'))}</p><div class="tcp-row"><a class="btn primary" href="${esc(RELEASES)}" target="_blank" rel="noopener">${esc(T('Get TribeCode for your computer'))}</a></div>` : ''}` });
       return sh;
     }

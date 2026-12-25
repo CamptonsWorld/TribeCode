@@ -229,10 +229,9 @@ def main():
             ph.goto(BASE + "/?skipIntro=1"); ph.wait_for_function("window.TribeClient && TribeClient.connected()", timeout=15000)
             ph.wait_for_timeout(500)
             if ph.locator("#install-sheet:not(.hidden) #ins-later").count(): ph.click("#ins-later")
-            ph.evaluate("TribeApp.show('home')"); ph.wait_for_selector("#pj-setup .su-role", timeout=15000)
+            ph.evaluate("TribeApp.show('home')"); ph.click("#pj-home-slot .ph-band [data-ph=today]"); ph.wait_for_selector("#pj-setup .su-role", timeout=15000)   # the project's home is its preview; Today opens the rest
             ph.wait_for_selector("#pj-insp .sx-item", timeout=15000); ph.wait_for_timeout(300)
             no_overflow(ph, "phone dashboard"); ph.evaluate("(document.querySelector('#pj-setup') || document.body).scrollIntoView()"); shot(ph, "phone-dashboard")
-            ph.click("#pj-home-slot .ph-band [data-ph=today]")   # the project's home is its preview now; Today opens the rest
             ph.click("#pj-setup [data-role=writer]"); ph.wait_for_selector(".su-flow .su-opt"); no_overflow(ph, "phone role chooser")
             ph.click(".su-flow .su-opt >> nth=0"); ph.wait_for_selector("#pj-setup [data-role=writer].on", timeout=10000)
             ph.evaluate("TribeAssist.vision(TribeProjects.cur(), { host: true, done: () => TribeProjects.overview() })"); ph.wait_for_selector("#av-cats .av-cat"); ph.wait_for_timeout(200); no_overflow(ph, "phone vision composer"); shot(ph, "phone-vision")

@@ -7,6 +7,9 @@ TribeCopies.follow, TribeHub.scratch; the server's side is app/test/two_people_t
 3. The Launch kit: Maya writes one headline, Sam another, at the same time. Nobody's words or cursor jump.
 4. Motion Studio: Maya gives it a name while Sam changes its size.
 5. A website made from a template: two fields, two people.
+6. The vision changes on another device while Maya writes in it.
+7. An open task: Sam ticks and labels, an agent notes its progress, while Maya writes the text and the next step. And once more
+   with Maya offline.
 Usage: python app/test/e2e_two_people.py"""
 import json, os, subprocess, tempfile, time, urllib.request, urllib.error
 from pathlib import Path
@@ -47,6 +50,7 @@ def main():
             def ctx(name, token, w=1280, h=860, **kw):
                 c = b.new_context(viewport={"width": w, "height": h}, **kw)
                 c.add_init_script(f"try {{ localStorage.setItem('tribecode.settings.v1', JSON.stringify({{name: '{name}', onboarded: true, tour: {{done: true}}, server: {{url: '{BASE}', token: '{token}'}}}})); localStorage.setItem('tribecode.project:{BASE}', '{pid}'); localStorage.setItem('tribecode.help.seen', '1'); }} catch {{}}")
+                c.add_init_script("(() => { const W = window.WebSocket; window.__socks = []; window.WebSocket = class extends W { constructor(u, p) { super(window.__off ? 'ws://127.0.0.1:9/' : u, p); window.__socks.push(this); } }; })()")
                 return c
 
             def win(c, who):
@@ -135,6 +139,32 @@ def main():
             pc.click("[data-vision-edit]"); want = "# Leaf, a garden\n\nGrow things together.\nFree for everyone."
             until(pc, f"document.querySelector('#vision-text').textContent === {json.dumps(want)}", "both are on the page: " + pc.evaluate("document.querySelector('#vision-text').textContent")); assert api("/vision", token=maya, project=pid)["text"].strip() == want
             print("ok 6 - the vision: what another device changed is there, and what was being written")
+
+            # ---- 7: an open task ----
+            task = lambda: api("/tasks/" + tid, "PATCH", {}, token=sam, project=pid)["task"]; step = lambda t, done=False: {"t": t, "done": done}
+            t = api("/tasks", "POST", {"title": "Paint the door", "body": "Blue."}, token=maya, project=pid)["task"]; tid = t["id"]; other = api("/tasks", "POST", {"title": "Another one"}, token=sam, project=pid)["task"]["id"]
+            had = [step("Sand it"), step("Paint it")]; api("/tasks/" + tid, "PATCH", {"subtasks": had}, token=maya, project=pid)
+            pc.evaluate("TribeApp.show('tasks')"); until(pc, f"TribeTasks.all().some(t => t.id === '{tid}' && t.subtasks)", "the task is on her board"); pc.evaluate(f"TribeTasks.open('{tid}')")
+            pc.click("#tkd-sub"); pc.keyboard.type("Hang "); api("/tasks/" + tid, "PATCH", {"subtasks": [step("Sand it", True), had[1]], "labels": ["door"], "was": {"subtasks": had, "labels": []}}, token=sam, project=pid)
+            until(pc, "document.querySelector('[data-sub=\"0\"]').checked && document.querySelector('.tkd-labels').textContent.includes('door')", "she sees Sam's tick and his label while she types"); pc.keyboard.type("it back"); pc.keyboard.press("Enter")
+            steps = "[...document.querySelectorAll('.tkd-subs li')].map(l => (l.querySelector('input').checked ? 'x ' : '') + l.querySelector('span').textContent).join(', ')"
+            until(pc, f"{steps} === 'x Sand it, Paint it, Hang it back'", "both are in the list: " + pc.evaluate(steps)); pc.keyboard.type("Close the pot"); pc.keyboard.press("Enter")
+            until(pc, f"{steps} === 'x Sand it, Paint it, Hang it back, Close the pot'", "and she goes on with the next one without a click: " + pc.evaluate(steps)); assert [s["done"] for s in task()["subtasks"]] == [True, False, False, False]
+            ag = api("/agents", "POST", {"kind": "claude-code", "label": "Claude Code"}, token=maya)["token"]
+            note = urllib.request.Request(BASE + "/mcp", method="POST", data=json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "update_task", "arguments": {"id": tid, "note": "Bought the paint."}}}).encode(), headers={"Content-Type": "application/json", "Accept": "application/json, text/event-stream", "Authorization": "Bearer " + ag, "X-Project": pid})
+            pc.click("[data-desc-edit]"); pc.keyboard.press("Control+End"); pc.keyboard.type(" And"); urllib.request.urlopen(note, timeout=10).read(); until(pc, "TribeTasks.all().some(t => /Bought the paint/.test(t.body))", "the agent's note is with the tribe")
+            assert pc.evaluate("document.activeElement.id + document.activeElement.value") == "tkd-notesBlue. And", "she is still in the text"; pc.keyboard.type(" glossy."); pc.click(".tkd-head .tkd-k")
+            until(pc, "/^Blue. And glossy.[^]*Bought the paint.$/.test(document.querySelector('[data-desc-view]').textContent.trim())", "her text and the agent's note: " + pc.evaluate("document.querySelector('[data-desc-view]').textContent")); assert task()["body"].startswith("Blue. And glossy.\n\n**Claude Code")
+            pc.evaluate("document.querySelector('.tkd-body').scrollTop = 120"); top = pc.evaluate("document.querySelector('.tkd-body').scrollTop"); api("/tasks/" + other, "PATCH", {"status": "doing"}, token=sam, project=pid); api("/tasks/" + tid, "PATCH", {"title": "Paint the old door"}, token=sam, project=pid)
+            until(pc, "document.querySelector('#tkd-title').value === 'Paint the old door'", "the new title shows"); assert top and abs(pc.evaluate("document.querySelector('.tkd-body').scrollTop") - top) < 4, "and the page stays where she was reading"
+            pc.evaluate("window.__off = true; window.__socks.forEach(s => { try { s.close(); } catch (e) {} })"); mc.set_offline(True); until(pc, "TribeClient.state().status !== 'online'", "Maya is offline", 20)
+            now = task(); pc.check("[data-sub='1']"); pc.click("#tkd-sub"); pc.keyboard.type("Wash up"); pc.keyboard.press("Enter"); until(pc, f"{steps}.endsWith('Wash up')", "her step waits here")
+            api("/tasks/" + tid, "PATCH", {"subtasks": now["subtasks"][:2] + now["subtasks"][3:] + [step("Take a photo")], "was": {"subtasks": now["subtasks"]}}, token=sam, project=pid)   # he takes one out and adds one
+            mc.set_offline(False); pc.evaluate("window.__off = false; dispatchEvent(new Event('online'))"); want = "x Sand it, x Paint it, Close the pot, Take a photo, Wash up"
+            until(pc, f"{steps} === '{want}'", "back online, both are in the list: " + pc.evaluate(steps), 30); end = time.time() + 8
+            while time.time() < end and [("x " if s["done"] else "") + s["t"] for s in task()["subtasks"]] != want.split(", "): time.sleep(0.1)
+            assert [("x " if s["done"] else "") + s["t"] for s in task()["subtasks"]] == want.split(", "), task()["subtasks"]
+            print("ok 7 - an open task: a friend's ticks, an agent's note, your text and your steps, also when you were offline")
             b.close()
         assert not errors, errors
         print("PASS two people")

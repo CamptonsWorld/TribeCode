@@ -56,7 +56,8 @@ def main():
             inv = ok(api(base, "/invites", "POST", {}, token=host))["invite"]; j = ok(api(base, "/join", "POST", {"code": inv["code"], "name": name})); return j["token"], j["member"]["id"]
         maya, maya_id = join(A, camp, "Maya"); theo, theo_id = join(A, camp, "Theo")
         pid = (lambda p: (p.get("project") or p)["id"])(ok(api(A, "/projects", "POST", {"name": "Lantern Run", "emoji": "🏮"}, token=camp)))
-        ok(api(A, "/tasks", "POST", {"title": "Draw the lantern sprite"}, token=camp, project=pid))
+        full = {"type": "design", "due": "2027-01-05", "labels": ["art"], "subtasks": [{"t": "sketch", "done": True}, {"t": "color", "done": False}]}
+        sprite = ok(api(A, "/tasks", "POST", {"title": "Draw the lantern sprite"}, token=camp, project=pid))["task"]["id"]; ok(api(A, f"/tasks/{sprite}", "PATCH", full, token=camp, project=pid))
         ok(api(A, "/docs", "POST", {"title": "Plan", "body": f"Ship the first level. token={SECRET}"}, token=camp, project=pid))
         ok(api(A, "/chat/general", "POST", {"text": "lanterns at dusk"}, token=camp, project=pid))
         dm = "dm-" + "-".join(sorted([maya_id, theo_id]))
@@ -66,7 +67,10 @@ def main():
         ok(api(A, f"/projects/{pid}/site-config", "PUT", {"config": site, "force": True}, token=camp))
 
         # 1. the saved copy: projects in, secrets and others' DMs out
+        assert "codeLeftOut" not in api(A, "/tribe/copy", token=camp)[1], "no code yet: nothing to say about it"
+        ok(api(A, f"/projects/{pid}/setup/repo", "POST", {}, token=camp)); ok(api(A, "/code/file", "PUT", {"path": "src/game.js", "text": "run();\n", "message": "The game"}, token=camp, project=pid))
         st, copy = api(A, "/tribe/copy", token=camp)
+        assert copy["codeLeftOut"] == ["Lantern Run"] and "run();" not in json.dumps(copy), f"its code stays, and the file says so: {copy.get('codeLeftOut')}"
         assert st == 200 and copy["format"] == "tribecode-tribe", (st, str(copy)[:200])
         txt = json.dumps(copy)
         lr = [p for p in copy["projects"] if p["name"] == "Lantern Run"]; assert lr, [p["name"] for p in copy["projects"]]
@@ -103,7 +107,7 @@ def main():
             assert len(after) == 1 and after[0]["name"] == "Lantern Run", [x["name"] for x in after]
             nid = after[0]["id"]
             tasks = ok(api(B, "/tasks", token=bob, project=nid))["tasks"]
-            assert any(t["title"] == "Draw the lantern sprite" for t in tasks), tasks
+            got = next((t for t in tasks if t["title"] == "Draw the lantern sprite"), None); assert got and {k: got.get(k) for k in full} == full, f"the task arrives with its kind, date, label and steps: {got}"
             assert ok(api(B, f"/projects/{nid}/site-config", token=bob, project=nid)).get("config"), "the website should arrive"
             # an untrusted file: not a tribe, nothing happens
             assert pb.evaluate("TribeCopy.open(new File(['{\"format\":\"zip\"}'], 'x.tribe'))") is None
@@ -136,7 +140,11 @@ def main():
             assert saved["format"] == "tribecode-tribe" and any(any(t["title"] == "Sketch the map" for t in p["tasks"]) for p in saved["projects"]), saved
             assert "offline-demo" not in json.dumps(saved) and "token" not in json.dumps(saved).lower(), "no keys in a saved file"
             solo.wait_for_selector("#tcp-saved", state="visible")
-            assert solo.evaluate("TribeCopy.line()").startswith("Kept in this browser")
+            assert solo.evaluate("TribeCopy.line()").startswith("Kept in this browser") and not solo.locator("#tcp-code").count(), "no code of its own: nothing to say"
+            # and a real tribe says whose code is not in the file
+            full = page(A, camp, "Camp", accept_downloads=True)
+            with full.expect_download(timeout=15000): full.evaluate("{ TribeCopy.saveFile(); }")
+            full.wait_for_selector("#tcp-saved #tcp-code", state="visible"); assert "The code of Lantern Run is not in this file" in full.inner_text("#tcp-code"), full.inner_text("#tcp-code")
 
             # 5. moving: the old place points everyone to the new address
             assert api(A, "/tribe/moved", "PUT", {"url": "http://not-https"}, token=camp)[0] == 400

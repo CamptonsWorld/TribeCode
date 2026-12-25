@@ -58,12 +58,18 @@ with it. One file does that for the browser and the server: `app/ui/merge.js`.
 | A code file | line by line, the way git does it (`lines`) | you are asked: yours, theirs or both |
 | A website or an app in the designers | block by block (`data`, see below) | you are asked, block by block |
 | Your notes on Home, the vision | line by line (`keep`) | both lines stay |
+| A task: its text, its steps, its labels | line by line, step by step (`keep`) | both lines stay; a tick is whoever saves last |
 | The Launch kit, Motion Studio, the words of a website made from a template | field by field (`keep`) | that one field: whoever saves last |
 
 **Code files.** Nothing is saved before you picked. A file somebody deleted while you wrote in it, and a new file whose name
 is taken, ask too, and so does "Send to the main copy" when somebody changed the main copy since you began yours. An AI
 sends whole files and doesn't say what it started from: that is what it read last. On the same lines it is told to read the
 file again.
+
+**A task** takes its changes field by field. Agents write their progress notes into its text, so a change to the text, the
+steps or the labels says what it started from (`{ subtasks, was: { subtasks } }`), also when it waits for the tribe
+(`awaywork.js`). What a task holds besides its title is one rule, `TribeTaskCore` in `taskcore.js`: the tribe, a tribe that
+lives in a browser, a move and a saved copy all put a change into a task with it.
 
 **A new thing that saves itself** sends `was` too, and the server answers with what it has now. `TribeCopies.follow` is the
 browser's half: one question at a time, what you typed meanwhile goes on top, and while the tribe is off the change waits on

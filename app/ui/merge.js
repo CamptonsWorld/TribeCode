@@ -12,9 +12,6 @@
 //     Anything that saves itself while you work on it: a kit, a list, a text. It never asks. Everything only one of them
 //     changed is kept, down to one field of one thing in a list and one line of a text. Where both changed the very same
 //     bit, mine stands ('mine': whoever saves last), or theirs with mine after it ('both': no line of a text is lost).
-//   TribeMerge.over(now, set, was?) -> the record with a change laid over it
-//     For records that take a change field by field ({ status }, { body }): the fields that came with `was` (what the change
-//     started from) are put together with what others made of them, the rest is simply the new value.
 'use strict';
 (function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.TribeMerge = make(); })(typeof self !== 'undefined' ? self : this, () => {
   // ---------- lines ----------
@@ -198,12 +195,7 @@
       return w.length ? x : [...y, ...x.filter(v => !y.includes(v))];   // both added something at the same place
     }).map(x => JSON.parse(x));
   }
-  function over(now, set, was) {
-    const out = { ...now, ...set }, from = isObj(was) ? was : {};
-    for (const k of Object.keys(from)) if (set[k] !== undefined) out[k] = keep(from[k], set[k], now[k] === undefined ? (Array.isArray(set[k]) ? [] : '') : now[k], 'both');
-    return out;
-  }
   const copyId = (id, a, b) => { let n = 2, v = id + '-' + n; while (a.has(v) || b.has(v)) v = id + '-' + (++n); return v; };
 
-  return { lines, data, keep, over, hunks };
+  return { lines, data, keep, hunks };
 });

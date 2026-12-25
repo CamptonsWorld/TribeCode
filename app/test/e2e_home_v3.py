@@ -104,7 +104,7 @@ def main():
 
             # the phone: the same sections, one column
             ctx, pg = page("Camp", boot["token"], viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
-            pg.wait_for_function("window.TribeHub && TribeClient.connected()", timeout=15000)
+            pg.wait_for_function("window.TribeHub && TribeClient.connected() && TribeApp.view() === 'chat'", timeout=15000)   # Messages, the app's own first page: it opens as long as nobody has clicked
             pg.evaluate("TribeHub.open('home')"); pg.wait_for_selector("#hp-tasks .hp-task", timeout=10000)
             wide = pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"); assert wide, "no sideways scroll"
             tick = pg.locator("#hp-tasks .hp-tick").first.bounding_box(); assert tick["width"] >= 36 and tick["height"] >= 36, tick

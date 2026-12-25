@@ -83,7 +83,7 @@ if (feature('errorLog')) {
 }
 const UI = path.resolve(args.ui || process.env.TRIBE_UI || path.join(__dirname, '..', 'app', 'ui'));
 const STATUSES = ['backlog', 'doing', 'review', 'done'];
-const TASK_TYPES = ['build', 'fix', 'design', 'write', 'research'], TASK_DOERS = ['me', 'friend', 'agent', 'flint'];   // feat/setup-flow: task type chips + "Who does it?"
+const TaskCore = require('../app/ui/taskcore.js');   // what a task holds, and how a change is put into it
 
 const REPO = args.repo ? path.resolve(args.repo) : (process.env.TRIBE_REPO || null);
 
@@ -493,7 +493,6 @@ function handleCommands(channel, member, text) {
 }
 
 // ---------- tasks ----------
-const dueOk = v => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);   // YYYY-MM-DD
 const taskFile = t => `tasks/${t.id}.md`;
 function loadTasks() {
   return store.listMd('tasks').map(f => { const r = store.readMd(f); return r && { ...r.meta, body: r.body }; }).filter(t => t && t.id)
@@ -557,26 +556,13 @@ function brainSave(text, by) {
 }
 
 let lastTaskAt = 0;   // a tribe that moves here makes hundreds at once: each gets a moment of its own, so no two share an id (the name of its file) and the board keeps their order
-function createTask({ title, by, status = 'backlog', assignee = null, body = '', source, due, type, extra }) {
+function createTask({ title, by, status = 'backlog', assignee = null, source, extra, ...more }) {   // more: the text, a date, the steps… (taskcore.js)
   const now = new Date().toISOString(), at = lastTaskAt = Math.max(Date.now(), lastTaskAt + 1);
   const t = { id: `t-${at.toString(36)}-${id(3).toLowerCase()}`, title: str(title, 200) || 'Untitled task', status: STATUSES.includes(status) ? status : 'backlog',
-    assignee, by, created: now, updated: now, order: at, source, body: str(body, 20000), due: dueOk(due), project: P.current() || P.defaultId() };
-  if (TASK_TYPES.includes(type)) t.type = type;   // feat/setup-flow
+    assignee, by, created: now, updated: now, order: at, source, body: '', due: null, project: P.current() || P.defaultId() };
+  TaskCore.put(t, more);
   if (extra && extra.request && extra.request.ch && extra.request.vote) t.request = { ch: String(extra.request.ch).slice(0, 80), vote: String(extra.request.vote).slice(0, 80) };   // a request card in chat (server/votes.js)
   return saveTask(t);
-}
-
-// The words, the steps and the labels of a task. A friend, or an agent with its progress note, can be in the same task: when
-// `was` says what a change started from, everything each of them changed stays (app/ui/merge.js, docs/COPIES.md).
-const Merge = require('../app/ui/merge.js');
-const TASK_PARTS = {
-  body: v => str(v, 20000),
-  subtasks: v => (Array.isArray(v) ? v.slice(0, 60) : []).map(s => ({ t: str(s && s.t, 200), done: !!(s && s.done) })).filter(s => s.t),
-  labels: v => [...new Set((Array.isArray(v) ? v.slice(0, 60) : []).map(x => str(x, 24).toLowerCase()).filter(Boolean))],
-};
-function taskPart(t, k, { was, [k]: v }) {
-  const fit = TASK_PARTS[k], from = was && typeof was === 'object' ? was[k] : undefined;
-  return from === undefined ? fit(v) : fit(Merge.keep(fit(from), fit(v), t[k] || fit(null), 'both'));
 }
 
 const taskFlow = require('./taskflow')({ P, store, getMembers: () => members, perms, bus, postChat: (...a) => postChat(...a), saveTask: t => saveTask(t), loadTasks: () => loadTasks(), str, nameOf: x => nameOf(x) });   // feat/tasks-company: assign → accept, Council claims
@@ -986,7 +972,7 @@ function connectRepo(pid, gh) {   // bind owner/name as the project's code repos
   })().finally(() => repoBinding.delete(pid));
   repoBinding.set(pid, job); return job;
 }
-const soloImport = require('./soloimport')({ P, docs, postChat, store, str, saveTask, createTask, rooms, base: baseStore, company: () => company, connectRepo, chatx, docsx, board, pins: { bring: (...a) => pinsHub.bring(...a) } });   // phone tribe -> host (docs/MOBILE.md)
+const soloImport = require('./soloimport')({ P, docs, postChat, store, str, createTask, rooms, base: baseStore, company: () => company, connectRepo, chatx, docsx, board, pins: { bring: (...a) => pinsHub.bring(...a) } });   // phone tribe -> host (docs/MOBILE.md)
 const siteTpl = require('./sitetemplates')({ P, base: baseStore, siteDir: pid => showcase.siteDir(pid), postChat, nameOf, isManager: (pid, me) => !!me && me.role !== 'agent' && (me.role === 'host' || ((P.get(pid) || {}).members || {})[me.id] === 'host') });   // v0.25: site templates
 talent = require('./talent')({ P, base: baseStore, id, getMembers: () => members, nameOf, postChat, broadcast, bus, dms, approvals, askai, workshop, perms, makeInvite, linkFor, tribeName: () => tribe.name, ledger, loadTasks: () => loadTasks(), saveTask: t => saveTask(t), createTask: o => createTask(o), taskFlow,   // v0.27 company: Work (gigs, hiring, time bank, compute)
   joinProject: (mid, pid) => { const mem = memberById(mid); if (!mem) return; if (Array.isArray(mem.projects) && !mem.projects.includes(pid)) mem.projects.push(pid); P.addMember(pid, mid, P.scoped(mem) ? 'builder' : mem.role); saveMembers(); pushPresence(); rooms.pushProjects(); } });
@@ -2090,13 +2076,7 @@ async function apiInProject(req, res, url) {
       }
       taskFlow.assigned(t, prevAssignee, me);   // pending until the person accepts (taskflow.js notifies them)
       if (body.order !== undefined && Number.isFinite(Number(body.order))) t.order = Number(body.order);
-      if (body.body !== undefined) t.body = taskPart(t, 'body', body);
-      if (body.due !== undefined) t.due = dueOk(body.due);
-      if (body.type !== undefined) { if (TASK_TYPES.includes(body.type)) t.type = body.type; else delete t.type; }   // feat/setup-flow
-      if (body.doer !== undefined) { if (TASK_DOERS.includes(body.doer)) t.doer = body.doer; else delete t.doer; }
-      // v0.27.2 task drawer: a small checklist and a few labels
-      if (body.subtasks !== undefined) { const l = taskPart(t, 'subtasks', body).slice(0, 30); if (l.length) t.subtasks = l; else delete t.subtasks; }
-      if (body.labels !== undefined) { const l = taskPart(t, 'labels', body).slice(0, 6); if (l.length) t.labels = l; else delete t.labels; }
+      TaskCore.put(t, body);   // its text, date, kind, doer, steps and labels
       t.updated = new Date().toISOString(); t.updatedBy = me.id;
       return send(res, 200, { task: saveTask(t) });
     }

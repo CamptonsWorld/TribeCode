@@ -61,6 +61,9 @@ let n = 0; const ok = what => { n++; console.log(`ok ${n} - ${what}`); };
   assert.equal(note('milk\neggs', 'milk\neggs\nbread', 'milk 2\neggs'), 'milk 2\neggs\nbread'); assert.equal(note('milk', 'milk\nbread', 'milk\nbutter'), 'milk\nbutter\nbread');
   assert.equal(note('milk', 'milk for Sam', 'milk for Ana'), 'milk for Ana\nmilk for Sam'); assert.equal(note('a', '', 'a'), '');
   ok('a note written on two devices: no line is lost');
+  const list = (was, mine, theirs) => M.keep(was, mine, theirs, 'both').join(' ');
+  assert.equal(list(['a', 'b'], ['b', 'c'], ['a', 'b', 'd']), 'b d c'); assert.equal(list(['a'], ['b'], ['c']), 'c b'); assert.equal(list(['a'], [], ['a', 'b']), 'b'); assert.equal(list([], ['a', 'b'], ['b', 'c']), 'b c a'); assert.equal(list(['a', 'b'], ['a'], ['b']), '');
+  ok('labels from two people: what one took out is out, what each put in is in');
 }
 // ---------- laws, on records made by chance ----------
 {

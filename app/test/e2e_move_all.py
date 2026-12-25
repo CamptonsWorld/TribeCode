@@ -29,7 +29,7 @@ EVERYTHING = "async png => { " + HAVE + """
   await A('/chat/general/images', 'POST', { items: [{ data: png, mime: 'image/png' }, { data: png, mime: 'image/png' }], text: 'two of them' });
   await A('/chat/general/file', 'POST', { data: btoa('level one'), mime: 'text/plain', name: 'level.txt', text: '' });
   await A('/chat/general/voice', 'POST', { data: btoa('voice'), mime: 'audio/webm;codecs=opus', dur: 4, transcript: 'we need more lamps' });
-  await A('/tasks', 'POST', { title: 'paint the owl', assignee: 'me' }); await A('/pins', 'POST', { surface: 'preview', target: { href: '/' }, text: 'too dark here' }); await A('/proposals', 'POST', { title: 'Two players', body: 'why not' });
+  const owl = (await A('/tasks', 'POST', { title: 'paint the owl', assignee: 'me', type: 'design', due: '2027-01-05' })).task.id; await A('/tasks/' + owl, 'PATCH', { labels: ['night'], subtasks: [{ t: 'eyes', done: true }, { t: 'wings', done: false }], doer: 'me' }); await A('/pins', 'POST', { surface: 'preview', target: { href: '/' }, text: 'too dark here' }); await A('/proposals', 'POST', { title: 'Two players', body: 'why not' });
   await A('/scratch', 'PUT', { notes: [{ text: 'remember the owl' }] }); await A('/profile', 'PATCH', { bio: 'I paint lamps' }); await A('/flint/learned', 'POST', { say: 'lamp time', means: 'open the whiteboard' });
   await A('/whiteboard'); await A('/whiteboard/main/ops', 'POST', { ops: [{ id: 'sticky1', t: 'sticky', v: 1, x: 1, y: 1, w: 99, h: 99, text: 'board words' }, { id: 'image1', t: 'image', src: wall, v: 1, x: 1, y: 1, w: 50, h: 50 }] });
   const second = (await A('/whiteboard', 'POST', { name: 'Second board' })).board.id; await A(`/whiteboard/${second}/ops`, 'POST', { ops: [{ id: 'text1', t: 'text', v: 1, x: 1, y: 1, w: 99, h: 20, text: 'more words' }] });
@@ -94,6 +94,7 @@ def whole(b):
     assert [t["body"] for t in get(f"/docs/{look}/comments")["threads"]] == ["make it warmer"] and [c["text"] for p in get("/pins")["pins"] for c in p["thread"]] == ["too dark here"]
     ideas = get("/proposals")["proposals"]; assert [(p["title"], p["status"]) for p in ideas] == [("Two players", "approved")], ideas
     tasks = get("/tasks")["tasks"]; assert [t["title"] for t in tasks].count("paint the owl") == 1 and next(t for t in tasks if t["title"] == "paint the owl")["assignee"], tasks
+    owl = next(t for t in tasks if t["title"] == "paint the owl"); assert (owl.get("type"), owl.get("due"), owl.get("labels"), owl.get("subtasks"), owl.get("doer")) == ("design", "2027-01-05", ["night"], [{"t": "eyes", "done": True}, {"t": "wings", "done": False}], "me"), f"with its kind, date, label and steps: {owl}"
     boards = {x["name"]: get(f"/whiteboard/{x['id']}")["board"]["elements"] for x in get("/whiteboard")["boards"]}; assert sorted(boards) == ["Second board", "Team board"] and boards["Second board"]["text1"]["text"] == "more words"
     wall = boards["Team board"]["image1"]["src"]; assert boards["Team board"]["sticky1"]["text"] == "board words" and len(api(f"/uploads/{wall}/raw", tok, pid, raw=True)) == n, "with the picture on it"
     assert [x["count"] for x in get("/canvas")["files"]] == [1] and [x["text"] for x in get("/scratch")["notes"]] == ["remember the owl"] and get("/profile")["profile"]["bio"] == "I paint lamps"

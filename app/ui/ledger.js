@@ -331,7 +331,7 @@
     delete document.body.dataset.scope;
     sec.classList.remove('hidden');
     document.body.classList.remove('mobile-chat', 'drawer-open');
-    document.body.dataset.view = NAME; open = true;
+    window.TribeUI.page(NAME); open = true;
     const crumb = $('#crumb-label'); if (crumb) crumb.textContent = 'Money';
     if (location.hash !== HASH) history.replaceState(null, '', location.pathname + location.search + HASH);
     try { C.sendActivity && C.sendActivity('Money'); } catch {}

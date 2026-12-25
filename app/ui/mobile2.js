@@ -269,7 +269,7 @@
     App().show('home');                                  // resets the shell (drawer, breadcrumbs, previews)
     $$('#main > section').forEach(s => s.classList.add('hidden'));
     ensureUpdatesView().classList.remove('hidden');
-    document.body.dataset.view = 'updates';
+    window.TribeUI.page('updates');
     $$('[data-nav]').forEach(b => b.classList.remove('on'));
     cur = 'updates'; paintRack(); enter($('#view-updates'));
     renderUpdates(); loadUpdates();

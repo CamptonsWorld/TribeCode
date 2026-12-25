@@ -132,6 +132,7 @@
   C.on('project', () => {
     pulses[cur()] = 0;
     const v = App().view() === 'hub' ? 'home' : App().view();   // picking a project from the Global Hub opens it
+    const main = $('#main'); if (main) main.scrollTop = 0;   // the other project's page, from its top
     App().reloadChat();
     // Lists other views keep in memory belong to the old project: reload them so live events land in the right list.
     for (const k of ['TribeTasks', 'TribeBoard', 'TribeBugs']) { const m = window[k]; if (m && m.load && !['tasks', 'board', 'bugs'].includes(v)) try { m.load(); } catch {} }
@@ -1044,7 +1045,7 @@ ${canEdit ? `        <section class="pj-context pj-files-slim${filesOpen ? ' ope
     } catch (e) { status(`<div class="np-err">${esc(e.message)}</div>`); if (!$('#np-status')) toast(e.message); throw e; }
   }
   function askGit(p) {
-    modal().classList.remove('hidden');
+    modal().classList.remove('hidden'); body().classList.remove('np-setup');
     body().innerHTML = `<h2>${label(p)} is not a code repository yet</h2>
       <p class="lead">Make it one so everyone gets their own branch and every change is attributed. TribeCode runs <code>git init</code>, adds a .gitignore for node_modules, build folders and .env, and saves a first version. Nothing leaves this computer.</p>
       <div class="modal-foot"><button class="btn" id="np-later">Not now</button><button class="btn primary" id="np-git">Make it a code repository</button></div>`;

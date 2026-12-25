@@ -283,6 +283,9 @@ def main():
             pg.evaluate("document.querySelector('#board .tk-cols').firstElementChild.style.display = 'none'"); pg.wait_for_timeout(300)
             room = pg.evaluate("() => { const m = document.querySelector('#main'), r = document.querySelector('.ui-ruler'), a = m.scrollHeight; r.style.display = 'none'; const b = m.scrollHeight; r.style.display = ''; return [a, b]; }")
             assert room[0] == room[1], ("and no empty room is left below when the page gets shorter", room)
+            # another page opens at its top, not as far down as this one was
+            pg.evaluate("document.querySelector('#main').scrollTop = 1e6"); pg.evaluate("TribeApp.show('home')"); pg.wait_for_timeout(300); at = pg.evaluate("(() => { const m = document.querySelector('#main'); return [m.scrollTop, m.scrollHeight - m.clientHeight]; })()")
+            assert at[0] == 0 and at[1] > 50, ("the dashboard opened further down", at); pg.evaluate("TribeApp.show('tasks')"); pg.wait_for_selector("#board .tk-cols")
             pg.set_viewport_size({"width": 1280, "height": 900}); pg.evaluate("document.querySelector('#board .tk-cols').firstElementChild.style.display = ''")
 
             # 10. Board view: four columns (two by two on a narrow board), wide enough for titles; the choice sticks

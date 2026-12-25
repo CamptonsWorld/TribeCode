@@ -70,7 +70,7 @@
       document.querySelectorAll('.main > section[id^="view-"]').forEach(s => { if (s !== sec) s.classList.add('hidden'); });
       sec.classList.remove('hidden');
       document.body.classList.remove('mobile-chat', 'drawer-open');
-      document.body.dataset.view = NAME; open_ = true;
+      window.TribeUI.page(NAME); open_ = true;
       document.querySelectorAll('[data-nav].on, [data-go].on').forEach(b => b.classList.remove('on'));
       // Work is part of your dashboard (router.js): the global sidebar stays, the crumb and the link say Work
       const cl = $('#crumb-label'); if (cl) cl.textContent = 'Work';

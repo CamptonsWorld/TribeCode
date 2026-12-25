@@ -88,7 +88,9 @@ def folders(b, token, home):
     for name, how in (("corner-shop", mac), ("book-club", windows)):
         lies = Path(home) / name; lies.mkdir(); (lies / "README.md").write_text("# " + name); (lies / "index.html").write_text("<h1>hi</h1>")
         pg = desktop(b, token, how); pg.evaluate("([fx, lies]) => { window.__lies = lies; window.__fx = fx; }", [{name: {"README.md": "# " + name, "index.html": "<h1>hi</h1>"}}, str(lies)]); DZ.setup(pg); pg.evaluate("Object.assign(__FX, __fx)")
-        if how is mac: pg.evaluate("n => __dropTree('#pj-plus', n)", name)   # on the +
+        if how is mac:   # on the +
+            pg.evaluate("n => __dropTree('#pj-plus', n)", name); ES.until(pg, "!!document.querySelector('#np-later')", 20, "the question about git")
+            assert pg.evaluate("parseFloat(getComputedStyle(document.querySelector('#invite-body')).paddingLeft)") >= 16, "the question has room around its words"
         else:   # anywhere, and then the choice
             pg.evaluate("n => __dropTree(document.body, n, 700, 400)", name); pg.click("#dz-sheet [data-dz-choice=newproj]")
             ES.until(pg, "(document.querySelector('#np-input') || {}).value === window.__lies", 9, "the new project is that folder"); pg.click("#np-create")
@@ -98,6 +100,11 @@ def folders(b, token, home):
     pg = desktop(b, token, mac + "window.__TAURI__.dialog = { open: async () => null };"); pg.evaluate("lies => { window.__lies = lies; }", str(lies)); DZ.setup(pg)
     pg.evaluate("__dropTree(document.body, 'weather-py', 700, 400)"); pg.evaluate("TribeHome.folder = o => { window.__home = o; }"); pg.click("#dz-sheet [data-dz-choice=home]"); ES.until(pg, "!!window.__home", 5, "the picker"); assert pg.evaluate("window.__home.path") == str(lies)
     assert pg.evaluate("TribeDropZone.realPaths([])") == [str(lies)]; pg.evaluate("TribeClient.base = () => 'https://friends.example.com'"); assert pg.evaluate("TribeDropZone.realPaths([])") == []; pg.context.close()
+
+
+def invite_link(b):   # tribecode://invite opens the app for the very first time: a tribe starts here at once, not after half a minute
+    cx = b.new_context(viewport={"width": 1440, "height": 900}); cx.add_init_script(ES.STUB); cx.add_init_script(WINDOW + "localStorage.removeItem('tribecode.personalized'); window.__TAURI__.deepLink = { getCurrent: async () => ['tribecode://invite'], onOpenUrl: async () => {} };"); cx.route("http://tauri.localhost/**", ES.serve)
+    pg = cx.new_page(); pg.goto("http://tauri.localhost/?screenintro=0"); ES.until(pg, "window.__inv.some(x => x[0] === 'host_start')", 12, "a tribe starts for the link"); cx.close()
 
 
 def own_files():
@@ -119,9 +126,9 @@ def main():
         with sync_playwright() as p:
             b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-proxy-server", "--host-resolver-rules=MAP tribe.test 127.0.0.1", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream",
                                                                                   "--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessSendPreflights"])
-            printing(b, token); calls(b, token); folders(b, token, tmp); b.close()
+            printing(b, token); calls(b, token); folders(b, token, tmp); invite_link(b); b.close()
     finally: srv.terminate(); srv.wait(10)
-    print("e2e_desktop_window: OK (documents and slides print clean, without a second window; a call goes on in the person's own browser; a dropped folder becomes a project in its own place; the Mac is told what the microphone is for)")
+    print("e2e_desktop_window: OK (documents and slides print clean, without a second window; a call goes on in the person's own browser; a dropped folder becomes a project in its own place; an invite link starts a tribe here; the Mac is told what the microphone is for)")
 
 
 if __name__ == "__main__":

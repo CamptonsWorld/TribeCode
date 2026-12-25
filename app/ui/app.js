@@ -135,7 +135,7 @@
     document.querySelectorAll('[data-nav]').forEach(b => b.classList.toggle('on', b.dataset.nav === view));
     document.querySelectorAll('[data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === view && !b.textContent.includes('Milestones')));
     const crumb = $('#crumb-label'); if (crumb) crumb.textContent = VIEWS[view];
-    document.body.dataset.view = view;
+    window.TribeUI.page(view);
     if (view === 'tasks') { window.TribeTasks.load(); if (window.TribeLanes) window.TribeLanes.load(); }   // feat/board: the lanes over the tasks
     if (view === 'board') drawn = window.TribeBoard.load();
     if (view === 'docs') drawn = window.TribeDocs.load();
@@ -818,7 +818,8 @@
   };
   // tribecode://invite (Invite-A-Friend.bat) or ?invite=1: a fresh project and its link, copied, as soon as hosting is up.
   async function instantWhenReady() {
-    for (let i = 0; i < 120 && !(C.connected() && window.TribeFlow); i++) await new Promise(r => setTimeout(r, 250));
+    // a tribe may be on its way: this device knows one, or it is starting here. Otherwise nobody has to wait for it
+    for (let i = 0; i < 120 && (i < 8 || C.hasToken() || startingNow()) && !(C.connected() && window.TribeFlow); i++) await new Promise(r => setTimeout(r, 250));
     if (!C.connected()) { if (window.TribeHost && window.TribeHost.isDesktop) await hostHere().catch(() => {}); for (let i = 0; i < 60 && !C.connected(); i++) await new Promise(r => setTimeout(r, 250)); }
     if (C.connected() && window.TribeFlow) window.TribeFlow.instant(); else toast('Start or join a tribe first');
   }

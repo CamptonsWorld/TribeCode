@@ -55,7 +55,7 @@
     document.querySelectorAll('.main > section[id^="view-"]').forEach(x => { if (x !== sec) x.classList.add('hidden'); });
     sec.classList.remove('hidden');
     document.body.classList.remove('mobile-chat', 'drawer-open');
-    document.body.dataset.view = NAME; open = true;
+    window.TribeUI.page(NAME); open = true;
     document.querySelectorAll('[data-nav].on, [data-go].on').forEach(b => b.classList.remove('on'));
     try { C.sendActivity && C.sendActivity('Company'); } catch {}
     const crumb = $('#crumb-label'); if (crumb) crumb.textContent = 'Company';

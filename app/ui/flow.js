@@ -256,13 +256,12 @@
     document.body.classList.remove('drawer-open', 'mobile-chat');
     document.querySelectorAll('#main > section').forEach(s => s.classList.add('hidden'));
     cur = k; sectionFor(k).classList.remove('hidden');
-    document.body.dataset.view = 'flow-' + k;
+    window.TribeUI.page('flow-' + k);
     const crumb = $('#crumb-label'); if (crumb) crumb.textContent = k === 'roles' ? 'Roles' : 'Updates';
     document.querySelectorAll('[data-nav]').forEach(b => b.classList.remove('on'));
     document.querySelectorAll('[data-flow-nav]').forEach(b => b.classList.toggle('on', b.dataset.flowNav === k));
     $('#nest-updates') && $('#nest-updates').classList.toggle('on', k === 'updates');
     if (k === 'updates') updates(); else roles();
-    $('#main').scrollTop = 0;
     try { C.sendActivity(k === 'roles' ? 'Roles' : 'Updates'); } catch {}
   }
   function hideMine() {

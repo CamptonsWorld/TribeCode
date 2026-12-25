@@ -178,6 +178,11 @@
     follow([main, ...main.children]); new MutationObserver(l => l.forEach(m => follow([...m.addedNodes]))).observe(main, { childList: true });
   }
   { const main = document.getElementById('main'); if (main && window.ResizeObserver) holdPlace(main); }
+  //   TribeUI.page(name)      which page is open. A new one opens at its top, not where the one before it was scrolled to.
+  function page(name) {
+    const main = document.getElementById('main'), b = document.body; if (b.dataset.view === name) return;
+    b.dataset.view = name; if (main) main.scrollTop = 0;
+  }
 
   // ---------- printing ----------
   //   TribeUI.print(html)      html: a whole page as text. Its own styles and @page rules count, its scripts don't run.
@@ -240,5 +245,5 @@
     return () => { if (had.size) all().forEach(x => { const h = had.get(name(x)); if (!h) return; if (tick(x)) x.checked = h.v; else x.value = h.v; if (h.on && x !== document.activeElement) { x.focus({ preventScroll: true }); try { x.setSelectionRange(h.s, h.e); } catch {} } }); };
   }
 
-  const TribeUI = window.TribeUI = { empty, emptyHTML, bindEmpty, typed, layers, sheet, adopt, dismiss, sure, ask, copy, calm, print, emptyAction: null, emptyHow: (window.TribeUI && window.TribeUI.emptyHow) || null };
+  const TribeUI = window.TribeUI = { empty, emptyHTML, bindEmpty, typed, layers, sheet, adopt, dismiss, sure, ask, copy, calm, page, print, emptyAction: null, emptyHow: (window.TribeUI && window.TribeUI.emptyHow) || null };
 })();

@@ -1,0 +1,74 @@
+name: Try the installed app
+on:
+  push:
+    branches: ['try/app-android']
+permissions:
+  contents: read
+concurrency: { group: try-released, cancel-in-progress: true }
+jobs:
+  windows-build:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: app/src-tauri -> target
+      - name: Cache Tauri's bundling tools
+        uses: actions/cache@v6
+        with:
+          path: ~/AppData/Local/tauri
+          key: tauri-tools-windows-latest-v2
+      - name: Pre-fetch the Windows installer tools
+        continue-on-error: true
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          function Fetch($tag, $repo, $pattern, $dir) {
+            for ($i = 0; $i -lt 5; $i++) { gh release download $tag --repo $repo --pattern $pattern --dir $dir --clobber; if ($LASTEXITCODE -eq 0) { return $true }; Start-Sleep -Seconds 20 }
+            return $false
+          }
+          $t = Join-Path $env:LOCALAPPDATA 'tauri'; $n = Join-Path $t 'NSIS'
+          New-Item -ItemType Directory -Force $t | Out-Null
+          if (-not (Test-Path (Join-Path $n 'makensis.exe'))) {
+            if (Fetch 'nsis-3.13' 'tauri-apps/binary-releases' 'nsis-3.13.zip' $env:RUNNER_TEMP) {
+              Expand-Archive (Join-Path $env:RUNNER_TEMP 'nsis-3.13.zip') -DestinationPath $t -Force
+              if (Test-Path (Join-Path $t 'nsis-3.13')) { if (Test-Path $n) { Remove-Item $n -Recurse -Force }; Rename-Item (Join-Path $t 'nsis-3.13') 'NSIS' }
+            }
+          }
+          $d = Join-Path $n 'Plugins\x86-unicode\additional'
+          New-Item -ItemType Directory -Force $d | Out-Null
+          if (-not (Test-Path (Join-Path $d 'nsis_tauri_utils.dll'))) { Fetch 'nsis_tauri_utils-v0.5.3' 'tauri-apps/nsis-tauri-utils' 'nsis_tauri_utils.dll' $d | Out-Null }
+          Get-ChildItem $n -Recurse -Filter 'nsis_tauri_utils.dll' | ForEach-Object { $_.FullName }
+
+      - name: Build the tribe server sidecar
+        shell: bash
+        run: node scripts/build-sidecar.js
+      - name: Install Tauri CLI
+        working-directory: app
+        run: npm install
+      - name: A test build, not a release (no updater files, no signing)
+        shell: bash
+        run: |
+          node -e "const f='app/src-tauri/tauri.conf.json',c=require('./'+f);c.bundle.createUpdaterArtifacts=false;require('fs').writeFileSync(f,JSON.stringify(c,null,2))"
+      - name: Build
+        working-directory: app
+        run: npx tauri build --bundles nsis
+      - uses: actions/upload-artifact@v7
+        with:
+          name: TribeCode-nightly-windows-${{ github.run_number }}
+          path: app/src-tauri/target/release/bundle/nsis/*.exe
+          retention-days: 14
+      - name: v0.55.0 first, the way people have it today (has to fail)
+        continue-on-error: true
+        env: { GH_TOKEN: '${{ github.token }}', TRIBE_EXPECT_VERSION: '0.55.0' }
+        run: |
+          gh release download v0.55.0 --repo CamptonsWorld/TribeCode --pattern '*x64-setup.exe' --dir rel
+          node app/test/installed_app_test.js (Get-ChildItem rel/*.exe | Select-Object -First 1).FullName
+      # The other tests drive a browser, or the service alone. This is the app a person installs
+      - name: Install it, open it, put a tribe on this computer
+        run: node app/test/installed_app_test.js (Get-ChildItem app/src-tauri/target/release/bundle/nsis/*.exe | Select-Object -First 1).FullName

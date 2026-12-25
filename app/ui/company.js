@@ -234,7 +234,8 @@
       ${sec('activity', 'activity', 'Activity', 'What happened lately', activityCard(c, d))}
       ${sample || !window.TribeCompanyBoard ? '' : '</details>'}`;
   }
-  function draw() {
+  const draw = () => { const sec = section(); if (sec && open) window.TribeUI.calm(sec, paint); };   // what you typed isn't lost while you press Save
+  function paint() {
     const sec = section(); if (!sec || !open) return;
     if (busyTyping(sec)) { if (!ui.pending) { ui.pending = true; document.activeElement.addEventListener('blur', () => setTimeout(() => { ui.pending = false; draw(); }, 150), { once: true }); } return; }
     if (!C.connected()) { sec.innerHTML = `<div class="co-wrap"><div class="card co-empty"><span class="eyebrow">Company</span><h2>Join or start a tribe first</h2></div></div>`; return; }

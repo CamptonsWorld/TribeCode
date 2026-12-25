@@ -36,10 +36,10 @@ pub fn open(app: &App) -> tauri::Result<()> {
         NewWindowResponse::Deny
     });
     #[cfg(target_os = "linux")]
-    let window = if std::env::var_os("TC_NO_MIC").is_some() { window } else { window.on_permission_request(|_webview, kind| {
+    let window = window.on_permission_request(|_webview, kind| {
         use tauri::webview::{PermissionKind::*, PermissionResponse::*};
         if matches!(kind, Microphone | Camera) { Allow } else { Default }
-    }) };
+    });
     #[cfg(not(windows))]
     let window = window.on_download(|webview, event| {
         if let tauri::webview::DownloadEvent::Finished { success, .. } = event {
@@ -49,10 +49,10 @@ pub fn open(app: &App) -> tauri::Result<()> {
         true
     });
     // Not on Linux: the web view there hands a page no dropped files, so the app takes them (app/ui/dropzone.js).
-    let native = std::env::var_os("TC_NATIVE_DROPS").is_some() || (cfg!(target_os = "linux") && std::env::var_os("TC_WEB_DROPS").is_none());
-    let window = if native { window } else { window.disable_drag_drop_handler() };
-    let mut window = if std::env::var_os("TC_NATIVE_DROPS").is_some() { window } else { window.prevent_overflow() };
-    if let (Some(screen), Some(w), Some(h)) = (app.primary_monitor()?, config.min_width.filter(|_| std::env::var_os("TC_NATIVE_DROPS").is_none()), config.min_height) {
+    #[cfg(not(target_os = "linux"))]
+    let window = window.disable_drag_drop_handler();
+    let mut window = window.prevent_overflow();
+    if let (Some(screen), Some(w), Some(h)) = (app.primary_monitor()?, config.min_width, config.min_height) {
         let room = screen.work_area().size.to_logical::<f64>(screen.scale_factor());
         window = window.min_inner_size(w.min(room.width), h.min(room.height)).maximized(config.width > room.width || config.height > room.height);
     }

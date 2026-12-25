@@ -136,7 +136,8 @@
   // ---------- drawing a part anew while somebody uses it ----------
   //   TribeUI.calm(el, draw)
   //     A click is a press and a release on the same button. A part that follows the tribe live waits with its drawing until
-  //     the mouse is up again, or the click would hit nothing. And the button you are on with the keyboard keeps the focus.
+  //     the mouse is up again, or the click would hit nothing. And the button or empty field you are on keeps the focus, so
+  //     what you type next lands in it. (A field with words in it is the page's own matter: it waits with its drawing.)
   const later = new Map(); let pressed = null;
   addEventListener('pointerdown', e => { pressed = e.target; }, true);
   const released = () => { pressed = null; if (later.size) setTimeout(() => { const l = [...later.values()]; later.clear(); l.forEach(f => f()); }, 0); };   // the click comes first
@@ -144,10 +145,29 @@
   function calm(el, draw) {
     if (pressed && el.contains(pressed)) { if (!later.size) setTimeout(() => { if (later.size) released(); }, 2000); later.set(el, draw); return; }   // a release that never came
     later.delete(el);
-    const on = document.activeElement, was = on && on !== el && el.contains(on) && !on.matches('input, textarea, select') ? on.outerHTML : '';
+    const on = document.activeElement, was = on && on !== el && el.contains(on) && !(on.matches('input, textarea, select') && on.value) ? on.outerHTML : '';
     draw();
     if (was && !on.isConnected && document.activeElement === document.body) { const n = [...el.querySelectorAll(on.localName)].find(x => x.outerHTML === was); if (n) n.focus({ preventScroll: true }); }
   }
+  // Every other part: when a button is drawn anew between the press and the release, the browser tells nobody, and the click
+  // is lost. The button's new copy gets it: the same button of the same thing (ids and data- values up to the page, or else
+  // the words), still under the pointer.
+  const trail = el => { const l = []; for (; el && el.dataset; el = el.parentElement) l.push(el); return l; };
+  const same = l => (l[0].id || Object.keys(l[0].dataset).length ? '' : l.slice(0, 2).map(x => x.textContent).join('|')) + l.map(x => `<${x.localName}#${x.id}${JSON.stringify(x.dataset)}`).join('');
+  let held = null, clicked = null;
+  addEventListener('pointerdown', e => {
+    clicked = held = null; if (!e.isPrimary || e.button || !e.target.closest || e.target.closest('input:not([type=checkbox]):not([type=radio]), textarea, select, [contenteditable], canvas')) return;
+    held = { trail: trail(e.target.closest('button, a, summary, label, [tabindex="0"]') || e.target), at: e.timeStamp };
+  }, true);
+  addEventListener('pointercancel', () => { held = null; }, true);
+  addEventListener('click', e => { clicked = e.target; }, true);
+  addEventListener('pointerup', e => {
+    const h = held; held = null; if (!h || !h.trail.length || h.trail[0].isConnected || e.timeStamp - h.at > 700) return;   // longer than that is a hold, not a click
+    setTimeout(() => {
+      const was = same(h.trail), n = trail(document.elementFromPoint(e.clientX, e.clientY)).find((x, i, l) => x.localName === h.trail[0].localName && same(l.slice(i)) === was);
+      if (n && !(clicked && n.contains(clicked))) n.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, view: window, clientX: e.clientX, clientY: e.clientY }));
+    }, e.pointerType === 'mouse' ? 0 : 350);   // a finger's own click may still be on its way
+  }, true);
   // The page keeps its place. Safari's engine (an iPhone too, and the app on a Mac and on Linux) first lays a part with
   // container-type out without what is new in it. For that moment the page is short, and it jumped up whenever a card moved
   // on the Work board. A ruler beside the views holds the height until the new one is known.

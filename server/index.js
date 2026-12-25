@@ -566,6 +566,19 @@ function createTask({ title, by, status = 'backlog', assignee = null, body = '',
   return saveTask(t);
 }
 
+// The words, the steps and the labels of a task. A friend, or an agent with its progress note, can be in the same task: when
+// `was` says what a change started from, everything each of them changed stays (app/ui/merge.js, docs/COPIES.md).
+const Merge = require('../app/ui/merge.js');
+const TASK_PARTS = {
+  body: v => str(v, 20000),
+  subtasks: v => (Array.isArray(v) ? v.slice(0, 60) : []).map(s => ({ t: str(s && s.t, 200), done: !!(s && s.done) })).filter(s => s.t),
+  labels: v => [...new Set((Array.isArray(v) ? v.slice(0, 60) : []).map(x => str(x, 24).toLowerCase()).filter(Boolean))],
+};
+function taskPart(t, k, { was, [k]: v }) {
+  const fit = TASK_PARTS[k], from = was && typeof was === 'object' ? was[k] : undefined;
+  return from === undefined ? fit(v) : fit(Merge.keep(fit(from), fit(v), t[k] || fit(null), 'both'));
+}
+
 const taskFlow = require('./taskflow')({ P, store, getMembers: () => members, perms, bus, postChat: (...a) => postChat(...a), saveTask: t => saveTask(t), loadTasks: () => loadTasks(), str, nameOf: x => nameOf(x) });   // feat/tasks-company: assign → accept, Council claims
 
 // ---------- brain, board, docs ----------
@@ -883,7 +896,7 @@ claudeAuth = require('./agentauth')({ store: baseStore, hash, id, limited, membe
 dashboard = makeHub({ P, base: baseStore, getMembers: () => members, presenceFor, loadTasks: () => loadTasks(), docs, approvals, flow: null, secretary, workshop, pocket, sendTo,
   isOnline: mid => online.has(mid), nameOf, str, slug, brain, coord, people, hubFor, preview, agentSeen, idleMs: AGENT_IDLE });
 // The global scratchpad (server/scratch.js): private quick notes per member, filed into a project later.
-const scratch = makeScratch({ P, base: baseStore, docs, createTask: o => createTask(o), id, str, brain });
+const scratch = makeScratch({ P, base: baseStore, docs, createTask: o => createTask(o), id, str, brain, tell: sendTo });
 dashboard.useScratch(mid => scratch.load(mid));   // Home's Ask and Refine with AI read your own notes
 // Insights for the Home panel (server/insights.js): explorer findings, host health checks, the Secretary's ideas.
 const insights = require('./insights')({ P, base: baseStore, brain, getMembers: () => members, hasToken: W.hasToken, secretary, version: VERSION, appRoot: path.join(__dirname, '..'), repoOf: p => p.repo || null });
@@ -2077,13 +2090,13 @@ async function apiInProject(req, res, url) {
       }
       taskFlow.assigned(t, prevAssignee, me);   // pending until the person accepts (taskflow.js notifies them)
       if (body.order !== undefined && Number.isFinite(Number(body.order))) t.order = Number(body.order);
-      if (body.body !== undefined) t.body = str(body.body, 20000);
+      if (body.body !== undefined) t.body = taskPart(t, 'body', body);
       if (body.due !== undefined) t.due = dueOk(body.due);
       if (body.type !== undefined) { if (TASK_TYPES.includes(body.type)) t.type = body.type; else delete t.type; }   // feat/setup-flow
       if (body.doer !== undefined) { if (TASK_DOERS.includes(body.doer)) t.doer = body.doer; else delete t.doer; }
       // v0.27.2 task drawer: a small checklist and a few labels
-      if (body.subtasks !== undefined) { const l = Array.isArray(body.subtasks) ? body.subtasks.slice(0, 30).map(s => ({ t: str(s && s.t, 200), done: !!(s && s.done) })).filter(s => s.t) : []; if (l.length) t.subtasks = l; else delete t.subtasks; }
-      if (body.labels !== undefined) { const l = Array.isArray(body.labels) ? [...new Set(body.labels.map(x => str(x, 24).toLowerCase()).filter(Boolean))].slice(0, 6) : []; if (l.length) t.labels = l; else delete t.labels; }
+      if (body.subtasks !== undefined) { const l = taskPart(t, 'subtasks', body).slice(0, 30); if (l.length) t.subtasks = l; else delete t.subtasks; }
+      if (body.labels !== undefined) { const l = taskPart(t, 'labels', body).slice(0, 6); if (l.length) t.labels = l; else delete t.labels; }
       t.updated = new Date().toISOString(); t.updatedBy = me.id;
       return send(res, 200, { task: saveTask(t) });
     }

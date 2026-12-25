@@ -17,7 +17,7 @@
 // on (public repos; a private one says so plainly).
 //
 // Public: window.TribeCopies = { copyable, keep, read, peek, makeRoom, touch, setBase, getBase, merge3, choose, describe,
-//                                mergeOrAsk, pending, send, get, lastContact, history, fromGitHub, on }
+//                                mergeOrAsk, follow, pending, send, get, lastContact, history, fromGitHub, on }
 (function (root) {
   'use strict';
   const C = () => root.TribeClient;
@@ -73,89 +73,7 @@
 
   // ---------- the merge ----------
   const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
-  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  const idList = a => Array.isArray(a) && a.length > 0 && a.every(x => isObj(x) && x.id != null);
-  const nameOf = (o, fallback) => {
-    if (!isObj(o)) return fallback;
-    const pr = isObj(o.props) ? o.props : {}, words = x => (typeof x === 'string' && x.trim() ? x.trim() : '');
-    const n = words(o.name) || words(o.title) || words(o.label) || words(o.heading) || words(pr.title) || words(pr.heading) || words(pr.name) || words(pr.text) || words(o.text) || o.type || o.kind || o.id;
-    const kind = o.type && n !== o.type ? `${String(o.type).replace(/[-_]/g, ' ')}: ` : '';
-    return (kind + String(n || fallback)).slice(0, 70);
-  };
-  // merge3(base, mine, theirs, decisions?) -> { value, conflicts: [{ key, label, both, mine, theirs }] }
-  // decisions: { [key]: 'mine' | 'theirs' | 'both' } from choose(). Without one, a conflict keeps theirs for now.
-  function merge3(b, m, t, decisions) {
-    const conflicts = [], dec = decisions || {};
-    // part: the block the conflict is in ({ type, mine, theirs }: both sides of it), so the sheet can name it in plain words
-    const add = (key, label, both, mv, tv, part) => { if (!conflicts.some(c => c.key === key)) conflicts.push({ key, label, both, mine: mv, theirs: tv, part: part || null, path: key.split('#')[0] }); };
-    function walk(b, m, t, path, block) {
-      if (same(m, t)) return m;
-      if (same(m, b)) return t;
-      if (same(t, b)) return m;
-      if (isObj(m) && isObj(t)) {
-        const out = {}, bb = isObj(b) ? b : {};
-        const keys = Array.from(new Set([...Object.keys(t), ...Object.keys(m)]));
-        for (const k of keys) { const v = walk(bb[k], m[k], t[k], path + '/' + k, block); if (v !== undefined) out[k] = v; }
-        return out;
-      }
-      if ((idList(m) || (Array.isArray(m) && !m.length)) && (idList(t) || (Array.isArray(t) && !t.length)) && (b == null || idList(b) || (Array.isArray(b) && !b.length))) return list(b || [], m, t, path);
-      const key = block ? block.key : path, label = block ? block.label : path.split('/').filter(Boolean).slice(-1)[0] || T('the design');
-      const d = dec[key];
-      if (d === 'mine' || d === 'both') return m;
-      if (d !== 'theirs') add(key, label, false, m, t, block && block.part);
-      return t;
-    }
-    // a list of blocks: kept in their order, with mine's new blocks put after the block they followed in mine
-    function list(b, m, t, path) {
-      const bi = new Map(b.map(x => [String(x.id), x])), mi = new Map(m.map(x => [String(x.id), x])), ti = new Map(t.map(x => [String(x.id), x]));
-      const out = [];
-      for (const x of t) {
-        const id = String(x.id), key = path + '#' + id, label = nameOf(x, id), part = { type: x.type, mine: mi.get(id), theirs: x };
-        if (!mi.has(id)) {
-          if (!bi.has(id)) { out.push(x); continue; }                       // new on their side
-          if (same(bi.get(id), x)) continue;                                  // I removed it and they left it alone
-          const d = dec[key]; if (d === 'mine') continue; if (!d) add(key, label, false, undefined, x, part);   // I removed it, they changed it
-          out.push(x); continue;
-        }
-        const mv = mi.get(id), bv = bi.get(id);
-        if (bv && !same(mv, x) && !same(mv, bv) && !same(x, bv)) {           // both changed this block
-          const d = dec[key];
-          if (d === 'mine') { out.push(mv); continue; }
-          if (d === 'theirs') { out.push(x); continue; }
-          if (d === 'both') { out.push(x); out.push({ ...mv, id: copyId(id, ti, mi) }); continue; }
-          const inner = []; const v = walkInner(bv, mv, x, key, label, inner, part);
-          if (!inner.length) { out.push(v); continue; }                      // different parts of it: both kept
-          add(key, label, true, mv, x, part); out.push(x); continue;
-        }
-        out.push(walk(bv, mv, x, key, { key, label, part }));
-      }
-      // blocks only on my side: new ones go in; ones they removed come back only if I changed them
-      m.forEach((x, i) => {
-        const id = String(x.id); if (ti.has(id)) return;
-        const key = path + '#' + id, label = nameOf(x, id);
-        if (bi.has(id)) {
-          if (same(bi.get(id), x)) return;                                    // they removed it; I hadn't touched it
-          const d = dec[key]; if (d === 'theirs') return; if (!d) { add(key, label, false, x, undefined, { type: x.type, mine: x, theirs: undefined }); return; }
-        }
-        let at = out.length;
-        for (let j = i - 1; j >= 0; j--) { const p = out.findIndex(o => String(o.id) === String(m[j].id)); if (p >= 0) { at = p + 1; break; } }
-        if (i === 0) at = 0;
-        out.splice(at, 0, x);
-      });
-      return out;
-    }
-    function walkInner(b, m, t, key, label, inner, part) {   // the same block changed on both sides: did they touch the same field?
-      const saved = conflicts.length, v = walk(b, m, t, key, { key, label, part });
-      if (conflicts.length > saved) {   // a smaller block inside asks for itself; a field of this very block asks here
-        const got = conflicts.splice(saved);
-        got.forEach(c => (c.key === key ? inner.push(c) : conflicts.push(c)));
-      }
-      return v;
-    }
-    const value = walk(b, m, t, '', null);
-    return { value, conflicts };
-  }
-  const copyId = (id, a, b) => { let n = 2, v = id + '-' + n; while (a.has(v) || b.has(v)) v = id + '-' + (++n); return v; };
+  const merge3 = (...a) => root.TribeMerge.data(...a);   // merge.js: the server puts things together the same way
 
   // ---------- plain names for what both changed (p13): "Big title · “Today”", never a raw block id or field key ----------
   // o.part(type) -> the tool's own name for that kind of block (App Creator's parts, the website's sections).
@@ -203,7 +121,7 @@
     return new Promise(res => {
       let done = false; const dec = {};
       const end = v => { if (done) return; done = true; sh.close(); res(v); };
-      const row = (c, i) => { const d = describe(c, o); return `<div class="cp-row" data-cp="${i}"><span class="cp-what"><b>${esc(d.name)}</b>${d.detail ? `<small>${esc(d.detail)}</small>` : ''}</span><span class="cp-btns">
+      const row = (c, i) => { const d = o.show ? o.show(c) : describe(c, o); return `<div class="cp-row" data-cp="${i}"><span class="cp-what"><b>${esc(d.name)}</b>${d.detail ? `<small>${esc(d.detail)}</small>` : ''}${d.html || ''}</span><span class="cp-btns">
         <button type="button" class="btn sm" data-pick="mine">${esc(T('Keep mine'))}</button>
         <button type="button" class="btn sm" data-pick="theirs">${esc(T('Keep theirs'))}</button>
         ${c.both ? `<button type="button" class="btn sm" data-pick="both">${esc(T('Keep both'))}</button>` : ''}</span></div>`; };
@@ -233,6 +151,39 @@
     if (!first.conflicts.length) return { value: first.value, asked: false };
     const dec = await choose(first.conflicts, o); if (!dec) return null;
     return { value: merge3(base, mine, theirs, dec).value, asked: true };
+  }
+
+  // ---------- a thing that saves itself while you work on it ----------
+  // A store page, a film, a website's words: somebody else may change it in the same minute (docs/COPIES.md "Two people change the
+  // same thing"). A save says what it started from (`was`), the tribe puts both together (TribeMerge.keep) and answers with what
+  // it has now. What you changed since goes on top of that. One question at a time.
+  //   get()                what you have on the screen
+  //   set(value, was, now) show this: yours with theirs in it. was -> now is what changed for the tribe
+  //   put(value, was, o)   sends it; load() asks. Both answer with what the tribe has now
+  //   key                  where a change waits on this device until the tribe has it
+  // save() says true when the tribe has it, false when it waits here, and throws what the tribe says when it refuses. After the
+  // line was gone: heard(), then save().
+  function follow({ key, get, set, put, load }) {
+    const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b), copy = v => (v == null ? v : JSON.parse(JSON.stringify(v)));   // copies: what is on the screen goes on changing
+    const online = () => { const c = C(); return !!(c && c.connected && c.connected()); };
+    let was = null, line = Promise.resolve();
+    const both = (sent, now) => { const mine = copy(get()), next = copy(root.TribeMerge.keep(sent, mine, now)), old = was; was = copy(now); if (!eq(next, mine)) set(next, old, was); };
+    const wait = () => { if (key) store.set(key, eq(get(), was) ? null : { value: get(), was }); };
+    const turn = fn => (line = line.then(fn, fn));
+    return {
+      start(now) { was = copy(now); const w = key && store.get(key, null); return w ? root.TribeMerge.keep(w.was, w.value, copy(now)) : copy(now); },   // -> what to show: what waited here is on top
+      changed: () => !eq(get(), was),
+      save: () => turn(async () => {
+        const sent = copy(get()); if (eq(sent, was)) return true; let there = online();
+        if (there) try { both(sent, await put(sent, was)); } catch (e) { there = false; if (e && e.status && e.status < 500) { wait(); throw e; } }
+        wait(); return there;
+      }),
+      heard: known => turn(async () => { if (known && known()) return; const now = await load(); if (now) both(was, now); }),   // the tribe says it changed. known: it was this window's own change
+      flush() {   // the window closes or is put aside: sent at once, an answer is heard if there is still somebody here. Too big for a last word: it waits here
+        const sent = copy(get()); if (eq(sent, was)) return; if (!online() || JSON.stringify([sent, was]).length > 60000) return wait();
+        const asked = Promise.resolve(put(sent, was, { keepalive: true })).catch(() => null); turn(async () => { const now = await asked; if (now) both(sent, now); wait(); });
+      },
+    };
   }
 
   // ---------- the project folder (p13, server/tribefolder.js): files changed in another program count as changes ----------
@@ -351,5 +302,5 @@
     return { ok: true, got, url: st.url };
   }
 
-  root.TribeCopies = { copyable, keep, read, peek, makeRoom, touch, setBase, getBase, merge3, choose, describe, mergeOrAsk, pending, send, get, lastContact, history, fromGitHub, on };
+  root.TribeCopies = { copyable, keep, read, peek, makeRoom, touch, setBase, getBase, merge3, choose, describe, mergeOrAsk, follow, pending, send, get, lastContact, history, fromGitHub, on };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -159,9 +159,10 @@
     else body = sec('', rows);
     const none = cur === 'plan' ? !rows.length && !hasPlan() : cur === 'bug' ? !rows.some(x => !x.fixed) : !rows.length;
     const empty = none ? `<p class="faint ln-none">${esc(EMPTY[cur] || 'Nothing here yet.')}</p>` : '';
+    const was = list.querySelector('#ln-add'), back = was && was.dataset.lane === (cur === 'request' ? 'ask' : cur) ? window.TribeUI.typed(list) : () => {};   // half an idea stays when somebody adds theirs
     list.innerHTML = `${cur === 'plan' ? planHtml() : ''}${add}${cur === 'bug' ? empty : ''}${body}${cur === 'bug' ? '' : empty}`;   // the plan as it stands comes first
     if (cur === 'request' && window.TribeRequests && pid()) window.TribeRequests.mount(list.querySelector('#ln-req'), { project: pid(), bare: true, onCount: () => {} });
-    wireList(list);
+    wireList(list); back();
   }
   const EMPTY = { all: 'Nothing on the Work board yet. Save a chat message to it, or add something to a lane.', request: 'No requests yet. Ask for a change in Messages, like “@flint make the title gold”, or ask for something here.', idea: 'No ideas yet. “What if…” in chat can be saved here.', prompt: 'No prompts yet. Save one that worked, so the tribe can use it too.', plan: 'No plan written yet. Propose the first line of it here.', bug: 'No open bugs.', decision: 'No decisions yet. A vote in chat, “/decide”, or “Let’s go with…” saved from chat lands here.' };
   // Plan: the plan as it stands (the first lines of the vision, the milestones), above the changes proposed to it

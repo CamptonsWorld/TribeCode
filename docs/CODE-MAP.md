@@ -119,7 +119,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [jam.js](../server/jam.js) | Jam mode (v0.27): a game jam inside your tribe | [OPEN-JAMS](OPEN-JAMS.md) |
 | [lanes.js](../server/lanes.js) | The Work board: one place that sorts what a tribe keeps track of, so nothing said in chat gets lost and the group stays true to its principles | [BOARD-RESEARCH](BOARD-RESEARCH.md) [WORK-BOARD-PLAN](WORK-BOARD-PLAN.md) |
 | [lanfind.js](../server/lanfind.js) | Find a tribe on this Wi-Fi from a typed sign-in code | [SIGN-IN](SIGN-IN.md) |
-| [launchkit.js](../server/launchkit.js) | Launch kit storage: one small record per project with the store text, the screenshot plan, the icon, the paywall design, the checklist ticks and… | [LAUNCH-KIT](LAUNCH-KIT.md) |
+| [launchkit.js](../server/launchkit.js) | Launch kit storage: one small record per project with the store text, the screenshot plan, the icon, the paywall design, the checklist ticks and… | [LAUNCH-KIT](LAUNCH-KIT.md) [COPIES](COPIES.md) |
 | [ledger.js](../server/ledger.js) | Money (v0.27 company mode, phases 3): one plain ledger per company project |  |
 | [legal.js](../server/legal.js) | Legal documents. Plain-English starting templates (templates/legal/\*.json) with fill-in fields, short "what this means" notes and generic… |  |
 | [live.js](../server/live.js) | Live co-editing for Docs: one server-authoritative OT session per open doc |  |
@@ -174,7 +174,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [rituals.js](../server/rituals.js) | Rituals: recurring company check-ins built on the calendar (server/plan.js) and the doc templates (app/ui/doctpl.js) |  |
 | [rooms.js](../server/rooms.js) | HTTP for project rooms (server/projects.js) and the shared repo workspace (server/workspace.js): GET /api/projects visible projects with badge counts… | [TIDY-PROJECTS](TIDY-PROJECTS.md) |
 | [sched.js](../server/sched.js) | p16: scheduled messages and reminders (app/ui/sched.js) |  |
-| [scratch.js](../server/scratch.js) | The global scratchpad: quick notes and snippets that belong to no project yet (app/ui/hub.js, right panel) |  |
+| [scratch.js](../server/scratch.js) | Your notes on Home: quick notes and snippets that belong to no project yet (app/ui/hub.js) | [COPIES](COPIES.md) |
 | [sealbox.js](../server/sealbox.js) | Secrets this server must be able to read back (a TOTP secret, the Stripe keys) are never written in the clear: AES-256-GCM with a key that lives in… |  |
 | [seatpilot.js](../server/seatpilot.js) | Seat autopilot (v0.27 company mode, phase 4): each seat of a company can run on a schedule |  |
 | [secretary.js](../server/secretary.js) | The Secretary: a quiet background agent on the host that reads what the tribe makes, keeps notes, and dreams up connections |  |
@@ -235,7 +235,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 
 ## The app people see
 
-`app/ui/`, 369 files. Plain browser JavaScript, loaded by `index.html`. A file ending in `-core` or `core` has no screen: the browser, the server and the tests share it. The styles are in the `.css` file of the same name.
+`app/ui/`, 370 files. Plain browser JavaScript, loaded by `index.html`. A file ending in `-core` or `core` has no screen: the browser, the server and the tests share it. The styles are in the `.css` file of the same name.
 
 | File | What it does | Doc |
 | --- | --- | --- |
@@ -442,6 +442,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [meetings.js](../app/ui/meetings.js) | p14: scheduled meetings. One sheet ("Schedule a meeting") opened from the calendar, the composer "+", the call button in a channel or DM header… |  |
 | [members.js](../app/ui/members.js) | Members: the tribe's people in one place, for its leads (the owner and admins) |  |
 | [mentions.js](../app/ui/mentions.js) | @ in the chat box (v0.20): a small picker for people, agents and @ai |  |
+| [merge.js](../app/ui/merge.js) | Two people changed the same thing: what both started from, what each of them made of it, and the two put together | [COPIES](COPIES.md) |
 | [mobile2.js](../app/ui/mobile2.js) | The real app on phones (&lt; 820px), ported from the demo's phone layout (app/ui/demo.html): - Discord-mobile panel: swipe from the left (or tap the… |  |
 | [moderation.js](../app/ui/moderation.js) | Safety (docs/APP-STORE.md, App Store 1.2 + 5.1.1(v), Google Play UGC + account deletion): report, block, and delete your account, kept calm and out… | [APP-STORE](APP-STORE.md) |
 | [modes.js](../app/ui/modes.js) | Experience modes (v0.20): Beginner, Intermediate or Advanced decides how much of TribeCode a person sees |  |
@@ -804,4 +805,4 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [try-app-builds.js](../scripts/dev/try-app-builds.js) | Builds and opens, on GitHub, the apps that TribeCode makes for people (Publish &gt; Android app, Computer app, iPhone app) | [PUBLISH](PUBLISH.md) |
 | [vapid-keys.js](../scripts/dev/vapid-keys.js) | Prints a fresh Web Push (VAPID) key pair as environment variables for hosts whose files get wiped (Render's free plan): set both on the service and… |  |
 
-730 files.
+731 files.

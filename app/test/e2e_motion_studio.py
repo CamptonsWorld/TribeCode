@@ -164,8 +164,13 @@ def main():
             pg.evaluate("TribeMotionStudio.exportAs('site')")
             pg.wait_for_function("TribeSiteDesigner.state() && TribeSiteDesigner.state().open && TribeSiteDesigner.cfg().pages.some(p => p.blocks.some(b => b.fx && b.fx.kind === 'motion' && b.fx.m && b.fx.m.name === 'Tiny'))", timeout=20000)
             assert not pg.evaluate("TribeMotionStudio.state().open"), "the studio steps aside for the website"
-            fr = next(f for f in pg.frames if f != pg.main_frame and f.parent_frame == pg.main_frame and f.evaluate("!!document.querySelector('main')"))
-            fr.wait_for_function("!!document.querySelector('[data-fx=\"motion\"] > .fx-layer.fx-live canvas') && !!window.TribeMotionKit", timeout=20000)
+            def plays(f):   # the designer draws its frame anew now and then: asked at that moment there is no answer
+                try: return f.evaluate("!!document.querySelector('main') && !!document.querySelector('[data-fx=\"motion\"] > .fx-layer.fx-live canvas') && !!window.TribeMotionKit")
+                except Exception: return False
+            for _ in range(80):
+                if any(plays(f) for f in pg.frames if f.parent_frame == pg.main_frame): break
+                pg.wait_for_timeout(250)
+            else: raise AssertionError("the website plays the graphic")
             pg.evaluate("TribeSiteDesigner.undo()"); pg.wait_for_function("!TribeSiteDesigner.cfg().pages.some(p => p.blocks.some(b => b.fx && b.fx.kind === 'motion'))", timeout=8000)
             pg.evaluate("TribeSiteDesigner.close()")
             out = subprocess.run(["node", "-e", """const F=require('./app/ui/sitefx.js'),S=require('./app/ui/sitecfg.js'),K=require('./app/ui/motionkit.js');

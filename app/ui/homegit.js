@@ -41,11 +41,13 @@
     const d = last, g = G();
     if (!g) { root.innerHTML = `${head({ ready: null, server: null })}${why()}<p class="faint">Open Settings › Projects and backup to sign in.</p>`; return; }
     if (!d) { root.innerHTML = `${head(null)}${why()}`; return; }
-    root.innerHTML = d.ready ? `${head(d)}${connected(d)}`
+    const html = d.ready ? `${head(d)}${connected(d)}`
       : `${head(d)}${why()}<div class="hgh-acts hgh-one">${window.TribeGitHubConnect ? `<button type="button" class="btn primary" id="hgh-connect">${ico('github', 16)}<span>Connect GitHub</span></button>` : ''}</div>
         <p class="hgh-lead">${window.TribeGitHubConnect ? 'One step for most people. Other ways, if you already use git:' : 'Three ways in. Pick one; each takes a minute.'}</p><div class="hgh-guide">${g.html(d)}</div>
         <p class="ph-err hidden" id="hgh-err" role="alert"></p>
         <div class="hgh-acts"><button type="button" class="btn" id="hgh-recheck">${ico('refresh', 16)}<span>Check again</span></button></div>`;   // p10: the one Connect GitHub sheet comes first, everywhere
+    if (root.__html === html && root.querySelector('#hgh-recheck')) return;   // it looks again whenever you come back to the window: with nothing new, the token you are pasting stays
+    root.__html = html; const back = window.TribeUI.typed(root); root.innerHTML = html; back();
     const err = t => { const e = root.querySelector('#hgh-err'); if (e) { e.textContent = t; e.classList.toggle('hidden', !t); } };
     if (!d.ready) g.bind(root, err, q => check(q, err));
     const b = root.querySelector('#hgh-recheck'); if (b) b.onclick = () => check(false, err);
@@ -55,7 +57,7 @@
     const g = G(); if (!g || busy) return; busy = true;
     const b = root && root.querySelector('#hgh-recheck'); if (b && !quiet) { b.disabled = true; b.lastElementChild.textContent = 'Checking…'; }
     let d = null; try { d = await g.detect(true); } catch {}
-    busy = false;
+    busy = false; if (b) { b.disabled = false; b.lastElementChild.textContent = 'Check again'; }
     const was = last && last.ready; last = d || { browser: false, server: null, ready: null };
     draw();
     if (!quiet && !last.ready && err) { const e = root && root.querySelector('#hgh-err'); if (e) { e.textContent = 'Still not connected. Finish one of the ways above, then Check again.'; e.classList.remove('hidden'); } }

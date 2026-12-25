@@ -23,6 +23,7 @@
   try { moreOpen = localStorage.getItem('tribecode.pjMore') === '1'; } catch {}
   let loaded = false;   // once the list has come back, a project id that isn't in it (deleted) no longer counts
   const cur = () => { const id = C.project(); if (loaded && id && !projects.some(p => p.id === id)) return (projects[0] || {}).id || null; return id || (projects[0] || {}).id; };
+  C.on('other-tribe', () => { projects = []; loaded = false; });   // the list of the last one says nothing about this one
   const curP = () => projects.find(p => p.id === cur()) || projects[0] || null;
   const me = () => C.state().me || {};
   const isHost = () => me().role === 'host';

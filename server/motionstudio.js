@@ -3,7 +3,8 @@
 // like its other files. The doc is checked with the same engine the browser uses (app/ui/motionkit.js normalize).
 //   GET    /api/projects/:pid/motion              -> { items: [{ key, name, template, aspect, bars, bpm, updated, by }] } newest first
 //   GET    /api/projects/:pid/motion/:key         -> { doc, key, updated, by }
-//   PUT    /api/projects/:pid/motion/:key { doc } -> { key, updated }       builders (not spectators)
+//   PUT    /api/projects/:pid/motion/:key { doc, was? } -> { key, updated, doc, with? }   builders (not spectators). was: the
+//                                                    doc it started from; what somebody else (with) changed since stays
 //   DELETE /api/projects/:pid/motion/:key         -> { ok }
 // MCP ("have my AI do it"): motion_list, motion_read { key }, motion_write { key, doc } with the same checks, so a member's
 // own agent edits a motion graphic the way the app does (docs/MOTION-STUDIO.md has the doc's shape).
@@ -11,6 +12,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const Kit = require('../app/ui/motionsocial.js');   // motionkit.js plus the social posts and share clips
+const Merge = require('../app/ui/merge.js');
 
 const okKey = k => /^[a-z0-9][a-z0-9-]{0,63}$/.test(String(k || ''));
 const MAX = 6 * 1024 * 1024;   // pictures from the Launch kit can ride along as data URLs
@@ -30,17 +32,22 @@ module.exports = function motionStudio({ P, base, broadcast = () => {}, perms = 
       return { key, name: d.name, template: d.template, aspect: d.aspect, bars: d.bars, bpm: d.bpm, updated: r.updated, by: r.by }; })
       .filter(Boolean).sort((a, b) => String(b.updated).localeCompare(String(a.updated)));
   }
-  function write(pid, key, raw, me) {
+  function write(pid, key, raw, me, was) {
     if (!okKey(key)) throw err(400, 'bad motion key');
     if (!raw || typeof raw !== 'object') throw err(400, 'send a doc');
     if (JSON.stringify(raw).length > MAX) throw err(413, 'that motion graphic is too big (pictures over 6 MB in total)');
-    const doc = Kit.normalize(raw);
+    const there = was && typeof was === 'object' ? read(pid, key) : null, bare = d => ({ ...Kit.normalize(d), rev: 0 });
+    const mine = bare(raw), doc = there ? bare(Merge.keep(bare(was), mine, bare(there.doc))) : mine;
     const rec = { doc, key, updated: new Date().toISOString(), by: String(me.name || me.id || '').slice(0, 60) };
+    if (there && JSON.stringify(doc) !== JSON.stringify(mine)) rec.with = there.by;
     fs.mkdirSync(path.dirname(base.p(rel(pid, key))), { recursive: true });
-    fs.writeFileSync(base.p(rel(pid, key)), JSON.stringify(rec));
-    broadcast({ type: 'motion', project: pid, key });
+    const { with: other, ...kept } = rec; fs.writeFileSync(base.p(rel(pid, key)), JSON.stringify(kept));
+    broadcast({ type: 'motion', project: pid, key, updated: rec.updated });
     return rec;
   }
+  // An AI sends the whole doc and doesn't say what it started from: that is the one it read here last
+  const lastRead = new Map(), readKey = (me, pid, key) => [me.id, pid, key].join('|');
+  const remember = (me, pid, key, doc) => { const k = readKey(me, pid, key), s = JSON.stringify(doc); lastRead.delete(k); if (s.length < 300000) lastRead.set(k, s); if (lastRead.size > 40) lastRead.delete(lastRead.keys().next().value); };
   async function route(req, res, { m, b: pid, parts, me, readBody, send, fail }) {
     if (!me) return fail(res, 401, 'not a member of this tribe');
     if (!canSee(me, pid)) return fail(res, 404, 'project not found');
@@ -58,10 +65,10 @@ module.exports = function motionStudio({ P, base, broadcast = () => {}, perms = 
       if (!canEdit(me, pid)) return fail(res, 403, mayRole(me, pid) ? 'changing motion graphics needs someone’s OK here' : 'spectators can watch but not change motion graphics');
       if (m === 'DELETE') { try { fs.unlinkSync(base.p(rel(pid, key))); } catch {} broadcast({ type: 'motion', project: pid, key }); return send(res, 200, { ok: true }); }
       if (m !== 'PUT') return fail(res, 405, 'method not allowed');
-      const body = await readBody(req, MAX + 1024).catch(() => null);
+      const body = await readBody(req, 2 * MAX + 1024).catch(() => null);
       if (!body) return fail(res, 413, 'that motion graphic is too big');
-      const r = write(pid, key, body.doc, me);
-      return send(res, 200, { key, updated: r.updated });
+      const r = write(pid, key, body.doc, me, body.was);
+      return send(res, 200, { key, updated: r.updated, doc: r.doc, with: r.with });
     } catch (e) { return fail(res, e.status || 500, e.message); }
   }
   const text = t => ({ content: [{ type: 'text', text: typeof t === 'string' ? t : JSON.stringify(t, null, 2) }] });
@@ -75,7 +82,7 @@ module.exports = function motionStudio({ P, base, broadcast = () => {}, perms = 
     motion_read: {
       description: 'Read one motion graphic as JSON (see docs/MOTION-STUDIO.md for the shape: states on a beat grid, each a kind with size, radius, fill and acts the cursor performs).',
       inputSchema: { type: 'object', properties: { key: { type: 'string', description: 'The motion graphic key from motion_list' } }, required: ['key'], additionalProperties: false },
-      run: async ({ key }, me, ctx) => { const pid = pidOf(ctx); if (!canSee(me, pid)) return text('Not in this project.'); const r = okKey(key) && read(pid, key); return text(r ? r.doc : `No motion graphic called ${key}.`); },
+      run: async ({ key }, me, ctx) => { const pid = pidOf(ctx); if (!canSee(me, pid)) return text('Not in this project.'); const r = okKey(key) && read(pid, key); if (r) remember(me, pid, key, r.doc); return text(r ? r.doc : `No motion graphic called ${key}.`); },
     },
     motion_write: {
       description: 'Save a motion graphic (the whole doc). It is checked like the app checks it: unknown kinds are dropped, numbers are clamped. Make a new one with a new key, or start from a template: { "template": "ui-reel" } fills in the rest. People see the change in Motion Studio at once.',
@@ -88,7 +95,8 @@ module.exports = function motionStudio({ P, base, broadcast = () => {}, perms = 
         if (!canEdit(me, pid)) return text('You can look but not change motion graphics in this project.');
         try {
           const d = doc && doc.template && !doc.states && Kit.TEMPLATES[doc.template] ? Kit.make(doc.template, { name: doc.name, accent: doc.accent, aspect: doc.aspect }) : doc;
-          const r = write(pid, key, d, me); return text(`Saved ${key} (${r.doc.states.length} states, ${r.doc.bars} bars at ${r.doc.bpm} BPM).`);
+          const r = write(pid, key, d, me, JSON.parse(lastRead.get(readKey(me, pid, key)) || 'null')); remember(me, pid, key, r.doc);
+          return text(`Saved ${key} (${r.doc.states.length} states, ${r.doc.bars} bars at ${r.doc.bpm} BPM).${r.with ? ` ${r.with} changed it since you read it: both changes are in. Read it again before you change more.` : ''}`);
         } catch (e) { return text(e.message); }
       },
     },

@@ -1,38 +1,50 @@
-// The global scratchpad: quick notes and snippets that belong to no project yet (app/ui/hub.js, right panel).
+// Your notes on Home: quick notes and snippets that belong to no project yet (app/ui/hub.js).
 // Private to each member: nobody else (not the host, not agents) can read or change them.
 //   GET    /api/scratch                    { notes: [{ id, text, at, updated }] }   (newest first)
-//   PUT    /api/scratch                    { notes: [{ id?, text }] }  replaces the list (autosave), ≤ 200 notes
+//   PUT    /api/scratch                    { notes: [{ id?, text, was? }], had? }  the list as this device has it (autosave),
+//                                          ≤ 1,000 notes. had: the notes it knew of, was: the text a changed one started from.
+//                                          What another device wrote, changed or deleted meanwhile is put together with it
+//                                          (docs/COPIES.md). Without had the list replaces what is there.
 //   POST   /api/scratch/<id>/move          { project }  files the note as a doc in that project, removes it here
 //   POST   /api/scratch/<id>/task          { project }  makes a task in that project from the note, removes it here
 //   DELETE /api/scratch/<id>
 //   POST   /api/scratch/refine             { id } or { text }  the local brain cleans the note up -> { id, text, model }
-//                                          (nothing is saved: Home shows it with Replace / Keep, Replace is a PUT)
+//                                          (nothing is saved: the editor's "Tidy" shows it, app/ui/doclayout.js)
+// Every answer with notes has a rev, a mark of the list. After a change { type: 'scratch', rev } goes to all your devices.
 // Stored in .tribe/scratch/<memberId>.json (the tribe folder; never sent to anyone but its owner).
 'use strict';
 const fs = require('node:fs');
+const { createHash } = require('node:crypto');
+const Merge = require('../app/ui/merge.js');
 
-const MAX_NOTES = 200, MAX_TEXT = 20000;
+const MAX_NOTES = 1000, MAX_TEXT = 20000;
 
-module.exports = function scratch({ P, base, docs, createTask, id, str, brain = null }) {
+module.exports = function scratch({ P, base, docs, createTask, id, str, brain = null, tell = () => {} }) {
   const file = mid => `.tribe/scratch/${String(mid).replace(/[^A-Za-z0-9_-]/g, '_')}.json`;
   const load = mid => { const d = base.readJSON(file(mid), null); return Array.isArray(d && d.notes) ? d.notes : []; };
-  const save = (mid, notes) => { fs.mkdirSync(base.p('.tribe/scratch'), { recursive: true }); base.writeJSON(file(mid), { notes }); };
+  const save = (mid, notes) => { fs.mkdirSync(base.p('.tribe/scratch'), { recursive: true }); base.writeJSON(file(mid), { notes }); tell(mid, { type: 'scratch', rev: revOf(notes) }); };
+  const revOf = notes => createHash('sha1').update(JSON.stringify(notes)).digest('hex').slice(0, 12);
   const err = (status, msg) => Object.assign(new Error(msg), { status });
   const nid = () => 'n-' + id(8).toLowerCase();
 
-  function put(mid, list) {
+  function put(mid, list, had) {
     if (!Array.isArray(list)) throw err(400, 'notes must be a list');
-    const prev = new Map(load(mid).map(n => [n.id, n])), now = new Date().toISOString(), seen = new Set();
+    const there = load(mid), prev = new Map(there.map(n => [n.id, n])), knew = Array.isArray(had) ? new Set(had) : null, now = new Date().toISOString(), seen = new Set();
     const notes = [];
     for (const raw of list.slice(0, MAX_NOTES)) {
-      const text = typeof (raw && raw.text) === 'string' ? raw.text.slice(0, MAX_TEXT) : '';
+      let text = typeof (raw && raw.text) === 'string' ? raw.text.slice(0, MAX_TEXT) : '';
       let key = raw && typeof raw.id === 'string' && /^n-[a-z0-9_-]{4,16}$/.test(raw.id) ? raw.id : nid();
       if (seen.has(key)) key = nid(); seen.add(key);
-      const old = prev.get(key);
+      const old = prev.get(key), was = raw && raw.was;
       if (!text.trim() && !old) continue;   // an empty new note is not worth keeping
+      if (knew && knew.has(key)) {
+        if (!old && typeof was !== 'string') continue;   // deleted on another device, and nothing new in it here
+        if (old) text = typeof was === 'string' ? Merge.keep(was, text, old.text, 'both').slice(0, MAX_TEXT) : old.text;
+      }
       notes.push({ id: key, text, at: old ? old.at : now, updated: old && old.text === text ? old.updated : now });
     }
-    save(mid, notes);
+    if (knew) notes.unshift(...there.filter(n => !seen.has(n.id) && !knew.has(n.id)));   // written on another device
+    if (JSON.stringify(notes) !== JSON.stringify(there)) save(mid, notes);
     return notes;
   }
   function take(mid, nidv) {
@@ -98,14 +110,15 @@ module.exports = function scratch({ P, base, docs, createTask, id, str, brain = 
     if (!me) return fail(res, 401, 'not a member of this tribe');
     if (me.role === 'agent') return fail(res, 403, 'the scratchpad is for people');
     try {
-      if (!b && m === 'GET') return send(res, 200, { notes: load(me.id) });
-      if (!b && (m === 'PUT' || m === 'POST')) { const body = await readBody(req, 1024 * 1024); return send(res, 200, { notes: put(me.id, body.notes) }); }
+      const answer = r => send(res, 200, { ...r, rev: revOf(r.notes) });
+      if (!b && m === 'GET') return answer({ notes: load(me.id) });
+      if (!b && (m === 'PUT' || m === 'POST')) { const body = await readBody(req, 5 * 1024 * 1024); return answer({ notes: put(me.id, body.notes, body.had) }); }
       if (b === 'refine' && !c && m === 'POST') return send(res, 200, await refine(me, await readBody(req, 64 * 1024)));
-      if (b && !c && m === 'DELETE') { const { rest } = take(me.id, b); save(me.id, rest); return send(res, 200, { notes: rest }); }
+      if (b && !c && m === 'DELETE') { const { rest } = take(me.id, b); save(me.id, rest); return answer({ notes: rest }); }
       if (b && (c === 'move' || c === 'task') && m === 'POST') {
         if (me.role === 'spectator') return fail(res, 403, 'spectators can keep notes but not file them');
         const body = await readBody(req, 4096);
-        return send(res, 200, c === 'move' ? move(me, b, body) : task(me, b, body));
+        return answer(c === 'move' ? move(me, b, body) : task(me, b, body));
       }
     } catch (e) { return fail(res, e.status || 500, e.status ? e.message : 'scratchpad error'); }
     return null;

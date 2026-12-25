@@ -110,7 +110,15 @@
     try { r = await C.api(`/projects/${encodeURIComponent(pid)}/site-data?dir=${encodeURIComponent(dir)}`); info = await C.api('/preview/token', { method: 'POST' }); }
     catch (e) { el.innerHTML = `<div class="slx-win"><p class="slx-loading">${esc(e.message)}</p><button class="btn" type="button" data-slx="close">${t('Close')}</button></div>`; el.querySelector('[data-slx=close]').onclick = close; return; }
     const base = /^https?:/.test(info.path) ? info.path : C.base() + info.path;
-    st = { pid, dir: r.dir, data: r.data, files: r.files, level, title: (r.data.meta || {}).title || 'Website', frameUrl: base + (r.dir ? r.dir + '/' : '') };
+    const s = st = { pid, dir: r.dir, data: r.data, files: r.files, level, title: (r.data.meta || {}).title || 'Website', frameUrl: base + (r.dir ? r.dir + '/' : '') };
+    // A friend may work on the same words: both changes stay (TribeCopies.follow, docs/COPIES.md)
+    const at = `/projects/${encodeURIComponent(pid)}/site-data`;
+    s.rec = window.TribeCopies.follow({
+      key: `tribecode.waits.sitedata.${pid}.${r.dir}`, get: () => s.data,
+      set: data => { s.data = data; if (st !== s) return; look(); const box = ov.querySelector('#slx-form'); if (box) window.TribeUI.calm(box, () => { const back = window.TribeUI.typed(box, true); form(); back(); }); },
+      put: (data, was, o) => C.api(at, { method: 'PUT', body: { dir: s.dir, data, was }, ...o }).then(x => x.data || data), load: () => C.api(`${at}?dir=${encodeURIComponent(s.dir)}`).then(x => x.data),
+    });
+    s.data = s.rec.start(r.data);
     el.innerHTML = `<div class="slx-win"><header class="slx-head slx-head--edit">
         <div><p class="slx-eye">${t('Customize')} · ${esc(st.title)}</p><h2 id="slx-site-name">${esc(st.data.name || '')}</h2></div>
         <div class="slx-seg" role="radiogroup" aria-label="${esc(t('Skill level'))}">${LEVELS.map(l => `<button type="button" role="radio" data-lv="${l.id}" aria-checked="${l.id === level}" title="${esc(t(l.sub))}">${t(l.label)}</button>`).join('')}</div>
@@ -124,19 +132,26 @@
     el.querySelectorAll('[data-dev]').forEach(b => { b.onclick = () => { el.querySelectorAll('[data-dev]').forEach(x => x.setAttribute('aria-checked', String(x === b))); el.querySelector('.slx-frame').classList.toggle('is-phone', b.dataset.dev === 'phone'); }; });
     form();
   }
-  function push() {   // the preview updates as you type; the file is saved a moment later
+  function look() {
     const f = ov && ov.querySelector('#slx-iframe');
     try { f && f.contentWindow && f.contentWindow.postMessage({ tc: 'site-data', data: st.data }, '*'); } catch {}
     const nm = ov && ov.querySelector('#slx-site-name'); if (nm) nm.textContent = st.data.name || '';
-    state(t('Saving…')); clearTimeout(saveT); saveT = setTimeout(save, 700);
+  }
+  function push() {   // the preview updates as you type; the file is saved a moment later
+    look(); state(t('Saving…')); clearTimeout(saveT); saveT = setTimeout(save, 700);
   }
   function state(s) { const x = ov && ov.querySelector('#slx-state'); if (x) x.textContent = s; }
   async function save() {
-    if (!st) return; saving = true;
-    try { await C.api(`/projects/${encodeURIComponent(st.pid)}/site-data`, { method: 'PUT', body: { dir: st.dir, data: st.data } }); state(t('Saved')); }
+    if (!st) return; saving = true; saveT = null; const s = st;
+    try { const there = await s.rec.save(); if (!saveT) state(t(there ? 'Saved' : 'Saved on this device')); if (!there && !saveT && C.connected()) saveT = setTimeout(save, 5000); }
     catch (e) { state(t('Not saved')); toast(e.message); }
     saving = false;
   }
+  const flushNow = () => { if (st && st.rec && saveT) { clearTimeout(saveT); saveT = null; st.rec.flush(); } };   // the window closes a moment after you typed
+  addEventListener('pagehide', flushNow);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushNow(); });
+  if (C && C.on) C.on('ws', m => { if (m && m.type === 'repo' && st && st.rec && m.project === st.pid) st.rec.heard().catch(() => {}); });
+  if (C && C.on) C.on('hello', () => { if (st && st.rec) st.rec.heard().then(save).catch(() => {}); });   // back after the line was gone
   async function done(commit) {
     if (!st) return close();
     const s = st; clearTimeout(saveT); await save();

@@ -1,6 +1,7 @@
 """Edit and lock code in the app (v0.23): a builder edits a file in the Code view and saves (a commit on the checked-out
 branch, with their name); a 🔒 lock by someone else blocks saving with their name (423) until they unlock; spectators,
-secrets and paths outside the repo are refused. The UI: Edit → type → Ctrl+S → saved and committed."""
+secrets and paths outside the repo are refused. The UI: Edit → type → Ctrl+S → saved and committed. A friend in the same
+file: it follows her changes, saving puts both together, and the same line changed by both is asked about."""
 import json, os, subprocess, tempfile, time, urllib.request, urllib.error
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -84,6 +85,30 @@ def main():
             pg.click("#cf-ed"); pg.keyboard.press("Control+s")
             pg.wait_for_selector("#cf-edit", timeout=10000)
             assert "edited in TribeCode" in (repo / "index.html").read_text()
+
+            # two people in one file: the open file follows the tribe, and nobody's lines get lost
+            disk = lambda: (repo / "index.html").read_text(); body = lambda: pg.inner_text("#cf-fbody")
+            def by_maya(old, new):
+                was = disk(); assert was.count(old) == 1, (old, was); ok(api("/code/file", "PUT", {"path": "index.html", "text": was.replace(old, new), "was": was}, token=maya, project=pid), "maya saves")
+            line = next(l for l in disk().split("\n") if "<title>" in l); by_maya(line, line + "\n<!-- one by Maya -->")
+            pg.wait_for_function("document.querySelector('#cf-fbody').textContent.includes('one by Maya')", timeout=8000)   # you read it: it shows her line by itself
+            pg.click("#cf-edit"); pg.click("#cf-ed"); pg.keyboard.press("Control+End"); pg.keyboard.type("\n<!-- first ")
+            by_maya("<!-- one by Maya -->", "<!-- two by Maya -->"); pg.wait_for_selector("#cf-ed-news", timeout=8000)
+            assert "Maya changed this file just now. Saving puts both together." in pg.inner_text("#cf-ed-news")
+            pg.keyboard.type("half, "); ok(api("/code/lock", "POST", {"path": "index.html"}, token=maya, project=pid)); pg.wait_for_function("document.querySelector('#cf-ed-save').disabled && document.querySelector('#cf-ed-above').textContent.includes('has locked')")
+            pg.keyboard.type("second half -->"); ok(api("/code/lock?path=index.html", "DELETE", token=maya, project=pid)); pg.wait_for_function("!document.querySelector('#cf-ed-save').disabled")
+            assert val().endswith("\n<!-- first half, second half -->"), "the caret stays where you write, whatever happens around it: " + repr(val()[-60:])
+            pg.keyboard.press("Control+s"); pg.wait_for_selector("#cf-edit", timeout=10000); pg.wait_for_function("document.body.textContent.includes('Saved, together with what Maya changed.')")
+            assert "two by Maya" in disk() and "first half, second half" in disk() and "two by Maya" in body(), "both are in: " + disk()
+            # the same line: you are asked, and nothing is saved before you pick
+            def clash(mine, hers):
+                pg.click("#cf-edit"); pg.evaluate("([a, b]) => { const t = document.querySelector('#cf-ed'); t.value = t.value.replace(a, b); t.oninput(); t.focus(); }", ["two by Maya", mine]); by_maya("two by Maya", hers)
+                pg.keyboard.press("Control+s"); pg.wait_for_selector("#cp-choose .cp-row", timeout=8000); return pg.inner_text("#cp-choose")
+            said = clash("mine", "hers"); assert "Two people changed this" in said and "Maya changed it too." in said and "<!-- mine -->" in said and "<!-- hers -->" in said, said
+            if os.environ.get("TRIBE_SHOTS") == "1": pg.screenshot(path=str(tmp / "two.png")); print(tmp / "two.png")
+            pg.click("#cp-later"); pg.wait_for_selector("#cp-choose", state="detached"); assert "<!-- mine -->" in val() and "mine" not in disk(), "decide later: your text stays, nothing is saved"
+            pg.click("#cf-ed"); pg.keyboard.press("Control+s"); pg.click("#cp-choose [data-pick='both']"); pg.wait_for_selector("#cf-edit", timeout=10000)
+            assert "<!-- hers -->\n<!-- mine -->" in disk(), disk()
             b.close()
         assert not [e for e in errors if "ResizeObserver" not in e], errors
         print("ok e2e_code_edit")

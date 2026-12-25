@@ -169,9 +169,10 @@
   }
   function render() {
     const sec = section(); if (!sec || !data) return;
+    const back = window.TribeUI.typed(sec);   // it reads something new: half a question stays
     sec.innerHTML = data.local ? `<div class="sy">${head()}${hero()}${todayHtml()}${askHtml()}</div>`   // ideas, research and the journal need a host
       : `<div class="sy">${head()}${hero()}${todayHtml()}${askHtml()}${ideasHtml()}${researchHtml()}${journalHtml()}${settingsHtml()}</div>`;
-    wire();
+    wire(); back();
   }
 
   // ---------- actions ----------
@@ -199,12 +200,12 @@
     $('#sy-ask').onsubmit = async e => {
       e.preventDefault(); const q = $('#sy-q').value.trim(); if (!q || busy) return;
       const note = q.match(/^(note|remember|fyi)\b[:\s]*(.+)/i);
-      busy = true; render();
+      busy = true; $('#sy-q').value = ''; render(); let no = false;
       try {
         if (note) { await C.api('/secretary/note', { method: 'POST', body: { text: note[2] } }); answer = { answer: 'Noted. It is in today\'s journal.', sources: [] }; }
         else answer = await C.api('/secretary/ask', { method: 'POST', body: { question: q } });
-      } catch (err) { answer = { answer: err.message, sources: [] }; }
-      busy = false; await load(true); render();
+      } catch (err) { no = true; answer = { answer: err.message, sources: [] }; }
+      busy = false; await load(true); render(); const i = $('#sy-q'); if (no && i && !i.value) i.value = q;   // no answer: your question is still there
     };
     if ($('#sy-rq')) $('#sy-rq').onsubmit = async e => {   // not drawn on a phone-only tribe
       e.preventDefault(); const q = $('#sy-rq-q').value.trim(); if (!q) return;

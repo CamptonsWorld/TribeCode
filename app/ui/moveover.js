@@ -124,7 +124,7 @@
     // ---------- yours, in every project ----------
     say(T('Bringing your notes over…'));
     const notes = (db.scratch || []).filter(x => String(x.text || '').trim()).map(x => ({ id: x.id, text: x.text }));
-    if (notes.length) await once(`me/notes:${print({ projects: notes })}`, T('Your notes'), async () => { const there = (await call('GET', '/scratch')).notes || []; await call('PUT', '/scratch', { notes: [...notes, ...there.filter(x => !notes.some(y => y.id === x.id))] }); });
+    if (notes.length) await once(`me/notes:${print({ projects: notes })}`, T('Your notes'), async () => { const there = (await call('GET', '/scratch')).notes || []; await call('PUT', '/scratch', { notes: [...notes, ...there.filter(x => !notes.some(y => y.id === x.id))], had: there.map(x => x.id) }); });
     for (const e of (L.calendar || {}).events || []) await once(`me/event:${e.id}`, e.title, () => call('POST', '/calendar', { title: e.title, start: e.start, end: e.end, huddle: e.huddle, repeat: e.repeat, notes: e.notes }));
     for (const x of db.learned || []) await once(`me/phrase:${x.id}`, x.say, () => call('POST', '/flint/learned', { say: x.say, means: x.means }));
     await cards('~home', '/widgets/home', 'home', (db.widgets || {})['~home'], '');

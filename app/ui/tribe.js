@@ -257,6 +257,16 @@
     if (busy) window.TribeApp && window.TribeApp.toast('A new version is ready. It loads when you finish what you are doing.');
     else setTimeout(() => location.reload(), 300);
   }
+  // What you made alone can move into a real tribe while the page stays open. From the moment the key is that tribe's, every
+  // question goes there: the project you had open in the last one isn't one of its. (A new key for the same tribe changes nothing.)
+  let at = { base: base(), token: token() };
+  S.on(() => {
+    if (!token()) return;
+    const was = at, alone = x => x.token === 'offline-demo'; at = { base: base(), token: token() };
+    if (!was.token || was.token === at.token || (was.base === at.base && !alone(was) && !alone(at))) return;
+    try { state.project = localStorage.getItem(projKey()) || null; } catch { state.project = null; }
+    state.projects = []; emit('other-tribe', null);
+  });
   function connect() {
     clearTimeout(retryTimer); retryTimer = null;
     // Replacing a socket: detach it first, or its close event would schedule yet another connect()

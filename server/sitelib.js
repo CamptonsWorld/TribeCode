@@ -14,6 +14,7 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
+const Merge = require('../app/ui/merge.js');
 
 const CATEGORIES = [
   { id: 'personal', label: 'Personal' }, { id: 'business', label: 'Business' }, { id: 'shop', label: 'Shop' },
@@ -207,11 +208,12 @@ module.exports = function siteLib({ P, W, root, getMembers = () => [], broadcast
     const data = JSON.parse(fs.readFileSync(path.join(s.abs, 'site.json'), 'utf8'));
     return { dir: s.dir, data, files: pagesIn(s.abs) };
   }
-  async function putData(pid, me, dir, incoming) {
+  // was: the words it started from. What somebody else changed since stays (docs/COPIES.md)
+  async function putData(pid, me, dir, incoming, was) {
     const s = await siteDir(pid, me, dir, true);
     if (!incoming || typeof incoming !== 'object') throw err(400, 'send the site data');
     const old = JSON.parse(fs.readFileSync(path.join(s.abs, 'site.json'), 'utf8'));
-    const data = validTheme(clean(incoming));
+    const data = validTheme(was && typeof was === 'object' ? Merge.keep(clean(was), clean(incoming), clean(old)) : clean(incoming));
     data.meta = old.meta; data.form = old.form;   // the template's own description and form aren't editable here
     const body = JSON.stringify(data, null, 2) + '\n';
     if (body.length > 400 * 1024) throw err(413, 'that is too much site data');
@@ -219,7 +221,7 @@ module.exports = function siteLib({ P, W, root, getMembers = () => [], broadcast
     const pages = pagesIn(s.abs).filter(f => PAGE.test(f));
     for (const f of pages) { const fp = path.join(s.abs, ...f.split('/')); const h = fs.readFileSync(fp, 'utf8'); if (h.includes('id="site-data"')) fs.writeFileSync(fp, render(h, data)); }
     broadcast({ type: 'repo', project: pid, quiet: true });
-    return { saved: true, dir: s.dir, pages };
+    return { saved: true, dir: s.dir, pages, data };
   }
   async function putImage(pid, me, dir, name, dataUrl) {
     const s = await siteDir(pid, me, dir, true);
@@ -252,7 +254,7 @@ module.exports = function siteLib({ P, W, root, getMembers = () => [], broadcast
       if (parts[2] === 'site-data') {
         if (parts[3] === 'image' && m === 'POST') { const body = await readBody(req, 9 * 1024 * 1024); return send(res, 200, await putImage(b, me, body.dir, body.name, body.data)); }
         if (m === 'GET') return send(res, 200, await getData(b, me, (url && url.searchParams.get('dir')) || ''));
-        if (m === 'PUT') { const body = await readBody(req, 512 * 1024); return send(res, 200, await putData(b, me, body.dir, body.data)); }
+        if (m === 'PUT') { const body = await readBody(req, 1024 * 1024); return send(res, 200, await putData(b, me, body.dir, body.data, body.was)); }
       }
     } catch (e) { return fail(res, e.status || 500, e.message); }
     return fail(res, 404, 'no such route');

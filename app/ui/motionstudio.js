@@ -80,26 +80,44 @@
   function scheduleSave() { clearTimeout(saveT); setSaved(tr('Saving…')); saveT = setTimeout(save, 600); }
   function setSaved(s) { const el = root && $('#mos-saved', root); if (el) el.textContent = s; }
   async function save() {
-    clearTimeout(saveT); saveT = 0; if (!doc) return;
+    clearTimeout(saveT); saveT = 0; if (!doc) return; let there = true;
     try {
       if (pid && canEdit === false) { pendingDraft = JSON.stringify(doc.states) + doc.name !== base; try { localStorage.setItem(DRAFTK(), pendingDraft ? JSON.stringify(doc) : ''); } catch {} setSaved(canSuggest ? (pendingDraft ? tr('Draft: suggest it to share') : '') : tr('View only')); if (crStrip) crStrip.draw(); return; }   // feat/cowork-editors
-      if (pid) { if (!key) key = slug(doc.name) + '-' + rid(); window.__mosSelfAt = Date.now(); await C.api(`/projects/${encodeURIComponent(pid)}/motion/${encodeURIComponent(key)}`, { method: 'PUT', body: { doc } }); }
+      if (pid) { if (!key) key = slug(doc.name) + '-' + rid(); if (!rec) shared(null); there = await rec.save(); }
       else if (window.TribeLocalFiles && window.TribeLocalFiles.KINDS && window.TribeLocalFiles.KINDS.motion) {
         const LF = window.TribeLocalFiles; await LF.ready;
         if (local) await LF.save(local, { title: doc.name, body: JSON.stringify(doc) }); else { const it = await LF.create('motion', { title: doc.name, body: JSON.stringify(doc) }); local = it.id; }
       } else { try { localStorage.setItem('tribecode.motion.draft', JSON.stringify(doc)); } catch {} }
-      savedAt = new Date().toISOString(); if (pid && key) { try { localStorage.removeItem(UNSENTK()); } catch {} }
-      setSaved(tr(onDevice() ? 'Saved on this device' : 'Saved'));
-    } catch (e) {
-      // feat/easy-start: a tribe that can't be reached keeps the change on this device and sends it when it is back
-      if (pid && key && !(e && e.status && e.status < 500)) { try { localStorage.setItem(UNSENTK(), JSON.stringify(doc)); setSaved(tr('Saved on this device')); clearTimeout(saveT); saveT = setTimeout(save, 5000); return; } catch {} }
-      setSaved(tr('Not saved')); say(e.message || String(e));
-    }
+      savedAt = new Date().toISOString();
+      setSaved(tr(onDevice() || !there ? 'Saved on this device' : 'Saved'));   // a tribe that can't be reached gets the change when it is back (TribeCopies.follow)
+      if (!there && !saveT && C.connected()) saveT = setTimeout(save, 5000);
+    } catch (e) { setSaved(tr('Not saved')); say(e.message || String(e)); }
+  }
+  // A friend or an agent may change the same graphic in the same minute: both changes stay (TribeCopies.follow, docs/COPIES.md).
+  // now: what the tribe has, null for a new one.
+  let rec = null, heardAt = '';
+  const WAITS = (p, k) => `tribecode.waits.motion.${p}.${k}`;
+  const bare = d => ({ ...K().normalize(d), rev: 0 });   // rev only counts what this window drew
+  function shared(now) {
+    const p = pid, k = key, at = `/projects/${encodeURIComponent(p)}/motion/${encodeURIComponent(k)}`, mine = () => pid === p && key === k && rec === r; let by = '';
+    const r = rec = window.TribeCopies.follow({
+      key: WAITS(p, k), get: () => bare(doc),
+      set: async (next, was, now) => {
+        if (!mine()) return;
+        // Undo goes back over your own steps: theirs stay in every one of them (a graphic full of pictures starts a new list)
+        const on = l => (JSON.stringify(now).length > 200000 ? [] : l.slice(-20).map(h => JSON.stringify(window.TribeMerge.keep(was, bare(JSON.parse(h)), now)))), rev = doc.rev;
+        hist = on(hist); fut = on(fut); doc = K().normalize(next); doc.rev = rev + 1; await K().load(doc);
+        if (isOpen() && mine()) window.TribeUI.calm(root, () => { const back = window.TribeUI.typed(root, true); renderAll(); back(); if (by) say(`${tr('Updated by')} ${by}.`); });
+      },
+      put: (d, was, o) => C.api(at, { method: 'PUT', body: { doc: d, was: was || undefined }, ...o }).then(x => { heardAt = x.updated; by = x.with || ''; return bare(x.doc || d); }),
+      load: () => C.api(at).then(x => { heardAt = x.updated; by = x.by || tr('someone'); return bare(x.doc); }),
+    });
+    return r.start(now && bare(now));
   }
   // pass 3: a change made just before the tab closes or hides is saved too (keepalive, like the website designer)
   function flushNow() {
     if (!saveT || !doc) return; clearTimeout(saveT); saveT = 0;
-    if (pid) { if (!key) key = slug(doc.name) + '-' + rid(); C.api(`/projects/${encodeURIComponent(pid)}/motion/${encodeURIComponent(key)}`, { method: 'PUT', body: { doc }, keepalive: true }).catch(() => {}); }
+    if (pid) { if (!key) key = slug(doc.name) + '-' + rid(); if (!rec) shared(null); rec.flush(); }
     else save();
   }
   addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushNow(); });
@@ -110,14 +128,18 @@
   async function open(o = {}) {
     if (!K()) { toast(tr('Motion Studio did not load. Reload the app.')); return null; }
     await loadFonts();
-    pid = o.pid !== undefined ? o.pid : projectId(); key = o.key || ''; local = o.local || ''; hist = []; fut = []; sel = 0; t = 0; canEdit = true; canSuggest = false; pendingDraft = false;
+    const p = o.pid !== undefined ? o.pid : projectId(), k = o.key || ''; let got = null, waits = null;
+    if (k && p && !o.doc) {
+      try { waits = JSON.parse(localStorage.getItem(WAITS(p, k)) || 'null'); } catch {}
+      try { got = await C.api(`/projects/${encodeURIComponent(p)}/motion/${encodeURIComponent(k)}`); } catch (e) { if (!waits) { toast(e.message); return null; } }   // what it was is not known: nothing new goes over it
+    }
+    pid = p; key = k; local = o.local || ''; hist = []; fut = []; sel = 0; t = 0; canEdit = true; canSuggest = false; pendingDraft = false; rec = null; heardAt = '';
     if (pid && !key && window.TribeChanges) { try { const h = (await window.TribeChanges.how(pid)).motion; if (h) { canEdit = h.can !== false; canSuggest = !h.can && !h.watch; } } catch {} }
     let d = null;
     if (o.doc) d = o.doc;
-    else if (key && pid) { try { const r0 = await C.api(`/projects/${encodeURIComponent(pid)}/motion/${encodeURIComponent(key)}`); d = r0.doc; canEdit = r0.canEdit !== false; canSuggest = !!r0.canSuggest; } catch (e) { toast(e.message); } }
+    else if (got) { d = got.doc; heardAt = got.updated; canEdit = got.canEdit !== false; canSuggest = !!got.canSuggest; if (canEdit) d = shared(d); }
+    else if (waits) d = shared(waits.was);   // the tribe is off: what you changed here goes on
     else if (local && window.TribeLocalFiles) { try { const it = await window.TribeLocalFiles.get(local); d = it && JSON.parse(it.body || 'null'); } catch {} }
-    let unsent = false;
-    if (key && pid && canEdit !== false && !o.doc) { try { const u = JSON.parse(localStorage.getItem(UNSENTK()) || 'null'); if (u && u.states) { d = u; unsent = true; } } catch {} }   // a change kept while the tribe was away
     if (!d) d = K().make(o.template || 'ui-reel', { screens: o.screens, name: o.name, caption: o.caption, cta: o.cta, accent: o.accent || await brandAccent(o.brand), aspect: o.aspect, size: o.size });
     doc = K().normalize(d); doc.rev = (doc.rev || 0) + 1;
     base = JSON.stringify(doc.states) + doc.name;
@@ -125,7 +147,7 @@
     baseDoc = clone(K().normalize(d));
     await K().load(doc);
     mount();
-    if (unsent) scheduleSave();
+    if (rec && rec.changed()) scheduleSave();   // a change kept here while the tribe was away
     coworkOn();
     if (!key && !local) scheduleSave();
     if (o.ask) setTimeout(() => ask(o.ask), 50);
@@ -142,7 +164,6 @@
   // A spot on the preview is "cv" plus where on the canvas; a spot on the timeline is "tl" plus where along it; a state is
   // "st:<n>". Everyone sees each other's pointer on the same frame position at any window size.
   const DRAFTK = () => `tribecode.motion.draft.${pid}.${key || 'new'}`;
-  const UNSENTK = () => `tribecode.motion.unsent.${pid}.${key}`;   // feat/easy-start: a change the tribe has not got yet
   const onDevice = () => !pid || !!(window.TribeOffline && window.TribeOffline.solo && window.TribeOffline.solo());   // no tribe, or one that lives in this browser
   function snapOf(d, at) {
     try {
@@ -633,7 +654,17 @@ K.load(d).then(function(){function f(n){K.draw(g,d,still?K.beatSec(d,d.thumbAt>=
     try { await navigator.clipboard.writeText(brief + (ask0 || '…')); say(tr('Copied a brief for your AI. Paste it into Claude Code, Codex or Gemini.')); } catch { say(brief); }
   }
   // live updates from teammates and agents
-  if (C && C.on) try { C.on('ws', async m => { if (!m || m.type !== 'motion' || !isOpen() || !pid || m.project !== pid || m.key !== key || Date.now() - (window.__mosSelfAt || 0) < 1500) return; try { const r = await C.api(`/projects/${encodeURIComponent(pid)}/motion/${encodeURIComponent(key)}`); if (r && r.updated !== savedAt && r.doc) { base = JSON.stringify(K().normalize(r.doc).states) + K().normalize(r.doc).name; baseDoc = K().normalize(r.doc); if (pendingDraft || saveT) { say(tr('A friend changed this. Your draft stays yours until you send it.')); return; } doc = K().normalize(r.doc); doc.rev++; await K().load(doc); renderAll(); say(`${tr('Updated by')} ${r.by || tr('someone')}.`); } } catch {} }); } catch {}
+  if (C && C.on) C.on('ws', async m => {
+    if (!m || m.type !== 'motion' || !isOpen() || !pid || m.project !== pid || m.key !== key) return;
+    if (rec) return void rec.heard(() => m.updated && m.updated === heardAt).catch(() => {});
+    try {   // you suggest changes here: your draft stays yours
+      const r = await C.api(`/projects/${encodeURIComponent(pid)}/motion/${encodeURIComponent(key)}`); if (!r || !r.doc) return;
+      baseDoc = K().normalize(r.doc); base = JSON.stringify(baseDoc.states) + baseDoc.name;
+      if (pendingDraft || saveT) { say(tr('A friend changed this. Your draft stays yours until you send it.')); return; }
+      doc = K().normalize(r.doc); doc.rev++; await K().load(doc); renderAll(); say(`${tr('Updated by')} ${r.by || tr('someone')}.`);
+    } catch {}
+  });
+  if (C && C.on) C.on('hello', () => { if (isOpen() && rec) rec.heard().then(save).catch(() => {}); });   // back after the line was gone
 
   // ---------- suggestions (window.TribeSuggest, feature-detected) ----------
   function registerSuggest() {

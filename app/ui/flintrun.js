@@ -105,7 +105,7 @@
     if (!f || !f.text) return { text: 'There is no website page yet. Say "build me a landing page for …" first.' };
     const rx = /(<h1\b[^>]*>)([\s\S]*?)(<\/h1>)/i; if (!rx.test(f.text)) return { text: 'The page has no headline (no <h1>) to change.' };
     const safe = to.replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]));
-    await api('/code/file', { method: 'PUT', body: { path: 'index.html', text: f.text.replace(rx, `$1${safe}$3`), message: `Flint: headline → “${to.slice(0, 60)}” (via TribeCode)` } });
+    await api('/code/file', { method: 'PUT', body: { path: 'index.html', text: f.text.replace(rx, `$1${safe}$3`), was: f.text, message: `Flint: headline → “${to.slice(0, 60)}” (via TribeCode)` } });
     if (window.TribePreview && window.TribePreview.refresh) { try { window.TribePreview.refresh(); } catch {} }
     return { text: `Changed the website's headline to “${txt(to)}” and saved it as a version.`, sum: 'edited the website' };
   }

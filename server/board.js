@@ -4,6 +4,7 @@ const { execFile } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const bus = require('./bus');
+const Merge = require('../app/ui/merge.js');
 
 const VOTES = ['yes', 'no'];
 
@@ -92,9 +93,14 @@ module.exports = function board({ store, id, slug, str, getMembers, broadcast, p
       if (m === 'GET') { let text = ''; try { text = fs.readFileSync(store.p('VISION.md'), 'utf8'); } catch {} return send(res, 200, { text }); }
       if (m === 'PUT') {
         if (!can(me, 'settings.edit')) return fail(res, 403, 'only the host or an admin edits VISION.md directly; propose a change instead');
-        const body = await readBody(req); fs.writeFileSync(store.p('VISION.md'), str(body.text, 20000) + '\n');
+        const body = await readBody(req); let text = str(body.text, 20000);
+        if (typeof body.was === 'string') {   // the text it started from: what another admin changed since stays (docs/COPIES.md)
+          let now = ''; try { now = fs.readFileSync(store.p('VISION.md'), 'utf8').replace(/\r\n?/g, '\n').trim(); } catch {}
+          if (!/Replace these lines together/.test(now)) text = Merge.keep(body.was.replace(/\r\n?/g, '\n').trim(), text.trim(), now, 'both').slice(0, 20000);   // the starter's own lines are nobody's
+        }
+        fs.writeFileSync(store.p('VISION.md'), text + '\n');
         postChat('general', 'tribecode', 'The vision was updated'); broadcast({ type: 'vision' });   // feat/setup-flow: the checklist and stage.js tick live
-        return send(res, 200, { ok: true });
+        return send(res, 200, { ok: true, text });
       }
     }
     if (a === 'milestones') {

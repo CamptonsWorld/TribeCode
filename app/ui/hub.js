@@ -3,13 +3,12 @@
 //   Code's private chat when connected, else the local model via POST /api/hub/ask; the answer shows inline with
 //   "Open in chat") | Join with a link / New project · Get started (five steps with progress, "Refine with AI" asks
 //   the local model for a first project from your notes, "Get started with your agent"; dismissible, remembered) ·
-//   Scratchpad (Refine with AI: POST /api/scratch/refine, then Replace / Keep) | Recent activity (the global stream,
-//   condensed) · Agents & models. Reference: design/inspiration/home-ref.png, translated to the flat palette.
+//   your notes | Recent activity (the global stream, condensed) · Agents & models. Reference: design/inspiration/home-ref.png, translated to the flat palette.
 //   Sub-pages from the sidebar's Global group: All repos (#/hub/repos), Global docs (#/hub/docs).
 // Also owns the right panel's Home mode (you, Connect your AI, Share my hub link, Invite friends, AI Insights
 // from GET /api/insights with a fallback to suggestions + the Secretary's inspirations), the agents (Secretary, local
-// model, autopilot listed as present entities) and the private global scratchpad (server/scratch.js; localStorage
-// until you are in a tribe).
+// model, autopilot listed as present entities) and your private notes (server/scratch.js; on this device until you are
+// in a tribe).
 // Public: window.TribeHub = { open(mode), mode(), last(), remember(), scratch, refresh, data, openNote(id), jump(item) }.
 (function () {
   const $ = s => document.querySelector(s);
@@ -59,6 +58,7 @@
     if (location.hash !== want && !/[#&]copy=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search + want);
     const cl = $('#crumb-label'); if (cl) cl.textContent = mode === 'repos' ? 'Code' : mode === 'docs' ? 'Files' : mode === 'design' ? 'Design Studio' : 'Your dashboard';
     document.body.classList.toggle('at-home', true);
+    if (fv && section() && section().contains(fv.root)) { fv = null; section().textContent = ''; }   // you come to the page anew: nothing from your last visit
     render(); load(); panel();
   }
   function onHide() { document.body.classList.remove('at-home'); setTimeout(panel, 0); if (/^#\/hub/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search); }
@@ -118,9 +118,10 @@
   }
   function render() {
     const el = section(); if (!el) return;
-    if (mode === 'repos') return renderRepos(el);
-    if (mode === 'docs') return renderDocs(el);
-    if (mode === 'design') return renderDesign(el);
+    if (mode !== 'home') {
+      const back = window.TribeUI.typed(el), q = fv && fv.input && el.contains(fv.root) ? fv.input.value : '';
+      ({ repos: renderRepos, docs: renderDocs, design: renderDesign })[mode](el); if (q && fv && fv.input.value !== q) fv.setQ(q); back(); return;
+    }
     const on = connected(), tribe = (C.state().tribe || {}).name;
     const pj = blankPj() ? [] : projects(), live = (data && data.status) || {};   // a blank first project is no project yet
     const sub = on ? [greeting(), `${pj.length} project${pj.length === 1 ? '' : 's'}`, live.activeToday ? `${live.activeToday} active today` : ''].filter(Boolean).join(' · ')
@@ -449,8 +450,7 @@
     }
   }
 
-  // ---------- bottom: Scratchpad (with Refine with AI) | Recent activity ----------
-  const refine = { status: '', text: '', id: null, draft: false, error: '', model: '' };
+  // ---------- bottom: Your notes | Recent activity ----------
   // Your notes: Start a note puts a new note straight into your docs center (Global docs › Your notes).
   const noteTitle = t => (String(t || '').split('\n').find(l => l.trim()) || 'Untitled note').replace(/^#+\s*/, '').slice(0, 80);
   function notesSec(on) {
@@ -507,12 +507,18 @@
     const ti = $('#note-title'), ta = $('#note-text');
     (fresh || !title ? ti : ta).focus();
     const status = $('#note-status'); let st = null;
+    // Changed on your other device while it is open here: the words go in, and your caret stays with yours
+    const into = (el, text) => {
+      if (el.value === text) return; const f = document.activeElement, on = el === f || el.contains(f), s = el.selectionStart, e = el.selectionEnd, op = window.TribeOT.diffLines(el.value, text);
+      el.value = text; if (on) el.setSelectionRange(window.TribeOT.transformIndex(s, op), window.TribeOT.transformIndex(e, op));
+    };
+    if (!src) scratch.hold(id, text => { const [t, ...b] = text.split('\n'); if (ti.value.trim() || t !== 'Untitled note') into(ti, t); into(ta, b.join('\n')); grow(); if (ol) ol.refresh(); });
     const grow = () => { if (L) { ta.style.height = 'auto'; ta.style.height = Math.max(desk ? ta.parentNode.clientHeight * 0.5 : 240, ta.scrollHeight + 4) + 'px'; } };
     let srcT = null;
     const save = () => {
       if (src) { clearTimeout(srcT); srcT = setTimeout(() => { srcT = null; src.save(ti.value.trim(), ta.value); }, 300); }
       else scratch.quiet(id, `${ti.value.trim() || 'Untitled note'}\n${ta.value}`);
-      if (status) { status.textContent = 'Saving…'; clearTimeout(st); st = setTimeout(async () => { try { if (!src) await scratch.flush(); } catch {} if (status.isConnected) status.textContent = 'Saved'; }, 700); }
+      if (status) { status.textContent = 'Saving…'; clearTimeout(st); st = setTimeout(async () => { try { if (!src) await scratch.flush(); } catch {} if (status.isConnected) status.textContent = !src && scratch.waits() ? 'Waits to send' : 'Saved'; }, 700); }
     };
     const flushSrc = () => { if (src && srcT) { clearTimeout(srcT); srcT = null; return src.save(ti.value.trim(), ta.value); } };
     ti.oninput = save;
@@ -564,23 +570,6 @@
     const nd = $('#note-del'); if (nd) nd.onclick = del;
     ov.addEventListener('click', e => { if (e.target === ov) done(); });
     ov.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('.dl-menu, .dl-sheet-wrap')) done(); });
-  }
-
-  async function refineGo() {
-    if (!connected() || !C.hasToken()) { refine.error = 'Refine needs a tribe with an AI connected. Start or join one first; your notes stay on this device until then.'; return render(); }
-    await scratch.flush();
-    const list = scratch.notes(), sel = list.find(n => n.id && n.id === scratch.selected()) || list[0];
-    const draft = ($('#hub-scratch .sc-in') || {}).value || '';
-    const body = sel && sel.id ? { id: sel.id } : draft.trim() ? { text: draft } : null;
-    if (!body) { refine.error = 'Write a note first, then Refine with AI tidies it up.'; return render(); }
-    Object.assign(refine, { status: 'thinking', text: '', error: '', id: body.id || null, draft: !body.id }); render();
-    try { const r = await C.api('/scratch/refine', { method: 'POST', body }); Object.assign(refine, { status: '', text: r.text, model: r.model || '' }); }
-    catch (e) { Object.assign(refine, { status: '', error: e.message }); }
-    render();
-  }
-  function refineApply(replace) {
-    if (replace) { if (refine.draft) scratch.setDraft(refine.text); else scratch.replace(refine.id, refine.text); toast('Replaced with the cleaned-up note'); }
-    Object.assign(refine, { status: '', text: '', error: '', id: null }); render();
   }
 
   // Global stream, condensed: avatar, who, what, when, and the project (or "On this device").
@@ -711,7 +700,17 @@
   }
 
   // ---------- Code (feat/files-dash: Home parity): the repos you're in, then your code files ----------
+  // Your code, Files and the Design Studio stay as they stand while friends do something in the tribe: what you search for, a
+  // menu, a half pasted token and the place you scrolled to are left alone, and only what is new comes in. They are drawn from
+  // nothing when it is another page, when the tribe comes or goes, and when there is a project more or less.
+  const stand = () => JSON.stringify([mode, connected(), projects().map(p => [p.id, p.name])]);
+  const stands = el => { if (!fv || fv.stand !== stand() || !el.contains(fv.root)) return false; fv.more(); return true; };
   async function renderRepos(el) {
+    if (!stands(el)) drawRepos(el);
+    if (!connected()) return;
+    try { reposCache = (await C.api('/hub/repos')).repos; if (window.TribeHomeGit) window.TribeHomeGit.setRepos(reposCache); const box = $('#hub-repos'); if (box && mode === 'repos') { box.innerHTML = reposHtml(reposCache); bindRepos(box); } } catch (e) { const box = $('#hub-repos'); if (box) box.innerHTML = `<div class="hub-empty">${esc(e.message)}</div>`; }
+  }
+  function drawRepos(el) {
     el.innerHTML = `<div class="hub hub-code"><header class="hub-head">${hubCrumb('Code')}<h1>Code</h1><p class="faint">The repos of every tribe you're in (what changed last and whether everything is saved), then the code files you keep here.</p></header>
       ${window.TribeHomeGit ? '<section class="sec hub-sec" id="hub-github"></section>' : ''}
       <section class="sec hub-sec"><div class="sec-head"><div><span class="eyebrow">Repos</span><h2>Code you're in</h2></div></div><div class="hub-repos" id="hub-repos">${reposCache && connected() ? reposHtml(reposCache) : connected() ? '<div class="hub-empty faint">Loading…</div>' : noTribe('Repos live in tribes', 'Each tribe keeps its code in a shared repo. Start a project or join a friend’s, and it shows up here.')}</div></section>
@@ -719,12 +718,11 @@
     { const gb = el.querySelector('#hub-github'); if (gb) window.TribeHomeGit.mount(gb, { repos: reposCache }); }   // feat/shell-polish: Connect GitHub
     subset(el.querySelector('#hub-codefiles'), { idp: 'hc', cat: 'code', title: 'Code files', eyebrow: 'On this device and in your tribes', kinds: ['code', 'site', 'upload'] });
     wireNoTribe(el);
-    if (!connected()) return;
-    { const box = $('#hub-repos'); if (box && reposCache) bindRepos(box); }
-    try { reposCache = (await C.api('/hub/repos')).repos; if (window.TribeHomeGit) window.TribeHomeGit.setRepos(reposCache); const box = $('#hub-repos'); if (box && mode === 'repos') { box.innerHTML = reposHtml(reposCache); bindRepos(box); } } catch (e) { const box = $('#hub-repos'); if (box) box.innerHTML = `<div class="hub-empty">${esc(e.message)}</div>`; }
+    const box = $('#hub-repos'); if (box && connected() && reposCache) bindRepos(box);
   }
   // ---------- Design (feat/files-dash: Home parity): every canvas and whiteboard, yours on this device and your tribes' ----------
   function renderDesign(el) {
+    if (stands(el)) return;
     // feat/design-flow: the creation flow first (app/ui/designflow.js: what are you making, templates, a plan), then
     // everything you already made under Continue
     el.innerHTML = `<div class="hub hub-design-flow" id="hub-design-flow"></div><div class="hub hub-design" id="hub-design"></div>`;
@@ -741,9 +739,9 @@
       create: (k, a) => makeNew(k, a), make: (kind, d) => makeDraft(kind, d), open: openItem, act: actItem, wire: wireThumbs,
     });
     const set = loading => v.set(fileItems(), loading);
-    set(connected()); fv = Object.assign(v, { root, loadingNow: connected() });
-    if (LF()) LF().ready.then(() => set(fv.loadingNow));
-    Promise.all([upList(), o.cat === 'designs' ? designList() : docsList()]).then(() => { fv.loadingNow = false; if (document.contains(root)) set(false); });
+    set(connected()); fv = Object.assign(v, { root, loadingNow: connected(), stand: stand(), more: () => Promise.all([upList(), o.cat === 'designs' ? designList() : docsList()]).then(() => { v.loadingNow = false; if (document.contains(root)) set(false); }) });
+    if (LF()) LF().ready.then(() => set(v.loadingNow));
+    v.more();
   }
   const noTribe = (t, s) => `<div class="hub-empty hub-notribe"><b>${esc(t)}</b><span>${esc(s)}</span><div class="he-acts"><button class="btn primary sm" data-nt="start">${ico('i-plus', 14)}Start a project</button><button class="btn sm" data-nt="join">${ico('i-link', 14)}Join with a link</button></div></div>`;
   function wireNoTribe(el) { el.querySelectorAll('[data-nt]').forEach(b => b.onclick = () => (b.dataset.nt === 'start' ? newProject() : join())); }
@@ -817,6 +815,7 @@
   }
   function refreshFiles() { if (fv && document.contains(fv.root)) fv.set(fileItems(), fv.loadingNow); }
   function renderDocs(el) {
+    if (stands(el)) return;
     if (!FV()) { el.innerHTML = '<div class="hub-empty">Files did not load. Reload the app.</div>'; return; }
     el.innerHTML = `<div class="hub hub-files" id="hub-files"></div>`;   // one + Create in the header, phones too (no second FAB)
     const root = el.querySelector('#hub-files');
@@ -832,10 +831,10 @@
       search: q => { docsQ = q; },
       wire: wireThumbs,
     });
-    fv.root = root; fv.loadingNow = connected();
-    fv.set(fileItems(), connected());
+    const v = Object.assign(fv, { root, loadingNow: connected(), stand: stand(), more: () => Promise.all([docsList(), upList(), designList(), siteList()]).then(() => { v.loadingNow = false; if (mode === 'docs') refreshFiles(); }) });
+    v.set(fileItems(), connected());
     if (LF()) LF().ready.then(() => { if (mode === 'docs') refreshFiles(); });
-    Promise.all([docsList(), upList(), designList(), siteList()]).then(() => { if (fv) fv.loadingNow = false; if (mode === 'docs') refreshFiles(); });
+    v.more();
   }
   function wireThumbs(body) {
     body.querySelectorAll('img[data-lthumb]').forEach(img => thumb({ id: img.dataset.lthumb, local: true }, img));
@@ -1154,8 +1153,6 @@
     on('#hub-start-save', () => { scratch.add(start.text); Object.assign(start, { text: '', error: '' }); render(); toast('Saved to your notes'); });
     on('#hub-start-clear', () => { Object.assign(start, { text: '', error: '', status: '' }); render(); });
     el.querySelectorAll('[data-step]').forEach(b => b.onclick = () => { if (!b.classList.contains('done')) stepGo(b.dataset.step); });
-    // Scratchpad + Refine with AI
-    on('#hub-refine', refineGo); on('#hub-refine-replace', () => refineApply(true)); on('#hub-refine-keep', () => refineApply(false));
     el.querySelectorAll('[data-feed]').forEach(b => b.onclick = () => { const it = ((data && data.feed) || []).find(x => x.id === b.dataset.feed); if (it) jump(it); });
     el.querySelectorAll('[data-note]').forEach(b => b.onclick = () => { const n = ((data && data.notes) || []).find(x => x.id === b.dataset.note); if (n) jump(n); });
     el.querySelectorAll('[data-sug-go]').forEach(b => b.onclick = () => sugGo(b.dataset.sugGo));
@@ -1282,106 +1279,59 @@
       try { await navigator.clipboard.writeText(link); toast('Hub link copied. It works for 24 hours, for up to 5 friends.'); } catch { toast('Hub link ready: copy it from the panel.'); }
     } catch (e) { toast(e.message); }
   }
-  // ---------- the scratchpad ----------
+  // ---------- your notes ----------
+  // Only yours, and the same on every device you use (server/scratch.js, docs/COPIES.md). Without a tribe they stay on this
+  // device, and come along when you join one. One question at a time: what the tribe answers is what the next change starts from.
   const scratch = (() => {
-    const LOCAL = 'tribecode.scratch.local', DRAFT = 'tribecode.scratch.draft';
-    let notes = lsGet(LOCAL, []) || [], synced = false, saveT = null, mounts = new Set(), editing = null, selected = null;
-    const remote = () => connected() && C.hasToken();
-    async function sync() {
-      if (!remote()) { notes = lsGet(LOCAL, []) || []; draw(); return; }
-      try {
-        let r = await C.api('/scratch');
-        const local = (lsGet(LOCAL, []) || []).filter(n => n.text && n.text.trim());
-        if (local.length) { r = await C.api('/scratch', { method: 'PUT', body: { notes: [...local.map(n => ({ text: n.text })), ...r.notes] } }); lsSet(LOCAL, []); }   // carry this device's notes into the tribe once
-        notes = r.notes; synced = true; draw();
-        if (document.body.dataset.view === 'hub' && mode !== 'repos' && !document.querySelector('#note-ed')) render();   // Home's Notes and the docs center list your notes
-      } catch {}
+    const LOCAL = 'tribecode.scratch.local', COPY = 'tribecode.scratch.copy:';   // made without a tribe · with changes the tribe hasn't got yet (one per member)
+    let notes = lsGet(LOCAL, []) || [], base = new Map(), of = '', rev = '', line = Promise.resolve(), saveT = null, open = null;   // base: id -> the text the tribe has
+    const iso = () => new Date().toISOString();
+    const who = () => (C.hasToken() && (me().id || ((C.last() || {}).me || {}).id)) || '';
+    const real = () => notes.filter(n => n.text.trim() || base.has(n.id));   // an empty new note is not worth keeping
+    const waits = () => { const l = real(); return !!of && (l.length !== base.size || l.some(n => base.get(n.id) !== n.text)); };
+    const keep = () => { if (!of) lsSet(LOCAL, notes); else if (waits()) lsSet(COPY + of, { notes, base: [...base] }); else try { localStorage.removeItem(COPY + of); } catch {} };
+    const draw = () => { if (document.body.dataset.view !== 'hub' || $('#note-ed')) return; if (mode === 'docs') setTimeout(refreshFiles, 0); else if (mode !== 'repos') render(); };
+    function home() {   // whose notes these are
+      const now = who(); if (now === of) return; if (saveT) keep();
+      const own = (lsGet(LOCAL, []) || []).filter(n => n.text && n.text.trim()), mine = (now && lsGet(COPY + now, null)) || { notes: [], base: [] };
+      of = now; rev = ''; base = new Map(mine.base); notes = [...own.filter(n => !mine.notes.some(x => x.id === n.id)), ...mine.notes];
     }
-    function persist(now) {
-      clearTimeout(saveT);
-      const run = async () => {
-        if (!remote()) { lsSet(LOCAL, notes); return; }
-        try { const r = await C.api('/scratch', { method: 'PUT', body: { notes: notes.map(n => ({ id: n.id, text: n.text })) } }); if (!editing) { notes = r.notes; draw(); } else { const ids = r.notes.map(n => n.id); notes.forEach((n, i) => { if (!n.id || !/^n-/.test(n.id)) n.id = ids[i]; }); } }
-        catch (e) { toast(e.message); }
-      };
-      if (now) return run(); saveT = setTimeout(run, 600);
+    async function talk(seen) {
+      home(); const at = of; if (!at || !connected()) return;
+      const list = real(), put = waits(), sent = put ? new Map(list.map(n => [n.id, n.text])) : base;
+      if (!put && seen && seen === rev) return;
+      const r = await C.api('/scratch', put ? { method: 'PUT', body: { had: [...base.keys()], notes: list.map(n => ({ id: n.id, text: n.text, ...(base.has(n.id) && base.get(n.id) !== n.text ? { was: base.get(n.id) } : {}) })) } } : {});
+      if (at !== of) return;
+      hear(r, sent); if (put) lsSet(LOCAL, []);
     }
-    function add(text) {
-      text = String(text || '').trim(); if (!text) return;
-      notes.unshift({ id: remote() ? undefined : 'n-' + Math.random().toString(36).slice(2, 10), text, at: new Date().toISOString(), updated: new Date().toISOString() });
-      lsSet(DRAFT, ''); draw(); persist(true);
+    // What the tribe has now. sent: the texts this device asked with. What was written here since then goes on top.
+    function hear(r, sent) {
+      const list = r.notes || [], here = new Map(notes.map(n => [n.id, n])), there = new Set(list.map(n => n.id)), was = JSON.stringify(notes);
+      const since = notes.filter(n => !there.has(n.id) && sent.get(n.id) !== n.text);
+      notes = [...since, ...list.filter(n => here.has(n.id) || !sent.has(n.id)).map(n => (here.has(n.id) ? { ...n, text: window.TribeMerge.keep(sent.get(n.id), here.get(n.id).text, n.text, 'both') } : n))];
+      base = new Map(list.map(n => [n.id, n.text])); rev = r.rev || ''; keep();
+      const o = open && here.get(open.id), n = o && notes.find(x => x.id === open.id); if (n && n.text !== o.text) open.set(n.text);
+      if (JSON.stringify(notes) !== was) draw();
     }
-    function remove(id) { notes = notes.filter(n => n.id !== id); draw(); persist(true); }
-    function picker(anchor, title, cb) {
-      const list = projects();
-      if (!remote()) return toast('Join or start a tribe to file notes into a project.');
-      if (!list.length) return toast('No project yet. Start one with New project.');
-      const pop = document.createElement('div'); pop.className = 'sh-pop scratch-pick' + (isPhone() ? ' sheet' : ''); pop.setAttribute('role', 'menu');
-      pop.innerHTML = `<div class="sh-menu sh-projects"><h6>${esc(title)}</h6>${list.map(p => `<button data-pick="${esc(p.id)}">${PJ().face(p, 'sm')}<span>${esc(p.name)}</span></button>`).join('')}</div>`;
-      document.body.appendChild(pop);
-      if (!isPhone()) { const r = anchor.getBoundingClientRect(); pop.style.left = Math.max(8, Math.min(innerWidth - pop.offsetWidth - 8, r.right - pop.offsetWidth)) + 'px'; pop.style.top = Math.max(8, Math.min(innerHeight - pop.offsetHeight - 8, r.bottom + 6)) + 'px'; }
-      const close = () => { pop.remove(); document.removeEventListener('mousedown', out, true); };
-      const out = e => { if (!pop.contains(e.target)) close(); };
-      setTimeout(() => document.addEventListener('mousedown', out, true), 0);
-      pop.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { close(); cb(b.dataset.pick); });
-      const f = pop.querySelector('button'); if (f) f.focus();
+    const next = seen => (line = line.then(() => talk(seen)).catch(e => { if (e.status) toast(e.message); }));   // no answer: it waits here until the tribe is back
+    const sync = seen => { const had = of; home(); if (of !== had) draw(); return next(seen); };
+    function persist(now) { clearTimeout(saveT); saveT = null; if (!now) { saveT = setTimeout(persist, 600, true); return; } keep(); return next(); }
+    addEventListener('pagehide', () => { if (saveT) persist(true); });
+    document.addEventListener('visibilitychange', () => { if (saveT && document.visibilityState === 'hidden') persist(true); });
+    C.on('ws', m => { if (m && m.type === 'scratch' && m.rev !== rev) sync(m.rev); });
+    async function create(text) {   // a new note: it has its name at once, and is saved behind it
+      const id = 'n-' + Math.random().toString(36).slice(2, 10).padEnd(8, '0'), at = iso();
+      notes.unshift({ id, text, at, updated: at }); persist(true); draw(); return id;
     }
-    async function file(id, how, anchor) {
-      await persist(true);
-      picker(anchor, how === 'move' ? 'Move to project' : 'Make a task in', async pid => {
-        try {
-          const r = await C.api(`/scratch/${encodeURIComponent(id)}/${how}`, { method: 'POST', body: { project: pid } });
-          notes = r.notes; draw();
-          const p = projOf(pid);
-          toast(how === 'move' ? `Filed in ${p ? p.name : 'the project'} as “${r.doc.title}”` : `Task added to ${p ? p.name : 'the project'}: ${r.task.title}`);
-        } catch (e) { toast(e.message); }
-      });
+    const add = text => { text = String(text || '').trim(); if (text) create(text); };
+    function remove(id) { notes = notes.filter(n => n.id !== id); persist(true); draw(); }
+    function quiet(id, text) {   // while you type. A note you deleted on another device in the meantime comes back with what you write.
+      let n = notes.find(x => x.id === id); if (!n) notes.unshift(n = { id, at: iso() });
+      Object.assign(n, { text, updated: iso() }); persist();
     }
-    function html() {
-      const draft = lsGet(DRAFT, '') || '';
-      return `<div class="sc-head"><h6>Scratchpad</h6><span class="sc-sub">${remote() ? 'Only you see this' : 'On this device'}</span></div>
-        <div class="sc-new"><textarea class="sc-in" placeholder="Jot a thought or paste a snippet…" rows="2" aria-label="New scratchpad note">${esc(draft)}</textarea><button class="btn sc-add" type="button" title="Add (Ctrl Enter)">Add</button></div>
-        <div class="sc-notes">${notes.map(n => `<div class="sc-note" data-sn="${esc(n.id || '')}">
-          <div class="sc-text" tabindex="0" role="textbox" aria-label="Edit note" title="Click to edit">${esc(n.text)}</div>
-          <div class="sc-acts"><span class="sc-at">${esc(ago(n.updated || n.at))}</span><button class="linkish" data-sc="move">Move to project…</button><button class="linkish" data-sc="task">Make a task</button><button class="sc-x" data-sc="del" title="Delete" aria-label="Delete note">${ico('i-x', 12)}</button></div></div>`).join('')}</div>`;
-    }
-    function wire(root) {
-      const ta = root.querySelector('.sc-in'), addB = root.querySelector('.sc-add');
-      ta.oninput = () => { lsSet(DRAFT, ta.value); mounts.forEach(m => { if (m !== root) { const o = m.querySelector('.sc-in'); if (o && o !== document.activeElement) o.value = ta.value; } }); };
-      ta.onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); add(ta.value); } };
-      addB.onclick = () => add(ta.value);
-      root.querySelectorAll('.sc-note').forEach(el => {
-        const id = el.dataset.sn, tx = el.querySelector('.sc-text');
-        const edit = () => {
-          if (el.querySelector('textarea')) return;
-          const n = notes.find(x => x.id === id); if (!n) return;
-          editing = id; selected = id;
-          const area = document.createElement('textarea'); area.className = 'sc-edit'; area.value = n.text; area.rows = Math.min(10, Math.max(2, n.text.split('\n').length + 1));
-          tx.replaceWith(area); area.focus();
-          area.oninput = () => { n.text = area.value; n.updated = new Date().toISOString(); persist(); };
-          area.onblur = () => { editing = null; if (!n.text.trim()) notes = notes.filter(x => x !== n); persist(true).then(draw); };
-          area.onkeydown = e => { if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) { e.preventDefault(); area.blur(); } };
-        };
-        el.classList.toggle('sel', id === selected);
-        tx.onclick = edit; tx.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); edit(); } };
-        el.querySelectorAll('[data-sc]').forEach(b => b.onclick = e => { e.stopPropagation(); const a = b.dataset.sc; if (a === 'del') remove(id); else file(id, a, b); });
-      });
-    }
-    function draw() {
-      mounts.forEach(root => { if (!document.body.contains(root)) { mounts.delete(root); return; } const had = root.querySelector('.sc-in') === document.activeElement; root.innerHTML = html(); wire(root); if (had) { const t = root.querySelector('.sc-in'); t.focus(); t.setSelectionRange(t.value.length, t.value.length); } });
-      if (mode === 'docs' && document.body.dataset.view === 'hub') setTimeout(refreshFiles, 0);   // feat/files-dash: notes are files too
-    }
-    function mount(root) { root.dataset.mounted = '1'; mounts.add(root); root.innerHTML = html(); wire(root); const t = root.querySelector('.sc-in'); if (t && root.id === 'room-scratch') t.id = 'scratch-in'; }
-    // Refine with AI: save pending edits first, then swap a note's text (or the draft) for the cleaned-up one.
-    const flush = () => (saveT ? persist(true) : Promise.resolve());
-    async function create(text) {   // a new personal note (Start a note): saved at once, returns its id
-      notes.unshift({ id: remote() ? undefined : 'n-' + Math.random().toString(36).slice(2, 10), text, at: new Date().toISOString(), updated: new Date().toISOString() });
-      draw(); await persist(true); return notes[0] && notes[0].id;
-    }
-    function quiet(id, text) { const n = notes.find(x => x.id === id); if (!n) return; n.text = text; n.updated = new Date().toISOString(); persist(); }
-    function replace(id, text) { const n = notes.find(x => x.id === id); if (!n) return; n.text = text; n.updated = new Date().toISOString(); selected = id; draw(); persist(true); }
-    function setDraft(text) { lsSet(DRAFT, text); mounts.forEach(m => { const t = m.querySelector('.sc-in'); if (t) t.value = text; }); }
-    return { sync, mount, add, create, quiet, remove, count: () => notes.length, notes: () => notes.slice(), draw, flush, replace, setDraft, selected: () => selected };
+    // The note that is open: set(text) is called when another device changed it.
+    function hold(id, set) { const o = open = { id, set }; return () => { if (open === o) open = null; }; }
+    return { sync, add, create, quiet, remove, hold, waits, flush: () => persist(true), count: () => notes.length, notes: () => notes.slice() };
   })();
 
   setTimeout(() => { panel(); scratch.sync(); fromHash(); }, 0);

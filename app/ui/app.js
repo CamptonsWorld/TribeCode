@@ -616,7 +616,7 @@
     const run = ++hostRun, left = () => !!(opts && opts.free && !opts.free()); let took = '';
     const leave = async () => { if (run === hostRun) await inv.invoke('host_stop').catch(() => {}); return { ok: false, left: true }; };   // a newer start (This computer) keeps the program
     const quiet = !!(opts && (opts.quiet === true || opts.silent)), silent = !!(opts && opts.silent);
-    const before = S.get().server;
+    const before = S.get().server, back = () => { S.set({ server: before, hosting: false }); C.connect(); };   // connect: what was open before is there again, not "offline" until the next start
     const st = S.get(), inv = window.__TAURI__ && window.__TAURI__.core;
     if (!inv) return;
     if (servedPage()) {   // fix/host-blocked: use the server this page comes from
@@ -714,7 +714,7 @@
       S.set({ server: { url, token: keep }, hosting: true, hostOff: false });
       const role = await C.ensureMember({ name: st.name, color: st.color, reclaim: true });
       C.connect(); refresh();
-      if (!role && !keep) { const m = `TribeCode started on this computer, but this window could not sign in to it.\n${window.__authError || ''}`.trim(); if (silent) { S.set({ server: before, hosting: false }); return { ok: false, error: m }; } showHostError(m); return { ok: false, error: m }; }
+      if (!role && !keep) { const m = `TribeCode started on this computer, but this window could not sign in to it.\n${window.__authError || ''}`.trim(); if (silent) { back(); return { ok: false, error: m }; } showHostError(m); return { ok: false, error: m }; }
       S.set({ tribeHere: true });   // a tribe exists on this computer: the next launch may start it (when Host is on)
       if (silent) return { ok: true, url, role: role || 'member' };
       if (role === 'reclaimed') toast('Welcome back. Your tribe runs on this computer again.');
@@ -722,7 +722,7 @@
       return { ok: true, url, role };
     } catch (e) {
       reset();
-      if (silent) { if (took && (S.get().server || {}).url === took && !S.get().tribeHere) S.set({ server: before, hosting: false }); return { ok: false, error: String(e && e.message || e) }; }   // only what this start changed is put back: a friend's tribe opened meanwhile keeps its sign-in
+      if (silent) { if (took && (S.get().server || {}).url === took && !S.get().tribeHere) back(); return { ok: false, error: String(e && e.message || e) }; }   // only what this start changed is put back: a friend's tribe opened meanwhile keeps its sign-in
       if (!quiet || !(e && e.message)) toast(hostProblem(e && e.message || e).what + ' ' + hostProblem(e && e.message || e).tryThis); else showHostError(e.message);
       return { ok: false, error: String(e && e.message || e) };
     }

@@ -122,7 +122,7 @@
       const kind = (CATS.find(x => x.k === cat) || {}).kind;
       try {
         if (h) {
-          await C.api('/vision', { method: 'PUT', body: { text: `# ${p.name}\n\n${t}\n` } });
+          await C.api('/vision', { method: 'PUT', body: { text: `# ${p.name}\n\n${t}\n`, was: ctx.vision } });   // was: what somebody else wrote meanwhile stays (docs/COPIES.md)
           if (kind) await C.api(`/projects/${encodeURIComponent(p.id)}/sense`, { method: 'PUT', body: { kind } }).catch(() => {});   // project sense follows the category
           toast('Vision saved');
         } else await C.api('/chat/general', { method: 'POST', body: { text: `💡 Vision suggestion for ${p.name}:\n${t}` } }).then(() => toast('Sent to the chat'));

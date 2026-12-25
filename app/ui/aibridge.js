@@ -246,13 +246,13 @@
     const done = [], failed = [];
     for (const x of plan) {
       try {
-        let text = x.text;
-        if (x.c.exists) {   // conflict check: the file as it is now
-          const now = await readFile(x.c.path);
+        let text = x.text, now = null;   // now: the file as it is now, which is what the new text stands on (docs/COPIES.md "Code files")
+        if (x.c.exists) {
+          now = await readFile(x.c.path);
           if (now !== x.c.old) { const p = B().patch(now, B().hunks(x.c.old, x.text)); if (p.failed.length) throw new Error(`${x.c.path} changed since you read the answer`); text = p.text; }
         }
         if (x.c.kind === 'delete') await C.api('/code/file?path=' + encodeURIComponent(x.c.path) + '&message=' + encodeURIComponent(`${label}: remove ${x.c.path}`), { method: 'DELETE' });
-        else await C.api('/code/file', { method: 'PUT', body: { path: x.c.path, text, message: `${label}: ${goal || x.c.path}` } });
+        else { const r = await C.api('/code/file', { method: 'PUT', body: { path: x.c.path, text, was: now, message: `${label}: ${goal || x.c.path}` } }); if (r.together) show(x.c.path, text = r.text); }
         done.push(x.c.path); const f = st.applied.files.find(y => y.path === x.c.path); if (f) f.text = text;
       } catch (e) { failed.push([x.c.path, e.message]); show(x.c.path, x.c.old); }
     }
@@ -274,9 +274,9 @@
     const label = st.applied.label, bad = [];
     for (const f of [...st.applied.files].reverse()) {
       try {
-        if (f.existed) await C.api('/code/file', { method: 'PUT', body: { path: f.path, text: f.old, message: `Undo: ${label}` } });
-        else await C.api('/code/file?path=' + encodeURIComponent(f.path) + '&message=' + encodeURIComponent(`Undo: ${label}`), { method: 'DELETE' });
-        show(f.path, f.existed ? f.old : null);
+        const r = f.existed ? await C.api('/code/file', { method: 'PUT', body: { path: f.path, text: f.old, was: f.text, message: `Undo: ${label}` } })   // what others changed in it since then stays
+          : await C.api('/code/file?path=' + encodeURIComponent(f.path) + '&message=' + encodeURIComponent(`Undo: ${label}`), { method: 'DELETE' });
+        show(f.path, f.existed ? (r.together ? r.text : f.old) : null);
       } catch (e) { bad.push(`${f.path}: ${e.message}`); }
     }
     st.applied = bad.length ? st.applied : null; st.busy = false;

@@ -99,8 +99,8 @@
       <span class="mw-t"><b>${esc(m.name)}${isAI(m) ? `<span class="mw-ai">AI</span>` : ''}</b><small>${esc(sub)}</small></span>
       ${c && !o.noTime ? `<time class="mw-when">${esc(when(c.last.at))}</time>` : ''}${n ? `<span class="mw-badge" aria-label="${n} new">${n > 99 ? '99+' : n}</span>` : ''}</button>`;
   }
-  function drawList() {
-    if (!el) return;
+  function drawList() { const l = el && $('#mw-list', el); if (!l) return; const back = window.TribeUI.typed(l); paintList(); back(); }   // somebody comes online: the ID you are pasting stays
+  function paintList() {
     el.querySelectorAll('.mw-tabs [data-tab]').forEach(b => { const on = b.dataset.tab === tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
     const list = $('#mw-list', el), s = q.trim().toLowerCase(), hit = m => !s || m.name.toLowerCase().includes(s);
     if (!C.connected || !C.connected()) { list.innerHTML = '<p class="mw-empty">Messages live in a tribe. Start a project or join one with a link, then your friends show up here.</p>'; return; }
@@ -143,6 +143,7 @@
     const r = await I.add(inp.value);
     if (r.s === 'bad') { msg.textContent = 'That does not look like a Tribe ID. It starts with tc:z.'; return inp.focus(); }
     if (r.s === 'self') { msg.textContent = 'That is your own ID.'; return; }
+    inp.value = '';
     if (r.s === 'friend') { friends.add(r.member.id); drawList(); toast(`${r.member.name} is in your friends.`); return openThread(r.member.id); }
     drawList(); const m2 = $('#mw-addm', el); if (m2) m2.textContent = 'Saved on this device. They show up when you share a tribe.';
   }
@@ -520,7 +521,7 @@
   C.on('presence', () => { if (isOpen) { drawList(); if (cur && !member(cur)) backToList(); else if (cur) drawHead(); } });
   C.on('status', s => { if (s && s.status === 'online' && isOpen) load(); });
   if (DM() && DM().on) DM().on(badge);
-  if (window.TribeID && window.TribeID.on) window.TribeID.on(() => { if (isOpen && tab === 'friends' && !(document.activeElement && document.activeElement.id === 'mw-addi')) drawList(); });
+  if (window.TribeID && window.TribeID.on) window.TribeID.on(() => { if (isOpen && tab === 'friends') drawList(); });
   addEventListener('resize', () => { if (isOpen && !phone() && !cur) $('#mw-main', el).innerHTML = hint(); });
   setTimeout(badge, 900);
 

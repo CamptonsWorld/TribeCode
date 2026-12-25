@@ -119,14 +119,14 @@
   }
 
   function renderVision(text) {
-    const el = $('#vision-text');
+    const el = $('#vision-text'); if (el.contentEditable === 'true') return;   // you are writing in it: saving puts both together
     el.textContent = text.trim() || (isHost() ? 'Double-click to write your tribe\'s vision.' : 'The host hasn\'t written a vision yet.');
     el.title = isHost() ? 'Double-click to edit' : '';
     const card = $('#vision-card'); let eb = card && card.querySelector('[data-vision-edit]');
     if (card && !eb) { eb = document.createElement('button'); eb.className = 'btn sm vision-edit'; eb.dataset.visionEdit = ''; card.querySelector('h3').appendChild(eb); }
     if (eb) { eb.textContent = isHost() ? 'Edit' : 'Suggest a change'; eb.setAttribute('aria-pressed', 'false');
       eb.onmousedown = e => { if (el.contentEditable === 'true') e.preventDefault(); };   // "Done" saves via blur below
-      eb.onclick = () => { if (!isHost()) return newProposal(); if (el.contentEditable === 'true') return el.blur(); el.ondblclick(); eb.textContent = 'Done'; eb.setAttribute('aria-pressed', 'true'); el.classList.add('editing'); }; }
+      eb.onclick = () => { if (!isHost()) return newProposal(); if (el.contentEditable === 'true') return el.onblur(); el.ondblclick(); eb.textContent = 'Done'; eb.setAttribute('aria-pressed', 'true'); el.classList.add('editing'); }; }
     el.ondblclick = () => {
       if (!isHost()) return window.TribeApp.toast('Only the host edits VISION.md directly. Propose a change instead.');
       el.contentEditable = 'true'; el.focus();
@@ -135,7 +135,8 @@
     el.onblur = async () => {
       if (el.contentEditable !== 'true') return; el.contentEditable = 'false'; el.classList.remove('editing');
       const v = el.innerText.trim(); if (v === text.trim()) return renderVision(text);
-      try { await C.api('/vision', { method: 'PUT', body: { text: v } }); text = v; window.TribeApp.toast('VISION.md saved'); } catch (e) { window.TribeApp.toast(e.message); }
+      try { const r = await C.api('/vision', { method: 'PUT', body: { text: v, was: text } }); text = r.text == null ? v : r.text; window.TribeApp.toast('VISION.md saved'); }
+      catch (e) { window.TribeApp.toast(e.message); el.contentEditable = 'true'; el.classList.add('editing'); return; }   // not saved: your words stay
       renderVision(text);
     };
   }

@@ -233,8 +233,8 @@
     const d = await sendAll(server, token, say);
     const name = S().get().name, first = (d.projects || [])[0];
     OFF().forget(d.left.length > 0); window.TribeMoveOver.told(d.left); if (window.TribeCloudHome) window.TribeCloudHome.done(server);
+    try { if (first && first.id) localStorage.setItem('tribecode.project:' + server, first.id); sessionStorage.setItem('tribecode.view', 'home'); } catch {}   // first: the line opens as soon as the address is set
     S().set({ server: { url: server, token }, hosting: !!hosting, ...(hosting ? { hostOff: false, tribeHere: true } : {}), name });
-    try { if (first && first.id) localStorage.setItem('tribecode.project:' + server, first.id); sessionStorage.setItem('tribecode.view', 'home'); } catch {}
     say('Done. Opening it…');
     if (noReload) return { ...d, server, token };
     toast(d.again ? 'It was already there. Opening it.' : `${(first && first.name) || 'Your project'} now lives ${place || 'on this computer'}.`);

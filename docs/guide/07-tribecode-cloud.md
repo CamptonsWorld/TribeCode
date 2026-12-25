@@ -12,8 +12,8 @@
 
 For a tribe in your browser or on your computer: the person who runs it opens **Sharing and backup** (the dot beside the flame), chooses **Free cloud**, names the tribe and taps **Move it there**. Keep the page open until it says it's done.
 
-- Every project comes along with its code, designs, docs, tasks and chat.
-- Uploaded files, boards, other channels, keys and direct messages stay where they are.
+- Every project comes along with its code, designs, docs, tasks, chat, bugs, ideas and dates.
+- Pictures, uploaded files, whiteboards, other channels, keys and direct messages stay where they are.
 - Friends join again with the new link, and the old tribe shows them the way. Nothing is deleted on your computer.
 
 ## How it behaves

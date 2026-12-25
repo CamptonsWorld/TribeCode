@@ -71,7 +71,7 @@ module.exports = function soloImport({ P, docs, postChat, store, str, createTask
       }
     }
     if (chatx && Array.isArray(sp.pinned)) chatx.bringPins(channel, sp.pinned.slice(0, 50).map(h.id).filter(Boolean));
-    if (sp.work) for (const [k, k2] of Object.entries(moving.bring(parts(), me, sp.work, h, log))) n.work[k] = (n.work[k] || 0) + k2;
+    if (sp.work) { n.work = n.work || {}; for (const [k, k2] of Object.entries(moving.bring(parts(), me, sp.work, h, log))) n.work[k] = (n.work[k] || 0) + k2; }
   }
   function said(p, n, me, from) {
     const has = [['task', n.tasks], ['doc', n.docs], ['message', n.chat]].filter(x => x[1]).map(([word, k]) => `${k} ${word}${k === 1 ? '' : 's'}`), last = has.pop();

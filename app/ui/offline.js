@@ -168,7 +168,7 @@
   // a first project nobody has touched is nothing to keep
   function worth(d) {
     const p = (d.projects || [])[0], l = d.local || {}; if (!p) return false;
-    return d.projects.length > 1 || p.name !== 'My first project' || !!p.bio || !!(d.vision || {})[p.id] || !!((d.tasks || {})[p.id] || []).length || !!((d.docs || {})[p.id] || []).length || !!(d.uploads || []).length || !!(d.scratch || []).length || !!Object.keys(d.company || {}).length
+    return d.projects.length > 1 || p.name !== 'My first project' || !!p.bio || !!(d.vision || {})[p.id] || !!((d.tasks || {})[p.id] || []).length || !!((d.docs || {})[p.id] || []).length || !!Object.keys((d.files || {})[p.id] || {}).length || !!(d.uploads || []).length || !!(d.scratch || []).length || !!Object.keys(d.company || {}).length
       || ((d.chat || {})[p.id] || []).some(m => m.by === 'me') || ['site', 'app', 'motion', 'code'].some(k => Object.keys(l[k] || {}).length)
       || [[d.whiteboard, 'elements'], [d.canvas, 'nodes']].some(([m, k]) => Object.values((m || {})[p.id] || {}).some(x => Object.values(x[k] || {}).some(e => !e.del))) || !!((d.shelf || {}).archived || []).length
       || [d.proposals, d.pins, l.ledger, l.calendar].some(m => Object.values(m || {}).some(x => (Array.isArray(x) ? x : x.entries || []).length));

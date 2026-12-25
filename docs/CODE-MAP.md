@@ -615,7 +615,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 
 ## Parts that run in both places
 
-`app/ui/both/`, 14 files. The same file runs on a tribe’s computer (`server/<name>.js` is a one-line wrapper) and in a tribe that lives in a browser (`app/ui/soloserver.js`). What such a file may use: [COPIES.md](COPIES.md).
+`app/ui/both/`, 15 files. The same file runs on a tribe’s computer (`server/<name>.js` is a one-line wrapper) and in a tribe that lives in a browser (`app/ui/soloserver.js`). What such a file may use: [COPIES.md](COPIES.md).
 
 | File | What it does | Doc |
 | --- | --- | --- |
@@ -625,6 +625,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [hubtasks.js](../app/ui/both/hubtasks.js) | Home's "Your tasks": the open tasks given to you or taken by you, across every project you can see, and how many open tasks nobody has taken yet | [HOME-AND-FLINT-PANE](HOME-AND-FLINT-PANE.md) |
 | [lanes.js](../app/ui/both/lanes.js) | The Work board: one place that sorts what a tribe keeps track of, so nothing said in chat gets lost and the group stays true to its principles | [BOARD-RESEARCH](BOARD-RESEARCH.md) [WORK-BOARD-PLAN](WORK-BOARD-PLAN.md) |
 | [meetings.js](../app/ui/both/meetings.js) | p14: scheduled meetings. A meeting is a calendar event (server/plan.js, calendar/&lt;id&gt;.md) with kind: 'meeting' and: scope 'project' (everyone in the… |  |
+| [moving.js](../app/ui/both/moving.js) | What a project takes along when it moves or is saved in a file, beside its tasks, pages and chat: bugs and decisions, the rest of the Work board… |  |
 | [msgsearch.js](../app/ui/both/msgsearch.js) | Message search: one index over the chat messages a member can read, kept in memory and up to date as messages come in, change or go away |  |
 | [plan.js](../app/ui/both/plan.js) | Planning: calendar events (calendar/&lt;id&gt;.md), task due dates, and reminders |  |
 | [rituals.js](../app/ui/both/rituals.js) | Rituals: recurring company check-ins built on the calendar (server/plan.js) and the doc templates (app/ui/doctpl.js) |  |
@@ -829,4 +830,4 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [try-app-builds.js](../scripts/dev/try-app-builds.js) | Builds and opens, on GitHub, the apps that TribeCode makes for people (Publish &gt; Android app, Computer app, iPhone app) | [PUBLISH](PUBLISH.md) |
 | [vapid-keys.js](../scripts/dev/vapid-keys.js) | Prints a fresh Web Push (VAPID) key pair as environment variables for hosts whose files get wiped (Render's free plan): set both on the service and… |  |
 
-748 files.
+749 files.

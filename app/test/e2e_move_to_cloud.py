@@ -7,6 +7,7 @@ old place shows everyone the new address. Runs against two real servers and a st
   - it stops half way (the new place refuses the second project), the page is reloaded, and it goes on in the same new
     tribe with nothing twice
   - more than one request can hold: 320 tasks and 70 docs arrive whole
+  - bugs with their pictures, decisions, your reminders and archived projects come along; a friend's task says it was theirs
   - a friend who is there sees the new address by itself, joins with it, and the host can take the notice down
   - 390 px
 Usage: python app/test/e2e_move_to_cloud.py [--shots]   (--shots writes docs/screenshots/cloud-move*.png)
@@ -79,6 +80,10 @@ def main():
         room = api(A, "/api/projects", "POST", {"name": "Map Room"}, camp)["project"]["id"]
         api(A, "/api/tasks", "POST", {"title": "Draw the harbour"}, camp, room)
         code_of = api(A, "/api/invites", "POST", {}, camp)["invite"]["code"]; maya = api(A, "/api/join", "POST", {"name": "Maya", "code": code_of})["token"]
+        bug = api(A, "/api/bugs", "POST", {"title": "The lamp flickers"}, camp, run)["bug"]["id"]; api(A, f"/api/bugs/{bug}/attach", "POST", {"name": "lamp.png", "data": "data:image/png;base64," + base64.b64encode(PNG).decode()}, camp, run)
+        api(A, "/api/chat/general", "POST", {"text": "/decide No shadows"}, camp, run); api(A, "/api/sched/remind", "POST", {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + 86400)), "text": "charge the lamp"}, camp, run)
+        mid = api(A, "/api/me", token=maya)["member"]["id"]; api(A, f"/api/projects/{room}/members", "POST", {"member": mid}, camp); t = api(A, "/api/tasks", token=camp, project=room)["tasks"][0]["id"]; assert "status" not in api(A, f"/api/tasks/{t}", "PATCH", {"assignee": mid}, camp, room)
+        cellar = api(A, "/api/projects", "POST", {"name": "Old Cellar"}, camp)["project"]["id"]; api(A, "/api/tasks", "POST", {"title": "find the key"}, camp, cellar); api(A, f"/api/projects/{cellar}", "PATCH", {"archived": True}, camp)
 
         for _ in range(60):   # the designer writes the website's files, and saves them, a moment after the change
             if (code / "site" / "index.html").exists() and (code / "TRIBE_CONTEXT.md").exists(): break
@@ -126,7 +131,7 @@ def main():
                 route.continue_()
             cp.context.route(B + "/api/import/solo", second)
             cp.evaluate("TribeCopy.move()"); cp.wait_for_selector("#tcm-go"); text = cp.inner_text("#tcp-move")
-            for w in ("code, designs, docs, tasks and chat", "stay here", "Nothing here is deleted", "tribecode.org/t/lantern-crew"): assert w in text, f"the sheet says {w!r}: {text}"
+            for w in ("code, designs, docs, tasks, chat, bugs, ideas and dates", "stay here", "Nothing here is deleted", "tribecode.org/t/lantern-crew"): assert w in text, f"the sheet says {w!r}: {text}"
             assert cp.input_value("#tcm-cname") == "Lantern Crew" and cp.locator("#tcp-move .btn.primary").count() == 1
             if SHOTS: time.sleep(0.4); cp.screenshot(path=str(SHOT_DIR / "cloud-move.png"))
             cp.click("#tcm-go"); cp.wait_for_selector("#tcm-err:not(.hidden)", timeout=60000)
@@ -157,7 +162,11 @@ def main():
             for f in files: assert (got / f).exists() and (f in ("TRIBE_CONTEXT.md", "AGENTS.md") or (got / f).read_bytes() == (code / f).read_bytes()), f"{f} is the same file"   # those two each tribe writes for itself
             assert not (got / "server.key").exists() and SECRET not in subprocess.run(["grep", "-r", SECRET, str(tmp / "new")], capture_output=True, text=True).stdout
             assert (code / "index.html").exists() and len(api(A, "/api/tasks", token=camp, project=run)["tasks"]) == 320, "nothing is deleted here"
-            print("ok  4. every file, 320 tasks, 70 docs, the website, the picture and the chat are there once; the key is not")
+            bugs = api(B, "/api/bugs", token=tok, project=new)["bugs"]; assert [(x["title"], [f["name"] for f in x.get("attachments") or []]) for x in bugs] == [("The lamp flickers", ["lamp.png"])] and api(B, f"/api/bugs/{bugs[0]['id']}/files/lamp.png", token=tok, project=new, raw=True) == PNG, bugs
+            assert [d["title"] for d in api(B, "/api/lanes", token=tok, project=new)["lanes"]["decisions"]] == ["No shadows"] and [r["text"] for r in api(B, "/api/sched", token=tok, project=new)["reminders"]] == ["charge the lamp"]
+            t = api(B, "/api/tasks", token=tok, project=there[1]["id"])["tasks"][0]; assert not t.get("assignee") and "Maya had this task." in t["body"], t
+            old = api(B, "/api/projects/_shelf", token=tok)["archived"]; assert [x["name"] for x in old] == ["Old Cellar"] and [x["title"] for x in api(B, "/api/tasks", token=tok, project=old[0]["id"])["tasks"]] == ["find the key"], old
+            print("ok  4. every file, 320 tasks, 70 docs, the website, the picture, the chat, a bug with its picture, a decision, a reminder and an archived project are there once; the key is not")
 
             # ---------- 5. a friend who is here sees where it went, and gets in with that address ----------
             mp.wait_for_selector("#tcp-moved"); assert mp.get_attribute("#tcp-moved a", "href") == link and mp.locator("#tcp-moved [data-tcp='untell']").count() == 0

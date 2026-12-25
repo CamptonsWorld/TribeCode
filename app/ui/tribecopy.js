@@ -343,10 +343,11 @@
     try { localStorage.setItem(MOVED + C.base(), JSON.stringify({ server: to.server, token: to.token, url: link })); if (came[0]) localStorage.setItem('tribecode.project:' + to.server, came[0].id); } catch {}
     return { ...to, link, told, came };
   }
-  // the pictures and files that belong to a bug -> the names of those that stayed
+  // the pictures and files that belong to a bug, unless an earlier try brought them -> the names of those that stayed
   async function bugFiles(p, id, there) {
-    const left = [];
-    for (const b of (p.work || {}).bugs || []) for (const f of b.attachments || []) try {
+    const left = [], bugs = ((p.work || {}).bugs || []).filter(b => (b.attachments || []).length); if (!bugs.length) return left;
+    const here = Object.fromEntries(((await there('/bugs', { project: id }).catch(() => ({}))).bugs || []).map(b => [b.id, (b.attachments || []).map(f => f.name)]));
+    for (const b of bugs) for (const f of b.attachments.filter(f => !(here[b.id] || []).includes(f.name))) try {
       const r = await fetch(`${C.base()}/api/bugs/${encodeURIComponent(b.id)}/files/${encodeURIComponent(f.name)}`, { headers: { Authorization: 'Bearer ' + window.TribeStore.get().server.token, 'X-Project': p.key } }); if (!r.ok) throw new Error(r.status);
       await there(`/bugs/${encodeURIComponent(b.id)}/attach`, { method: 'POST', project: id, body: { name: f.name, data: await window.TribeMoveOver.dataUrl(await r.blob()) } });
     } catch { left.push(f.name); }

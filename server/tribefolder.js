@@ -96,7 +96,7 @@ This folder is your tribe, **${name}**, made by TribeCode. Everything you make t
 ## What is in it
 
 ${projects.length ? projects.map(p => `- **${p}/**: the files of ${p}. Change them here or in TribeCode, either way works.`).join('\n') : '- A folder for each project, made when you start one.'}
-- **${name}.tribe**: a copy of the whole tribe in one file (tasks, docs, chat and designs). Open it in TribeCode to bring it back. It never holds passwords, keys or private messages.
+- **${name}.tribe**: a copy of the whole tribe in one file (tasks, docs, chat, designs, bugs, ideas and dates). Open it in TribeCode to bring it back. It never holds passwords, keys or private messages.
 - **.gitignore**: things that never go to GitHub, like passwords, keys and \`node_modules\`.
 
 Files you change in another program show up in TribeCode right away, for everyone in the tribe. What you change in TribeCode is written here a moment later.

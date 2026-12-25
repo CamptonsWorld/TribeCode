@@ -43,7 +43,8 @@ EVERYTHING = "async png => { " + HAVE + """
 SMALL = "async png => { " + HAVE + """
   await up('big.txt', 'project', new Blob(['too big for them'])); const pic = await up('cat.png', 'project', picture); await A('/docs', 'POST', { title: 'Cats', body: `![cat](${C.base()}/api/uploads/${pic}/raw)` });
   const cats = (await A('/docs')).docs.find(d => d.title === 'Cats').slug; await A(`/docs/${cats}/comments`, 'POST', { body: 'one more cat', quote: 'Cats' });
-  await A('/chat/general/image', 'POST', { data: png, mime: 'image/png', text: 'a cat' }); await A('/scratch', 'PUT', { notes: [{ text: 'feed them' }] }); }"""
+  await A('/chat/general/image', 'POST', { data: png, mime: 'image/png', text: 'a cat' }); await A('/scratch', 'PUT', { notes: [{ text: 'feed them' }] });
+  await A('/bugs', 'POST', { title: 'No purring' }); await A('/calendar', 'POST', { title: 'Cat day', start: '2027-01-06T18:00:00.000Z' }); await A('/sched/remind', 'POST', { at: new Date(Date.now() + 864e5).toISOString(), text: 'buy cat food' }); }"""
 
 
 def api(path, tok=None, project=None, method="GET", body=None, raw=False):
@@ -121,11 +122,12 @@ def refused(b, tok):
 
 
 def older(b, tok):
-    """An older TribeCode answers without projects[].media."""
+    """An older TribeCode answers without projects[].media and work."""
     pg, _ = alone(b, "Camp", SMALL)
-    def solo(route): d = route.fetch(); j = d.json(); [p.pop("media", None) for p in j["projects"]]; route.fulfill(response=d, body=json.dumps(j))
+    def solo(route): d = route.fetch(); j = d.json(); [p.pop(k, None) for p in j["projects"] for k in ("media", "work")]; route.fulfill(response=d, body=json.dumps(j))
     pg.route("**/api/import/solo", solo); r = move(pg, f"importTo({json.dumps(BASE)}, {json.dumps(tok)}, {{ noReload: true, step() {{}} }})")
-    assert r["ok"] and r["left"] == ["Cats: Comments", "Cats: Pictures"] and waits(pg) == ["My first project"], (r, waits(pg))
+    assert r["ok"] and r["left"] == ["My first project: Bugs", "My first project: Reminders", "Cats: Comments", "Cats: Pictures"] and waits(pg) == ["My first project"], (r, waits(pg))
+    assert "Cat day" in [e["title"] for e in api("/calendar?from=2027-01-01&to=2027-02-01", tok, r["projects"][0]["id"])["events"]], "a date is put in one by one"
     names = [f["name"] for f in api("/uploads", tok, r["projects"][0]["id"])["project"]]; assert sorted(names) == ["big.txt", "cat.png", "picture.png"], names
     pg.context.close()
 

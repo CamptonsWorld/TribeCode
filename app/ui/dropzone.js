@@ -65,7 +65,10 @@
     if (!T || !connected() || !isHost() || !here()) return none();
     setTimeout(none, 1500);
     if (!view) return T.core.invoke('dropped_paths').then(done, none);   // a Mac
-    T.event.once('dropped', e => done(e.payload)).then(() => view.postMessageWithAdditionalObjects({ dropped: files.length }, files)).catch(none);   // Windows
+    // Windows. As text, never as an object: Tauri's own listener stands before ours in the line and takes text only, and where
+    // one fails the rest hear nothing. Text of this shape, without its key, it lays aside without a word.
+    const word = JSON.stringify({ cmd: 'dropped', callback: 0, error: 0, payload: null, __TAURI_INVOKE_KEY__: '' });
+    T.event.once('dropped', e => done(e.payload)).then(() => view.postMessageWithAdditionalObjects(word, files)).catch(none);
   });
   const readAll = dir => new Promise((res, rej) => { const r = dir.createReader(), all = []; const more = () => r.readEntries(ents => { if (!ents.length) return res(all); all.push(...ents); more(); }, rej); more(); });
   const entryFile = e => new Promise((res, rej) => e.file(res, rej));

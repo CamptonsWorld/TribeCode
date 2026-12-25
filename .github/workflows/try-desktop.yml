@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest]
+        os: [windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 50
     steps:
@@ -33,18 +33,44 @@ jobs:
       - name: Tools
         shell: bash
         run: pip install pillow $([ "$RUNNER_OS" = macOS ] && echo pyobjc-framework-Quartz)
+      - name: On a small laptop (1080p at 150%)
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        timeout-minutes: 3
+        shell: pwsh
+        env: { PYTHONUTF8: '1', SIZE_ONLY: '1' }
+        run: |
+          Set-DisplayResolution -Width 1280 -Height 720 -Force
+          $A = (Get-ChildItem app/src-tauri/target/debug/*.exe | Where-Object { $_.Name -notmatch 'server' } | Select-Object -First 1).FullName
+          $env:TAG = 'small-'; python desktop-try/drive.py $A --native; python desktop-try/drive.py $A
       - name: A bigger screen
         if: runner.os == 'Windows'
         continue-on-error: true
         shell: pwsh
         run: Set-DisplayResolution -Width 1920 -Height 1080 -Force; Get-DisplayResolution
+      - name: The service alone
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          ls -la app/src-tauri/target/debug | head -40; ls app/src-tauri/target/debug/ui | wc -l
+          (app/src-tauri/target/debug/tribecode-server.exe --port 4790 --dir "$RUNNER_TEMP/t1" --ui "$(pwd -W)/app/src-tauri/target/debug/ui" > "$RUNNER_TEMP/s.txt" 2>&1 &) ; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do sleep 1; curl -s -m 2 http://localhost:4790/api/health | head -c 300 && break; done; echo; echo "after $i s"; head -c 3000 "$RUNNER_TEMP/s.txt"; taskkill //F //IM tribecode-server.exe || true
       - name: The app
         shell: bash
         timeout-minutes: 10
-        env: { PYTHONUTF8: '1', ONLY: 'web view,asked by hand' }
+        env: { PYTHONUTF8: '1' }
         run: |
           if [ "$RUNNER_OS" = macOS ]; then A=$(ls -d app/src-tauri/target/debug/bundle/macos/*.app | head -1); /usr/libexec/PlistBuddy -c Print "$A/Contents/Info.plist" | grep -i "usage\|Transport" ; else A=$(ls app/src-tauri/target/debug/*.exe | grep -vi "server" | head -1); fi
           echo "app: $A"; python desktop-try/drive.py "$A" || true
+      - name: The app as it was, for the drags
+        if: always()
+        shell: bash
+        timeout-minutes: 4
+        env: { PYTHONUTF8: '1' }
+        run: |
+          if [ "$RUNNER_OS" = macOS ]; then A=$(ls -d app/src-tauri/target/debug/bundle/macos/*.app | head -1); else A=$(ls app/src-tauri/target/debug/*.exe | grep -vi "server" | head -1); fi
+          python desktop-try/drive.py "$A" --native || true
       - name: Pictures
         if: always()
         shell: bash

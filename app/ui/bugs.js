@@ -60,9 +60,11 @@
 
   const currentView = () => (document.querySelector('#crumb-label') || {}).textContent || '';
 
+  let told = 0;   // how often the tribe told us of a changed bug
   async function load() {
     if (!C.connected()) { window.TribeUI.empty($('#bug-list'), { kind: 'needs-tribe', bare: true, title: 'Bugs are shared with your tribe', line: 'Start a tribe or join one to collect bug reports here. Ctrl Shift B reports a bug any time.', action: { label: 'Start a tribe', run: () => (window.TribeNew ? window.TribeNew.open() : window.TribeApp.openInvite()) } }); return; }
-    try { bugs = (await C.api('/bugs')).bugs; loaded = true; render(); } catch (e) { window.TribeApp.toast(e.message); }
+    const n = told;
+    try { const l = (await C.api('/bugs')).bugs; if (n !== told) return load(); bugs = l; loaded = true; render(); } catch (e) { window.TribeApp.toast(e.message); }   // a bug changed while the list was on its way: this list is old already
   }
 
   // ---------- the board: New / Confirmed / In progress / Fixed, filters, one ⋯ menu per bug ----------
@@ -230,7 +232,7 @@
   }
 
   function upsert(b) { const i = bugs.findIndex(x => x.id === b.id); if (i >= 0) bugs[i] = b; else bugs.unshift(b); render(); }
-  C.on('bug', b => { if (loaded) upsert(b); });
+  C.on('bug', b => { told++; if (loaded) upsert(b); });
   document.addEventListener('keydown', e => { if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'b') { e.preventDefault(); capture(); } });
   document.addEventListener('click', e => { if (!e.target.closest) return; const f = e.target.closest('[data-bf]'); if (f) { filter = f.dataset.bf; render(); } const sv = e.target.closest('[data-sevf]'); if (sv) { sev = sv.dataset.sevf; render(); } const w = e.target.closest('[data-whof]'); if (w) { who = w.dataset.whof; render(); } if (e.target.closest('#bug-new')) capture(); });
 

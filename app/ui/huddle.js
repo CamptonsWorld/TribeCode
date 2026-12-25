@@ -130,9 +130,14 @@
     emit('video', { id });
   }
 
-  async function onSignal({ from, data }) {
+  // One after the other, in the order they came. An offer right behind an answer that was still being taken in looked like
+  // two offers that cross, and was put away for good: the camera or screen of whoever had just joined stayed dark for some.
+  function onSignal({ from, data }) {
     if (!inCall) return;
-    const p = peer(from), pc = p.pc;
+    const p = peer(from); p.line = (p.line || Promise.resolve()).then(() => take(p, from, data));
+  }
+  async function take(p, from, data) {
+    const pc = p.pc; if (peers.get(from) !== p) return;   // hung up meanwhile
     try {
       if (data.description) {
         const collision = data.description.type === 'offer' && (p.makingOffer || pc.signalingState !== 'stable');

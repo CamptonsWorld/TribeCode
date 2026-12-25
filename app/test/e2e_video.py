@@ -145,6 +145,8 @@ def main():
 
             # Ctrl K > Share my screen without a call: into the call first, then the screen (it did nothing at all)
             o.evaluate("TribeHuddle.leave()"); o.wait_for_function("!TribeHuddle.inCall()", timeout=8000)
+            # (on Maya's slow computer: Milo's answer is still being taken in when the news of his screen comes right behind it)
+            m.evaluate("() => { const P = RTCPeerConnection.prototype, was = P.setRemoteDescription; P.setRemoteDescription = async function (d) { if (d.type === 'answer') await new Promise(r => setTimeout(r, 400)); return was.call(this, d); }; }")
             o.keyboard.press("Control+k"); o.fill("#pal-input", "Share my screen"); o.locator("#pal-list .pal-item", has_text="Share my screen").first.click()
             m.wait_for_selector("#call-stage .cs-tile.screen", timeout=15000); assert o.evaluate("TribeHuddle.inCall()")
             b.close()

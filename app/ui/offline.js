@@ -76,7 +76,7 @@
   // What no tribe on this device names any more goes: everything, or only the long texts. One gets its name a moment before the tribe says so.
   async function blobClear(texts) {
     if (!texts) mem.clear(); const all = await inStore('readonly', s => s.getAllKeys()); if (!all || !all.length) return;
-    const kept = [KEY, ...asideKeys()].map(k => rawGet(k) || '').join('\n'), young = k => { const m = /^txt-([a-z0-9]+)-/.exec(k); return !!m && Date.now() - parseInt(m[1], 36) < 6e5; };
+    const kept = [KEY, ...asideKeys()].map(k => rawGet(k) || '').join('\n'), young = k => { const m = /^txt-([a-z0-9]+)-/.exec(k); return !!m && !!kept.trim() && Date.now() - parseInt(m[1], 36) < 6e5; };
     const gone = all.map(String).filter(k => (!texts || k.startsWith('txt-')) && !kept.includes(k) && !keep.wants(k) && !young(k)); if (gone.length) await inStore('readwrite', s => { for (const k of gone) s.delete(k); });
   }
 
@@ -91,6 +91,7 @@
   });
   let eph = !!ss.get(KEY);
   let db = eph ? ss.get(KEY) : keep.open();
+  if (db && db.mode === 'solo') for (const p of db.projects || []) for (const id of Object.keys(p.members || {})) if (!db.members.some(m => m.id === id)) delete p.members[id];   // a pretend friend, in projects made before v0.56
   const active = () => !!(db && db.on && ((S.get().server || {}).token === TOKEN));
   const save = () => {
     if (!db) return; if (eph) return ss.set(KEY, db);
@@ -123,6 +124,28 @@
     c.querySelector('[data-full]').onclick = () => window.TribeCopy && window.TribeCopy.saveFile(); c.querySelector('.od-needs-x').onclick = () => c.remove();
     document.body.appendChild(c);
   }
+  // ---------- what a tribe's computer does for it (soloserver.js and both/*.js) ----------
+  // Votes, the Work board, bugs, the calendar, meetings, reminders, search: the same code as on a computer. It comes a few seconds
+  // after your own tribe has opened, or with the first thing that needs it. A first visit doesn't wait for it.
+  const PARTS = ['votes', 'hubtasks', 'msgsearch', 'lanes', 'storehouse', 'sched', 'plan', 'meetings', 'bugs', 'board', 'suggest', 'sitesuggest', 'rituals', 'hubinbox'].map(n => `both/${n}.js`).concat('soloserver.js');
+  const NEXT = document.querySelector('script[src*="i18n.js"]');   // a tag that is there in every build (server/shellbundle.js joins this file with others): where the app's files are, and which version
+  let server = null, coming = null;
+  const script = f => new Promise((res, rej) => { const el = document.createElement('script'); el.async = false; el.src = NEXT ? NEXT.src.replace(/i18n\.js(\?|$)/, f + '$1') : new URL(f, document.baseURI).href; el.onload = res; el.onerror = () => { el.remove(); rej(new Error(f)); }; document.head.appendChild(el); });
+  const serve = () => coming || (coming = Promise.all(PARTS.map(script)).then(() => (server = window.TribeSoloServer(window.TribeOffline._k)))
+    .catch(() => { coming = null; throw Object.assign(new Error('This part of TribeCode isn’t on this device yet. Go online once, then it works without internet too.'), { status: 503 }); }));
+  const SERVED = ['msgsearch', 'sched', 'calendar', 'meetings', 'bugs', 'proposals', 'milestones', 'rituals', 'lanes', 'gifs'];
+  const served = (method, [a, b, c]) => solo() && (SERVED.includes(a) || (a === 'vision' && method !== 'GET') || (a === 'chat' && /^votes?$/.test(c || '')) || (a === 'projects' && /^(suggest|site-suggestions)$/.test(c || '')) || (a === 'hub' && (b === 'tasks' || b === 'inbox'))
+    || (a === 'coord' && (b === 'asks' || b === 'handoffs')) || (a === 'ask' && b === 'mine') || (a === 'chan2' && b === 'status'));
+  // a task has changed: its bug follows
+  const taskChanged = (pid, t) => { if (solo()) serve().then(x => x.onTask(pid, t)).catch(() => {}); };
+  // The clock: messages for later, reminders and votes that end. Of several tabs one does it, a moment after the others have written.
+  const CLOCK = KEY + '.clock';
+  async function clock() {
+    if (!solo() || !active() || eph) return;
+    const run = async () => { if (Date.now() - (Number(rawGet(CLOCK)) || 0) < 12000) return; try { localStorage.setItem(CLOCK, String(Date.now())); } catch {} const x = await serve(); if ((await upToDate()) !== false && active()) x.tick(); };
+    try { if (navigator.locks) await navigator.locks.request(CLOCK, { ifAvailable: true }, l => (l ? run() : null)); else await run(); } catch {}
+  }
+  setTimeout(clock, 4000); setInterval(clock, 15000); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(clock, 600); });
   const S0 = { get: S.get, set: S.set };
   // Your own tribes on this device that aren't open right now: you joined another tribe, logged out, or opened another one.
   // Each waits under its own key, with its pictures, and opens again from Switch account (accounts.js). "Where is my
@@ -362,11 +385,11 @@
       const on = m.id === 'me' ? true : !!m.online;
       const { online, where: w, ...rest } = m;
       const pb = pfBrief(m.id);
-      return { ...rest, ...(pb ? { profile: pb } : {}), online: on, where: m.id === 'me' ? where : on ? (w || 'Home') : null, since: on ? db.created : null, project: on ? cur() : null };
+      return { ...rest, ...(pb ? { profile: pb } : {}), ...(m.id === 'me' && server && server.status().presence !== 'online' ? { state: server.status().presence } : {}), online: on, where: m.id === 'me' ? where : on ? (w || 'Home') : null, since: on ? db.created : null, project: on ? cur() : null };
     });
   }
   function counts(pid) {
-    return { tasks: (db.tasks[pid] || []).filter(t => t.status !== 'done').length, docs: (db.docs[pid] || []).length, requests: 0, bugs: 0 };
+    return { tasks: (db.tasks[pid] || []).filter(t => t.status !== 'done').length, docs: (db.docs[pid] || []).length, requests: 0, bugs: Object.entries((db.files || {})[pid] || {}).filter(([f, x]) => /^bugs\/.*\.md$/.test(f) && !['resolved', 'wontfix', 'duplicate'].includes(x.meta.status)).length };
   }
   function view(p) {
     const here = presence().filter(m => m.online && m.project === p.id).map(m => m.id);
@@ -382,16 +405,16 @@
       ...docs.map(d => ({ kind: 'doc', at: d.updated, text: d.title, sub: `doc · ${nameOf(d.updatedBy)}`, ref: d.slug, by: d.updatedBy })),
       ...((db.commits || {})[pid] || []).map(c => ({ kind: 'commit', at: c.at, text: c.subject, sub: `${c.sha} · ${nameOf(c.by)}${c.add != null ? ` · +${c.add} −${c.del}` : ''}`, ref: c.sha, by: c.by }))].sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 10);
     const doing = tasks.filter(t => t.status === 'doing'), todo = tasks.filter(t => t.status === 'backlog' || t.status === 'review');
-    const chat = (db.chat[pid] || []).filter(m => m.by !== 'tribecode');
+    const chat = (db.chat[pid] || []).filter(m => m.by !== 'tribecode'), upcoming = server && solo() ? server.upcoming(pid, 3) : [], next = upcoming.find(x => x.kind === 'event');
     return { project: view(p), here: here.map(m => ({ id: m.id, name: m.name, color: m.color, where: m.where, role: m.role })),
       agents: people.filter(m => m.role === 'agent' && m.online).map(a => ({ id: a.id, name: a.name, where: a.where, since: a.since })),
       team: people.filter(m => (p.members || {})[m.id] || m.role === 'agent').map(m => ({ id: m.id, name: m.name, color: m.color, role: (p.members || {})[m.id] || m.role, online: m.online, here: m.online, kind: m.role === 'agent' ? 'agent' : 'person' })),
-      recent, taskCount: tasks.length, upcoming: [], repo: (db.repo || {})[pid] || null, bio: p.bio || '',
+      recent, taskCount: tasks.length, upcoming, repo: (db.repo || {})[pid] || null, bio: p.bio || '',
       vision: { has: !!db.vision[pid], excerpt: String(db.vision[pid] || '').replace(/^#.*$/gm, '').replace(/\s+/g, ' ').trim().slice(0, 160) },
       living: { mood: db?.mode === 'showcase' ? 'buzzing' : chat.length ? 'steady' : 'fresh', by: 'tribecode',
         summary: `${p.name} ${solo() ? 'is saved on this device for now' : `is a pretend project in the ${db?.mode === 'showcase' ? 'showcase' : 'offline demo'}`}. ${doing.length ? `Now: ${doing[0].title}.` : todo.length ? `Next: ${todo[0].title}.` : 'Add a first task.'}`,
         lines: { lately: recent[0] ? `Last: ${recent[0].text}` : 'Nothing yet', chat: chat.length ? `${chat.length} message${chat.length === 1 ? '' : 's'}` : 'No messages yet',
-          next: doing.length ? `In progress: ${doing[0].title}` : todo.length ? `Up next: ${todo[0].title}` : 'No tasks yet', soon: 'Nothing on the calendar' } } };
+          next: doing.length ? `In progress: ${doing[0].title}` : todo.length ? `Up next: ${todo[0].title}` : 'No tasks yet', soon: next ? `${next.title}, ${new Date(next.start).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}` : 'Nothing on the calendar' } } };
   }
   function hubData() {
     const feed = db.projects.flatMap(p => pulse(p.id).recent.map(r => ({ project: p.id, id: `${r.kind}:${r.ref}`, kind: r.kind, at: r.at, title: r.text, by: r.by && db.members.some(m => m.id === r.by) ? r.by : 'me', byName: r.by && db.members.some(m => m.id === r.by) ? nameOf(r.by) : me().name, sub: r.sub, ref: { type: r.kind, id: r.ref } })))
@@ -540,10 +563,10 @@
     else if (!db.mayaHi && !/@/.test(t)) { db.mayaHi = true; save(); later(1600, () => post(pid, 'maya', 'Welcome to the demo! Try **@claude** in a message, or add a task and see what happens.')); }
   }
   let lastTaskAt = 0;   // many at once (a saved tribe that is opened): each has a moment of its own, so no two share an id
-  function addTask(pid, { title, by, status = 'backlog', assignee = null, ...more }) {   // more: the text, a date, the steps… (taskcore.js)
+  function addTask(pid, { title, by, status = 'backlog', assignee = null, source = 'board', extra, ...more }) {   // more: the text, a date, the steps… (taskcore.js) · extra: what else it carries (a request's card)
     const now = Date.now(), at = lastTaskAt = Math.max(now, lastTaskAt + 1);
     const t = { id: `t-${at.toString(36)}-${rid(3)}`, title: String(title || '').slice(0, 200) || 'Untitled task', status: ['backlog', 'doing', 'review', 'done'].includes(status) ? status : 'backlog',
-      assignee, by, created: iso(now), updated: iso(now), order: at, source: 'board', body: '', project: pid };
+      assignee, by, created: iso(now), updated: iso(now), order: at, source, body: '', project: pid, ...(extra || {}) };
     window.TribeTaskCore.put(t, more); (db.tasks[pid] = db.tasks[pid] || []).push(t); save();
     if (pid === cur()) push({ type: 'task', task: t }); else push({ type: 'project-pulse', project: pid, kind: 'task' });
     return t;
@@ -923,16 +946,30 @@
   }
   // <img src> can't go through window.fetch: media.js asks here for the object URL of a demo picture or file
   function mediaUrl(u) {
-    const m = /\/api\/chat\/[^/]+\/media\/([^/?#]+)/.exec(u) || /\/api\/uploads\/([^/?#]+)\/raw/.exec(u);
+    const m = /\/api\/chat\/[^/]+\/media\/([^/?#]+)/.exec(u) || /\/api\/uploads\/([^/?#]+)\/raw/.exec(u), b = !m && /\/api\/bugs\/([^/?#]+)\/files\/([^/?#]+)/.exec(u);
+    if (b) { const f = bugFiles()[`${decodeURIComponent(b[1])}/${decodeURIComponent(b[2])}`]; return (f && media.get(f.id)) || null; }
     return m ? media.get(decodeURIComponent(m[1])) || null : null;
   }
+  const bugFiles = () => Object.assign({}, ...Object.values((db && db.files) || {}).map(x => x['bugs/files.json']));
   async function mediaWarm() {   // after a reload: the blobs come back from IndexedDB, then their messages redraw
     if (!db) return;
-    const ids = [...(db.uploads || []).map(f => f.id)];
+    const ids = [...(db.uploads || []).map(f => f.id), ...Object.values(bugFiles()).map(f => f.id)];
     const msgs = [];
     for (const [k, l] of [...Object.entries(db.chat || {}), ...Object.entries(db.dms || {})]) for (const m of l || []) { for (const md of [m.media, ...(m.images || [])]) if (md && md.file) { ids.push(md.file); msgs.push([k, m]); } }
     for (const id of ids) { if (media.has(id)) continue; const b = await blobGet(id); if (b) mediaKeep(id, b, false); }
     for (const [k, m] of msgs) { const cx = k.startsWith('dm-') ? chanOf(k) : chanOf(k === cur() ? 'general' : (proj(k) || {}).channel); if (cx) push({ type: 'chat-update', channel: cx.name, message: m }); }
+  }
+  function docNew(pid, { title, body = '', by = 'me', kind, source }) {
+    const list = db.docs[pid] = db.docs[pid] || [], name = String(title || 'Untitled').slice(0, 120), now = iso(); let s = slugify(name), n = 2; while (list.some(d => d.slug === s)) s = `${slugify(name)}-${n++}`;
+    const d = { slug: s, title: name, by, created: now, updated: now, updatedBy: by, version: 1, project: pid, body: String(body || '').slice(0, 400000), ...(['sheet', 'deck'].includes(kind) ? { kind } : {}), ...(source ? { source } : {}) };
+    list.push(d); save(); push({ type: 'doc', doc: { slug: s, title: name, version: 1, updated: now, updatedBy: by } }); return d;
+  }
+  function docPut(pid, slug, { title, body, source }, by = 'me') {
+    const d = (db.docs[pid] || []).find(x => x.slug === slug); if (!d) return null;
+    if (title !== undefined) d.title = String(title).slice(0, 120) || d.title;
+    if (typeof body === 'string') d.body = body.slice(0, 400000); if (source) d.source = source;
+    d.version = (d.version || 1) + 1; d.updated = iso(); d.updatedBy = by; save(); if ((sessions.get(slug) || {}).pid === pid) liveNews(slug);
+    push({ type: 'doc', doc: { slug: d.slug, title: d.title, version: d.version, updated: d.updated, updatedBy: by } }); return d;
   }
   function notesDoc(line) {
     const pid = cur(), list = db.docs[pid] = db.docs[pid] || [], day = iso().slice(0, 10), slug = 'notes-' + day;
@@ -964,8 +1001,10 @@
       const text = String(body.text || '').trim(); if (!text) return no(400, 'empty message');
       const orig = body.replyTo ? list.find(m => m.id === String(body.replyTo)) : null;
       const extra = { ...(body.cid ? { cid: String(body.cid).slice(0, 40) } : {}), ...(orig ? { replyTo: { id: orig.id, by: orig.by, text: orig.deleted ? 'message deleted' : String(orig.text || (orig.media ? (orig.media.kind === 'file' ? `File: ${orig.media.name || ''}` : orig.media.kind === 'voice' ? 'Voice note' : 'Image') : '')).slice(0, 160) } } : {}) };
+      const asks = solo() && !cx.dm && (/^\/(vote|task|decide|standup|retro|weekly-review)\b/i.test(text) || /(^|[\s(])@flint\b/i.test(text)) ? await serve().catch(e => { if (/^\/vote\b/i.test(text)) throw e; return null; }) : null;
+      const card = asks && asks.vote(cx.pid, text); if (card) return ok({ message: card });   // "/vote …" is the vote, not a line about it
       const msg = chPost(cx, 'me', text, extra);   // cid: the outbox's instant bubble gives way to the real one
-      if (!cx.dm) onChat(cx.pid, text); friendAnswers(cx, msg);
+      if (!cx.dm) onChat(cx.pid, text); friendAnswers(cx, msg); if (asks) asks.said(cx.pid, msg);
       return ok({ message: msg });
     }
     try {
@@ -1008,7 +1047,8 @@
 
   async function route(method, path, q, body, headers) {
     const parts = path.split('/').filter(Boolean).map(decodeURIComponent), [a, b, c] = parts;
-    for (const h of hooks.route) { const r = h(method, parts, q, body, headers); if (r) return r; }   // feat/demo-tour
+    for (const h of hooks.route) { const r = await h(method, parts, q, body, headers); if (r) return r; }   // feat/demo-tour
+    if (served(method, parts)) { const r = await (await serve()).route(method, parts, q, body, headers); if (r) return r; }
     const pid = (headers['x-project'] && proj(headers['x-project'])) ? headers['x-project'] : cur();
     const GET = method === 'GET', POST = method === 'POST', PUT = method === 'PUT', PATCH = method === 'PATCH', DEL = method === 'DELETE';
     switch (a) {
@@ -1048,7 +1088,7 @@
         if (!b && POST) {
           if (body.path || body.url || body.files) return no(400, 'Folders and code from GitHub need the tribe online. Start an empty project instead.');
           const name = String(body.name || 'New project').slice(0, 48), pre = db && (db.mode === 'watch' || db.mode === 'showcase') ? DEMO_ID : ''; let id = pre + slugify(name), n = 2; while (proj(id)) id = `${pre}${slugify(name)}-${n++}`;
-          const p = { id, name, emoji: body.emoji || '', image: null, bio: '', color: ['#38C6B1', '#6C7CFF', '#FFB86B', '#FF6F8E'][db.projects.length % 4], channel: 'p-' + id, default: false, created: iso(), members: { me: 'host', maya: 'builder' } };
+          const p = { id, name, emoji: body.emoji || '', image: null, bio: '', color: ['#38C6B1', '#6C7CFF', '#FFB86B', '#FF6F8E'][db.projects.length % 4], channel: 'p-' + id, default: false, created: iso(), members: solo() ? { me: 'host' } : { me: 'host', maya: 'builder' } };
           db.projects.push(p); db.tasks[id] = []; db.docs[id] = []; db.chat[id] = []; db.gists[id] = []; save();
           post(id, 'tribecode', `${me().name} started **${name}**`);
           push({ type: 'projects' }); pushHub(); return ok({ project: view(p) });
@@ -1095,6 +1135,11 @@
         }
         if (c === 'website') return siteMock(p, parts[3], parts[4], method, body || {});   // feat/site-builder
         if (c === 'site-library' && POST) return no(400, 'In the demo you can browse the 16 templates. In TribeCode, Use this template makes the site in your project and opens the Easy editor.');
+        if (c === 'studios') {   // Creative tools: links to free apps, picked for what this project is (server/studios.js)
+          const all = (await bundled('studios.json')) || { studios: [], helps: {}, recommend: {} }, kind = senseMock(p, (db.sense || {})[p.id] || { override: '', notes: true, gone: [] }).kind || 'other', ids = all.studios.map(s => s.id), mine = db.studios = db.studios || {};
+          if (PUT || POST) { mine[p.id] = [...new Set((Array.isArray(body.pinned) ? body.pinned : []).filter(x => ids.includes(x)))].slice(0, 24); save(); push({ type: 'studios', project: p.id }); }
+          return ok({ kind, helps: all.helps[kind] || all.helps.other || '', recommended: (all.recommend[kind] || all.recommend.other || []).filter(x => ids.includes(x)).slice(0, 4), studios: all.studios, pinned: mine[p.id] || [], kit: null });
+        }
         if (c === 'sense') {   // app/ui/sense.js: what the project is + the Inspiration card (server/sense.js, simplified)
           db.sense = db.sense || {}; const e = db.sense[p.id] = db.sense[p.id] || { override: '', notes: true, gone: [] };
           if (PUT) { if (body.kind !== undefined) e.override = String(body.kind || ''); if (body.notes !== undefined) e.notes = !!body.notes; save(); push({ type: 'sense', project: p.id }); }
@@ -1107,7 +1152,7 @@
           if (!parts[3] && (PUT || PATCH)) { if (body.on === false) { delete db.company[p.id]; } else { const cd = db.company[p.id] = db.company[p.id] || companyDraft({}, p.name); if (body.name !== undefined) cd.name = String(body.name).slice(0, 60); if (body.mission !== undefined) cd.mission = String(body.mission).slice(0, 400); } save(); push({ type: 'company', project: p.id }); return ok(companyView(p)); }
           if (parts[3] === 'template' && POST) { db.company[p.id] = companyDraft({ name: body.name || p.name, seats: { ceo: 'me' } }, p.name); save(); push({ type: 'company', project: p.id }); return ok({ company: companyView(p).company, tasks: [], helper: null }); }
           if (parts[3] === 'seats' && parts[5] === 'assign' && POST) { const cd = db.company[p.id]; if (cd && cd.seats[parts[4]] !== undefined) { cd.seats[parts[4]] = body.person === 'me' ? 'me' : body.person === null ? 'later' : cd.seats[parts[4]]; save(); push({ type: 'company', project: p.id }); } return ok({ seat: (companyView(p).company || { seats: [] }).seats.find(x => x.id === parts[4]) || null }); }
-          return no(409, 'Goals, standups and decisions start once the tribe is online. Put it online from Sharing and backup on the dashboard.');
+          return no(409, 'Goals, standups and decisions start once you share this tribe: Sharing and backup on the dashboard.');
         }
         if (c === 'workspace' && GET) return ok({ repo: null, github: { installed: false, signedIn: false, user: null }, branch: null, identity: { name: me().name, email: '', custom: false, hasToken: false } });
         break;
@@ -1179,7 +1224,7 @@
             if (how === 'ai' && !ai) return no(400, 'Connect your AI first. Then Send to my AI hands it work.');
             K.take(t, { how, by: 'me', at: iso(), agent: ai ? ai.id : '' });
           }
-          save(); push({ type: 'task', task: t });
+          save(); push({ type: 'task', task: t }); taskChanged(pid, t);
           if (!solo()) post(pid, 'tribecode', c === 'take' ? `🙋 **${who}** took **${t.title}**` : `↩️ **${who}** handed back **${t.title}**. It is open again.`);
           if (c === 'take' && (how === 'tribe' || how === 'ai')) pickUp(pid, t.id, 1200);
           return ok({ task: t, ...(how === 'copy' ? { brief: K.brief(t, { mode: 'copy', by: who }) } : {}) });
@@ -1190,7 +1235,7 @@
           const was = t.assignee; if (body.assignee !== undefined) t.assignee = body.assignee && db.members.some(x => x.id === body.assignee) ? body.assignee : null;
           if (body.order !== undefined && Number.isFinite(Number(body.order))) t.order = Number(body.order);
           window.TribeTaskCore.put(t, body);   // its text, date, kind, doer, steps and labels
-          t.updated = iso(); t.updatedBy = 'me'; save(); push({ type: 'task', task: t }); if (t.assignee && t.assignee !== was) assigned(pid, t); if (body.status === 'done' && t.status === 'done') { const ap = (db.approvals || []).find(a => a.task === t.id && a.status === 'pending'); if (ap) decide(ap, 'approve', 'me', 'Moved to Done'); } return ok({ task: t });
+          t.updated = iso(); t.updatedBy = 'me'; save(); push({ type: 'task', task: t }); taskChanged(pid, t); if (t.assignee && t.assignee !== was) assigned(pid, t); if (body.status === 'done' && t.status === 'done') { const ap = (db.approvals || []).find(a => a.task === t.id && a.status === 'pending'); if (ap) decide(ap, 'approve', 'me', 'Moved to Done'); } return ok({ task: t });
         }
         if (DEL) { db.tasks[pid] = list.filter(x => x !== t); save(); push({ type: 'task-removed', id: t.id }); return ok({ ok: true }); }
         break;
@@ -1199,19 +1244,14 @@
         const list = db.docs[pid] = db.docs[pid] || [];
         if (!b && GET) return ok({ docs: list.map(docMeta).sort((x, y) => String(y.updated).localeCompare(String(x.updated))) });
         if (!b && POST) {
-          const title = String(body.title || 'Untitled').slice(0, 120); let s = slugify(title), n = 2; while (list.some(d => d.slug === s)) s = `${slugify(title)}-${n++}`;
-          const now = iso(), d = { slug: s, title, by: 'me', created: now, updated: now, updatedBy: 'me', version: 1, project: pid, body: String(body.body || '').slice(0, 400000), ...(['sheet', 'deck'].includes(body.kind) ? { kind: body.kind } : {}) };
-          list.push(d); save(); push({ type: 'doc', doc: { slug: s, title, version: 1, updated: now, updatedBy: 'me' } }); return ok({ doc: { ...d, summary: '' } });
+          return ok({ doc: { ...docNew(pid, { title: body.title, body: body.body, kind: body.kind }), summary: '' } });
         }
         const d = list.find(x => x.slug === b); if (!d) return no(404, 'doc not found');
         const mine = [sessions.get(b)].find(x => x && x.pid === pid);   // the page is open: what is typed there counts
         if (!c && GET) return ok({ doc: { ...d, body: mine ? mine.doc.text : d.body, summary: '' } });
         if (!c && PUT) {
           if (!body.force && body.baseVersion !== undefined && Number(body.baseVersion) !== Number(d.version)) return [409, { error: 'conflict', doc: { ...d, summary: '' } }];
-          if (body.title !== undefined) d.title = String(body.title).slice(0, 120) || d.title;
-          if (typeof body.body === 'string') d.body = body.body.slice(0, 400000);
-          d.version = (d.version || 1) + 1; d.updated = iso(); d.updatedBy = 'me'; save(); if (mine) liveNews(b);
-          push({ type: 'doc', doc: { slug: d.slug, title: d.title, version: d.version, updated: d.updated, updatedBy: 'me' } }); return ok({ doc: { ...d, summary: '' } });
+          return ok({ doc: { ...docPut(pid, b, { title: body.title, body: body.body }), summary: '' } });
         }
         if (!c && DEL) { db.docs[pid] = list.filter(x => x !== d); sessions.delete(b); save(); push({ type: 'doc-removed', slug: b }); return ok({ ok: true }); }
         if (c === 'comments') {   // comment threads, like server/docsx.js (a pretend friend answers the first one)
@@ -1461,7 +1501,7 @@
       let out;
       if ((await upToDate()) === false) { elsewhere(); return new Response(JSON.stringify({ error: 'This tribe was closed in another tab.' }), { status: 409, headers: { 'Content-Type': 'application/json' } }); }
       try { out = await route(method, u.pathname.replace(/^\/api/, ''), u.searchParams, body, hdr); }
-      catch (e) { console.warn('offline demo:', e); out = [500, { error: 'The offline demo hit a snag: ' + (e && e.message || e) }]; }
+      catch (e) { if (!e || !e.status) console.warn('offline demo:', e); out = e && e.status ? [e.status, { error: e.message }] : [500, { error: (solo() ? 'That did not work: ' : 'The offline demo hit a snag: ') + (e && e.message || e) }]; }
       if (out instanceof Response) return out;
       const [status, data] = out;
       if (status === 404 && data.error === NOPE && method !== 'GET' && !solo() && Date.now() - lastNope > 1500) { lastNope = Date.now(); setTimeout(() => needsReal(), 50); }   // p15: never for your own tribe
@@ -1540,7 +1580,7 @@
   }
   function closeChooser() { const body = document.querySelector('#invite-body'); if (body && body.querySelector('.od-choice')) document.querySelector('#invite-modal').classList.add('hidden'); }
   function enterUi() {
-    const go = () => { if (A() && A().show) A().show('home'); if (draftQuiet) { draftQuiet = false; return; } toast(db?.mode === 'showcase' ? `${db?.tribe?.name || 'Campfire Crew'} is live. Sit back and watch, or join in.` : solo() ? (db.projects[0] && db.projects[0].name !== 'My first project' ? `${db.projects[0].name} is ready, and it’s saved ${phoneLike() ? 'on this phone' : 'in this browser'}.` : `${db?.tribe?.name} is ready on this phone.`) : `${db?.tribe?.name || 'Demo Tribe'} is ready. Nothing leaves this device.`); };
+    const go = () => { if (A() && A().show) A().show('home'); if (draftQuiet) { draftQuiet = false; return; } toast(db?.mode === 'showcase' ? `${db?.tribe?.name || 'Campfire Crew'} is live. Sit back and watch, or join in.` : solo() ? `${db.projects[0] && db.projects[0].name !== 'My first project' ? db.projects[0].name : db.tribe.name} is ready, and it’s saved ${phoneLike() ? 'on this phone' : 'in this browser'}.` : `${db?.tribe?.name || 'Demo Tribe'} is ready. Nothing leaves this device.`); };
     if (C().connected()) return go();
     let n = 0; const wait = () => (C().connected() || ++n > 40 ? go() : setTimeout(wait, 50)); wait();
   }
@@ -1608,7 +1648,7 @@
     if (sc) pill.classList.add('sc');
     if (wt) pill.classList.add('wt');
     if (solo()) pill.classList.add('solo');
-    pill.title = wt ? 'A demo that plays by itself in this tab. Exit returns to your own app.' : sc ? 'Showcase: a pretend tribe that runs by itself' : solo() ? 'On this phone only: friends can join once it moves to a host' : 'Offline demo: nothing leaves this device';
+    pill.title = wt ? 'A demo that plays by itself in this tab. Exit returns to your own app.' : sc ? 'Showcase: a pretend tribe that runs by itself' : solo() ? 'On this device only. Friends can join once you share it' : 'Offline demo: nothing leaves this device';
     pill.innerHTML = wt ? '<span class="od-dot" aria-hidden="true"></span><span class="od-l">Demo</span><span class="od-s"> · See how TribeCode works</span>' : sc ? '<span class="od-dot" aria-hidden="true"></span><span class="od-l">Showcase</span><span class="od-s"> · pretend tribe</span><span class="sc-state" id="sc-pill-state"></span>'
       : solo() ? (phoneLike() ? '<span class="od-dot" aria-hidden="true"></span><span class="od-l">On this phone</span><span class="od-s"> · move to a host for friends</span>' : (db.homes && Object.values(db.homes).some(h => h && h.github)) ? '<span class="od-dot" aria-hidden="true"></span><span class="od-l">On this device + GitHub</span><span class="od-s"> · mirrored</span>' : '<span class="od-dot" aria-hidden="true"></span><span class="od-l">On this device</span><span class="od-s"> · choose where it lives</span>')
       : '<span class="od-dot" aria-hidden="true"></span><span class="od-l">Offline demo</span><span class="od-s"> · nothing leaves this device</span>';
@@ -1727,7 +1767,7 @@
     asleep: () => !!(active() && db && db.blank),   // fix/batch-fixes: the tour's blank slate before wake(): no connection pills
     mode: () => (active() ? db?.mode || 'quiet' : null),
     // for showcase.js: the same building blocks the pretend people above use
-    _k: { db: () => db, save, push, post, chanOf, reactAs, askApproval, assigned, addTask, presence, pushPresence, pushHub, nameOf, cur, proj, iso, rid, vote, decide, notify, tally, hooks, toast, peerEdit, liveText, pickUp, closePop: () => closePop(), placePop: () => pop && placePop() },
+    _k: { db: () => db, save, push, post, chanOf, reactAs, askApproval, assigned, addTask, presence, pushPresence, pushHub, nameOf, cur, proj, iso, rid, vote, decide, notify, tally, hooks, toast, peerEdit, liveText, pickUp, docNew, docPut, pfPatch, mediaKeep, b64blob, blobGet, serve, clock, closePop: () => closePop(), placePop: () => pop && placePop() },
     // A button for Home, the phone sheets, Settings and Help: "Try a demo tribe (offline)" or, while in it, "Leave".
     label: () => (active() ? (solo() ? 'Move this phone tribe to a host' : 'Leave the offline demo') : 'Try a demo tribe (offline)'),
     toggle: () => (active() ? (solo() ? window.TribePhoneHost && window.TribePhoneHost.move() : leave()) : start()),

@@ -47,7 +47,7 @@
         const pages = (s.config && Array.isArray(s.config.pages) ? s.config.pages : [{}]).map((p, i) => (i ? `${(p && p.slug) || 'page' + i}.html` : 'index.html'));
         s.published = iso(); save();
         try { window.TribeNextOpts && setTimeout(() => window.TribeNextOpts.nudge('publish'), 300); } catch {}
-        return ok({ files: pages, dir: 'this phone (Download gives you the files; a public link needs a host)', local: true });
+        return ok({ files: pages, dir: 'this device (Download gives you the files; a public link needs a host)', local: true });
       }
     }
     if (d === 'site-autofill' && method === 'GET') {
@@ -69,7 +69,7 @@
   function versions(method, pid, vid, body) {
     const s = bag('site', pid); s.versions = s.versions || [];
     if (!vid && method === 'GET') return ok({ versions: s.versions.map(v => ({ id: v.id, note: v.note, at: v.at, byName: v.byName })) });
-    if (!vid && method === 'POST') { const v = { id: 'v-' + rid(), note: String((body && body.note) || 'Saved on this phone').slice(0, 120), at: iso(), byName: meName(), config: s.config || null }; s.versions.unshift(v); s.versions = s.versions.slice(0, 30); save(); return ok({ version: { id: v.id, note: v.note, at: v.at } }); }
+    if (!vid && method === 'POST') { const v = { id: 'v-' + rid(), note: String((body && body.note) || 'Saved on this device').slice(0, 120), at: iso(), byName: meName(), config: s.config || null }; s.versions.unshift(v); s.versions = s.versions.slice(0, 30); save(); return ok({ version: { id: v.id, note: v.note, at: v.at } }); }
     const v = s.versions.find(x => x.id === vid);
     if (v && method === 'GET') return ok({ version: v });
     if (v && method === 'POST') { s.config = v.config; s.rev = (s.rev || 0) + 1; save(); return ok({ ok: true, config: s.config, rev: s.rev }); }
@@ -136,7 +136,7 @@
     if (e === 'connectors' && method === 'GET') return ok({ connectors: [] });
     if (e === 'ai-spend' && method === 'GET') return ok(summary(pid).aiSpend);
     if (e === 'settings' && method === 'PUT') { if (body.cash) { const a = Number(body.cash.amount); d.settings.cash = Number.isFinite(a) ? { amount: round(a), currency: body.cash.currency || d.settings.currency, at: iso() } : null; } if (body.currency) d.settings.currency = String(body.currency).slice(0, 3).toUpperCase(); save(); return ok({ settings: d.settings }); }
-    if (e === 'import') return needsHost('connectors', 'Importing a CSV works once the tribe is online. On this phone, add entries by hand.');
+    if (e === 'import') return needsHost('connectors', 'Importing a CSV works once you share this tribe. Here you can add entries by hand.');
     const x = d.entries.find(y => y.id === e);
     if (x && method === 'DELETE') { d.entries = d.entries.filter(y => y !== x); save(); return ok({ ok: true }); }
     if (x && (method === 'PATCH' || method === 'PUT')) { if (body.label != null) x.label = String(body.label).slice(0, 120); if (body.amount != null && Number.isFinite(Number(body.amount))) x.amount = round(body.amount); save(); return ok({ entry: view(x) }); }
@@ -191,47 +191,6 @@
     return ok({ where: 'device', folder: '', cloudSave: false, projects: (db.projects || []).map(p => ({ id: p.id, name: p.name, hasRepo: !!(((db.homes || {})[p.id] || {}).github), github: (((db.homes || {})[p.id] || {}).github || {}).repo || '' })),
       github: { signedIn: !!(window.TribeGhPhone && window.TribeGhPhone.getToken()), login: (window.TribeGhPhone && window.TribeGhPhone.login()) || '' },
       device: { used: est.usage || 0, quota: est.quota || 0, persisted: false } });
-  }
-
-  // ---------- the calendar (server/plan.js: events, repeats, due tasks) ----------
-  const DAY = 864e5;
-  function occ(ev, from, to) {
-    const s0 = Date.parse(ev.start), len = Math.max(0, Date.parse(ev.end) - s0) || 30 * 60000, out = [];
-    if (!['weekly', 'weekdays', 'daily'].includes(ev.repeat)) { if (s0 < to && s0 + len > from) out.push([s0, s0 + len]); return out; }
-    const step = ev.repeat === 'weekly' ? 7 : 1, d = new Date(s0);
-    for (let i = 0; i < 400; i++) { const t = d.getTime(); if (t >= to) break; const wk = d.getDay(); if (t + len > from && !(ev.repeat === 'weekdays' && (wk === 0 || wk === 6))) out.push([t, t + len]); d.setDate(d.getDate() + step); }
-    return out;
-  }
-  function calendar(method, b, q, body) {
-    const c = bag('calendar'); c.events = c.events || [];
-    const view = (from, to) => { const out = []; for (const ev of c.events) for (const [s, e] of occ(ev, from, to)) out.push({ id: ev.id, key: `${ev.id}@${new Date(s).toISOString()}`, title: ev.title, start: new Date(s).toISOString(), end: new Date(e).toISOString(), attendees: ev.attendees || [], huddle: !!ev.huddle, repeat: ev.repeat || null, ritual: null, by: 'me' }); return out.sort((x, y) => x.start.localeCompare(y.start)); };
-    const day = t => new Date(t).toISOString().slice(0, 10);
-    const due = (from, to) => Object.values(K().db().tasks || {}).flat().filter(t => /^\d{4}-\d{2}-\d{2}$/.test(t.due || '') && t.due >= day(from - DAY) && t.due <= day(to + DAY)).map(t => ({ id: t.id, title: t.title, due: t.due, status: t.status, assignee: t.assignee || null }));
-    if (!b && method === 'GET') { const from = Date.parse(q.get('from')) || Date.now() - 7 * DAY, to = Date.parse(q.get('to')) || Date.now() + 30 * DAY; return ok({ events: c.events, occurrences: view(from, to), tasks: due(from, to) }); }
-    if (b === 'upcoming' && method === 'GET') {   // the same shape as server/plan.js upcoming(): events (kind 'event') and due tasks (kind 'task'), overdue first
-      const n = Number(q.get('n')) || 3, now = Date.now(), t0 = new Date(), today = `${t0.getFullYear()}-${String(t0.getMonth() + 1).padStart(2, '0')}-${String(t0.getDate()).padStart(2, '0')}`;
-      const evs = view(now, now + 60 * DAY).filter(e => Date.parse(e.end) > now).map(e => ({ kind: 'event', at: e.start, ...e }));
-      const tasks = (K().db().tasks[K().cur()] || []).filter(t => /^\d{4}-\d{2}-\d{2}$/.test(t.due || '') && t.status !== 'done').map(t => ({ kind: 'task', at: t.due + 'T23:59:00', id: t.id, title: t.title, due: t.due, status: t.status, assignee: t.assignee || null, overdue: t.due < today }));
-      return ok({ items: [...tasks.filter(t => t.overdue), ...[...evs, ...tasks.filter(t => !t.overdue)].sort((a, b) => Date.parse(a.at) - Date.parse(b.at))].slice(0, n) });
-    }
-    if (!b && method === 'POST') {
-      if (!Date.parse(body.start)) return [400, { error: 'start required' }];
-      const s = Date.parse(body.start), end = body.end && Date.parse(body.end) ? body.end : new Date(s + (Number(body.duration) || 30) * 60000).toISOString();
-      const ev = { id: 'e-' + Date.now().toString(36) + '-' + rid(4), title: String(body.title || 'Untitled event').slice(0, 120), start: new Date(s).toISOString(), end, attendees: ['me'], huddle: !!body.huddle, repeat: ['weekly', 'weekdays', 'daily'].includes(body.repeat) ? body.repeat : null, notes: String(body.notes || ''), by: 'me', created: iso(), updated: iso() };
-      c.events.push(ev); save(); return ok({ event: ev });
-    }
-    const ev = c.events.find(x => x.id === b);
-    if (!ev) return b ? [404, { error: 'event not found' }] : null;
-    if (method === 'GET') return ok({ event: ev });
-    if (method === 'DELETE') { c.events = c.events.filter(x => x !== ev); save(); return ok({ ok: true }); }
-    if (method === 'PATCH' || method === 'PUT') {
-      if (body.start && Date.parse(body.start)) { const len = Date.parse(ev.end) - Date.parse(ev.start); ev.start = new Date(Date.parse(body.start)).toISOString(); ev.end = new Date(Date.parse(ev.start) + (body.duration ? Number(body.duration) * 60000 : len)).toISOString(); }
-      for (const k of ['title', 'notes']) if (typeof body[k] === 'string') ev[k] = body[k].slice(0, k === 'notes' ? 4000 : 120);
-      if (body.repeat !== undefined) ev.repeat = ['weekly', 'weekdays', 'daily'].includes(body.repeat) ? body.repeat : null;
-      if (body.huddle !== undefined) ev.huddle = !!body.huddle;
-      ev.updated = iso(); save(); return ok({ event: ev });
-    }
-    return null;
   }
 
   // ---------- code files on this device (the shapes of server/codefiles.js; GitHub sync in ghphone.js) ----------
@@ -365,7 +324,7 @@
     const p = project(pid), db = K().db(), tasks = (db.tasks || {})[pid] || [];
     const md = [`# ${p.name || 'Project'} · TRIBE_CONTEXT.md`, '', p.bio ? p.bio : '', '', '## Vision', (db.vision || {})[pid] || '_Not written yet._', '', '## Open tasks',
       ...(tasks.filter(t => t.status !== 'done').slice(0, 20).map(t => `- ${t.title}`)), tasks.some(t => t.status !== 'done') ? '' : '_None yet._', '',
-      '## Where it lives', 'Saved on this phone only. Put it online for friends and agents.'].join('\n');
+      '## Where it lives', 'Saved on this device only. Share it for friends and agents.'].join('\n');
     return ok({ text: md, markdown: md, path: 'TRIBE_CONTEXT.md', bytes: md.length });
   }
 
@@ -448,7 +407,7 @@
     if (!['doc', 'sheet', 'deck'].includes(kind)) return [400, { error: 'kind must be doc, sheet or deck' }];
     if (!ask) return [400, { error: 'tell Flint what to write' }];
     if (B.body) return [503, { error: 'Changing a whole file needs Flint\'s brain. Pick the built-in model in Settings › Plan & AI, or edit it directly.', basic: true }];
-    return ok({ kind, title: titleFrom(ask), body: makeTemplate(kind, ask), basic: true, note: 'Flint started you from a template on this phone. Give him a brain (Settings › Plan & AI) and he writes the whole thing.' });
+    return ok({ kind, title: titleFrom(ask), body: makeTemplate(kind, ask), basic: true, note: 'Flint started you from a template. Give him a brain (Settings › Plan & AI) and he writes the whole thing.' });
   }
 
   // Flint's launch doc / README / meeting notes / changelog drafts, from this phone's project (server/flintmem.js basic mode)
@@ -559,10 +518,9 @@
         return null;
       }
       case 'tasks': if (b === 'settings') { const s = bag('tasks'); s.settings = s.settings || { mode: 'lead', claimLimit: 0, agentAutoAccept: false }; if (method === 'PUT') { if (B.mode) s.settings.mode = B.mode === 'council' ? 'council' : 'lead'; save(); } return ok({ settings: s.settings, canEdit: true, lead: true }); } return null;
-      case 'calendar': return calendar(method, b, q, B);
       case 'code': return code(method, b, q, B);
       case 'preview': if (!b ? method === 'GET' : b === 'token' && method === 'POST') { const hp = headers && headers['x-project']; return preview(hp && K().proj(hp) ? hp : pid, !!b); } return null;
-      case 'drift': return ok({ enabled: false, reason: 'The drift radar compares the branches of a code repository, which lives on a computer or host. On this phone, sync files with GitHub instead.' });
+      case 'drift': return ok({ enabled: false, reason: 'The drift radar compares the branches of a code repository, which lives on a computer or host. Here, sync files with GitHub instead.' });
       case 'talent': return talent(method, b, c, B);
       case 'academy': return academy(method, b, B);
       case 'storage': return storage();
@@ -575,7 +533,7 @@
       case 'openspace': case 'connections': return needsHost(a === 'openspace' ? 'agents' : 'connectors');
       case 'secretary': return secretary(method, b, c, d, B);
       case 'repo': case 'changes': case 'integrations': return needsHost('repo');
-      case 'ship': return method === 'GET' ? ok({ mode: 'host', modes: {}, turbo: { on: false }, current: null, commits: [], people: [], log: [], lastShip: null, canShip: false, local: true, reason: 'Shipping saves commits to a code repository on a host. On this phone, sync files with GitHub instead.' }) : needsHost('repo');
+      case 'ship': return method === 'GET' ? ok({ mode: 'host', modes: {}, turbo: { on: false }, current: null, commits: [], people: [], log: [], lastShip: null, canShip: false, local: true, reason: 'Shipping saves commits to a code repository on a host. Here, sync files with GitHub instead.' }) : needsHost('repo');
       case 'phoneapp': return method === 'GET' ? ok({ on: false, stack: null, available: false, reason: 'needs a computer' }) : needsHost('phoneapp');
       case 'tribe-link': case 'share': return needsHost('friends');
       case 'look': return method === 'GET' ? ok({ look: { tribe: {}, projects: {} }, canEdit: false, palette: [], patterns: [], tints: [], fontSizes: [] }) : null;
@@ -589,5 +547,5 @@
     K().hooks.route.push(route); return true;
   }
   if (!install()) { const t = setInterval(() => { if (install()) clearInterval(t); }, 200); setTimeout(() => clearInterval(t), 15000); }
-  window.TribePhoneLocal = { route, needsHost, summary, designs, madeCode, madeGame, gameChanged, handmade, shown, takeRepo, code: pid => (K() && K().db() ? codeStore(pid || K().cur()) : null), save: () => K() && K().save() };
+  window.TribePhoneLocal = { route, needsHost, site: pid => ((K() && K().db() && K().db().local) || {}).site?.[pid] || {}, summary, designs, madeCode, madeGame, gameChanged, handmade, shown, takeRepo, code: pid => (K() && K().db() ? codeStore(pid || K().cur()) : null), save: () => K() && K().save() };
 })();

@@ -19,7 +19,7 @@
 const MIN = 60_000, DAY = 86_400_000;
 const ANSWERS = ['yes', 'maybe', 'no'];
 
-function meetings({ P, plan, str, postChat, getMembers, sendTo, dms, isLead, voice, huddle, bus, env = {}, tick: ticks = true }) {
+function meetings({ P, plan, str, postChat, getMembers, sendTo, dms, isLead, voice, huddle, bus, sent = new Map(), env = {}, tick: ticks = true }) {
   const member = id => getMembers().find(m => m.id === id) || null;
   const human = m => m && m.role !== 'agent' && m.role !== 'spectator';
   const pairName = (a, b) => 'dm-' + [a, b].sort().join('-');
@@ -109,7 +109,7 @@ function meetings({ P, plan, str, postChat, getMembers, sendTo, dms, isLead, voi
 
   // ---------- reminders: 10 minutes before and at the start ----------
   const leadMs = () => Number(env.TRIBE_MEETING_LEAD_MS) || 10 * MIN;
-  const sent = new Map();   // key -> at (in memory: after a restart a reminder can't repeat, because its window has passed)
+  // sent: key -> at. In memory on a computer: after a restart a reminder can't repeat, because its window has passed. A browser keeps it (two tabs, a reload)
   function tick(now = Date.now()) {
     const lead = leadMs();
     for (const p of P.all()) P.inProject(p.id, () => {
@@ -236,7 +236,7 @@ function meetings({ P, plan, str, postChat, getMembers, sendTo, dms, isLead, voi
   }
 
   plan.meetings({ visible, deliver, mayEdit, patched });
-  return { route, tick, onHuddleJoin, forNotes, visible, people };
+  return { route, tick, onHuddleJoin, forNotes, visible, people, across };
 }
 return meetings;
 });

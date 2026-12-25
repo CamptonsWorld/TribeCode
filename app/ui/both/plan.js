@@ -32,7 +32,7 @@ function occurrences(ev, from, to) {
   return out;
 }
 
-function plan({ store, id, str, broadcast, postChat, getMembers, loadTasks, nameOf, eachProject = fn => fn(), here = () => ({}), bus, place = () => '', folder = () => {}, env = {}, tick: ticks = true }) {   // place(): which project's folder this is right now; folder(): make sure the calendar has its folder
+function plan({ store, id, str, broadcast, postChat, getMembers, loadTasks, nameOf, eachProject = fn => fn(), here = () => ({}), bus, place = () => '', folder = () => {}, env = {}, tick: ticks = true }) {   // place(): which project's folder this is right now (null: read its list of reminders every time, two tabs of a browser may write it); folder(): make sure the calendar has its folder
     // here(): { project, people } of the project a reminder runs in   // eachProject: run fn inside every project (reminders)
   let ritualHook = null, ritualGuard = null, ritualGuardMsg = '';
   let mt = null;   // p14 meetings (server/meetings.js): { visible(ev, me), deliver(ev, msg) -> bool, mayEdit(ev, me), patched(prev, next, me) }
@@ -119,7 +119,7 @@ function plan({ store, id, str, broadcast, postChat, getMembers, loadTasks, name
   // ---------- reminders ----------
   const SENT = '.tribe/reminders-sent.json';
   const sentBy = new Map();   // per project (store.p is the project's folder): each project keeps its own list
-  const sentNow = () => { const k = place(); if (!sentBy.has(k)) sentBy.set(k, store.readJSON(SENT, {})); return sentBy.get(k); };
+  const sentNow = () => { const k = place(); if (k === null) return store.readJSON(SENT, {}); if (!sentBy.has(k)) sentBy.set(k, store.readJSON(SENT, {})); return sentBy.get(k); };
   const mark = k => { const sent = sentNow(); sent[k] = Date.now(); const cut = Date.now() - 30 * DAY; for (const [x, t] of Object.entries(sent)) if (t < cut) delete sent[x]; store.writeJSON(SENT, sent); };
   const leadMs = ev => (ev.remind !== undefined && ev.remind !== null ? Math.max(0, Number(ev.remind)) * 60_000 : Number(env.TRIBE_REMINDER_LEAD_MS) || 10 * 60_000);
   const fmtTime = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });   // with the zone: friends may live elsewhere
@@ -183,7 +183,7 @@ function plan({ store, id, str, broadcast, postChat, getMembers, loadTasks, name
       const pb = await readBody(req); if (pb && pb.ritual && ritualGuard && !ritualGuard(me)) return fail(res, 403, ritualGuardMsg);
       const c = clean(pb, ev); if (c.error) return fail(res, 400, c.error);
       const next = { ...ev, ...c, updated: new Date().toISOString(), updatedBy: me.id };
-      if (c.start && c.start !== ev.start) { const sent = sentNow(); for (const k of Object.keys(sent)) if (k.includes(ev.id + '@')) delete sent[k]; }   // moved: remind again
+      if (c.start && c.start !== ev.start) { const sent = sentNow(); const old = Object.keys(sent).filter(k => k.includes(ev.id + '@')); if (old.length) { for (const k of old) delete sent[k]; store.writeJSON(SENT, sent); } }   // moved: remind again
       save(next); if (ev.kind === 'meeting' && mt) mt.patched(ev, next, me);
       return send(res, 200, { event: next });
     }

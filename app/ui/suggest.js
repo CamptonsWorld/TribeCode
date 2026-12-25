@@ -35,8 +35,7 @@
   const saveLocal = v => { try { localStorage.setItem(lsKey(pid), JSON.stringify(v)); } catch {} };
   const L = () => { const v = local(); v.shown = v.shown || {}; v.log = (v.log || []).filter(t => Date.now() - t < 2 * DAY); v.later = v.later || {}; v.applied = v.applied || {}; v.edits = (v.edits || []).filter(e => Date.now() - e.at < 8 * DAY); v.cur = v.cur || {}; v.seen = v.seen || {}; return v; };
   const projectId = () => (C && C.project && C.project()) || '';
-  const solo = () => !!(window.TribeOffline && window.TribeOffline.solo && window.TribeOffline.solo());
-  const online = () => !!(C && C.connected && C.connected()) && !solo();
+  const online = () => !!(C && C.connected && C.connected());   // also a tribe that lives in this browser (soloserver.js)
   const mode = () => { const p = window.TribePrefs && window.TribePrefs.get ? window.TribePrefs.get() : {}; return /^(gentle|often|off)$/.test(p.suggest || '') ? p.suggest : 'gentle'; };
   const quiet = () => { try { return !!(window.TribePrefs && window.TribePrefs.quiet && window.TribePrefs.quiet()); } catch { return false; } };
   const projectObj = () => { const st = C && C.state ? C.state() : {}; return ((st && st.projects) || []).find(p => p.id === projectId()) || { id: projectId() }; };

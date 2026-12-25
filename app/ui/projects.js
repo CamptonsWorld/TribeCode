@@ -655,6 +655,7 @@ ${canEdit ? `        <section class="pj-context pj-files-slim${filesOpen ? ' ope
   async function workspacePanel(box) {
     if (!box) return;
     const p = curP(); if (!p) return;
+    if (window.TribeOffline && window.TribeOffline.solo()) { box.innerHTML = ''; return; }   // a tribe in this browser: the card above says where code repositories live
     let w; try { w = await C.api(`/projects/${encodeURIComponent(p.id)}/workspace`); } catch (e) { box.innerHTML = `<div class="pj-none">${esc(e.message)}</div>`; return; }
     const gh = w.github || {}, r = w.repo, b = w.branch, id = w.identity || {};
     const ghLine = gh.signedIn ? `<div class="pj-gh ok">${ico('i-tick', 14)}Signed in to GitHub as <b>${esc(gh.user)}</b> on the host</div>`

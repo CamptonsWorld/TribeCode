@@ -37,7 +37,7 @@
     return d;
   }
   const b64dec = s => { const bin = atob(String(s || '').replace(/\n/g, '')); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new TextDecoder().decode(u); };
-  const store = () => { const c = PL() && PL().code(); if (!c) throw new Error(T('Start a project on this phone first.')); return c; };
+  const store = () => { const c = PL() && PL().code(); if (!c) throw new Error(T('Start a project here first.')); return c; };
 
   async function connect(t) {
     const me = await gh('/user', { token: t });
@@ -120,7 +120,7 @@
     close();
     scrim = document.createElement('div'); scrim.className = 'nx-scrim'; scrim.onclick = close;
     el = document.createElement('div'); el.className = 'nx-sheet gp-sheet'; el.id = 'gp-sheet'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
-    el.innerHTML = `<header class="nx-h"><div><span class="eyebrow">${esc(T('GitHub on this phone'))}</span><h3>${esc(T(inner.title))}</h3></div><button type="button" class="nx-x" data-gp-x aria-label="${esc(T('Close'))}">×</button></header>${inner.body}<p class="gp-err" id="gp-err" hidden></p>`;
+    el.innerHTML = `<header class="nx-h"><div><span class="eyebrow">${esc(T('GitHub on this device'))}</span><h3>${esc(T(inner.title))}</h3></div><button type="button" class="nx-x" data-gp-x aria-label="${esc(T('Close'))}">×</button></header>${inner.body}<p class="gp-err" id="gp-err" hidden></p>`;
     document.body.append(scrim, el);
     el.querySelector('[data-gp-x]').onclick = close;
   }
@@ -130,7 +130,7 @@
     const s = status();
     if (!s.signedIn) {
       shell({ title: 'Connect GitHub', body: `<ol class="nx-steps"><li>${esc(T('On github.com open Settings › Developer settings › Fine-grained tokens › Generate new token.'))} <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">${esc(T('Open it'))}</a></li>
-        <li>${esc(T('Pick the repository, then under Repository permissions set Contents to Read and write.'))}</li><li>${esc(T('Generate the token, copy it and paste it here. It stays only on this phone.'))}</li></ol>
+        <li>${esc(T('Pick the repository, then under Repository permissions set Contents to Read and write.'))}</li><li>${esc(T('Generate the token, copy it and paste it here. It stays only on this device.'))}</li></ol>
         <input class="input" id="gp-tok" type="password" placeholder="github_pat_…" autocomplete="off" spellcheck="false" aria-label="${esc(T('Your fine-grained token'))}">
         <div class="nx-f"><button type="button" class="btn primary" id="gp-go">${esc(T('Connect'))}</button></div>` });
       const go = el.querySelector('#gp-go');
@@ -144,11 +144,11 @@
       return;
     }
     if (!s.repo) {
-      shell({ title: 'Bring a repo in', body: `<p class="nx-why">${esc(T('Signed in as'))} <b>${esc(s.login || 'GitHub')}</b>. ${esc(T('Its text files come onto this phone: edit them in Files › Code and push your changes back.'))}</p>
+      shell({ title: 'Bring a repo in', body: `<p class="nx-why">${esc(T('Signed in as'))} <b>${esc(s.login || 'GitHub')}</b>. ${esc(T('Its text files come onto this device: edit them in Files › Code and push your changes back.'))}</p>
         <input class="input" id="gp-repo" placeholder="owner/repo" autocapitalize="off" spellcheck="false" aria-label="${esc(T('Repository'))}">
         <input class="input gp-gap" id="gp-branch" placeholder="${esc(T('Branch (blank = the default)'))}" autocapitalize="off" spellcheck="false" aria-label="${esc(T('Branch'))}">
         <div class="nx-f"><button type="button" class="btn" id="gp-out">${esc(T('Disconnect'))}</button><button type="button" class="btn primary" id="gp-imp">${esc(T('Bring it in'))}</button></div>` });
-      el.querySelector('#gp-out').onclick = () => { disconnect(); close(); toast(T('GitHub disconnected on this phone')); };
+      el.querySelector('#gp-out').onclick = () => { disconnect(); close(); toast(T('GitHub disconnected on this device')); };
       const b = el.querySelector('#gp-imp');
       b.onclick = async () => { err(''); busy(b, true, T('Bringing it in…')); try { const r = await importRepo(el.querySelector('#gp-repo').value, el.querySelector('#gp-branch').value.trim()); toast(say('{n} files from {repo}', { n: r.files, repo: r.repo }) + (r.skipped ? ` (${say('{n} skipped: pictures or too big', { n: r.skipped })})` : '')); open(); } catch (e) { busy(b, false, T('Bring it in')); err(e.message); } };
       return;

@@ -164,8 +164,8 @@
         tabs = tabsOf(raw); const { names } = fill(parse(raw)); bases = raw ? [{ tabs, text: raw, names }] : []; if (d) wake(d); return d;
       },
       start() { rev = read(REV); bases = []; heard = []; tabs = {}; now = null; came = false; byName.clear(); byText.clear(); },
-      clear() { try { store.removeItem(key); } catch {} stamp(); bases = []; heard = []; now = null; came = false; },
-      moved() { stamp(); now = null; came = false; },
+      clear() { try { store.removeItem(key); store.removeItem(REV); } catch {} rev = null; bases = []; heard = []; now = null; came = false; byName.clear(); byText.clear(); },   // no REV: the other tabs look, and find none
+      moved() { if (read(key) === null) this.clear(); else { stamp(); now = null; came = false; } },
       news() { const n = came; came = false; return n; },
       hear(t) {   // of texts that follow one another only the last one counts
         rev = ''; const h = { tabs: tabsOf(t), text: t }; if (!t || saw(h.tabs, tabs)) return;

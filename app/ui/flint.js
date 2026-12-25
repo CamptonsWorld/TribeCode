@@ -801,7 +801,23 @@
     ui.draw(); drawStatus();
     return ui;
   }
+  // TribeFlint.answer(text) -> what he says to it, in words alone: "@flint …" in the chat of a tribe that lives in this browser
+  // (soloserver.js). A line there has no buttons and no cards, so it says what they say.
+  async function answer(text) {
+    const out = [], prev = sink; sink = { ctx: 'chat', add: m => { out.push(m); return m; }, draw() {} };
+    try { if (window.TribeMeaning) await window.TribeMeaning.readyFor(text); await route(text); } finally { sink = prev; }
+    return out.filter(m => m.who === 'flint').map(inWords).filter(Boolean).join('\n\n');
+  }
+  function inWords(m) {
+    const t = document.createElement('template'); t.innerHTML = m.html || '';
+    const say = q => [...t.content.querySelectorAll(q)].map(e => e.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean), tr = x => (window.TribeI18n ? window.TribeI18n.t(x, x) : x);
+    const out = [String(m.text || '').replace(/&(amp|lt|gt|quot|#39);/g, (_, k) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" }[k])).trim()];
+    if (t.content.querySelector('.boost')) out.push([...say('.boost-t b'), ...say('.boost-row span:not(.boost-k)').slice(0, 1)].join(' '), tr('You can connect one in Settings › Plan & AI.'));
+    else if (m.html) out.push(say('ol > li').map((x, i) => `${i + 1}. ${x}`).join('\n') || (m.text ? '' : say(':scope > *').join('\n')));
+    out.push((m.acts || []).filter(a => a.act === 'meant').map(a => `- @flint ${a.label}`).join('\n'));
+    return out.filter(Boolean).join('\n');
+  }
   { const slot = document.getElementById('hub-flint-slot'); if (slot) setTimeout(() => mountDashboard(slot), 0); }   // Home drew before Flint loaded
-  window.TribeFlint = { mount, mounts: () => [...mounts], mountDashboard, redraw: () => { save(); draw(); }, prefill, focus, openFull, closeFull, ask: send, thread: () => thread.slice(), clear, status: () => ({ ...model }), nudge,
+  window.TribeFlint = { mount, answer, mounts: () => [...mounts], mountDashboard, redraw: () => { save(); draw(); }, prefill, focus, openFull, closeFull, ask: send, thread: () => thread.slice(), clear, status: () => ({ ...model }), nudge,
     say: (text, acts, extra) => say(text, acts || [], extra), me: text => push('me', text), act, step: async t => { push('me', t); await route(t); }, think: async t => { await refreshModel(); if (!model.online) return false; await modelReply(t); return true; } };   // v0.27.1: flintmem.js uses say/act/step/think
 })();

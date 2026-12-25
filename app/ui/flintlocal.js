@@ -501,7 +501,7 @@
     }
     if (id === 'github.connect') {
       const solo = window.TribeOffline && window.TribeOffline.solo && window.TribeOffline.solo();
-      if (solo && window.TribeGhPhone) { window.TribeGhPhone.open(); return { text: 'Here is GitHub on this phone: paste a token once, then bring a repo in, push and pull. The token stays on this phone.' }; }
+      if (solo && window.TribeGhPhone) { window.TribeGhPhone.open(); return { text: 'Here is GitHub on this device: paste a token once, then bring a repo in, push and pull. The token stays on this device.' }; }
       const G = window.TribeGitHubConnect, on = G && await G.status();
       if (!on || on.on) { go('repo'); return { text: on ? `${on.text}. Your code is open: push and pull are here.` : 'Opened your code. Connect GitHub there to keep a copy online and share changes with friends.' }; }
       G.open(); return { text: 'Connect GitHub and it keeps a private copy of your project there. Friends can get the latest, even when your computer is off.' };
@@ -509,10 +509,10 @@
     if (id === 'brain.pick') { if (window.TribeBrain) window.TribeBrain.open(); return { text: T('opened', { x: "Flint's brain" }) }; }
     if (id === 'helper.toggle') return legacy(`turn ${sl.on ? 'on' : 'off'} the ${sl.what}`);
     if (id === 'jam.start') { const J = window.TribeJam; if (J) (J.start ? J.start() : J.open()); return { text: T('opened', { x: 'Jam' }), sum: 'started a jam' }; }
-    // a tribe that lives only on this phone has nobody to call: say so and show the next options instead of a lonely call
+    // a tribe that lives only on this device has nobody to call: say so and show the next options instead of a lonely call
     if ((id === 'huddle.start' || id === 'call.video' || id === 'call.share' || id === 'call.ring' || id === 'call.present') && window.TribeOffline && window.TribeOffline.solo && window.TribeOffline.solo()) {
       if (window.TribeNextOpts) window.TribeNextOpts.sheet(id === 'call.share' || id === 'call.present' ? 'screenshare' : 'huddle');
-      return { text: 'Calls need friends in the tribe, and this tribe is saved only on this phone. Put it online, or open TribeCode on a laptop, and then call.' };
+      return { text: 'Calls need friends in the tribe, and this tribe is only on this device. Share it first, and then call.' };
     }
     if (id === 'huddle.start') { const Hd = window.TribeHuddle; if (!Hd) return { text: T('noPlace', { x: 'Huddle' }) }; if (!Hd.inCall()) Hd.join(); pushUndo('huddle', () => Hd.leave()); return { text: T('huddleOn') }; }
     if (id.startsWith('call.') || id === 'secretary.summary') {

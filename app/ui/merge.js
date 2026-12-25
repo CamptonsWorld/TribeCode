@@ -15,7 +15,7 @@
 'use strict';
 (function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.TribeMerge = make(); })(typeof self !== 'undefined' ? self : this, () => {
   // ---------- lines ----------
-  const split = s => String(s == null ? '' : s).replace(/\r\n?/g, '\n').split('\n');
+  const split = s => (s == null || s === '' ? [] : String(s).replace(/\r\n?/g, '\n').split('\n'));   // an empty text has no lines, so two first drafts stand one under the other
   // hunks(a, b) -> [[from, to, lines]]: the lines from..to of a became `lines`. Long texts are cut at the lines that stand
   // once in both, so two small changes far apart stay two small changes.
   function hunks(a, b, at = 0, out = []) {

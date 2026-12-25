@@ -20,12 +20,13 @@
   const WHY = {
     agents: ['Agents need a computer', 'Claude Code, Codex and other agents run on a computer and join once you share this tribe.'],
     friends: ['Friends join with a link', 'Share this tribe and friends can join with one link.'],
-    repo: ['The code repository lives on a computer', 'Branches, commits and the drift radar need git, which runs on a host. On this phone you can still sync files with GitHub.'],
+    repo: ['The code repository lives on a computer', 'Branches and commits need a computer or the cloud. Here you can still send your files to GitHub and get them back.'],
     secretary: ['The Secretary runs on a host', 'It reads the tribe overnight and writes a journal, so it needs a computer or a cloud host that stays on.'],
     devices: ['Your other devices can’t open it yet', 'This tribe is kept only in this browser. Share it, and you can open it on your phone and your computer, as the same person.'],
     huddle: ['Calls need a friend', 'It’s just you here for now. Share this tribe and friends can join the call.'],
     model: ['Big local models need a computer', 'Models like Qwen or Llama run on a computer with Ollama. Flint\'s free brain still works right here.'],
     captures: ['Captures run on a host', 'Screen and voice captures are saved and processed by the tribe\'s host.'],
+    links: ['Reading a link needs a computer', 'A browser isn’t allowed to open another website and read it for you. On a computer or in the cloud, Flint reads links and videos and keeps the notes here.'],
     phoneapp: ['Native phone apps build on a computer', 'Expo needs a computer to install and run the dev server. Your phone then opens the app with Expo Go.'],
     publish: ['A public link needs a host', 'Download the site from here any time. A link other people can open needs a host or GitHub Pages.'],
     connectors: ['Connectors run on a host', 'Tools like MCP servers and integrations run next to the tribe on a computer or cloud host.'],
@@ -108,7 +109,7 @@
     // feat/real-tribe: your own tribe in this browser gets why + the one button (sharecard.js); the list follows the button
     if (window.TribeShare && window.TribeOffline && window.TribeOffline.solo && window.TribeOffline.solo() && !OWN[feature] && !(feature === 'repo' && window.TribeGhPhone)) return window.TribeShare.needs(feature, T(why(feature)[1]));
     const [t, w] = why(feature);
-    return `<div class="nx-card" data-nx-card="${esc(feature || 'generic')}"><span class="nx-ic">${ic('info')}</span><div class="nx-t"><b>${esc(T(t))}</b><small>${esc(T(w))}</small></div><span class="nx-acts">${feature === 'repo' && window.TribeGhPhone ? `<button type="button" class="btn sm" data-gp-open>${esc(T('Use GitHub from this phone'))}</button>` : ''}<button type="button" class="btn sm primary" data-nx-open="${esc(feature || 'generic')}">${esc(T('See options'))}</button></span></div>`;
+    return `<div class="nx-card" data-nx-card="${esc(feature || 'generic')}"><span class="nx-ic">${ic('info')}</span><div class="nx-t"><b>${esc(T(t))}</b><small>${esc(T(w))}</small></div><span class="nx-acts">${feature === 'repo' && window.TribeGhPhone ? `<button type="button" class="btn sm" data-gp-open>${esc(T('Use GitHub here'))}</button>` : ''}<button type="button" class="btn sm primary" data-nx-open="${esc(feature || 'generic')}">${esc(T('See options'))}</button></span></div>`;
   }
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-nx-open]'); if (b) { e.preventDefault(); sheet(b.dataset.nxOpen); return; }

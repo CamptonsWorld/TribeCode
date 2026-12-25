@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 // What a project on this device needs from the server, bundled into the app (feat/calm-parity). A project that lives
-// only in the browser (app/ui/offline.js) has no server to ask, so two small JSON files ship with the app shell:
+// only in the browser (app/ui/offline.js) has no server to ask, so three small JSON files ship with the app shell:
 //   app/ui/guide-pages.json    the Guide: docs/guide/*.md, exactly as GET /api/guide answers ({ pages: [...] })
 //   app/ui/site-library.json   the Website templates gallery list, as GET /api/site-library answers; thumbnails point
 //                              at the small JPEGs already in app/ui/demo/sites/ (scripts/dev/demo-thumbs.py)
-// Both are in SHELL (app/ui/sw.js), so they work with no network. Run it after changing docs/guide or templates/sites
-// and at every release (scripts/dev/release.js checks it):
+//   app/ui/studios.json        the list behind Creative tools: templates/studios.json and studio-shots.json
+// All are in SHELL (app/ui/sw.js), so they work with no network. Run it after changing docs/guide, templates/sites or
+// templates/studios.json and at every release (scripts/dev/release.js checks it):
 //   node scripts/dev/app-bundle.js          write the files
-//   node scripts/dev/app-bundle.js --check  exit 1 if either file is out of date (used by npm test)
+//   node scripts/dev/app-bundle.js --check  exit 1 if one of them is out of date (used by npm test)
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
@@ -24,9 +25,13 @@ const lib = require(path.join(root, 'server', 'sitelib'))({ P: {}, W: {}, root: 
 const templates = lib.catalog().map(x => ({ ...x, thumb: fs.existsSync(path.join(ui, 'demo', 'sites', `${x.id}.jpg`)) ? `demo/sites/${x.id}.jpg` : '' }));
 if (!templates.length) { console.error('app-bundle: no website templates found in templates/sites'); process.exit(1); }
 
+const tools = JSON.parse(fs.readFileSync(path.join(tpl, 'templates', 'studios.json'), 'utf8')), studios = require(path.join(root, 'server', 'studios'))({ P: {}, base: { readJSON: (_, d) => d }, root: tpl }).list();
+if (!studios.length) { console.error('app-bundle: no creative tools found in templates/studios.json'); process.exit(1); }
+
 const files = {
   'guide-pages.json': JSON.stringify({ pages, paths: guide.paths(), quick: guide.quick() }) + '\n',
   'site-library.json': JSON.stringify({ templates, categories: lib.CATEGORIES }) + '\n',
+  'studios.json': JSON.stringify({ studios, helps: tools.helps, recommend: tools.recommend }) + '\n',
 };
 const check = process.argv.includes('--check');
 let stale = 0;
@@ -42,4 +47,4 @@ if (check) {
   for (const name of Object.keys(files)) if (!sw.includes(`'${name}'`)) { console.error(`app-bundle: ${name} is missing from SHELL in app/ui/sw.js`); stale++; }
   if (stale) process.exit(1);
 }
-console.log(`app-bundle: ${check ? 'OK' : 'wrote'} (${pages.length} guide pages, ${templates.length} website templates)`);
+console.log(`app-bundle: ${check ? 'OK' : 'wrote'} (${pages.length} guide pages, ${templates.length} website templates, ${studios.length} creative tools)`);

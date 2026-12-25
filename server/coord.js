@@ -10,6 +10,7 @@
 'use strict';
 
 const { stepText } = require('./office');   // an agent's last step in plain words
+const moving = require('../app/ui/both/moving.js');
 const LIMIT = 300;
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -211,6 +212,15 @@ module.exports = function coord({ designBrief = null, P, store, id, str, broadca
     h.status = 'done'; h.doneAt = now(); save(); push('handoffs');
     return hview(h);
   }
+
+  // ---------- a project that moves (app/ui/both/moving.js): what its agents were asked for ----------
+  const pack = me => db.handoffs.filter(h => h.ask && inPid(h)).slice(-40).map(({ id: hid, title, context, from, task, status, created, takenAt, doneAt }) => ({ id: hid, title, context: (from === me.id ? '' : `${nameOf(from)} asked: `) + context, task, status, created, takenAt, doneAt }));
+  function bring(list, me, h) {
+    const all = h.list(list, 40).map(x => moving.ask(x, me, h)).filter(Boolean), more = all.filter(x => !db.handoffs.some(y => y.id === x.id)).map(x => ({ ...x, branch: null, files: [], project: pid() }));
+    if (more.length) { db.handoffs.push(...more); save(); }
+    return all.length;
+  }
+  const taken = hid => db.handoffs.some(h => h.id === hid && !inPid(h));   // of another project
 
   // ---------- review queue ----------
   function requestReview({ branch, title, summary, task }, me) {
@@ -435,5 +445,5 @@ module.exports = function coord({ designBrief = null, P, store, id, str, broadca
   }
   // chat policy (server/askai.js addressed): an agent that took someone's "Ask an agent" request may answer in the channel
   const tookAsk = (agentId, since) => db.handoffs.some(h => h.ask && h.takenBy === agentId && Date.parse(h.takenAt || 0) > since);
-  return { route, mcpTools, inboxFor, tell, control, agents, ownership, addLane, dropLane, conflicts, handoff, finishHandoff, requestReview, reviews, plan, accept, summary, usage, openWork, ask, tookAsk };
+  return { route, mcpTools, inboxFor, tell, control, agents, ownership, addLane, dropLane, conflicts, handoff, finishHandoff, requestReview, reviews, plan, accept, summary, usage, openWork, ask, tookAsk, pack, bring, taken };
 };

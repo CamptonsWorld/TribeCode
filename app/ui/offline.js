@@ -93,8 +93,10 @@
   let db = eph ? ss.get(KEY) : keep.open();
   if (db && db.mode === 'solo') for (const p of db.projects || []) for (const id of Object.keys(p.members || {})) if (!db.members.some(m => m.id === id)) delete p.members[id];   // a pretend friend, in projects made before v0.56
   const active = () => !!(db && db.on && ((S.get().server || {}).token === TOKEN));
+  let held = 0, owes = false;   // while many things come in at once (batch) it is written down once, at the end
+  const batch = fn => { held++; try { return fn(); } finally { if (!--held && owes) { owes = false; save(); } } };
   const save = () => {
-    if (!db) return; if (eph) return ss.set(KEY, db);
+    if (!db) return; if (held) { owes = true; return; } if (eph) return ss.set(KEY, db);
     if (db.on === false) { try { localStorage.setItem(ASIDE + db.id, keep.text(db)); } catch {} return; }
     if (!keep.save(db)) elsewhere();
   };
@@ -127,14 +129,14 @@
   // ---------- what a tribe's computer does for it (soloserver.js and both/*.js) ----------
   // Votes, the Work board, bugs, the calendar, meetings, reminders, search: the same code as on a computer. It comes a few seconds
   // after your own tribe has opened, or with the first thing that needs it. A first visit doesn't wait for it.
-  const PARTS = ['votes', 'hubtasks', 'msgsearch', 'lanes', 'storehouse', 'sched', 'plan', 'meetings', 'bugs', 'board', 'suggest', 'sitesuggest', 'rituals', 'hubinbox'].map(n => `both/${n}.js`).concat('soloserver.js');
+  const PARTS = ['moving', 'votes', 'hubtasks', 'msgsearch', 'lanes', 'storehouse', 'sched', 'plan', 'meetings', 'bugs', 'board', 'suggest', 'sitesuggest', 'rituals', 'hubinbox'].map(n => `both/${n}.js`).concat('soloserver.js');
   const NEXT = document.querySelector('script[src*="i18n.js"]');   // a tag that is there in every build (server/shellbundle.js joins this file with others): where the app's files are, and which version
   let server = null, coming = null;
   const script = f => new Promise((res, rej) => { const el = document.createElement('script'); el.async = false; el.src = NEXT ? NEXT.src.replace(/i18n\.js(\?|$)/, f + '$1') : new URL(f, document.baseURI).href; el.onload = res; el.onerror = () => { el.remove(); rej(new Error(f)); }; document.head.appendChild(el); });
   const serve = () => coming || (coming = Promise.all(PARTS.map(script)).then(() => (server = window.TribeSoloServer(window.TribeOffline._k)))
     .catch(() => { coming = null; throw Object.assign(new Error('This part of TribeCode isn’t on this device yet. Go online once, then it works without internet too.'), { status: 503 }); }));
   const SERVED = ['msgsearch', 'sched', 'calendar', 'meetings', 'bugs', 'proposals', 'milestones', 'rituals', 'lanes', 'gifs'];
-  const served = (method, [a, b, c]) => solo() && (SERVED.includes(a) || (a === 'vision' && method !== 'GET') || (a === 'chat' && /^votes?$/.test(c || '')) || (a === 'projects' && /^(suggest|site-suggestions)$/.test(c || '')) || (a === 'hub' && (b === 'tasks' || b === 'inbox'))
+  const served = (method, [a, b, c]) => a === 'import' || solo() && (SERVED.includes(a) || (a === 'vision' && method !== 'GET') || (a === 'chat' && /^votes?$/.test(c || '')) || (a === 'projects' && /^(suggest|site-suggestions)$/.test(c || '')) || (a === 'hub' && (b === 'tasks' || b === 'inbox'))
     || (a === 'coord' && (b === 'asks' || b === 'handoffs')) || (a === 'ask' && b === 'mine') || (a === 'chan2' && b === 'status'));
   // a task has changed: its bug follows
   const taskChanged = (pid, t) => { if (solo()) serve().then(x => x.onTask(pid, t)).catch(() => {}); };
@@ -331,21 +333,32 @@
   // draftId (feat/setup-local): the host remembers it, so sending the same draft twice makes no second copy.
   // a repository brought in on this device (ghphone.js) is the project's code on the host too
   const codeRepo = pid => { const g = (((db.local || {}).code || {})[pid] || {}).github; return g && g.repo ? { repo: g.repo } : null; };
-  // all: for a move, everything one person alone can have in a project, archived ones too (the rest follows in moveover.js)
+  // all: archived projects too, and what a thing is called and belongs to, so links between them stay (packed, below)
   function exportSolo({ again = false, all = false } = {}) {   // again: a new draft, because this one changed after a host took it
-    if (!db) return null;
+    if (!db) return null; const beside = all ? window.TribeBoth.moving.beside : () => null;
     if (!db.id) { db.id = 'd-' + rid(12); save(); }
     if (again) { db.draft = 'd-' + rid(12); save(); }
     const put = o => (all ? Object.fromEntries(Object.entries(o).filter(([, v]) => v && (!Array.isArray(v) || v.length))) : {}), away = all ? ((db.shelf || {}).archived || []).map(x => ({ ...x.project, archived: true })) : [];
     const heard = pid => { const l = ((((db.local || {}).secretary || {})[pid] || {}).notes || []).map(n => `- ${String(n.at).slice(0, 10)}: ${n.text}`); return all && l.length ? [{ title: 'Notes for the Secretary', body: `# Notes for the Secretary\n\n${l.join('\n')}\n` }] : []; };
-    return { draftId: db.draft || db.id, tribe: { name: db.tribe.name }, projects: [...db.projects, ...away].map(p => ({
+    return { draftId: db.draft || db.id, ...(all ? { keep: !db.draft } : {}), tribe: { name: db.tribe.name }, projects: [...db.projects, ...away].map(p => ({   // keep: it moves, with every name. A second time beside the first it is a copy
       key: p.id, name: p.name, emoji: p.emoji || '', color: p.color, bio: p.bio || '', vision: db.vision[p.id] || '',
       company: (db.company || {})[p.id] || null, github: ((db.homes || {})[p.id] || {}).github || codeRepo(p.id),
-      ...put({ archived: p.archived, pins: (db.pins || {})[p.id], ideas: (db.proposals || {})[p.id], milestones: (db.milestones || {})[p.id] }),
-      tasks: (db.tasks[p.id] || []).map(t => ({ title: t.title, status: t.status, body: t.body || '', due: t.due || null, type: t.type, subtasks: t.subtasks, labels: t.labels, doer: t.doer, ...put({ mine: t.assignee === 'me' }) })),
-      docs: (db.docs[p.id] || []).map(d => ({ title: d.title, body: d.body || '', ...(d.kind ? { kind: d.kind } : {}), ...put({ pinned: d.pinned, comments: (db.comments || {})[p.id + '|' + d.slug] || (db.comments || {})[d.slug] }) })).concat(heard(p.id)),
-      chat: (db.chat[p.id] || []).filter(m => m.text || (all && (m.media || m.images))).map(m => ({ by: m.by === 'me' ? 'me' : m.by === 'tribecode' ? 'tribecode' : m.by, name: nameOf(m.by), at: m.at, text: m.text, ...put({ media: m.media, images: m.images }) })),
+      ...put({ archived: p.archived, pins: (db.pins || {})[p.id], pinned: (db.cpins || {})[p.id] }),
+      tasks: (db.tasks[p.id] || []).slice().sort((x, y) => (x.order || 0) - (y.order || 0)).map(t => ({ ...put({ id: t.id, created: t.created, updated: t.updated }), title: t.title, status: t.status, body: t.body || '', due: t.due || null, type: t.type, subtasks: t.subtasks, labels: t.labels, doer: t.doer, ...put({ mine: t.assignee === 'me' }) })),
+      docs: (all ? above(db.docs[p.id] || []) : db.docs[p.id] || []).map(d => ({ ...put({ slug: d.slug, parent: d.parent, created: d.created, updated: d.updated }), title: d.title, body: d.body || '', ...(d.kind ? { kind: d.kind } : {}), ...put({ pinned: d.pinned, comments: (db.comments || {})[p.id + '|' + d.slug] || (db.comments || {})[d.slug] }) })).concat(heard(p.id)),
+      chat: (db.chat[p.id] || []).filter(m => !m.deleted && (m.text || (all && (m.media || m.images)))).map(m => ({ ...beside(m, me(), nameOf), by: m.by, name: m.by === 'flint' ? 'Flint' : nameOf(m.by), at: m.at, text: m.text, ...put({ media: m.media, images: m.images }) })),
     })) };
+  }
+  // pages, each after the one it is under
+  function above(list) {
+    const left = new Map(list.map(d => [d.slug, d])), out = [], add = d => { if (!left.delete(d.slug)) return; if (left.has(d.parent)) add(left.get(d.parent)); out.push(d); };
+    list.forEach(add); return out;
+  }
+  // The same with everything else a project has: ideas, bugs, decisions, dates, reminders (both/moving.js). For a move, what follows
+  // after it is in moveover.js; and for a copy in a file (tribecopy.js). own: also what is yours alone
+  async function packed({ own = true, ...o } = {}) {
+    const x = await serve(), data = exportSolo({ ...o, all: true }); if (data) for (const p of data.projects) Object.assign(p, x.pack(p.key, { own }));
+    return data;
   }
 
   // ---------- views of the state (the same shapes the real server sends) ----------
@@ -533,9 +546,11 @@
 
   // ---------- the pretend people ----------
   const later = (ms, fn) => setTimeout(() => { if (active()) { try { fn(); } catch (e) { console.warn('offline demo:', e); } } }, ms);
+  const MOST = 5000;   // messages a chat keeps in your own tribe: years of talking to Flint. A demo starts over anyway
+  const trim = l => { const max = solo() ? MOST : 400; if (l.length > max) l.splice(0, l.length - max); };
   function post(pid, by, text, extra) {
     const msg = { id: 'm-' + rid(), at: iso(), by, text: String(text).slice(0, 4000), ...(extra || {}) };
-    (db.chat[pid] = db.chat[pid] || []).push(msg); if (db.chat[pid].length > 400) db.chat[pid].splice(0, db.chat[pid].length - 400);
+    const l = db.chat[pid] = db.chat[pid] || []; l.push(msg); trim(l);
     save(); chatPush(pid, msg); return msg;
   }
   const LINES = [
@@ -563,10 +578,10 @@
     else if (!db.mayaHi && !/@/.test(t)) { db.mayaHi = true; save(); later(1600, () => post(pid, 'maya', 'Welcome to the demo! Try **@claude** in a message, or add a task and see what happens.')); }
   }
   let lastTaskAt = 0;   // many at once (a saved tribe that is opened): each has a moment of its own, so no two share an id
-  function addTask(pid, { title, by, status = 'backlog', assignee = null, source = 'board', extra, ...more }) {   // more: the text, a date, the steps… (taskcore.js) · extra: what else it carries (a request's card)
+  function addTask(pid, { title, by, status = 'backlog', assignee = null, source = 'board', extra, ...more }, moved = {}) {   // more: the text, a date, the steps… (taskcore.js) · extra: what else it carries (a request's card) · moved: { id, created, updated } of one that was somewhere else before
     const now = Date.now(), at = lastTaskAt = Math.max(now, lastTaskAt + 1);
-    const t = { id: `t-${at.toString(36)}-${rid(3)}`, title: String(title || '').slice(0, 200) || 'Untitled task', status: ['backlog', 'doing', 'review', 'done'].includes(status) ? status : 'backlog',
-      assignee, by, created: iso(now), updated: iso(now), order: at, source, body: '', project: pid, ...(extra || {}) };
+    const t = { id: moved.id || `t-${at.toString(36)}-${rid(3)}`, title: String(title || '').slice(0, 200) || 'Untitled task', status: ['backlog', 'doing', 'review', 'done'].includes(status) ? status : 'backlog',
+      assignee, by, created: moved.created || iso(now), updated: moved.updated || iso(now), order: at, source, body: '', project: pid, ...(extra || {}) };
     window.TribeTaskCore.put(t, more); (db.tasks[pid] = db.tasks[pid] || []).push(t); save();
     if (pid === cur()) push({ type: 'task', task: t }); else push({ type: 'project-pulse', project: pid, kind: 'task' });
     return t;
@@ -765,6 +780,7 @@
   }
 
   // ---------- project sense (app/ui/sense.js): a few of server/sense.js's templates, picked from the name and bio ----------
+  const SENSES = ['game', '3d', 'app', 'site', 'tool', 'bot', 'api', 'notes', 'other'];
   function senseMock(p, e) {
     const text = `${p.name} ${p.bio || ''} ${((db.tasks || {})[p.id] || []).map(t => t.title).join(' ')}`.toLowerCase();
     const has = re => re.test(text);
@@ -885,10 +901,10 @@
     list.push(item); if (list.length > 200) list.splice(0, list.length - 200); save();
     return ok({ item });
   }
-  function demoPins(method, id, c, body, q) {
-    db.pins = db.pins || {}; const list = db.pins[cur()] = db.pins[cur()] || [];
+  function demoPins(pid, method, id, c, body, q) {
+    db.pins = db.pins || {}; const list = db.pins[pid] = db.pins[pid] || [];
     const view = p => ({ ...p, byName: me().name, color: me().color, thread: p.thread.map(x => ({ ...x, byName: me().name, color: me().color })) });
-    const live = p => { push({ type: 'pins', project: cur(), pin: view(p) }); return ok({ pin: view(p) }); };
+    const live = p => { push({ type: 'pins', project: pid, pin: view(p) }); return ok({ pin: view(p) }); };
     if (!id && method === 'GET') {
       const surface = q.get('surface') || '', href = q.get('href') || '', state = q.get('state') || 'all';
       return ok({ pins: list.filter(p => (!surface || p.surface === surface) && (!href || !p.target || !p.target.href || p.target.href === href) && (state === 'all' || (state === 'open') === !p.resolved)).map(view), canEdit: true, me: 'me' });
@@ -901,7 +917,7 @@
     const p = list.find(x => x.id === id); if (!p) return no(404, 'that comment is gone');
     if (c === 'reply' && method === 'POST') { const text = String(body.text || '').trim().slice(0, 2000); if (!text) return no(400, 'write a reply first'); p.thread.push({ id: 'c-' + rid(8), by: 'me', at: iso(), text }); save(); return live(p); }
     if (c === 'resolve' && method === 'POST') { p.resolved = body.resolved !== false; p.resolvedBy = p.resolved ? 'me' : null; p.resolvedAt = p.resolved ? iso() : null; save(); return live(p); }
-    if (!c && method === 'DELETE') { db.pins[cur()] = list.filter(x => x !== p); save(); push({ type: 'pins', project: cur(), removed: p.id }); return ok({ ok: true }); }
+    if (!c && method === 'DELETE') { db.pins[pid] = list.filter(x => x !== p); save(); push({ type: 'pins', project: pid, removed: p.id }); return ok({ ok: true }); }
     if (!c && method === 'GET') return ok({ pin: view(p) });
     return no();
   }
@@ -920,7 +936,7 @@
   function chPost(cx, by, text, extra) {
     if (!cx.dm) return post(cx.pid, by, text, extra);
     const msg = { id: 'm-' + rid(), at: iso(), by, text: String(text || '').slice(0, 4000), ...(extra || {}) };
-    const l = cx.list(); l.push(msg); if (l.length > 400) l.splice(0, l.length - 400); save(); push({ type: 'chat', channel: cx.name, message: msg }); return msg;
+    const l = cx.list(); l.push(msg); trim(l); save(); push({ type: 'chat', channel: cx.name, message: msg }); return msg;
   }
   function chUpdate(cx, m) { save(); push({ type: 'chat-update', channel: cx.name, message: m }); return m; }
   const cpins = cx => ((db.cpins = db.cpins || {})[cx.key] = (db.cpins || {})[cx.key] || []);
@@ -959,9 +975,15 @@
     for (const id of ids) { if (media.has(id)) continue; const b = await blobGet(id); if (b) mediaKeep(id, b, false); }
     for (const [k, m] of msgs) { const cx = k.startsWith('dm-') ? chanOf(k) : chanOf(k === cur() ? 'general' : (proj(k) || {}).channel); if (cx) push({ type: 'chat-update', channel: cx.name, message: m }); }
   }
-  function docNew(pid, { title, body = '', by = 'me', kind, source }) {
-    const list = db.docs[pid] = db.docs[pid] || [], name = String(title || 'Untitled').slice(0, 120), now = iso(); let s = slugify(name), n = 2; while (list.some(d => d.slug === s)) s = `${slugify(name)}-${n++}`;
-    const d = { slug: s, title: name, by, created: now, updated: now, updatedBy: by, version: 1, project: pid, body: String(body || '').slice(0, 400000), ...(['sheet', 'deck'].includes(kind) ? { kind } : {}), ...(source ? { source } : {}) };
+  function projNew({ name, emoji = '', bio = '', color }) {
+    name = String(name || 'New project').slice(0, 48); const pre = db.mode === 'watch' || db.mode === 'showcase' ? DEMO_ID : '', taken = id => proj(id) || ((db.shelf || {}).archived || []).some(x => x.project.id === id);
+    let id = pre + slugify(name), n = 2; while (taken(id)) id = `${pre}${slugify(name)}-${n++}`;
+    const p = { id, name, emoji, image: null, bio, color: color || ['#38C6B1', '#6C7CFF', '#FFB86B', '#FF6F8E'][db.projects.length % 4], channel: 'p-' + id, default: false, created: iso(), members: solo() ? { me: 'host' } : { me: 'host', maya: 'builder' } };
+    db.projects.push(p); db.tasks[id] = []; db.docs[id] = []; db.chat[id] = []; db.gists[id] = []; save(); return p;
+  }
+  function docNew(pid, { title, body = '', by = 'me', kind, source }, moved = {}) {   // moved: { slug, created, updated } of a page that was somewhere else before
+    const list = db.docs[pid] = db.docs[pid] || [], name = String(title || 'Untitled').slice(0, 120), now = iso(), stem = slugify(moved.slug || name); let s = stem, n = 2; while (list.some(d => d.slug === s)) s = `${stem}-${n++}`;
+    const d = { slug: s, title: name, by, created: moved.created || now, updated: moved.updated || now, updatedBy: by, version: 1, project: pid, body: String(body || '').slice(0, 400000), ...(['sheet', 'deck'].includes(kind) ? { kind } : {}), ...(source ? { source } : {}) };
     list.push(d); save(); push({ type: 'doc', doc: { slug: s, title: name, version: 1, updated: now, updatedBy: by } }); return d;
   }
   function docPut(pid, slug, { title, body, source }, by = 'me') {
@@ -972,7 +994,7 @@
     push({ type: 'doc', doc: { slug: d.slug, title: d.title, version: d.version, updated: d.updated, updatedBy: by } }); return d;
   }
   function notesDoc(line) {
-    const pid = cur(), list = db.docs[pid] = db.docs[pid] || [], day = iso().slice(0, 10), slug = 'notes-' + day;
+    const pid = cur(), list = db.docs[pid] = db.docs[pid] || [], day = window.TribeUI.today(), slug = 'notes-' + day;
     let d = list.find(x => x.slug === slug);
     if (!d) { d = { slug, title: `Notes · ${day}`, by: 'me', created: iso(), updated: iso(), updatedBy: 'me', version: 1, project: pid, body: `# Notes · ${day}\n` }; list.push(d); }
     d.body += `\n- ${line}`; d.updated = iso(); d.version++; save(); push({ type: 'doc', doc: { slug, title: d.title, version: d.version, updated: d.updated, updatedBy: 'me' } }); return d;
@@ -1061,36 +1083,11 @@
       case 'me': if (GET && !b) return ok({ member: presence().find(m => m.id === 'me') });
         if (b === 'learn' && (GET || PUT)) return ok({ track: (body && body.track) || {} });   // lesson progress (lessons.js) stays on the device in the demo; without this every tick raised the "needs the tribe online" card
         if (PATCH && !b) { const m = me(); if (body.name) m.name = String(body.name).slice(0, 32); if (body.color) m.color = String(body.color); save(); pushPresence(); return ok({ member: m }); } break;
-      case 'import': {   // fix/p12-copies: "Open a saved tribe" / "Make my own copy" in a browser tribe: the same call a server takes
-        if (b !== 'solo' || !POST) break;
-        const S = (v, n) => String(v == null ? '' : v).slice(0, n), list = Array.isArray(body && body.projects) ? body.projects.slice(0, 200) : [];
-        if (!list.length) return no(400, 'nothing to bring over');
-        const out = [];
-        for (const sp of list) {
-          const name = S(sp && sp.name, 48) || 'A copy'; let id = slugify(name), n = 2; while (proj(id)) id = `${slugify(name)}-${n++}`;
-          const p = { id, name, emoji: S(sp.emoji, 4), image: null, bio: S(sp.bio, 200), color: /^#[0-9a-f]{6}$/i.test(sp.color || '') ? sp.color : '#38C6B1', channel: 'p-' + id, default: false, created: iso(), members: { me: 'host' } };
-          db.projects.push(p); db.tasks[id] = []; db.docs[id] = []; db.chat[id] = []; db.gists[id] = [];
-          if (sp.vision) (db.vision = db.vision || {})[id] = S(sp.vision, 20000);
-          for (const t of (Array.isArray(sp.tasks) ? sp.tasks : []).slice(0, 3000)) if (t && t.title) addTask(id, { ...t, title: S(t.title, 200), by: 'me', assignee: null });
-          for (const d of (Array.isArray(sp.docs) ? sp.docs : []).slice(0, 600)) {
-            if (!d || (!d.title && !d.body)) continue;
-            const title = S(d.title, 120) || 'A note', ds = db.docs[id]; let slug = slugify(title), k = 2; while (ds.some(x => x.slug === slug)) slug = `${slugify(title)}-${k++}`;
-            ds.push({ slug, title, by: 'me', created: iso(), updated: iso(), updatedBy: 'me', version: 1, project: id, body: S(d.body, 400000), ...(d.kind === 'sheet' || d.kind === 'deck' ? { kind: d.kind } : {}) });
-          }
-          for (const m of (Array.isArray(sp.chat) ? sp.chat : []).slice(-400)) if (m && m.text) db.chat[id].push({ id: 'm-' + rid(), at: S(m.at, 30) || iso(), by: 'tribecode', text: m.by === 'me' || m.by === 'tribecode' ? S(m.text, 4000) : `**${S(m.name || m.by, 32)}:** ${S(m.text, 3900)}`, imported: true });
-          out.push({ id, name, tasks: db.tasks[id].length, docs: db.docs[id].length, chat: db.chat[id].length });
-        }
-        save(); push({ type: 'projects' }); pushHub();
-        return ok({ ok: true, tribe: S(body.tribe && body.tribe.name, 48), projects: out, local: true });
-      }
       case 'projects': {
         if (!b && GET) return ok({ projects: projects(), current: cur() });
         if (!b && POST) {
           if (body.path || body.url || body.files) return no(400, 'Folders and code from GitHub need the tribe online. Start an empty project instead.');
-          const name = String(body.name || 'New project').slice(0, 48), pre = db && (db.mode === 'watch' || db.mode === 'showcase') ? DEMO_ID : ''; let id = pre + slugify(name), n = 2; while (proj(id)) id = `${pre}${slugify(name)}-${n++}`;
-          const p = { id, name, emoji: body.emoji || '', image: null, bio: '', color: ['#38C6B1', '#6C7CFF', '#FFB86B', '#FF6F8E'][db.projects.length % 4], channel: 'p-' + id, default: false, created: iso(), members: solo() ? { me: 'host' } : { me: 'host', maya: 'builder' } };
-          db.projects.push(p); db.tasks[id] = []; db.docs[id] = []; db.chat[id] = []; db.gists[id] = []; save();
-          post(id, 'tribecode', `${me().name} started **${name}**`);
+          const p = projNew({ name: body.name, emoji: body.emoji || '' }); post(p.id, 'tribecode', `${me().name} started **${p.name}**`);
           push({ type: 'projects' }); pushHub(); return ok({ project: view(p) });
         }
         // Tidy up (docs/TIDY-PROJECTS.md): archived and deleted projects wait on db.shelf with everything they hold
@@ -1142,7 +1139,7 @@
         }
         if (c === 'sense') {   // app/ui/sense.js: what the project is + the Inspiration card (server/sense.js, simplified)
           db.sense = db.sense || {}; const e = db.sense[p.id] = db.sense[p.id] || { override: '', notes: true, gone: [] };
-          if (PUT) { if (body.kind !== undefined) e.override = String(body.kind || ''); if (body.notes !== undefined) e.notes = !!body.notes; save(); push({ type: 'sense', project: p.id }); }
+          if (PUT) { if (body.kind !== undefined) { const kind = String(body.kind || ''); if (kind && !SENSES.includes(kind)) return [400, { error: `unknown kind: ${kind.slice(0, 20)}` }]; e.override = kind === 'other' ? '' : kind; } if (body.notes !== undefined) e.notes = !!body.notes; save(); push({ type: 'sense', project: p.id }); }
           if (POST && parts[3] === 'dismiss') { e.gone.push(String(body.id || '')); save(); }
           if (GET || PUT || POST) return ok(senseMock(p, e));
         }
@@ -1270,7 +1267,15 @@
         }
         if (c === 'backlinks' && GET) return ok({ backlinks: [] });
         if (c === 'history' && GET && !parts[3]) return ok({ history: [] });
-        if (c === 'meta' && (PUT || POST || PATCH)) { if (body.pinned !== undefined) d.pinned = !!body.pinned; save(); return ok({ meta: { pinned: !!d.pinned } }); }
+        if (c === 'meta' && (PUT || POST || PATCH)) {
+          if (body.pinned !== undefined) d.pinned = !!body.pinned;
+          if (body.parent !== undefined) {
+            const up = s => list.find(x => x.slug === s); if (body.parent && (body.parent === b || !up(body.parent))) return no(400, 'unknown parent page');
+            for (let p = up(body.parent), n = 0; p && n < 50; n++) { if (p === d) return no(400, 'that would put the page inside itself'); p = up(p.parent); }
+            if (body.parent) d.parent = body.parent; else delete d.parent;
+          }
+          save(); push({ type: 'doc-meta', slug: b, pinned: !!d.pinned, parent: d.parent || null }); return ok({ meta: { pinned: !!d.pinned, parent: d.parent || null } });
+        }
         break;
       }
       case 'templates': return ok({ templates: [] });
@@ -1388,7 +1393,7 @@
       case 'claims': if (GET) return ok({ claims: [] }); break;
       case 'coord':
         if (GET && b === 'summary') return ok({ reviews: 0, handoffs: 0, agents: 0 });
-        if (GET && b === 'plan') return ok({ plan: { date: iso().slice(0, 10), focus: '', by: 'rules', items: [], crew: [] }, availability: null });
+        if (GET && b === 'plan') return ok({ plan: { date: window.TribeUI.today(), focus: '', by: 'rules', items: [], crew: [] }, availability: null });
         if (GET && ['agents', 'reviews', 'handoffs', 'conflicts', 'ownership', 'delegations', 'asks'].includes(b)) return ok({ [b]: [] });
         if (POST && b === 'asks') return ok({ ask: { id: 'h-' + rid(6), title: String(body.text || 'A request').split('\n')[0].slice(0, 160), status: 'open', fromName: me().name, created: iso() } });   // feat/any-llm: the pretend Claude would pick it up
         break;
@@ -1454,7 +1459,7 @@
         if (GET && !b) return ok({ links: {}, pages: [] });
         if (b === 'send' && POST) return no(400, 'In the demo the design stays on the canvas. In TribeCode, Send to app writes it into your project as HTML and CSS.');
         break;
-      case 'pins': return demoPins(method, b, c, body, q);
+      case 'pins': return demoPins(pid, method, b, c, body, q);
       case 'site-library':
         if (GET && !b) { const s = (await bundled('site-library.json')) || (await demoData()).sites; return ok({ templates: s.templates.map(x => ({ ...x, thumb: x.thumb ? new URL(x.thumb, location.href).pathname : '' })), categories: s.categories }); }
         break;
@@ -1749,7 +1754,7 @@
   window.TribeOffline = {
     options, aside, open, reading, drop, losing,
     active, start, choose, boot, leave, reset, hostForReal,
-    solo: () => active() && solo(), exportSolo, realFetch: (i, o) => realFetch(i, o),
+    solo: () => active() && solo(), exportSolo, packed, realFetch: (i, o) => realFetch(i, o),
     blob: id => blobGet(id), keep: save,   // for moveover.js: a file's bytes, and what has arrived is written down
     // feat/setup-local: where each draft project lives (github: { repo, branch, synced }), kept in the draft itself
     planDesign: demoPlan,   // polish: Flint's free screen templates for designs kept on this device (canvas/flint.js)
@@ -1767,7 +1772,7 @@
     asleep: () => !!(active() && db && db.blank),   // fix/batch-fixes: the tour's blank slate before wake(): no connection pills
     mode: () => (active() ? db?.mode || 'quiet' : null),
     // for showcase.js: the same building blocks the pretend people above use
-    _k: { db: () => db, save, push, post, chanOf, reactAs, askApproval, assigned, addTask, presence, pushPresence, pushHub, nameOf, cur, proj, iso, rid, vote, decide, notify, tally, hooks, toast, peerEdit, liveText, pickUp, docNew, docPut, pfPatch, mediaKeep, b64blob, blobGet, serve, clock, closePop: () => closePop(), placePop: () => pop && placePop() },
+    _k: { db: () => db, save, push, post, chanOf, reactAs, askApproval, assigned, addTask, presence, pushPresence, pushHub, nameOf, cur, proj, iso, rid, vote, decide, notify, tally, hooks, toast, peerEdit, liveText, pickUp, projNew, docNew, docPut, batch, MOST, pfPatch, mediaKeep, b64blob, blobGet, serve, clock, closePop: () => closePop(), placePop: () => pop && placePop() },
     // A button for Home, the phone sheets, Settings and Help: "Try a demo tribe (offline)" or, while in it, "Leave".
     label: () => (active() ? (solo() ? 'Move this phone tribe to a host' : 'Leave the offline demo') : 'Try a demo tribe (offline)'),
     toggle: () => (active() ? (solo() ? window.TribePhoneHost && window.TribePhoneHost.move() : leave()) : start()),

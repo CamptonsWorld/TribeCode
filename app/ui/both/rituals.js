@@ -124,7 +124,17 @@ function rituals({ store, docs, plan, postChat, broadcast, getMembers, nameOf, s
       return fail(res, 404, 'no such rituals route');
     } catch (e) { return fail(res, e.status || 500, e.message); }
   }
-  return { route, start, answer, onCommand, KINDS, mayStart, NO_AGENTS };
+  // a project that moves (moving.js): the check-ins of the last weeks with your answers. Everybody's are in their pages.
+  const pack = me => load().runs.map(({ answers, ...r }) => ({ ...r, mine: (answers || {})[me.id] || null }));
+  function bring(list, me, h) {
+    const d = load(), more = h.list(list, 60).filter(r => Object.hasOwn(KINDS, r.kind) && /^\d{4}-\d{2}-\d{2}$/.test(r.day) && h.id(r.id) && !d.runs.some(x => x.kind === r.kind && x.day === r.day)).map(r => {
+      const mine = r.mine && typeof r.mine === 'object' ? r.mine : null, a = Object.fromEntries(KINDS[r.kind].qs.map(([key]) => [key, str(mine && mine[key], 600)]).filter(x => x[1]));
+      return { id: h.id(r.id), kind: r.kind, day: r.day, at: h.at(r.at), event: h.id(r.event) || null, answers: Object.keys(a).length ? { [me.id]: { ...a, at: h.at(mine.at) } } : {}, expected: h.num(r.expected, 200) || 1, doc: /^[\w-]{1,120}$/.test(r.doc) && docs.read(r.doc) ? r.doc : null };
+    });
+    if (more.length) { d.runs = [...more, ...d.runs]; saveAll(d); }
+    return more.length;
+  }
+  return { route, start, answer, onCommand, KINDS, mayStart, NO_AGENTS, pack, bring };
 }
 return rituals;
 });

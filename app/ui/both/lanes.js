@@ -27,7 +27,7 @@
 const MINE = ['prompt', 'plan', 'ask'];
 
 function lanes({ P, base, store, getMembers, perms, bugs, suggest = () => null, board = null, votes = () => null, readChannel, dms = null, canSeeChannel = () => true,
-  readVision = () => '', writeVision = () => {}, savedAt = () => '', folder = () => {}, nameOf = x => x, slug, str, broadcast = () => {}, touch = () => {}, log = () => {} }) {   // savedAt(file): when it was last written; folder(): make sure this store has its folder
+  readVision = () => '', writeVision = () => {}, savedAt = () => '', stamp = () => {}, folder = () => {}, nameOf = x => x, slug, str, broadcast = () => {}, touch = () => {}, log = () => {} }) {   // savedAt(file): when it was last written, stamp(file, at) says it again after a move; folder(): make sure this store has its folder
   const safe = pid => String(pid).replace(/[^\w-]/g, '');
   const file = pid => `.tribe/lanes/${safe(pid)}.json`;
   const obj = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
@@ -42,6 +42,9 @@ function lanes({ P, base, store, getMembers, perms, bugs, suggest = () => null, 
   const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const member = id => getMembers().find(m => m.id === id) || null;
   const plain = f => String(f).split(/[\\/]/).pop().replace(/\.md$/, '');   // decisions/2026-12-25-blue.md -> 2026-12-25-blue
+  const dayOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  // The time a decision was made: its file's own, as long as that is still the day the decision carries (a copy made later only keeps the day).
+  const madeAt = (f, day) => { try { const at = savedAt(f); return at && (at.slice(0, 10) === day || dayOf(new Date(at)) === day) ? at : ''; } catch { return ''; } };
   const SECRET = /\b(?:sk-[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[abp]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----)/;
 
   // ---------- who may do what ----------
@@ -80,7 +83,7 @@ function lanes({ P, base, store, getMembers, perms, bugs, suggest = () => null, 
   // ---------- adding ----------
   function decide(pid, me, { title, why = '', by, link }) {
     return inP(pid, () => {
-      const d = new Date(), day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, rel = `decisions/${day}-${slug(title).slice(0, 60) || 'decision'}.md`;
+      const day = dayOf(new Date()), rel = store.own(`decisions/${day}-${slug(title).slice(0, 60) || 'decision'}.md`);
       const meta = { date: day, by: by || me.id, savedBy: me.id, ...(link ? { channel: link.channel, msg: link.msgId } : {}), ...(why ? { why: clip(why, 400) } : {}) };
       store.writeMd(rel, meta, `# ${title}\n\n${why ? `${why}\n\n` : ''}${link ? `Decided in #${link.channel}.` : `Logged on the Work board by ${nameOf(me.id)}.`}`);
       try { touch(pid); } catch {}
@@ -222,9 +225,7 @@ function lanes({ P, base, store, getMembers, perms, bugs, suggest = () => null, 
       decisions = inP(pid, () => store.listMd('decisions').sort().reverse().slice(0, 60).map(f => {
         const r = store.readMd(f); if (!r) return null;
         const head = (r.body.match(/^#\s+(.+)$/m) || [])[1] || plain(f).slice(11), M = r.meta || {};
-        // the real time: the file's own, when it was written on the day the decision carries (a copy made later keeps the day)
-        const day = String(M.date || plain(f).slice(0, 10)); let at = day;
-        try { const mt = savedAt(f); if (mt && mt.slice(0, 10) === day) at = mt; } catch {}
+        const day = String(M.date || plain(f).slice(0, 10)), at = madeAt(f, day) || day;
         let title = head.replace(/^Approved:\s*/, '').trim(), result = '', counts = '', how = 'said', by = M.by || '';
         if (M.vote) {   // a closed chat vote: "<result>: <question>" (server/votes.js afterClose)
           how = 'vote'; result = String(M.result || '').trim();
@@ -233,7 +234,7 @@ function lanes({ P, base, store, getMembers, perms, bugs, suggest = () => null, 
           const card = cards.requests.find(x => x.id === M.vote); if (card) by = card.by;   // a request: the person who asked, not the agent that posted the card
         } else if (M.proposal) { how = 'proposal'; result = 'Approved'; }
         const msg = M.msg || M.vote || '';
-        return { id: plain(f), lane: 'decision', title, text: M.why || '', by, byName: who(by), at, how, ...(result ? { result } : {}), ...(counts ? { counts } : {}), ...(M.milestone ? { milestone: String(M.milestone) } : {}),
+        return { id: plain(f), lane: 'decision', title, text: M.why || '', by, byName: M.byName || who(by), at, how, ...(result ? { result } : {}), ...(counts ? { counts } : {}), ...(M.milestone ? { milestone: String(M.milestone) } : {}),
           ...(msg ? { link: { channel: !M.channel || M.channel === mainCh ? 'general' : M.channel, msgId: msg } } : {}) };
       }).filter(Boolean).sort((a, b) => String(b.at).localeCompare(String(a.at))));
     } catch (e) { log('lanes decisions: ' + e.message); }
@@ -242,6 +243,36 @@ function lanes({ P, base, store, getMembers, perms, bugs, suggest = () => null, 
   function view(me, pid) {
     const s = load(pid);
     return { project: pid, principles: principlesOf(pid, s), canLead: isLead(me, pid), canAdd: me.role !== 'spectator', lanes: lanesOf(pid, me), plan: planNow(pid), flags: s.flags };
+  }
+
+  // ---------- a project that moves (moving.js) ----------
+  // What somebody else wrote keeps their name (byName): they join the new place as somebody new. Saved versions of the files don't move.
+  function pack(me) {
+    const s = load(pidNow()), of = x => ({ ...x, by: x.by === me.id ? 'me' : '' });
+    return { items: s.items.map(of), principles: s.principles ? [of(s.principles)] : [], flags: Object.entries(s.flags).map(([key, f]) => ({ ...of(f), key })), iterations: s.iterations.map(({ sha, tagged, ...x }) => of(x)),
+      decisions: store.listMd('decisions').map(f => ({ f, r: store.readMd(f) })).filter(x => x.r).map(({ f, r: { meta: { by, savedBy, ballots, ...meta }, body } }) => ({ ...meta, name: plain(f), at: madeAt(f, plain(f).slice(0, 10)), by: by === me.id ? 'me' : '', byName: meta.byName || who(by), ballot: (ballots || {})[me.id], body })) };
+  }
+  function bring(was, me, h) {
+    const pid = pidNow(), s = load(pid), by = x => ({ by: me.id, byName: (x.by !== 'me' && clip(x.byName, 32)) || nameOf(me.id) }), title = x => clip(x.title, 160), fresh = (list, here) => { const has = new Set(here.map(x => x.id)); n += list.length; return list.filter(x => !has.has(x.id)); }; let n = 0;
+    const DECIDED = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]{1,90}$/, place = name => store.own(`decisions/${name}.md`);   // a decision keeps the name of its file, unless another project here has one like it
+    const ref = key => { const [, lane, old] = /^(\w+):(.+)$/.exec(key) || [], to = lane === 'decision' ? DECIDED.test(old) && plain(place(old)) : /^ai:/.test(old) ? old : h.id(old); return lane && to && KEY.test(`${lane}:${to}`) ? `${lane}:${to}` : ''; };   // an idea of Flint has the name its title gives it
+    s.items = s.items.concat(fresh(h.list(was.items, 400).filter(x => MINE.includes(x.lane) && title(x) && h.id(x.id)).map(x => ({ id: h.id(x.id), lane: x.lane, title: title(x), text: h.text(x.text, 6000), why: clip(x.why, 400), ...by(x), at: h.at(x.at),
+      ...(h.id(obj(x.link).msgId) ? { link: { channel: 'general', msgId: h.id(x.link.msgId), who: clip(x.link.who, 32) } } : {}),
+      ...(x.lane === 'prompt' ? { tags: (Array.isArray(x.tags) ? x.tags : []).map(t => clip(t, 24).toLowerCase()).filter(Boolean).slice(0, 6), used: h.num(x.used, 1e6) } : {}),
+      ...(x.lane === 'plan' ? { status: h.one(x.status, ['proposed', 'accepted', 'declined'], 'proposed'), ...(x.decidedAt ? { decidedBy: me.id, decidedByName: clip(x.decidedByName, 32), decidedAt: h.at(x.decidedAt), note: clip(x.note, 300) } : {}) } : {}) })), s.items)).slice(-400);
+    const pr = h.list(was.principles, 1)[0]; if (pr && keep(pr.text, 1200)) { n++; s.principles = s.principles || { text: keep(pr.text, 1200), ...by(pr), at: h.at(pr.at) }; }
+    for (const f of h.list(was.flags, 300)) if (ref(f.key) && clip(f.reason, 300)) { n++; s.flags[ref(f.key)] = s.flags[ref(f.key)] || { reason: clip(f.reason, 300), title: title(f), ...by(f), at: h.at(f.at), resolved: f.resolved === true, ...(f.resolved === true ? { resolvedBy: me.id, resolvedByName: clip(f.resolvedByName, 32), resolvedAt: h.at(f.resolvedAt), note: clip(f.note, 300) } : {}) }; }
+    s.iterations = s.iterations.concat(fresh(h.list(was.iterations, 200).filter(x => clip(x.name, 60) && h.id(x.id)).map(x => ({ id: h.id(x.id), name: clip(x.name, 60), end: h.at(x.end), ...by(x) })), s.iterations)).slice(-200);
+    save(pid, s);
+    for (const x of h.list(was.decisions, 2000)) {
+      if (!DECIDED.test(x.name)) continue;
+      const file = place(x.name); n++; if (store.readMd(file)) continue;
+      const msg = h.id(x.msg), vote = h.id(x.vote), idea = h.id(x.proposal), other = x.by !== 'me' && clip(x.byName, 32);
+      store.writeMd(file, { date: x.name.slice(0, 10), by: me.id, channel: 'general', ...(other ? { byName: other } : {}), ...(msg ? { msg } : {}), ...(vote ? { vote, result: clip(x.result, 80), ballots: x.ballot ? { [me.id]: clip(x.ballot, 8) } : {} } : {}), ...(idea ? { proposal: idea } : {}),
+        ...(/^v\d{1,4}(\.\d{1,4}){1,2}$/.test(x.milestone) ? { milestone: x.milestone } : {}), ...(x.why ? { why: clip(x.why, 400) } : {}) }, h.text(x.body, 20000));
+      if (x.at) try { stamp(file, h.at(x.at)); } catch {}
+    }
+    return n;
   }
 
   // TRIBE_CONTEXT.md: the principles, accepted plan updates and open flags, so agents read them
@@ -299,7 +330,7 @@ function lanes({ P, base, store, getMembers, perms, bugs, suggest = () => null, 
     },
   };
 
-  return { route, view, add, saveFromChat, contextLines, mcpTools, load, save, lanesOf, planNow, principlesOf, isLead };
+  return { pack, bring, route, view, add, saveFromChat, contextLines, mcpTools, load, save, lanesOf, planNow, principlesOf, isLead };
 }
 return lanes;
 });

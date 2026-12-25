@@ -3,7 +3,7 @@
 'use strict';
 const VOTES = ['yes', 'no'];
 
-function board({ store, id, slug, str, getMembers, broadcast, postChat, createTask, brain, readVision, writeVision, hasRepo = () => false, tag = null, bus, can = (me) => me.role === 'host', counting = () => null, passMark = (need, n) => Math.floor(n / 2) + 1 }) {   // can(me, cap): feat/roles (server/perms.js); tag(version, title): name this moment in the code
+function board({ store, id, slug, str, getMembers, nameOf = x => (getMembers().find(m => m.id === x) || {}).name || '', broadcast, postChat, createTask, brain, readVision, writeVision, hasRepo = () => false, tag = null, bus, can = (me) => me.role === 'host', counting = () => null, passMark = (need, n) => Math.floor(n / 2) + 1 }) {   // can(me, cap): feat/roles (server/perms.js); tag(version, title): name this moment in the code
   const file = p => `proposals/${p.id}.md`;
   const load = pid => { const r = store.readMd(`proposals/${pid}.md`); return r && { ...r.meta, body: r.body }; };
   const all = () => store.listMd('proposals').map(f => { const r = store.readMd(f); return r && { ...r.meta, body: r.body }; })
@@ -55,7 +55,7 @@ function board({ store, id, slug, str, getMembers, broadcast, postChat, createTa
     save(p);
     const ms = milestones(); ms.push({ version, title: p.title, proposal: p.id, created: p.closed, status: 'planned', tasks: taskIds }); saveMilestones(ms);
     const day = p.closed.slice(0, 10);
-    store.writeMd(`decisions/${day}-${slug(p.title)}.md`, { date: day, proposal: p.id, milestone: version, votes: p.votes },
+    store.writeMd(store.own(`decisions/${day}-${slug(p.title)}.md`), { date: day, proposal: p.id, milestone: version, votes: p.votes },
       `# Approved: ${p.title}\n\nMilestone ${version}. ${items.length} task(s) created.\n\n${p.body}`);
     postChat('general', 'tribecode', `Approved: **${p.title}** → milestone **${version}**${items.length ? `, ${items.length} task${items.length > 1 ? 's' : ''} created` : ''} 🎉`);
     return p;
@@ -153,21 +153,23 @@ function board({ store, id, slug, str, getMembers, broadcast, postChat, createTa
   }
   const open = () => all().filter(p => p.status === 'open');
 
-  // The ideas and milestones of a project that moves here (server/soloimport.js): decided there already, so nobody votes again
-  // and no task is made twice.
-  function bring(ideas, list, me) {
-    const at = v => (Date.parse(v) ? new Date(v).toISOString() : new Date().toISOString()), arr = (v, n) => (Array.isArray(v) ? v : []).filter(x => x && typeof x === 'object').slice(0, n), version = v => (/^v\d{1,4}(\.\d{1,4}){1,2}$/.test(v) ? v : ''), ids = new Map();
-    for (const x of arr(ideas, 200)) {
-      const title = str(x.title, 160); if (!title) continue;
-      const p = { id: `p-${Date.now().toString(36)}-${id(6).toLowerCase()}`, title, kind: 'feature', status: ['open', 'approved', 'parked'].includes(x.status) ? x.status : 'parked', by: me.id, created: at(x.created), votes: Object.keys(x.votes || {}).length ? { [me.id]: Object.values(x.votes)[0] === 'no' ? 'no' : 'yes' } : {}, body: str(x.body, 20000),
-        ...(x.closed ? { closed: at(x.closed) } : {}), ...(version(x.milestone) ? { milestone: x.milestone } : {}), comments: arr(x.comments, 50).map(c => ({ by: me.id, text: str(c.text, 1000), at: at(c.at) })).filter(c => c.text) };
-      ids.set(x.id, p.id); save(p);
+  // ---------- a project that moves (moving.js) ----------
+  // What was decided stays decided: nobody votes again, and no task is made twice.
+  const pack = me => ({ ideas: all().filter(p => p.kind !== 'integration').slice(0, 200).map(({ by, votes, comments, ...p }) => ({ ...p, by: by === me.id ? 'me' : '', byName: nameOf(by), vote: (votes || {})[me.id], comments: (comments || []).map(c => ({ by: c.by === me.id ? 'me' : '', byName: nameOf(c.by), text: c.text, at: c.at })) })), milestones: milestones() });
+  function bring(ideas, list, me, h) {
+    const other = x => x.by !== 'me' && str(x.byName, 32), version = v => (/^v\d{1,4}(\.\d{1,4}){1,2}$/.test(v) ? v : ''), ids = v => (Array.isArray(v) ? v : []).map(h.id).filter(Boolean).slice(0, 60); let n = 0;
+    for (const x of h.list(ideas, 200)) {
+      const pid = h.id(x.id), title = str(x.title, 160), vote = x.vote || Object.values(x.votes || {})[0]; if (!pid || !title) continue;
+      n++; if (load(pid)) continue;
+      save({ id: pid, title, kind: 'feature', status: h.one(x.status, ['open', 'approved', 'parked'], 'parked'), by: me.id, created: h.at(x.created), votes: VOTES.includes(vote) ? { [me.id]: vote } : {}, body: [h.text(str(x.body, 20000), 20000), other(x) && `Suggested by ${other(x)}.`].filter(Boolean).join('\n\n'),
+        ...(x.closed ? { closed: h.at(x.closed) } : {}), ...(version(x.milestone) ? { milestone: x.milestone } : {}), ...(ids(x.tasks).length ? { tasks: ids(x.tasks) } : {}), comments: h.list(x.comments, 50).map(c => ({ by: me.id, text: (other(c) ? `${other(c)}: ` : '') + str(c.text, 1000), at: h.at(c.at) })).filter(c => c.text) });
     }
-    const ms = milestones(), more = arr(list, 200).filter(x => version(x.version) && !ms.some(y => y.version === x.version)).map(x => ({ version: x.version, title: str(x.title, 160) || x.version, ...(ids.has(x.proposal) ? { proposal: ids.get(x.proposal) } : {}), created: at(x.created), status: x.status === 'released' ? 'released' : 'planned', ...(x.status === 'released' ? { released: at(x.released), releasedBy: me.id } : {}), tasks: [] }));
+    const ms = milestones(), more = h.list(list, 200).filter(x => version(x.version) && !ms.some(y => y.version === x.version)).map(x => ({ version: x.version, title: str(x.title, 160) || x.version, ...(h.id(x.proposal) ? { proposal: h.id(x.proposal) } : {}), created: h.at(x.created), ...(x.status === 'released' ? { status: 'released', released: h.at(x.released), releasedBy: me.id } : { status: 'planned' }), tasks: ids(x.tasks) }));
     if (more.length) saveMilestones([...ms, ...more]);
+    return n + more.length;
   }
 
-  return { route, tally, propose, open, all, bring };
+  return { route, tally, propose, open, all, pack, bring };
 }
 return board;
 });

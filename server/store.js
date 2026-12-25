@@ -83,6 +83,7 @@ class Store {
   }
 
   // ---- markdown with front-matter ----
+  own(rel) { return rel; }   // the name a new record gets: a store that knows projects says more (server/projects.js)
   writeMd(rel, meta, body = '') {
     const fm = Object.entries(meta).filter(([, v]) => v !== undefined && v !== null)
       .map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join('\n');

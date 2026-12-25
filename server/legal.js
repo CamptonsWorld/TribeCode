@@ -92,7 +92,7 @@ module.exports = function legal({ P, base, store, docs, approvals, postChat, nam
     if (co) {   // the company's decision log (the same decisions/ folder /decide writes)
       const day = entry.at.slice(0, 10), who = TITLE_KEYS.slice(0, 5).map(k => r.values[k]).find(Boolean);
       decision = `Drafted ${tpl.title}${who ? ' with ' + who.split('\n')[0].slice(0, 60) : ''}`;
-      try { store.writeMd(`decisions/${day}-${slugify(decision)}.md`, { date: day, by: me.id, channel: 'legal', doc: saved.slug }, `# ${decision}\n\nA starting draft from the legal templates, saved in Files as **${r.title}**. Not legal advice: to be reviewed by a lawyer before signing.`); } catch (e) { console.error('legal: decision log', e.message); }
+      try { store.writeMd(store.own(`decisions/${day}-${slugify(decision)}.md`), { date: day, by: me.id, channel: 'legal', doc: saved.slug }, `# ${decision}\n\nA starting draft from the legal templates, saved in Files as **${r.title}**. Not legal advice: to be reviewed by a lawyer before signing.`); } catch (e) { console.error('legal: decision log', e.message); }
     }
     if (body.signature && approvals && me.role !== 'agent') {
       const a = approvals.create({ title: `Send for signature: ${r.title}`, details: `The draft is in Files (${r.title}). Approving only marks it ready to send: TribeCode doesn't e-sign. Have it reviewed by a lawyer first.`, risk: 'medium', kind: 'legal-signature' }, me);

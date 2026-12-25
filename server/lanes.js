@@ -9,5 +9,6 @@ module.exports = o => make({
   folder: () => { try { fs.mkdirSync(path.join(o.base.root, '.tribe', 'lanes'), { recursive: true }); } catch {} },
   writeVision: text => fs.writeFileSync(o.store.p('VISION.md'), text),
   savedAt: rel => fs.statSync(o.store.p(rel)).mtime.toISOString(),
+  stamp: (rel, at) => fs.utimesSync(o.store.p(rel), new Date(at), new Date(at)),
   ...o,
 });

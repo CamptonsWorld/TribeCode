@@ -1,12 +1,12 @@
 // What you made alone comes along when your tribe moves (docs/WHERE-IS-MY-STUFF.md). The projects themselves go in one call,
-// POST /api/import/solo (setuplocal.js sendAll). This brings what that call can't hold: your files, the pictures, voice notes
-// and files of the chat, whiteboards and sketches, your notes, money and calendar entries, the cards on the dashboard,
-// comments on the website and your profile. Archived projects are archived there again.
+// POST /api/import/solo (setuplocal.js sendAll), with the Work board, dates and reminders. This brings what that call can't hold:
+// your files, the pictures, voice notes and files of the chat and of bugs, whiteboards and sketches, your notes and money
+// entries, the cards on the dashboard, comments on the website and your profile. Archived projects are archived there again.
 // Each thing goes through the call the app itself makes for it, so a tribe with an older TribeCode takes it as well. What has
 // arrived is written down on this device (db.sent), so Try again goes on where it stopped and nothing is there twice. The
 // device keeps everything until all of it is there; what a tribe refuses stays here and is named (left).
 //   window.TribeMoveOver = { pack(data) -> the chat's files, send({ server, token, data, answer, media, say }) -> [name],
-//                            changed(server, data), told(names), tell() }
+//                            changed(server, data), dataUrl(blob), told(names), tell() }
 (function () {
   'use strict';
   const OFF = () => window.TribeOffline, wait = ms => new Promise(r => setTimeout(r, ms));
@@ -42,8 +42,13 @@
   }
 
   // Did anything change here since these projects went to that tribe? Then they go again as they are now.
-  const print = data => { let a = 7, b = 11; const s = JSON.stringify(data.projects); for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } return `${s.length}.${a >>> 0}.${b >>> 0}`; };
+  const print = data => { let a = 7, b = 11; const s = JSON.stringify(data.projects, (k, v) => (k === 'sched' ? undefined : v));   // a reminder that came due meanwhile is no change of yours
+    for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } return `${s.length}.${a >>> 0}.${b >>> 0}`; };
   function changed(server, data) { const s = sentTo(server), was = s.print, now = print(data); s.print = now; OFF().keep(); return !!was && was !== now; }
+
+  const dataUrl = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(blob); });
+  // What a tribe from before both/moving.js leaves out of a project, by the name it has on the screen
+  const WORK = { bugs: 'Bugs', lanes: 'Work board', plan: 'Calendar', sched: 'Reminders' };
 
   async function send({ server, token, data, answer, media, say = () => {} }) {
     const db = OFF().state(), sent = sentTo(server), left = [], L = db.local || {};
@@ -81,6 +86,7 @@
 
     // ---------- an older TribeCode drops these without a word, so they are named ----------
     for (const { p, to } of projects) {
+      if (!to.work) for (const [k, name] of Object.entries(WORK)) if (k !== 'plan' && (p.work || {})[k]) left.push(`${p.name}: ${T(name)}`);   // the calendar follows below
       if (to.media != null) continue;
       for (const d of p.docs) { if (d.comments) left.push(`${d.title}: ${T('Comments')}`); if (/\/api\/uploads\/u-/.test(d.body)) left.push(`${d.title}: ${T('Pictures')}`); }
       if (p.pins) left.push(`${p.name}: ${T('Comments')}`);
@@ -112,6 +118,11 @@
     }
     for (const { p, to } of projects) {
       const here = db.projects.find(x => x.id === p.key) || {}, pp = `/projects/${encodeURIComponent(to.id)}`, book = (L.ledger || {})[p.key], site = (L.site || {})[p.key];
+      const h = window.TribeBoth.moving.hand(`${data.draftId}/${to.id}`, data.keep);   // what a bug is called there (server/soloimport.js)
+      if (to.work) for (const [k, f] of Object.entries(((db.files || {})[p.key] || {})['bugs/files.json'] || {})) {
+        const [bug, name] = k.split('/'), blob = await OFF().blob(f.id); if (!blob) continue;
+        await once(`${to.id}/bug:${k}`, name, async () => call('POST', `/bugs/${encodeURIComponent(h.id(bug))}/attach`, { name, data: await dataUrl(blob.slice(0, blob.size, f.type)) }, to.id));
+      }
       await drawings(to, '/whiteboard', 'elements', (db.whiteboard || {})[p.key]);
       await drawings(to, '/canvas', 'nodes', (db.canvas || {})[p.key]);
       await cards(p.key, `${pp}/widgets`, to.id, (db.widgets || {})[p.key], to.id);
@@ -119,13 +130,16 @@
       if (book && book.settings && book.settings.cash) await once(`${to.id}/cash`, T('Cash on hand'), () => call('PUT', `${pp}/ledger/settings`, { currency: book.settings.currency, cash: book.settings.cash }, to.id));
       for (const c of (site && site.comments) || []) await once(`${to.id}/site:${c.id}`, c.text, async () => { const r = await call('POST', `${pp}/site-comments`, c, to.id); if (c.status === 'resolved' && r.comment) await call('POST', `${pp}/site-comments/${r.comment.id}/resolve`, {}, to.id); });
       if (here.image) await nice(() => call('PATCH', pp, { image: here.image }, to.id));
+      const tools = (db.studios || {})[p.key], kind = ((db.sense || {})[p.key] || {}).override;
+      if (tools && tools.length) await nice(() => call('PUT', `${pp}/studios`, { pinned: tools }, to.id));
+      if (kind) await nice(() => call('PUT', `${pp}/sense`, { kind }, to.id));
     }
 
     // ---------- yours, in every project ----------
     say(T('Bringing your notes over…'));
     const notes = (db.scratch || []).filter(x => String(x.text || '').trim()).map(x => ({ id: x.id, text: x.text }));
     if (notes.length) await once(`me/notes:${print({ projects: notes })}`, T('Your notes'), async () => { const there = (await call('GET', '/scratch')).notes || []; await call('PUT', '/scratch', { notes: [...notes, ...there.filter(x => !notes.some(y => y.id === x.id))], had: there.map(x => x.id) }); });
-    for (const e of (L.calendar || {}).events || []) await once(`me/event:${e.id}`, e.title, () => call('POST', '/calendar', { title: e.title, start: e.start, end: e.end, huddle: e.huddle, repeat: e.repeat, notes: e.notes }));
+    if (!home.to.work) for (const e of (L.calendar || {}).events || []) await once(`me/event:${e.id}`, e.title, () => call('POST', '/calendar', { title: e.title, start: e.start, end: e.end, huddle: e.huddle, repeat: e.repeat, notes: e.notes }, (projects.find(x => x.p.key === e.project) || home).to.id));   // an older TribeCode
     for (const x of db.learned || []) await once(`me/phrase:${x.id}`, x.say, () => call('POST', '/flint/learned', { say: x.say, means: x.means }));
     await cards('~home', '/widgets/home', 'home', (db.widgets || {})['~home'], '');
     const empty = v => !v || (Array.isArray(v) && !v.length) || v.kind === 'initials', mine = (db.profiles || {}).me;   // your profile fills in what is still empty there
@@ -148,5 +162,5 @@
     return sh;
   }
   addEventListener('load', () => { if (!OFF() || !OFF().active()) setTimeout(tell, 1500); });
-  window.TribeMoveOver = { pack, send, changed, told, tell };
+  window.TribeMoveOver = { pack, send, changed, dataUrl, told, tell };
 })();

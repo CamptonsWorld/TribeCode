@@ -11,6 +11,7 @@
 //   S.onTask(pid, task)    a task has changed: its bug, or the request it came from, follows
 //   S.tick(now)            what is due goes: messages for later, reminders, votes that end
 //   S.upcoming(pid, n)     the next events and tasks
+//   S.pack(pid, { own })   what a project takes along beside its tasks, pages and chat (both/moving.js); own: also what is yours alone
 //
 // What it keeps is part of the tribe itself: db.files[project][path], under the paths a tribe's folder has on a computer. Tasks,
 // proposals, milestones, the vision, events and the chat have had their own places in a browser's tribe all along: there they stay.
@@ -59,7 +60,8 @@
         readJSON(rel, fallback) { const v = rel === 'milestones.json' ? list(db(), 'milestones') : files()[rel]; return v === undefined ? fallback : copy(v); },
         writeJSON(rel, v) { if (rel === 'milestones.json') { list(db(), 'milestones'); db().milestones[pid] = copy(v); } else files()[rel] = copy(v); k.save(); },
         readJSONL: (rel, n = 200) => copy((db().chat[pid] || []).slice(-n)),
-        savedAt: rel => (files()[rel] || {}).at || '',
+        own: rel => rel,   // every project has files of its own here
+        savedAt: rel => (files()[rel] || {}).at || '', stamp: (rel, at) => { if (files()[rel]) files()[rel].at = at; },
       };
     }
     // a Map that is kept with the project: which reminders went out
@@ -99,11 +101,11 @@
     }
 
     // ---------- one project, with everything that runs in it ----------
-    const kits = new Map();
+    const kits = new Map(), shelved = pid => (((db().shelf || {}).archived || []).find(x => x.project.id === pid) || {}).project;   // an archived one has all of its things too
     function kit(pid) {
       if (kits.has(pid)) return kits.get(pid);
       let ticking = false;
-      const store = folder(pid, () => ticking), proj = () => k.proj(pid), open = () => k.cur() === pid, chat = () => (db().chat[pid] = db().chat[pid] || []);
+      const store = folder(pid, () => ticking), proj = () => k.proj(pid) || shelved(pid), open = () => k.cur() === pid, chat = () => (db().chat[pid] = db().chat[pid] || []);
       const P = { current: () => pid, defaultId: () => pid, all: () => (proj() ? [proj()] : []), get: id => (id === pid ? proj() : null), canSee: () => true, inProject: (_, fn) => fn(), scopedStore: () => store,
         channelOf: () => (proj() || {}).channel || 'general', byChannel: ch => (proj() && (ch === 'general' || proj().channel === ch) ? proj() : null) };
       const postChat = (_, by, text, extra) => copy(k.post(pid, by, text, copy(extra)));
@@ -123,7 +125,7 @@
       x.votes = B.votes({ ...common, find, update, voters: humans, createTask, board: x.board, channelOf: P.channelOf, project: () => pid, inProject: P.inProject, isDm });
       x.plan = B.plan({ ...common, loadTasks: tasks, eachProject: fn => fn(), here: () => ({ project: pid, people: ['me'] }), place: () => null });
       x.meetings = B.meetings({ ...common, plan: x.plan, sendTo: (_, m) => k.push(m), dms, isLead: can, voice: null, huddle: { has: () => false }, sent: keptMap(store, '.tribe/meetings-sent.json') });
-      x.sched = B.sched({ ...common, dms, chans: { isCustom: () => false, canRead: can, archived: () => false }, perms: { muteBlock: () => '' }, mine: { canDm: can }, find,
+      x.sched = B.sched({ ...common, known: () => db().projects.flatMap(p => (db().files[p.id] || {})['sched/items.json'] || []), dms, chans: { isCustom: () => false, canRead: can, archived: () => false }, perms: { muteBlock: () => '' }, mine: { canDm: can }, find,
         postAs(ch, by, { text, replyTo, cid }) {   // the message has a name of its own, so two tabs that send it at once send one
           try { if (vote(pid, text)) return; } catch {}   // "/vote …" for later is a vote then; half a question goes as it was written
           const o = replyTo && find(ch, replyTo); said(pid, k.post(pid, by.id, text, { id: 'm-' + cid, cid, ...(o ? { replyTo: { id: o.id, by: o.by, text: o.deleted ? 'message deleted' : clip(o.text, 160) } } : {}) }));
@@ -131,11 +133,16 @@
       const look = window.TribePhoneLocal, web = () => (look && look.site ? look.site(pid) : {});
       x.site = B.sitesuggest({ ...common, base: store, tasks: { load: tasks }, loadCfg: () => web().config || null, loadComments: () => web().comments || [] });
       x.suggest = B.suggest({ ...common, base: store, loadTasks: tasks, said: () => x.site.gather(pid) });
-      x.lanes = B.lanes({ ...common, base: store, perms: { can }, bugs: x.bugs, suggest: () => x.suggest, board: x.board, votes: () => x.votes, readChannel: (_, n) => copy(chat().slice(-n)), dms, readVision: () => db().vision[pid] || '', writeVision: t => { db().vision[pid] = t; k.save(); }, savedAt: store.savedAt });
+      x.lanes = B.lanes({ ...common, base: store, perms: { can }, bugs: x.bugs, suggest: () => x.suggest, board: x.board, votes: () => x.votes, readChannel: (_, n) => copy(chat().slice(-n)), dms, readVision: () => db().vision[pid] || '', writeVision: t => { db().vision[pid] = t; k.save(); }, savedAt: store.savedAt, stamp: store.stamp });
       x.storehouse = B.storehouse({ ...common, lanes: x.lanes, versions: versions(pid) });
       x.votes.hooks.request = (m, stage) => x.storehouse.onRequest(m, stage, pid);
       x.rituals = B.rituals({ ...common, plan: x.plan, isLead: can, docs: { read: s => copy((db().docs[pid] || []).find(d => d.slug === s)) || null, create: o => copy(k.docNew(pid, o)), save: d => copy(k.docPut(pid, d.slug, { title: d.title, body: d.body, source: d.source }, d.updatedBy)) } });
-      x.tick = now => { ticking = true; try { for (const f of [x.votes.sweep, x.sched.tick, x.meetings.tick, x.plan.tick]) try { f(now); } catch (e) { log(e.stack || e); } } finally { ticking = false; } };
+      x.asks = {
+        pack: () => store.readJSON(ASKS, []),
+        bring: (list, me, h) => { const more = h.list(list, 40).map(y => B.moving.ask(y, me, h)).filter(Boolean).map(y => ({ ...y, project: pid })); if (more.length) store.writeJSON(ASKS, [...store.readJSON(ASKS, []), ...more].slice(-100)); return more.length; },
+      };
+      x.alone = fn => { ticking = true; try { return fn(); } finally { ticking = false; } };   // an event that shows in every project is the first one's now
+      x.tick = now => x.alone(() => { for (const f of [x.votes.sweep, x.sched.tick, x.meetings.tick, x.plan.tick]) try { f(now); } catch (e) { log(e.stack || e); } });
       kits.set(pid, x); return x;
     }
     // What is attached to a bug: a picture in the browser's big store, its name with the project
@@ -152,6 +159,46 @@
       const ask = async (method, more, body) => { const D = window.TribeDevice, r = D && await D._k.route(method, ['projects', pid, 'versions', ...more], new URLSearchParams(), body || {}); if (!r || r[0] >= 400) throw err(r ? r[0] : 404, r ? r[1].error : 'no versions here'); return r[1]; };
       return { list: async () => { const h = await ask('GET', []); return { ...h, list: h.list.map(v => ({ ...v, short: v.sha.slice(0, 7) })) }; }, tag: (_, sha, name) => ask('POST', [sha, 'tag'], { name }) };
     }
+
+    // ---------- a project that moves, or is saved in a file and opened again (both/moving.js, tribecopy.js) ----------
+    function pack(pid, o) {
+      const x = kit(pid), out = {}, some = (key, v) => { if (B.moving.count(v)) out[key] = v; };
+      x.alone(() => { const { ideas, milestones } = x.board.pack(me()); some('ideas', ideas); some('milestones', milestones); some('work', B.moving.pack(x, me(), o)); });
+      return copy(out);
+    }
+    // A saved copy, opened in this browser: what server/soloimport.js does on a computer. It is data from somewhere else, and every
+    // project in it becomes a new one, beside those that are here.
+    function takeIn(body) {
+      const list = Array.isArray(body.projects) ? body.projects.filter(B.moving.obj).slice(0, 200) : [], draft = str(body.draftId, 40) || k.rid(12); if (!list.length) throw err(400, 'nothing to bring over');
+      const out = k.batch(() => list.map(sp => {
+        const p = k.projNew({ name: str(sp.name, 48) || 'A copy', emoji: String(sp.emoji || '').slice(0, 4), bio: str(sp.bio, 200), color: /^#[0-9a-f]{6}$/i.test(sp.color) ? sp.color : '#38C6B1' }), pid = p.id, x = kit(pid), h = B.moving.hand(`${draft}/${pid}`), d = db();
+        const dated = y => ({ created: y.created && h.at(y.created), updated: y.updated && h.at(y.updated) }), n = { id: pid, name: p.name, tasks: 0, docs: 0, chat: 0 };
+        if (sp.vision) d.vision[pid] = String(sp.vision).slice(0, 20000);
+        for (const t of h.list(sp.tasks, 3000).filter(t => str(t.title, 200))) { k.addTask(pid, { title: t.title, status: t.status, body: h.text(t.body, 20000), due: t.due, type: t.type, doer: t.doer, subtasks: t.subtasks, labels: t.labels, by: 'me', assignee: t.mine === true ? 'me' : null }, { id: h.id(t.id), ...dated(t) }); n.tasks++; }
+        for (const y of h.list(sp.docs, 600)) {
+          if (!y.title && !y.body) continue;
+          const doc = k.docNew(pid, { title: str(y.title, 120) || 'A note', body: h.text(y.body, 400000), kind: y.kind }, { slug: str(y.slug, 60), ...dated(y) }), said = threads(y.comments, h); n.docs++;
+          if (y.pinned === true) doc.pinned = true; if ((d.docs[pid] || []).some(z => z.slug === y.parent && z !== doc)) doc.parent = y.parent;
+          if (said.length) (d.comments = d.comments || {})[`${pid}|${doc.slug}`] = said;
+        }
+        const pins = spots(sp.pins, h); if (pins.length) (d.pins = d.pins || {})[pid] = pins;
+        x.board.bring(sp.ideas, sp.milestones, me(), h);
+        const lines = h.list(sp.chat, k.MOST).filter(m => m.text).map(m => {
+          const own = ['me', 'tribecode', 'flint'].includes(m.by);
+          return { id: h.id(m.id) || 'm-' + k.rid(), at: h.at(m.at), by: own ? m.by : 'tribecode', text: own ? h.text(str(m.text, 4000), 4000) : `**${str(m.name || m.by, 32)}:** ${h.text(str(m.text, 3900), 3900)}`, ...B.moving.around(m, me(), h, x.votes.bring), imported: true };
+        });
+        d.chat[pid] = lines; n.chat = lines.length; for (const m of lines) if (m.vote) x.votes.opened('general', m);
+        const top = (Array.isArray(sp.pinned) ? sp.pinned : []).map(h.id).filter(id => lines.some(m => m.id === id)).slice(0, 50); if (top.length) (d.cpins = d.cpins || {})[pid] = top;
+        n.work = B.moving.bring(x, me(), sp.work, h, log); k.save(); return n;
+      }));
+      k.push({ type: 'projects' }); k.pushHub();
+      return [200, { ok: true, tribe: str((body.tribe || {}).name, 48), projects: out, local: true }];
+    }
+    // the comments beside a page, and those on the website. Whose they were is written in front (server/docsx.js, server/pins.js)
+    const line = (x, key, n) => (x.by !== 'me' && str(x.byName, 32) ? `${str(x.byName, 32)}: ` : '') + str(x[key], n);
+    const threads = (v, h) => h.list(v, 200).filter(t => str(t.body, 4000)).map(t => ({ id: 'c' + k.rid(8), quote: str(t.quote, 500), offset: h.num(t.offset, 1e7), by: 'me', at: h.at(t.at), body: line(t, 'body', 4000), resolved: t.resolved === true, replies: h.list(t.replies, 200).filter(r => str(r.body, 4000)).map(r => ({ id: 'r' + k.rid(8), by: 'me', at: h.at(r.at), body: line(r, 'body', 4000) })) }));
+    const PLACE = { href: 300, sel: 600, tag: 20, text: 80 }, place = (t, s) => (s === 'preview' ? Object.fromEntries([...Object.entries(PLACE).map(([key, n]) => [key, str(t[key], n)]), ...['ox', 'oy', 'fx', 'fy'].map(key => [key, Number(t[key]) || 0])]) : t);
+    const spots = (v, h) => h.list(v, 500).map(x => ({ ...x, surface: h.one(x.surface, ['preview', 'canvas', 'doc'], 'preview'), target: B.moving.obj(x.target) || {} })).filter(x => JSON.stringify(x.target).length < 1500).map(x => ({ id: 'p-' + k.rid(8), surface: x.surface, target: place(x.target, x.surface), by: 'me', at: h.at(x.at), resolved: x.resolved === true, thread: h.list(x.thread, 200).filter(c => str(c.text, 2000)).map(c => ({ id: 'c-' + k.rid(8), by: 'me', at: h.at(c.at), text: line(c, 'text', 2000) })) })).filter(x => x.thread.length);
 
     // ---------- search and "Your tasks" look at every project ----------
     const listOf = ch => { const p = db().projects.find(x => x.channel === ch); return p ? db().chat[p.id] || [] : (db().dms || {})[ch] || null; };
@@ -199,7 +246,7 @@
       const t = /^\/task\s+(.+)/i.exec(text), d = /^\/decide\s+(.+)/i.exec(text);
       if (t) k.post(pid, 'tribecode', `Made that a task: **${k.addTask(pid, { title: t[1], by: 'me', source: 'chat' }).title}**`);
       if (d) {
-        const day = k.iso().slice(0, 10), title = d[1].trim().slice(0, 200);
+        const day = window.TribeUI.today(), title = d[1].trim().slice(0, 200);
         folder(pid).writeMd(`decisions/${day}-${slug(title)}.md`, { date: day, by: 'me', channel: 'general' }, `# ${title}\n\nDecided in the chat.`);
         k.post(pid, 'tribecode', `Logged decision: **${title}**`); k.push({ type: 'lanes', project: pid });
       }
@@ -223,6 +270,7 @@
       const ask = async (mod, more) => (await mod.route({ url: '/x?' + q }, null, { ...o, ...more })) || fail(null, 404, 'not found');
       const GET = method === 'GET', POST = method === 'POST';
       switch (a) {
+        case 'import': return POST && b === 'solo' ? takeIn(body || {}) : null;
         case 'msgsearch': return ask(search);
         case 'hub': return !GET ? null : b === 'tasks' ? send(null, 200, mine.rows(me())) : b === 'inbox' ? send(null, 200, { rows: inbox.rows(me()) }) : null;
         case 'chat': {
@@ -261,7 +309,7 @@
     }
 
     return {
-      kit, vote, said, status,
+      kit, vote, said, status, pack,
       async route(...o) { try { return await route(...o); } catch (e) { if (!e.status) log(e.stack || e); return fail(null, e.status || 500, e.status ? e.message : 'That did not work. Try it once more.'); } },
       onTask(pid, t) { const x = kit(pid); x.bugs.onTask(copy(t)); if (t.status === 'done' && t.request) x.votes.released(copy(t)); },
       tick(now = Date.now()) { for (const p of db().projects.slice()) kit(p.id).tick(now); status(); },

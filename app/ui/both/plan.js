@@ -191,7 +191,23 @@ function plan({ store, id, str, broadcast, postChat, getMembers, loadTasks, name
     return null;
   }
 
-  return { route, all, get, create, save, clean, expand, upcoming, tick, occurrences, meetings: h => { mt = h; }, onRitual: fn => { ritualHook = fn; }, guardRitual: (fn, msg) => { ritualGuard = fn; ritualGuardMsg = msg; } };
+  // ---------- a project that moves (moving.js) ----------
+  // A meeting of two people in private stays between them. Whoever else was asked to come joins the new place first.
+  const pack = me => all().filter(ev => !ev.dm).slice(-2000).map(({ by, attendees, rsvp, ...ev }) => ({ ...ev, going: (rsvp || {})[me.id] || '' }));
+  function bring(list, me, h) {
+    let n = 0;
+    for (const x of h.list(list, 2000)) {
+      const eid = h.id(x.id), talk = x.kind === 'meeting' ? { kind: 'meeting', scope: 'project', dm: null, channel: 'general', agenda: str(x.agenda, 2400), notesOn: x.notesOn === true, cancelled: x.cancelled === true, rsvp: { [me.id]: h.one(x.going, ['yes', 'maybe', 'no'], 'yes') }, tz: str(x.tz, 64) || null, msg: h.id(x.msg) } : {};
+      const c = okId(eid) && h.when(x.start) ? clean({ title: x.title, start: x.start, end: isoOk(x.end) ? x.end : undefined, allDay: x.allDay, day: x.day, endDay: x.endDay, huddle: x.huddle, repeat: x.repeat, ritual: x.ritual || undefined, remind: x.remind, notes: h.text(x.notes, 20000), ...talk }) : { error: 'no date' };
+      if (c.error) continue;
+      n++; if (get(eid)) continue;
+      const skip = (Array.isArray(x.skip) ? x.skip : []).map(h.when).filter(Boolean).slice(0, 200);
+      save({ id: eid, by: me.id, created: h.at(x.created), updated: h.at(x.updated), huddle: false, repeat: null, ...c, attendees: [me.id], ...(skip.length ? { skip } : {}), ...(isDay(x.until) ? { until: x.until } : {}) });
+    }
+    return n;
+  }
+
+  return { route, all, get, create, save, clean, expand, upcoming, tick, occurrences, pack, bring, meetings: h => { mt = h; }, onRitual: fn => { ritualHook = fn; }, guardRitual: (fn, msg) => { ritualGuard = fn; ritualGuardMsg = msg; } };
 }
 plan.occurrences = occurrences;
 return plan;

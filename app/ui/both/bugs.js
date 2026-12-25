@@ -118,6 +118,21 @@ function bugs({ store, id, str, broadcast, postChat, brain, createTask, getTask,
     return t;
   }
 
+  // ---------- a project that moves (moving.js) ----------
+  // Feedback somebody sent in private stays where it was sent. What is attached to a bug follows by itself, through attach().
+  const pack = me => all().filter(b => !b.private).slice(-1000).map(({ by, assignee, reporters, branch, ...b }) => ({ ...b, by: by === me.id ? 'me' : '', byName: (getMembers().find(x => x.id === by) || {}).name, mine: assignee === me.id }));
+  function bring(list, me, h) {
+    let n = 0;
+    for (const x of h.list(list, 1000)) {
+      const bid = h.id(x.id), title = str(x.title, 160), status = h.one(x.status, STATUSES, 'new'), from = x.by !== 'me' && str(x.byName, 32); if (!bid || !title) continue;
+      n++; if (load(bid)) continue;
+      save({ id: bid, title, status, severity: h.one(x.severity, SEVERITIES, 'normal'), area: h.one(x.area, AREAS, 'other'), by: me.id, created: h.at(x.created), lastSeen: h.at(x.lastSeen || x.created), count: h.num(x.count, 999) || 1, reporters: [me.id], auto: x.auto === true,
+        ...(x.mine === true ? { assignee: me.id } : {}), ...(status === 'resolved' ? { resolved: h.at(x.resolved) } : {}), ...(status === 'duplicate' && h.id(x.dupOf) ? { dupOf: h.id(x.dupOf) } : {}), ...(h.id(x.task) ? { task: h.id(x.task) } : {}),
+        repro: str(x.repro, 4000) || undefined, body: [h.text(x.body, 20000), from && `Reported by ${from}.`].filter(Boolean).join('\n\n') });
+    }
+    return n;
+  }
+
   async function route(req, res, { m, b, c, parts = [], me, readBody, send, fail }) {
     if (m === 'GET' && !b) {
       const order = { critical: 0, high: 1, normal: 2, low: 3 };
@@ -174,7 +189,7 @@ function bugs({ store, id, str, broadcast, postChat, brain, createTask, getTask,
     return null;
   }
 
-  return { route, report, feedback, onTask, markdown, STATUSES, all };
+  return { route, report, feedback, onTask, markdown, STATUSES, all, pack, bring };
 }
 return bugs;
 });

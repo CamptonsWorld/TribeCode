@@ -92,11 +92,13 @@ module.exports = function pins({ P, base, broadcast, bus, getMembers, perms, nam
     notifyFor(pid, p, c, me, true);
     return view(p);
   }
-  // The comments of a project that moves here (server/soloimport.js): all of them one person's, and nobody is told.
+  // The comments of a project that moves (server/tribecopy.js, server/soloimport.js). In the new place they are all one person's,
+  // with the name in front of what somebody else said, and nobody is told.
+  const pack = (pid, me) => db(pid).pins.slice(-MAX_PINS).map(p => ({ surface: p.surface, target: p.target, at: p.at, resolved: !!p.resolved, resolvedAt: p.resolvedAt, thread: p.thread.map(c => ({ by: c.by === me.id ? 'me' : '', byName: nameOf(c.by), at: c.at, text: c.text })) }));
   function bring(pid, list, me) {
     const at = v => (Date.parse(v) ? new Date(v).toISOString() : new Date().toISOString()), d = db(pid);
     for (const x of (Array.isArray(list) ? list : []).slice(0, MAX_PINS)) {
-      const thread = (Array.isArray(x && x.thread) ? x.thread : []).slice(0, MAX_THREAD).map(c => ({ id: 'c-' + rid(), by: me.id, at: at(c && c.at), text: str(c && c.text, 2000).trim() })).filter(c => c.text);
+      const thread = (Array.isArray(x && x.thread) ? x.thread : []).slice(0, MAX_THREAD).map(c => ({ id: 'c-' + rid(), by: me.id, at: at(c && c.at), text: ((c && c.by !== 'me' && c.byName ? `${str(c.byName, 32)}: ` : '') + str(c && c.text, 2000)).trim() })).filter(c => c.text);
       if (!thread.length) continue;
       const surface = SURFACES.has(x.surface) ? x.surface : 'preview';
       try { d.pins.push({ id: 'p-' + rid(), surface, target: cleanTarget(surface, x.target), by: me.id, at: at(x.at), resolved: !!x.resolved, ...(x.resolved ? { resolvedBy: me.id, resolvedAt: at(x.resolvedAt) } : {}), thread }); } catch {}
@@ -184,5 +186,5 @@ module.exports = function pins({ P, base, broadcast, bus, getMembers, perms, nam
     },
   };
 
-  return { route, handle, mcpTools, list, add, reply, resolve, remove, bring };
+  return { route, handle, mcpTools, list, add, reply, resolve, remove, pack, bring };
 };

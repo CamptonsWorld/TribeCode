@@ -91,11 +91,13 @@ module.exports = function docsx({ store, id, str, slug: slugify, broadcast, docs
   const threads = s => store.readJSON(cRel(s), []);
   const saveThreads = (s, list) => { store.writeJSON(cRel(s), list); broadcast({ type: 'doc-comments', slug: s, threads: list }); return list; };
 
-  // The threads of a page that moves here (server/soloimport.js). They are all one person's, and nobody is told: nothing new was said.
+  // The threads of a page that moves (server/tribecopy.js, server/soloimport.js). In the new place they are all one person's, with
+  // the name in front of what somebody else said, and nobody is told: nothing new was said.
+  const pack = (s, me) => { const of = x => ({ by: x.by === me.id ? 'me' : '', byName: nameOf(x.by), at: x.at, body: x.body }); return threads(s).map(t => ({ ...of(t), quote: t.quote, offset: t.offset, resolved: !!t.resolved, replies: (t.replies || []).map(of) })); };
   function bring(s, list, me) {
-    const at = v => (Date.parse(v) ? new Date(v).toISOString() : new Date().toISOString()), rows = v => (Array.isArray(v) ? v : []).filter(x => x && typeof x === 'object' && str(x.body, 4000)).slice(0, 200);
-    const out = rows(list).map(t => ({ id: 'c' + id(8), quote: str(t.quote, 500), offset: Math.max(0, Number(t.offset) || 0), by: me.id, at: at(t.at), body: str(t.body, 4000), resolved: !!t.resolved, ...(t.resolved ? { resolvedBy: me.id } : {}),
-      replies: rows(t.replies).map(r => ({ id: 'r' + id(8), by: me.id, at: at(r.at), body: str(r.body, 4000) })) }));
+    const at = v => (Date.parse(v) ? new Date(v).toISOString() : new Date().toISOString()), rows = v => (Array.isArray(v) ? v : []).filter(x => x && typeof x === 'object' && str(x.body, 4000)).slice(0, 200), said = x => (x.by !== 'me' && str(x.byName, 32) ? `${str(x.byName, 32)}: ` : '') + str(x.body, 4000);
+    const out = rows(list).map(t => ({ id: 'c' + id(8), quote: str(t.quote, 500), offset: Math.max(0, Number(t.offset) || 0), by: me.id, at: at(t.at), body: said(t), resolved: !!t.resolved, ...(t.resolved ? { resolvedBy: me.id } : {}),
+      replies: rows(t.replies).map(r => ({ id: 'r' + id(8), by: me.id, at: at(r.at), body: said(r) })) }));
     if (out.length) saveThreads(s, out);
   }
 
@@ -177,5 +179,5 @@ module.exports = function docsx({ store, id, str, slug: slugify, broadcast, docs
       bus.notify({ type: 'mention', to: [mid], from: me.id, priority: 'normal', view: 'docs', ref: d.slug, title: `${me.name} mentioned you in a comment on ${d.title}`, body: text.slice(0, 160) });
   }
 
-  return { route, templates, backlinks, history, onWrite, setMeta, mentioned, bring };
+  return { route, templates, backlinks, history, onWrite, setMeta, mentioned, pack, bring };
 };

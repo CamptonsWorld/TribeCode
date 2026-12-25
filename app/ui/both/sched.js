@@ -4,7 +4,8 @@
 //                holds its ciphertext ({ enc }), and posts that sealed copy as is.
 //   Remind me    at its time, an inbox item + push for you (or, with "remind @Maya", for her, from you), through
 //                bus.notify type 'reminder', so each person's notification settings apply. It links to the message.
-// Items live per project in sched/items.json (the scoped store), so they survive restarts.
+// Items live in sched/items.json, so they survive restarts: one file for the whole tribe on a computer, one for each project
+// in a browser. Each says its project.
 //   GET    /api/sched?ch=<channel>          -> { items: my scheduled messages (in that channel), reminders: mine }
 //   POST   /api/sched                       { ch, at, text | enc, replyTo?, tz? } -> { item }
 //   PATCH  /api/sched/:id                   { at?, text?, enc? }     (only your own, only before it is sent)
@@ -17,12 +18,13 @@
 const MIN = 60_000, DAY = 86_400_000, MAX_EACH = 100, FILE = 'sched/items.json';
 const ID_RE = /^[A-Za-z0-9_-]{6,40}$/;
 
-function sched({ P, store, id, str, getMembers, dms, chans, perms, mine, postAs, find, bus, folder = () => {}, env = {}, tick: ticks = true }) {   // folder(): make sure the file has its folder
+function sched({ P, store, id, str, getMembers, dms, chans, perms, mine, postAs, find, bus, folder = () => {}, known, env = {}, tick: ticks = true }) {   // folder(): make sure the file has its folder; known(): what waits in every project
   const member = mid => getMembers().find(m => m.id === mid) || null;
   const human = m => !!m && m.role !== 'agent' && m.role !== 'spectator';
   const pid = () => P.current() || P.defaultId();
   const load = () => { const v = store.readJSON(FILE, []); return Array.isArray(v) ? v : []; };
   const save = list => { folder(); store.writeJSON(FILE, list); };
+  known = known || load;   // a tribe on a computer has one file for all of them
   const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 
   // the same doors as posting in chat (server/index.js /api/chat/<ch>): a channel of a project you are in, a created
@@ -160,7 +162,20 @@ function sched({ P, store, id, str, getMembers, dms, chans, perms, mine, postAs,
     return fail(res, 405, 'method not allowed');
   }
 
-  return { route, tick, create, remind, canPost };
+  // ---------- a project that moves (moving.js): your own reminders and messages for later, as far as they are still to come ----------
+  const pack = (me, now = Date.now()) => load().filter(x => x.by === me.id && !x.enc && Date.parse(x.at) > now && (x.kind === 'msg' ? x.ch === resolve('general') : (x.for || me.id) === me.id)).map(({ by, for: _, project, ch, ...x }) => x);
+  function bring(list, me, h, now = Date.now()) {
+    const ch = resolve('general'), more = h.list(list, MAX_EACH).map(x => {
+      const at = h.when(x.at), later = x.kind === 'msg', text = str(x.text, later ? 4000 : 300), mid = later ? h.id(x.replyTo) : h.id((x.msg || {}).id), t = Date.parse(at);
+      if (!at || t < now - 10 * MIN || t > now + 400 * DAY || !h.id(x.id) || !(text || (mid && !later))) return null;   // ten minutes: something can come due while the project moves
+      const item = { id: (later ? 's' : 'r') + h.id(x.id).replace(/^[sr]/, ''), kind: later ? 'msg' : 'remind', at, by: me.id, project: pid(), created: h.at(x.created), text };
+      return later ? { ...item, ch, ...(mid ? { replyTo: mid } : {}) } : { ...item, for: me.id, ...(mid ? { msg: { ch, id: mid, from: me.id, preview: clip(x.msg.preview, 120), enc: false } } : {}) };
+    }).filter(Boolean), here = load(), fresh = more.filter(x => !known().some(y => y.id === x.id || (y.by === me.id && y.at === x.at && y.kind === x.kind && y.text === x.text && (y.msg || {}).preview === (x.msg || {}).preview)));   // a copy beside the original: once is enough
+    if (fresh.length) save([...here, ...fresh]);
+    return more.length;
+  }
+
+  return { route, pack, bring, tick, create, remind, canPost };
 }
 return sched;
 });

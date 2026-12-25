@@ -87,6 +87,23 @@ function suggestEngine({ P, base, nameOf = x => x, loadTasks = () => [], said = 
     s.proposed = s.proposed.concat(x).slice(-60); save(pid, s); try { broadcast({ type: 'suggest', project: pid }); } catch {}
     return { ok: true, id: sid, proposal: x };
   }
+  // ---------- a project that moves (moving.js): the ideas that wait, what was answered, and what was learned from it ----------
+  function pack(me) {
+    const s = load(P.current() || P.defaultId()), of = x => ({ ...x, by: x.by === me.id ? 'me' : x.by === 'flint' ? 'flint' : '' }), rows = (o, key) => Object.entries(o).map(([k, c]) => ({ ...c, [key]: k }));
+    return { proposed: s.proposed.map(of), applied: s.applied.map(of), dismissed: rows(s.dismissed, 'id'), muted: s.muted[me.id] || [], learn: [...rows(s.learn.p, 'p'), ...rows(s.learn.k, 'k')] };
+  }
+  function bring(was, me, h) {
+    const pid = P.current() || P.defaultId(), s = load(pid), num = v => Math.max(0, Math.min(Number(v) || 0, 1e4)), of = x => ({ by: x.by === 'flint' ? 'flint' : me.id, byName: (x.by !== 'me' && clip(x.byName, 32)) || nameOf(me.id), at: h.at(x.at) });
+    const it = x => ({ id: id(x.id), provider: prov(x.provider) || 'ai', kind: clip(x.kind, 40) || 'idea', title: clip(x.title, 140) }), good = x => x.id && x.title && !(x.id in {}) && !SECRET.test(x.title);
+    const ref = f => { const at = f.kind === 'chat' && /^[\w-]+\/([\w-]+)$/.exec(f.ref); return { kind: clip(f.kind, 20) || 'chat', ref: at ? `general/${h.id(at[1])}` : f.kind === 'person' ? me.id : clip(f.ref, 60), who: clip(f.who, 40) }; };
+    for (const c of h.list(was.learn, 400)) { const to = c.p ? s.learn.p : s.learn.k, key = c.p ? prov(c.p) : clip(c.k, 64); if (key && !(key in {})) to[key] = { y: num(c.y), n: num(c.n), at: Math.min(Number(c.at) || 0, Date.now()) }; }
+    const no = h.list(was.dismissed, 600).map(x => ({ ...it(x), by: me.id, at: h.at(x.at), how: h.one(x.how, ['no', 'notlike'], 'no') })).filter(x => x.id && !(x.id in {})); for (const { id: k, ...x } of no) s.dismissed[k] = x;
+    const yes = h.list(was.applied, 100).map(x => ({ ...it(x), ...of(x) })).filter(good), ideas = h.list(was.proposed, 60).map(x => ({ ...it(x), why: clip(x.why, 400), from: h.list(x.from, 4).map(ref), action: action(x.action), ...of(x) })).filter(good);
+    const fresh = (list, here) => list.filter(x => !here.some(y => y.id === x.id));
+    s.applied = s.applied.concat(fresh(yes, s.applied)).slice(-100); s.proposed = s.proposed.concat(fresh(ideas, s.proposed)).slice(-60);
+    const quiet = (Array.isArray(was.muted) ? was.muted : []).map(prov).filter(Boolean); if (quiet.length) s.muted[me.id] = [...new Set([...(s.muted[me.id] || []), ...quiet])].slice(0, 20);
+    save(pid, s); return no.length + yes.length + ideas.length;
+  }
   function aiOn(me) { try { const st = llm && llm.asCaller ? llm.asCaller(me, () => llm.status()) : null; return !!(st && st.online && st.provider !== 'none'); } catch { return false; } }
   async function ideas(pid, me) {
     if (!llm || !aiOn(me)) return { ok: false, basic: true, say: 'The tribe has no AI switched on, so the suggestions stay rule-based.' };
@@ -141,7 +158,7 @@ function suggestEngine({ P, base, nameOf = x => x, loadTasks = () => [], said = 
     },
   };
 
-  return { route, view, feedback, propose, signals, mcpTools, load };
+  return { route, view, feedback, propose, signals, mcpTools, load, pack, bring };
 }
 return suggestEngine;
 });

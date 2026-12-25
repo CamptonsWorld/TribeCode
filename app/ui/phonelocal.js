@@ -109,7 +109,7 @@
       costs: { total: t.costs, count: t.cost.length, byCategory: t.byCategory, sources: srcList(t.cost), last: last(t.cost) },
       net: t.net, users: { total: t.usersTotal, count: t.users.length, byLabel: t.byLabel, sources: srcList(t.users), last: last(t.users) },
       other: { count: inMonth.filter(e => e.kind === 'other').length }, otherCurrencies: [...oc.entries()].map(([currency, count]) => ({ currency, count })),
-      runway, asOf: last(inMonth), entries: inMonth.length, aiSpend: { week: iso().slice(0, 10), currency: cur, total: 0, seats: [] } };
+      runway, asOf: last(inMonth), entries: inMonth.length, aiSpend: { week: window.TribeUI.today(), currency: cur, total: 0, seats: [] } };
   }
   function ledger(method, pid, e, q, body) {
     const d = books(pid);

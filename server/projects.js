@@ -60,7 +60,7 @@ module.exports = function projects({ store, tribe, slug, defaultRepo }) {
     const p = { id: pid, name: nm, emoji: String(emoji || '').slice(0, 4), color: COLORS.includes(color) || /^#[0-9a-fA-F]{6}$/.test(color || '') ? color : COLORS[list.length % COLORS.length],
       channel: `p-${pid}`.slice(0, 32), repo: repo || null, workspace: !!workspace, members: by ? { [by]: role } : {}, created: new Date().toISOString(), by: by || null };
     list.push(p); save();
-    fs.mkdirSync(store.p(pdir(pid)), { recursive: true });
+    fs.mkdirSync(store.p(pdir(pid), '.tribe'), { recursive: true });
     return p;
   }
   function update(pid, patch) {
@@ -183,6 +183,10 @@ module.exports = function projects({ store, tribe, slug, defaultRepo }) {
       }
       return store.writeMd.call(s, rel, meta, body);
     };
+    // The records of all projects lie in the same folders. When another project has one of that name already (both decided the
+    // same thing on the same day), a new one gets a name beside it.
+    const others = rel => { const r = baseReadMd(rel); return !!r && projectOfMeta(r.meta) !== (getPid() || defaultId()); };
+    s.own = rel => { let r = rel; for (let n = 2; others(r); n++) r = rel.replace(/\.md$/, `-${n}.md`); return r; };
     s.scoped = true;
     return s;
   }

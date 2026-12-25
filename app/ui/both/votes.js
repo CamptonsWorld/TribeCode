@@ -175,6 +175,17 @@ function votes({ store, id, str, slug, find, update, postChat, getMembers, voter
     return msg;
   }
 
+  // A vote that moves here with its message (moving.js), checked like a new one. The ballot that can come along is your own.
+  function bring(v, me, h) {
+    const poll = v.kind === 'poll', options = poll ? h.list(v.options, MAX_OPTS).map((o, i) => ({ id: 'o' + (i + 1), label: str(o.label, 60) })) : APPROVE.map(o => ({ ...o })), q = str(v.q, 200).replace(/\s+/g, ' '); if (!q || options.length < 2 || options.some(o => !o.label)) return null;
+    const pick = x => (options.some(o => o.id === x) ? x : null), mine = pick((v.ballots || {}).me), status = h.one(v.status, ['open', 'passed', 'failed', 'tie', 'closed'], 'closed'), box = (x, prefix) => (x && typeof x === 'object' && h.id(x.id) ? { id: h.id(x.id), title: str(x.title, 200), ...(prefix ? { status: str(x.status, 20) } : {}) } : null);
+    const pt = v.pitch && typeof v.pitch === 'object' && str(v.pitch.title, 120) ? { title: str(v.pitch.title, 120), body: str(v.pitch.body, 4000) } : null, task = box(v.task), idea = box(v.proposal, true);
+    return { kind: poll ? 'poll' : 'approve', q, options, ballots: mine ? { [me.id]: mine } : {}, status, deadline: h.when(v.deadline), seen: {}, eligible: [me.id], ...(pt ? { pitch: pt } : {}), ...(task ? { task } : {}), ...(idea ? { proposal: idea } : {}),
+      ...(status === 'open' ? {} : { result: pick(v.result), reason: str(v.reason, 40) || undefined, closed: h.at(v.closed), closedBy: me.id, voters: h.num(v.voters, 500) || 1, final: Object.fromEntries(options.map(o => [o.id, h.num((v.final || {})[o.id], 500)])) }) };
+  }
+  // its message is here now: an open one ends at its time
+  const opened = (ch, m) => { if (m.vote.status === 'open') saveIdx([...idx(), { project: project(), ch: chan(ch), id: m.id, by: m.by, deadline: m.vote.deadline }]); };
+
   // ---------- change ----------
   const get = (ch, vid) => { const m = find(chan(ch), vid); if (!m || !m.vote) throw err(404, 'vote not found'); return m; };
   function settle(ch, mid, final, by) {
@@ -195,7 +206,7 @@ function votes({ store, id, str, slug, find, update, postChat, getMembers, voter
     const { head, counts } = resultLine(v);
     if (!v.request) postChat(ch, 'tribecode', `🗳️ **${v.q}** → **${head}** (${counts})`, { replyTo: { id: m.id, by: m.by, text: clip(v.q, 160) }, voteResult: m.id });
     const day = iso(now()).slice(0, 10);
-    store.writeMd(`decisions/${day}-${slug(v.q).slice(0, 60) || 'vote'}.md`, { date: day, vote: m.id, channel: ch, result: head, ballots: v.ballots, by: m.by },
+    store.writeMd(store.own(`decisions/${day}-${slug(v.q).slice(0, 60) || 'vote'}.md`), { date: day, vote: m.id, channel: ch, result: head, ballots: v.ballots, by: m.by },
       `# ${head}: ${v.q}\n\nDecided by a chat vote (${counts}).${v.suggested ? ` Suggested by ${nameOf(v.suggested.agent)}.` : ''}\n\n${Object.entries(v.ballots).map(([mid, o]) => `- ${nameOf(mid)}: ${label(v, o)}`).join('\n')}\n`);
     if (v.request) { requestDecided(ch, m); return; }
     bus.notify({ type: 'decision', priority: 'low', to: voters().map(x => x.id), from: 'tribecode', title: `Decided: ${clip(v.q, 120)}`, body: `${head} · ${counts}`, view: 'chat', ref: m.id });
@@ -371,7 +382,7 @@ function votes({ store, id, str, slug, find, update, postChat, getMembers, voter
     if (!list.length) throw err(400, 'steps: a short list');
     return update(chan(ch), m.id, x => { x.vote.request.plan = list; x.vote.request.planBy = by || null; return x; });
   }
-  return { hooks, setPlan, create, approveNow, declineNow, released, cast, close, seen, remind, toTask, toBoard, list, tally, sweep, parseCommand, looksLikeDecision, draftFrom };
+  return { bring, opened, hooks, setPlan, create, approveNow, declineNow, released, cast, close, seen, remind, toTask, toBoard, list, tally, sweep, parseCommand, looksLikeDecision, draftFrom };
 }
 votes.parseCommand = parseCommand;
 votes.looksLikeDecision = looksLikeDecision;

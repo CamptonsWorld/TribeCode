@@ -64,8 +64,8 @@ module.exports = function docs({ store, slug, str, broadcast, brain, postChat, o
     const o = opensNow();
     return list.map(d => { const f = o[d.slug]; if (!f) return d; const mine = f[who]; return { ...d, opens: Object.values(f).reduce((n, r) => n + (r.n || 0), 0), myOpens: mine ? mine.n : 0, myOpenedAt: mine ? mine.at : '' }; });
   }
-  function uniqueSlug(title) {
-    const base = slug(title); let s = base, n = 2;
+  function uniqueSlug(title, base = slug(title)) {   // base: the name a page had where it was before
+    let s = base, n = 2;
     while (fs.existsSync(store.p(rel(s)))) s = `${base}-${n++}`;
     return s;
   }
@@ -139,5 +139,5 @@ module.exports = function docs({ store, slug, str, broadcast, brain, postChat, o
   }
 
   const live = makeLive({ read, write, str });
-  return { route, list, read, find, upsert, live, save: write, remove: slug => { live.drop(slug); store.remove(rel(slug)); store.remove(sumRel(slug)); broadcast({ type: 'doc-removed', slug }); }, create: o => { const now = new Date().toISOString(); const title = str(o.title, 120) || 'Untitled'; return write({ slug: uniqueSlug(title), title, by: o.by, created: now, updated: now, updatedBy: o.by, version: 1, kind: KINDS.has(o.kind) ? o.kind : undefined, body: String(o.body || '').slice(0, 400_000) }); } };
+  return { route, list, read, find, upsert, live, save: write, remove: slug => { live.drop(slug); store.remove(rel(slug)); store.remove(sumRel(slug)); broadcast({ type: 'doc-removed', slug }); }, create: o => { const now = new Date().toISOString(); const title = str(o.title, 120) || 'Untitled'; return write({ slug: uniqueSlug(title, okSlug(o.slug || '') ? o.slug : undefined), title, by: o.by, created: o.created || now, updated: o.updated || now, updatedBy: o.by, version: 1, kind: KINDS.has(o.kind) ? o.kind : undefined, body: String(o.body || '').slice(0, 400_000) }); } };
 };

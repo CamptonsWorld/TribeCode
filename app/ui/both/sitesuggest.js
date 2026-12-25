@@ -49,7 +49,16 @@ function siteSuggest({ base, P, tasks, nameOf = x => x, loadCfg, loadComments, l
     if (!rec.id) return { ok: false };
     st.applied = st.applied.filter(a => a.id !== rec.id).concat(rec).slice(-100); base.writeJSON(file(pid), st); return { ok: true, record: rec };
   }
-  return { gather, view, dismiss, applied };
+  // a project that moves (moving.js): what was used on the website, and what nobody wanted
+  function pack(me) { const s = state(P.current() || P.defaultId()); return { dismissed: Object.keys(s.dismissed).map(id => ({ id })), applied: s.applied.map(x => ({ ...x, by: x.by === me.id ? 'me' : '' })) }; }
+  function bring(was, me, h) {
+    const pid = P.current() || P.defaultId(), st = state(pid), sid = v => String(v || '').replace(/[^\w-]/g, '').slice(0, 40), src = x => (x && typeof x === 'object' ? x : {});
+    const no = h.list(was.dismissed, 300).map(x => sid(x.id)).filter(x => x && !(x in {})); for (const x of no) st.dismissed[x] = { by: me.id, at: new Date().toISOString() };
+    const yes = h.list(was.applied, 100).filter(x => sid(x.id)).map(x => ({ id: sid(x.id), title: clean(x.title, 120), before: clean(x.before, 200), after: clean(x.after, 200), block: String(x.block || '').slice(0, 40), path: String(x.path || '').slice(0, 80),
+      source: { kind: String(src(x.source).kind || '').slice(0, 20), who: clean(src(x.source).who, 60), at: String(src(x.source).at || '').slice(0, 40), text: clean(src(x.source).text, 220), link: /^#\//.test(src(x.source).link || '') ? String(x.source.link).slice(0, 120) : '' }, by: me.id, byName: (x.by !== 'me' && clean(x.byName, 32)) || nameOf(me.id), at: h.at(x.at) }));
+    st.applied = st.applied.concat(yes.filter(x => !st.applied.some(y => y.id === x.id))).slice(-100); base.writeJSON(file(pid), st); return no.length + yes.length;
+  }
+  return { gather, view, dismiss, applied, pack, bring };
 }
 return siteSuggest;
 });

@@ -45,13 +45,7 @@ module.exports = function reviews({ P, versions, living, getMembers, postChat = 
 
   // ---------- git ----------
   const where = pid => versions.where(pid, { plain: true });
-  async function git(w, args, { env = {} } = {}) {
-    for (let i = 0; ; i++) {
-      const r = await run('git', [...w.pre, ...args], { cwd: w.dir, timeout: 60_000, env: { GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0', ...env } });
-      if (!r.code || i >= 30 || !/index\.lock.*exists|Unable to create .*\.lock/i.test(r.err)) return r;
-      await new Promise(res => setTimeout(res, 100));
-    }
-  }
+  const git = (w, args, { env = {} } = {}) => run('git', [...w.pre, ...args], { cwd: w.dir, env: { GIT_TERMINAL_PROMPT: '0', ...env } });
   async function must(w, args, o) { const r = await git(w, args, o); if (r.code) throw fail(422, (r.err || r.out || 'git failed').split('\n')[0]); return r.out; }
   const tipOf = async (w, id) => { const r = await git(w, ['rev-parse', '--verify', '--quiet', `refs/heads/${id}^{commit}`]); return r.code ? null : r.out; };
   const headOf = async w => { const r = await git(w, ['rev-parse', '--verify', '--quiet', 'HEAD^{commit}']); return r.code ? null : r.out; };

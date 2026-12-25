@@ -43,6 +43,7 @@ jobs:
           node app/test/today_test.js
           node app/test/standup_test.js
           node app/test/agents_area_test.js
+          node app/test/git_busy_test.js
           node app/test/handout_test.js
           node scripts/dev/pwa-audit.js
           python3 app/test/security_test.py

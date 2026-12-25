@@ -153,17 +153,27 @@ def main():
             # the page draws itself anew while agents work: a click counts while it fetches, and when it is drawn under your press;
             # what you are on with the keyboard keeps the focus
             more = "#ad-more [data-ad-open='changes']"; pg.wait_for_selector(more)
-            pg.evaluate("() => { const C = TribeClient, api = C.api; C.api = (p, ...a) => p === '/coord/agents' ? new Promise(r => setTimeout(r, 1500)).then(() => api(p, ...a)) : api(p, ...a); window.__quick = () => { C.api = api; }; TribeCoord.refresh(); }")
-            pg.click(more); pg.wait_for_selector("[data-aich]", timeout=1200); pg.evaluate("__quick()")
+            pg.evaluate("() => { const C = TribeClient, api = C.api; C.api = (p, ...a) => p === '/coord/agents' ? new Promise(r => setTimeout(r, 6000)).then(() => api(p, ...a)) : api(p, ...a); window.__quick = () => { C.api = api; }; TribeCoord.refresh(); }")
+            pg.click(more); pg.wait_for_selector("[data-aich]", timeout=5000); pg.evaluate("__quick()")
             pg.evaluate("TribeCoord.open('agents')"); pg.wait_for_selector(more); pg.wait_for_timeout(600)
             pg.focus(more); pg.evaluate("TribeAgentsDash.repaint()"); pg.wait_for_timeout(500); assert pg.evaluate("s => document.activeElement === document.querySelector(s)", more), "drawn anew, and still on it"
             r = pg.locator(more).bounding_box(); pg.mouse.move(r["x"] + 30, r["y"] + r["height"] / 2); pg.mouse.down()
             pg.evaluate("TribeAgentsDash.repaint()"); pg.wait_for_timeout(500); pg.mouse.up(); pg.wait_for_selector("[data-aich]", timeout=3000)
             sel = "li:has(.aich-row:has-text('Softer sky'))"
             pg.click(f"{sel} [data-aich-do='approve']"); pg.wait_for_selector(f"{sel} .aich-pill[data-s='in']")
+            pg.wait_for_function("document.activeElement.matches('.aich-row')")   # the button is gone, and J goes on from this place
             until(lambda: (home / "Game" / "sky.css").exists(), "it went in")
             pg.click(f"{sel} [data-aich-do='undo']"); pg.wait_for_selector("li:has(.aich-row:has-text('Softer sky')) .aich-pill[data-s='undone']")
             until(lambda: not (home / "Game" / "sky.css").exists(), "undone"); assert (home / "Game" / "title.js").exists(), "the rest stays"
+
+            # ---------- a new ask comes in while you press, and the page waits with its drawing: the answer goes to the ask you see ----------
+            pg.evaluate("TribeCoord.open('agents')"); pg.click(row(codex)); pg.wait_for_selector("#agv-need .agv-ask:has-text('Remove the old save format')")
+            pg.evaluate("""() => { const C = TribeClient, api = C.api, calm = TribeUI.calm; TribeUI.calm = () => {}; window.__go = () => { C.api = api; TribeUI.calm = calm; };
+              C.api = async (p, ...a) => { const r = await api(p, ...a); if (String(p).startsWith('/ai-changes?agent=') && JSON.stringify(r).includes('snow.js')) setTimeout(() => { window.__came = true; }, 50); return r; }; }""")
+            tool(gk, "code_write", {"path": "snow.js", "text": "snow\n"}); pg.wait_for_function("window.__came")
+            assert pg.locator("#agv-need .agv-ask").count() == 1; pg.evaluate("__go(); document.querySelector(\"#agv-need [data-agv='no']\").click()")
+            pg.wait_for_function("[...document.querySelectorAll('#agv-need .agv-ask')].map(x => x.innerText.includes('snow.js')).join() === 'true'")
+            assert [x["state"] for x in changes() if x["agentName"] == "Sam's Codex"][0] == "waiting", changes()[:2]
 
             # ---------- beside a chat the same page opens in the right panel ----------
             pg.evaluate("TribeShell.go('chat')"); pg.wait_for_selector("#view-chat:not(.hidden)"); pg.evaluate("i => TribeAgentView.open(i)", claude)

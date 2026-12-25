@@ -8,12 +8,24 @@ const os = require('node:os');
 const path = require('node:path');
 
 // Run a command; never rejects. Resolves { code, out, err }.
-function run(cmd, args, { cwd, timeout = 60_000, env, input } = {}) {
+function once(cmd, args, { cwd, timeout = 60_000, env, input } = {}) {
   return new Promise(res => {
     const p = execFile(cmd, args, { cwd, timeout, maxBuffer: 16 << 20, env: env ? { ...process.env, ...env } : process.env, windowsHide: true },
       (e, out, err) => res({ code: e ? (typeof e.code === 'number' ? e.code : 1) : 0, out: String(out || '').trim(), err: String(err || (e && !e.code ? e.message : '') || '').trim(), killed: !!(e && e.killed) }));
     if (input !== undefined) { p.stdin.end(input); }
   });
+}
+// Several parts of TribeCode use a project's git folder, and so does the person's own editor. A git that only looks leaves no
+// lock there (GIT_OPTIONAL_LOCKS), and one that finds it locked hasn't done anything yet: it tries again for some seconds.
+const LOCKED = /\b(?:index|HEAD|config|packed-refs|refs[\\/][^\n']*)\.lock\b/, PATIENCE = 5000;
+async function run(cmd, args, o = {}) {
+  if (cmd !== 'git') return once(cmd, args, o);
+  const env = { GIT_OPTIONAL_LOCKS: '0', ...o.env }, end = Date.now() + (o.patience || PATIENCE);
+  for (;;) {
+    const r = await once(cmd, args, { ...o, env }); if (!r.code || !LOCKED.test(r.err)) return r;
+    if (Date.now() > end) return { ...r, err: `Another program is busy in this project's folder. Try again in a moment.\n${r.err}` };
+    await new Promise(res => setTimeout(res, 100));
+  }
 }
 
 // Run a shell command line with a hard timeout (kills the whole process group). Resolves { code, output, timedOut, ms }.

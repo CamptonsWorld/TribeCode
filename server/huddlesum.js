@@ -67,14 +67,9 @@ module.exports = function huddleSum({ P, brain, postChat, nameOf, log = () => {}
     fs.mkdirSync(path.dirname(abs), { recursive: true });
     fs.writeFileSync(abs, body);
     const relGit = rel.split(path.sep).join('/');
-    for (let tries = 0; tries < 3; tries++) {   // git's index.lock can be busy for a moment (autopilot, a teammate's commit)
-      try {
-        await G.git(['add', '--', relGit]);
-        await G.git([...(await G.identity()), 'commit', '--quiet', '--no-verify', '-m', `TribeCode: huddle notes ${date}`, '--', relGit]);
-        return { file: relGit, sha: (await G.gitTry(['rev-parse', '--short', 'HEAD'])).out };
-      } catch (e) { if (tries === 2 || !/index\.lock|unable to create/i.test(e.message)) throw e; await new Promise(r => setTimeout(r, 400)); }
-    }
-    return null;
+    await G.git(['add', '--', relGit]);
+    await G.git([...(await G.identity()), 'commit', '--quiet', '--no-verify', '-m', `TribeCode: huddle notes ${date}`, '--', relGit]);
+    return { file: relGit, sha: (await G.gitTry(['rev-parse', '--short', 'HEAD'])).out };
   }
 
   // m: { project, started }, lines: [{ at, name, text }], docTitle: the meeting notes doc in Docs.

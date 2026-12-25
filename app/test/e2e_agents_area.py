@@ -182,6 +182,11 @@ def main():
             ph.wait_for_selector("#hand-give:not([disabled])")   # it comes with the list of agents, which may still be on its way
             assert ph.evaluate("(() => { const r = document.querySelector('#hand-give').getBoundingClientRect(); return r.bottom <= innerHeight && r.height >= 44; })()"), "Give is always in reach"
             ph.tap("#hand-give"); until(lambda: any(x["title"] == "One more thing" and x.get("assignee") for x in tasks()), "given from the phone")
+
+            # ---------- after a reload the page can be open before the tribe has said which project this is: it was left empty ----------
+            pg.evaluate("""() => { const C = TribeClient, project = C.project, api = C.api; let said = false; C.project = () => (said ? project() : null);
+              C.api = (path, o) => { if (path === '/coord/agents') said = true; return api(path, o); }; TribeApp.show('home'); TribeShell.go('agents'); }""")
+            pg.wait_for_selector("#ao-lead", state="attached", timeout=6000)
             b.close()
         assert not errors, "\n".join(errors)
         print("E2E agents area test passed")

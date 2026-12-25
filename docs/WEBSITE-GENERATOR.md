@@ -164,4 +164,4 @@ Nothing is trained. A local model only helps with "Write it for me", Flint and s
 | 12 to 16 GB         | Qwen3 14B             | `ollama pull qwen3:14b`  |
 | 24 GB or more       | Qwen3 30B-A3B (MoE)   | `ollama pull qwen3:30b`  |
 
-TribeCode picks an installed Qwen model by itself. Settings › Flint's brain shows which one answers.
+TribeCode picks an installed Qwen model by itself. Settings › Plan & AI shows which one answers.

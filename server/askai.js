@@ -80,7 +80,7 @@ module.exports = function askai({ store, id, str, P, getMembers, presenceFor, po
       return { kind: r.kind, agent: r.agent.id };
     }
     const ap = approvals.create({ title: `Let your Claude answer ${first(me.name)}'s question?`, details: `"${q}"\n\nApprove and ${r.agent.name} answers in the chat. ` +
-      `To skip this step next time: Settings › Friends can ask my Claude › Always.`, risk: 'low', kind: 'ask-claude', to: [p.owner] }, me);
+      `To skip this step next time: Settings › Plan & AI › Friends can ask my AI › Always.`, risk: 'low', kind: 'ask-claude', to: [p.owner] }, me);
     p.approval = ap.id; p.status = ap.status === 'approved' ? 'approved' : 'waiting'; save();
     if (p.status === 'approved') deliver(p);
     else postChat(ch, 'tribecode', `Asked ${first(nameOf(p.owner))} to let their Claude answer ${first(me.name)}. One tap on their phone.`, SPARK);
@@ -164,7 +164,7 @@ module.exports = function askai({ store, id, str, P, getMembers, presenceFor, po
       return null;
     }
     const P0 = pub(), who = first(me.name);
-    if (!P0.on) { postChat(ch, 'tribecode', `@${who} agents don't take commands in public chat in this tribe. Use the right panel to talk to your agent, or ask an admin (Settings › Agents in chat).`); return { kind: 'off' }; }
+    if (!P0.on) { postChat(ch, 'tribecode', `@${who} agents don't take commands in public chat in this tribe. Use the right panel to talk to your agent, or ask an admin (Settings › Plan & AI › Agents in chat).`); return { kind: 'off' }; }
     if (P0.channels.length && !P0.channels.includes(ch)) { postChat(ch, 'tribecode', `@${who} agents take public commands in ${P0.channels.map(c => '#' + c).join(', ')}, not here.`); return { kind: 'channel' }; }
     if (!canCommand(me)) { postChat(ch, 'tribecode', `@${who} in this tribe only ${P0.who === 'admins' ? 'admins' : 'builders'} can give agents public commands.`); return { kind: 'role' }; }
     const hourAgo = Date.now() - 3600e3;
@@ -181,7 +181,7 @@ module.exports = function askai({ store, id, str, P, getMembers, presenceFor, po
         out.push({ agent: agent.id, kind: mine ? 'mine' : 'theirs' }); continue;
       }
       const ap = approvals.create({ title: `Let your Claude do ${who}'s public request?`, details: `In #${ch}: "${p.text}"\n\nApprove and ${agent.name} answers and works in the channel. ` +
-        `To skip this step next time: Settings › Friends can ask my AI › Always.`, risk: 'low', kind: 'ask-claude', to: [agent.owner] }, me);
+        `To skip this step next time: Settings › Plan & AI › Friends can ask my AI › Always.`, risk: 'low', kind: 'ask-claude', to: [agent.owner] }, me);
       p.approval = ap.id; p.status = ap.status === 'approved' ? 'approved' : 'waiting'; save();
       if (p.status === 'approved') deliverPublic(p); else postChat(ch, 'tribecode', `Asked ${owner} to let their Claude take this. One tap for them.`, SPARK);
       out.push({ agent: agent.id, kind: 'waiting', approval: ap.id });

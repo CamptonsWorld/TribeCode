@@ -21,7 +21,7 @@ No TribeCode at home and no Claude Code subscription needed. Everything runs on 
 ### `@ai`: the tribe's AI, for anyone (server/askai.js)
 A question after `@ai` goes to whatever AI the tribe has right now:
 1. your own Claude Code, if it's online;
-2. a teammate's Claude Code that's online, the host's first. It uses their subscription, so they decide in **Settings → Friends can ask my Claude**: *Ask me each time* (default: one tap on their phone), *Always*, or *Never*;
+2. a teammate's Claude Code that's online, the host's first. It uses their subscription, so they decide in **Settings › Plan & AI › Friends can ask my AI**: *Ask me each time* (default: one tap on their phone), *Always*, or *Never*;
 3. the host's local model (Ollama), which answers in the chat right away;
 4. nobody: the question goes on the board as a task for the next Claude that connects.
 The Claude that takes it answers in the same chat, starting with @name.
@@ -34,7 +34,7 @@ No App Store needed. Your friend's phone gets the same TribeCode, laid out for a
 
 1. On your PC: **Invite friends**. The window shows a link and a **QR code** that point at your PC's network address.
 2. Your friend points the iPhone camera at the QR code and opens the link, picks a name, and is in.
-3. After joining, the phone opens a private link (`/m/<key>/`) and shows a guided sheet: **Share → Add to Home Screen**. The installed app opens full screen from its own icon, already signed in (iPhone Home Screen apps don't share storage with Safari, so the key in the link signs them in). Sign a phone out any time from **Settings → Devices & desktop app**.
+3. After joining, the phone opens a private link (`/m/<key>/`) and shows a guided sheet: **Share → Add to Home Screen**. The installed app opens full screen from its own icon, already signed in (iPhone Home Screen apps don't share storage with Safari, so the key in the link signs them in). Sign a phone out any time from **Settings › Account & sign-in**.
 
 ### Reaching your PC
 - **Easiest:** as the host, turn on **Invite friends → Share beyond my Wi-Fi** for a public https address (Tailscale Funnel or a Cloudflare tunnel). See [HOSTING.md](HOSTING.md).

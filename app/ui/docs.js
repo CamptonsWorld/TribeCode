@@ -295,7 +295,7 @@
     if (dirty) await save();
     setTldr('<span class="faint">Thinking…</span>');
     try { const r = await C.api(`/docs/${cur.slug}/summarize`, { method: 'POST' }); cur.summary = r.summary; renderTldr(); }
-    catch (e) { cur.summary = ''; renderTldr(); window.TribeApp.toast(e.status === 503 ? 'No AI is on for the tribe. The host can pick one in Settings › Flint\'s brain.' : e.message); }
+    catch (e) { cur.summary = ''; renderTldr(); window.TribeApp.toast(e.status === 503 ? 'No AI is on for the tribe. The host can pick one in Settings › Plan & AI.' : e.message); }
   }
 
   // ---------- import ----------
@@ -407,7 +407,7 @@
     if (loc) { if (loc.say) window.TribeApp.toast(loc.say); return loc.body != null ? loc.body : null; }
     if (!remote()) { window.TribeApp.toast('Flint writes sheets and slides with the tribe\'s brain. Join or start a tribe first.'); return null; }
     try { const r = await C.api('/flint/make', { method: 'POST', body: { kind, ask, body, title: cur && cur.title } }); if (r.basic) window.TribeApp.toast(r.note || 'Flint is in basic mode, so he used a template. Give him a brain for smarter results.'); return r.body; }
-    catch (e) { window.TribeApp.toast(e.status === 503 ? 'Flint needs a brain for that. Pick one in Settings › Flint\'s brain.' : 'Flint could not do that: ' + e.message); return null; }
+    catch (e) { window.TribeApp.toast(e.status === 503 ? 'Flint needs a brain for that. Pick one in Settings › Plan & AI.' : 'Flint could not do that: ' + e.message); return null; }
   }
   const newCraft = k => create(k === 'sheet' ? 'Untitled sheet' : 'Untitled slides', k === 'sheet' ? '| Name | Amount |\n| --- | --- |\n|  |  |\n' : '<!-- theme: campfire -->\n\n# Untitled slides\n\nA one-line subtitle\n\n---\n\n## First point\n\n- \n', undefined, k);
   // Flint's chat (anywhere) runs the same local moves on the open sheet or deck, and re-draws it

@@ -148,7 +148,7 @@ module.exports = function publishReal({ files = null, P, W, base, publish, getMe
 
   async function pages(pid, me, body) {
     if (!canSend(me, pid)) throw err(403, me.role === 'agent' ? 'Agents can\'t publish outside the tribe. Ask your owner to press Publish.' : 'you can\'t publish this project');
-    const token = tokenOf(me); if (!token) throw err(401, 'Connect GitHub first (Settings › GitHub). It takes a minute and is free.', { needGithub: true });
+    const token = tokenOf(me); if (!token) throw err(401, 'Connect GitHub first (Settings › Projects and backup). It takes a minute and is free.', { needGithub: true });
     const ch = checkOf(pid); if (ch.blocked) throw err(409, 'The safety check found something that must be fixed before this goes public.', { findings: ch.findings });
     const d = destOf(pid), { files, meta } = finished(pid, body);
     const total = files.reduce((n, x) => n + (x.size || 0), 0);
@@ -169,8 +169,8 @@ module.exports = function publishReal({ files = null, P, W, base, publish, getMe
     let r;
     try { r = await core.pagesPublish({ fetch: f, api: API(), token, name, title: meta.title, desc: meta.desc, files: out, project: pid, message: `Publish ${meta.title} (version ${meta.version}) with TribeCode`, wait: process.env.TRIBE_TEST ? 5 : undefined }); }
     catch (e) {
-      if (e.status === 401) throw err(401, 'GitHub didn\'t accept the sign-in. Sign in again in Settings › GitHub.', { needGithub: true });
-      if (e.status === 403 || e.status === 404) throw err(403, wrap.length ? 'GitHub refused. Your sign-in may not be allowed to add app builds (it needs the "workflow" permission). Sign in again in Settings › GitHub.' : 'GitHub refused. Your sign-in may not be allowed to make new projects.', { needGithub: true });
+      if (e.status === 401) throw err(401, 'GitHub didn\'t accept the sign-in. Sign in again in Settings › Projects and backup.', { needGithub: true });
+      if (e.status === 403 || e.status === 404) throw err(403, wrap.length ? 'GitHub refused. Your sign-in may not be allowed to add app builds (it needs the "workflow" permission). Sign in again in Settings › Projects and backup.' : 'GitHub refused. Your sign-in may not be allowed to make new projects.', { needGithub: true });
       if (e.taken) throw err(409, e.message, { taken: true });
       throw err(e.status && e.status < 600 ? 502 : 500, 'GitHub: ' + String(e.message || 'did not answer').slice(0, 200));
     }

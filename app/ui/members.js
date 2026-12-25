@@ -126,7 +126,7 @@
     if (m.can.remove) acts.push(`<button class="btn mb-danger" data-mb="remove" data-id="${esc(m.id)}">${ico('delete', 15)}<span>Remove from the tribe</span></button>`);
     if (data.canHandOver && m.kind === 'person' && !m.me && !m.guest) acts.push(`<button class="btn" data-mb="owner" data-id="${esc(m.id)}">${ico('swap', 15)}<span>Hand over ownership</span></button>`);
     if (acts.length) parts.push(`<div class="mb-acts">${acts.join('')}</div>`);
-    if (!parts.length) parts.push(`<p class="mb-fine">${m.me ? 'This is you. Leave from Settings › Account.' : m.role === 'owner' ? 'The owner runs the tribe. Nobody changes their role or removes them.' : m.computer ? 'The tribe runs on their computer, so they stay in it.' : 'Only someone above their role can change this.'}</p>`);
+    if (!parts.length) parts.push(`<p class="mb-fine">${m.me ? 'This is you. Leave from Settings › Account & sign-in.' : m.role === 'owner' ? 'The owner runs the tribe. Nobody changes their role or removes them.' : m.computer ? 'The tribe runs on their computer, so they stay in it.' : 'Only someone above their role can change this.'}</p>`);
     return `<div class="mb-detail">${parts.join('')}</div>`;
   }
 

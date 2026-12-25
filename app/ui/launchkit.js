@@ -324,7 +324,7 @@
     const aiBtn = body.querySelector('#lch-ai');
     aiBtn.onclick = async () => {
       const A = window.TribeAIBasics; const on = A && A.online ? await A.online() : { online: false };
-      if (!on.online) return toast(T('This needs an AI. Turn one on in Settings › AI, or use the first draft.'));
+      if (!on.online) return toast(T('This needs an AI. Turn one on in Settings › Plan & AI, or use the first draft.'));
       aiBtn.disabled = true; const keys = K().FIELDS.map(f => f.id), draft = Object.fromEntries(keys.map(k => [k, t[k] || ''])); if (!keys.some(k => draft[k])) Object.assign(draft, K().draft(await context()));
       try { const r = await A.ask('store.listing', await context(), draft); const j = r && parseJSON(r.text); if (!j) throw new Error(T('The AI did not answer in the expected shape. Nothing changed.')); for (const k of keys) if (typeof j[k] === 'string') t[k] = j[k]; save(); tabText(body); toast(T('Improved. Read it through before you use it.')); }
       catch (e) { toast(e.message || String(e)); }
@@ -335,7 +335,7 @@
     showTr();
     body.querySelector('#lch-tr').onclick = async e => {
       const A = window.TribeAIBasics, on = A && A.online ? await A.online() : { online: false };
-      if (!on.online) return toast(T('This needs an AI. Turn one on in Settings › AI.'));
+      if (!on.online) return toast(T('This needs an AI. Turn one on in Settings › Plan & AI.'));
       if (!st.kit.langs.length) return toast(T('Tick a language first.'));
       const btn = e.currentTarget; btn.disabled = true;
       for (const l of st.kit.langs) { try { const r = await A.ask('store.translate', { lang: l, listing: Object.fromEntries(K().FIELDS.map(f => [f.id, t[f.id] || ''])) }, ''); const j = r && parseJSON(r.text); if (j) st.kit.localized[l] = j; } catch {} }

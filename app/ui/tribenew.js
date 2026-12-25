@@ -424,7 +424,7 @@
       if (inTribe() && !solo()) { await C().api('/look', { method: 'PUT', body: { tribe } }); return; }
       lsSet((window.TribeHow && window.TribeHow.LOOK_KEY) || 'tribecode.tribehow.look', JSON.stringify(tribe));
       if (hex && c.pid) await C().api(`/projects/${encodeURIComponent(c.pid)}`, { method: 'PATCH', body: { color: hex } }).catch(() => {});
-    } catch (e) { toast(`Your tribe is ready, but the color or picture didn’t take: ${e.message}. Set it again in Settings › Look.`); }
+    } catch (e) { toast(`Your tribe is ready, but the color or picture didn’t take: ${e.message}. Set it again in Settings › Profile & look.`); }
   }
   // feat/tribetype: the kind of group and its roles. Nothing touched: nothing sent (a tribe is a Friends tribe already).
   async function keepType() {

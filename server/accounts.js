@@ -619,7 +619,7 @@ module.exports = function makeAccounts({ store, getMembers, isLocal, limited, ha
     if (!me) return fail(res, 401, 'not a member of this tribe');
     if (me.role === 'agent') return fail(res, 403, 'agents have no account to delete');
     const host = me.role === 'host';
-    if (m === 'GET') { const a = linked(me.id)[0]; return send(res, 200, { canDelete: !host, keeps: host ? 'You are the host: Settings › More settings › Start fresh moves the whole tribe into a backup folder instead.' : KEEPS, ...(a ? { account: pub(a) } : {}) }); }
+    if (m === 'GET') { const a = linked(me.id)[0]; return send(res, 200, { canDelete: !host, keeps: host ? 'You are the host: Settings › Tribe & admin › Start fresh moves the whole tribe into a backup folder instead.' : KEEPS, ...(a ? { account: pub(a) } : {}) }); }
     if (m !== 'DELETE') return fail(res, 405, 'GET or DELETE');
     const body = await readBody(req).catch(() => ({}));
     if (!body || body.confirm !== 'DELETE') return fail(res, 400, 'send { confirm: "DELETE" }');

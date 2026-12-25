@@ -39,7 +39,7 @@
   function draw() {
     if (!root || !root.isConnected) return;
     const d = last, g = G();
-    if (!g) { root.innerHTML = `${head({ ready: null, server: null })}${why()}<p class="faint">Open Settings › GitHub to sign in.</p>`; return; }
+    if (!g) { root.innerHTML = `${head({ ready: null, server: null })}${why()}<p class="faint">Open Settings › Projects and backup to sign in.</p>`; return; }
     if (!d) { root.innerHTML = `${head(null)}${why()}`; return; }
     root.innerHTML = d.ready ? `${head(d)}${connected(d)}`
       : `${head(d)}${why()}<div class="hgh-acts hgh-one">${window.TribeGitHubConnect ? `<button type="button" class="btn primary" id="hgh-connect">${ico('github', 16)}<span>Connect GitHub</span></button>` : ''}</div>

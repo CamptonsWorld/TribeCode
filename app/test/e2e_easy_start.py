@@ -238,7 +238,7 @@ def desktop(p, tmp):
         pg.evaluate("document.querySelector('#sc-online').click()")
         until(pg, "!!document.querySelector('#su-fail #su-retry')", 60, "the failure screen (folder)")
         t = pg.evaluate("document.querySelector('#su-fail').textContent")
-        assert "could not save into its folder" in t and "Settings › Storage" in t and "Z:\\gone" in t, t
+        assert "could not save into its folder" in t and "Settings › Projects and backup" in t and "Z:\\gone" in t, t
 
         # 3. Try again with the first spot busy: the next one answers, and the project moves with its app
         pg.evaluate("localStorage.setItem('test.hostMode', 'busy'); window.__inv = []")

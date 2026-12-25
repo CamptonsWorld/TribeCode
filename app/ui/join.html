@@ -137,7 +137,7 @@
   const mobile = /iPhone|iPad|iPod|Android/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const st = window.TribeStore.get();
   let color = st.color && COLORS.includes(String(st.color).toUpperCase()) ? String(st.color).toUpperCase() : COLORS[Math.floor(Math.random() * COLORS.length)];
-  window.TribeThemes.apply(st);   // your theme (Settings › Theme), also on this page
+  window.TribeThemes.apply(st);   // your theme (Settings › Profile & look), also on this page
 
   function me() {
     const n = $('#name').value.trim();

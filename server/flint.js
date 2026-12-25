@@ -49,7 +49,7 @@ module.exports = function flint({ brain, str, llm }) {
     let out;
     try { out = await llm.stream({ system, prompt, maxTokens: kind === 'doc' ? 2200 : 1800, temperature: 0.4, timeoutMs: 120_000, me }); }
     catch (e) {
-      if (body) return { error: 'Flint needs a brain to change this. The host can pick one in Settings › Flint\'s brain.', status: 503 };
+      if (body) return { error: 'Flint needs a brain to change this. The host can pick one in Settings › Plan & AI.', status: 503 };
       return { kind, title: titleFrom(ask), body: template(kind, ask), basic: true, note: 'Flint is in basic mode, so he started you from a template. Give him a brain and he writes the whole thing.' };
     }
     let text = unfence(out.text);

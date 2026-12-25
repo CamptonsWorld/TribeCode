@@ -51,7 +51,7 @@ back (the outbox in `tribe.js`). There is no switch to flip.
 ## How we're connected (p13)
 
 One sheet, **Your network · How we're connected** (`app/ui/netmap.js`, `GET /api/network` in `server/network.js`),
-opened from the status line's card, the "On this computer" pill and Settings › Where your tribe runs.
+opened from the status line's card, the "On this computer" pill and Settings › Projects and backup.
 
 - A flat picture: the tribe's computer in the middle, each person around it with one label. The server sees which way
   each signed-in request came (only the kind is kept, never the address, in `.tribe/network-seen.json`):
@@ -69,7 +69,7 @@ opened from the status line's card, the "On this computer" pill and Settings ›
   and what happens when that computer is off (friends keep their copy and catch up; plus the GitHub backup line when
   it is on).
 - One button per fix: **Turn on the internet link** (the computer that runs the tribe; `POST /api/share/public`),
-  **Fix it** when that fails (Settings › this computer), **Try again now** when the tribe can't be reached. With the
+  **Fix it** when that fails (Settings › Projects and backup), **Try again now** when the tribe can't be reached. With the
   tribe off, the sheet draws the last picture it saw (kept on the device) and says so.
 - The "On this computer" pill uses the same words (Same Wi-Fi, Private link (Tailscale), Internet link); its old
   "Share beyond my Wi-Fi" (which only reopened the invite sheet) now opens this sheet.

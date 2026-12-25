@@ -325,7 +325,7 @@
     if (!C.connected()) { toast('Standups use the tribe\'s AI. Start or join a tribe first.'); return; }
     b.disabled = true; b.textContent = 'Writing…'; out.innerHTML = '';
     try { const { text } = await C.api('/brain/standup', { method: 'POST' }); out.innerHTML = window.TribeMD.render(text); b.textContent = 'Rewrite standup'; }
-    catch (e) { out.innerHTML = `<p class="faint">${esc(e.status === 503 ? 'No AI is on for the tribe. The host can pick one in Settings › Flint\'s brain (Ollama or a cloud key).' : e.message)}</p>`; b.textContent = "Write today's standup"; }
+    catch (e) { out.innerHTML = `<p class="faint">${esc(e.status === 503 ? 'No AI is on for the tribe. The host can pick one in Settings › Plan & AI (Ollama or a cloud key).' : e.message)}</p>`; b.textContent = "Write today's standup"; }
     b.disabled = false;
   });
   C.on('presence', renderRoom);
@@ -740,7 +740,7 @@
     if (/os error (5|225|1260|4551)\b|Access is denied|contains a virus|potentially unwanted|blocked by (your|group|an? app)/i.test(t)) return P('blocked', 'Windows stopped TribeCode’s background service from running.', 'Open Windows Security, then Protection history, and choose Allow for tribecode-server. Then press Try again.');
     if (/os error (2|3|193|216)\b|cannot find the (file|path)|not a valid Win32/i.test(t)) return P('missing', 'Part of TribeCode is missing on this computer.', 'Install TribeCode again from tribecode.org (your tribe stays where it is), then press Try again.');
     if (/already in use|EADDRINUSE|no free (port|spot)/i.test(t)) return P('busy', 'Other programs on this computer are using the spots TribeCode needs.', 'Restart your computer, then press Try again.');
-    if (/tribe folder|EPERM|EACCES|EROFS|ENOSPC|ENOTDIR/i.test(t)) return P('folder', 'TribeCode could not save into its folder on this computer.', /ENOSPC/.test(t) ? 'The disk is full. Free some space, then press Try again.' : 'Pick another folder in Settings › Storage, then press Try again.');
+    if (/tribe folder|EPERM|EACCES|EROFS|ENOSPC|ENOTDIR/i.test(t)) return P('folder', 'TribeCode could not save into its folder on this computer.', /ENOSPC/.test(t) ? 'The disk is full. Free some space, then press Try again.' : 'Pick another folder in Settings › Projects and backup, then press Try again.');
     if (/took too long/i.test(t)) return P('slow', 'TribeCode is taking longer than usual to start on this computer.', 'The first start can be slow while your computer checks the app. Press Try again; it keeps waiting where it left off.');
     if (/did not load/i.test(t)) return P('load', 'The app did not finish loading.', 'Close TribeCode and open it again.');
     return P('crash', 'TribeCode couldn’t start its background service on this computer.', 'Press Try again. If it keeps happening, copy the details below and send them to us.');

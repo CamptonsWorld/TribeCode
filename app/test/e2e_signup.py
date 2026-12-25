@@ -220,6 +220,8 @@ def main():
             assert all(a[5] for a in attrs.values()), "every field has a label"
             assert ph.get_attribute("#sg-pass", "passwordrules"), "iOS strong-password suggestions follow the rule"
             assert ph.evaluate("document.querySelector('#sg-user').closest('form') === document.querySelector('#sg-pass').closest('form')"), "username and password in one form (iOS autofill)"
+            # the sheet slides up: it is measured once it has come to rest
+            ph.wait_for_function("Math.abs(document.querySelector('#sg .ac-sheet').getBoundingClientRect().bottom - innerHeight) <= 1", timeout=8000)
             box = ph.evaluate("(() => { const r = document.querySelector('#sg .ac-sheet').getBoundingClientRect(); return [r.left, r.right, r.bottom, innerWidth, innerHeight]; })()")
             assert box[0] <= 0.5 and abs(box[1] - box[3]) <= 1 and abs(box[2] - box[4]) <= 1, box
             assert ph.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")

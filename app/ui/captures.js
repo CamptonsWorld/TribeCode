@@ -95,7 +95,7 @@
       ${host ? `<details class="cap-more"><summary>Capture settings</summary><div class="cap-set">
         ${toggle('cap-auto', 'Read links people paste in chat', !!state.settings.auto)}
         ${toggle('cap-vid', 'Video captions with the optional captions tool', !!state.settings.videoTools)}
-        <p class="faint">Optional tools (captions, local transcripts) live in Settings › Packs. <button class="linkish" id="cap-packs">Open Packs</button></p>
+        <p class="faint">Optional tools (captions, local transcripts) live in Settings › Storage & data. <button class="linkish" id="cap-packs">Open Packs</button></p>
         <p class="faint">Flint learns which points you keep. <button class="linkish" id="cap-reset">Reset what it learned</button></p></div></details>` : ''}
     </div>`;
     bindList(sec);

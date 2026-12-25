@@ -184,7 +184,7 @@ module.exports = function flintmem({ base, store, docs, str, nameOf, loadTasks, 
   const S = (props, req = []) => ({ type: 'object', properties: props, required: req, additionalProperties: false });
   const mcpTools = {
     flint_remember: {
-      description: 'Ask Flint (TribeCode\'s built-in helper) to remember something about the person you work for: their name, how they like to learn, what they are working on, a preference. Only that person can see these notes (Settings › Flint). Without text, returns what Flint already remembers about them.',
+      description: 'Ask Flint (TribeCode\'s built-in helper) to remember something about the person you work for: their name, how they like to learn, what they are working on, a preference. Only that person can see these notes (Settings › Plan & AI). Without text, returns what Flint already remembers about them.',
       inputSchema: S({ text: { type: 'string', description: 'One short note, e.g. "Camp likes code examples" or "working on the orders page". Leave empty to read the notes.' } }),
       run: ({ text: t }, me) => {
         if (!t) { const mm = memory(me); return text(mm.notes.length ? mm.notes.map(n => `- ${n.text}`).join('\n') + (mm.style ? `\n(likes to learn with ${mm.style})` : '') : 'Flint has no notes about them yet.'); }

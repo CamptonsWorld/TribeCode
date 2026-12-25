@@ -324,7 +324,7 @@ module.exports = function captures({ P, store, base, embeds, packs, llm, docs, d
   async function transcribeVideo(cid) {
     const c = read(cid); if (!c || !c.url) return null;
     const plat = platformOf(c.url); if (!plat || !YTDLP_HOSTS.includes(plat.id)) throw Object.assign(new Error('Only video links can get captions.'), { status: 400 });
-    const yt = packs.ytdlp(); if (!yt) throw Object.assign(new Error('The captions tool isn\'t installed. The host can add it in Settings › Packs.'), { status: 400 });
+    const yt = packs.ytdlp(); if (!yt) throw Object.assign(new Error('The captions tool isn\'t installed. The host can add it in Settings › Storage & data › Packs.'), { status: 400 });
     if (!settings().videoTools) throw Object.assign(new Error('The host hasn\'t turned on video captions yet.'), { status: 400 });
     // yt-dlp fetches the page itself: only known public video sites, checked like every other fetch.
     const tmp = await tmpdir(); const common = ['--ignore-config', '--no-cookies', '--no-playlist', '--no-warnings', '--no-progress', '--socket-timeout', '20'];
@@ -638,7 +638,7 @@ module.exports = function captures({ P, store, base, embeds, packs, llm, docs, d
         cap.edited = {}; fill(cap, { keepEdits: false }); save(cap); return send(res, 200, { capture: cap });
       }
       if (sub === 'transcribe') {
-        if (cap.kind === 'voice') { if (!cap.audio) return fail(res, 400, 'There\'s no audio to transcribe.'); if (!packs.whisper()) return fail(res, 400, 'Local transcripts aren\'t installed. The host can add them in Settings › Packs.'); return send(res, 200, { capture: await transcribeVoice(cap.id) }); }
+        if (cap.kind === 'voice') { if (!cap.audio) return fail(res, 400, 'There\'s no audio to transcribe.'); if (!packs.whisper()) return fail(res, 400, 'Local transcripts aren\'t installed. The host can add them in Settings › Storage & data › Packs.'); return send(res, 200, { capture: await transcribeVoice(cap.id) }); }
         if (me.role === 'agent') return fail(res, 403, 'A person starts video transcripts.');
         return send(res, 200, { capture: await transcribeVideo(cap.id) });
       }

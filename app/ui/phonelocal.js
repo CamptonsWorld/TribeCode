@@ -447,8 +447,8 @@
     const kind = B.kind, ask = String(B.ask || '').slice(0, 2000);
     if (!['doc', 'sheet', 'deck'].includes(kind)) return [400, { error: 'kind must be doc, sheet or deck' }];
     if (!ask) return [400, { error: 'tell Flint what to write' }];
-    if (B.body) return [503, { error: 'Changing a whole file needs Flint\'s brain. Pick the built-in model in Settings › Flint\'s brain, or edit it directly.', basic: true }];
-    return ok({ kind, title: titleFrom(ask), body: makeTemplate(kind, ask), basic: true, note: 'Flint started you from a template on this phone. Give him a brain (Settings › Flint\'s brain) and he writes the whole thing.' });
+    if (B.body) return [503, { error: 'Changing a whole file needs Flint\'s brain. Pick the built-in model in Settings › Plan & AI, or edit it directly.', basic: true }];
+    return ok({ kind, title: titleFrom(ask), body: makeTemplate(kind, ask), basic: true, note: 'Flint started you from a template on this phone. Give him a brain (Settings › Plan & AI) and he writes the whole thing.' });
   }
 
   // Flint's launch doc / README / meeting notes / changelog drafts, from this phone's project (server/flintmem.js basic mode)

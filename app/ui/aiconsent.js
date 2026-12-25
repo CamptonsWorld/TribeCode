@@ -46,7 +46,7 @@
       <span class="eyebrow">Privacy · asked once</span>
       <h2 id="aic-t">Send this to ${esc(label)}?</h2>
       <p class="aic-p">Your tribe's AI is a cloud service the host chose${via ? ` (${esc(via)})` : ''}. To answer, TribeCode sends ${esc(label)} the words you asked about and what's on screen for it. Nothing else, and only when you tap ✦ or ask Flint.</p>
-      <p class="aic-p aic-small">Local models (Ollama on the host, or Built in on this device) don't ask: nothing leaves your machines. Change this any time in Settings › Privacy &amp; safety. <a href="privacy.html#ai" target="_blank" rel="noopener">Privacy policy</a></p>
+      <p class="aic-p aic-small">Local models (Ollama on the host, or Built in on this device) don't ask: nothing leaves your machines. Change this any time in Settings › Plan &amp; AI. <a href="privacy.html#ai" target="_blank" rel="noopener">Privacy policy</a></p>
       <div class="aic-btns"><button type="button" class="btn ghost" data-aic="no">Not now</button><button type="button" class="btn primary" data-aic="yes" id="aic-yes">Allow on this device</button></div></section>`;
     document.body.appendChild(el);
     const done = ok => {
@@ -69,7 +69,7 @@
     const url = typeof input === 'string' ? input : (input && input.url) || '', method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
     if (method === 'POST' && FLINT_AI.test(url)) {
       let ok = true; try { ok = await ensure(); } catch {}
-      if (!ok) return new Response(JSON.stringify({ error: 'Kept on your device: allow the tribe\'s AI in Settings › Privacy & safety to use it.', basic: true }), { status: 409, headers: { 'Content-Type': 'application/json' } });
+      if (!ok) return new Response(JSON.stringify({ error: 'Kept on your device: allow the tribe\'s AI in Settings › Plan & AI to use it.', basic: true }), { status: 409, headers: { 'Content-Type': 'application/json' } });
     }
     return realFetch(input, init);
   };

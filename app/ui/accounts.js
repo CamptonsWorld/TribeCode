@@ -265,7 +265,7 @@
         ${local() ? `<button class="ac-way" data-ac="host">${ico('i-home', 18)}<span><b>Sign in on this computer</b><small>As the host of the tribe that runs here</small></span></button>` : ''}
         ${window.TribeDevLink ? `<button class="ac-way" data-sgn-code id="ac-code">${ico('i-net', 18)}<span><b>Have a code?</b><small>From a device where you're signed in</small></span></button>` : ''}
         <button class="ac-way" data-ac="join">${ico('i-link', 18)}<span><b>Join with an invite link</b><small>A friend's tribe, on this device</small></span></button>
-        <p class="ac-fine" id="ac-oa-none" hidden>Discord, GitHub and Google sign-in show up here once the host turns them on (Settings › More settings › Sign-in).</p></div>
+        <p class="ac-fine" id="ac-oa-none" hidden>Discord, GitHub and Google sign-in show up here once the host turns them on (Settings › Account & sign-in).</p></div>
       <div class="ac-foot">${st.test ? '' : '<button class="linkish ac-testlink" data-ac="test">Use test accounts</button>'}${window.TribeSignup ? '<button class="linkish ac-newlink" data-ac="signup" id="ac-signup">New here? Create an account</button>' : ''}<button class="btn primary" data-ac="guest" id="ac-guest">Continue as guest</button></div></div>`;
     document.body.appendChild(sheet);
     const af = sheet.querySelector('#ac-acct-form');
@@ -337,7 +337,7 @@
       if (away) S.set({ server: was.server, hosting: was.hosting });
       st.mode = prev.mode; st.current = prev.current; write(); btn.disabled = false;
       const sm = btn.querySelector('small'); if (sm) sm.textContent = 'As the host of the tribe that runs here';
-      toast((r && r.error ? r.error.split('\n')[0] + ' ' : '') + 'Your tribe on this computer did not start. Try again, or check Settings › Hosting.');
+      toast((r && r.error ? r.error.split('\n')[0] + ' ' : '') + 'Your tribe on this computer did not start. Try again, or look at Settings › Projects and backup.');
       return;
     }
     const s = S.get();

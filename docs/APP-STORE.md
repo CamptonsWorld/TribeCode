@@ -116,14 +116,14 @@ Legend: ✅ done · 🟡 part done · ⬜ to do. "Store build" = the Tauri phone
 | 2.5.2 no downloaded code | The app's own code is in the bundle. **AI agents run on the host's computer**, not the phone; the phone only shows their results and asks you to approve | 🟡 | Store build must never load `app/ui` from the host (`tauri.conf` uses bundled files; the host's version check must not reload into the host's page). Project **previews** (your tribe's own app or game) open in a sandboxed web view with no bridge to native APIs, and their source is visible in Files · Code: the "develop code" allowance |
 | 4.7 mini apps / games | Previews and `/play/` links are web games your tribe made | 🟡 | v1: previews only for projects in your own tribe (no public catalog in the iPhone app), no native API access from previews, report/block covers them. Public play links open in Safari |
 | 1.2 filter | Host's word filter masks words as messages are posted (`server/moderation.js`) | ✅ | Store builds: ship a default word list on, editable by the host |
-| 1.2 report + timely response | Report on any message or person, with reason and note; host and mods are notified and see Reports in Settings › Privacy & safety; Resolved / Dismiss | ✅ | Tribes are self-hosted, so the *host* responds. State in the terms (done) and review notes that hosts get every report instantly; for tribes TribeCode runs (the demo / featured tribes) we answer within 24 hours |
+| 1.2 report + timely response | Report on any message or person, with reason and note; host and mods are notified and see Reports in Settings › Privacy & presence › Privacy & safety; Resolved / Dismiss | ✅ | Tribes are self-hosted, so the *host* responds. State in the terms (done) and review notes that hosts get every report instantly; for tribes TribeCode runs (the demo / featured tribes) we answer within 24 hours |
 | 1.2 block | Block from a message or profile: their messages hidden for you everywhere, no notifications from them; Unblock in Settings | ✅ | DMs from a blocked person: hidden in the thread today; also refuse them on the server (small follow-up in `dm.js`) |
 | 1.2 contact info | `support.html` (FAQ, report a problem) with the address `support@tribecode.org` (one constant in `app/ui/support-contact.js`), linked from privacy, deletion and Privacy & safety | 🟡 | The address is a placeholder: set up the inbox (or change the constant) before submitting |
 | 1.2 not random chat | Invite-only tribes, no strangers matching | ✅ | Say so in the review notes |
 | 3.1 payments | TribeCode is free; nothing is sold in the app. Money / ledger is bookkeeping; the Marketplace is a free catalog | ✅ | Don't add purchase links in store builds. Bring-your-own AI keys: no "buy credits" links inside the iOS app |
 | 4.8 login services | Invite links are TribeCode's own accounts; Discord, GitHub and Google sign-in are optional. **Sign in with Apple** is a config-gated provider (hidden until the host sets an Apple Services ID); iPhone builds (Tauri iOS or `?platform=ios`) hide Discord/Google while Apple is off | 🟡 | Finish the TODO(appstore) in `server/oauth.js` (client-secret JWT from the .p8 key, name/email scopes with form_post, id_token signature check, Apple's button artwork). GitHub stays as a connection to repos |
-| 5.1.1(i) privacy policy | `privacy.html` (draft), linked in Settings › Privacy & safety and in the store metadata | 🟡 | Have it reviewed; host it at tribecode.org/privacy |
-| 5.1.1(v) account deletion | Settings › Privacy & safety › **Delete my account**: `GET/DELETE /api/account` (server/accounts.js) removes the member, their agents, keys, device links, seats and accounts, and anonymises what they posted; otherwise it clears this device | 🟡 | Server side done behind `TRIBE_ACCOUNTS=1`: turn the flag on for store builds' tribes (the Review Tribe) |
+| 5.1.1(i) privacy policy | `privacy.html` (draft), linked in Settings › Privacy & presence and in the store metadata | 🟡 | Have it reviewed; host it at tribecode.org/privacy |
+| 5.1.1(v) account deletion | Settings › Account & sign-in › **Delete my account**: `GET/DELETE /api/account` (server/accounts.js) removes the member, their agents, keys, device links, seats and accounts, and anonymises what they posted; otherwise it clears this device | 🟡 | Server side done behind `TRIBE_ACCOUNTS=1`: turn the flag on for store builds' tribes (the Review Tribe) |
 | 5.1.2 third-party AI | Questions go to the AI the tribe chose (local, a teammate's Claude, or a cloud key). A one-time consent sheet (`app/ui/aiconsent.js`) names the cloud provider before anything first goes to it (✦ refine, Flint's chat, Flint's docs, the design canvas ✦); remembered per device and provider, revocable in Privacy & safety; local models never ask | ✅ | `@ai` in chat goes through the host's brain on the server: extend the same consent to it if the review asks |
 | 5.1.2 no forced permissions | Mic, camera, notifications are asked when used and everything else works without them | ✅ | Keep the purpose strings honest (below) |
 | Privacy label / Data safety | See "What to declare" below | ⬜ | Fill both from one table |
@@ -202,14 +202,14 @@ How to review
    share a photo into the app from Photos (share extension), add the "Needs you" widget.
 
 User-generated content (1.2): long-press any message or tap a profile's "…" for Report and Block. Reports reach the
-tribe's host and moderators immediately (Settings > Privacy & safety > Reports). Hosts can filter words. Terms:
+tribe's host and moderators immediately (Settings > Privacy & presence > Privacy & safety > Reports). Hosts can filter words. Terms:
 <URL>/terms. For tribes run by us (including this review tribe) we act on reports within 24 hours.
 
 Code (2.5.2): the app does not download or run code. AI assistants run on members' own computers; the app shows their
 proposals and the user approves them. Project previews are the tribe's own web pages shown in a sandboxed web view.
 
-Account deletion (5.1.1(v)): Settings > Privacy & safety > Delete my account.
-Privacy policy: <URL>/privacy (also in Settings > Privacy & safety).
+Account deletion (5.1.1(v)): Settings > Account & sign-in > Delete my account.
+Privacy policy: <URL>/privacy (also in Settings > Privacy & presence).
 Contact: <support email>
 ```
 

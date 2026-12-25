@@ -115,7 +115,7 @@ The report ends with feature and UX ideas derived from what the run saw: dead co
 - **Start-up watchdog.** The shell counts as built when `TribeApp`, `TribeShell` and `TribeClient` exist, `body[data-view]` is set and the nest has rows.
   - If the shell has not built within about 6 s, or one of our own scripts threw (or failed to load) while the page was starting (until load + 0.8 s), self-heal unregisters service workers, deletes CacheStorage and reloads once. A sessionStorage guard, `tribecode.heal`, prevents reload loops.
   - If the start still fails, a calm card appears ("Something went wrong", Reload / Send report) instead of a half-built page. It is full-screen when the shell is missing, and a corner card when only a feature failed.
-  - The report goes to the bug inbox (`POST /api/bugs`, `auto: true`) with the last logs. It is sent automatically unless **Settings → Crash reports** is off.
+  - The report goes to the bug inbox (`POST /api/bugs`, `auto: true`) with the last logs. It is sent automatically unless **Settings › Privacy & presence › Crash reports** is off.
   - `?healWait=<ms>` shortens the watchdog for tests.
 - **Version check.** The server stamps every page it serves with `<meta name="tribe-version">`. On every WebSocket `hello` (connect and reconnect), and once through `/api/health` for pages with no tribe, the page's version is compared with the server's.
   - If they differ, a soft bar appears ("TribeCode was updated to vX. Reload to use it." Later / Reload). Reload clears stale caches first.

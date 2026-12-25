@@ -600,7 +600,7 @@ ${canEdit ? `        <section class="pj-context pj-files-slim${filesOpen ? ' ope
     function close() { m.classList.add('hidden'); removeEventListener('tribe:github', onIn); overview(); }
     addEventListener('tribe:github', onIn);
     body.querySelector('[data-close]').onclick = close;
-    if (window.TribeGitHub) window.TribeGitHub.mount($('#pj-gh-box')); else $('#pj-gh-box').textContent = 'Open Settings › GitHub to sign in.';
+    if (window.TribeGitHub) window.TribeGitHub.mount($('#pj-gh-box')); else $('#pj-gh-box').textContent = 'Open Settings › Projects and backup to sign in.';
   }
   function offerGithub(p) {
     const m = $('#invite-modal'), body = $('#invite-body'); if (!m || !body) return;

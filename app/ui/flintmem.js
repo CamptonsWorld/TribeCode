@@ -172,7 +172,7 @@
   async function saveSkill(name, steps) {
     if (!canCreate) return { text: 'Only builders and up can save tribe skills. Ask a host or admin to save this one.' };
     try { const r = await C.api('/flint/skills', { method: 'POST', body: { name, steps } }); skills.push(r.skill);
-      return { text: `Saved **/${r.skill.name}** for the whole tribe: ${r.skill.steps.map(s => `“${(s)}”`).join(' → ')}. Type /${r.skill.name} to run it; rename or edit it in Settings › Flint.`, acts: [act(`Run /${r.skill.name}`, 'ask', `/${r.skill.name}`), act('Edit skills', 'flintmem', 'settings')] }; }
+      return { text: `Saved **/${r.skill.name}** for the whole tribe: ${r.skill.steps.map(s => `“${(s)}”`).join(' → ')}. Type /${r.skill.name} to run it; rename or edit it in Settings › Plan & AI.`, acts: [act(`Run /${r.skill.name}`, 'ask', `/${r.skill.name}`), act('Edit skills', 'flintmem', 'settings')] }; }
     catch (e) { return { text: `I couldn't save it: ${(e.message)}` }; }
   }
   async function runSkill(sk) {
@@ -270,7 +270,7 @@
     if ((m = /^(?:my name is|call me|i'?m called)\s+([a-z][\w' -]{0,30})$/i.exec(text.replace(/[.!]+$/, '')))) return rememberIt(`My name is ${m[1].trim()}`, 'name', `Nice to meet you, ${(m[1].trim())}. I'll remember that.`);
     if ((m = /^(?:please\s+)?remember\s+(?:that\s+)?((?:i|i'?m|i am|my|me)\b[\s\S]{2,280})$/i.exec(text))) return rememberIt(m[1].replace(/[.!]+$/, ''));
     if (/^(what do you (know|remember) about me|who am i|what have you remembered|my memory|show (me )?my notes from flint)$/.test(t)) {
-      if (!mem.notes.length && !mem.style) return { text: 'I don\'t know anything about you yet. Tell me things like "remember I\'m learning CSS" or "call me Camp". Only you can see what I remember.', acts: [act('Open Settings › Flint', 'flintmem', 'settings')] };
+      if (!mem.notes.length && !mem.style) return { text: 'I don\'t know anything about you yet. Tell me things like "remember I\'m learning CSS" or "call me Camp". Only you can see what I remember.', acts: [act('Open Settings › Plan & AI', 'flintmem', 'settings')] };
       return { text: `Here's what you asked me to remember (only you can see it):\n${mem.notes.map(n => '• ' + n.text).join('\n')}${mem.style ? `\n• You like to learn with ${STYLE_NAME[mem.style]}.` : ''}`, acts: [act('Edit in Settings', 'flintmem', 'settings'), act('Forget everything', 'flintmem', 'forget')] };
     }
     if (/^forget (everything|all|it all|what you know)( about me)?$/.test(t)) return { text: 'Forget everything I remember about you? This can\'t be undone.', acts: [act('Yes, forget it all', 'flintmem', 'forget!'), act('Keep it', 'flintmem', 'noop')] };
@@ -307,7 +307,7 @@
     if (!on()) return { text: 'Connect to your tribe first, then I can remember things for you.' };
     try { const r = await C.api('/flint/memory', { method: 'POST', body: { text: textIn, kind } }); loaded = 0; await load(true); drawSettings();
       if (FF()) setTimeout(() => { const at = seen('#set-flintmem') || seen('#flint .fl-thread .fl-msg:last-child') || seen('.ff-thread .fl-msg:last-child') || seen('#flint'); if (at) FF().done(at, 'Remembered ✓'); }, 150);
-      return { text: r.same ? 'I already remember that.' : (reply || `Okay, I'll remember: “${(r.note.text)}”. Only you can see it, in Settings › Flint.`), acts: [act('What do you know about me?', 'ask', 'What do you know about me?')] }; }
+      return { text: r.same ? 'I already remember that.' : (reply || `Okay, I'll remember: “${(r.note.text)}”. Only you can see it, in Settings › Plan & AI.`), acts: [act('What do you know about me?', 'ask', 'What do you know about me?')] }; }
     catch (e) { return { text: `I couldn't save that: ${(e.message)}` }; }
   }
 

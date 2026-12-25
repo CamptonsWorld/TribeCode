@@ -63,7 +63,7 @@ Put Caddy in front for HTTPS (`caddy reverse-proxy --from tribe.example.com --to
 
 ## Phones: the private device link
 
-When a friend joins from a phone, the join page opens the app at a private link, `https://<host>/m/<key>/`. **Add to Home Screen** from there installs an app whose start address carries that key, so it opens already signed in (an iPhone Home Screen app does not share storage with Safari). Each key is stored hashed in `.tribe/devices.json` and can be signed out any time from **Settings → Devices & desktop app** (or **Signed-in devices** in `Ctrl K`). Signing a device out invalidates its key and every token it was given.
+When a friend joins from a phone, the join page opens the app at a private link, `https://<host>/m/<key>/`. **Add to Home Screen** from there installs an app whose start address carries that key, so it opens already signed in (an iPhone Home Screen app does not share storage with Safari). Each key is stored hashed in `.tribe/devices.json` and can be signed out any time from **Settings › Account & sign-in** (or **Signed-in devices** in `Ctrl K`). Signing a device out invalidates its key and every token it was given.
 
 Treat a `/m/<key>/` link like a password: anyone who has it is signed in as you until you sign that device out.
 

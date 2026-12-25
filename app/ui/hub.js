@@ -376,7 +376,7 @@
       if (!(window.TribeHost && window.TribeHost.isDesktop)) return join();
       await host();
       for (let i = 0; i < 60 && !connected(); i++) await new Promise(r => setTimeout(r, 250));
-      if (!connected()) return toast('Your tribe did not start. Settings has the log.');
+      if (!connected()) return toast('Your tribe did not start. Home says what to try.');
     }
     App().openInvite({ who: 'friend' });   // the one invite sheet (inviteone.js)
   }

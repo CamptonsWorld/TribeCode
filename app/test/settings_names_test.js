@@ -7,7 +7,7 @@
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const ROOT = path.join(__dirname, '..', '..'), ui = path.join(ROOT, 'app/ui'), server = path.join(ROOT, 'server');
 const plain = s => s.replace(/&amp;/g, '&').replace(/<[^>]*>/g, '').replace(/\\'/g, "'").trim();
-const files = [ui, server].flatMap(d => fs.readdirSync(d).filter(f => /\.(js|html)$/.test(f) && !/^(i18n|aiguides-data|guide-data)/.test(f)).map(f => path.join(d, f)));
+const files = [ui, path.join(ui, 'both'), server].flatMap(d => fs.readdirSync(d).filter(f => /\.(js|html)$/.test(f) && !/^(i18n|aiguides-data|guide-data)/.test(f)).map(f => path.join(d, f)));
 const src = Object.fromEntries(files.map(f => [path.relative(ROOT, f), fs.readFileSync(f, 'utf8')]));
 const set = src[path.join('app', 'ui', 'settings.js')];
 const tabs = [...set.slice(set.indexOf('const TABS = ['), set.indexOf('];', set.indexOf('const TABS = ['))).matchAll(/label: '([^']+)'/g)].map(m => plain(m[1]));

@@ -824,7 +824,7 @@
     out.push('</svg>');
     return new Blob([out.join('\n')], { type: 'image/svg+xml' });
   }
-  const fileName = ext => `${(boardName || 'whiteboard').replace(/[^\w-]+/g, '-').replace(/^-|-$/g, '') || 'whiteboard'}-${new Date().toISOString().slice(0, 10)}.${ext}`;
+  const fileName = ext => `${(boardName || 'whiteboard').replace(/[^\w-]+/g, '-').replace(/^-|-$/g, '') || 'whiteboard'}-${window.TribeUI.today()}.${ext}`;
   function download(blob, name) { const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
   async function runExport(kind) {
     commitEdit();

@@ -23,7 +23,7 @@
   const proj = () => (window.TribeProjects && window.TribeProjects.cur ? window.TribeProjects.cur() : null);
   const api = async (p, o) => { try { return await C().api(p, o); } catch { return null; } };
   const go = v => { const S = Shell(); if (S && S.go) S.go(v); else if (App()) App().show(v); };
-  const day = () => new Date().toISOString().slice(0, 10);
+  const day = () => window.TribeUI.today();
 
   // ---------- the journey every project walks: idea -> design -> build -> check -> publish -> share ----------
   const STAGES = [['idea', 'Idea'], ['design', 'Design'], ['build', 'Build'], ['check', 'Check'], ['publish', 'Publish'], ['share', 'Share']];

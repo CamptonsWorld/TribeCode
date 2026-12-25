@@ -146,8 +146,11 @@ def main():
             ph.evaluate("TribeFlint.openFull()")
             ph.wait_for_selector("#flint-full #ff-input", state="visible")
             sam_tok = ph.evaluate("TribeStore.get().server.token")
-            ask(ph, "remind me to charge the speaker tonight", "Added to Tasks", scope="#flint-full", inp="#ff-input")
-            assert any(x["title"] == "Charge the speaker" for x in tasks(sam_tok))
+            # a time of day makes it a real reminder; only a day makes it a task that is due then
+            ask(ph, "remind me to charge the speaker tonight", "I’ll remind you", scope="#flint-full", inp="#ff-input")
+            assert [r["text"] for r in ph.evaluate("TribeClient.api('/sched?ch=general')")["reminders"]] == ["Charge the speaker"]
+            ask(ph, "remind me to pack the speaker tomorrow", "Added to Tasks", scope="#flint-full", inp="#ff-input")
+            assert any(x["title"] == "Pack the speaker" for x in tasks(sam_tok))
             ask(ph, "whats overdue", None, scope="#flint-full", inp="#ff-input")
             w = ph.evaluate("document.documentElement.scrollWidth"); assert w <= 391, w
             if take: ph.wait_for_timeout(300); ph.screenshot(path=str(SHOTS / "flint-local-phone.png"))

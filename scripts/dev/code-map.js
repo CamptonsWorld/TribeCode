@@ -11,6 +11,7 @@ const ROOT = path.resolve(__dirname, '..', '..'), OUT = path.join(ROOT, 'docs', 
 const AREAS = [
   ['server', 'The tribe server', /\.js$/, 'Plain Node, no packages. `index.js` starts everything and answers `/api`; each other file is one feature or one shared piece. Most features have a screen of the same name in `app/ui`.'],
   ['app/ui', 'The app people see', /\.js$/, 'Plain browser JavaScript, loaded by `index.html`. A file ending in `-core` or `core` has no screen: the browser, the server and the tests share it. The styles are in the `.css` file of the same name.'],
+  ['app/ui/both', 'Parts that run in both places', /\.js$/, 'The same file runs on a tribe’s computer (`server/<name>.js` is a one-line wrapper) and in a tribe that lives in a browser (`app/ui/soloserver.js`). What such a file may use: [COPIES.md](COPIES.md).'],
   ['app/ui/canvas', 'The design canvas', /\.js$/, ''],
   ['app/ui/sitefx', 'Moving backgrounds for websites', /\.js$/, ''],
   ['app/src-tauri/src', 'The desktop app', /\.rs$/, 'A Tauri window around the same app, with the server inside it.'],

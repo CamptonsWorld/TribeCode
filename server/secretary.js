@@ -32,7 +32,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const gitutil = require('./gitutil');
 
-const SYS = new Set(['tribecode', 'secretary', 'brain']);
+const SYS = new Set(['tribecode', 'secretary', 'brain', 'flint']);
+const CALLED = /^\/(task|decide|vote)\b|^@(?:secretary|flint)\b/i;   // a line for a helper is not part of the talk
 const TEXT_EXT = new Set(['md', 'markdown', 'txt', 'js', 'mjs', 'cjs', 'ts', 'tsx', 'jsx', 'py', 'json', 'css', 'html', 'rs', 'go', 'java', 'c', 'h', 'cpp', 'cs', 'rb', 'sh', 'yml', 'yaml', 'toml', 'csv', 'lua', 'gd', 'swift', 'kt']);
 const CODE_EXT = new Set(['js', 'mjs', 'cjs', 'ts', 'tsx', 'jsx', 'py', 'rs', 'go', 'java', 'c', 'h', 'cpp', 'cs', 'rb', 'sh', 'lua', 'gd', 'swift', 'kt', 'css', 'html']);
 const STOP = new Set(('that this with have from they will would there their what when where which about just like think make made also some more then than into them been were your yours okay yeah gonna wanna want really could should maybe thing things good great nice lets going doing done work working today tomorrow yesterday tribe tribecode project message note notes added update updated start starting still very much many only over after before because something anything everything every each well here sure know look looks take give used using first last next same other another again even those these being does while such both between around without within morning evening hello thanks thank cool awesome right left back down make makes made need needs needed want wants come comes came said says tell told time times kind sort stuff people someone everyone anyone guys folks didn doesn isn wasn aren hasn haven couldn wouldn shouldn mine ours theirs also any all can cant will dont didnt doesnt isnt wasnt arent wont thats whats heres theres youre theyre were well shes hes just yes nope sounds sound plan plans try trying tried new old big small little lot lots bit way ways day days week weeks one two three four five six seven eight nine ten once every how why who whom whose did has had was are the and for not but you our its out off get got put see seen saw use say able across along already always among became become becomes beside besides beyond came cannot during either else enough ever except far few further hence however indeed instead later least less likely may might mostly must near nearly neither never none nor often otherwise perhaps please quite rather shall since soon than thereafter therefore though through thus together toward towards under unless until upon usually via whatever whenever wherever whether whole whose within yet secretary brain claude agent agents task tasks chat voice image file files doc docs commit commits idea ideas thought thoughts stuff').split(/\s+/));
@@ -162,7 +163,7 @@ module.exports = function secretary({ secsum = null, P, store, pstore, brain, do
       if (m.vote) out.push(mkItem({ at: m.at, kind: 'vote', by: m.by, text: `Vote: ${m.vote.q || m.text}${m.vote.status && m.vote.status !== 'open' ? ` (${m.vote.status})` : ''}`, ref }));
       else if (m.media && m.media.kind === 'voice') { if (m.text) out.push(mkItem({ at: m.at, kind: 'voice', by: m.by, text: m.text, ref })); }
       else if (m.media && m.media.kind === 'image') out.push(mkItem({ at: m.at, kind: 'image', by: m.by, text: `Image ${m.media.file || ''} (${m.media.mime || 'image'})${m.text ? ': ' + m.text : ''}`, ref }));
-      else if (m.text && !/^\/(task|decide|vote)\b/i.test(m.text) && !/^@secretary\b/i.test(m.text.trim())) out.push(mkItem({ at: m.at, kind: DECIDE_RE.test(m.text) ? 'decision' : 'chat', by: m.by, text: m.text, ref }));
+      else if (m.text && !CALLED.test(m.text.trim())) out.push(mkItem({ at: m.at, kind: DECIDE_RE.test(m.text) ? 'decision' : 'chat', by: m.by, text: m.text, ref }));
     }
     if (chat.length) st.chatAt = chat[chat.length - 1].at;
     // docs (dropped files become docs too): new or changed since the last tick
@@ -549,7 +550,7 @@ module.exports = function secretary({ secsum = null, P, store, pstore, brain, do
       // not read yet (the secretary is off, or between runs): today's chat and voice-note transcripts straight from the log
       const seen = new Set(talk.filter(it => it.ref && it.ref.type === 'chat').map(it => it.ref.id));
       for (const msg of pstore.readJSONL('chat/general.jsonl', 600)) {
-        if (msg.deleted || SYS.has(msg.by) || !msg.text || seen.has(msg.id) || localDay(new Date(msg.at)) !== d || /^\/(task|decide|vote)\b|^@secretary\b/i.test(msg.text.trim())) continue;
+        if (msg.deleted || SYS.has(msg.by) || !msg.text || seen.has(msg.id) || localDay(new Date(msg.at)) !== d || CALLED.test(msg.text.trim())) continue;
         talk.push(mkItem({ at: msg.at, kind: msg.media && msg.media.kind === 'voice' ? 'voice' : 'chat', by: msg.by, text: msg.text, ref: { type: 'chat', id: msg.id } }));
       }
       const dg = secsum ? secsum.digest(talk, { members: getMembers().map(x => ({ id: x.id, name: x.name })), now: new Date(d + 'T12:00:00') }) : null;

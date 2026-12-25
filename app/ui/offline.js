@@ -142,7 +142,7 @@
   const CLOCK = KEY + '.clock';
   async function clock() {
     if (!solo() || !active() || eph) return;
-    const run = async () => { if (Date.now() - (Number(rawGet(CLOCK)) || 0) < 12000) return; try { localStorage.setItem(CLOCK, String(Date.now())); } catch {} const x = await serve(); if ((await upToDate()) !== false && active()) x.tick(); };
+    const run = async () => { if (Date.now() - (Number(rawGet(CLOCK)) || 0) < 12000) return; const x = await serve(); if ((await upToDate()) === false || !active()) return; try { localStorage.setItem(CLOCK, String(Date.now())); } catch {} x.tick(); };
     try { if (navigator.locks) await navigator.locks.request(CLOCK, { ifAvailable: true }, l => (l ? run() : null)); else await run(); } catch {}
   }
   setTimeout(clock, 4000); setInterval(clock, 15000); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(clock, 600); });
@@ -1056,7 +1056,7 @@
       // sent by the app itself, not by a tap: this device's public keys, its Tribe ID, how far you have read. Nobody else is here to
       // tell, so that is fine; unanswered, each of them raised the "The demo can't do this" card (on opening it, and on every message)
       case 'keys': case 'identity': if (POST && !b) return ok({ ok: true }); break;
-      case 'chan2': if (POST && b === 'read') return ok({ ok: true }); break;
+      case 'chan2': if (POST && b === 'read') return ok({ ok: true }); if (GET && !b && solo()) return ok({ status: { presence: (db.away || {}).presence || 'online', until: (db.away || {}).until || null, auto: !!(db.away || {}).auto } }); break;   // still "away" after a reload; soloserver.js changes it
       case 'guide': { const g = await bundled('guide-pages.json'); const pages = (g && g.pages) || []; if (!b) return ok({ pages, paths: (g && g.paths) || [] }); const pg = pages.find(x => x.slug === b) || ((g && g.paths) || []).find(x => x.slug === b); return pg ? ok(pg) : no(404, 'no such page'); }   // feat/calm-parity: the Guide ships inside the app
       case 'me': if (GET && !b) return ok({ member: presence().find(m => m.id === 'me') });
         if (b === 'learn' && (GET || PUT)) return ok({ track: (body && body.track) || {} });   // lesson progress (lessons.js) stays on the device in the demo; without this every tick raised the "needs the tribe online" card

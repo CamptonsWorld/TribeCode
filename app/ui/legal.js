@@ -56,7 +56,7 @@
   async function pick(id) {
     try { cur = (await api('/legal/' + encodeURIComponent(id))).template; } catch (e) { toast(e.message); return; }
     vals = {}; for (const f of cur.fields) if (f.default != null && f.type === 'select') vals[f.key] = f.default;
-    if (cur.fields.some(f => f.key === 'effective_date')) vals.effective_date = new Date().toISOString().slice(0, 10);
+    if (cur.fields.some(f => f.key === 'effective_date')) vals.effective_date = window.TribeUI.today();
     form();
   }
   const field = f => {

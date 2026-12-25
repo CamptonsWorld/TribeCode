@@ -80,7 +80,7 @@ function lanes({ P, base, store, getMembers, perms, bugs, suggest = () => null, 
   // ---------- adding ----------
   function decide(pid, me, { title, why = '', by, link }) {
     return inP(pid, () => {
-      const day = new Date().toISOString().slice(0, 10), rel = `decisions/${day}-${slug(title).slice(0, 60) || 'decision'}.md`;
+      const d = new Date(), day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, rel = `decisions/${day}-${slug(title).slice(0, 60) || 'decision'}.md`;
       const meta = { date: day, by: by || me.id, savedBy: me.id, ...(link ? { channel: link.channel, msg: link.msgId } : {}), ...(why ? { why: clip(why, 400) } : {}) };
       store.writeMd(rel, meta, `# ${title}\n\n${why ? `${why}\n\n` : ''}${link ? `Decided in #${link.channel}.` : `Logged on the Work board by ${nameOf(me.id)}.`}`);
       try { touch(pid); } catch {}

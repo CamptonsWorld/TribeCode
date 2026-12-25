@@ -999,7 +999,9 @@
     "make a proposal",
     "decide together",
     "start a poll",
-    "ask the group to choose"
+    "ask the group to choose",
+    "how do votes work",
+    "how does voting work"
    ],
    "steps": [
     "Open Proposals and press New proposal. Ctrl K finds it.",

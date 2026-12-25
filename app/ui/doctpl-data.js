@@ -135,9 +135,10 @@
   const GROUPS = ['Rituals', 'Plans', 'People', 'Reports', 'Premium'];
   const byId = id => T.find(t => t.id === id) || null;
 
+  const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;   // the day where the person is, not in London
   // Markdown for a template and its answers. Empty sections stay as visible prompts, so the doc is useful at once.
   function render(t, v = {}, o = {}) {
-    const date = o.date || new Date().toISOString().slice(0, 10), clean = s => String(s == null ? '' : s).replace(/\r\n/g, '\n').trim();
+    const date = o.date || localDay(), clean = s => String(s == null ? '' : s).replace(/\r\n/g, '\n').trim();
     const out = [`# ${t.title}${o.suffix ? ' · ' + o.suffix : ''}`, ''];
     const metas = t.qs.filter(q => q.meta && clean(v[q.key]));
     if (metas.length) out.push(metas.map(q => `**${q.h}:** ${clean(v[q.key]).replace(/\n/g, ', ')}`).join(' · '), '');
@@ -157,7 +158,7 @@
       mine: () => list(tasks.filter(x => x.status !== 'done' && x.assignee === me.id).map(x => x.title)) || list(tasks.filter(x => x.status === 'doing').map(x => x.title)),
       members: () => (ctx.members || []).filter(m => m.role !== 'agent' && m.role !== 'spectator').map(m => m.name).join(', '),
       project: () => ctx.project || '',
-      today: () => new Date().toISOString().slice(0, 10),
+      today: () => localDay(),
     };
     const out = { ...v }, filled = [];
     for (const q of empty(t, v)) { const f = q.basic && src[q.basic] && src[q.basic](); if (f) { out[q.key] = f; filled.push(q.key); } }

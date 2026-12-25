@@ -323,7 +323,7 @@
   def({ id: 'streak', group: 'time', title: 'Daily streak', what: 'Counts the days in a row something was ticked and shows the streak.',
     words: ['daily streak', 'streak counter', 'days in a row', 'habit streak', 'keep a streak', 'count my streak'], weak: ['streak'],
     fn: function (root, k) {
-      var day = function (d) { return new Date(d).toISOString().slice(0, 10); }, days = k.ls.get('streakDays', []);
+      var day = function (d) { d = new Date(d); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }, days = k.ls.get('streakDays', []);
       var count = function () { var n = 0, d = new Date(); if (days.indexOf(day(d)) < 0) d.setDate(d.getDate() - 1); while (days.indexOf(day(d)) >= 0) { n++; d.setDate(d.getDate() - 1); } return n; };
       var el = document.createElement('p'); el.className = 'tcf-streak'; k.bar().appendChild(el);
       var show = function () { var n = count(); el.textContent = n ? n + (n === 1 ? ' day streak' : ' day streak') : 'Tick something to start a streak'; };

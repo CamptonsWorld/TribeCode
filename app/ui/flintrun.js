@@ -85,7 +85,7 @@
   }
   async function standup() {
     if (!connected()) return { text: 'Standups live in a tribe.' };
-    const tasks = (await api('/tasks')).tasks || [], st = C().state(), today = new Date().toISOString().slice(0, 10), since = Date.now() - 864e5;
+    const tasks = (await api('/tasks')).tasks || [], st = C().state(), today = window.TribeUI.today(), since = Date.now() - 864e5;
     const people = (st.members || []).filter(m => m.role !== 'spectator' && m.role !== 'agent');
     const line = m => {
       const mine = tasks.filter(t => t.assignee === m.id || (!t.assignee && m.id === me().id));

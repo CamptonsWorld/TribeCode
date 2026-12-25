@@ -213,7 +213,9 @@
     const mine = tasks.filter(t => t.assignee === me);
     mine.filter(t => t.status === 'doing').forEach(t => add(t.title, 'You started it: finish it first', 'task', t.id));
     mine.filter(t => t.due && t.due <= today).sort((a, b) => String(a.due).localeCompare(String(b.due))).forEach(t => add(t.title, t.due < today ? `Overdue since ${t.due}` : 'Due today', 'task', t.id));
-    (ctx.events || []).filter(e => e && String(e.start || e.at || e.date || '').slice(0, 10) === today).slice(0, 2).forEach(e => add(e.title, `At ${String(e.start || e.at || '').slice(11, 16) || 'some point today'}`, 'event', e.id));
+    // an event's time is kept in London time ("…Z"): the day and the hour are the ones where this person is
+    const when = e => { const t = String(e.start || e.at || e.date || ''), d = /T\d/.test(t) ? new Date(t) : null; return d && !Number.isNaN(+d) ? [ymd(d), e.allDay ? '' : `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`] : [t.slice(0, 10), '']; };
+    (ctx.events || []).filter(e => e && when(e)[0] === today).slice(0, 2).forEach(e => add(e.title, `At ${when(e)[1] || 'some point today'}`, 'event', e.id));
     tasks.filter(t => t.status === 'review' && t.assignee !== me).slice(0, 2).forEach(t => add(`Review “${t.title}”`, 'Someone is waiting for a second look', 'task', t.id));
     mine.filter(t => t.status !== 'doing').slice(0, 2).forEach(t => add(t.title, t.due ? `Due ${t.due}` : 'On your list', 'task', t.id));
     const free = tasks.filter(t => !t.assignee && t.status !== 'review'); if (free.length) add(free[0].title, `Nobody's on it yet (${free.length} like this)`, 'task', free[0].id);

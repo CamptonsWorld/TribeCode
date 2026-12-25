@@ -336,7 +336,7 @@
   function secTalk(pid, day) {
     const db = K().db(), s = bag('secretary', pid), out = [];
     for (const m of db.chat[pid] || []) {
-      if (!m.text || m.deleted || m.by === 'tribecode' || m.by === 'secretary' || dayOf(m.at) !== day || /^\/(task|decide|vote)\b|^@secretary\b/i.test(String(m.text).trim())) continue;
+      if (!m.text || m.deleted || ['tribecode', 'secretary', 'flint'].includes(m.by) || dayOf(m.at) !== day || /^\/(task|decide|vote)\b|^@(?:secretary|flint)\b/i.test(String(m.text).trim())) continue;
       out.push({ at: m.at, kind: m.media && m.media.kind === 'voice' ? 'voice' : 'chat', by: m.by, who: K().nameOf(m.by), text: m.text });
     }
     for (const n of s.notes || []) if (dayOf(n.at) === day) out.push(n);
@@ -416,7 +416,7 @@
     const tasks = db.tasks[pid] || [], open = tasks.filter(t => t.status !== 'done'), done = tasks.filter(t => t.status === 'done');
     const vision = String((db.vision || {})[pid] || p.bio || '').replace(/^#.*\n/, '').trim() || 'What we are making and why, in a sentence or two.';
     const li = (l, f) => l.length ? l.slice(0, 12).map(f).join('\n') : '- ';
-    const today = new Date().toISOString().slice(0, 10);
+    const today = window.TribeUI.today();
     const title = { launch: `${p.name} launch plan`, readme: `${p.name} README`, notes: `Meeting notes ${today}`, changelog: `${p.name} changelog` }[kind];
     const md = {
       launch: `# ${title}\n\n## What we're launching\n\n${vision}\n\n## Done\n\n${li(done, t => `- ${t.title}`)}\n\n## Before launch\n\n${li(open, t => `- [ ] ${t.title}`)}\n\n## Launch day\n\n- Where we share it\n- Who posts what\n`,

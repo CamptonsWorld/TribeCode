@@ -49,7 +49,7 @@
   function maybeAsk() {
     if (navigator.webdriver || /[?&](demo=|skipIntro|welcome)/.test(location.search) || (window.TribeOffline && window.TribeOffline.active && window.TribeOffline.active())) return;
     if (ls.get(DONE, '')) return;
-    const today = new Date().toISOString().slice(0, 10), days = ls.get(DAYS, []);
+    const today = window.TribeUI.today(), days = ls.get(DAYS, []);
     if (!days.includes(today)) { days.push(today); ls.set(DAYS, days.slice(-10)); }
     if (days.length < 5) return;
     ls.set(DONE, 'asked:' + Date.now());

@@ -30,6 +30,7 @@ jobs:
         env: { TRIBE_NO_DOWNLOAD: '1', TRIBE_TEST: '1' }
         run: |
           git config --global user.name "TribeCode CI"; git config --global user.email "ci@tribecode.org"
+          node app/test/suite_whole_test.js
           node app/test/bundle_test.js
           node app/test/sidecar_boot_test.js
           node app/test/ot_test.js

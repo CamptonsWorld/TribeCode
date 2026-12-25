@@ -69,6 +69,7 @@
       if (sh && sh.go) return sh.go(key);
     } catch {}
   }
+  const tr = x => (window.TribeI18n && window.TribeI18n.t && window.TribeI18n.t(x, x)) || x;
   const visible = el => { if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
   // p6: prefer a match nothing covers (an open tool can hide the dashboard's copy of the same control); else the first with a size
   const clear = el => { const r = el.getBoundingClientRect(), x = Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), y = Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2)); const h = document.elementFromPoint(x, y); return !!h && (h === el || el.contains(h)); };
@@ -78,7 +79,7 @@
   function tour(steps) {
     const id = ++tourN; let i = 0;
     const next = () => { if (id !== tourN || i >= steps.length) return; const s = steps[i++]; let n = 0;
-      const tick = () => { if (id !== tourN) return; const el = find(s.sel); if (el) { place(el, s.say); if (ring) ring.dataset.step = String(i); return setTimeout(() => { if (id === tourN && ring) next(); }, 2600); } if (++n < 25) setTimeout(tick, 120); else next(); };
+      const tick = () => { if (id !== tourN) return; const el = find(s.sel); if (el) { place(el, s.say, () => find(s.sel)); if (ring) ring.dataset.step = String(i); return setTimeout(() => { if (id === tourN && ring) next(); }, 2600); } if (++n < 25) setTimeout(tick, 120); else next(); };
       tick(); };
     next();
   }
@@ -86,7 +87,7 @@
     const L = LESSONS[f]; if (!L) return;
     go(L.show.go);
     if (L.tour) { if (card) card.hidden = true; return setTimeout(() => tour(L.tour), 200); }
-    const g = begin(); let n = 0, sel = L.show.sel, alt = false; const tick = () => { if (!live(g)) return; const el = find(sel); if (el) return place(el, L.show.say); if (n === 10 && !alt) { const a = phoneAlt(sel); if (a) { alt = true; sel = a; } } if (++n < 30) setTimeout(tick, 120); else say(notHere(), 'warn'); };
+    const g = begin(); let n = 0, sel = L.show.sel, alt = false; const tick = () => { if (!live(g)) return; const el = find(sel); if (el) return place(el, L.show.say, () => find(sel)); if (n === 10 && ask(g)) return; if (n === 10 && !alt) { const a = phoneAlt(sel); if (a) { alt = true; sel = a; } } if (++n < 30) setTimeout(tick, 120); else say(notHere(), 'warn'); };
     setTimeout(tick, 150);
   }
   // p6: Flint's full page sits over the app; ringing something behind it showed nothing. Close it first.
@@ -99,10 +100,12 @@
     ['#flint-full', () => W0.TribeFlint.closeFull()],
     ['#pvw', () => W0.TribePreview.close()],   // a phone: Show me pressed in Flint's own sheet rang the app behind it
     ['#vr, .vr-scrim', () => W0.TribeVersions.close()],
-    ['.ph-scrim', () => { const sc = [...document.querySelectorAll('.ph-scrim')].pop(); if (!sc) throw 0; sc.click(); }],   // any other phone-style sheet: its scrim closes it
-    ['.ssn-veil', () => document.querySelector('.ssn-veil').click()],   // your agent's sheets (session.js): a click beside one closes it
+    ['.ph-scrim', sc => sc.click()],   // any other phone-style sheet: its scrim closes it
+    ['.ssn-veil', v => v.click()],   // your agent's sheets (session.js): a click beside one closes it
     ['#settings-modal', () => W0.TribeSettings.close()], ['#nf-settings', () => document.querySelector('#nf-settings [data-x]').click()],
-    ['.ui-sheet, .ui-scrim', () => { const all = document.querySelectorAll('.ui-sheet'), x = all.length && all[all.length - 1].querySelector('.ui-x'); if (!x) throw 0; x.click(); }]];
+    ['#invite-modal', () => document.querySelector('#invite-modal').click()],   // the window that Invite, an idea and a bug open in: a click beside its card closes it
+    ['#wdz', () => W0.TribeSiteDesigner.close()],   // the website designer keeps its draft
+    ['.ui-veil, .ui-scrim', v => { v.click(); if (v.isConnected && !v.childElementCount && !document.querySelector('.ui-sheet')) v.remove(); }]];   // a click beside a window's card closes it; a veil whose window is gone goes too
   // p6: on a phone some controls live somewhere else (the ? menu, Flint's own sheet, More in the designer, the drawer's +,
   // the dashboard's people button). When the desktop control is not on screen, open the phone's version and ring that.
   const PHONE_ALT = [
@@ -119,35 +122,54 @@
     try { if (a[1]) a[1](); } catch {}
     return a[2] || sel;
   }
-  function clearCover(el) {
-    // a phone: the section list is a drawer off the left edge; a control in it was ringed off screen. Slide it in (the ring follows).
-    try { if (!document.body.classList.contains('drawer-open') && el.closest('.window > .side') && el.getBoundingClientRect().right <= 0) document.body.classList.add('drawer-open'); } catch {}
-    for (let i = 0; i < 3; i++) {
-      const r = el.getBoundingClientRect(), x = Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), y = Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2));
-      const h = document.elementFromPoint(x, y); if (!h || h === el || el.contains(h)) return;
-      const c = COVERS.find(([sel]) => { const L = h.closest(sel); return L && !L.contains(el); }); if (!c) return;
-      try { c[1](); } catch { return; }
-    }
+  // what lies over the middle of it, or null
+  function over(el) {
+    const r = el.getBoundingClientRect(), x = Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), y = Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2)), h = document.elementFromPoint(x, y);
+    return !h || h === el || el.contains(h) ? null : h;
   }
+  const SHUT = '.ui-x, .su-x, .nx-x, .od-needs-x, [data-x], [data-close], [aria-label="Close"]';
+  function clearCover(el) {
+    for (let i = 0; i < 4; i++) {
+      const h = over(el), on = sel => { const L = h.closest(sel); return L && !L.contains(el) ? L : null; }; if (!h) break;
+      const c = COVERS.find(([sel]) => on(sel));
+      if (c) { try { c[1](on(c[0])); } catch { break; } continue; }
+      const w = on('[role="dialog"], .ui-sheet, .od-needs, .nx-nudge'), x = w && w.querySelector(SHUT); if (!x) break;   // any other window has its own way to close
+      x.click();
+    }
+    // a phone: the section list is a drawer off the left edge. It slides in for a control that is in it, and out of the way of any
+    // other. After the windows: closing one of those is a click, and a click beside the drawer closes it.
+    if (innerWidth <= 820) document.body.classList.toggle('drawer-open', !!el.closest('.window > .side'));
+  }
+  // A tool that asks something first lies over its own parts: the question is what to point at then.
+  const FIRST = [['#wdz-start', '.wdz-kmain, .wdz-start-in']];
+  const question = h => { for (const [sel, part] of FIRST) { const q = h ? h.closest(sel) : [...document.querySelectorAll(sel)].find(visible); if (q) return q.querySelector(part); } return null; };
+  function first(el) { const h = over(el), q = h && question(h); return q && !q.contains(el) ? q : null; }
+  // A control that isn't there yet, because a tool asks something first: point at the question. Answers whether there was one.
+  function ask(g) { const q = (g == null || live(g)) && question(); if (q) place(q, tr(PICK)); return !!q; }
+  const PICK = 'Pick one of these first. Then press Show me again.';
   // p6: the ring follows its target while it is up (a panel that settles, a list that grows, a scroll), and the tip is
   // measured before it is placed, so it sits below or above the target and never on top of it.
   let follow = 0;
-  function fit(el, tip) {
-    if (!ring || !el.isConnected) return;
+  function fit(tip, again) {
+    if (!ring) return;
+    if (!ring._el.isConnected && again) ring._el = again() || ring._el;   // its place was drawn anew: the same control, found again
+    const el = ring._el; if (!el.isConnected) return;
     const r = el.getBoundingClientRect();
     ring.style.left = `${Math.max(4, r.left - 4)}px`; ring.style.top = `${Math.max(4, r.top - 4)}px`; ring.style.width = `${r.width + 8}px`; ring.style.height = `${r.height + 8}px`;
     const th = tip.offsetHeight || 60, tw = tip.offsetWidth || 250, below = r.bottom + 12, above = r.top - 12 - th;
     const top = below + th <= innerHeight - 8 ? below : above >= 8 ? above : Math.max(8, Math.min(innerHeight - th - 8, r.top + 8));
     tip.style.left = `${Math.min(innerWidth - tw - 8, Math.max(8, r.left))}px`; tip.style.top = `${top}px`;
   }
-  function place(el, text) {
+  function place(el, text, again, late) {
     drop(); clearCover(el);
+    const q = first(el); if (q) { el = q; text = tr(PICK); again = null; }
     try { el.scrollIntoView({ block: 'nearest' }); if (!clear(el)) el.scrollIntoView({ block: 'center' }); } catch {}   // Flint's box at the bottom of a phone lies over the last lines of a page
     ring = document.createElement('div'); ring.className = 'fls-ring'; ring.setAttribute('role', 'status'); ring._el = el;   // p6: what it rings (the demo rings check reads it)
     const tip = document.createElement('p'); tip.className = 'fls-tip'; tip.textContent = text;
     ring.appendChild(document.createElement('span')); document.body.appendChild(ring); document.body.appendChild(tip); ring._tip = tip;
-    fit(el, tip);
-    clearInterval(follow); const mine = ring; follow = setInterval(() => { if (ring !== mine) return clearInterval(follow); fit(el, tip); }, 200);
+    fit(tip, again);
+    clearInterval(follow); const mine = ring; let n = 0;
+    follow = setInterval(() => { if (ring !== mine) return clearInterval(follow); fit(tip, again); if (++n === 2 && !late && over(ring._el)) place(ring._el, text, again, true); }, 200);   // something opened over it a moment later
     clearTimeout(ringT); ringT = setTimeout(unring, 7000);
     if (card) card.hidden = true;
   }
@@ -162,5 +184,5 @@
   const begin = () => ++gen, live = g => g === gen;
   function unring() { drop(); }
   addEventListener('pointerdown', e => { if (ring && !e.target.closest('.fls-tip')) drop(); }, true);
-  return { LESSONS, FEATURES, open, close, showMe, tour, ring: (el, text, g) => { if (g == null || live(g)) place(el, text); }, unring, begin, live, phoneAlt, notHere };
+  return { LESSONS, FEATURES, open, close, showMe, tour, ring: (el, text, g, again) => { if (g == null || live(g)) place(el, text, again); }, ask, unring, begin, live, phoneAlt, notHere };
 });

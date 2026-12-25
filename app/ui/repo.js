@@ -59,15 +59,15 @@
       loadBranches();
     } catch (e) {
       // feat/mobile-complete: a tribe that lives only on this phone has no git; say so calmly, with GitHub-from-the-phone and the next options
-      if (window.TribeOffline && window.TribeOffline.solo && window.TribeOffline.solo() && window.TribeNextOpts) return renderLocal();
+      const O = window.TribeOffline, not = O && (O.solo() && window.TribeNextOpts ? window.TribeNextOpts.card('repo') : O.missing(e)); if (not) return renderAway(not);
       toast('Could not load the code repository: ' + e.message);
     }
   }
-  // none: no code yet · wait: being read · ok: all of it. CSS hides the cards that have nothing to say (repo.css).
+  // none: no code yet · wait: being read · ok: all of it · away: a tribe in a browser. CSS hides the cards that have nothing to say (repo.css).
   const phase = k => { $('#view-repo').dataset.code = k; };
-  function renderLocal() {
-    phase('none'); $('#repo-sub').textContent = '';
-    $('#repo-strip').innerHTML = window.TribeNextOpts.card('repo');
+  function renderAway(card) {
+    phase('away'); $('#repo-sub').textContent = '';
+    $('#repo-strip').innerHTML = card;
     for (const id of ['#cr-list', '#br-list', '#int-list', '#ap-body', '#act-list', '#cm-list']) $(id).innerHTML = '';
     $('#cr-card').hidden = $('#int-card').hidden = true;
   }

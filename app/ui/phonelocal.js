@@ -21,8 +21,9 @@
   const round = n => Math.round(Number(n) * 100) / 100;
   const monthOf = s => String(s || '').slice(0, 7);
 
+  const nudge = (feature, ms) => { try { if (soloOnly() && window.TribeNextOpts) setTimeout(() => window.TribeNextOpts.nudge(feature), ms); } catch {} };   // "where should it live?" is a question about a real tribe, not about a demo
   function needsHost(feature, msg) {
-    try { window.TribeNextOpts && setTimeout(() => window.TribeNextOpts.nudge(feature), 60); } catch {}
+    nudge(feature, 60);
     const why = window.TribeNextOpts ? window.TribeNextOpts.why(feature) : 'This needs a computer or a host.';
     return [409, { error: msg || why, needsHost: feature }];
   }
@@ -46,7 +47,7 @@
       if (e === 'publish' && method === 'POST') {
         const pages = (s.config && Array.isArray(s.config.pages) ? s.config.pages : [{}]).map((p, i) => (i ? `${(p && p.slug) || 'page' + i}.html` : 'index.html'));
         s.published = iso(); save();
-        try { window.TribeNextOpts && setTimeout(() => window.TribeNextOpts.nudge('publish'), 300); } catch {}
+        nudge('publish', 300);
         return ok({ files: pages, dir: 'this device (Download gives you the files; a public link needs a host)', local: true });
       }
     }
@@ -323,9 +324,9 @@
   function context(pid) {
     const p = project(pid), db = K().db(), tasks = (db.tasks || {})[pid] || [];
     const md = [`# ${p.name || 'Project'} · TRIBE_CONTEXT.md`, '', p.bio ? p.bio : '', '', '## Vision', (db.vision || {})[pid] || '_Not written yet._', '', '## Open tasks',
-      ...(tasks.filter(t => t.status !== 'done').slice(0, 20).map(t => `- ${t.title}`)), tasks.some(t => t.status !== 'done') ? '' : '_None yet._', '',
-      '## Where it lives', 'Saved on this device only. Share it for friends and agents.'].join('\n');
-    return ok({ text: md, markdown: md, path: 'TRIBE_CONTEXT.md', bytes: md.length });
+      ...(tasks.filter(t => t.status !== 'done').slice(0, 20).map(t => `- ${t.title}`)), tasks.some(t => t.status !== 'done') ? '' : '_None yet._',
+      ...(soloOnly() ? ['', '## Where it lives', 'Saved on this device only. Share it for friends and agents.'] : [])].join('\n');
+    return new Response(md, { status: 200, headers: { 'Content-Type': 'text/markdown; charset=utf-8' } });   // the file itself, as a host sends it
   }
 
   // ---------- the Secretary without AI (server/secretary.js summary + actions, app/ui/secsum.js), on this device ----------
@@ -490,8 +491,16 @@
       updated: pick === 'none' ? null : updates[pick], main: pid, pinned: false, isMain: true, canPin: false, canSwitch: true, signals: {}, local: true };
   }
 
-  function route(method, parts, q, body, headers) {
-    if (!soloOnly()) return null;
+  const route = (...a) => (soloOnly() ? answer(...a) : null);
+  // A demo keeps what you make in its tools too: a website, an app, a video; and the pages that read what is there work in it.
+  // offline.js asks here for what the demo has no pretend answer of its own for. What needs a computer or other people is not
+  // here, and the demo says so itself.
+  const TOOLS = /^(site-config|site-autofill|site-comments|app-config|app-comments|motion|website|ledger|ledger\.csv)$/, PAGES = /^(secretary|academy|context|drift|captures|packs|inspo)$/;
+  async function forDemo(method, parts, q, body, headers) {
+    if (!(parts[0] === 'projects' ? TOOLS.test(parts[2] || '') : PAGES.test(parts[0]))) return null;
+    const r = await answer(method, parts, q, body, headers); return r && r[1] && r[1].needsHost ? null : r;
+  }
+  function answer(method, parts, q, body, headers) {
     // the dashboard band's "show this" and build signals: nothing to keep in a tribe with one device, and never a "needs the tribe online" card
     if (parts[0] === 'dash') {
       const hp = headers && headers['x-project'], bp = hp && K().proj(hp) ? hp : K().cur();
@@ -520,7 +529,7 @@
       case 'tasks': if (b === 'settings') { const s = bag('tasks'); s.settings = s.settings || { mode: 'lead', claimLimit: 0, agentAutoAccept: false }; if (method === 'PUT') { if (B.mode) s.settings.mode = B.mode === 'council' ? 'council' : 'lead'; save(); } return ok({ settings: s.settings, canEdit: true, lead: true }); } return null;
       case 'code': return code(method, b, q, B);
       case 'preview': if (!b ? method === 'GET' : b === 'token' && method === 'POST') { const hp = headers && headers['x-project']; return preview(hp && K().proj(hp) ? hp : pid, !!b); } return null;
-      case 'drift': return ok({ enabled: false, reason: 'The drift radar compares the branches of a code repository, which lives on a computer or host. Here, sync files with GitHub instead.' });
+      case 'drift': return ok({ enabled: false, reason: `The drift radar compares the branches of a code repository, which lives on a computer or host.${soloOnly() ? ' Here, sync files with GitHub instead.' : ''}` });
       case 'talent': return talent(method, b, c, B);
       case 'academy': return academy(method, b, B);
       case 'storage': return storage();
@@ -547,5 +556,5 @@
     K().hooks.route.push(route); return true;
   }
   if (!install()) { const t = setInterval(() => { if (install()) clearInterval(t); }, 200); setTimeout(() => clearInterval(t), 15000); }
-  window.TribePhoneLocal = { route, needsHost, site: pid => ((K() && K().db() && K().db().local) || {}).site?.[pid] || {}, summary, designs, madeCode, madeGame, gameChanged, handmade, shown, takeRepo, code: pid => (K() && K().db() ? codeStore(pid || K().cur()) : null), save: () => K() && K().save() };
+  window.TribePhoneLocal = { route, forDemo, needsHost, site: pid => ((K() && K().db() && K().db().local) || {}).site?.[pid] || {}, summary, designs, madeCode, madeGame, gameChanged, handmade, shown, takeRepo, code: pid => (K() && K().db() ? codeStore(pid || K().cur()) : null), save: () => K() && K().save() };
 })();

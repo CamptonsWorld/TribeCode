@@ -75,7 +75,7 @@
     const sec = section(); if (!sec) return;
     if (fleet && window.TribeFleet) return loadFleet(sec, quiet);   // feat/fleet: the global Agent fleet
     if (!C.hasToken || !C.hasToken()) { sec.innerHTML = `<div class="ah">${head()}<div class="hero-card"><span class="eyebrow">Not connected</span><h2>Start or join a tribe first</h2><p>Your agents connect to a tribe server, even when you're the only one in it.</p></div></div>`; return; }
-    try { [data, office] = await Promise.all([C.api('/agents/hub'), C.api('/openspace').catch(() => null)]); } catch (e) { if (!quiet) sec.innerHTML = `<div class="ah">${head()}<p class="faint">${esc(e.message)}</p></div>`; return; }
+    try { [data, office] = await Promise.all([C.api('/agents/hub'), C.api('/openspace').catch(() => null)]); } catch (e) { if (!quiet) sec.innerHTML = `<div class="ah">${head()}${(window.TribeOffline && window.TribeOffline.missing(e)) || `<p class="faint">${esc(e.message)}</p>`}</div>`; return; }
     if (quiet && document.activeElement && document.activeElement.closest && document.activeElement.closest('#view-agents-hub input, #view-agents-hub select')) return;   // don't redraw under the cursor
     render();
   }

@@ -17,7 +17,7 @@
 // no pretend people and no demo data: you, Flint and an empty first project. exportSolo() packs it for the move to a
 // real host (POST /api/import/solo, server/soloimport.js); app/ui/phonehost.js draws the chooser and the move sheet.
 // Joining another tribe, logging out or starting one more never deletes it: it waits on this device (aside(), open(id)).
-//   window.TribeOffline = { options(anchor), active(), start(mode), choose(), leave(), exit(), end(), reset(), hostForReal(), socket(url), mediaUrl(u), ephemeral(), state(), _k,
+//   window.TribeOffline = { options(anchor), active(), start(mode), choose(), leave(), exit(), end(), reset(), hostForReal(), socket(url), mediaUrl(u), ephemeral(), state(), missing(error), _k,
 //     aside() -> [{ id, tribe, projects }], open(id), reading(id, fn), drop(id), losing() }
 (function () {
   'use strict';
@@ -25,7 +25,7 @@
   const KEY = 'tribecode.offlineDemo.v1', BKEY = 'tribecode.offlineDemo.backup';
   const ORIGIN = 'https://offline-demo.tribecode.invalid';   // server.url while in the demo (what the desktop app's base() returns)
   const TOKEN = 'offline-demo';
-  const NOPE = 'This needs the tribe online';
+  const NOPE = 'This needs the tribe online', NOT_HERE = 'This part isn’t in the demo. Your own tribe has it.';   // a demo has no tribe that could be online
   const RELEASES = 'https://github.com/CamptonsWorld/TribeCode/releases/latest';
   const ls = {
     get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } },
@@ -1068,7 +1068,12 @@
   }
 
   async function route(method, path, q, body, headers) {
-    const parts = path.split('/').filter(Boolean).map(decodeURIComponent), [a, b, c] = parts;
+    const parts = path.split('/').filter(Boolean).map(decodeURIComponent), r = await answer(method, parts, q, body, headers);
+    if (solo() || !Array.isArray(r) || r[1].error !== NOPE) return r;
+    return (window.TribePhoneLocal && await window.TribePhoneLocal.forDemo(method, parts, q, body, headers)) || no(404, NOT_HERE);   // a demo keeps what you make in its tools
+  }
+  async function answer(method, parts, q, body, headers) {
+    const [a, b, c] = parts;
     for (const h of hooks.route) { const r = await h(method, parts, q, body, headers); if (r) return r; }   // feat/demo-tour
     if (served(method, parts)) { const r = await (await serve()).route(method, parts, q, body, headers); if (r) return r; }
     const pid = (headers['x-project'] && proj(headers['x-project'])) ? headers['x-project'] : cur();
@@ -1251,6 +1256,7 @@
           return ok({ doc: { ...docPut(pid, b, { title: body.title, body: body.body }), summary: '' } });
         }
         if (!c && DEL) { db.docs[pid] = list.filter(x => x !== d); sessions.delete(b); save(); push({ type: 'doc-removed', slug: b }); return ok({ ok: true }); }
+        if (c === 'opened' && POST) return ok({ ok: true });
         if (c === 'comments') {   // comment threads, like server/docsx.js (a pretend friend answers the first one)
           const all = (db.comments = db.comments || {}), at = pid + '|' + b, tid = parts[3]; if (!all[at]) { all[at] = all[b] || []; delete all[b]; }   // [b]: from before two projects could have a doc of the same name
           const list2 = all[at];
@@ -1292,6 +1298,7 @@
         }
         const pr = list.find(x => x.id === b); if (!pr) break;
         if (POST && c === 'vote') { vote(pid, pr, 'me', body.vote === 'no' ? 'no' : 'yes'); return ok({ proposal: { ...pr, tally: tally(pr) } }); }
+        if (DEL && !c) { if (pr.status !== 'open') return no(409, 'only open proposals can be withdrawn'); pr.status = 'withdrawn'; save(); push({ type: 'proposal', proposal: { ...pr, tally: tally(pr) } }); return ok({ ok: true }); }
         if (POST && c === 'comment') { const t = String(body.text || '').trim().slice(0, 1000); if (!t) return no(400, 'say something'); pr.comments = [...(pr.comments || []), { by: 'me', text: t, at: iso() }]; save(); return ok({ proposal: { ...pr, tally: tally(pr) } }); }
         break;
       }
@@ -1394,7 +1401,8 @@
       case 'coord':
         if (GET && b === 'summary') return ok({ reviews: 0, handoffs: 0, agents: 0 });
         if (GET && b === 'plan') return ok({ plan: { date: window.TribeUI.today(), focus: '', by: 'rules', items: [], crew: [] }, availability: null });
-        if (GET && ['agents', 'reviews', 'handoffs', 'conflicts', 'ownership', 'delegations', 'asks'].includes(b)) return ok({ [b]: [] });
+        if (GET && b === 'ownership') return ok({ owners: [], lanes: [], warnings: [] });
+        if (GET && ['agents', 'reviews', 'handoffs', 'conflicts', 'delegations', 'asks'].includes(b)) return ok({ [b]: [] });
         if (POST && b === 'asks') return ok({ ask: { id: 'h-' + rid(6), title: String(body.text || 'A request').split('\n')[0].slice(0, 160), status: 'open', fromName: me().name, created: iso() } });   // feat/any-llm: the pretend Claude would pick it up
         break;
       case 'notify':
@@ -1407,6 +1415,7 @@
       case 'shelf': if (GET && !b) return ok({ types: [], picks: [] }); break;
       case 'thumb': { const p = proj(pid); return ok({ thumb: { name: p.name, initials: p.name.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase(), color: p.color, kind: 'tile', at: db.created } }); }
       case 'visuals': if (GET && !b) return ok({ screens: [] }); break;
+      case 'ai-changes': if (GET && !b) return ok({ agents: [], projects: [], changes: [], seen: '', fresh: 0, total: 0 }); if (POST && b === 'seen') return ok({ seen: iso() }); break;   // no agent has been here yet
       case 'agents':
         if (b === 'mine' && GET) { const ag = presence().find(m => m.id === AGENT); return ok({ agent: ag, online: true, since: db.created, url: '', command: '', commands: { anywhere: null, wifi: null, here: null }, public: false, remove: '', agents: [{ ...ag, kind: 'claude-code', label: null, online: true }] }); }
         if (b === 'channel' && GET) return ok({ messages: [] });
@@ -1509,7 +1518,7 @@
       catch (e) { if (!e || !e.status) console.warn('offline demo:', e); out = e && e.status ? [e.status, { error: e.message }] : [500, { error: (solo() ? 'That did not work: ' : 'The offline demo hit a snag: ') + (e && e.message || e) }]; }
       if (out instanceof Response) return out;
       const [status, data] = out;
-      if (status === 404 && data.error === NOPE && method !== 'GET' && !solo() && Date.now() - lastNope > 1500) { lastNope = Date.now(); setTimeout(() => needsReal(), 50); }   // p15: never for your own tribe
+      if (status === 404 && data.error === NOT_HERE && method !== 'GET' && Date.now() - lastNope > 1500) { lastNope = Date.now(); setTimeout(() => needsReal(), 50); }   // p15: never for your own tribe
       return new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
     })();
   };
@@ -1520,10 +1529,12 @@
     let c = document.getElementById('od-needs');
     if (!c) { c = document.createElement('div'); c.id = 'od-needs'; c.className = 'od-needs'; c.setAttribute('role', 'status'); document.body.appendChild(c); }
     // feat/real-tribe: your own tribe in this browser gets the one button that puts it online; a demo says it is a demo
-    c.innerHTML = `<span class="od-dot" aria-hidden="true"></span><div class="od-needs-t"><b>The demo can’t do this</b><small>${esc(what || 'Other devices and real AI agents can\'t reach a demo that lives in this tab.')}</small></div><button class="btn sm primary" data-od="real">Start my own tribe</button><button class="od-needs-x" aria-label="Close">×</button>`;
+    c.innerHTML = `<span class="od-dot" aria-hidden="true"></span><div class="od-needs-t"><b>The demo can’t do this</b><small>${esc(what || 'Other devices and real AI agents can’t reach a demo that lives in this tab.')}</small></div><button class="btn sm primary" data-od="real">Start my own tribe</button><button class="od-needs-x" aria-label="Close">×</button>`;
     c.querySelector('.od-needs-x').onclick = () => c.remove();
     clearTimeout(needsReal.t); needsReal.t = setTimeout(() => c.remove(), 6000);
   }
+  // A page with nothing to show in a demo says so, with the way to a tribe that has it. '' when it is something else.
+  const missing = e => (active() && !solo() && (!e || e.message === NOT_HERE) ? `<div class="od-not"><p>${NOT_HERE}</p><button type="button" class="btn primary" data-od="real">Start my own tribe</button></div>` : '');
   // The invite modal: say plainly that the link is pretend.
   function noteInvite() {
     setTimeout(() => {
@@ -1765,7 +1776,7 @@
     // After a move: forget the phone copy and sign in to the real host (no restore of the old settings).
     finishMove: (server, token, name, go, part) => { closePop(); if (!part || !putAside()) keep.clear(); ss.del(KEY); eph = false; ls.del(BKEY); blobClear(); try { sessionStorage.setItem('tribecode.view', 'home'); } catch {} if (go) { try { const k = 'tribecode.settings.v1', v = JSON.parse(localStorage.getItem(k) || '{}'); localStorage.setItem(k, JSON.stringify({ ...v, name, server: { url: '', token: '' }, hosting: false })); } catch {} location.href = go; return; } for (const s of [...sockets]) s.close(); db = null; S.set({ name, server: { url: server, token }, hosting: false }); location.reload(); },   // go: a web page on another origin opens the host's own page (a device link signs it in there)
     socket: url => new FakeSocket(url),
-    mediaUrl, ephemeral: () => active() && eph, exit: () => leave(), end, needsReal,
+    mediaUrl, ephemeral: () => active() && eph, exit: () => leave(), end, needsReal, missing,
     saved: k => rawGet(k),   // what is really stored (the tour masks your identity from the app's own raw reads)
     wake: () => { if (db) { delete db.blank; save(); } for (const s of [...sockets]) s._open(); },   // fix/desk-demo: the blank slate's tribe exists now
     state: () => db,

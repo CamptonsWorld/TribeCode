@@ -101,7 +101,8 @@
     const f = el.querySelector('.nx-row:not([disabled]), button'); if (f) setTimeout(() => f.focus({ preventScroll: true }), 30);
   }
   function sheet(feature) {
-    const [t, w] = why(feature);
+    const [t, w] = why(feature), O = window.TribeOffline;
+    if (O && O.active() && !O.solo()) return O.needsReal(T(w));   // a demo can't be moved or shared: the way on is a tribe of your own
     open(`<header class="nx-h"><div><span class="eyebrow">${esc(T('Next options'))}</span><h3>${esc(T(t))}</h3></div><button type="button" class="nx-x" data-nx-x aria-label="${esc(T('Close'))}">${ic('x', 16)}</button></header>
       <p class="nx-why">${esc(T(w))}</p><div class="nx-rows">${opts(feature)}</div>`);
   }

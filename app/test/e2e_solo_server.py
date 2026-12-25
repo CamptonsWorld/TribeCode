@@ -6,8 +6,9 @@ Votes, search in the chat, reminders, meetings, bugs and most of the Work board 
 2. Search finds a message and jumps to it. A bug becomes a task, and is fixed when the task is done.
 3. An idea you propose becomes a milestone with its tasks; ideas, prompts and what you saved from the chat are there after a reload.
 4. @flint in the chat does what he is asked, and answers there.
-5. The clock: a reminder, a message for later, the end of a vote and a meeting come once and on time, also with two tabs open.
-6. In the evening in Phoenix, when London is in the next day already, today is today: for Flint, for a task and for a reminder.
+5. The project's context file opens as text, and the Code page says where code lives.
+6. The clock: a reminder, a message for later, the end of a vote and a meeting come once and on time, also with two tabs open.
+7. In the evening in Phoenix, when London is in the next day already, today is today: for Flint, for a task and for a reminder.
 Usage: python app/test/e2e_solo_server.py"""
 import functools, os, threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -59,7 +60,12 @@ def daily(c):
     print("ok  3. an idea becomes a milestone with its tasks, and the Work board is still there after a reload", flush=True)
     # 4
     api(pg, "/chat/general", "POST", {"text": "@flint add a task to draw the map"}); until(pg, "(async () => (await TribeClient.api('/chat/general')).messages.some(m => m.by === 'flint' && /draw the map/i.test(m.text)))()", "Flint answers in the chat", 12)
-    assert "draw the map" in [t["title"].lower() for t in api(pg, "/tasks")["tasks"]]; print("ok  4. @flint in the chat does what he is asked", flush=True); c.close()
+    assert "draw the map" in [t["title"].lower() for t in api(pg, "/tasks")["tasks"]]; print("ok  4. @flint in the chat does what he is asked", flush=True)
+    # 5
+    pg.evaluate("document.querySelector('#ctx-btn').click()"); until(pg, "document.querySelector('#ctx-body') && /Open tasks/.test(document.querySelector('#ctx-body h2:nth-of-type(2)')?.textContent) && document.querySelector('#ctx-body').innerText.includes('draw the stalls')", "the project's context file is drawn as text")
+    pg.evaluate("document.querySelector('#ctx-btn').click()"); pg.evaluate("TribeApp.show('repo')"); pg.wait_for_selector("#view-repo[data-code=away] .repo-strip .nx-card", state="visible"); assert not pg.locator("#pj-repo-ws").is_visible()
+    pg.evaluate("() => { TribeCoord.open(); }"); pg.wait_for_timeout(300); assert api(pg, "/coord/ownership") == {"owners": [], "lanes": [], "warnings": []} and api(pg, "/ai-changes")["changes"] == []
+    print("ok  5. the context file is a file, and the Code page says where code lives", flush=True); c.close()
 
 
 def clock(c):
@@ -78,7 +84,7 @@ def clock(c):
     ended = lambda pg: len([m for m in chat(pg) if not m.get("vote") and "Pizza or pasta" in m["text"]]); assert ended(one) == 1, chat(one)[-4:]
     on(300); on(60); assert (told(one, "Stretch"), said(one, "Good evening all"), told(one, "Weekly"), ended(one)) == (1, 1, 1, 1), inbox(one)
     assert inbox(two) == inbox(one) and [m["id"] for m in chat(two)] == [m["id"] for m in chat(one)], "both tabs have the same"
-    print("ok  5. a reminder, a message for later, a vote's end and a meeting come once and on time, with two tabs open", flush=True); c.close()
+    print("ok  6. a reminder, a message for later, a vote's end and a meeting come once and on time, with two tabs open", flush=True); c.close()
 
 
 def evening(c):
@@ -88,7 +94,7 @@ def evening(c):
     say = pg.evaluate(SAY, "what's due today?"); assert "buy cups" in say.lower(), say
     say = pg.evaluate(SAY, "remind me tomorrow at 9 to call Mum"); r = api(pg, "/sched")["reminders"]; assert [(x["text"].lower(), x["at"]) for x in r] == [("call mum", "2026-11-11T16:00:00.000Z")], (say, r)
     api(pg, "/chat/general", "POST", {"text": "/decide No shadows"}); assert [d["id"][:10] for d in api(pg, "/lanes")["lanes"]["decisions"]] == ["2026-11-10"]
-    print("ok  6. in the evening in Phoenix today is today", flush=True); c.close()
+    print("ok  7. in the evening in Phoenix today is today", flush=True); c.close()
 
 
 def main():

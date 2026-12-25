@@ -3,8 +3,9 @@ server over app/ui). In the calm demo: react to a message (double-click = 👍 i
 bar), reply, pin, edit and delete your own message, a picture in chat (an object URL, no server), a DM to a pretend
 friend; create a task, assign it to Maya (she accepts and starts it), move it on the board, assign one to Claude (he
 picks it up and asks for a merge), approve it from the Inbox (the task lands in Done); a doc and a note in Files, a
-comment on the doc (Maya answers); a pretend huddle. None of these shows "This needs the tribe online", and nothing
-logs an error. Usage: python app/test/e2e_demo_actions.py
+comment on the doc (Maya answers); a pretend huddle; a website is kept, the Secretary and the context file read what is
+there, and a page the demo has nothing for says so with the way to a tribe that has it. None of these shows "This needs
+the tribe online", and nothing logs an error. Usage: python app/test/e2e_demo_actions.py
 """
 import base64, functools, http.server, json, os, sys, threading, time
 from pathlib import Path
@@ -56,6 +57,7 @@ def main():
             pg.fill("#chat-input", "First playtest tonight?")
             pg.press("#chat-input", "Enter")
             pg.wait_for_function("[...document.querySelectorAll('#chat-list .msg')].some(e => e.textContent.includes('First playtest tonight'))", timeout=8000)
+            pg.wait_for_function("(TribeOffline.state().chat['lantern-run'] || []).some(m => m.by === 'me')", timeout=5000)   # drawn first, kept a moment later
             mid = pg.evaluate("TribeOffline.state().chat['lantern-run'].filter(m => m.by === 'me').pop().id")
             pg.dblclick(f"#chat-list .msg[data-id='{mid}'] p")   # double-click = 👍
             pg.wait_for_selector(f"#chat-list .msg[data-id='{mid}'] .rx[data-rx='👍']", timeout=5000)
@@ -136,7 +138,36 @@ def main():
             assert {x["id"] for x in got} == {"me", "maya"}, got
             pg.evaluate("TribeClient.send({ type: 'huddle-leave' })")
 
-            # only truly impossible things say "This needs the tribe online": a calm card with Host
+            # ---- what you open and make here is kept until the tab closes ----
+            assert api(pg, f"/docs/{d['slug']}/opened", {}, "POST")["ok"]
+            w = api(pg, "/proposals", {"title": "Paint the title gold"})["proposal"]
+            api(pg, f"/proposals/{w['id']}", None, "DELETE")
+            pid = pg.evaluate("TribeClient.project()")
+            api(pg, f"/projects/{pid}/site-config", {"config": {"title": "Lantern Run", "pages": []}}, "PUT")
+            assert api(pg, f"/projects/{pid}/site-config")["config"]["title"] == "Lantern Run", "the website you design in the demo is kept"
+            assert api(pg, "/secretary/summary")["items"] >= 1 and len(api(pg, "/academy")["tracks"]) >= 1, "the Secretary reads the chat that is here, and the Academy has its lessons"
+            assert set(api(pg, "/coord/ownership")) == {"owners", "lanes", "warnings"}
+            # the project's context file is a file, not a wrapped answer
+            ctxt = pg.evaluate("fetch(TribeClient.base() + '/api/context', { headers: { Authorization: 'Bearer ' + TribeStore.get().server.token } }).then(async r => [r.headers.get('content-type'), await r.text()])")
+            assert ctxt[0].startswith("text/markdown") and ctxt[1].startswith("# ") and "Where it lives" not in ctxt[1], ctxt
+            pg.wait_for_timeout(2500); no_needs_card(pg, "the tools")
+            assert [x["status"] for x in api(pg, "/proposals")["proposals"] if x["id"] == w["id"]] == ["withdrawn"], "a proposal you took back stays that way"
+            # a page the demo has nothing for says so, with the way to a tribe that has it
+            pg.evaluate("() => { TribeAgentsHub.open(); }")
+            pg.wait_for_selector("#view-agents-hub .od-not [data-od=real]", state="visible", timeout=8000)
+            assert "isn’t in the demo" in pg.inner_text("#view-agents-hub") and "tribe online" not in pg.inner_text("#view-agents-hub")
+            # "Set up an agent" speaks about an agent
+            pg.evaluate("TribeInvite.open({ who: 'agent' })")
+            pg.wait_for_selector("#invite-modal .io-cant[data-cant='demo']", state="visible", timeout=6000)
+            assert "connect a real agent" in pg.inner_text("#invite-modal .io-cant"), pg.inner_text("#invite-modal .io-cant")
+            pg.evaluate("TribeInvite.close()")
+            # sharing or moving it: the calm card, not a list of ways to move a demo
+            pg.evaluate("TribeNextOpts.sheet('share')")
+            pg.wait_for_selector("#od-needs", state="visible", timeout=4000)
+            assert pg.locator(".nx-row").count() == 0
+            pg.click("#od-needs .od-needs-x")
+
+            # only truly impossible things say that the demo can't do it: a calm card with the way to a real tribe
             pg.evaluate("TribeClient.api('/agents/connect-real', { method: 'POST', body: {} }).catch(() => {})")
             pg.wait_for_selector("#od-needs", state="visible", timeout=4000)
             assert "The demo can’t do this" in pg.text_content("#od-needs") and pg.locator("#od-needs [data-od=real]").count() == 1

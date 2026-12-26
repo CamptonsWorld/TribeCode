@@ -21,6 +21,7 @@
   const proj = () => ((C.state().projects || []).find(p => p.id === pid())) || null;
   const me = () => C.state().me || {};
   const ago = at => { const s = (Date.now() - Date.parse(at)) / 1000; if (!isFinite(s)) return ''; if (s < 60) return 'just now'; if (s < 3600) return `${Math.floor(s / 60)}m ago`; if (s < 86400) return `${Math.floor(s / 3600)}h ago`; if (s < 30 * 86400) return `${Math.floor(s / 86400)}d ago`; return new Date(at).toLocaleDateString([], { month: 'short', day: 'numeric' }); };
+  const T = (s, v) => (window.TribeI18n ? window.TribeI18n.t(s, v) : s.replace(/\{(\w+)\}/g, (g, k) => (v || {})[k] ?? g));
   const fsize = n => n < 1024 ? `${n} B` : n < 1048576 ? `${Math.round(n / 1024)} KB` : `${(n / 1048576).toFixed(1)} MB`;
   const CODE_KINDS = new Set(['game', 'app', 'site', 'tool', 'bot', 'api', '3d']);
   const SEGS = [['files', '📝 Notes'], ['code', '💻 Code'], ['docs', '📚 Docs']];   // "Notes": the outer tab is already Files
@@ -374,31 +375,51 @@
     const inp = s.el.querySelector('#cf-new-name'); setTimeout(() => inp.focus(), 30);
     const go = async () => {
       const name = inp.value.trim().replace(/^\/+/, ''); if (!name || /\.\.|\\/.test(name)) return toast('Give it a simple name, like notes.md');
-      try { const path = minePrefix() + name; await C.api('/code/file', { method: 'PUT', body: { path, text: '', message: `New ${name}` } }); s.close(); kids.clear(); await reveal(path); }
-      catch (e) { toast(e.message); }
+      try { const path = minePrefix() + name; await C.api('/code/file', { method: 'PUT', body: { path, text: '', was: null, message: `New ${name}` } }); s.close(); kids.clear(); await reveal(path); }
+      catch (e) { toast(e.data && e.data.exists ? T('There is a file called {name} already.', { name: name.split('/').pop() }) : e.message); }
     };
     s.el.querySelector('#cf-new-ok').onclick = go; s.el.querySelector('#cf-new-no').onclick = () => s.close();
     inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(); } };
   }
-  async function sendMine(path, btn) {
+  async function sendMine(path, btn, over) {
     btn.disabled = true;
-    try { const r = await C.api('/code/send', { method: 'POST', body: { path } }); toast(window.TribeI18n ? window.TribeI18n.t('', 'Sent to the main copy.') : 'Sent to the main copy.'); kids.clear(); await reveal(r.path); }
-    catch (e) { btn.disabled = false; if (!(e.data && e.data.need)) toast(e.message); }   // with `need`, the Ask them bar is already showing
+    try { const r = await C.api('/code/send', { method: 'POST', body: { path, over } }); toast(window.TribeI18n ? window.TribeI18n.t('', 'Sent to the main copy.') : 'Sent to the main copy.'); kids.clear(); await reveal(r.path); }
+    catch (e) {
+      btn.disabled = false; const d = e.data || {};
+      if (d.over) { if (await window.TribeUI.sure('{name} changed the main copy of {file} since you began yours. Put yours in its place? The old one stays in History.', { name: d.by, file: path.split('/').pop(), yes: 'Put mine there' })) sendMine(path, btn, true); }
+      else if (!d.need) toast(e.message);   // with `need`, the Ask them bar is already showing
+    }
   }
   const editable = f => { const m = meNow(); return f && !f.loading && !f.error && !f.hidden && !f.binary && !f.tooBig && live() && m.role && m.role !== 'spectator' && m.role !== 'agent' && (!m.guest || inMine(f.path)); };
   const allClaims = () => ((own && own.owners) || []).flatMap(o => (o.claims || []).map(c => ({ ...c, by: o.id, name: o.name })));
   const myLock = path => allClaims().find(c => c.path === path && c.by === meNow().id);
   const otherLock = path => allClaims().find(c => c.by !== meNow().id && (c.path === path || (c.path.endsWith('/') && path.startsWith(c.path))));
+  const ownerHtml = f => { const who = ownersOf(f.path); return who.length ? `<div class="cf-owner" id="cf-owner">${who.map(w => `<span>${w.how === 'editing' ? '✋' : '🧭'} <b>${esc(w.name)}</b> ${w.how === 'editing' ? `is working on this${w.note ? `: ${esc(w.note)}` : ''}` : `looks after <code>${esc(w.note)}</code>`}</span>`).join('')}</div>` : ''; };
+  const aboveHtml = f => {
+    const ol = otherLock(f.path);
+    return (ol ? `<div class="cf-ed-warn">🔒 <b>${esc(ol.name || 'Someone')}</b> has locked this file. You can look, but saving waits until they unlock it.</div>` : '')
+      + (f.news != null ? `<div class="cf-ed-warn" id="cf-ed-news" role="status">${esc(f.news ? T('{name} changed this file just now. Saving puts both together.', { name: f.news }) : T('This file changed just now. Saving puts both together.'))}</div>` : '');
+  };
+  // a friend locks the file or changes it while you write: only the lines around your text are drawn anew
+  function drawAround() {
+    const f = file; if (!f || !f.editing || !$('#cf-ed')) { if (f) drawView(); return; }
+    const o = $('#cf-owner-at'), a = $('#cf-ed-above'), l = $('#cf-lock'), s = $('#cf-ed-save'), ml = !!myLock(f.path);
+    if (o) o.innerHTML = ownerHtml(f); if (a) a.innerHTML = aboveHtml(f);
+    if (l) { l.setAttribute('aria-pressed', String(ml)); l.textContent = ml ? '🔓 Unlock' : '🔒 Lock'; } if (s && !s.dataset.busy) s.disabled = !!otherLock(f.path);
+  }
   function editorHtml(f) {
     const ol = otherLock(f.path), ml = myLock(f.path);
     return `<div class="cf-ed-wrap">
-      ${ol ? `<div class="cf-ed-warn">🔒 <b>${esc(ol.name || 'Someone')}</b> has locked this file. You can look, but saving waits until they unlock it.</div>` : ''}
+      <div id="cf-ed-above">${aboveHtml(f)}</div>
       <div class="cf-ed-box"><pre class="cf-ed-gut" id="cf-ed-gut" aria-hidden="true"></pre><textarea class="cf-ed" id="cf-ed" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="Edit ${esc(f.path)}" aria-describedby="cf-ed-st" title="${esc(EDIT_KEYS)}">${esc(f.draft)}</textarea></div>
       <div class="cf-ed-st" id="cf-ed-st" aria-live="off"></div>
       <div class="cf-ed-bar"><input class="input" id="cf-ed-msg" placeholder="What did you change? (optional)" maxlength="160">
         <button class="btn" id="cf-lock" aria-pressed="${!!ml}" title="Lock the file so nobody else saves over it">${ml ? '🔓 Unlock' : '🔒 Lock'}</button>
         <button class="btn ghost" id="cf-ed-cancel">Cancel</button><button class="btn primary" id="cf-ed-save" ${ol ? 'disabled' : ''}>Save <small>Ctrl S</small></button></div></div>`;
   }
+  // the lines both changed, yours and theirs, one under the other
+  const few = t => { const l = String(t || '').split('\n'); return l.length > 9 ? l.slice(0, 8).join('\n') + '\n…' : l.join('\n'); };
+  const twoHtml = (c, by) => [[T('Yours'), c.mine], [by || T('Theirs'), c.theirs]].map(([w, t]) => `<span class="cp-side"><small>${esc(w)}</small>${t ? `<pre>${esc(few(t))}</pre>` : `<em>${esc(T('Removed'))}</em>`}</span>`).join('');
   function wireEditor(f) {
     const ta = $('#cf-ed'); if (!ta) return;
     const K = window.TribeCodeEdit, ext = extOf(f.path), unit = K ? K.detectIndent(f.text || f.draft || '') : '  ';
@@ -440,23 +461,34 @@
     };
     gutter(); status();
     const cancel = async () => { if (f.draft !== (f.text || '') && !await window.TribeUI.sure('Drop your changes?', { yes: 'Drop them' })) return; f.editing = false; drawView(); };
-    async function save() {
-      const b = $('#cf-ed-save'); if (!b || b.disabled) return; b.disabled = true; b.textContent = 'Saving…';
+    // Somebody may have changed the file since you opened it. The tribe's computer puts both together (server/codefiles.js,
+    // "two people in one file") and asks only when both changed the same lines, or when the file is gone.
+    async function save(more) {
+      const b = $('#cf-ed-save'); if (!b || b.disabled) return; b.disabled = true; b.dataset.busy = '1'; b.textContent = 'Saving…';
+      const wrote = f.draft;
       try {
-        const r = await window.TribeClient.api('/code/file', { method: 'PUT', body: { path: f.path, text: f.draft, message: ($('#cf-ed-msg') || {}).value || '' } });
-        f.text = f.draft; f.editing = false; f.size = new Blob([f.text]).size; toast(r.waiting ? 'Saved. Press Ask to add when your changes are ready.' : r.committed ? 'Saved as a new version.' : 'Saved.');   // p15: the living repo; feat/requests: the bar sends them
+        const r = await window.TribeClient.api('/code/file', { method: 'PUT', body: { path: f.path, text: wrote, was: f.text || '', message: ($('#cf-ed-msg') || {}).value || '', ...more } });
+        f.text = r.text != null ? r.text : wrote; f.editing = false; f.news = null; f.size = new Blob([f.text]).size;
+        toast(r.together ? (r.by ? T('Saved, together with what {name} changed.', { name: r.by }) : T('Saved, together with what had changed in the meantime.')) : r.waiting ? 'Saved. Press Ask to add when your changes are ready.' : r.committed ? 'Saved as a new version.' : 'Saved.');   // p15: the living repo; feat/requests: the bar sends them
         if (window.TribeRequests) window.TribeRequests.refresh();
         get('log', { path: f.path }).then(l => { if (file === f) { f.commits = l.commits || []; drawView(); } }).catch(() => {});
         drawView();
-      } catch (e) { b.disabled = false; b.innerHTML = 'Save <small>Ctrl S</small>'; toast(e.message || 'Could not save'); }
+      } catch (e) {
+        const d = e.data || {}, name = f.path.split('/').pop(); b.disabled = false; delete b.dataset.busy; b.innerHTML = 'Save <small>Ctrl S</small>';
+        if (d.clash) {
+          const picks = await window.TribeCopies.choose(d.clash.map(c => ({ ...c, both: true })), { what: name, by: d.by, show: c => ({ name: T('Line {n}', { n: c.line }), html: twoHtml(c, d.by) }) });
+          if (picks) return save({ picks, seen: d.seen }); toast(T('Not saved yet. Your text is still here.'));
+        } else if (d.gone) { if (await window.TribeUI.sure('{file} was deleted while you were writing. Save it again?', { file: name, yes: 'Save it again', calm: true })) return save({ back: true }); }
+        else toast(e.message || 'Could not save');
+      }
     }
-    $('#cf-ed-save').onclick = save; $('#cf-ed-cancel').onclick = cancel;
+    $('#cf-ed-save').onclick = () => save(); $('#cf-ed-cancel').onclick = cancel;
     $('#cf-lock').onclick = async () => {
       const ml = myLock(f.path);
       try {
         if (ml) await window.TribeClient.api('/code/lock?path=' + encodeURIComponent(f.path), { method: 'DELETE' });
         else await window.TribeClient.api('/code/lock', { method: 'POST', body: { path: f.path } });
-        await loadOwn(); toast(ml ? 'Unlocked.' : 'Locked. Others see your name on it.'); drawView();
+        await loadOwn(); toast(ml ? 'Unlocked.' : 'Locked. Others see your name on it.'); drawAround();
       } catch (e) { toast(e.message || 'Could not change the lock'); }
     };
   }
@@ -472,7 +504,7 @@
       get('file', { path: rd.path }).then(r => { const b = box.querySelector('.cf-rd-body'); if (b && !file) b.innerHTML = r.text ? window.TribeMD.render(r.text) : '<p class="faint">Empty README.</p>'; }).catch(() => {});
       return;
     }
-    const f = file, gh = ghUrl(f.path), who = ownersOf(f.path), parts = f.path.split('/');
+    const f = file, gh = ghUrl(f.path), parts = f.path.split('/');
     el.innerHTML = `<div class="cf-file" id="cf-viewer" role="dialog" aria-label="${esc(f.path)}">
       <header class="cf-fh">
         <button class="cf-x" id="cf-close" aria-label="Close">${svg(isPhone() ? I.back : I.x, 20)}</button>
@@ -489,7 +521,7 @@
         ${inMine(f.path) && !f.editing && live() ? '<button class="btn" id="cf-new">New file here</button><button class="btn" id="cf-send">Send to the main copy</button>' : ''}
         ${editable(f) && !f.editing ? `<button class="btn primary" id="cf-edit">✏️ Edit</button>` : ''}
       </div>
-      ${who.length ? `<div class="cf-owner" id="cf-owner">${who.map(w => `<span>${w.how === 'editing' ? '✋' : '🧭'} <b>${esc(w.name)}</b> ${w.how === 'editing' ? `is working on this${w.note ? `: ${esc(w.note)}` : ''}` : `looks after <code>${esc(w.note)}</code>`}</span>`).join('')}</div>` : ''}
+      <div id="cf-owner-at">${ownerHtml(f)}</div>
       <div class="cf-fbody" id="cf-fbody">${f.loading ? '<p class="cf-empty">Opening…</p>' : f.error ? `<p class="cf-empty">${esc(f.error)}</p>`
         : f.hidden ? '<div class="cf-none"><b>Kept private</b><span>Files that hold keys or passwords are not shown here.</span></div>'
         : f.tooBig ? `<div class="cf-none"><b>Too big to show here</b><span>This file is ${esc(fsize(f.size))}. Open it in your editor${gh ? ' or on GitHub' : ''}.</span></div>`
@@ -506,7 +538,7 @@
     const sb = $('#cf-src'); if (sb) sb.onclick = () => { file.source = !file.source; drawView(); };
     const nb = $('#cf-new'); if (nb) nb.onclick = newInMine;
     const sd = $('#cf-send'); if (sd) sd.onclick = () => sendMine(f.path, sd);
-    const eb = $('#cf-edit'); if (eb) eb.onclick = () => { file.editing = true; file.draft = file.text || ''; drawView(); const ta = $('#cf-ed'); if (ta) ta.focus(); };
+    const eb = $('#cf-edit'); if (eb) eb.onclick = () => { file.editing = true; file.draft = file.text || ''; file.news = file.there = null; drawView(); const ta = $('#cf-ed'); if (ta) ta.focus(); };
     if (f.editing) wireEditor(f);
     const fa = $('#cf-freeai'); if (fa) fa.onclick = () => window.TribeAIBridge.open({ src: 'file', files: [{ path: f.path, text: f.editing ? f.draft : f.text }] });   // feat/agents-free
     const ab = $('#cf-ask'); if (ab) ab.onclick = () => window.TribeAskAgent ? window.TribeAskAgent.open({ text: `About \`${f.path}\`${ref ? ` (branch ${ref})` : ''}: ` }) : toast('Ask an agent is not available here.');
@@ -683,9 +715,24 @@
   C.on('ws', m => {
     if (!m) return;
     if (m.type === 'sense' && (!m.project || m.project === pid())) { delete senseCache[pid()]; soon(); }
-    if ((m.type === 'claims' || m.type === 'ownership') && isCode && seg === 'code') { own = null; loadOwn().then(() => { if (file) drawView(); }); }
+    if ((m.type === 'claims' || m.type === 'ownership') && isCode && seg === 'code') { own = null; loadOwn().then(drawAround); }
+    if (/^(repo|code-saved|folder-change|versions)$/.test(m.type) && (!m.project || m.project === pid())) follow();
   });
   C.on('repo', () => { if (isCode && seg === 'code') { recent = null; info = null; } });
+  // The file you have open follows the tribe: friends, agents, a program on the tribe's computer. While you write in it, a
+  // line above your text says that it changed, and who did it.
+  let followT = 0;
+  function follow() {
+    clearTimeout(followT); if (!file || !isCode || seg !== 'code' || !live()) return;
+    followT = setTimeout(async () => {
+      const f = file; if (!f || f.loading || f.error || f.hidden || f.binary || f.tooBig) return;
+      const r = await get('file', { path: f.path }).catch(() => null); if (!r || file !== f || r.text === (f.there != null ? f.there : f.text)) return;
+      const l = await get('log', { path: f.path }).catch(() => ({})); if (file !== f) return;
+      const by = ((l.commits || [])[0] || {}).author || '', me = meNow().name;
+      if (f.editing) { f.there = r.text; f.news = r.text === f.text ? null : by === me ? '' : by; drawAround(); return; }
+      const box = $('#cf-fbody'), at = box ? box.scrollTop : 0; Object.assign(f, { text: r.text, size: r.size, commits: l.commits || f.commits, there: null }); drawView(); if ($('#cf-fbody')) $('#cf-fbody').scrollTop = at;
+    }, 400);
+  }
   addEventListener('resize', () => { if (!isCode || seg !== 'code' || !$('#cf-tree')) return; const ph = isPhone(); if (ph !== drawTree.__ph) { drawTree.__ph = ph; drawTree(); drawView(); } });
 
   // feat/agents-free: the AI bridge shows an applied change here at once (text null: the file is gone)

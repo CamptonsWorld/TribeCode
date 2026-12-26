@@ -264,7 +264,7 @@ module.exports = function sync({ serial = null, loose = null, P, W, base, getMem
     return { message: msg, files: files.length };
   }
   async function openPr(s, head, title, body, a) {
-    const tok = a.env && a.env.TRIBE_GIT_TOKEN; if (!tok) throw fail(401, 'A pull request needs a GitHub sign-in (Settings › GitHub) on the host.');
+    const tok = a.env && a.env.TRIBE_GIT_TOKEN; if (!tok) throw fail(401, 'A pull request needs a GitHub sign-in (Settings › Projects and backup) on the host.');
     const api = String(process.env.TRIBE_GITHUB_API || 'https://api.github.com').replace(/\/+$/, '');
     const r = await fetch(`${api}/repos/${s.settings.repo}/pulls`, { method: 'POST', headers: { Authorization: `Bearer ${tok}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json', 'User-Agent': 'TribeCode' }, body: JSON.stringify({ title, head, base: s.settings.branch, body }) });
     const d = await r.json().catch(() => ({}));

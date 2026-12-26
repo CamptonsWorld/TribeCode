@@ -254,7 +254,7 @@ button, .btn { background: var(--insp-accent); color: ${contrast('#FFFFFF', pal.
     let results = [];
     try {
       if (source === 'freesound') {
-        if (!fsKey()) throw err(400, 'add a Freesound API key in Settings › More settings first');
+        if (!fsKey()) throw err(400, 'add a Freesound API key in Settings › Tribe & admin first');
         const j = await getJSON(`${FSD()}/apiv2/search/text/?query=${encodeURIComponent(q)}&page=${page}&page_size=20&fields=${FS_FIELDS}`, fsAuth());
         results = (j.results || []).slice(0, 20).map(fsItem);
         return { q, type: 'audio', source: 'freesound', results: results.map(r => ({ ...pub(r), thumb: via(r.thumbUrl, 1.5 * 1024 * 1024, IMG_ACCEPT), preview: r.mediaUrl ? via(r.mediaUrl, 6 * 1024 * 1024, AUD_ACCEPT) : '' })) };

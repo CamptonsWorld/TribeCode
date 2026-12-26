@@ -8,7 +8,8 @@
 //     call TribeUI.bindEmpty(el, opts) after inserting it).
 //   TribeUI.layers() -> the sheets and panels open right now, topmost last.
 //   const back = TribeUI.typed(el); … draw el again …; back()
-//     A list that is drawn again keeps what somebody is writing in it: half a note, a tick, the cursor.
+//     A list that is drawn again keeps what somebody is writing in it: half a note, a tick, the cursor. typed(el, true): the
+//     fields there save as you type, so what is drawn now is right, with somebody else's words in it too: only the cursor goes back.
 //   One Esc rule: Esc closes the topmost open sheet or panel. Features keep their own handlers; this is the safety
 //     net for the ones that have none (the chat's Details panel, one-off sheets), so no layer is left ignoring Esc.
 (function () {
@@ -238,11 +239,16 @@
   });
 
   // A field is found again by the row it is in and what it is. Only what differs from how the page drew it is put back.
-  function typed(root) {
+  function typed(root, saved) {
     const all = () => [...root.querySelectorAll('input:not([type=file]), textarea, select')], tick = x => /^(checkbox|radio)$/.test(x.type), on = document.activeElement, had = new Map();
     const name = x => { const r = x.closest('[data-id], [data-rq]'); return [r ? r.dataset.id || r.dataset.rq : '', x.tagName, x.type, x.name, x.id, x.dataset.cm || x.dataset.always || '', x.className].join('|'); };
     all().forEach(x => { if (x === on || (tick(x) ? x.checked !== x.defaultChecked : x.tagName !== 'SELECT' && x.value !== x.defaultValue)) had.set(name(x), { v: tick(x) ? x.checked : x.value, on: x === on, s: x.selectionStart, e: x.selectionEnd }); });
-    return () => { if (had.size) all().forEach(x => { const h = had.get(name(x)); if (!h) return; if (tick(x)) x.checked = h.v; else x.value = h.v; if (h.on && x !== document.activeElement) { x.focus({ preventScroll: true }); try { x.setSelectionRange(h.s, h.e); } catch {} } }); };
+    return () => { if (had.size) all().forEach(x => {
+      const h = had.get(name(x)); if (!h) return; let at = p => p;
+      if (saved && (tick(x) || x.value)) { if (h.s != null && x.value !== h.v) { const op = window.TribeOT.diffLines(h.v, x.value); at = p => window.TribeOT.transformIndex(p, op); } }   // (an empty one is not part of what saves)
+      else if (tick(x)) x.checked = h.v; else x.value = h.v;
+      if (h.on && x !== document.activeElement) { x.focus({ preventScroll: true }); try { x.setSelectionRange(at(h.s), at(h.e)); } catch {} }
+    }); };
   }
 
   const TribeUI = window.TribeUI = { empty, emptyHTML, bindEmpty, typed, layers, sheet, adopt, dismiss, sure, ask, copy, calm, page, print, emptyAction: null, emptyHow: (window.TribeUI && window.TribeUI.emptyHow) || null };

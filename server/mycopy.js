@@ -54,7 +54,7 @@ module.exports = function myCopy({ P, sync, living, W, getMembers = () => [] }) 
     if (!main.ok) throw fail(main.status === 404 ? 409 : 502, main.status === 404 ? 'The main version is not on GitHub yet. It gets there with the next backup.' : 'GitHub did not answer. Try again in a moment.');
     const made = await sync.githubApi(pid, me, 'POST', `/repos/${st.repo}/git/refs`, { ref: `refs/heads/${name}`, sha: main.data.object.sha });
     if (!made.ok && !/already exists/i.test(String(made.data.message || ''))) {
-      if ([401, 403, 404].includes(made.status)) throw fail(403, `Your GitHub sign-in can't add to this project yet. Ask ${ownerName()} to add you (Settings, GitHub).`);
+      if ([401, 403, 404].includes(made.status)) throw fail(403, `Your GitHub sign-in can't add to this project yet. Ask ${ownerName()} to add you (Settings › Projects and backup).`);
       throw fail(502, 'GitHub did not take it. Try again in a moment.');
     }
     return view(pid, me, { fresh: true });

@@ -23,6 +23,7 @@
   let brainAt = 0, brainLast = false;
   async function brainOn() {
     if (brain != null && Date.now() - brainAt < 60_000) return brain;
+    if (!C.connected()) return brainLast;   // you left the tribe meanwhile
     try { brain = !!(await C.api('/yoke/clearer')).on; } catch { brain = false; }
     brainAt = Date.now(); brainLast = brain; return brain;
   }

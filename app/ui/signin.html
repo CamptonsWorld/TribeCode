@@ -57,7 +57,7 @@
   <div class="jbody" id="jbody">
     <div class="eyebrow" id="eyebrow"><span class="dot"></span>Sign in</div>
     <h1 id="title">Welcome back</h1>
-    <p class="lead" id="lead">Use the account you linked in Settings › Sign-in. No invite needed.</p>
+    <p class="lead" id="lead">Use the account you linked in Settings › Account &amp; sign-in. No invite needed.</p>
     <div id="oa-box" hidden></div>
     <div id="pk-sec" hidden><div class="au-or" id="pk-or">or</div><div id="pk-box"></div></div>
     <div id="mail-sec" hidden><div class="au-or">or by email</div><div id="mail-box"></div></div>
@@ -92,7 +92,7 @@
       if (tried) ss.set(LINK, tried);
       html = `<b>New here?</b> Ask a friend for an invite link and choose “Continue with ${name}” on it: that joins their tribe and links ${name} in one step.<br><b>Signed up another way?</b> Sign in with the account you used before. We’ll offer to link ${name} too.` + acts;
     }
-    else if (code === 'taken') html = `<b>That ${name} account already belongs to someone else in this tribe.</b> Sign in with it instead, or link a different one in Settings › Sign-in.` + acts;
+    else if (code === 'taken') html = `<b>That ${name} account already belongs to someone else in this tribe.</b> Sign in with it instead, or link a different one in Settings › Account &amp; sign-in.` + acts;
     else if (code === 'expired' || code === 'mismatch') html = '<b>Start again from here.</b> Use the same browser from start to finish; private windows and in-app browsers can lose the sign-in halfway.' + acts;
     else if (code === 'offline') html = '<b>The tribe’s computer isn’t answering.</b> Check that it is on, then try again.' + acts;
     else html = '<b>Try again in a moment</b>, or pick another way in.' + acts;
@@ -136,7 +136,7 @@
       done('Signed in', `Welcome back, ${(d.member.name || '').split(' ')[0] || 'friend'}`, 'Opening your tribe…');
       return OA.enter(d);
     }
-    $('#eyebrow').innerHTML = '<span class="dot"></span>Sign in'; $('#title').textContent = 'Welcome back'; $('#lead').textContent = 'Use the account you linked in Settings › Sign-in. No invite needed.';
+    $('#eyebrow').innerHTML = '<span class="dot"></span>Sign in'; $('#title').textContent = 'Welcome back'; $('#lead').textContent = 'Use the account you linked in Settings › Account & sign-in. No invite needed.';
     await show();
     $('#err').textContent = (d && d.error) || 'Sign-in failed';
     nextSteps(d && d.code);

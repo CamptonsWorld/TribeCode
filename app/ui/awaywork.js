@@ -52,7 +52,7 @@
     let it = null;
     if (method === 'POST') it = C.queue(path, body, { kind, label: body.title, project: pid });
     else if (kind === 'doc' && from && !last && C.amend(from.id, set)) it = from;                         // a page that still waits goes as it is now
-    else if (last && last.method === method && C.amend(last.id, { ...set, ...(text ? { force: undefined } : {}), ...(first ? { baseVersion } : {}) }, first ? was : null)) it = last;   // one change to it, not one for every key
+    else if (last && last.method === method && C.amend(last.id, { ...set, ...(set.was ? { was: { ...set.was, ...last.body.was } } : {}), ...(text ? { force: undefined } : {}), ...(first ? { baseVersion } : {}) }, first ? was : null)) it = last;   // one change to it, not one for every key. The tribe still has what the first one started from
     else {
       if (text && !first) was = { ...last.was, sent: [...((last.was || {}).sent || []), last.body.body] };   // the ones before are on their way right now
       it = C.queue(path, body, { method, kind, label: set.title || (was || {}).title, project: pid, ...(text ? { was } : {}) });
@@ -69,7 +69,7 @@
       const id = idOf(it);
       if (it.method === 'POST') out.push(asTask(it));
       else if (it.method === 'DELETE') out = out.filter(t => t.id !== id);
-      else out = out.map(t => (t.id === id ? { ...t, ...it.body, updated: iso(it.at), waiting: true } : t));
+      else out = out.map(t => (t.id === id ? { ...window.TribeTaskCore.lay({ ...t }, it.body), updated: iso(it.at), waiting: true } : t));
     }
     return out;
   }

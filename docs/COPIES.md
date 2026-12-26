@@ -46,6 +46,35 @@ Before, it was gone from the screen once the tribe was back, and never arrived.
 - **Written from outside.** A page that another app or an AI helper changes on disk is taken line by line (`diffLines` in
   `server/ot.js`), so what somebody is typing in between stays where it is.
 
+## Two people change the same thing
+
+In the same minute, or one person on a computer and a phone. Whoever saved last used to wipe out what the other one had
+done, without a word. Now a save says what it started from (`was`), and what somebody else changed since is put together
+with it. One file does that for the browser and the server: `app/ui/merge.js`.
+
+| What | Put together | Both changed the very same bit |
+|---|---|---|
+| A page in Files | letter by letter, live (`server/ot.js`) | both stay |
+| A code file | line by line, the way git does it (`lines`) | you are asked: yours, theirs or both |
+| A website or an app in the designers | block by block (`data`, see below) | you are asked, block by block |
+| Your notes on Home, the vision | line by line (`keep`) | both lines stay |
+| A task: its text, its steps, its labels | line by line, step by step (`keep`) | both lines stay; a tick is whoever saves last |
+| The Launch kit, Motion Studio, the words of a website made from a template | field by field (`keep`) | that one field: whoever saves last |
+
+**Code files.** Nothing is saved before you picked. A file somebody deleted while you wrote in it, and a new file whose name
+is taken, ask too, and so does "Send to the main copy" when somebody changed the main copy since you began yours. An AI
+sends whole files and doesn't say what it started from: that is what it read last. On the same lines it is told to read the
+file again.
+
+**A task** takes its changes field by field. Agents write their progress notes into its text, so a change to the text, the
+steps or the labels says what it started from (`{ subtasks, was: { subtasks } }`), also when it waits for the tribe
+(`awaywork.js`). What a task holds besides its title is one rule, `TribeTaskCore` in `taskcore.js`: the tribe, a tribe that
+lives in a browser, a move and a saved copy all put a change into a task with it.
+
+**A new thing that saves itself** sends `was` too, and the server answers with what it has now. `TribeCopies.follow` is the
+browser's half: one question at a time, what you typed meanwhile goes on top, and while the tribe is off the change waits on
+this device. Draw it again with `TribeUI.typed(el, true)`, and the cursor stays in its word.
+
 ## When both sides changed something
 
 Each design remembers the last few versions it started from (`setBase`/`getBase`, by `rev`). When a save meets a newer
@@ -120,6 +149,10 @@ in. For one-button "Sign in with GitHub" (the device flow):
 More detail in GITHUB-AND-FOLDERS.md and GITHUB-CONNECT.md.
 
 ## Tested
+
+`app/test/merge_test.js` compares `lines` with git itself on random texts. `app/test/same_file_test.js` and
+`app/test/e2e_code_edit.py` have two people and an AI in one code file, `app/test/two_people_test.js` and
+`app/test/e2e_two_people.py` do the same with notes, the Launch kit, Motion Studio, a website's words and the vision.
 
 `app/test/e2e_chat_at_once.py` and `app/test/e2e_away_work.py` play the chat and an evening of tasks and pages with the
 tribe off, on a computer and a phone, with two people on one device and two windows. `app/test/e2e_page_together.py` has two

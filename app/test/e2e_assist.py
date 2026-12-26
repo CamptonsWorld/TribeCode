@@ -90,6 +90,7 @@ def main():
 
             # ---- the composer opens from the checklist with prefilled prompts
             host.evaluate("TribeApp.show('home')")
+            host.click("[data-ph=today] >> visible=true")   # a project with something to run opens as its own page: the rest is behind Today
             host.wait_for_selector("#pj-bio.empty")   # what you're making is asked in the one line under the project's name
             host.evaluate("TribeAssist.vision(TribeProjects.cur(), { host: true, done: () => TribeProjects.overview() })")   # pass 9: no button opens the composer; it is tested directly
             host.wait_for_selector(".av-wrap #av-gist")

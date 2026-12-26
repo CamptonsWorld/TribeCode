@@ -3,6 +3,8 @@
 // (window.TribeTakeItCore, used by app/ui/takeit.js, tasks.js and lanes.js) and the host (server/takeit.js), so the
 // brief an AI reads and the line a card shows are the same everywhere. No model: plain rules.
 //   HOWS · NUDGE_MS · brief(task, { principles, mode: 'mcp' | 'copy', by }) · how(task, { nameOf, meId }) · stale(task, now)
+//   take(task, { how, by, at, agent, handoff, council }) · back(task, { by, byName, at, reason }): what changes in the task when
+//   it is taken and handed back, also for a tribe that lives in a browser (app/ui/offline.js)
 // A taken task carries took: { how: 'me' | 'ai' | 'copy' | 'tribe', by, at, agent?, handoff?, last?, doneAt? } and
 // progress: [{ at, by, text }] (the last 10 notes an AI sent with work_update / work_done).
 (function (root, factory) { const api = factory(); if (typeof module === 'object' && module.exports) module.exports = api; else root.TribeTakeItCore = api; })(typeof self !== 'undefined' ? self : this, function () {
@@ -51,5 +53,29 @@
   }
   const lastNote = t => (Array.isArray(t && t.progress) && t.progress.length ? t.progress[t.progress.length - 1] : null);
 
-  return { HOWS, NUDGE_MS, brief, how, stale, lastNote, shortAi };
+  // Taken: whose it is now, and how it gets done. Asked of the tribe's AI, it is nobody's until one picks it up.
+  function take(t, { how: way, by, at, agent = '', handoff = '', council = false }) {
+    const was = t.took || null;
+    if (way === 'tribe') { t.assignee = null; delete t.accept; t.doer = 'agent'; }
+    else {
+      t.assignee = agent || by; t.accept = 'accepted'; t.doer = agent ? 'agent' : 'me';
+      t.assignedAt = at; if (t.status === 'backlog') t.status = 'doing';
+      if (council) t.claimed = { by, at };
+    }
+    delete t.declined; delete t.assignedBy; delete t.handedBack;
+    t.took = { how: way, by, at, ...(agent ? { agent } : {}), ...(handoff ? { handoff } : {}) };
+    if (!was || was.how !== way) delete t.progress;
+    t.updated = at; t.updatedBy = by;
+    return t;
+  }
+  // Handed back: open for the next one, with who let go of it and why.
+  function back(t, { by, byName, at, reason = '' }) {
+    t.assignee = null; for (const k of ['accept', 'doer', 'claimed', 'assignedAt', 'assignedBy', 'took']) delete t[k];
+    if (t.status !== 'done') t.status = 'backlog';
+    t.handedBack = { by, byName, at, ...(reason ? { reason } : {}) };
+    t.updated = at; t.updatedBy = by;
+    return t;
+  }
+
+  return { HOWS, NUDGE_MS, brief, how, stale, lastNote, shortAi, take, back };
 });

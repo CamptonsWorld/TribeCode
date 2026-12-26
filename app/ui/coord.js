@@ -62,6 +62,7 @@
     const d = await C.api('/coord/ownership');
     const humans = members().filter(m => m.role !== 'spectator');
     const opts = humans.map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('');
+    const had = el.querySelector('#lane-owner'), who = had && had.value, back = window.TribeUI.typed(el);   // half an area, and whose it is
     el.innerHTML = `${d.warnings.length ? `<section class="coord-warn">${d.warnings.map((w, i) => `<div class="cw-line">${ico('i-zap')}<span>${w.kind === 'claim-in-lane' ? `<b>${esc(w.a.name)}</b> claimed <code>${esc(w.path)}</code> inside <b>${esc(w.b.name)}</b>'s lane <code>${esc(w.area)}</code>` : `<b>${esc(w.a.name)}</b> and <b>${esc(w.b.name)}</b> both own <code>${esc(w.area)}</code> / <code>${esc(w.path)}</code>`}</span>${w.claim ? `<button class="btn" data-hand="${esc(w.claim)}" data-to="${esc(w.b.id)}">Hand off to ${esc(w.b.name)}</button>` : ''}</div>`).join('')}</section>` : ''}
       <form class="coord-form" id="lane-form"><input class="input" id="lane-area" placeholder="Own an area: src/ui/ or a file" maxlength="200"><select id="lane-owner">${opts}</select><button class="btn primary">Add lane</button></form>
       ${d.owners.length ? `<div class="own-grid">${d.owners.map(o => `<article class="own-card"><header><span class="avatar" style="background:${o.kind === 'agent' ? 'var(--surface-3)' : esc(o.color)}">${o.kind === 'agent' ? ico('i-robot', 14) : esc((o.name || '?')[0])}</span><b>${esc(o.name)}</b><span class="faint">${o.kind}</span></header>
@@ -69,8 +70,8 @@
           ${o.claims.map(c => `<div class="own-line">${ico('i-folder', 13)}<code title="${esc(c.note || '')}">${esc(c.path)}</code><span class="faint">${esc(ago(c.at))}</span><select class="own-hand" data-claim="${esc(c.id)}" title="Hand off"><option value="">Hand off…</option>${members().filter(m => m.id !== o.id && m.role !== 'spectator').map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')}</select></div>`).join('')}
           ${o.tasks.slice(0, 3).map(t => `<div class="own-line task">${ico('i-check', 13)}<span>${esc(t.title)}</span><span class="faint">${esc(t.status)}</span></div>`).join('')}
         </article>`).join('')}</div>` : empty('Nobody owns anything yet', 'Claims from people and agents show here, and you can give someone a lane.')}`;
-    const lo = el.querySelector('#lane-owner'); if (lo) lo.value = me().id;
-    el.querySelector('#lane-form').onsubmit = async e => { e.preventDefault(); const area = $('#lane-area').value.trim(); if (!area) return $('#lane-area').focus(); try { await C.api('/coord/lanes', { method: 'POST', body: { area, owner: $('#lane-owner').value } }); draw(); } catch (err) { toast(err.message); } };
+    const lo = el.querySelector('#lane-owner'); if (lo) lo.value = humans.some(m => m.id === who) ? who : me().id; back();
+    el.querySelector('#lane-form').onsubmit = async e => { e.preventDefault(); const area = $('#lane-area').value.trim(); if (!area) return $('#lane-area').focus(); try { await C.api('/coord/lanes', { method: 'POST', body: { area, owner: $('#lane-owner').value } }); $('#lane-area').value = ''; draw(); } catch (err) { toast(err.message); } };
     act(el, '[data-hand]', async b => { await C.api(`/coord/claims/${b.dataset.hand}/handoff`, { method: 'POST', body: { to: b.dataset.to } }); toast('Handed off'); draw(); });
     act(el, '[data-drop-lane]', async b => { await C.api(`/coord/lanes/${b.dataset.dropLane}`, { method: 'DELETE' }); draw(); });
     el.querySelectorAll('.own-hand').forEach(s => s.onchange = async () => { if (!s.value) return; try { await C.api(`/coord/claims/${s.dataset.claim}/handoff`, { method: 'POST', body: { to: s.value } }); toast('Handed off'); draw(); } catch (e) { toast(e.message); } });

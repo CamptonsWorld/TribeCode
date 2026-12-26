@@ -1,5 +1,5 @@
 // GIFs for the chat composer (feat/chat2).
-// Search uses GIPHY, only when the host adds a GIPHY API key in Settings › Chat. The key lives only on the host:
+// Search uses GIPHY, only when the host adds a GIPHY API key in Settings › Workspace › Chat. The key lives only on the host:
 // .tribe/secrets/gifs.json (0600, skipped by backups), never sent to a browser or logged. Tenor is not offered:
 // Google shut the Tenor API down on 30 June 2026.
 // Without a key the picker shows "Your GIFs": GIFs already shared in this project's channels, plus pasting a GIF link.
@@ -37,7 +37,7 @@ module.exports = function gifs({ store, pstore, P, channels, isHost = me => me &
     u.searchParams.set('offset', String(Math.max(0, Math.min(4999, offset | 0)))); u.searchParams.set('rating', 'pg-13'); u.searchParams.set('lang', 'en');
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 5000);
     let r; try { r = await fetchImpl(u.href, { signal: ctl.signal, headers: { Accept: 'application/json' } }); } finally { clearTimeout(t); }
-    if (!r.ok) throw Object.assign(new Error(r.status === 401 || r.status === 403 ? 'GIPHY did not accept the key. The host can check it in Settings › Chat.' : `GIPHY answered ${r.status}`), { status: 502 });
+    if (!r.ok) throw Object.assign(new Error(r.status === 401 || r.status === 403 ? 'GIPHY did not accept the key. The host can check it in Settings › Workspace › Chat.' : `GIPHY answered ${r.status}`), { status: 502 });
     const j = await r.json();
     const ok = s => typeof s === 'string' && /^https:\/\/media\d*\.giphy\.com\//.test(s);
     const out = (Array.isArray(j.data) ? j.data : []).map(g => {
@@ -81,7 +81,7 @@ module.exports = function gifs({ store, pstore, P, channels, isHost = me => me &
     if (m !== 'GET') return fail(res, 405, 'GET only');
     if (b === 'mine') return send(res, 200, { gifs: mine(me, P.current() || P.defaultId()) });
     if (b === 'search') {
-      if (!readKey()) return fail(res, 503, 'GIF search is off. The host can add a GIPHY key in Settings › Chat.');
+      if (!readKey()) return fail(res, 503, 'GIF search is off. The host can add a GIPHY key in Settings › Workspace › Chat.');
       if (tooFast(me.id)) return fail(res, 429, 'slow down');
       const q = String(url.searchParams.get('q') || '').trim().slice(0, 50);
       if (!q) return send(res, 200, { gifs: [], provider: 'giphy' });

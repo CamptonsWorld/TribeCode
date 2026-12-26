@@ -82,9 +82,9 @@
   async function paint(keepFrames) {
     if (!sh) return;
     try { await load(); } catch (e) { sh.body.innerHTML = `<p class="rv-empty">${esc(e.message)}</p>`; return; }
-    const c = copy();
+    const c = copy(), put = fn => { const back = window.TribeUI.typed(sh.body); fn(); back(); };   // a friend votes, another copy comes: what you are writing stays
     if (cur && !c) cur = '';
-    if (!cur) { src = null; sh.setTitle('Review copies'); sh.el.classList.remove('rv-wide'); sh.body.innerHTML = listHtml(); const i = sh.body.querySelector('[data-rv-new] input'); if (i) i.focus(); return; }
+    if (!cur) { src = null; sh.setTitle('Review copies'); sh.el.classList.remove('rv-wide'); put(() => { sh.body.innerHTML = listHtml(); }); const i = sh.body.querySelector('[data-rv-new] input'); if (i && i !== document.activeElement) i.focus(); return; }
     sh.setTitle(c.title); sh.el.classList.add('rv-wide');
     if (c.status === 'promoted') { sh.body.innerHTML = compareHtml(c, { live: 'about:blank', copy: 'about:blank' }); sh.body.querySelector('.rv-pair').remove(); return; }
     if (srcTip !== c.tip) keepFrames = false;
@@ -92,8 +92,8 @@
     const old = sh.body.querySelector('.rv-pair');
     if (keepFrames && old) {   // answers changed: keep both apps running, redraw the rest
       const tmp = document.createElement('div'); tmp.innerHTML = compareHtml(c, src);
-      tmp.querySelector('.rv-pair').replaceWith(old); sh.body.replaceChildren(...tmp.childNodes);
-    } else sh.body.innerHTML = compareHtml(c, src);
+      put(() => { tmp.querySelector('.rv-pair').replaceWith(old); sh.body.replaceChildren(...tmp.childNodes); });
+    } else put(() => { sh.body.innerHTML = compareHtml(c, src); });
   }
 
   async function act(k, body) {

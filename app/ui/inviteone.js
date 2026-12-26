@@ -168,7 +168,7 @@
     return `<details class="io-note" id="io-note"${first ? ' open' : ''}><summary><b>You’re sharing ${st.proj && st.pid ? esc(projName(st.pid)) : 'this tribe’s folder'}</b><small>What people you invite can see and do</small></summary>
         <ul><li>They work in ${what}, together with you.</li><li>They never see the rest of your computer, your other folders or your private messages.</li>
         <li>Friends can build: change files and designs. A one-time link can let them only watch. If your group asks for an OK first, their changes wait for it.</li>
-        <li>You can change what anyone can do, or remove them, any time in Settings › Roles & privileges.</li></ul></details>`;
+        <li>You can change what anyone can do, or remove them, any time in Settings › Tribe & admin › Roles & privileges.</li></ul></details>`;
   }
 
   // One link, two kinds of people: what each one does with it. An agent reads the tribe's guide at the same address
@@ -306,7 +306,7 @@
       await C.api('/share/public', { method: 'POST', body: {} });
       const r = await C.api('/flow');
       if (r.flow && r.flow.invite && r.flow.invite.kind === 'public' && st) { st.preset = r.flow.invite.link; st.presetKind = 'public'; sync(); if (await copyText(st.preset)) toast('Public link copied'); return; }
-      pub.textContent = 'Still local. Settings › Public link has the details';
+      pub.textContent = 'Still local. Turn on “Share beyond my Wi-Fi” below';
     } catch (e) { pub.textContent = e.message; }
   }
 

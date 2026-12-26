@@ -38,8 +38,6 @@ module.exports = function takeIt({ P, getMembers, loadTasks, saveTask, taskFlow,
       const open = loadTasks().filter(x => x.status !== 'done' && x.claimed && x.claimed.by === me.id).length;
       if (open >= s.claimLimit) throw err(409, `You already have ${open} open (the limit is ${s.claimLimit}). Finish one first.`);
     }
-    // what changes hands: an earlier hand-off to the tribe stays only if this is the same ask again
-    const was = t.took || null;
     let ag = null, h = null;
     if (how === 'ai') {
       const mine = myAis(me);
@@ -50,17 +48,8 @@ module.exports = function takeIt({ P, getMembers, loadTasks, saveTask, taskFlow,
     if (how === 'tribe') {
       const C = coord(); if (!C || !C.ask) throw err(503, 'The tribe\'s AI queue is not on here.');
       h = C.ask({ text: CORE.brief(t, { mode: 'mcp', principles: pr() }), task: t.id }, me);
-      t.assignee = null; delete t.accept; t.doer = 'agent';
-    } else {
-      t.assignee = ag ? ag.id : me.id; t.accept = 'accepted'; t.doer = ag ? 'agent' : 'me';
-      t.assignedAt = at; if (t.status === 'backlog') t.status = 'doing';
-      if (council) t.claimed = { by: me.id, at };
     }
-    delete t.declined; delete t.assignedBy; delete t.handedBack;
-    t.took = { how, by: me.id, at, ...(ag ? { agent: ag.id } : {}), ...(h ? { handoff: h.id } : {}) };
-    if (!was || was.how !== how) delete t.progress;
-    t.updated = at; t.updatedBy = me.id;
-    saveTask(t);
+    saveTask(CORE.take(t, { how, by: me.id, at, agent: ag ? ag.id : '', handoff: h ? h.id : '', council }));
     if (ag) {
       const Y = yoke();
       try { if (Y && Y.add) Y.add(ag, { by: 'owner', text: `Please take this on.\n\n${CORE.brief(t, { mode: 'mcp', principles: pr() })}`, task: t.id }); } catch {}
@@ -76,12 +65,7 @@ module.exports = function takeIt({ P, getMembers, loadTasks, saveTask, taskFlow,
     const why = str(reason, 300), k = t.took || null, ag = isAgent(mem(t.assignee)) ? mem(t.assignee) : null;
     if (k && k.how === 'ai' && ag && me.role !== 'agent') { const Y = yoke(); try { if (Y && Y.add && ag.owner) Y.add(ag, { by: 'owner', text: `Stop working on "${t.title}" (${t.id}). ${me.name} took it back${why ? `: ${why}` : '.'}`, task: t.id }); } catch {} }
     if (k && k.handoff) { const C = coord(); try { if (C && C.finishHandoff) C.finishHandoff(k.handoff, me); } catch {} }
-    const at = now();
-    t.assignee = null; delete t.accept; delete t.doer; delete t.claimed; delete t.assignedAt; delete t.assignedBy; delete t.took;
-    if (t.status !== 'done') t.status = 'backlog';
-    t.handedBack = { by: me.id, byName: me.name, at, ...(why ? { reason: why } : {}) };
-    t.updated = at; t.updatedBy = me.id;
-    saveTask(t);
+    saveTask(CORE.back(t, { by: me.id, byName: me.name, at: now(), reason: why }));
     say(`↩️ **${me.name}** handed back **${t.title}**${why ? ` · “${why}”` : ''}. It is open again.`);
     return { task: t };
   }

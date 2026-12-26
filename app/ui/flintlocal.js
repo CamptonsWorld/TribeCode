@@ -584,7 +584,7 @@
       const Pz = window.TribePresence; if (!Pz || !Pz.setPrefs) return { text: T('noPlace', { x: 'Presence' }) };
       const before = Pz.prefs ? Pz.prefs() : { show: true }; const show = id === 'presence.on';
       await Pz.setPrefs({ show }); pushUndo('where you are', () => Pz.setPrefs({ show: before.show !== false }));
-      return { text: show ? 'Your tribe can see where you are again.' : 'Done: your tribe no longer sees where you are. You still show as online. (Settings › Show where I am)', sum: show ? 'shared presence' : 'hid presence' };
+      return { text: show ? 'Your tribe can see where you are again.' : 'Done: your tribe no longer sees where you are. You still show as online. (Settings › Privacy & presence)', sum: show ? 'shared presence' : 'hid presence' };
     }
     if (id === 'sidebar.reset') { const Ro = window.TribeReorder; if (!Ro || !Ro.reset) return { text: T('noPlace', { x: 'Sidebar order' }) }; Ro.reset(); return { text: 'The left bar and sidebar are back in their default order.', sum: 'reset the sidebar order' }; }
     if (id === 'hello') return sl.thanks ? { text: T('thanks') } : { text: T('hello', { n: C && C.state && C.state().me ? ' ' + first(C.state().me.name) : '' }) };

@@ -10,7 +10,7 @@ It works with no AI. With an AI it can add ideas of its own, and those wait for 
 - **Inside each tool**: the same list filtered to that tool (`TribeSuggest.panel(box, { provider: 'site' })`). The website designer's Suggestions tab draws its cards with the same `TribeSuggest.card`.
 - **A sheet**: `TribeSuggest.open()` (the quick guide's button, Flint, "See all").
 - **Flint**: "what do you suggest?", "any ideas for the app?", "suggest less", "suggest more often", "turn off suggestions", "stop suggesting about photos", "why did you suggest that?".
-- **Settings › Your AI › Suggestions**: Gentle (default), Often, Off.
+- **Settings › Plan & AI › Suggestions**: Gentle (default), Often, Off.
 
 ## Files
 

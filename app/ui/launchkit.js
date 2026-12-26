@@ -17,7 +17,8 @@
   const ico = (n, sz = 16) => (window.TribeIcons ? window.TribeIcons.svg(n, sz) : '');
   const toast = m => (window.TribeApp && window.TribeApp.toast ? window.TribeApp.toast(m) : console.log(m));
   const KEY = pid => `tribecode.launchkit.${pid || 'me'}`;
-  const online = pid => !!(pid && !/^demo_/.test(pid) && C && C.connected && C.connected() && C.hasToken && C.hasToken() && !(window.TribeOffline && window.TribeOffline.solo && window.TribeOffline.solo()));
+  const inTribe = pid => !!(pid && pid !== 'me' && !/^demo_/.test(pid) && C && C.hasToken && C.hasToken() && !(window.TribeOffline && window.TribeOffline.solo && window.TribeOffline.solo()));
+  const online = pid => inTribe(pid) && C.connected();
   const isPhone = () => matchMedia('(max-width: 820px)').matches;
   const TABS = [['shots', 'Screenshots', 'photo'], ['icon', 'Icon', 'palette'], ['text', 'Store text', 'quill'], ['paywall', 'Paywall', 'coin'], ['check', 'Checklist', 'check'], ['video', 'Preview video', 'media']];
 
@@ -26,7 +27,8 @@
   // ---------- the record ----------
   async function load(pid) {
     let kit = null, canEdit = true, canSuggest = false, base = '';
-    if (online(pid)) { try { const r = await C.api(`/projects/${encodeURIComponent(pid)}/launchkit`, { project: pid }); kit = r.kit; canEdit = r.canEdit !== false; canSuggest = !!r.canSuggest; base = JSON.stringify(K().norm(r.kit)); } catch {} }
+    if (online(pid)) { try { const r = await C.api(`/projects/${encodeURIComponent(pid)}/launchkit`, { project: pid }); kit = r.kit; canEdit = r.canEdit !== false; canSuggest = !!r.canSuggest; base = JSON.stringify(K().norm(r.kit)); try { localStorage.setItem(KEY(pid) + '.was', base); } catch {} } catch {} }
+    if (!base && inTribe(pid)) try { base = localStorage.getItem(KEY(pid) + '.was') || ''; } catch {}   // the tribe is off: the last kit it had here
     // feat/cowork-editors: someone who can only suggest keeps working on their own copy on this device
     if (!kit || (!canEdit && canSuggest)) { try { const mine = JSON.parse(localStorage.getItem(KEY(pid)) || 'null'); if (mine) kit = mine; } catch {} }
     return { kit: K().norm(kit), canEdit, canSuggest, base };
@@ -36,13 +38,28 @@
     try { localStorage.setItem(KEY(pid), JSON.stringify(kit)); } catch {}
     clearTimeout(st.saveT);
     if (st && !st.canEdit && st.canSuggest) { st.pendingDraft = JSON.stringify(kit) !== st.base; if (st.crStrip) st.crStrip.draw(); }   // a suggestion in the making
-    const go = async () => { if (st) st.saveT = 0; if (online(pid) && st && st.canEdit) { try { await C.api(`/projects/${encodeURIComponent(pid)}/launchkit`, { method: 'PUT', body: { kit }, project: pid }); } catch {} } };
+    const s = st, go = () => { s.saveT = 0; return s.rec ? s.rec.save().then(there => { if (!there && !s.saveT && C.connected()) s.saveT = setTimeout(go, 5000); }).catch(() => {}) : null; };
     if (now) return go(); st.saveT = setTimeout(go, 600);
+  }
+  // A friend or an agent may change the kit in the same minute: both changes stay (TribeCopies.follow, docs/COPIES.md)
+  // What a new kit starts with is in it for both of them, or two people would add it twice.
+  const first = name => [0, 1, 2].map(i => ({ src: null, caption: T(K().CAPTIONS[i]).replace('{name}', name), sub: T(K().SUBCAPTIONS[i]) }));
+  const full = (kit, name) => { const k = K().norm(kit); if (!k.slides.length) k.slides = first(name); if (!k.icon.text) k.icon.text = ([...name][0] || 'A').toUpperCase(); return K().norm(k); };
+  function shared(s, now) {
+    const at = `/projects/${encodeURIComponent(s.pid)}/launchkit`, kitOf = r => full(r.kit, s.name);
+    s.rec = window.TribeCopies.follow({
+      key: 'tribecode.waits.launchkit.' + s.pid, get: () => full(s.kit, s.name),
+      set: kit => {
+        const on = s.kit.slides[s.sel] || {}, is = x => x && x.caption === on.caption && x.sub === on.sub; s.kit = K().norm(kit);
+        const l = s.kit.slides, i = is(l[s.sel]) ? s.sel : l.findIndex(is); s.sel = Math.max(0, i >= 0 ? i : Math.min(s.sel, l.length - 1));   // the picture you are on, wherever it stands now
+        try { localStorage.setItem(KEY(s.pid), JSON.stringify(s.kit)); } catch {} if (st === s && s.el) window.TribeUI.calm(s.el, () => { if (!s.el) return; const back = window.TribeUI.typed(s.el, true), at = s.el.querySelector('#lch-body').scrollTop; show(s.tab); s.el.querySelector('#lch-body').scrollTop = at; back(); }); },
+      put: (kit, was, o) => C.api(at, { method: 'PUT', body: { kit, was }, project: s.pid, ...o }).then(kitOf), load: () => C.api(at, { project: s.pid }).then(kitOf),
+    });
+    s.kit = full(s.rec.start(full(now, s.name)), s.name); if (s.rec.changed()) s.saveT = setTimeout(() => { s.saveT = 0; s.rec.save().catch(() => {}); }, 600);   // what waited on this device
   }
   // pass 3: a change made just before the tab closes or hides reaches the tribe too (keepalive)
   function flushNow() {
-    if (!st || !st.saveT || !st.canEdit || !online(st.pid)) return; clearTimeout(st.saveT); st.saveT = 0;
-    C.api(`/projects/${encodeURIComponent(st.pid)}/launchkit`, { method: 'PUT', body: { kit: K().norm(st.kit) }, project: st.pid, keepalive: true }).catch(() => {});
+    if (!st || !st.saveT || !st.rec) return; clearTimeout(st.saveT); st.saveT = 0; st.rec.flush();
   }
   addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushNow(); });
   addEventListener('pagehide', flushNow);
@@ -86,6 +103,7 @@
     const r = await load(pid);
     const brand = window.TribeBrandKit ? await window.TribeBrandKit.get(pid).catch(() => null) : null;
     st = { pid, kit: r.kit, canEdit: r.canEdit, canSuggest: r.canSuggest, base: r.base, pendingDraft: !r.canEdit && r.canSuggest && JSON.stringify(K().norm(r.kit)) !== r.base, brand: brand || { colors: { accent: proj.color || '#F26B1D' } }, name: (brand && brand.name) || proj.name || 'My app', kind: 'app', tab: TABS.some(t => t[0] === tab) ? tab : 'shots', sel: 0, mem: new Map(), store: 'apple', size: 'ios69' };
+    if (r.canEdit && r.base) shared(st, JSON.parse(r.base));
     if (!st.kit.icon.text) st.kit.icon.text = ([...st.name][0] || 'A').toUpperCase();
     if (online(pid)) C.api(`/projects/${encodeURIComponent(pid)}/sense`, { project: pid }).then(s => { if (st && s) st.kind = s.kind === 'game' || s.kind === '3d' ? 'game' : 'app'; }).catch(() => {});
     const scrim = document.createElement('div'); scrim.className = 'lch-scrim';
@@ -149,7 +167,7 @@
   }
 
   // ---------- Screenshots ----------
-  function slides() { if (!st.kit.slides.length) st.kit.slides = [0, 1, 2].map(i => ({ src: null, caption: T(K().CAPTIONS[i]).replace('{name}', st.name), sub: T(K().SUBCAPTIONS[i]) })); return st.kit.slides; }
+  function slides() { if (!st.kit.slides.length) st.kit.slides = first(st.name); return st.kit.slides; }
   const sizeOf = id => K().SIZES.find(s => s.id === id) || K().SIZES[0];
   async function renderSlide(c, i, W, H, styleId, size) {
     const s = slides()[i] || {}, prev = slides()[i - 1];
@@ -324,7 +342,7 @@
     const aiBtn = body.querySelector('#lch-ai');
     aiBtn.onclick = async () => {
       const A = window.TribeAIBasics; const on = A && A.online ? await A.online() : { online: false };
-      if (!on.online) return toast(T('This needs an AI. Turn one on in Settings › AI, or use the first draft.'));
+      if (!on.online) return toast(T('This needs an AI. Turn one on in Settings › Plan & AI, or use the first draft.'));
       aiBtn.disabled = true; const keys = K().FIELDS.map(f => f.id), draft = Object.fromEntries(keys.map(k => [k, t[k] || ''])); if (!keys.some(k => draft[k])) Object.assign(draft, K().draft(await context()));
       try { const r = await A.ask('store.listing', await context(), draft); const j = r && parseJSON(r.text); if (!j) throw new Error(T('The AI did not answer in the expected shape. Nothing changed.')); for (const k of keys) if (typeof j[k] === 'string') t[k] = j[k]; save(); tabText(body); toast(T('Improved. Read it through before you use it.')); }
       catch (e) { toast(e.message || String(e)); }
@@ -335,7 +353,7 @@
     showTr();
     body.querySelector('#lch-tr').onclick = async e => {
       const A = window.TribeAIBasics, on = A && A.online ? await A.online() : { online: false };
-      if (!on.online) return toast(T('This needs an AI. Turn one on in Settings › AI.'));
+      if (!on.online) return toast(T('This needs an AI. Turn one on in Settings › Plan & AI.'));
       if (!st.kit.langs.length) return toast(T('Tick a language first.'));
       const btn = e.currentTarget; btn.disabled = true;
       for (const l of st.kit.langs) { try { const r = await A.ask('store.translate', { lang: l, listing: Object.fromEntries(K().FIELDS.map(f => [f.id, t[f.id] || ''])) }, ''); const j = r && parseJSON(r.text); if (j) st.kit.localized[l] = j; } catch {} }
@@ -464,7 +482,7 @@
   };
   async function putKit(pid, kit) {
     kit = K().norm(kit); try { localStorage.setItem(KEY(pid), JSON.stringify(kit)); } catch {}
-    if (st && st.pid === pid) { clearTimeout(st.saveT); st.kit = kit; if (st.el) show(st.tab); }   // a pending save of the old record must not land after this one
+    if (st && st.pid === pid) { st.kit = kit; if (st.el) show(st.tab); if (st.rec) { clearTimeout(st.saveT); st.saveT = 0; await st.rec.save(); return; } }
     if (online(pid)) await C.api(`/projects/${encodeURIComponent(pid)}/launchkit`, { method: 'PUT', body: { kit }, project: pid });
   }
   function registerSuggest() { const S = window.TribeSuggest; if (S && typeof S.register === 'function' && !registerSuggest.done) { registerSuggest.done = true; try { S.register(suggestProvider); } catch {} } }
@@ -474,7 +492,8 @@
   if (window.TribePalette && window.TribePalette.register) window.TribePalette.register(() => [
     { kind: 'Action', label: T('Launch kit'), keys: 'app store google play screenshots icon store listing keywords paywall launch checklist aso', run: () => open() },
   ]);
-  if (C && C.on) C.on('ws', m => { if (m && m.type === 'launchkit' && st && st.el && m.project === st.pid && m.by !== (C.state && C.state().me && C.state().me.id)) load(st.pid).then(r => { if (st && st.el) { st.kit = r.kit; show(st.tab); } }); });
+  if (C && C.on) C.on('hello', () => { if (st && st.el && st.rec) st.rec.heard().then(() => st.rec.save()).catch(() => {}); });   // back after the line was gone
+  if (C && C.on) C.on('ws', m => { if (m && m.type === 'launchkit' && st && st.el && m.project === st.pid && m.by !== (C.state && C.state().me && C.state().me.id)) { if (st.rec) return void st.rec.heard().catch(() => {}); load(st.pid).then(r => { if (st && st.el) { st.kit = r.kit; show(st.tab); } }); } });
 
   window.TribeLaunchKit = { open, close, state: () => st && { pid: st.pid, tab: st.tab, kit: st.kit, open: !!st.el }, paywalls, suggestProvider, _render: { slide: renderSlide } };
 })();

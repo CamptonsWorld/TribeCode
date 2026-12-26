@@ -82,7 +82,7 @@
 
   // ---------- free limits that matter, from official pages ----------
   const LIMITS = [
-    { id: 'computer', name: 'This computer’s link', cost: 'Free', facts: ['Works while this computer is on and online', 'Phones outside your Wi-Fi need the public link (Settings › Sharing)'], src: null },
+    { id: 'computer', name: 'This computer’s link', cost: 'Free', facts: ['Works while this computer is on and online', 'Phones outside your Wi-Fi need the public link (Invite › Share beyond my Wi-Fi)'], src: null },
     { id: 'cloud', name: 'Free cloud (Render)', cost: 'Free plan', facts: ['Naps after 15 minutes with nobody there and takes about a minute to wake', '750 free hours a month per workspace', 'A nap wipes its files; browsers put them back'], src: 'render' },
     { id: 'pages', name: 'GitHub Pages', cost: 'Free for public projects', facts: ['A site of up to 1 GB', 'A soft limit of 100 GB of traffic a month', 'A soft limit of 10 builds an hour', 'Private projects need a paid GitHub plan'], src: 'pages' },
     { id: 'cf', name: 'Cloudflare Pages', cost: 'Free plan', facts: ['500 builds a month', 'Up to 20,000 files, 25 MiB each'], src: 'cfPages' },

@@ -19,6 +19,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { execFile } = require('node:child_process');
 const { gitName } = require('./gitutil');
+const { createHash } = require('node:crypto');
+const Merge = require('../app/ui/merge.js');
 
 const SKIP = new Set(['.git', 'node_modules', 'dist', 'bower_components', '__pycache__', '.DS_Store']);
 const SECRET = /^(\.env(\..*)?|id_(rsa|dsa|ecdsa|ed25519)(\.pub)?|.*\.(pem|key|p12|pfx|keystore|jks|kdbx|asc|gpg)|credentials(\..*)?|secrets?(\..*)?|\.npmrc|\.netrc)$/i;
@@ -223,7 +225,8 @@ module.exports = function codefiles({ P, claims = null, identity = null, member 
   }
 
   // ---------- v0.23: edit and lock (the Cursor basics, built in) ----------
-  //   PUT    /api/code/file  { path, text, message? }  builders: write the file on the checked-out branch and commit it
+  //   PUT    /api/code/file  { path, text, message?, was? }  builders: write the file on the checked-out branch and commit it
+  //          was: the text you started from (null: a new file). See "two people in one file" below.
   //   POST   /api/code/lock  { path }                  🔒 a claim with your name; others (people and agents) can't save over it
   //   DELETE /api/code/lock?path=                      unlock (yours, or any as host/admin)
   // A file someone else has locked answers 423 with their name. Secrets, .env and hidden folders can't be written.
@@ -237,6 +240,33 @@ module.exports = function codefiles({ P, claims = null, identity = null, member 
   const lockedBy = (rel, me) => { if (!claims) return null; const ov = (a, b) => a === b || (b.endsWith('/') && a.startsWith(b)) || (a.endsWith('/') && b.startsWith(a)); return claims.list().find(c => c.by !== me.id && ov(rel, c.path)) || null; };
   let chain = Promise.resolve();
   const serial = fn => { const p = chain.then(fn, fn); chain = p.catch(() => {}); return p; };
+  // ---------- two people in one file (docs/COPIES.md) ----------
+  // What somebody else changed in the file since you opened it is put together with yours, line by line, the way git does it
+  // (app/ui/merge.js). When both of you changed the same lines, nothing is saved: 409 { clash: [{ key, line, mine, theirs }],
+  // seen, by }. The person picks and saves again with { picks: { [key]: 'mine' | 'theirs' | 'both' }, seen }. A file that was
+  // deleted meanwhile: 409 { gone }, and { back: true } saves it again. A new file whose name is taken: 409 { exists }.
+  const flat = s => String(s).replace(/\r\n?/g, '\n'), markOf = s => createHash('sha1').update(s).digest('hex').slice(0, 16);
+  const stop = (msg, data) => Object.assign(new Error(msg), { status: 409, data });
+  const readNow = abs => { try { return fs.lstatSync(abs).isFile() ? fs.readFileSync(abs, 'utf8') : null; } catch { return null; } };
+  async function otherIn(repo, rel, me) {   // who changed the file last, besides you
+    const r = await git(repo, ['log', '-n', '8', '--format=%an', '--', rel]), my = ((member && member(me.id)) || me).name;
+    return (r.code ? '' : txt(r.out)).split('\n').find(n => n && n !== my) || '';
+  }
+  async function together(repo, rel, text, me, o, now) {
+    const name = rel.split('/').pop();
+    if (o.was === undefined || (now != null && flat(now) === flat(text))) return { text };
+    if (now == null) { if (!o.was || o.back) return { text }; throw stop(`${name} was deleted while you were writing.`, { gone: true, by: await otherIn(repo, rel, me) }); }
+    if (o.was === null) throw stop(`There is a file called ${name} already.`, { exists: true });
+    if (flat(now) === flat(o.was)) return { text };
+    const m = Merge.lines(o.was, text, now, o.picks), by = await otherIn(repo, rel, me);
+    if (m.clashes.length && (o.seen !== markOf(flat(now)) || m.clashes.some(c => !(o.picks || {})[c.key]))) throw stop(`${by || 'Somebody'} changed the same lines of ${name} since you opened it (line ${m.clashes.map(c => c.line).slice(0, 5).join(', ')}). Read it again and put your change on top.`, { clash: m.clashes.map(({ was, ...c }) => c), seen: markOf(flat(now)), by });
+    return { text: m.text, by, both: true };
+  }
+  // An AI sends a whole file and says nothing about what it started from. That is the text it read here last.
+  const readBy = new Map(), readKey = (me, rel) => [me.id, P.current() || P.defaultId(), rel].join('|');
+  const remember = (me, rel, text) => { if (me && me.role === 'agent' && text.length < 200000) { const k = readKey(me, rel); readBy.delete(k); readBy.set(k, text); if (readBy.size > 60) readBy.delete(readBy.keys().next().value); } };
+  // A file keeps its line ends: a text field hands back plain ones, and every line of a Windows file would count as changed.
+  const ends = (text, now) => (now != null && /\r\n/.test(now) && !/(^|[^\r])\n/.test(now) ? flat(text).replace(/\n/g, '\r\n') : text);
   async function save(repo, rel, text, msg, me, o = {}) {   // o.wait: always wait for an OK (MCP submit_for_ok, feat/agentyoke)
     if (!rel || SECRET.test(rel.split('/').pop())) throw bad(403, 'that file can\'t be edited here');
     if (typeof text !== 'string' || text.length > MAX_VIEW) throw bad(413, 'too big to save here (1 MB max)');
@@ -249,16 +279,22 @@ module.exports = function codefiles({ P, claims = null, identity = null, member 
     try { if (fs.lstatSync(abs).isSymbolicLink()) throw bad(403, 'links can\'t be edited here'); } catch (e) { if (e.status) throw e; }
     const pid = P.current() || P.defaultId();
     // p15: no right to change the main version here: the save goes to their own line and waits for an OK
-    if (living && (o.wait || !living.canMain(me, pid))) { const r = await living.write(pid, me, rel, text, { message: msg }); broadcast({ type: 'repo', project: pid }); return { saved: true, committed: true, waiting: true, same: !!r.same }; }
+    if (o.was === undefined && me.role === 'agent') o = { ...o, was: readBy.get(readKey(me, rel)) };
+    const said = m => (m.both ? { together: true, by: m.by, text: flat(text) } : {});
+    if (living && (o.wait || !living.canMain(me, pid))) {
+      const own = await living.peek(pid, me, rel).catch(() => null), now = own && own.text != null ? own.text : readNow(abs), m = await together(repo, rel, text, me, o, now);
+      text = ends(m.text, now); const r = await living.write(pid, me, rel, text, { message: msg }); remember(me, rel, text); broadcast({ type: 'repo', project: pid }); return { saved: true, committed: true, waiting: true, same: !!r.same, ...said(m) };
+    }
     return serial(async () => {
-      fs.writeFileSync(abs, text);
+      const now = readNow(abs), m = await together(repo, rel, text, me, o, now);
+      text = ends(m.text, now); fs.writeFileSync(abs, text); remember(me, rel, text);
       if (living) {   // p15: one readable version per burst of saves, with the person as the author
         const r = await living.saved(pid, me, [rel], { label: rel.split('/').pop(), message: msg });
         broadcast({ type: 'repo', project: pid });
         if (r.committed) { const ns = await git(repo, ['show', '--numstat', '--format=', 'HEAD', '--', rel]); const [add, del] = (txt(ns.out).trim().split('\n')[0] || '').split('\t').map(n => (/^\d+$/.test(n) ? Number(n) : 0)); broadcast({ type: 'code-saved', project: pid, path: rel, by: me.id, add: add || 0, del: del || 0, sha: String(r.sha || '').slice(0, 7) }); }
-        return { saved: true, committed: !!r.committed, sha: String(r.sha || '').slice(0, 7) };
+        return { saved: true, committed: !!r.committed, sha: String(r.sha || '').slice(0, 7), ...said(m) };
       }
-      if (!(await isGit(repo))) return { saved: true, committed: false };
+      if (!(await isGit(repo))) return { saved: true, committed: false, ...said(m) };
       await git(repo, ['add', '--', rel]);
       const who = identity && member ? identity(member(me.id) || me) : [];
       const r = await git(repo, [...who, 'commit', '-q', '-m', String(msg || `Edit ${rel}`).slice(0, 200) + ' (via TribeCode)', '--', rel]);
@@ -270,7 +306,7 @@ module.exports = function codefiles({ P, claims = null, identity = null, member 
         const [add, del] = (txt(ns.out).trim().split('\n')[0] || '').split('\t').map(n => (/^\d+$/.test(n) ? Number(n) : 0));
         broadcast({ type: 'code-saved', project: P.current(), path: rel, by: me.id, add: add || 0, del: del || 0, sha: txt(h.out).trim() });
       }
-      return { saved: true, committed: !r.code, sha: txt(h.out).trim() };
+      return { saved: true, committed: !r.code, sha: txt(h.out).trim(), ...said(m) };
     });
   }
   // feat/agents-free: DELETE /api/code/file?path=&message=  removes a file and commits it (the AI bridge's Undo of a new file)
@@ -319,13 +355,18 @@ module.exports = function codefiles({ P, claims = null, identity = null, member 
     if (!fs.existsSync(abs)) await save(repo, rel, `# ${String(me.name || 'My').replace(/[#\n\r]/g, ' ').slice(0, 40)}’s folder\n\nOnly you and your agents write here. When something is ready, use “Send to the main copy”.\n`, 'Start my folder', me);
     return { folder: `people/${id}`, path: rel };
   }
-  async function send2main(repo, rel, me) {
+  async function send2main(repo, rel, me, over) {
     const owner = ownerOf(rel);
     if (!owner || owner !== myId(me) || me.role === 'agent') throw bad(403, 'you send files from your own folder');
     if (!perms || !perms.can(me, 'repo.merge')) throw bad(403, 'sending work to the main copy needs a yes here');
     const dest = rel.replace(MINE, ''); if (!dest || MINE.test(dest)) throw bad(400, 'pick a file in your folder');
     const abs = path.join(repo, ...rel.split('/'));
     let text; try { const stt = fs.lstatSync(abs); if (!stt.isFile() || stt.size > MAX_VIEW) throw 0; text = fs.readFileSync(abs, 'utf8'); } catch { throw bad(404, 'that file isn’t in your folder'); }
+    if (!over) {   // somebody changed the main copy of it since you began yours: yours doesn't go over that without a word
+      const [m, first] = await Promise.all([git(repo, ['log', '-1', '--format=%at%x1f%an', '--', dest]), git(repo, ['log', '--diff-filter=A', '--format=%at', '--', rel])]);
+      const [at, by] = txt(m.out).trim().split('\x1f'), began = txt(first.out).trim().split('\n').pop(), now = readNow(path.join(repo, ...dest.split('/')));
+      if (now != null && flat(now) !== flat(text) && Number(at) > Number(began || Infinity) && by !== ((member && member(me.id)) || me).name) throw stop(`${by} changed the main copy of ${dest.split('/').pop()} since you began yours.`, { over: true, by });
+    }
     const out = await save(repo, dest, text, `Send ${dest} to the main copy`, me);
     return { ...out, sent: true, from: rel, path: dest };
   }
@@ -335,16 +376,16 @@ module.exports = function codefiles({ P, claims = null, identity = null, member 
       const repo = repoOf(); if (!repo) return fail(res, 404, 'this project has no repo pinned');
       try {
         if (b === 'mine' && m === 'POST') return send(res, 200, await mine(repo, me));
-        if (b === 'send' && m === 'POST') { const body = await readBody(req); return send(res, 200, await send2main(repo, clean(body.path), me)); }
-        if (b === 'file') { const rel = clean(m === 'PUT' ? (req._cfBody = await readBody(req)).path : url.searchParams.get('path')); const no = writeBlock(me, rel); if (no) return fail(res, 403, no); }
+        if (b === 'send' && m === 'POST') { const body = await readBody(req); return send(res, 200, await send2main(repo, clean(body.path), me, body.over === true)); }
+        if (b === 'file') { const rel = clean(m === 'PUT' ? (req._cfBody = await readBody(req, 5 * MAX_VIEW)).path : url.searchParams.get('path')); const no = writeBlock(me, rel); if (no) return fail(res, 403, no); }
         else if (!canEdit(me)) return fail(res, 403, 'ask the host to make you a builder to edit code');
-      } catch (e) { return fail(res, e.status || 500, e.status ? e.message : 'could not save'); }
+      } catch (e) { return e.data ? send(res, e.status, { error: e.message, ...e.data }) : fail(res, e.status || 500, e.status ? e.message : 'could not save'); }
       try {
-        if (b === 'file' && m === 'PUT') { const body = req._cfBody; return send(res, 200, await save(repo, clean(body.path), body.text, body.message, me, { wait: body.wait === true })); }
+        if (b === 'file' && m === 'PUT') { const body = req._cfBody; return send(res, 200, await save(repo, clean(body.path), body.text, body.message, me, { wait: body.wait === true, was: body.was, picks: body.picks, seen: body.seen, back: body.back === true })); }
         if (b === 'file' && m === 'DELETE') return send(res, 200, await remove(repo, clean(url.searchParams.get('path')), url.searchParams.get('message'), me, { wait: url.searchParams.get('wait') === '1' }));   // feat/agents-free: Undo of a new file
         if (b === 'lock' && m === 'POST') { if (!claims) return fail(res, 501, 'locks are off'); const body = await readBody(req); const r = claims.claim(clean(body.path), body.note || 'editing in TribeCode', me); return r.conflict ? fail(res, 423, `${r.conflict.name || 'Someone'} already locked ${r.conflict.path}`) : send(res, 200, r); }
         if (b === 'lock' && m === 'DELETE') { if (!claims) return fail(res, 501, 'locks are off'); return send(res, 200, { released: !!claims.release(clean(url.searchParams.get('path')), me) }); }
-      } catch (e) { return fail(res, e.status || 500, e.status ? e.message : 'could not save'); }
+      } catch (e) { return e.data ? send(res, e.status, { error: e.message, ...e.data }) : fail(res, e.status || 500, e.status ? e.message : 'could not save'); }
       return fail(res, 405, 'not here');
     }
     const repo = repoOf();
@@ -356,7 +397,7 @@ module.exports = function codefiles({ P, claims = null, identity = null, member 
       if (b === 'branches') return send(res, 200, await branches(repo));
       const at = await pick(repo, q.get('ref'));
       if (b === 'tree') return send(res, 200, await tree(repo, at, clean(q.get('path')), q.get('offset')));
-      if (b === 'file') return send(res, 200, await file(repo, at, clean(q.get('path')), me));
+      if (b === 'file') { const f = await file(repo, at, clean(q.get('path')), me); if (at.live && f.text) remember(me, f.path, f.text); return send(res, 200, f); }
       if (b === 'list') return send(res, 200, { paths: (await allPaths(repo, at)).filter(p => { const sg = p.split('/'); return !SECRET.test(sg[sg.length - 1]) && !sg.some(x => SKIP.has(x)); }).slice(0, 3000) });   // harden: no secrets, no .git/node_modules/dist   // feat/agents-free: the AI bridge's file picker
       if (b === 'search') return send(res, 200, await search(repo, at, q.get('q')));
       if (b === 'log') return send(res, 200, await log(repo, at, clean(q.get('path'))));

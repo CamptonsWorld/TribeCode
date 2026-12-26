@@ -147,7 +147,7 @@ What exists today (checked 2026-12-04):
 - Missing: a real ban (remove from the whole tribe and block rejoining), "edit someone's waiting change" as a power, and "executive decision" (one role can settle a vote).
 
 The flow we propose:
-1. **Locked by default.** No "Set up company" row in the sidebar. Company sits in + Add (a "Turn on Company" card) and in Settings › How we decide, with one line on what it does. Tribes that already set one up keep it.
+1. **Locked by default.** No "Set up company" row in the sidebar. Company sits in + Add (a "Turn on Company" card) and in Settings › Tribe & admin › How we decide, with one line on what it does. Tribes that already set one up keep it.
 2. **Turning it on starts with how changes get in.** The first screen only asks: "How should changes reach the main app?"
    - Anyone can add (rule everyone)
    - A lead says OK (rule leads)

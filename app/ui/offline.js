@@ -246,7 +246,7 @@
       key: p.id, name: p.name, emoji: p.emoji || '', color: p.color, bio: p.bio || '', vision: db.vision[p.id] || '',
       company: (db.company || {})[p.id] || null, github: ((db.homes || {})[p.id] || {}).github || codeRepo(p.id),
       ...put({ archived: p.archived, pins: (db.pins || {})[p.id], ideas: (db.proposals || {})[p.id], milestones: (db.milestones || {})[p.id] }),
-      tasks: (db.tasks[p.id] || []).map(t => ({ title: t.title, status: t.status, body: t.body || '', due: t.due || null, type: t.type, subtasks: t.subtasks, ...put({ mine: t.assignee === 'me' }) })),
+      tasks: (db.tasks[p.id] || []).map(t => ({ title: t.title, status: t.status, body: t.body || '', due: t.due || null, type: t.type, subtasks: t.subtasks, labels: t.labels, doer: t.doer, ...put({ mine: t.assignee === 'me' }) })),
       docs: (db.docs[p.id] || []).map(d => ({ title: d.title, body: d.body || '', ...(d.kind ? { kind: d.kind } : {}), ...put({ pinned: d.pinned, comments: (db.comments || {})[p.id + '|' + d.slug] || (db.comments || {})[d.slug] }) })).concat(heard(p.id)),
       chat: (db.chat[p.id] || []).filter(m => m.text || (all && (m.media || m.images))).map(m => ({ by: m.by === 'me' ? 'me' : m.by === 'tribecode' ? 'tribecode' : m.by, name: nameOf(m.by), at: m.at, text: m.text, ...put({ media: m.media, images: m.images }) })),
     })) };
@@ -439,11 +439,11 @@
     else if (!db.mayaHi && !/@/.test(t)) { db.mayaHi = true; save(); later(1600, () => post(pid, 'maya', 'Welcome to the demo! Try **@claude** in a message, or add a task and see what happens.')); }
   }
   let lastTaskAt = 0;   // many at once (a saved tribe that is opened): each has a moment of its own, so no two share an id
-  function addTask(pid, { title, by, status = 'backlog', body = '', assignee = null }) {
+  function addTask(pid, { title, by, status = 'backlog', assignee = null, ...more }) {   // more: the text, a date, the steps… (taskcore.js)
     const now = Date.now(), at = lastTaskAt = Math.max(now, lastTaskAt + 1);
     const t = { id: `t-${at.toString(36)}-${rid(3)}`, title: String(title || '').slice(0, 200) || 'Untitled task', status: ['backlog', 'doing', 'review', 'done'].includes(status) ? status : 'backlog',
-      assignee, by, created: iso(now), updated: iso(now), order: at, source: 'board', body: String(body || '').slice(0, 20000), project: pid };
-    (db.tasks[pid] = db.tasks[pid] || []).push(t); save();
+      assignee, by, created: iso(now), updated: iso(now), order: at, source: 'board', body: '', project: pid };
+    window.TribeTaskCore.put(t, more); (db.tasks[pid] = db.tasks[pid] || []).push(t); save();
     if (pid === cur()) push({ type: 'task', task: t }); else push({ type: 'project-pulse', project: pid, kind: 'task' });
     return t;
   }
@@ -949,7 +949,7 @@
           const p = { id, name, emoji: S(sp.emoji, 4), image: null, bio: S(sp.bio, 200), color: /^#[0-9a-f]{6}$/i.test(sp.color || '') ? sp.color : '#38C6B1', channel: 'p-' + id, default: false, created: iso(), members: { me: 'host' } };
           db.projects.push(p); db.tasks[id] = []; db.docs[id] = []; db.chat[id] = []; db.gists[id] = [];
           if (sp.vision) (db.vision = db.vision || {})[id] = S(sp.vision, 20000);
-          for (const t of (Array.isArray(sp.tasks) ? sp.tasks : []).slice(0, 3000)) if (t && t.title) addTask(id, { title: S(t.title, 200), by: 'me', status: t.status, body: S(t.body, 20000) });
+          for (const t of (Array.isArray(sp.tasks) ? sp.tasks : []).slice(0, 3000)) if (t && t.title) addTask(id, { ...t, title: S(t.title, 200), by: 'me', assignee: null });
           for (const d of (Array.isArray(sp.docs) ? sp.docs : []).slice(0, 600)) {
             if (!d || (!d.title && !d.body)) continue;
             const title = S(d.title, 120) || 'A note', ds = db.docs[id]; let slug = slugify(title), k = 2; while (ds.some(x => x.slug === slug)) slug = `${slugify(title)}-${k++}`;
@@ -1087,13 +1087,27 @@
           post(pid, 'tribecode', `✂️ ${me().name} split “${t.title}” into ${made.length} smaller tasks.`);
           return ok({ tasks: made.map(x => ({ id: x.id, title: x.title })), by: 'rules' });
         }
+        if (POST && (c === 'take' || c === 'handback')) {   // Take it (docs/TAKE-IT.md), by the same rules as a tribe on a computer
+          const K = window.TribeTakeItCore, how = String(body.how || ''), who = me().name;
+          if (c === 'handback') K.back(t, { by: 'me', byName: who, at: iso(), reason: String(body.reason || '').trim().slice(0, 300) });
+          else {
+            if (!K.HOWS.includes(how) || (how === 'tribe' && solo())) return no(400, NOPE);
+            if (t.status === 'done') return no(409, 'This is already done.');
+            const ai = how === 'ai' ? db.members.find(x => x.role === 'agent' && x.owner === 'me' && (!body.agent || x.id === body.agent)) : null;
+            if (how === 'ai' && !ai) return no(400, 'Connect your AI first. Then Send to my AI hands it work.');
+            K.take(t, { how, by: 'me', at: iso(), agent: ai ? ai.id : '' });
+          }
+          save(); push({ type: 'task', task: t });
+          if (!solo()) post(pid, 'tribecode', c === 'take' ? `🙋 **${who}** took **${t.title}**` : `↩️ **${who}** handed back **${t.title}**. It is open again.`);
+          if (c === 'take' && (how === 'tribe' || how === 'ai')) pickUp(pid, t.id, 1200);
+          return ok({ task: t, ...(how === 'copy' ? { brief: K.brief(t, { mode: 'copy', by: who }) } : {}) });
+        }
         if (PATCH) {
           if (body.title !== undefined) t.title = String(body.title).slice(0, 200) || t.title;
           if (body.status !== undefined) { if (!['backlog', 'doing', 'review', 'done'].includes(body.status)) return no(400, 'bad status'); t.status = body.status; }
           const was = t.assignee; if (body.assignee !== undefined) t.assignee = body.assignee && db.members.some(x => x.id === body.assignee) ? body.assignee : null;
           if (body.order !== undefined && Number.isFinite(Number(body.order))) t.order = Number(body.order);
-          if (body.body !== undefined) t.body = String(body.body).slice(0, 20000);
-          if (body.due !== undefined) t.due = body.due || null;
+          window.TribeTaskCore.put(t, body);   // its text, date, kind, doer, steps and labels
           t.updated = iso(); t.updatedBy = 'me'; save(); push({ type: 'task', task: t }); if (t.assignee && t.assignee !== was) assigned(pid, t); if (body.status === 'done' && t.status === 'done') { const ap = (db.approvals || []).find(a => a.task === t.id && a.status === 'pending'); if (ap) decide(ap, 'approve', 'me', 'Moved to Done'); } return ok({ task: t });
         }
         if (DEL) { db.tasks[pid] = list.filter(x => x !== t); save(); push({ type: 'task-removed', id: t.id }); return ok({ ok: true }); }

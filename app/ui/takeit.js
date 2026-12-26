@@ -37,13 +37,14 @@
   function open(t, o = {}) {
     if (!t || !window.TribeUI) return null;
     const ais = myAis(), ai = ais.find(a => a.online) || ais[0] || null, aiName = ai && K ? K.shortAi(ai.name) : '';
+    const alone = !!(window.TribeOffline && window.TribeOffline.solo());   // a tribe in your browser: nobody else is there to ask
     const opt = (h, icon, title, sub, dis) => `<button type="button" class="tki-opt" data-how="${h}"${dis ? ' disabled aria-disabled="true"' : ''}><span class="tki-i" aria-hidden="true">${ic(icon, 18)}</span><span class="tki-tx"><b>${esc(title)}</b><small>${esc(sub)}</small></span></button>`;
     const body = `<div class="tki" role="group" aria-label="How it gets done">
       ${opt('me', 'hand', 'I’ll do it myself', 'It shows as yours, by hand.')}
       ${opt('ai', 'agent', ai ? `Send to ${aiName}` : 'Send to my AI', ai ? `${aiName} gets it in your private thread and reports back here.` : 'Connect your own AI first, then it can take work.', !ai)}
       ${!ai ? `<button type="button" class="linkish tki-connect" data-connect>${ic('plus', 13)}Connect your AI</button>` : ''}
       ${opt('copy', 'copy', 'Copy for any AI', 'A ready brief for Claude, ChatGPT or Cursor. You press Done after.')}
-      <p class="tki-more"><button type="button" class="linkish" data-how="tribe">${ic('people', 13)}Ask the tribe’s AI</button>${o.onAssign ? `<button type="button" class="linkish" data-assign>${ic('user', 13)}Give it to someone</button>` : ''}</p></div>`;
+      ${alone ? '' : `<p class="tki-more"><button type="button" class="linkish" data-how="tribe">${ic('people', 13)}Ask the tribe’s AI</button>${o.onAssign ? `<button type="button" class="linkish" data-assign>${ic('user', 13)}Give it to someone</button>` : ''}</p>`}</div>`;
     const sh = window.TribeUI.sheet({ kind: 'steps', eyebrow: 'Take it', title: t.title, id: 'tki-sheet', body });
     const el = sh.el;
     el.querySelectorAll('[data-how]').forEach(b => b.onclick = async () => {

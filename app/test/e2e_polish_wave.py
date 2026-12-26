@@ -9,7 +9,7 @@
     templates with no AI, from the in-browser model when there is one, and stays basic otherwise.
  8a. Sign in with Apple appears only once configured; iPhone builds hide Discord/Google until it is.
  8b. The first time data would go to a cloud AI, a consent sheet names the provider; Not now keeps it local (no
-    request), Allow is remembered per device and provider, Settings › Privacy & safety revokes it.
+    request), Allow is remembered per device and provider, Settings › Plan & AI revokes it.
  8c/d. support.html and delete-account.html: the one support address, FAQ, report and deletion forms (mailto).
  9. Freesound on the inspiration board with the host's key (server-side only, sent as a Token header), mocked; the ✦
     uses the in-browser model when no tribe AI is on.
@@ -156,7 +156,7 @@ def main():
             assert refines, "after Allow the ✦ asks the tribe's AI"
             assert hp.evaluate("TribeAIConsent.granted('openai')") is True
             hp.keyboard.press("Escape")
-            # Settings › Privacy & safety lists it, Revoke forgets it
+            # Settings › Plan & AI lists it, Revoke forgets it
             hp.evaluate("TribeModeration.openSafety()"); hp.wait_for_selector("#mod-ai [data-ai-revoke='openai']", timeout=8000)
             assert "OpenAI" in hp.inner_text("#mod-ai")
             assert hp.locator("#mod-dlg a[href='support.html']").count() == 1 and hp.locator("#mod-dlg a[href='delete-account.html']").count() == 1
@@ -189,7 +189,7 @@ def main():
                     assert pp.locator(".faq a[href='delete-account.html']").count() == 1 and pp.locator("#report").count() == 1
                     pp.fill("#rp-what", "The whiteboard froze"); pp.select_option("#rp-kind", "A bug")
                 else:
-                    assert "Settings › Privacy & safety" in pp.inner_text("main")
+                    assert "Settings › Privacy & presence" in pp.inner_text("main")
                     pp.fill("#del-name", "Jay")
                 pp.click(form + " button[type=submit]"); pp.wait_for_function("location.hash === '#sent'")
                 mail = pp.evaluate("window.__mail[0]")

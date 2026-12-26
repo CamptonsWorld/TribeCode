@@ -108,7 +108,7 @@ Each layer keeps the transcript as the source of truth; summaries link back to t
   Readability-style article finder, charset detection; no third-party code), `server/capture-sum.js` (the
   deterministic summarizer, keep/discard learning, the evaluation scorer), `server/capture-recipes.js` (built-in
   recipes: Article, Video, Voice note, Meeting, Idea, Playtest feedback, Interview, Lecture), `server/packs.js` (the
-  download manager, Settings › Packs). The built-in recipes live in JS because the desktop server is bundled into one
+  download manager, Settings › Storage & data). The built-in recipes live in JS because the desktop server is bundled into one
   file; a tribe's own recipes are JSON files in `.tribe/recipes/` (agent proposals wait in `.tribe/recipes/pending/`).
 - **Files:** `files/captures/<date>-<slug>.md` + `.json` in the project folder; thumbnails in `files/captures/thumbs/`
   (PNG/JPEG/GIF/WebP/AVIF only, magic bytes checked), voice audio in `files/captures/audio/`. Learned weights in

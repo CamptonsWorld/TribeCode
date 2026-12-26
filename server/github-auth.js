@@ -150,12 +150,12 @@ module.exports = function githubAuth({ W, store, getMembers, isLocal, str, broad
   function viewFlow(f) { return f ? { state: f.state, web: !!f.web, userCode: f.userCode, verificationUri: f.uri, expiresAt: new Date(f.expires).toISOString(), interval: f.interval, login: f.login || null, error: f.error || null } : { state: 'none' }; }
   async function start(me) {
     const cid = clientId();
-    if (!cid) throw err(400, 'GitHub sign-in needs an OAuth App client id first (Settings › GitHub)');
+    if (!cid) throw err(400, 'GitHub sign-in needs an OAuth App client id first (Settings › Projects and backup)');
     const old = flows.get(me.id); if (old) clearTimeout(old.timer);
     const r = await call(WEB() + '/login/device/code', { method: 'POST', form: isApp(cid) ? { client_id: cid } : { client_id: cid, scope: SCOPE() } });
     if (r.data.error) throw err(r.data.error === 'device_flow_disabled' ? 400 : 502, r.data.error === 'device_flow_disabled'
       ? 'Device Flow is off for this OAuth App: on GitHub, open the app\'s settings and tick "Enable Device Flow"'
-      : r.data.error === 'unauthorized_client' || r.data.error === 'incorrect_client_credentials' ? 'GitHub does not know that client id: check it in Settings › GitHub'
+      : r.data.error === 'unauthorized_client' || r.data.error === 'incorrect_client_credentials' ? 'GitHub does not know that client id: check it in Settings › Projects and backup'
       : `GitHub said: ${scrub(r.data.error_description || r.data.error)}`);
     if (r.status >= 300 || !r.data.device_code || !r.data.user_code) throw err(502, `GitHub could not start the sign-in (HTTP ${r.status})`);
     const f = { deviceCode: r.data.device_code, userCode: r.data.user_code, uri: r.data.verification_uri || `${WEB()}/login/device`,

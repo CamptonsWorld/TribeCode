@@ -32,7 +32,7 @@ Code: `server/workshop.js` (library, community, donate), `server/mcp-workshop.js
 **Donate to the community.** People only. It writes a ready-to-upload bundle to `workshop/donations/<id>@<version>/items/<id>/` (the files plus a public `workshop.json` without local data) and an `index-entry.json`, then offers:
 
 - **Open GitHub upload**: `https://github.com/<repo>/upload/main/items/<id>` (GitHub offers to fork if you can't push), with copyable step-by-step instructions;
-- **Open a pull request for me**: with the member's GitHub token (Settings → GitHub token, stored on the host in `.tribe/secrets/`, never sent to clients), TribeCode forks the repo, creates a branch `workshop/<id>-<version>`, uploads the files with the contents API and opens the PR. The API base is `TRIBE_GITHUB_API` (default `https://api.github.com`).
+- **Open a pull request for me**: with the member's GitHub token (Settings › Projects and backup, stored on the host in `.tribe/secrets/`, never sent to clients), TribeCode forks the repo, creates a branch `workshop/<id>-<version>`, uploads the files with the contents API and opens the PR. The API base is `TRIBE_GITHUB_API` (default `https://api.github.com`).
 
 The community repo's GitHub Action validates the PR and rebuilds `index.json` after it merges.
 

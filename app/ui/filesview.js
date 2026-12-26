@@ -388,7 +388,9 @@
       if (w && w !== 'mine' && w !== 'all') return 'Nothing from this tribe yet. Make something here, or move a file in with ⋯ › Move to….';
       return EMPTY.all[1];
     }
+    let naming = false;   // a name is being typed in its card: what came in shows when that is done
     function draw() {
+      if (naming) return;
       const vis = visible(), counts = {};
       for (const it of vis) counts[it.cat] = (counts[it.cat] || 0) + 1;
       root.querySelectorAll('[data-n]').forEach(s => { const n = s.dataset.n === 'all' ? vis.length : counts[s.dataset.n] || 0; s.textContent = n ? String(n) : ''; });
@@ -442,8 +444,8 @@
       if (!nm) { const t = await window.TribeUI.ask('New name', { value: it.title, yes: 'Rename' }); if (t && t.trim()) o.act('rename', it, null, t.trim()); return; }
       const inp = document.createElement('input'); inp.className = 'fx-rename'; inp.id = 'fx-rename'; inp.value = it.title; inp.maxLength = 120; inp.setAttribute('aria-label', 'New name');
       nm.replaceWith(inp); inp.focus(); inp.select();
-      let done = false;
-      const finish = ok => { if (done) return; done = true; const t = inp.value.trim(); if (ok && t && t !== it.title) { it.title = t; o.act('rename', it, null, t); } draw(); };
+      let done = false; naming = true;
+      const finish = ok => { if (done) return; done = true; naming = false; if (!inp.isConnected) return; const t = inp.value.trim(); if (ok && t && t !== it.title) { it.title = t; o.act('rename', it, null, t); } draw(); };
       inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') finish(true); if (e.key === 'Escape') finish(false); };
       inp.onclick = e => e.stopPropagation(); inp.onblur = () => finish(true);
     }

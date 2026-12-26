@@ -22,7 +22,7 @@
 'use strict';
 const fs = require('node:fs');
 
-module.exports = function soloImport({ P, docs, postChat, store, str, saveTask, createTask, rooms, base = null, company = () => null, connectRepo = null, chatx = null, docsx = null, pins = null, board = null }) {
+module.exports = function soloImport({ P, docs, postChat, store, str, createTask, rooms, base = null, company = () => null, connectRepo = null, chatx = null, docsx = null, pins = null, board = null }) {
   const SEEN = 'solo-imports.json';
   const seenAll = () => { try { return base ? JSON.parse(fs.readFileSync(base.p(SEEN), 'utf8')) : {}; } catch { return {}; } };
   const remember = (id, out, o = {}) => { if (!base || !id) return; const all = seenAll(); all[id] = { at: new Date().toISOString(), out, ...o }; const keys = Object.keys(all); for (const k of keys.slice(0, Math.max(0, keys.length - 500))) delete all[k]; try { fs.writeFileSync(base.p(SEEN), JSON.stringify(all)); } catch {} };
@@ -31,8 +31,7 @@ module.exports = function soloImport({ P, docs, postChat, store, str, saveTask, 
   // tasks, docs and chat into the project the caller is in, counted in n
   function fill(p, sp, me, n) {
     for (const t of (Array.isArray(sp.tasks) ? sp.tasks : []).slice(0, LIM.tasks)) {
-      const task = createTask({ title: t.title, by: me.id, assignee: t.mine === true ? me.id : null, status: STATUS.includes(t.status) ? t.status : 'backlog', body: t.body, source: 'phone', due: t.due, type: t.type });
-      if (Array.isArray(t.subtasks) && t.subtasks.length) { task.subtasks = t.subtasks.slice(0, 30).map(s => ({ t: str(s && s.t, 200), done: !!(s && s.done) })).filter(s => s.t); saveTask(task); }
+      createTask({ title: t.title, by: me.id, assignee: t.mine === true ? me.id : null, status: STATUS.includes(t.status) ? t.status : 'backlog', body: t.body, source: 'phone', due: t.due, type: t.type, doer: t.doer, subtasks: t.subtasks, labels: t.labels });
       n.tasks++;
     }
     for (const d of (Array.isArray(sp.docs) ? sp.docs : []).slice(0, LIM.docs)) {

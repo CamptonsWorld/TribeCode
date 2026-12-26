@@ -51,7 +51,7 @@
   };
 
   const remote = () => C.connected(), A = window.TribeAway;
-  const away = () => A.on() && !viaGitHub(), member = () => remote() || away();
+  const away = () => A.on() && !viaGitHub(), member = () => remote() || away(), alone = () => !!(window.TribeOffline && window.TribeOffline.solo());   // alone: a tribe in your browser
   const viaGitHub = () => !!(window.TribeGhMailbox && window.TribeGhMailbox.mode() === 'github');
   const local = {
     all() { try { return JSON.parse(localStorage.getItem(LKEY) || '[]'); } catch { return []; } },
@@ -96,10 +96,12 @@
     window.TribeStore.set({ checklist: {} });
   }
 
-  async function patch(id, changes) {
+  // was: what a change to the text, the steps or the labels started from. A friend, or an agent with its progress note, can be
+  // in the same task: everything each of you changed stays (taskcore.js; the tribe does the same).
+  async function patch(id, changes, was) {
     const t = tasks.find(x => x.id === id); if (!t) return;
-    Object.assign(t, changes, { updated: new Date().toISOString() }); render();   // optimistic
-    try { if (member()) upsert((await C.api('/tasks/' + id, { method: 'PATCH', body: changes })).task); else if (viaGitHub()) window.TribeGhMailbox.setTask(id, changes); else local.save(tasks); }
+    const set = was ? { ...changes, was } : changes; Object.assign(window.TribeTaskCore.lay(t, set), { updated: new Date().toISOString() }); render();   // optimistic
+    try { if (member()) upsert((await C.api('/tasks/' + id, { method: 'PATCH', body: set })).task); else if (viaGitHub()) window.TribeGhMailbox.setTask(id, Object.fromEntries(Object.keys(changes).map(k => [k, t[k]]))); else local.save(tasks); }
     catch (e) { window.TribeApp.toast('Change not saved: ' + e.message); load(); }
   }
 
@@ -109,9 +111,10 @@
     if (member()) { try { await C.api('/tasks/' + id, { method: 'DELETE' }); } catch { load(); } } else local.save(tasks);
     window.TribeApp.toast(`Deleted "${t.title}"`, 'ok', { label: 'Undo', run: () => restore(t) });   // p13: a delete can be taken back
   }
-  async function restore(t) {   // the same words, place, type, person and date come back (as a new task on the server)
+  async function restore(t) {   // the same words, place, type, person, date, steps and labels come back (as a new task on the server)
     if (member()) {
-      try { const { task } = await C.api('/tasks', { method: 'POST', body: { title: t.title, body: t.body || '', status: t.status, type: t.type, assignee: t.assignee || null, due: t.due } }); upsert(task); }
+      const rest = Object.fromEntries(['subtasks', 'labels', 'doer'].filter(k => t[k] && t[k].length).map(k => [k, t[k]]));
+      try { let { task } = await C.api('/tasks', { method: 'POST', body: { title: t.title, body: t.body || '', status: t.status, type: t.type, assignee: t.assignee || null, due: t.due } }); if (Object.keys(rest).length) task = (await C.api('/tasks/' + task.id, { method: 'PATCH', body: rest })).task; upsert(task); }
       catch (e) { window.TribeApp.toast('Could not bring it back: ' + e.message); }
     } else { tasks.push(t); local.save(tasks); render(); }
     window.TribeApp.toast(`Brought back "${t.title}"`, 'ok');
@@ -335,8 +338,8 @@
   function draw(board) {
     shell(board);
     const total = tasks.length, done = tasks.filter(t => t.status === 'done').length;
-    const sub = $('#tasks-sub'); if (sub) sub.textContent = `${total} task${total === 1 ? '' : 's'} · ${done} done · ${remote() ? 'shared with your tribe' : away() ? 'as you last saw them' : 'saved on this device'}`;
-    const md = board.querySelector('#tk-mode'); if (md) { md.hidden = !remote(); const l = work.mode === 'council' ? 'Council' : 'Lead assigns'; if (md.dataset.l !== l) { md.dataset.l = l; md.innerHTML = `${ico(work.mode === 'council' ? 'hand' : 'flag', 14)}<span>${l}</span>${IC.chev}`; } }
+    const sub = $('#tasks-sub'); if (sub) sub.textContent = `${total} task${total === 1 ? '' : 's'} · ${done} done · ${!remote() && away() ? 'as you last saw them' : remote() && !alone() ? 'shared with your tribe' : 'saved on this device'}`;
+    const md = board.querySelector('#tk-mode'); if (md) { md.hidden = !remote() || alone(); const l = work.mode === 'council' ? 'Council' : 'Lead assigns'; if (md.dataset.l !== l) { md.dataset.l = l; md.innerHTML = `${ico(work.mode === 'council' ? 'hand' : 'flag', 14)}<span>${l}</span>${IC.chev}`; } }
     const F = window.TribeFlint, fl = board.querySelector('#tk-flint');
     if (fl) { const h = F && F.ask && total ? `<button type="button" class="tk-chip" data-flint-plan>${ico('flame', 14)}<span>Plan this week with Flint</span></button>` : ''; if (fl.innerHTML !== h) fl.innerHTML = h; }   // p13: hidden while the board is empty, where the welcome's "Ask Flint to plan" is the one way. feat/tasks-company: redrawn only when it changes (it lost its click handler on every presence blip)
     STATS.forEach(([k, , , fn]) => {
@@ -377,7 +380,7 @@
       if (keepQ) { quickAdd(keepQ.sec, keepQ.f); const n = cols.querySelector('.tk-colq .quick-add'); if (n) n.value = keepQ.v; }
       if (keepF) { const n = cols.querySelector(`.task[data-id="${CSS.escape(keepF)}"]`); if (n) n.focus({ preventScroll: true }); }
     }
-    if (openId) { document.querySelectorAll('#board .task').forEach(c => c.classList.toggle('is-open', c.dataset.id === openId)); if (tasks.some(t => t.id === openId)) fillDrawer(); else close(); }
+    if (openId) { document.querySelectorAll('#board .task').forEach(c => c.classList.toggle('is-open', c.dataset.id === openId)); if (tasks.some(t => t.id === openId)) window.TribeUI.calm(drawer(), fillDrawer); else close(); }
   }
 
   function orderFor(colEl, y) {
@@ -568,7 +571,8 @@
   async function split(id, btn) {
     if (btn) btn.disabled = true;
     try { const r = await C.api(`/tasks/${encodeURIComponent(id)}/split`, { method: 'POST', body: {} }); window.TribeApp && window.TribeApp.toast(`Split into ${r.tasks.length} smaller tasks`, 'ok'); }
-    catch (err) { if (btn) btn.disabled = false; window.TribeApp && window.TribeApp.toast(err.message, 'err'); }
+    catch (err) { window.TribeApp && window.TribeApp.toast(err.message, 'err'); }
+    if (btn) btn.disabled = false;
   }
 
   /* ---------------- the drawer ---------------- */
@@ -586,7 +590,7 @@
     closeMenu();
     openId = id; const d = drawer(); d.hidden = false; document.body.classList.add('tk-drawer-open');
     document.querySelectorAll('#board .task').forEach(c => c.classList.toggle('is-open', c.dataset.id === id));
-    fillDrawer();
+    fillDrawer(); d.querySelector('.tkd-body').scrollTop = 0;
     requestAnimationFrame(() => d.classList.add('is-in'));
     const f = focus === 'who' ? d.querySelector('[data-whopick]') : d.querySelector('#tkd-title'); if (f) f.focus({ preventScroll: true });
   }
@@ -601,8 +605,9 @@
 
   function fillDrawer() {
     const d = drawer(), t = tasks.find(x => x.id === openId); if (!t) return;
-    const keep = document.activeElement && d.contains(document.activeElement) ? document.activeElement.dataset.keep : null;
-    if (keep && d.dataset.for === t.id) { syncDrawer(d, t); return; }   // don't redraw under the cursor; update the rest
+    // drawn again: the place you are at in it, half a step or half a label, and the field you are in stay
+    const again = d.dataset.for === t.id, at = again && d.contains(document.activeElement) && document.activeElement.dataset.keep ? document.activeElement : null;
+    const top = again ? d.querySelector('.tkd-body').scrollTop : 0, half = again ? ['#tkd-sub', '#tkd-label'].map(s => [s, d.querySelector(s).value]) : [];
     d.dataset.for = t.id;
     const me = meId(), ms = members(), a = t.assignee && mem(t.assignee);
     const friends = ms.filter(m => m.role !== 'agent' && m.id !== me && pickable(m)), agents = ms.filter(m => m.role === 'agent' && pickable(m));
@@ -616,7 +621,7 @@
     const subs = Array.isArray(t.subtasks) ? t.subtasks : [];
     const by = t.by && mem(t.by), upBy = t.updatedBy && mem(t.updatedBy);
     const [act, label, kind] = step(t);
-    d.innerHTML = `<div class="tkd-head"><span class="tkd-k mono">Task</span><button type="button" class="tkd-x" data-tkclose aria-label="Close">${ico('x', 16)}</button></div>
+    const html = `<div class="tkd-head"><span class="tkd-k mono">Task</span><button type="button" class="tkd-x" data-tkclose aria-label="Close">${ico('x', 16)}</button></div>
       <div class="tkd-body">
         <textarea id="tkd-title" class="tkd-title" rows="2" maxlength="200" data-keep="title" aria-label="Title">${esc(t.title)}</textarea>
         ${offer}
@@ -648,17 +653,28 @@
         </div>
       </div>
       <div class="tkd-foot">${remote() && t.status !== 'done' ? '<button type="button" class="btn sm" data-split>Split into smaller tasks</button>' : ''}<button type="button" class="btn sm ghost danger" data-del>Delete</button></div>`;
+    if (again && d.drawn === html) return; d.drawn = html;   // somebody changed another task
+    if (at) around(d, html, at); else d.innerHTML = html;
+    half.forEach(([s, v]) => { const x = d.querySelector(s); if (v && x !== at) x.value = v; });
+    if (top) d.querySelector('.tkd-body').scrollTop = top;
     wireDrawer(d, t);
   }
-  function syncDrawer(d, t) {
-    d.querySelectorAll('[data-status]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.status === t.status)));
+  // Everything around the field you are in becomes new. The field stays the very same one, with your words, your cursor and its
+  // undo. (Nothing typed in it yet: it says what is there now.)
+  function around(d, html, at) {
+    const n = document.createElement('div'); n.innerHTML = html; let o = at, w = n.querySelector('#' + at.id);
+    if (at.value === at.defaultValue && at.value !== w.value) { const s = at.selectionStart, e = at.selectionEnd; at.defaultValue = w.defaultValue; at.value = w.value; delete at.from; try { at.setSelectionRange(s, e); } catch {} }
+    for (; o !== d; o = o.parentNode, w = w.parentNode) {
+      while (o.previousSibling) o.previousSibling.remove(); while (o.nextSibling) o.nextSibling.remove();
+      const l = [...w.parentNode.childNodes], i = l.indexOf(w); o.before(...l.slice(0, i)); o.after(...l.slice(i + 1));
+    }
   }
   function wireDrawer(d, t) {
     const id = t.id;
     d.querySelector('[data-tkclose]').onclick = close;
     const ti = d.querySelector('#tkd-title');
-    ti.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ti.blur(); } });
-    ti.addEventListener('change', () => { const v = ti.value.trim(); if (v && v !== t.title) patch(id, { title: v }); });
+    ti.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); ti.blur(); } };
+    ti.onchange = () => { const v = ti.value.trim(); if (v && v !== t.title) patch(id, { title: v }); };
     d.querySelectorAll('[data-step]').forEach(b => b.onclick = () => { if (b.dataset.step === 'assign') { const w = d.querySelector('[data-whopick]'); if (w) { w.scrollIntoView({ block: 'nearest' }); w.focus(); w.classList.add('is-ask'); } return; } doStep(id, b.dataset.step, b); });
     d.querySelectorAll('[data-status]').forEach(b => b.onclick = () => patch(id, { status: b.dataset.status, order: Date.now() }));
     d.querySelectorAll('[data-who]').forEach(b => b.onclick = () => pickWho(t, b.dataset.who));
@@ -668,15 +684,18 @@
     const due = d.querySelector('#tkd-due'); due.onchange = () => patch(id, { due: due.value || null });
     const cd = d.querySelector('[data-clear-due]'); if (cd) cd.onclick = () => patch(id, { due: null });
     const lab = d.querySelector('#tkd-label');
-    lab.addEventListener('keydown', e => { if (e.key === 'Enter' && lab.value.trim()) { e.preventDefault(); const v = lab.value.trim().toLowerCase(); lab.value = ''; patch(id, { labels: [...new Set([...(t.labels || []), v])].slice(0, 6) }); } });
-    d.querySelectorAll('[data-unlabel]').forEach(b => b.onclick = () => patch(id, { labels: (t.labels || []).filter(l => l !== b.dataset.unlabel) }));
-    const notes = d.querySelector('#tkd-notes'); notes.addEventListener('change', () => { if (notes.value !== (t.body || '')) { d.dataset.for = ''; patch(id, { body: notes.value }); } });
-    const de = d.querySelector('[data-desc-edit]'); if (de) de.onclick = () => { const v = d.querySelector('[data-desc-view]'); if (v) v.hidden = true; notes.hidden = false; notes.focus(); de.remove(); };
-    const subs = () => (Array.isArray(t.subtasks) ? t.subtasks : []).map(s => ({ ...s }));
-    d.querySelectorAll('[data-sub]').forEach(c => c.onchange = () => { const l = subs(); l[+c.dataset.sub].done = c.checked; patch(id, { subtasks: l }); });
-    d.querySelectorAll('[data-unsub]').forEach(b => b.onclick = () => { const l = subs(); l.splice(+b.dataset.unsub, 1); patch(id, { subtasks: l }); });
+    const labels = t.labels || [], relabel = l => patch(id, { labels: l }, { labels });
+    lab.onkeydown = e => { if (e.key === 'Enter' && lab.value.trim()) { e.preventDefault(); const v = lab.value.trim().toLowerCase(); lab.value = ''; relabel([...new Set([...labels, v])].slice(0, 6)); } };
+    d.querySelectorAll('[data-unlabel]').forEach(b => b.onclick = () => relabel(labels.filter(l => l !== b.dataset.unlabel)));
+    const notes = d.querySelector('#tkd-notes'), body = notes.from = notes.from === undefined ? t.body || '' : notes.from;   // from: what your writing in it started from
+    notes.onchange = () => { if (notes.value !== body) patch(id, { body: notes.value }, { body }); };
+    const de = d.querySelector('[data-desc-edit]'), write = () => { const v = d.querySelector('[data-desc-view]'); if (v) v.hidden = true; notes.hidden = false; notes.focus(); de.remove(); };
+    if (de) de.onclick = write; if (de && notes === document.activeElement) write();
+    const steps = (Array.isArray(t.subtasks) ? t.subtasks : []).map(s => ({ ...s })), restep = f => { const l = steps.map(s => ({ ...s })); f(l); patch(id, { subtasks: l }, { subtasks: steps }); };
+    d.querySelectorAll('[data-sub]').forEach(c => c.onchange = () => restep(l => { l[+c.dataset.sub].done = c.checked; }));
+    d.querySelectorAll('[data-unsub]').forEach(b => b.onclick = () => restep(l => l.splice(+b.dataset.unsub, 1)));
     const si = d.querySelector('#tkd-sub');
-    si.addEventListener('keydown', e => { if (e.key === 'Enter' && si.value.trim()) { e.preventDefault(); const l = subs(); l.push({ t: si.value.trim(), done: false }); si.value = ''; d.dataset.for = ''; patch(id, { subtasks: l }).then(() => { const n = document.getElementById('tkd-sub'); if (n) n.focus(); }); } });
+    si.onkeydown = e => { if (e.key === 'Enter' && si.value.trim()) { e.preventDefault(); const v = si.value.trim(); si.value = ''; restep(l => l.push({ t: v, done: false })); } };
     d.querySelector('[data-del]').onclick = () => remove(id);
     const sp = d.querySelector('[data-split]'); if (sp) sp.onclick = () => split(id, sp);   // feat/ship-flow: one task becomes smaller ones
   }

@@ -23,7 +23,7 @@ The new look, on for every tribe, keeps the first screen for the chat. The sheet
 - Shown on its own once per phone, right after the first sign-in from the invite. A reload, a new tab or the next day does not show it again (`tribecode.phoneOffer.v1` in local storage; before this it came back every browser session).
 - Never shown when TribeCode is already open from the Home Screen, when notifications are already on, or when they were blocked.
 - The notification card in the Home Screen app shows once (`tribecode.pushAsked`).
-- Later, by choice: **Add to Home Screen** on the "How this tribe works" card, Settings › Devices & app, and Settings › Notifications.
+- Later, by choice: **Add to Home Screen** on the "How this tribe works" card, Settings › Account & sign-in, and Settings › Notifications.
 
 ## iPhone and Android differences that shape it
 

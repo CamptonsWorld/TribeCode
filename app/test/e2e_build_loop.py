@@ -259,6 +259,7 @@ def main():
             mp.evaluate("TribePreview.open()"); mp.wait_for_selector("#pvw #pvw-iframe", timeout=10000)
             link = ok(api("/preview/token", "POST", token=maya, project=kp))["path"]
             tab = mctx.new_page(); tab.goto(BASE + link); tab.wait_for_selector("#mark")
+            mcp(atok, kp, "code_read", {"path": "index.html"})   # Camp and Flint changed the page since the agent wrote it: it reads it again first (docs/COPIES.md)
             mcp(atok, kp, "code_write", {"path": "index.html", "text": page_html("v6 for everyone"), "message": "v6"}); t0 = time.time()
             wait_mark(host, "v6 for everyone", "host sees it", t0=t0); wait_mark(mp, "v6 for everyone", "the friend sees it", t0=t0)
             tab_wait(tab, "document.querySelector('#mark') && document.querySelector('#mark').textContent === 'v6 for everyone'", "shared link tab")

@@ -4,7 +4,8 @@
 //   POST /api/tribe/folder/open          host, on that computer: opens the folder in Explorer / Finder
 //   PUT  /api/tribe/moved {url}          host: this tribe moved to url (https); everyone who opens it here sees a banner
 //   GET /api/tribe/copy[?one=<project id>]  -> a .tribe file (JSON): the projects this person can see, with their tasks, docs,
-//                                          vision, project chat and designs (website, phone app, motion graphics)
+//                                          vision, project chat and designs (website, phone app, motion graphics);
+//                                          codeLeftOut: [name] of the projects whose code stays where it is
 //   GET /api/tribe/copy?one=<id>&code=1     host: the same project for "Move it to the cloud" (app/ui/tribecopy.js), with its
 //                                          code: { files: { path: text | { b64 } }, left: [path], github, from: { path: git id } }
 // It never carries keys, tokens, passwords or direct messages: DMs live in their own store and are not read here, design
@@ -53,7 +54,7 @@ module.exports = function tribeCopy({ P, W = null, store, docs, loadTasks, siteD
       const out = { key: p.id, name: p.name, emoji: p.emoji || '', color: p.color, bio: scrubText(p.bio || '') };
       P.inProject(p.id, () => {
         out.vision = scrubText(readVision());
-        out.tasks = loadTasks().slice(0, KEEP.tasks).map(t => ({ title: scrubText(t.title), status: t.status, body: scrubText(t.body || ''), due: t.due || null, type: t.type, subtasks: Array.isArray(t.subtasks) ? t.subtasks.map(s => ({ t: scrubText(s && s.t), done: !!(s && s.done) })) : undefined }));
+        out.tasks = loadTasks().slice(0, KEEP.tasks).map(t => ({ title: scrubText(t.title), status: t.status, body: scrubText(t.body || ''), due: t.due || null, type: t.type, doer: t.doer, subtasks: Array.isArray(t.subtasks) ? t.subtasks.map(s => ({ t: scrubText(s && s.t), done: !!(s && s.done) })) : undefined, labels: Array.isArray(t.labels) ? t.labels.map(scrubText) : undefined }));
         out.docs = docs.list().slice(0, KEEP.docs).reverse().map(d => { const r = docs.read(d.slug); return { title: scrubText(d.title), body: scrubText((r && r.body) || ''), ...(d.kind ? { kind: d.kind } : {}) }; });   // the newest last: the place that opens the copy writes them in this order
         out.chat = store.readJSONL(`chat/${P.channelOf(p.id)}.jsonl`, whole ? KEEP.chatAll : KEEP.chat).filter(m => m && m.text && !m.deleted)
           .map(m => ({ by: m.by === me.id ? 'me' : m.by === 'tribecode' ? 'tribecode' : 'friend', name: m.by === me.id ? '' : nameOf(m.by), at: m.at, text: scrubText(m.text) }));
@@ -67,6 +68,8 @@ module.exports = function tribeCopy({ P, W = null, store, docs, loadTasks, siteD
     });
     return { format: FORMAT, version: 1, saved: new Date().toISOString(), tribe: { name: tribe().name }, projects };
   }
+  // A file for keeping has no code in it: it says so, and whose, so that nobody finds out later (app/ui/tribecopy.js)
+  const codeIn = p => { try { return !!p.repo && fs.readdirSync(path.resolve(p.repo)).some(f => !f.startsWith('.') && !/^(README|VISION)\.md$/i.test(f)); } catch { return false; } };
   // A project's code as it is in its folder now, edits that were never committed included: what git would keep, or every
   // file of a folder without git. Links are not followed, and when the folder also holds the tribe's own data (chats,
   // private messages) that part is never read. from: the git ids GitHub had, so the new place can tell an edit that was
@@ -120,6 +123,7 @@ module.exports = function tribeCopy({ P, W = null, store, docs, loadTasks, siteD
     if (code && me.role !== 'host') return fail(res, 403, 'only the host can move the tribe');
     const copy = build(me, only || '', { whole: code });
     if (code && copy.projects[0]) copy.projects[0].code = await codeOf(P.get(only));
+    else { const left = copy.projects.map(x => P.get(x.key)).filter(codeIn).map(p => p.name); if (left.length) copy.codeLeftOut = left; }
     const name = `${slug(only ? (P.get(only) || {}).name || 'project' : tribe().name) || 'tribe'}.tribe`;
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': `attachment; filename="${name}"`, 'Cache-Control': 'no-store' });
     res.end(JSON.stringify(copy));

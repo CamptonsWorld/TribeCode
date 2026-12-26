@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.56.0
+- **Windows: "Put your tribe on this computer" works again.** It said "couldn't start its background service" in every version since v0.51.1.
+- **The installed app asks before it deletes**: Delete, Clear the board and more than 70 other buttons went ahead without waiting for your answer. Dragging cards and printing work there now too, and so does the microphone on a Mac.
+- **Two people can work on the same thing**: when you both change a page, a task, an app or a website at the same time, both changes stay, and a half-typed sentence isn't lost when a friend's change arrives.
+- **Nothing gets lost**: what you do while the tribe's computer is off waits and is sent when it's back. When a tribe made in your browser goes online, its files, pictures, notes and sketches come along.
+- **A tribe in your browser does more**: votes, reminders, meetings, the calendar, chat search and @flint work there before you put it online, and two open tabs no longer overwrite each other.
+- **Private chats stay private**: a picture pasted while a private chat was open could go to General, and words typed with a picture reached the host's computer unlocked. Both are fixed.
+- **A page for every agent**: what it is doing, what it needs from you and what it changed, with Undo for one change. Paste a list of jobs and hand them out.
+- **A better Code page**: your branch beside the one on GitHub, and a way back to the Work board.
+- **Chat**: replies open as a thread, a message can be shared with a link, and GitHub links show as cards.
+- **Play links stay online** with your computer off when your tribe has a tribecode.org link, and anyone can remix a game whose maker allows it.
+- **Games**: a multiplayer game engine as a new starter, and game jams between tribes.
+- **TribeCode Cloud**: tribes are kept apart on the machine they share, a save that fails is tried again, and every Free cloud button moves the tribe you have, with its code.
+- **Signing in**: GitHub asks you first, people who come back get in with GitHub, Discord or Google, and your Tribe ID comes along to a new phone with the sign-in picture.
+- **Publish**: Android apps are made for Android 16, which Google Play asks for, and Windows and Linux installers work for project names in any language.
+- **More than 60 other repairs**, and about 1,500 words that were still English in the other seven languages.
+- **Phones**: a friend's first visit shows the chat much sooner, More counts what waits for you, a tap on a mention opens its chat, and buttons no longer hide behind the tab bar.
+
 ## v0.55.0
 - **No more jumping between looks**: the app opens straight in the new look instead of flashing the old screen first. Clicking a tribe right after launch keeps you there instead of pulling you to Messages.
 - **Agents connect with no terminal**: "Connect it for me" sets up your AI agent for you. Flint is the default brain, every member can make their own agent with a personality, and a Changes view on the Agents page shows what each agent did. "Agent" is now the word everywhere.

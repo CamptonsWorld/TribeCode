@@ -2,9 +2,11 @@
 
 The one document that remembers the greater vision and everything in flight. Updated at every milestone and whenever the user gives new direction. HANDOFF.md says *how* to run, test and ship; this says *what and why*.
 
-Last updated: 2026-12-23 (v0.55.0). Where things stand today: [HANDOFF-2026-12-23.md](HANDOFF-2026-12-23.md).
+Last updated: 2026-12-26 (v0.56.0). Where things stand today: [HANDOFF-2026-12-23.md](HANDOFF-2026-12-23.md).
 
-Latest: **v0.55.0** (2026-12-17): agents with no terminal (server/aiconnect.js, app/ui/inviteagent.js), made helpers with a personality, Changes (server/aichanges.js), a member's own copy (server/mycopy.js), the cloud front door and moving a tribe in (app/ui/cloudhome.js, tribecopy.js), Where is my stuff (mystuff.js), Tidy projects, Who am I here and GitHub sign-in with no setup (whoami.js, relay/src/ghauth.mjs), no flash of the old look (selfheal.js), "agent" as the one word, docs/ai/LIVING.md, the Guide split into short pages. After it on main: TribeCode Cloud updates itself after a merge, and a tribe can start from an idea elsewhere and link back to it (server/origin.js, docs/TRIBE-ORIGIN.md).
+Latest: **v0.56.0** (2026-12-26): everything on main since v0.55.0 (PRs 126 to 155). The installed app starts its server on Windows again and asks before it deletes (docs/SCAN-FIXES.md), two people's changes both kept (app/ui/merge.js, docs/COPIES.md), work done while the tribe is off waits (awaywork.js), agents area (docs/AGENTS-AREA.md), Code page, reply threads, GitHub cards, play links that stay online, open jams, Flint core starter, cloud tribes kept apart.
+
+Earlier: **v0.55.0** (2026-12-17): agents with no terminal (server/aiconnect.js, app/ui/inviteagent.js), made helpers with a personality, Changes (server/aichanges.js), a member's own copy (server/mycopy.js), the cloud front door and moving a tribe in (app/ui/cloudhome.js, tribecopy.js), Where is my stuff (mystuff.js), Tidy projects, Who am I here and GitHub sign-in with no setup (whoami.js, relay/src/ghauth.mjs), no flash of the old look (selfheal.js), "agent" as the one word, docs/ai/LIVING.md, the Guide split into short pages. After it on main: TribeCode Cloud updates itself after a merge, and a tribe can start from an idea elsewhere and link back to it (server/origin.js, docs/TRIBE-ORIGIN.md).
 
 Earlier: **v0.54.1** (2026-12-16): Home from day one on the desktop, log in on the desktop, the tribe starts by itself, Flint as the right pane. **v0.54.0** (2026-12-15): the Test look and its eight behaviours in every tribe (server/sessionfeatures.js), signed Windows installers.
 

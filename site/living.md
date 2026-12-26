@@ -121,8 +121,8 @@ Never put a key, a token or a password in a file you save. Never rewrite history
 
 ## 8. What is new
 
+- **v0.56.0**: Windows: "Put your tribe on this computer" works again. · The installed app asks before it deletes · Two people can work on the same thing · Nothing gets lost · A tribe in your browser does more · Private chats stay private
 - **v0.55.0**: No more jumping between looks · Agents connect with no terminal · Your tribe in the cloud · Sign-in made plain · Easier to find things · Fewer, clearer docs
 - **v0.54.1**: Log in works on the desktop · Home from day one · The tribe starts by itself · Tidy corner · Fresher dashboards and Flint's pane
-- **v0.54.0**: Every tribe gets the Test look · Helpers for everyone · Kept on by default · Signed Windows installer
 
 `tribe_overview` also says what changed since you last looked.

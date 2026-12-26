@@ -126,7 +126,7 @@
       const [docs, tasks, chans] = await Promise.all([C.api('/docs').catch(() => ({})), C.api('/tasks').catch(() => ({})), C.api('/channels').catch(() => ({}))]);
       for (const d of docs.docs || []) add('Doc', d.title || d.slug, d.summary || '', () => { window.TribeApp.show('docs'); setTimeout(() => window.TribeDocs && window.TribeDocs.open(d.slug), 80); });
       for (const t of tasks.tasks || []) add('Task', t.title, t.body || '', () => window.TribeApp.show('tasks'), t.status);
-      const rooms = [{ id: 'general', name: 'general' }, ...(chans.channels || []).filter(c => c.id !== 'general' && !c.archived)].slice(0, 6);   // private messages are never indexed
+      const rooms = [{ id: 'general', name: 'general' }, ...(chans.channels || []).filter(c => c.id !== 'general' && !c.archived && !/^dm-/.test(c.id))].slice(0, 6);   // private messages are never indexed
       for (const ch of rooms) { let r = {}; try { r = await C.api('/chat/' + encodeURIComponent(ch.id)); } catch {} for (const m of (r.messages || []).filter(x => !x.deleted && x.text && x.by !== 'tribecode').slice(-150)) add('Chat', String(m.text).replace(/\s+/g, ' ').slice(0, 90), m.text, () => { window.TribeApp.show('chat'); if (window.TribeDM) window.TribeDM.openChannel(ch.id); }, `#${ch.name}${m.byName || m.name ? ' · ' + (m.byName || m.name) : ''}`); }
       // feat/flint-local: files in the repo (by path) and saved Versions (by what they say changed)
       const pid = C.project && C.project();

@@ -22,7 +22,7 @@ For a tribe in your browser or on your computer: the person who runs it opens **
 - **It is saved** every 5 minutes, and when it goes to sleep. If a save fails, it keeps trying and tells you.
 - **You can go back** to any of the last 7 days you used it: the host opens **Settings** › **Tribe & admin** › **Restore points**. It undoes everyone's messages, tasks, docs and files since then. People and sign-ins stay, and you can undo it.
 - **It updates itself.** For a moment it may say it's reconnecting.
-- **It is kept on TribeCode's servers** at Cloudflare. For your code, turn on **Backup on GitHub** too.
+- **It is kept on TribeCode's servers** at Cloudflare. For your code, turn on **Backup on GitHub**.
 
 ## Get back in from another computer
 

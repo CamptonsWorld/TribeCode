@@ -124,7 +124,7 @@
     const core = AI(); if (!core) return null;
     const st = C() ? C().state() : {}, me = st.me && st.me.id;
     let tasks = [], events = [];
-    if (connected()) { try { tasks = (await C().api('/tasks')).tasks || []; } catch {} try { const d = new Date(), y = d.toISOString().slice(0, 10); const r = await C().api(`/calendar?from=${y}&to=${y}`); events = r.events || r.items || []; } catch {} }
+    if (connected()) { try { tasks = (await C().api('/tasks')).tasks || []; } catch {} try { const a = new Date(); a.setHours(0, 0, 0, 0); const b = new Date(a); b.setDate(b.getDate() + 1); const r = await C().api(`/calendar?from=${encodeURIComponent(a.toISOString())}&to=${encodeURIComponent(b.toISOString())}`); events = r.occurrences || r.events || r.items || []; } catch {} }
     const notes = (window.TribeHub && window.TribeHub.scratch && window.TribeHub.scratch.notes && window.TribeHub.scratch.notes()) || [];
     const p = core.planDay({ me, tasks, events, notes, connected: connected() });
     const acts = p.items.slice(0, 3).map(x => x.kind === 'task' ? act(`Open “${x.t.slice(0, 28)}${x.t.length > 28 ? '…' : ''}”`, 'nav', 'tasks') : x.kind === 'note' ? act('Open the note', 'note', x.ref) : x.kind === 'start' ? act(connected() ? 'Add a task' : 'Start a project', connected() ? 'ask' : 'grow', connected() ? 'task: ' : 'start') : act('Open the calendar', 'nav', 'calendar'));

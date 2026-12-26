@@ -1,7 +1,7 @@
 """The demo, walked (pass 8): what a visitor sees after pressing Try the demo on the website.
 
 A. The narrated tour (?demo=showcase): in every chapter Flint's spotlight lands on a control a person can see (exists,
-   on screen, nothing over it), no chapter loses its target, no console errors, no "This needs the tribe online" card.
+   on screen, nothing over it), no chapter loses its target, no console errors, nothing that says it can't be done in a demo.
 B. Show me inside the demo (?demo=showcase&tour=off): every quick guide and lesson step rings something visible, at
    1440 and on a 390px phone (the same judge as e2e_demo_rings.py, rings_check.py).
 C. Overlays left open (the invite window, a sheet veil with no sheet, the website's "what kind of site" screen) are
@@ -30,7 +30,7 @@ SPOT = r"""() => { const s = document.querySelector('#dt-spot'); if (!s) return 
   const d = el => !el ? 'nothing' : (el.id ? '#' + el.id : el.tagName.toLowerCase() + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : ''));
   if (getComputedStyle(s._el).pointerEvents === 'none') return { want: s._want || d(s._el), v: s._el.getClientRects().length ? 'ok' : 'no size' };   // a drawn caret or cursor: nothing to click, only to see
   return { want: s._want || d(s._el), v: window.__ringJudge(s._el, null, 0, d) }; }"""
-NEEDS = "[...document.querySelectorAll('.toast, .ui-sheet, .modal, [class*=needs]')].filter(e => e.getClientRects().length && /needs the tribe online/i.test(e.textContent)).length"
+NEEDS = "[...document.querySelectorAll('.toast, .ui-sheet, .modal, [class*=needs]')].filter(e => e.getClientRects().length && /needs the tribe online|can.t do this|isn.t in the demo/i.test(e.textContent)).length"
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -80,7 +80,7 @@ def tour(pg, tag):
     assert reached == scenes, f"{tag}: chapters reached {reached} of {scenes}"
     bad = [f"{k[0]}: spotlight on {k[1]}: {v}" for k, v in seen.items() if v != "ok"] + [f"{e['scene']}: {e['name']} {e.get('info') or ''}" for e in log if not e["ok"]]
     assert not bad, f"{tag}: {len(bad)} tour problems:\n  " + "\n  ".join(bad)
-    assert not needs, f"{tag}: 'This needs the tribe online' showed in the demo"
+    assert not needs, f"{tag}: something said that the demo can't do it"
     per = {s: sum(1 for k in seen if k[0] == s) for s in scenes}
     print(f"  ok  {tag}: {len(scenes)} chapters, {len(seen)} spotlights all on something visible ({time.time() - t0:.0f} s); chapters with no spotlight: {[s for s, n in per.items() if not n]}")
 
@@ -99,7 +99,7 @@ def rings(pg, tag):
             if v != "ok": bad.append(f"lesson {tid}/{sid}: {v}"); shot(pg, f"{tag}-ring-{tid}-{sid}")
     pg.evaluate(CLEAN)
     assert not bad, f"{tag}: {len(bad)} of {n} rings miss in the demo:\n  " + "\n  ".join(bad)
-    assert not pg.evaluate(NEEDS), f"{tag}: 'This needs the tribe online' showed in the demo"
+    assert not pg.evaluate(NEEDS), f"{tag}: something said that the demo can't do it"
     print(f"  ok  {tag}: all {n} Show me rings land on something visible inside the demo")
 
 
@@ -120,7 +120,7 @@ def main():
 
             def demo(w, h, tag, phone=False):
                 pg = page(w, h, tag, phone); pg.goto(APP + "?demo=showcase&tour=off"); pg.wait_for_function(IN_DEMO, timeout=30000)
-                pg.evaluate("TribeQuick.load()"); pg.wait_for_function("TribeLessons.tracks().length === 5")
+                pg.evaluate("TribeQuick.load()"); pg.wait_for_function("TribeLessons.tracks().length >= 5")
                 pg.evaluate("window.TribeShowcase && TribeShowcase.hold && TribeShowcase.hold(true)"); return pg
 
             if "D" in ONLY:
@@ -141,7 +141,7 @@ def main():
                 pg = demo(1440, 900, "over-1440")
                 pg.evaluate("document.querySelector('#invite-modal').classList.remove('hidden')"); pg.wait_for_timeout(300)   # the invite window left open
                 pg.evaluate("TribeQuick.show('add-task')"); v = RC.judge_fls(pg); assert v == "ok", ("Show me with the invite window open", v)
-                pg.evaluate(CLEAN); pg.evaluate("(() => { const v = document.createElement('div'); v.className = 'ui-veil'; v.id = 'stray-veil'; document.body.appendChild(v); })()")   # a veil with no sheet
+                pg.evaluate(CLEAN); pg.evaluate("(() => { const v = document.createElement('div'); v.className = 'ui-veil'; v.id = 'stray-veil'; v.style.cssText = 'position:fixed;inset:0;z-index:90'; document.body.appendChild(v); })()")   # a veil with no sheet
                 pg.evaluate("TribeQuick.show('add-task')"); v = RC.judge_fls(pg); assert v == "ok" and not pg.locator("#stray-veil").count(), ("Show me with a stray veil", v)
                 pg.evaluate(CLEAN); pg.evaluate("TribeSiteDesigner.open(TribeClient.project(), { start: true })"); pg.wait_for_selector("#wdz-start", timeout=15000)   # the website's kinds screen
                 pg.evaluate("TribeQuick.show('add-task')"); v = RC.judge_fls(pg); assert v == "ok", ("Show me with the website start screen open", v)

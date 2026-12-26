@@ -22,7 +22,14 @@
   // Project rooms: every call says which project it is about (the server scopes tasks, docs, chat… to it).
   const projKey = () => 'tribecode.project:' + base();
   const project = () => state.project || null;
-  const lastProject = () => { try { return state.project || (token() && localStorage.getItem(projKey())) || null; } catch { return null; } };   // the one that was open last, until the tribe has said which one it is now
+  // The one that was open last, until the tribe has said which one it is now. Two tabs of one browser can be in two projects:
+  // when the other tab opens one, this tab notes what it has open itself, for its next start.
+  const tabKey = () => 'tribecode.tab:' + base();
+  function lastProject() {
+    if (state.project) return state.project; if (!token()) return null;
+    try { const last = localStorage.getItem(projKey()), [theirs, mine, of] = JSON.parse(sessionStorage.getItem(tabKey()) || '[]'); return (theirs && theirs === last && of === signMark() ? mine : last) || null; } catch { return null; }
+  }
+  addEventListener('storage', e => { if (e.key === projKey() && e.newValue && state.project) try { sessionStorage.setItem(tabKey(), JSON.stringify([e.newValue, state.project, signMark()])); } catch {} });
   const T = s => (window.TribeI18n && window.TribeI18n.t ? window.TribeI18n.t(s, s) || s : s);
   const noAnswer = () => Object.assign(new Error(T('Your tribe can’t be reached right now. Try again when it’s back.')), { offline: true });
   // Several parts of the page ask for the same thing at the same moment (opening a project asked for its changes 16 times).
@@ -198,7 +205,7 @@
     state.tribeId = id; emit('addresses', addresses || []);
   }
   function moveTo(u) {
-    const items = ob().concat(others); let pj = ''; try { pj = localStorage.getItem(projKey()) || ''; } catch {}
+    const items = ob().concat(others); const pj = lastProject();
     const oldOb = OB(), from = base();
     A().use(u, state.tribeId || (A().entry(null, from) || {}).tribeId, S);
     if (base() === from) return false;
@@ -264,7 +271,7 @@
     if (!token()) return;
     const was = at, alone = x => x.token === 'offline-demo'; at = { base: base(), token: token() };
     if (!was.token || was.token === at.token || (was.base === at.base && !alone(was) && !alone(at))) return;
-    try { state.project = localStorage.getItem(projKey()) || null; } catch { state.project = null; }
+    state.project = null; state.project = lastProject();
     state.projects = []; emit('other-tribe', null);
   });
   function connect() {
@@ -274,7 +281,7 @@
     if (sock) { const old = sock; sock = null; old.onclose = old.onmessage = old.onopen = null; try { old.close(); } catch {} }
     if (!token()) { setStatus('offline'); return; }
     setStatus('connecting');
-    let want = ''; try { want = localStorage.getItem(projKey()) || ''; } catch {}
+    const want = lastProject();   // a break in the line leaves you where you are, also when another tab went on to another project
     const url = base().replace(/^http/, 'ws') + '/ws?token=' + encodeURIComponent(token()) + (want ? '&project=' + encodeURIComponent(want) : '');
     // feat/offline-demo: in the offline demo tribe the socket is a pretend one (app/ui/offline.js)
     const me = sock = (window.TribeOffline && window.TribeOffline.active() ? window.TribeOffline.socket(url) : new WebSocket(url));
@@ -286,6 +293,7 @@
       emit('ws', m);   // every message, for feature modules (captions, typing, DMs…)
       // the tribe went back to a restore point (server/goback.js): this page still shows what was undone, so it starts again
       if (m.type === 'hello' && m.tribe) { const e = m.tribe.id + ':' + (m.era || 0); if (seenEra && seenEra !== e && seenEra.startsWith(m.tribe.id + ':')) { location.reload(); return; } seenEra = e; }
+      const wasIn = m.type === 'hello' && state.tribe && m.tribe && state.tribe.id === m.tribe.id ? state.project : null;
       if (m.type === 'hello') { setProject(m.project, m.projects); learnAddresses(m.tribe, m.addresses); }
       if (m.type === 'addresses' && m.tribeId) learnAddresses({ ...(state.tribe || {}), id: m.tribeId }, m.addresses);
       if (m.type === 'chat' && m.message && m.message.cid) document.querySelectorAll(`.msg.pending[data-cid="${CSS.escape(m.message.cid)}"]`).forEach(el => el.remove());   // the outbox's instant bubble -> the real one
@@ -293,7 +301,7 @@
       else if (cloud && (m.type === 'chat' || m.type === 'task' || m.type === 'doc' || m.type === 'presence')) cloudSoon();
       if (m.type === 'project-switched') { setProject(m.project); emit('project', state.project); }
       if (m.type === 'projects' || m.type === 'project-pulse') emit(m.type, m);
-      if (m.type === 'hello') { state.huddle = m.huddle || []; emit('huddle', state.huddle); state.me = m.member; state.tribe = m.tribe; state.members = m.members; state.stoodIn = false; rememberTribe(); emit('hello', m); emit('presence', state.members); }
+      if (m.type === 'hello') { state.huddle = m.huddle || []; emit('huddle', state.huddle); state.me = m.member; state.tribe = m.tribe; state.members = m.members; state.stoodIn = false; rememberTribe(); emit('hello', m); emit('presence', state.members); if (wasIn && wasIn !== state.project) emit('project-gone', wasIn); }   // deleted while this page was cut off (projects.js)
       if (m.type === 'presence') { state.members = m.members; freshMe(); rememberTribe(); emit('presence', state.members); }
       if (m.type === 'tribe' && m.tribe) { state.tribe = m.tribe; rememberTribe(); emit('tribe', m.tribe); }
       if (m.type === 'chat') emit('chat', m);
@@ -341,7 +349,7 @@
     if (list) state.projects = list;
     opened = Date.now();
     state.project = pid || null;
-    try { if (pid) localStorage.setItem(projKey(), pid); } catch {}
+    try { if (pid) { localStorage.setItem(projKey(), pid); sessionStorage.removeItem(tabKey()); } } catch {}
   }
   // Switch rooms: the server moves this socket, then everything reloads for the new project.
   function switchProject(pid) {

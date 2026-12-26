@@ -7,6 +7,8 @@ sidebar and the page, leaving one slim bar, the preview and Flint.
 3. Quick jump to Chat (and Tasks) leaves the workspace; the "Back to preview" pill brings it back.
 4. Esc peels layers: comment mode → edit/picker mode → the workspace.
 5. The ⋯ menu holds the secondary tools (screenshot, desktop shortcut).
+   Another project while it is open: you stay in the one you chose, also when the preview opens again in the same moment or
+   the browser steps back slowly. Back closes it and leaves you there.
 6. A deep link (#/preview/<project>) opens straight into the workspace.
 7. Phones (390 px): the preview fills the screen down to the tabs, Back in the bar, Flint as a bottom sheet.
 Usage: python app/test/e2e_preview_focus.py [--shots]   (SHOTS_DIR=... to choose where screenshots go)
@@ -198,6 +200,24 @@ def main():
             g = host.evaluate("(() => { const s = document.querySelector('#pvw-stage').getBoundingClientRect(), f = document.querySelector('#pvw-frame').getBoundingClientRect(); return [f.left - s.left, s.right - f.right, f.top - s.top, s.bottom - f.bottom]; })()")
             assert abs(g[0] - g[1]) <= 3 and abs(g[2] - g[3]) <= 3 and g[2] <= 30, f'frame centred and filling the canvas: {g}'
             host.evaluate("TribePreview.close()"); host.wait_for_function("!" + FOCUS, timeout=3000)
+
+            # ---- 4c: another project while the preview is open ----
+            ruby = os.path.join(work, "ruby"); os.makedirs(ruby); Path(ruby, "index.html").write_text("<!doctype html><title>Ruby</title><h1>Ruby</h1>")
+            git(ruby, "init", "-q", "-b", "main"); git(ruby, "add", "-A"); git(ruby, "commit", "-q", "-m", "init")
+            rp = ok(api("/projects", "POST", {"path": ruby}, token=camp), "second project")["project"]["id"]
+            host.wait_for_function("p => (TribeClient.state().projects || []).some(x => x.id === p)", arg=rp, timeout=8000)
+            SHOWS = "p => TribeClient.project() === p && location.hash === '#/preview/' + p && document.body.classList.contains('pvw-focus') && !!document.querySelector(`#pvw-iframe[src*='/preview/${p}/']`)"
+            def stays(pid, what):
+                for wait in (0, 700):   # there, and still there a moment later
+                    host.wait_for_timeout(wait)
+                    try: host.wait_for_function(SHOWS, arg=pid, timeout=6000 if not wait else 100)
+                    except Exception: raise AssertionError((what, pid, host.evaluate("[TribeClient.project(), location.hash]")))
+            host.evaluate("TribePreview.open()"); stays(gp, "the open project")
+            host.evaluate("async p => { await TribeClient.switchProject(p); TribePreview.open(); }", rp); stays(rp, "opened again in the same moment")
+            host.evaluate("() => { const back = history.back.bind(history); history.back = () => setTimeout(back, 600); }")
+            host.click("#pvw [data-act='proj']"); host.click(f".pvw-pmenu [data-pp='{gp}']"); stays(gp, "picked in the preview's menu, on a browser that steps back slowly")
+            host.evaluate("delete history.back"); host.go_back(); host.wait_for_function("!" + FOCUS, timeout=5000); host.wait_for_timeout(300)
+            assert host.evaluate("TribeClient.project()") == gp and not host.evaluate("location.hash").startswith("#/preview"), "Back closes the preview and leaves you in the project"
 
             # ---- 6: deep link ----
             dl = ctx.new_page(); watch(dl, "deeplink")

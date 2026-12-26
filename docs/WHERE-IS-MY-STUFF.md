@@ -41,7 +41,8 @@ One new pair, `app/ui/mystuff.js` and `mystuff.css` (`window.TribeMyStuff`). Not
   - Projects that wait on this device, because you logged out or joined another tribe since: one row each, with
     **Bring it into this tribe** and **Open it** (2026-12-24, `e2e_own_tribes.py`).
   - A tribe that moves from this device takes everything with it (2026-12-24, `moveover.js`, `e2e_move_all.py`): files,
-    the chat's pictures and voice notes, whiteboards, notes, comments, money entries, archived projects. This device keeps
+    the chat's pictures and voice notes, whiteboards, notes, comments, money entries, archived projects, and the Work board,
+    votes, dates and reminders (2026-12-25, `both/moving.js`, `e2e_move_work.py`). This device keeps
     it all until it has arrived. What a tribe refuses is named under "Still on this device" and waits here.
 - `zip()`: Download as a zip for everyone.
   - Only in this browser: the existing zip.

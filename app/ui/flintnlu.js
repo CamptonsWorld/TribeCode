@@ -136,7 +136,9 @@
     + `(?:${MONTHS.join('|')}|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec) \\d{1,2}(?:st|nd|rd|th)?|\\d{1,2}(?:st|nd|rd|th)? (?:of )?(?:${MONTHS.join('|')}|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)|\\d{1,2}/\\d{1,2}(?:/\\d{2,4})?|\\d{4}-\\d{2}-\\d{2}|the \\d{1,2}(?:st|nd|rd|th))`
     + ')(?:\\s+(?:at\\s+)?(\\d{1,2}(?::\\d{2})?\\s?(?:am|pm)|\\d{1,2}:\\d{2}|noon|midnight|morning|afternoon|evening|night))?\\b', 'i');
   const TIME_RX = /\b(?:at\s+)?(\d{1,2}(?::\d{2})?\s?(?:am|pm)|\d{1,2}:\d{2}|noon|midnight)\b/i;
-  function parseWhen(c, now) {
+  const HOUR_RX = new RegExp(`\\bat (\\d{1,2})(?: (in the (?:morning|afternoon|evening)|at night))?(?=$| (?:to|about|that|with|for|on|by|sharp|today|tonight|tomorrow|this|next|please|thanks|${DAYS.join('|')})\\b)`, 'i');
+  const PART_RX = /\b(morning|afternoon|evening|tonight|night)\b/i;
+  function parseWhen(c, now, bare) {
     now = now || new Date(); const m = DATE_RX.exec(c), out = {};
     let d = null;
     if (m) {
@@ -150,7 +152,7 @@
       else if (/weekend/.test(w)) { d = addDays(now, (6 - now.getDay() + 7) % 7 || 7); if (/next/.test(w)) d = addDays(d, 7); }
       else if (w === 'next week') d = addDays(now, ((1 - now.getDay() + 7) % 7) || 7);
       else if (w === 'next month') d = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-      else if (/^in /.test(w)) { const n = /^\d+$/.test(m[2]) ? +m[2] : NUMW[m[2]] || 1, u = m[3]; d = /^day/.test(u) ? addDays(now, n) : /^week/.test(u) ? addDays(now, 7 * n) : /^month/.test(u) ? new Date(now.getFullYear(), now.getMonth() + n, now.getDate()) : now; if (/^(hour|min)/.test(u)) { const t = new Date(now.getTime() + n * (/^hour/.test(u) ? 3600e3 : 60e3)); out.time = `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`; } }
+      else if (/^in /.test(w)) { const n = /^\d+$/.test(m[2]) ? +m[2] : NUMW[m[2]] || 1, u = m[3]; d = /^day/.test(u) ? addDays(now, n) : /^week/.test(u) ? addDays(now, 7 * n) : /^month/.test(u) ? new Date(now.getFullYear(), now.getMonth() + n, now.getDate()) : now; if (/^(hour|min)/.test(u)) { out.secs = n * (/^hour/.test(u) ? 3600 : 60); d = new Date(now.getTime() + out.secs * 1e3); out.time = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; } }
       else if (/^\d{4}-\d{2}-\d{2}$/.test(w)) d = new Date(w + 'T12:00');
       else if (/^\d{1,2}\/\d{1,2}/.test(w)) { const [a, b, y] = w.split('/').map(Number); d = new Date(y ? (y < 100 ? 2000 + y : y) : now.getFullYear(), a - 1, b); if (!y && d < addDays(now, -1)) d.setFullYear(d.getFullYear() + 1); }
       else if (/^the \d/.test(w)) { const n = parseInt(w.slice(4), 10); d = new Date(now.getFullYear(), now.getMonth(), n); if (d < addDays(now, -1)) d = new Date(now.getFullYear(), now.getMonth() + 1, n); }
@@ -160,15 +162,21 @@
         if (day >= 0) { let n = (day - now.getDay() + 7) % 7; if (n === 0) n = 7; if (/\bnext\b/.test(m[0]) && n < 7 && (/next/.test(w) || /next\s+\w+$/.test(m[0]))) { /* "next friday" = the coming one when it's 2+ days away, like people mean */ if (n <= 1) n += 7; } d = addDays(now, n); }
         else { const mi = MONTHS.findIndex(x => w.includes(x.slice(0, 3))), num = parseInt(w.replace(/\D+/g, ' ').trim(), 10); if (mi >= 0 && num) { d = new Date(now.getFullYear(), mi, num); if (d < addDays(now, -1)) d.setFullYear(d.getFullYear() + 1); } }
       }
-      if (m[4]) out.time = hhmm(m[4]);
+      if (m[4] && !PART_RX.test(m[4])) out.time = hhmm(m[4]);
       out.span = [m.index, m.index + m[0].length]; out.text = m[0];
     }
-    if (!out.time) { const t = TIME_RX.exec(c); if (t && (m || /\b(at|by)\s/.test(t[0]) || /am|pm|noon|midnight/.test(t[1]))) { out.time = hhmm(t[1]); if (!out.span) { out.span = [t.index, t.index + t[0].length]; out.text = t[0]; } else { out.tspan = [t.index, t.index + t[0].length]; } if (!d) d = now; } }
+    const part = m && (PART_RX.exec(m[0]) || [])[1], half = (t, p) => (/[ap]m|noon|midnight/i.test(t) || parseInt(t, 10) > 12 || !p ? t : t + (/morning/i.test(p) ? 'am' : 'pm'));   // "tomorrow morning at 7", "tonight at 9"
+    const timeAt = (i, len, time) => { out.time = time; if (!out.span) { out.span = [i, i + len]; out.text = c.slice(i, i + len); } else out.tspan = [i, i + len]; if (!d) d = now; };
+    if (!out.time) { const t = TIME_RX.exec(c); if (t && (m || /\b(at|by)\s/.test(t[0]) || /am|pm|noon|midnight/.test(t[1]))) timeAt(t.index, t[0].length, hhmm(half(t[1], part))); }
+    // "tomorrow at 9", "remind me at 5 to …": an hour without am or pm counts beside a day, or where a time is expected (bare)
+    if (!out.time && (m || bare)) { const h = HOUR_RX.exec(c); if (h && +h[1] >= 1 && +h[1] <= 23) { timeAt(h.index, h[0].length, hhmm(half(h[1], h[2] || part))); if (+h[1] <= 12 && !h[2] && !part) out.oclock = +h[1]; } }
+    if (!out.time && part) { out.time = hhmm(part.toLowerCase()); out.part = true; }   // only "tomorrow morning", "tonight"
+    if (m) out.day = !out.secs;
     if (d) out.date = ymd(d);
     return out.date || out.time ? out : null;
   }
   function hhmm(s) {
-    s = s.toLowerCase().trim(); if (s === 'noon') return '12:00'; if (s === 'midnight') return '00:00'; if (s === 'morning') return '09:00'; if (s === 'afternoon') return '14:00'; if (s === 'evening') return '18:00'; if (s === 'night') return '20:00';
+    s = s.toLowerCase().trim().replace(/^tonight$/, 'night'); if (s === 'noon') return '12:00'; if (s === 'midnight') return '00:00'; if (s === 'morning') return '09:00'; if (s === 'afternoon') return '14:00'; if (s === 'evening') return '18:00'; if (s === 'night') return '20:00';
     const m = /(\d{1,2})(?::(\d{2}))?\s?(am|pm)?/.exec(s); if (!m) return null; let h = +m[1]; const mi = m[2] || '00';
     if (m[3] === 'pm' && h < 12) h += 12; if (m[3] === 'am' && h === 12) h = 0; if (!m[3] && h < 8) h += 12; return `${String(h).padStart(2, '0')}:${mi}`;
   }
@@ -239,11 +247,17 @@
   // tasks
   const TASKW = '(?:task|tasks|item|card(?!\\s+games?\\b)|ticket|to do|reminder|action item)';   // "a card game" is the memory starter, not a task
   I('task.add', 'tasks', [
+    /^remind me\s+(?<title>(?!in \d+ ?[smh])(?:on|by|this|next|tomorrow|today|in)\b.*?\s(?:to|about|that)\s+.+)$/,   // "remind me on friday to pay rent": a day, no hour
     new RegExp(`^(?:add|create|make|new|put|start|log|write|jot|file|track|insert)\\s+${ART}(?:new\\s+|another\\s+|one more\\s+|quick\\s+)?${TASKW}(?:\\s+(?:to|on|in)\\s+${ART}(?:board|list|tasks?|backlog))?(?:\\s*(?:to|called|named|that says|saying|for|about|so we|so i|:|-)\\s*|\\s+)(?<title>.+)$`),
     new RegExp(`^${TASKW}\\s*:?\\s+(?<title>.+)$`), /^(?:add|new|log)\s+(?:an?\s+)?(?<title>(?:urgent|important|asap|high priority)\s*:?\s+.+)$/,
     /^(?:remind me to|remember to|dont let me forget to|do not let me forget to|i need to remember to|i should|we should|i have to|we have to|i need to|we need to|need to|someone needs to|somebody should|todo)\s+(?<title>.+)$/,
     new RegExp(`^(?:add|put|throw|stick)\\s+(?<title>.+?)\\s+(?:to|on|in)\\s+${ART}(?:tasks?|list|board|task list|backlog|to do list|task board)$`),
   ], { req: { title: 'What should the task say?' }, fill: (s, c, ctx, X) => taskBits(s, ctx, X), ex: ['add a task to buy milk', 'new task: fix the jump bug', 'remind me to email Sam tomorrow', 'todo call the printer'] });
+  // A reminder with a time rings at that time (POST /api/sched/remind). With only a day it is a task that is due that day.
+  I('remind.add', 'tasks', [
+    /^(?:remind me (?:to|about|that|of)|(?:do not|dont) let me forget (?:to|about|that)|remember to)\s+(?<what>.+)$/, /^(?:remind me)\s+(?<what>.+)$/, /^(?<when>(?:tomorrow|today|tonight|at|on|in|next|this)\b.+?)\s+remind me\s+(?:to|about|that|of)\s+(?<what>.+)$/,
+    /^(?:set|add|make|create|put|i need|i want|give me)\s+(?:me\s+)?(?:an?\s+|another\s+|the\s+)?(?:new\s+|quick\s+)?reminder\s+(?<what>.+)$/,
+  ], { p: 0.97, req: { what: 'What should I remind you about?' }, fill: remindBits, ex: ['remind me tomorrow at 9 to call Sam', 'set a reminder for 5pm to stretch'] });
   I('task.done', 'tasks', [
     /^(?:mark|set|move|put|flag)\s+(?<ref>.+?)\s+(?:as\s+|to\s+)?(?:done|complete|completed|finished|closed|resolved)$/,
     /^(?:complete|finish|finished|check off|tick off|close|resolve|i finished|i did|i am done with|i completed|done with|finished with|we finished|we did|knocked out)\s+(?:the\s+)?(?:task\s+)?(?<ref>.+)$/,
@@ -266,6 +280,7 @@
   I('task.list', 'tasks', [
     /^(?:what are|show|list|show me|give me|what is|what)\s+(?:are\s+)?(?:all\s+)?(?:of\s+)?(?<whose>my|our|the|mine)?\s*(?<which>open|overdue|late|remaining|current|todays|urgent|unfinished)?\s*(?:tasks|task|items|to dos|todo list)(?:\s+(?:for\s+|due\s+)?(?<when>today|tomorrow|this week|overdue|due today|due soon|left))?$/,
     /^(?:what is|whats|anything)\s+(?<which>due|overdue|late)(?:\s+(?<when>today|tomorrow|this week|soon))?$/, /^what do (?<whose>i|we) (?:have|need|got) to do(?:\s+(?<when>today|tomorrow|this week))?$/, /^(?<whose>my) (?:tasks|to dos|list)$/, /^what is on my plate$/, /^how many tasks(?: are)? (?:left|open|do i have|do we have)$/,
+    /^what (?:is|do (?<whose>i|we)) (?:still\s+)?(?:have\s+|got\s+|need\s+)?(?:left|open|remaining|missing|unfinished|to do|to be done)(?:\s+(?:to do|to get done|to be done|to finish|for (?:me|us)(?: to do)?|on (?:the|our|my) (?:board|list)))?(?: (?<when>today|tomorrow|this week))?$/, /^what (?:still )?(?:needs|has) (?:to be done|doing|to get done)$/, /^(?:is there |is )?(?:anything|something) (?:left|else|still)(?: (?:left|open))? to do$/,
   ], { p: 0.9, fill: (s, c, ctx, X) => { const g = k => String((X && X.c[k]) || s[k] || '').toLowerCase(); return { whose: /^(my|mine|i)$/.test(g('whose')) || /\bmy\b/.test(c) ? 'me' : 'all', which: /overdue|late/.test(g('which') + g('when')) ? 'overdue' : g('when').includes('today') || g('which') === 'todays' ? 'today' : g('when').includes('week') ? 'week' : 'open' }; }, ex: ['what are my tasks', 'show open tasks', 'whats overdue', 'what do i have to do today'] });
   I('task.unassigned', 'tasks', [/^(?:what|which)\s+(?:tasks\s+)?(?:needs?|need)\s+(?:someone|an owner|owners|assigning|a person|help)$/, /^(?:unassigned|orphan|unowned)\s+tasks$/, /^(?:show|list)\s+(?:the\s+)?unassigned(?:\s+tasks)?$/, /^what can i (?:help with|pick up|grab)$/], { ex: ['what needs someone', 'unassigned tasks'] });
 
@@ -300,8 +315,18 @@
     /^(?:add|put)\s+(?<what>.+?)\s+(?:on|to|in)\s+(?:the\s+|my\s+|our\s+)?calendar(?:\s+.+)?$/,
     new RegExp(`^(?:schedule|book|set up|plan|add|put|create|arrange|organize|organise|set|make|new)\\s+(?:a\\s+|an\\s+|the\\s+|our\\s+)?(?<what>(?:[\\p{L}]+\\s+){0,3}?(?:${EVW})\\b.*)$`, 'u'),
     /^(?:meet|meeting)\s+(?:with\s+)?(?<what>.+)$/, /^(?:calendar|cal)\s*:?\s+(?<what>.+)$/,
-  ], { p: 0.92, req: { what: 'What should I put on the calendar?' }, fill: (s, c, ctx, X) => { if (/^(?:open|show|view|see)$/.test(String((X && X.c.what) || s.what).trim())) return null; if (/^(?:(?:a|an|the|new)\s+)*(?:doc|docs|page|note|sheet|slides|deck|readme|post|plan|brief|memo|outline|spec)\b/.test(String((X && X.c.what) || s.what).trim())) return null; const cw = cutWhen(s, 'what', ctx, X), w = parseWhen(c, ctx && ctx.now) || cw.w; return { what: (cw.text || s.what).replace(/\s+(?:on|to|in)\s+(?:the\s+|my\s+|our\s+)?calendar$/i, ''), date: w && w.date, time: w && w.time }; }, ex: ['schedule a demo friday at 3pm', 'book a playtest tomorrow', 'add lunch with sam to the calendar'] });
-  I('cal.show', 'calendar', [/^(?:what is|whats|what)\s+(?:on\s+)?(?:my\s+|the\s+|our\s+)?(?:calendar|schedule|agenda|plan)(?:\s+(?:for\s+)?(?<when>today|tomorrow|this week|next week|tonight))?$/, /^what (?:do i|do we) have (?:on\s+)?(?<when>today|tomorrow|this week|tonight|next week)$/, /^am i (?:free|busy)(?:\s+(?<when>today|tomorrow|tonight|this week))?$/, /^(?:any|what)\s+(?:meetings|events)(?:\s+(?<when>today|tomorrow|this week))?$/, /^(?:whats|what is) (?:happening|going on) (?<when>today|tomorrow|this week)$/], { fill: (s, c, ctx, X) => ({ when: (X && X.c.when) || 'today' }), ex: ["what's on my calendar today", 'what do i have tomorrow', 'am i free tonight'] });
+  ], { p: 0.92, req: { what: 'What should I put on the calendar?' }, fill: (s, c, ctx, X) => { if (/^(?:open|show|view|see)$/.test(String((X && X.c.what) || s.what).trim())) return null; if (/^(?:(?:a|an|the|new)\s+)*(?:doc|docs|page|note|sheet|slides|deck|readme|post|plan|brief|memo|outline|spec)\b/.test(String((X && X.c.what) || s.what).trim())) return null; const cw = cutWhen(s, 'what', ctx, X, true), w = parseWhen(c, ctx && ctx.now, true) || cw.w; return { what: (cw.text || s.what).replace(/\s+(?:on|to|in)\s+(?:the\s+|my\s+|our\s+)?calendar$/i, ''), date: w && w.date, time: w && w.time }; }, ex: ['schedule a demo friday at 3pm', 'book a playtest tomorrow', 'add lunch with sam to the calendar'] });
+  I('cal.show', 'calendar', [/^(?:what is|whats|what)\s+(?:on\s+)?(?:my\s+|the\s+|our\s+)?(?:calendar|schedule|agenda|plan)(?:\s+(?:for\s+)?(?<when>today|tomorrow|this week|next week|tonight))?$/, /^what (?:do i|do we) have (?:on\s+)?(?<when>today|tomorrow|this week|tonight|next week)$/, /^am i (?:free|busy)(?:\s+(?<when>today|tomorrow|tonight|this week))?$/, /^(?:any|what)\s+(?:meetings|events)(?:\s+(?<when>today|tomorrow|this week))?$/, /^(?:whats|what is) (?:happening|going on) (?<when>today|tomorrow|this week)$/,
+    new RegExp(`^(?:(?:when|what)(?: is| are)?|whens|show(?: me)?|tell me|open)?\\s*(?:the|my|our)?\\s*(?<next>next|upcoming)\\s+(?:${EVW}|events?|appointments?|things? on (?:the|my|our) calendar)s?$`), /^(?:any|do (?:i|we) have(?: any)?|are there(?: any)?|what)\s+(?:meetings|events|calls)\s+(?<next>coming up|soon|planned|scheduled)$/, /^what is (?<next>coming up|next on (?:the|my|our) (?:calendar|schedule|agenda))$/], { fill: (s, c, ctx, X) => ({ when: X && X.c.next ? 'next' : (X && X.c.when) || 'today' }), ex: ["what's on my calendar today", 'what do i have tomorrow', 'am i free tonight', 'when is the next meeting'] });
+
+  // a vote in the chat (votes.js): Flint fills the window in, the person starts it
+  const NOPOLL = /^(?:app|apps|site|website|web|page|widget|component|block|section|screen|game|feature|button|frame|(?:in|to|on|for|into)\s+(?:my|the|our|this)\s+(?:site|website|page|app|game|canvas|design|screen))\b/;
+  const VIEWPOLL = ctx => ctx && /^(?:canvas|site|designer|motion|appcreator)$/.test(ctx.view || '');   // "add a poll" there is a part of the design
+  I('vote.start', 'chat', [
+    new RegExp(`^(?:${V_MAKE}|open|run|hold|have|call|post|put up|add|new)\\s+(?:me\\s+|us\\s+)?${ART}(?:new\\s+|quick\\s+|small\\s+|little\\s+|team\\s+)*(?:vote|poll)(?:\\s+(?:in|on|to)\\s+(?:the\\s+)?chat)?(?:\\s+(?<q>.+))?$`),
+    /^(?:let us|lets|can we|could we|we should|we need to|we have to)\s+(?:all\s+)?(?:vote|decide together)(?:\s+(?<q>.+))?$/, /^(?:ask|have|let|get)\s+(?:everyone|everybody|the (?:team|tribe|group)|them|us|people|my friends)\s+(?:to\s+)?(?:vote|choose|decide|pick)(?:\s+(?<q>.+))?$/,
+    /^(?:poll|vote)\s+(?<q>(?:(?:on|about|whether|if|should|which|what|who|when|where|how|do|does|is|are|can)\b.+|.+\b(?:or|vs|versus)\b.+))$/,
+  ], { p: 0.97, fill: (s, c, ctx, X) => (VIEWPOLL(ctx) || NOPOLL.test((X && X.c.q) || '') || /^open the /.test(c) ? null : pollBits(s.q ? asked(X.raw) || s.q : '')), ex: ['start a vote', 'make a poll: pizza or pasta', 'vote on the new logo'] });
 
   // builds (Flint's free recipes, server/flintfree.js)
   const NAMED = '(?:\\s+(?:called|named|titled|for|about)\\s+(?<name>.+?))?(?:\\s+(?:in|with)\\s+(?<style>dark|light|[\\p{L}]+)(?:\\s+(?:mode|theme|colors?))?)?';
@@ -570,6 +595,7 @@
   I('suggest.unmute', 'suggest', [/^(?:you can\s+)?(?:suggest|start suggesting)\s+(?:things\s+)?(?:about|for|on)\s+(?:the\s+|my\s+|our\s+)?(?<about>photos?|pictures?|files?|edits?|brand|website|site|app|motion|chat|tasks?|launch kit)\s+again$/, /^(?:unmute|turn on)\s+(?:the\s+)?(?<about>photos?|pictures?|files?|edits?|brand|website|site|app|motion|chat|tasks?|launch kit)\s+(?:suggestions|ideas)$/], { p: 0.97 });
   I('suggest.why', 'suggest', [/^why\s+(?:did|do|would)\s+you\s+(?:suggest|recommend|propose)\s+(?:that|this|it)$/, /^why\s+(?:that|this)\s+(?:one|suggestion|idea)$/, /^why\s+(?:are you|is it|is flint)\s+suggesting\s+(?:that|this)$/, /^where\s+(?:did|does)\s+(?:that|this)\s+(?:suggestion|idea)\s+come from$/, /^(?:explain|what is behind)\s+(?:that|this|the)\s+(?:suggestion|idea)$/], { p: 0.97 });
   I('tiers', 'room', [/^(?:what can you do(?: for free)?|what is free|whats free|what do you do for free|what can you build(?: for free)?|your tiers|are you free|what can flint do|what do you know how to do|help me understand what you do|what are you able to do)$/], { ex: ['what can you do', 'what is free'] });
+  I('flint.who', 'room', [/^(?:who|what)(?: exactly| the heck| on earth)? are you(?: exactly| flint)?$/, /^(?:who|what) is(?: flint)?$/, /^(?:what is|whats) your name$/, /^are you (?:an? )?(?:ai|bot|robot|human|person|real|machine|real person|program|chatgpt|claude|flint)$/, /^(?:tell me|say something) about yourself$/, /^introduce yourself$/], { p: 0.97, ex: ['who are you', 'what is flint'] });
   I('hello', 'room', [/^(?:hi|hey|hello|yo|hiya|howdy|greetings|good (?:morning|afternoon|evening)|morning|evening|hey there|hi there|whats up)$/, /^(?:thanks|thank you|thanks a lot|cheers|nice|great|awesome|cool|perfect|love it|good job|well done|ok|got it)$/], { p: 0.9, fill: (s, c) => ({ thanks: /thank|cheers|nice|great|awesome|cool|perfect|love|job|done|ok|got/.test(c) }), ex: ['hi', 'thanks'] });
   I('calc', 'local', [/^(?:what is|whats|calculate|calc|compute|how much is|solve|eval)?\s*(?<expr>[-+*/x×÷().^%\d\s]+?)\s*(?:=|equals)?\s*$/, /^(?:what is|whats|calculate)?\s*(?<pct>\d+(?:\.\d+)?)\s*(?:%|percent)\s+of\s+(?<of>\d+(?:\.\d+)?)$/, /^(?:split|divide)\s+(?<total>\d+(?:\.\d+)?)\s+(?:between|among|by|into)\s+(?<n>\d+|two|three|four|five|six)(?:\s+(?:people|ways|of us))?$/, /^(?:tip|whats the tip|what is the tip)(?:\s+(?:on|for))?\s+(?<bill>\d+(?:\.\d+)?)(?:\s+at\s+(?<rate>\d+)\s*%?)?$/],
     { fill: (s, c) => calcFill(s), ex: ['what is 12 * 7', '15% of 80', 'split 120 between 4 people'] });
@@ -658,7 +684,7 @@
   const TUNIT = '(?<u>seconds?|secs?|minutes?|mins?|min|hours?|hrs?|h|m|s)';
   I('timer', 'local', [new RegExp(`^(?:set|start|put on|run|make)\\s+(?:me\\s+)?(?:a\\s+|an\\s+)?(?:(?<n>\\d+)\\s*${TUNIT}\\s+)?timer(?:\\s+for\\s+(?<n2>\\d+)\\s*(?<u2>seconds?|secs?|minutes?|mins?|min|hours?|hrs?|h|m|s))?(?:\\s+(?:for|to|called)\\s+(?<what>.+))?$`),
     new RegExp(`^(?:timer|countdown)\\s+(?:for\\s+)?(?<n>\\d+)\\s*${TUNIT}$`), new RegExp(`^(?:remind|ping|nudge|tell)\\s+me\\s+in\\s+(?<n>\\d+)\\s*${TUNIT}(?:\\s+(?:to|about|that)\\s+(?<what>.+))?$`)],
-    { req: { n: 'For how long?' }, fill: s => { const n = +(s.n || s.n2 || 0), u = String(s.u || s.u2 || 'm').toLowerCase(); if (!n && (s.n || s.n2)) return null; return { n: n || '', secs: n * (/^h/.test(u) ? 3600 : /^s/.test(u) ? 1 : 60), what: s.what || '' }; }, ex: ['set a timer for 10 minutes', 'remind me in 5 minutes to stretch', 'timer 25 min'] });
+    { req: { n: 'For how long?' }, fill: (s, c) => { const n = +(s.n || s.n2 || 0), u = String(s.u || s.u2 || 'm').toLowerCase(); if (!n && (s.n || s.n2)) return null; return { n: n || '', secs: n * (/^h/.test(u) ? 3600 : /^s/.test(u) ? 1 : 60), what: s.what || '', ...(/^(?:remind|ping|nudge|tell)\b/.test(c) ? { remind: true } : {}) }; }, ex: ['set a timer for 10 minutes', 'remind me in 5 minutes to stretch', 'timer 25 min'] });
   I('settings.motion', 'look', [/^(?:turn|switch)\s+(?<on>on|off)\s+(?:the\s+|all\s+)?(?:animations?|motion|transitions|movement|effects)$/, /^(?:turn|switch)\s+(?:the\s+|all\s+)?(?:animations?|motion|transitions)\s+(?<on>on|off)$/, /^(?:reduce|less|no|stop|disable|kill|calm down|tone down|cut)\s+(?:all\s+)?(?:the\s+)?(?:motion|animations?|transitions|movement|moving stuff|effects)$/, /^(?:reduced motion|reduce motion)(?:\s+(?<on>on|off))?$/, /^(?<en>enable|bring back|restore|allow)\s+(?:the\s+)?(?:animations?|motion|transitions)$/, /^(?:animations? (?:are )?(?:too much|annoying|distracting|make me (?:dizzy|sick)))$/],
     { fill: (s, c) => ({ on: s.on === 'on' || !!s.en || (s.on !== 'off' && !/\boff\b|\breduce|\bless\b|\bno\b|\bstop|\bdisable|\bkill|\bcalm|\btone|\bcut|too much|annoying|distracting|dizzy|sick/.test(c)) }), ex: ['turn off animations', 'reduce motion', 'bring back animations'] });
   I('settings.notify', 'team', [/^(?<off>mute|silence|turn off|disable|stop|pause|snooze|hush|quiet)\s+(?:all\s+|the\s+|my\s+)?(?:notifications|notification|notifs|alerts|pings|push notifications|buzzing)(?:\s+(?:for (?:now|a while|today)))?$/, /^(?:turn|switch)\s+(?:the\s+|my\s+)?(?:notifications|notifs|alerts|pings)\s+(?<on>on|off)$/, /^(?<on2>unmute|turn on|enable|resume|start)\s+(?:the\s+|my\s+)?(?:notifications|notification|notifs|alerts|pings|push notifications)$/, /^(?:do not disturb|dnd)(?:\s+(?<on3>on|off))?$/, /^(?:stop|no more)\s+(?:the\s+)?(?:pings|buzzing)$/, /^(?:mute|silence|hush)\s+(?:everything|everyone|all)$/, /^(?:stop|dont|do not)\s+(?:pinging|ping|notifying|notify|bothering|bother)\s+me$/],
@@ -1519,11 +1545,45 @@
     return (ctx && ctx.tasks && ctx.tasks.length) ? null : { task: null, ref: s.ref };
   }
   // the date inside a slot is read on Flint's canonical words ("mañana" = tomorrow) and cut out of the person's words
-  function cutWhen(s, k, ctx, X) {
+  function cutWhen(s, k, ctx, X, bare) {
     const g = X && X.G && X.G[k]; if (!g) return { text: String(s[k] || '').trim(), w: null };
-    const w = parseWhen(g.c, ctx && ctx.now); if (!w || !w.span) return { text: String(s[k] || '').trim(), w };
+    const w = parseWhen(g.c, ctx && ctx.now, bare); if (!w || !w.span) return { text: String(s[k] || '').trim(), w };
     const ex = [[g.s + w.span[0], g.s + w.span[1]]]; if (w.tspan) ex.push([g.s + w.tspan[0], g.s + w.tspan[1]]);
     return { text: X.o(g.s, g.e, ex).replace(/\s+(?:by|on|for|due|until|before|at)\s*$/i, '').replace(/^\s*(?:on|at|for)\s+/i, '').trim(), w };
+  }
+  // "tomorrow at 9 to call Sam" -> { what: 'Call Sam', date, time }; null when it has no time of day (that is a task)
+  function remindBits(s, c, ctx, X) {
+    if (/^remind me in \d+ ?(?:seconds?|secs?|s|minutes?|mins?|min|m|hours?|hrs?|h)\b/.test(c)) return null;   // the timer's own sentence
+    const now = (ctx && ctx.now) || new Date(), g = X && X.G && X.G.when, cw = g ? { text: s.what, w: parseWhen(g.c, now, true) } : cutWhen(s, 'what', ctx, X, true), w = cw.w;
+    if (!w || !w.time) return null;
+    const cut = /\b(?:is|are|was|were|starts?|ends?|begins?|opens?|closes?)$/i.test(cw.text) ? s.what : cw.text;   // "remind me that the build is due monday 9am": the day is part of what is said
+    const what = cut.replace(/^[\s,:.-]*(?:(?:to|about|that|of|for|at|on)\s+)+/i, '').replace(/[\s,.!]+$/, '').trim();
+    const out = { what: what ? what[0].toUpperCase() + what.slice(1) : '', date: w.date, time: w.time };
+    if (w.secs) return { ...out, secs: w.secs };
+    const soon = !w.day && w.oclock && ctx && ctx.h12 && [w.oclock % 12, (w.oclock % 12) + 12].find(h => h > now.getHours() && h >= 5);   // "at 9", said at half past seven in the evening: nine tonight
+    if (soon) return { ...out, time: `${String(soon).padStart(2, '0')}:00` };
+    if (new Date(`${w.date}T${w.time}:00`) <= now) {   // "at 9" in the evening is tomorrow at 9; "tonight" at eleven is in an hour
+      if (!w.day) out.date = ymd(addDays(now, 1)); else if (w.part && w.date === ymd(now)) out.secs = 3600;
+    }
+    return out;
+  }
+  // what stands behind "vote" or "poll", with its commas and its colon
+  const asked = raw => ((/\b(?:vote|poll|choose|pick|decide(?: together)?)\b(?:\s+(?:in|on|to)\s+(?:the\s+)?chat\b)?\s*[:,-]?\s*([\s\S]*)$/i.exec(String(raw || '')) || [])[1] || '').replace(/(?:,?\s+(?:please|pls|thanks|thank you|for me))+[.!]*$/i, '').trim();
+  // "pizza or pasta" -> { q: 'Pizza or pasta?', options: ['Pizza', 'Pasta'] }; "whether we should ship" -> { q: 'Should we ship?' }
+  function pollBits(q) {
+    const cap = x => x ? x[0].toUpperCase() + x.slice(1) : '', mark = x => (/[?!]$/.test(x) ? x : x + '?');
+    let t = String(q || '').trim().replace(/[.!\s]+$/, '').replace(/^[\s:,-]+/, '').replace(/^(?:for|about|on|with|asking|that asks|to decide)\s+/i, '').trim();
+    if (!t) return {};
+    const wh = /^(?:whether|if)\s+(we|i|they|you|everyone)\s+(should|can|could|will)\s+(.+)$/i.exec(t); if (wh) t = `${wh[2]} ${wh[1]} ${wh[3]}`;
+    const two = /^(.{3,}?)\s*[:?]\s+(.+)$/.exec(t), head = two ? two[1].trim() : '', list = (two ? two[2] : t).replace(/\?+$/, '').trim();
+    const split = x => x.split(/\s*,\s*(?:(?:or|and)\s+)?|\s+(?:or|vs\.?|versus)\s+/i).map(y => y.trim()).filter(Boolean), short = l => l.length >= 2 && l.length <= 6 && l.every(y => y.length <= 60 && y.split(/\s+/).length <= 5);
+    const bt = /^between\s+(.+)$/i.exec(list), parts = bt ? bt[1].split(/\s*,\s*(?:and\s+|or\s+)?|\s+(?:and|or)\s+/i).filter(Boolean) : split(list);
+    const asks = /^(?:should|shall|which|what|who|when|where|how|do|does|did|is|are|can|could|will|would)\b/i.test(list);
+    if (short(parts) && (head || bt || !asks)) return { q: mark(cap(head || (bt ? 'Which one' : list))), options: parts.map(cap) };
+    // "should we meet on friday or saturday": the last words on both sides of the "or"
+    const or = !head && /^(.+?)\s+or\s+(\S+(?:\s+\S+)?)$/i.exec(list);
+    if (or) { const n = or[2].split(/\s+/).length, l = or[1].split(/\s+/); if (l.length > n + 1) return { q: mark(cap(list)), options: [cap(l.slice(-n).join(' ')), cap(or[2])] }; }
+    return { q: mark(cap(two && !short(parts) ? t : list)) };
   }
   function taskBits(s, ctx, X) {
     let title = String(s.title || '').trim(); if (!title) return { title: '' };
@@ -1620,6 +1680,9 @@
   // words a person might use instead of ours. Written from plain usage, not from any test set. They never run anything.
   const CUES = {
     'task.add': 'add new task todo to-do chore job item list remember need should must put onto create ticket',
+    'remind.add': 'remind reminder alarm alert ring forget remember at time later tomorrow',
+    'vote.start': 'vote poll decide choose majority ballot survey together opinion',
+    'flint.who': 'who are you what name yourself bot robot flint',
     'task.done': 'done finished completed complete wrapped ticked check off sorted task chore job crossed',
     'task.start': 'start starting begin working on taking doing tackle task chore job mine',
     'task.claim': 'claim take grab mine something work pick up task job',
@@ -1750,7 +1813,7 @@
         let conf = it.p;
         if (it.ctx) { if (!it.ctx(ctx)) continue; conf = 0.97; }
         const fixed = P.toks.filter(t => t.fixed).length; conf -= Math.min(0.08, fixed * 0.03);
-        const X = { G, c: Object.fromEntries(Object.entries(G).map(([k, g]) => [k, g.c])), o: (s, e, ex) => original(P.toks, P.spans, s, e, ex) };
+        const X = { G, c: Object.fromEntries(Object.entries(G).map(([k, g]) => [k, g.c])), o: (s, e, ex) => original(P.toks, P.spans, s, e, ex), raw: String(text) };
         let filled = it.fill ? it.fill(slots, c, ctx, X) : slots; if (filled === null || filled === undefined) continue;
         if (it.id === 'teach' || it.id === 'meant' || it.id === 'unteach') { const raw = String(text); const mm = it.id === 'teach' ? /\bsay\s+["“']?([^,"”]+?)["”']?\s*,\s*(?:(?:then|please|you should|do|run|it means|means|that means|i mean)\s*:?\s+)?(.+)$/i.exec(raw) || /(?:say)\s+["“]?(.+?)["”]?\s*,?\s*(?:you should\s+|please\s+|then\s+)?(?:do|run|mean|means|it means|i mean|open|you do|that means|do this)\s*:?\s+(.+)$/i.exec(raw) || /^(.+?)\s+means\s+(.+)$/i.exec(raw) : null; if (mm) filled = { say: mm[1].replace(/^["“']|["”']$/g, '').trim(), means: mm[2].trim() }; }
         if (filled.task === null && filled.ref && it.area === 'tasks' && !(ctx.tasks && ctx.tasks.length)) conf -= 0.02;

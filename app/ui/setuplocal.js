@@ -169,7 +169,7 @@
   // feat/easy-start: the website, the app and the motion graphics made in this browser come along too, and so does the
   // project's code (a game made from a sentence, files written in Files › Code). They are sent before this device
   // forgets its copy; if one does not arrive the move stops there and Try again sends them again (the host makes no
-  // second project: it remembers the draft). data: what exportSolo() sent; d: the host's answer.
+  // second project: it remembers the draft). data: what was sent (packed in offline.js); d: the host's answer.
   const LATE = 'Your project arrived, but what you made did not come along yet. It is still safe on this device.';
   async function sendDesigns(server, token, data, d, say = () => {}) {
     const PL = window.TribePhoneLocal || {}, DS = (PL.designs && PL.designs()) || {};
@@ -212,7 +212,7 @@
       }
     };
     const full = d => (d.projects || []).length === 12 || (d.projects || []).some(g => g.tasks === 300 || g.docs === 60);   // an older TribeCode takes that much, and drops the rest without a word
-    const M = window.TribeMoveOver, ready = async o => { const data = OFF().exportSolo({ all: true, ...o }); return { data, media: await M.pack(data) }; };
+    const M = window.TribeMoveOver, ready = async o => { const data = await OFF().packed(o); return { data, media: await M.pack(data) }; };
     let { data, media } = await ready(), edited = M.changed(server, data), d = await post(data);
     if (d.again && (edited || short(data, d)) && !full(d)) { ({ data, media } = await ready({ again: true })); d = await post(data); }
     if (short(data, d)) throw new Error('Not all of it fits in that version of TribeCode. Update TribeCode there, then try again. Everything is still safe on this device.');

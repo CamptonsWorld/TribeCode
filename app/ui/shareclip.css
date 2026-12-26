@@ -28,7 +28,7 @@
 .shc-prev canvas { width: 240px; max-height: 427px; height: auto; border: 1px solid var(--edge); border-radius: 12px; background: var(--surface-2); }
 .shc-prev figcaption { font-size: 11px; font-family: var(--mono); }
 .shc-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--edge); }
-.shc-tab { padding: 8px 12px; min-height: 40px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
+.shc-tabs > .shc-tab { padding: 8px 12px; min-height: 40px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
 .shc-tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
 .shc-cap { width: 100%; resize: vertical; font-size: 13px; line-height: 1.5; }
 .shc-capbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }

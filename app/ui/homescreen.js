@@ -20,7 +20,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const toast = m => window.TribeApp && window.TribeApp.toast ? window.TribeApp.toast(m) : console.log(m);
   const ico = (n, s) => (window.TribeIcons && window.TribeIcons.has && window.TribeIcons.has(n) ? window.TribeIcons.svg(n, s || 16) : '');
-  const online = () => !!(C && C.hasToken && C.hasToken()) && !(window.TribeOffline && window.TribeOffline.solo && window.TribeOffline.solo());
+  const online = () => !!(C && C.hasToken && C.hasToken()) && !(window.TribeOffline && window.TribeOffline.active && window.TribeOffline.active());
   const pidNow = () => (C && C.project && C.project()) || '';
   let st = null;
 

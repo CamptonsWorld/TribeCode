@@ -30,7 +30,6 @@
   // "Where" switch on Gigs (and a visibility choice on each gig). Old names still open the right place (LEGACY).
   const TABS = [['gigs', 'work', 'Gigs'], ['offers', 'gift', 'My offers'], ['people', 'people', 'Find people'], ['trade', 'swap', 'Trade']];
   const LEGACY = { templates: ['gigs', { tpl: true }], bank: ['trade', { trade: 'bank' }], compute: ['trade', { trade: 'compute' }], public: ['gigs', { where: 'public' }] };
-  const NOPE = 'This needs the tribe online';   // offline.js answers this for anything a tribe-in-this-tab can't do
   const LS = 'tribecode.work.v1';
   const saved = (() => { try { return JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch { return {}; } })();
   const remember = () => { try { localStorage.setItem(LS, JSON.stringify({ tab: st.tab, sort: st.sort, trade: st.trade })); } catch {} };
@@ -84,7 +83,7 @@
   new MutationObserver(() => { if (open_ && document.body.dataset.view !== NAME) hide(); }).observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
 
   // One load per open. A failure never leaves "Loading…" on screen: it becomes a calm message with Retry, and a tribe
-  // that lives in this tab (NOPE) switches Work to what this device has.
+  // that lives in this tab switches Work to what this device has.
   async function load() {
     if (mode() !== 'tribe') { st.busy = false; if (open_) draw(); return; }
     st.busy = true; st.err = '';
@@ -94,7 +93,7 @@
     if (st.tab === 'gigs' && st.where === 'public' && !st.pub) jobs.push(C.api('/talent/public').then(d => { st.pub = d; }).catch(() => { st.pub = { available: false, gigs: [], reason: 'offline' }; }));
     if (st.tab === 'gigs' && st.where === 'public' && window.TribeWorkFeeds) jobs.push(window.TribeWorkFeeds.load());   // feat/build-feeds: gigs from the tribes this one follows
     try { await Promise.all(jobs); }
-    catch (e) { const m = String((e && e.message) || ''); if (m === NOPE || /tribe online/i.test(m)) st.local = true; else st.err = m || 'no answer'; }
+    catch (e) { if (e && e.status === 404 && window.TribeOffline && window.TribeOffline.active && window.TribeOffline.active()) st.local = true; else st.err = String((e && e.message) || '') || 'no answer'; }
     st.busy = false;
     if (open_) draw();
     loadTasks();

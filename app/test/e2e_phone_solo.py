@@ -97,7 +97,7 @@ def main():
             assert any(d.get("kind") == "deck" for d in pg.evaluate("TribeOffline.state().docs['first-project'] || []")), "slides saved on the phone"
             flint_says("make a doc about our launch", "is in Files")
             flint_says("what did we decide today", "nothing said today|decided")
-            flint_says("build a to-do app", "on this phone")
+            flint_says("build a to-do app", "It runs right here")
             flint_says("invite a friend", "host")
             pg.evaluate("location.hash = '#/home'"); pg.keyboard.press("Escape")
             # a doc and a chat message through the same API the app uses

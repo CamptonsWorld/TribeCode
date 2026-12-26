@@ -11,7 +11,7 @@ const page = read('docs/CONFIGURATION.md');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
 // ---- what the server and its helpers read ----
-const RUNS = [...js('server'), ...js('bin'), 'scripts/claude-helper.js', 'scripts/moved-server.js', 'scripts/mcp-stdio.js'];
+const RUNS = [...js('server'), ...js('app/ui/both'), ...js('bin'), 'scripts/claude-helper.js', 'scripts/moved-server.js', 'scripts/mcp-stdio.js'];
 const SYSTEM = /^(HOME|PATH|USERPROFILE|LOCALAPPDATA|APPDATA|XDG_\w+|NODE_ENV|PROGRAMFILES)$/;
 const TESTS = /^TRIBE_TEST(_|$)|_MS$|_(API|BASE|URL|WEB|CDN|GIT)$|^CLAUDE_HELPER_ARTIFACT$/;
 const KEEP = /^(TRIBE_PUBLIC_URL|TRIBECODE_URL|RENDER_EXTERNAL_URL|FARM_\w+|TRIBE_CHECK_TIMEOUT_MS|TRIBE_HOSTED_AI_BASE)$/;   // these end like a test name but are real

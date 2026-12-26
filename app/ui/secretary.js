@@ -86,8 +86,8 @@
   function hero() {
     const d = data.digest || { items: [] };
     const img = `<img class="sy-flare" src="assets/illustrations/brain.svg" alt="" aria-hidden="true">`;
-    if (data.local) {   // a tribe that lives only on this phone (phonelocal.js): the no-AI part runs here
-      return `<section class="hero-card sy-hero">${img}<span class="eyebrow">On this phone</span><h2>Notes from today, no AI needed</h2>
+    if (data.local) {   // a tribe that lives only on this device (phonelocal.js): the no-AI part runs here
+      return `<section class="hero-card sy-hero">${img}<span class="eyebrow">On this device</span><h2>Notes from today, no AI needed</h2>
         <p>It reads today's chat and voice notes right here and pulls out the summary, action items, decisions and questions below. The overnight journal and ideas need a host.</p>
         <div class="hero-acts"><button class="btn" data-sy-next>See options</button></div></section>`;
     }

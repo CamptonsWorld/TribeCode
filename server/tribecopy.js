@@ -3,8 +3,10 @@
 //                                          that computer), where it went, and since when TribeCode Cloud can't save it
 //   POST /api/tribe/folder/open          host, on that computer: opens the folder in Explorer / Finder
 //   PUT  /api/tribe/moved {url}          host: this tribe moved to url (https); everyone who opens it here sees a banner
-//   GET /api/tribe/copy[?one=<project id>]  -> a .tribe file (JSON): the projects this person can see, with their tasks, docs,
-//                                          vision, project chat and designs (website, phone app, motion graphics);
+//   GET /api/tribe/copy[?one=<project id>]  -> a .tribe file (JSON): the projects this person can see, archived ones too, with
+//                                          their tasks, docs, vision, project chat, comments, bugs, ideas and the rest of the Work
+//                                          board, dates and designs (website, phone app, motion graphics); in a copy of the whole
+//                                          tribe also this person's own reminders. who: whose copy it is, "me" in it is them;
 //                                          codeLeftOut: [name] of the projects whose code stays where it is
 //   GET /api/tribe/copy?one=<id>&code=1     host: the same project for "Move it to the cloud" (app/ui/tribecopy.js), with its
 //                                          code: { files: { path: text | { b64 } }, left: [path], github, from: { path: git id } }
@@ -18,6 +20,7 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { walk } = require('./cloudlink');
 const { githubOf } = require('./look');
+const moving = require('../app/ui/both/moving.js');
 
 const FORMAT = 'tribecode-tribe';
 const SECRET_KEY = /token|secret|password|passwd|api[-_]?key|private[-_]?key|cookie|session|auth/i;
@@ -40,7 +43,7 @@ const KEYFILE = /^(id_(rsa|dsa|ecdsa|ed25519)(\.pub)?|.*\.(pem|key|p12|pfx|keyst
 const plainPath = f => f === '.gitignore' || (f.length <= 240 && f.split('/').every(x => !x.startsWith('.') && x !== 'node_modules') && !KEYFILE.test(path.posix.basename(f)));
 const real = d => { try { return fs.realpathSync(d); } catch { return path.resolve(d); } };
 
-module.exports = function tribeCopy({ P, W = null, store, docs, loadTasks, siteDesign, appCreator, motionStudio, tribe, nameOf, slug, root = '', isLocal = () => false, saveTribe = () => {}, broadcast = () => {}, unsavedSince = () => 0 }) {
+module.exports = function tribeCopy({ P, W = null, store, docs, docsx = null, pins = () => null, board = null, pinIds = () => [], parts = () => ({}), loadTasks, siteDesign, appCreator, motionStudio, tribe, nameOf, slug, root = '', isLocal = () => false, saveTribe = () => {}, broadcast = () => {}, unsavedSince = () => 0 }) {
   const display = d => { const h = os.homedir(); return h && d.startsWith(h) ? '~' + d.slice(h.length) : d; };
   function reveal(dir) {
     if (process.env.TRIBE_NO_REVEAL) return false;
@@ -48,16 +51,28 @@ module.exports = function tribeCopy({ P, W = null, store, docs, loadTasks, siteD
     try { const c = spawn(cmd, [dir], { detached: true, stdio: 'ignore' }); c.on('error', () => {}); c.unref(); return true; } catch { return false; }
   }
   const readVision = () => { try { return fs.readFileSync(store.p('VISION.md'), 'utf8'); } catch { return ''; } };
+  // Every page after the one it is under, otherwise the newest last: the place that opens the copy writes them in this order.
+  function inOrder(list) {
+    const left = new Map(list.map(d => [d.slug, d])), out = [];
+    const add = d => { if (!left.delete(d.slug)) return; if (left.has(d.parent)) add(left.get(d.parent)); out.push(d); };
+    list.forEach(add); return out;
+  }
   function build(me, only, { whole = false } = {}) {
-    const list = P.visibleTo(me).filter(p => !only || p.id === only);
+    const list = only ? [P.get(only)].filter(p => p && P.canSee(me, p.id)) : [...new Set([...P.visibleTo(me), ...P.all().filter(p => p.archived && P.canSee(me, p.id))])];
+    const by = id => (id === me.id ? 'me' : id === 'tribecode' || id === 'flint' ? id : 'friend');
     const projects = list.map(p => {
-      const out = { key: p.id, name: p.name, emoji: p.emoji || '', color: p.color, bio: scrubText(p.bio || '') };
+      const out = { key: p.id, name: p.name, emoji: p.emoji || '', color: p.color, bio: scrubText(p.bio || ''), ...(p.archived ? { archived: true } : {}) };
+      const some = (k, v) => { if (moving.count(v)) out[k] = scrub(v); };
       P.inProject(p.id, () => {
+        const channel = P.channelOf(p.id), whose = t => (t.assignee && t.assignee !== me.id && t.status !== 'done' ? `${nameOf(t.assignee)} had this task.` : '');   // they join the new place as somebody new
         out.vision = scrubText(readVision());
-        out.tasks = loadTasks().slice(0, KEEP.tasks).map(t => ({ title: scrubText(t.title), status: t.status, body: scrubText(t.body || ''), due: t.due || null, type: t.type, doer: t.doer, subtasks: Array.isArray(t.subtasks) ? t.subtasks.map(s => ({ t: scrubText(s && s.t), done: !!(s && s.done) })) : undefined, labels: Array.isArray(t.labels) ? t.labels.map(scrubText) : undefined }));
-        out.docs = docs.list().slice(0, KEEP.docs).reverse().map(d => { const r = docs.read(d.slug); return { title: scrubText(d.title), body: scrubText((r && r.body) || ''), ...(d.kind ? { kind: d.kind } : {}) }; });   // the newest last: the place that opens the copy writes them in this order
-        out.chat = store.readJSONL(`chat/${P.channelOf(p.id)}.jsonl`, whole ? KEEP.chatAll : KEEP.chat).filter(m => m && m.text && !m.deleted)
-          .map(m => ({ by: m.by === me.id ? 'me' : m.by === 'tribecode' ? 'tribecode' : 'friend', name: m.by === me.id ? '' : nameOf(m.by), at: m.at, text: scrubText(m.text) }));
+        out.tasks = loadTasks().slice(0, KEEP.tasks).map(t => ({ id: t.id, created: t.created, updated: t.updated, title: scrubText(t.title), status: t.status, body: scrubText([t.body, whose(t)].filter(Boolean).join('\n\n')), due: t.due || null, type: t.type, doer: t.doer, subtasks: Array.isArray(t.subtasks) ? t.subtasks.map(s => ({ t: scrubText(s && s.t), done: !!(s && s.done) })) : undefined, labels: Array.isArray(t.labels) ? t.labels.map(scrubText) : undefined, ...(t.assignee === me.id ? { mine: true } : {}) }));
+        out.docs = inOrder(docs.list().slice(0, KEEP.docs).reverse()).map(d => { const r = docs.read(d.slug), said = docsx ? docsx.pack(d.slug, me) : []; return { slug: d.slug, title: scrubText(d.title), body: scrubText((r && r.body) || ''), created: d.created, updated: d.updated, ...(d.kind ? { kind: d.kind } : {}), ...(d.pinned ? { pinned: true } : {}), ...(d.parent ? { parent: d.parent } : {}), ...(said.length ? { comments: scrub(said) } : {}) }; });
+        out.chat = store.readJSONL(`chat/${channel}.jsonl`, whole ? KEEP.chatAll : KEEP.chat).filter(m => m && m.text && !m.deleted)
+          .map(m => ({ ...scrub(moving.beside(m, me, nameOf)), by: by(m.by), name: m.by === me.id ? '' : nameOf(m.by), at: m.at, text: scrubText(m.text) }));
+        some('pinned', pinIds(channel)); some('pins', pins() && pins().pack(p.id, me));
+        const { ideas, milestones } = board ? board.pack(me) : {}; some('ideas', ideas); some('milestones', milestones);
+        some('work', moving.pack(parts(), me, { own: !only || whole }));
       });
       const designs = {};
       try { const s = siteDesign.load(p.id); const c = s && (s.config || s); if (c && typeof c === 'object' && Object.keys(c).length) designs.site = scrub(c); } catch {}
@@ -66,7 +81,7 @@ module.exports = function tribeCopy({ P, W = null, store, docs, loadTasks, siteD
       if (Object.keys(designs).length) out.designs = designs;
       return out;
     });
-    return { format: FORMAT, version: 1, saved: new Date().toISOString(), tribe: { name: tribe().name }, projects };
+    return { format: FORMAT, version: 1, saved: new Date().toISOString(), who: me.name, tribe: { name: tribe().name }, projects };
   }
   // A file for keeping has no code in it: it says so, and whose, so that nobody finds out later (app/ui/tribecopy.js)
   const codeIn = p => { try { return !!p.repo && fs.readdirSync(path.resolve(p.repo)).some(f => !f.startsWith('.') && !/^(README|VISION)\.md$/i.test(f)); } catch { return false; } };

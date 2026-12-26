@@ -1,14 +1,16 @@
 // Copies of the tribe (fix/p12-copies): one way to keep, send, show and move a tribe.
 //   Save on this computer   desktop app: the tribe is already a real folder here, so it says where and opens it.
-//                           browser: downloads one .tribe file (projects, designs, docs, tasks, the chat you can see;
-//                           never keys, tokens or anyone's direct messages) and offers the desktop app.
-//   Open a saved tribe      reads a .tribe file (untrusted data: checked, clipped, rebuilt field by field) and adds its
-//                           projects here, through the same call a move uses (POST /api/import/solo, offline.js in a browser).
+//                           browser: downloads one .tribe file (projects, designs, docs, tasks, the chat you can see, comments,
+//                           the Work board, dates; never keys, tokens or anyone's direct messages) and offers the desktop app.
+//   Open a saved tribe      reads a .tribe file (untrusted data: checked, clipped, rebuilt field by field, here and where it is
+//                           taken in) and adds its projects here, through the same call a move uses (POST /api/import/solo,
+//                           soloserver.js in a browser). In a file somebody else saved, "me" is that person: their words
+//                           get their name, and what was only theirs (tasks given to them, reminders) stays out.
 //   Show a friend           a read-only link with the project inside it (small projects) and a QR. The friend sees the
 //                           website and the plan, read-only, and taps Make my own copy (a new project, credited).
 //   Send a copy             the same project as a .tribe file.
 //   Move to the cloud       one button for the host (docs/SCAN-FIXES.md section 2): a new cloud tribe, every project in it with
-//                           its code, designs, docs, tasks and chat, then this place shows everyone a "moved" banner with
+//                           its code, designs and all of the above, then this place shows everyone a "moved" banner with
 //                           the new address. Every Free cloud button of a tribe that runs somewhere already lands here.
 //                           By hand, to a server of your own: save a copy, start the new place, open the copy there.
 // Reached from Where your tribe runs (agentsoffice.js) and Where it lives (wherelives.js). The dashboard card says
@@ -34,14 +36,15 @@
 
   // ---------- the file ----------
   async function fromSolo(only) {
-    const d = OFF().exportSolo(); if (!d) return null;
+    const d = await OFF().packed({ own: !only }).catch(() => OFF().exportSolo()); if (!d) return null;   // that part isn't on this device and there is no internet: better half of it than none
     const PL = window.TribePhoneLocal || {}, DS = (PL.designs && PL.designs()) || {}, projects = [];
-    for (const p of d.projects.filter(x => !only || x.key === only)) {
-      const o = { ...p }, game = PL.madeGame ? await PL.madeGame(p.key).catch(() => null) : null; delete o.github; delete o.company;
-      if (DS[p.key] || game) o.designs = { ...DS[p.key], ...(game ? { game } : {}) };
-      projects.push(o);
+    for (const { github, company, ...p } of d.projects.filter(x => !only || x.key === only)) {
+      const game = PL.madeGame ? await PL.madeGame(p.key).catch(() => null) : null;
+      if (DS[p.key] || game) p.designs = { ...DS[p.key], ...(game ? { game } : {}) };
+      p.chat = p.chat.filter(m => m.text).map(({ media, images, ...m }) => m);
+      projects.push(p);
     }
-    return { format: FORMAT, version: 1, saved: new Date().toISOString(), tribe: d.tribe, projects };
+    return { format: FORMAT, version: 1, saved: new Date().toISOString(), who: ((C.state && C.state().me) || {}).name, tribe: d.tribe, projects };
   }
   async function build(only) {
     if (solo()) return fromSolo(only);
@@ -54,22 +57,31 @@
     const values = {}; for (const [k, v] of Object.entries(g.values && typeof g.values === 'object' ? g.values : {}).slice(0, 40)) if (/^\w{1,40}$/.test(k) && ['string', 'number', 'boolean'].includes(typeof v)) values[k] = typeof v === 'string' ? S(v, 400) : v;
     return { starter: g.starter, name: S(g.name, 48), values };
   }
-  // An opened file is someone else's data: only known fields of known shapes come through, every text is clipped.
+  // An opened file is someone else's data: only known fields of known shapes come through, every text is clipped. What stands in
+  // comments, ideas and work is checked where it is taken in (both/moving.js, server/soloimport.js).
   function check(raw) {
     if (!raw || typeof raw !== 'object' || raw.format !== FORMAT || !Array.isArray(raw.projects)) throw new Error(T('This is not a saved tribe.'));
-    const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : null;
+    const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : null, rows = (v, n) => (Array.isArray(v) ? v : []).filter(obj).slice(0, n), was = x => ({ created: S(x.created, 30), updated: S(x.updated, 30) });
     const projects = raw.projects.slice(0, 200).filter(obj).map(p => {
       const ds = obj(p.designs), motion = ds && obj(ds.motion);
       return {
         key: S(p.key, 64), name: S(p.name, 48) || T('A copy'), emoji: S(p.emoji, 4), color: /^#[0-9a-f]{6}$/i.test(p.color || '') ? p.color : '', bio: S(p.bio, 200), vision: S(p.vision, 20000),
-        tasks: (Array.isArray(p.tasks) ? p.tasks : []).slice(0, 3000).filter(obj).map(t => window.TribeTaskCore.put({ title: S(t.title, 200), status: S(t.status, 12) }, t)).filter(t => t.title),
-        docs: (Array.isArray(p.docs) ? p.docs : []).slice(0, 600).filter(obj).map(d => ({ title: S(d.title, 120), body: S(d.body, 400000), ...(d.kind === 'sheet' || d.kind === 'deck' ? { kind: d.kind } : {}) })),
-        chat: (Array.isArray(p.chat) ? p.chat : []).slice(-1500).filter(obj).map(m => ({ by: m.by === 'me' ? 'me' : m.by === 'tribecode' ? 'tribecode' : 'friend', name: S(m.name, 32), at: S(m.at, 30), text: S(m.text, 4000) })).filter(m => m.text),
+        tasks: rows(p.tasks, 3000).map(t => window.TribeTaskCore.put({ id: S(t.id, 64), ...was(t), title: S(t.title, 200), status: S(t.status, 12), mine: t.mine === true }, t)).filter(t => t.title),
+        docs: rows(p.docs, 600).map(d => ({ slug: S(d.slug, 60), parent: S(d.parent, 60), ...was(d), title: S(d.title, 120), body: S(d.body, 400000), pinned: d.pinned === true, comments: rows(d.comments, 200), ...(d.kind === 'sheet' || d.kind === 'deck' ? { kind: d.kind } : {}) })),
+        chat: rows(p.chat, 1e5).slice(-1500).map(({ media, images, ...m }) => ({ ...m, by: ['me', 'tribecode', 'flint'].includes(m.by) ? m.by : 'friend', name: S(m.name, 32), at: S(m.at, 30), text: S(m.text, 4000) })).filter(m => m.text),
+        pinned: (Array.isArray(p.pinned) ? p.pinned : []).slice(0, 50).map(x => S(x, 64)), pins: rows(p.pins, 1000), ideas: rows(p.ideas, 200), milestones: rows(p.milestones, 200), work: obj(p.work), archived: p.archived === true,
         designs: ds ? { site: obj(ds.site), app: obj(ds.app), game: gameOf(ds.game), motion: motion ? Object.fromEntries(Object.entries(motion).slice(0, 100).filter(([k, v]) => /^[a-z0-9][a-z0-9-]{0,63}$/.test(k) && obj(v))) : null } : null,
       };
     });
     if (!projects.length) throw new Error(T('This saved tribe has no projects in it.'));
-    return { tribe: { name: S(raw.tribe && raw.tribe.name, 48) }, from: S(raw.from, 32), projects };
+    return { tribe: { name: S(raw.tribe && raw.tribe.name, 48) }, from: S(raw.from, 32), who: S(raw.who, 32), projects };
+  }
+  // Somebody else saved this file, so nothing in it is by you: their words get their name, and what was theirs alone goes.
+  const ALONE = ['mine', 'ballot', 'ballots', 'going', 'reactions'];
+  function theirs(p, who) {
+    const walk = x => (Array.isArray(x) ? x.map(walk) : !x || typeof x !== 'object' ? x : { ...Object.fromEntries(Object.entries(x).filter(([k]) => !ALONE.includes(k)).map(([k, v]) => [k, walk(v)])), ...(x.by === 'me' ? { by: '', byName: who } : {}) });
+    const { sched, ...work } = p.work || {}, { designs, ...o } = p, out = walk({ ...o, work });
+    return { ...out, designs, ideas: out.ideas.map(({ vote, votes, ...x }) => x), chat: out.chat.map((m, i) => (p.chat[i].by === 'me' ? { ...m, name: who } : m)) };   // a message has its writer in name
   }
   // code in this browser that a saved copy can't carry: files written here, a game whose code was changed by hand
   const ownCode = only => { const PL = window.TribePhoneLocal; if (!solo() || !PL || !PL.handmade) return false; const d = OFF().exportSolo(); return !!d && d.projects.some(p => (!only || p.key === only) && PL.handmade(p.key)); };
@@ -103,7 +115,7 @@
     download(copy, name); remember({ file: name, where: 'downloads' });
     if (!only && SH() && SH().sheet) {
       const sh = SH().sheet({ id: 'tcp-saved', eyebrow: 'Save on this computer', title: 'Saved',
-        body: `<p>${esc(F('{file} is in your Downloads. It has your projects, designs, docs, tasks and the chat you can see. Keys and direct messages stay out.', { file: name }))}</p>
+        body: `<p>${esc(F('{file} is in your Downloads. In it are your projects: designs, docs, tasks, chat, bugs, ideas and dates. Pictures, uploaded files, keys and direct messages are not in it.', { file: name }))}</p>
           ${ownCode(only) ? `<p class="faint" id="tcp-code">${esc(T('Code you wrote or changed yourself is not in this file. Download the zip in Where is my stuff? to keep it.'))}</p>` : (copy.codeLeftOut || []).length ? `<p class="faint" id="tcp-code">${esc(F('The code of {names} is not in this file. Download the zip in Where is my stuff? to keep it.', { names: copy.codeLeftOut.join(', ') }))}</p>` : ''}
           ${solo() && !desktop() ? `<p class="faint">${esc(T('For a real folder you can open, get TribeCode for your computer and open this file there.'))}</p><div class="tcp-row"><a class="btn primary" href="${esc(RELEASES)}" target="_blank" rel="noopener">${esc(T('Get TribeCode for your computer'))}</a></div>` : ''}` });
       return sh;
@@ -140,14 +152,15 @@
   // the project, the others add what did not fit. A tribe in this browser takes everything at once.
   const PART = 3e6, size = v => new Blob([typeof v === 'string' ? v : JSON.stringify(v)]).size;
   function inParts(p) {
-    const none = () => ({ tasks: [], docs: [], chat: [] }), out = [none()]; let n = size(p.vision || '');
-    const add = (kind, max) => (p[kind] || []).forEach(x => {
-      const s = size(x), last = out[out.length - 1];
-      if ((n && n + s > PART) || last[kind].length >= max) { out.push(none()); n = 0; }
-      out[out.length - 1][kind].push(x); n += s;
-    });
-    add('tasks', 300); add('docs', 60); add('chat', 1500);
-    return solo() ? [{ tasks: p.tasks, docs: p.docs, chat: p.chat }] : out;
+    if (solo()) return [{ tasks: p.tasks, docs: p.docs, chat: p.chat, pinned: p.pinned, work: p.work }];
+    const none = () => ({ tasks: [], docs: [], chat: [] }), out = [none()], last = () => out[out.length - 1]; let n = size([p.vision, p.pins, p.ideas, p.milestones]);
+    const add = (x, full, put) => { const s = size(x); if ((n && n + s > PART) || full(last())) { out.push(none()); n = 0; } put(last()); n += s; };
+    for (const [kind, max] of [['tasks', 300], ['docs', 60], ['chat', 1500]]) (p[kind] || []).forEach(x => add(x, o => o[kind].length >= max, o => o[kind].push(x)));
+    // and what those are linked with: work is { bugs: [...], lanes: { items: [...], decisions: [...] } } and so on (both/moving.js)
+    const row = (k, l, x) => add(x, () => false, o => { const w = o.work = o.work || {}, at = l ? (w[k] = w[k] || {}) : w; (at[l || k] = at[l || k] || []).push(x); });
+    for (const [k, v] of Object.entries(p.work || {})) if (Array.isArray(v)) v.forEach(x => row(k, '', x)); else for (const [l, list] of Object.entries(v || {})) (Array.isArray(list) ? list : []).forEach(x => row(k, l, x));
+    last().pinned = p.pinned;
+    return out;
   }
   async function putDesigns(api, ds, id) {   // answers how many were refused
     const pp = `/projects/${encodeURIComponent(id)}`; let missed = 0;
@@ -158,19 +171,21 @@
     if (ds.game) await put(`${pp}/flint/build`, { ...ds.game, ask: '' }, 'POST', x => !!(x && x.built));
     return missed;
   }
-  // One project into a tribe: this one (an opened copy) or the one in the new place (move, which has its code too). Sent
-  // again with the same draftId nothing arrives twice. Answers { id, name, tasks, docs, chat, designs, missed, files, left, linked }
-  async function into(api, tribe, p, draftId) {
-    const { designs, code, key, ...own } = p, [head, ...rest] = inParts(p);
-    const r = await api('/import/solo', { method: 'POST', body: { draftId, tribe, projects: [{ ...own, ...head, ...(rest.length ? { parts: rest.length } : {}), ...(code && code.github ? { github: { repo: code.github } } : {}) }] } });
+  // One project into a tribe: this one (an opened copy) or the one in the new place (move, which has its code too, and where
+  // everything keeps its name). Sent again with the same draftId nothing arrives twice. Answers { id, name, tasks, docs, chat,
+  // work, designs, missed, files, left, linked }
+  async function into(api, tribe, p, draftId, keep) {
+    const { designs, code, key, archived, pinned, work, ...own } = p, [head, ...rest] = inParts(p);
+    const r = await api('/import/solo', { method: 'POST', body: { draftId, ...(keep ? { keep } : {}), tribe, projects: [{ ...own, ...head, ...(rest.length ? { parts: rest.length } : {}), ...(code && code.github ? { github: { repo: code.github } } : {}) }] } });
     let to = r && r.projects && r.projects[0]; if (!to || !to.id) throw new Error((r && r.error) || T('Could not open it.'));
     for (let i = 0; i < rest.length; i++) {
       try { to = { ...to, ...await api('/import/more', { method: 'POST', body: { draftId, part: i + 1, project: to.id, ...rest[i], last: i === rest.length - 1 } }) }; }
       catch (e) { if (e.status !== 404 && e.status !== 405) throw e; break; }   // a TribeCode from before that call: the counts below say what is missing
     }
     const made = designs ? Object.keys(designs.motion || {}).length + ['site', 'app', 'game'].filter(k => designs[k]).length : 0;
-    const out = { id: to.id, name: to.name || p.name, tasks: to.tasks, docs: to.docs, chat: to.chat, designs: made, missed: made ? await putDesigns(api, designs, to.id) : 0, files: 0, left: [], linked: false };
+    const out = { id: to.id, name: to.name || p.name, tasks: to.tasks, docs: to.docs, chat: to.chat, work: to.work || {}, designs: made, missed: made ? await putDesigns(api, designs, to.id) : 0, files: 0, left: [], linked: false };
     if (code) Object.assign(out, await bringCode(api, p.name, code, to.id));
+    if (archived) await api(`/projects/${encodeURIComponent(to.id)}`, { method: 'PATCH', body: { archived: true }, project: to.id }).catch(() => {});
     return out;
   }
   // a project's code, a few megabytes at a time (server/flintfree.js bring)
@@ -190,8 +205,9 @@
   }
   async function bring(data, { credit } = {}) {
     if (!online() && !solo()) { toast(T('Start or join a tribe first, then open the copy.')); return null; }
-    const draft = 'c-' + Math.random().toString(36).slice(2, 14), got = []; let missed = 0;
-    for (const [i, p] of data.projects.entries()) {
+    const draft = 'c-' + Math.random().toString(36).slice(2, 14), got = [], who = data.who && data.who !== ((C.state && C.state().me) || {}).name ? data.who : ''; let missed = 0;
+    for (const [i, own] of data.projects.entries()) {
+      const p = who ? theirs(own, who) : own;
       const o = credit ? { ...p, name: S(F('{name} (my copy)', { name: p.name }), 48), bio: S(F('A copy of {name}, shared by {who}.', { name: p.name, who: credit }), 200), chat: [] } : p;
       try { const r = await into(C.api, data.tribe, o, `${draft}-${i}`); got.push(r); missed += r.missed; }
       catch (e) { if (!got.length) { toast(e.message); return null; } toast(F('{name} did not arrive: {why}', { name: p.name, why: e.message })); break; }
@@ -307,7 +323,7 @@
     }
   };
   async function carry(pick, say) {
-    const list = (await C.api('/projects')).projects.filter(p => !p.untouched);   // the empty first project a tribe starts with stays
+    const shelf = await C.api('/projects/_shelf').catch(() => ({})), list = [...(await C.api('/projects')).projects.filter(p => !p.untouched), ...(shelf.archived || [])];   // the empty first project a tribe starts with stays
     const whole = p => { say(F('Copying {name}…', { name: p.name })); return C.api(`/tribe/copy?one=${encodeURIComponent(p.id)}&code=1`).then(c => c.projects[0]); };
     let next = list.length ? await whole(list[0]) : null;   // before anything is made there: a tribe that can't be copied stops here
     say(T('Starting your cloud tribe…'));
@@ -315,17 +331,27 @@
     for (const [i, p] of list.entries()) {
       const src = next || await whole(p); next = null;
       say(F('Bringing {name} over… {i} of {n}', { name: p.name, i: i + 1, n: list.length }));
-      const r = await into(there, { name: tribe().name || '' }, src, draftOf(p.id));
+      const r = await into(there, { name: tribe().name || '' }, src, draftOf(p.id), true);
+      r.left.push(...await bugFiles(src, r.id, there));
       if (p.image) await there(`/projects/${encodeURIComponent(r.id)}`, { method: 'PATCH', body: { image: p.image } }).catch(() => {});
       came.push({ ...r, github: (src.code && src.code.github) || '', short: { tasks: src.tasks.length - r.tasks, docs: src.docs.filter(d => d.title || d.body).length - r.docs, chat: src.chat.length - r.chat } });
     }
     say(T('Telling everyone here…'));
     const l = await there('/tribe-link').catch(() => ({})), link = (l.on !== false && to.share) || l.short || l.link || to.server;   // the link the sheet showed: friends type a name and are in
     const told = await C.api('/tribe/moved', { method: 'PUT', body: { url: link } }).then(() => true, () => false);   // only an https address can be told
-    const shelf = await C.api('/projects/_shelf').catch(() => ({}));
     CH().done(to.server);
     try { localStorage.setItem(MOVED + C.base(), JSON.stringify({ server: to.server, token: to.token, url: link })); if (came[0]) localStorage.setItem('tribecode.project:' + to.server, came[0].id); } catch {}
-    return { ...to, link, told, came, archived: (shelf.archived || []).length };
+    return { ...to, link, told, came };
+  }
+  // the pictures and files that belong to a bug, unless an earlier try brought them -> the names of those that stayed
+  async function bugFiles(p, id, there) {
+    const left = [], bugs = ((p.work || {}).bugs || []).filter(b => (b.attachments || []).length); if (!bugs.length) return left;
+    const here = Object.fromEntries(((await there('/bugs', { project: id }).catch(() => ({}))).bugs || []).map(b => [b.id, (b.attachments || []).map(f => f.name)]));
+    for (const b of bugs) for (const f of b.attachments.filter(f => !(here[b.id] || []).includes(f.name))) try {
+      const r = await fetch(`${C.base()}/api/bugs/${encodeURIComponent(b.id)}/files/${encodeURIComponent(f.name)}`, { headers: { Authorization: 'Bearer ' + window.TribeStore.get().server.token, 'X-Project': p.key } }); if (!r.ok) throw new Error(r.status);
+      await there(`/bugs/${encodeURIComponent(b.id)}/attach`, { method: 'POST', project: id, body: { name: f.name, data: await window.TribeMoveOver.dataUrl(await r.blob()) } });
+    } catch { left.push(f.name); }
+    return left;
   }
   // Open the tribe in its new place, signed in: a web page goes to the new address, the app changes its server.
   const MOVED = 'tribecode.moved:';
@@ -340,7 +366,7 @@
 
   const some = (n, one, many) => (window.TribeI18n && window.TribeI18n.n ? window.TribeI18n.n(n, { one, other: many }) : F(n === 1 ? one : many, { n }));
   function receipt(c) {   // what one project has in the new place, and what stayed here
-    const list = o => [['1 file', '{n} files', o.files], ['1 design', '{n} designs', o.designs], ['1 doc', '{n} docs', o.docs], ['1 task', '{n} tasks', o.tasks], ['1 message', '{n} messages', o.chat]].filter(x => x[2] > 0).map(([one, many, n]) => some(n, one, many));
+    const list = o => [['1 file', '{n} files', o.files], ['1 design', '{n} designs', o.designs], ['1 doc', '{n} docs', o.docs], ['1 task', '{n} tasks', o.tasks], ['1 bug', '{n} bugs', (o.work || {}).bugs], ['1 message', '{n} messages', o.chat]].filter(x => x[2] > 0).map(([one, many, n]) => some(n, one, many));
     const has = list({ ...c, designs: c.designs - c.missed }).join(', '), less = list({ ...c.short, designs: c.missed });
     if (c.left.length) less.push(`${some(c.left.length, '1 file', '{n} files')} (${c.left.slice(0, 4).join(', ')}${c.left.length > 4 ? '…' : ''})`);
     return `<li><b>${esc(c.name)}</b>: ${esc(has || T('nothing in it yet'))}${less.length ? `<br><span class="faint tcp-left">${esc(F('Stayed here: {what}', { what: less.join(', ') }))}</span>` : ''}${c.github && !c.linked ? `<br><span class="faint">${esc(F('It is not connected to GitHub ({repo}) there yet. Connect GitHub in the new tribe to back it up.', { repo: c.github }))}</span>` : ''}</li>`;
@@ -364,8 +390,8 @@
       onClose: () => { if (moveSheet === sh) moveSheet = null; if (job && !job.result && !job.error) toast(T('Still moving your tribe. Keep this page open.')); else { if (job && job.result) setTimeout(movedBanner, 200); job = null; } } });
     const go = sh.el.querySelector('#tcm-go'), hand = sh.el.querySelector('[data-tcp="m-hand"]');
     const form = () => {
-      sh.body.innerHTML = `${CH().fields('tcm', { cloud: name, lead: 'Your tribe moves to TribeCode’s servers, so friends can get in while your computer is off.', facts: ['Every project comes along with its code, designs, docs, tasks and chat.',
-        'Friends and AIs join there with a new link. Uploaded files, boards, other channels and direct messages stay here.', 'Nothing here is deleted. TribeCode Cloud is free while it is new, and sleeps when nobody is there.'] })}
+      sh.body.innerHTML = `${CH().fields('tcm', { cloud: name, lead: 'Your tribe moves to TribeCode’s servers, so friends can get in while your computer is off.', facts: ['Every project comes along: code, designs, docs, tasks, chat, bugs, ideas and dates.',
+        'Friends and AIs join there with a new link. Pictures, uploaded files, whiteboards, notes, money, other channels and direct messages stay here.', 'Nothing here is deleted. TribeCode Cloud is free while it is new, and sleeps when nobody is there.'] })}
         <p class="ph-err hidden" id="tcm-err" role="alert"></p><div class="su-prog" id="tcm-prog" role="status" aria-live="polite" hidden><span class="su-spin" aria-hidden="true"></span><span id="tcm-prog-t"></span></div>`;
       CH().wire(sh.body, 'tcm', go);
     };
@@ -384,7 +410,7 @@
       sh.body.innerHTML = `${r.came.length ? `<ul class="ch-facts" id="tcm-came">${r.came.map(receipt).join('')}</ul>` : `<p>${esc(T('It is empty and ready for your first project.'))}</p>`}
         <label class="ph-lab" for="tcm-link">${esc(T('Send your friends the new link'))}</label>
         <div class="tcp-row"><input class="input tcp-link" id="tcm-link" readonly value="${esc(r.link)}"><button type="button" class="btn" data-tcp="m-copy">${esc(T('Copy link'))}</button></div>
-        <p class="ph-note" id="tcm-told">${esc(T(r.told ? 'Everyone who opens the tribe here sees where it went. Nothing was deleted here.' : 'Nothing was deleted here.'))}${r.archived ? ' ' + esc(some(r.archived, '1 archived project stayed here.', '{n} archived projects stayed here.')) : ''}</p>`;
+        <p class="ph-note" id="tcm-told">${esc(T(r.told ? 'Everyone who opens the tribe here sees where it went. Nothing was deleted here.' : 'Nothing was deleted here.'))}</p>`;
       hand.hidden = true; go.disabled = false; go.textContent = T('Open it'); go.classList.add('primary');
     };
     form(); if (job) draw();
@@ -407,7 +433,7 @@
   // The same move by hand, to any server that stays on: four steps.
   function byHand() {
     const steps = [
-      ['1', 'Save a copy here', 'One file with every project you can see, its designs, docs, tasks and chat.', `<button type="button" class="btn primary" data-tcp="m-save">${esc(T('Save a copy'))}</button>`],
+      ['1', 'Save a copy here', 'One file with every project you can see: designs, docs, tasks, chat, bugs, ideas and dates.', `<button type="button" class="btn primary" data-tcp="m-save">${esc(T('Save a copy'))}</button>`],
       ['2', 'Start the new place', 'A server of your own that stays on.', `<button type="button" class="btn" data-tcp="m-server">${esc(T('Run your own server'))}</button>`],
       ['3', 'Open the copy there', 'In the new place, open Where your tribe runs and choose Open a saved tribe.', ''],
       ['4', 'Bring your friends', 'Paste the new address. Everyone who opens this tribe sees it and moves with one tap. Then invite them from the new place.', `<div class="tcp-row"><input class="input" id="tcp-new" placeholder="https://…" inputmode="url"><button type="button" class="btn" data-tcp="m-tell">${esc(T('Tell everyone'))}</button></div>`],

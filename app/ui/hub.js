@@ -89,6 +89,8 @@
   C.on('projects', () => { if (document.body.dataset.view === 'hub') setTimeout(render, 300); });
   addEventListener('tribe-projects-loaded', () => { if (document.body.dataset.view === 'hub' && mode === 'home') render(); });   // feat/p10-home: the list arrived after Home drew
   setInterval(() => { if (!document.hidden && connected()) load(true); }, 90_000);
+  // Code, Files or the Design Studio opened by its address (a reload): drawn before the app's other files are in, and some parts come from those
+  document.addEventListener('DOMContentLoaded', () => { if (document.body.dataset.view === 'hub' && mode !== 'home') render(); });
 
   // ---------- render ----------
   // Home is the command center (reference: design/inspiration/home-ref.png, translated to the flat palette):
@@ -702,8 +704,8 @@
   // ---------- Code (feat/files-dash: Home parity): the repos you're in, then your code files ----------
   // Your code, Files and the Design Studio stay as they stand while friends do something in the tribe: what you search for, a
   // menu, a half pasted token and the place you scrolled to are left alone, and only what is new comes in. They are drawn from
-  // nothing when it is another page, when the tribe comes or goes, and when there is a project more or less.
-  const stand = () => JSON.stringify([mode, connected(), projects().map(p => [p.id, p.name])]);
+  // nothing when it is another page, when the tribe comes or goes, when there is a project more or less, and once the app is all in.
+  const stand = () => JSON.stringify([mode, connected(), document.readyState === 'loading', projects().map(p => [p.id, p.name])]);
   const stands = el => { if (!fv || fv.stand !== stand() || !el.contains(fv.root)) return false; fv.more(); return true; };
   async function renderRepos(el) {
     if (!stands(el)) drawRepos(el);

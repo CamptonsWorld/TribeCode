@@ -75,6 +75,32 @@ lives in a browser, a move and a saved copy all put a change into a task with it
 browser's half: one question at a time, what you typed meanwhile goes on top, and while the tribe is off the change waits on
 this device. Draw it again with `TribeUI.typed(el, true)`, and the cursor stays in its word.
 
+## A tribe in your browser
+
+Everybody starts with one: no computer, no account, everything in this browser (`app/ui/offline.js`). Three things keep it
+whole:
+
+- **How it is written down** (`solostore.js`). Two tabs put their changes together the way two people do. When the small
+  store is full, long texts go to the browser's big one. When there is no room anywhere, it says so and saves a copy.
+- **What a tribe's computer does for it** (`soloserver.js`): votes, the Work board, bugs, the calendar, meetings, reminders,
+  "Send later", check-ins, suggestions and search. That is the same code as on a computer, `app/ui/both/*.js`: `server/`
+  has a file of the same name around each of them. The browser fetches it a few seconds after such a tribe has opened, so a
+  first visit stays small ([FIRST-VISIT.md](FIRST-VISIT.md)). Of several tabs one looks at the clock.
+- **What comes along** when it moves to a computer, or is saved in a file and opened again (`both/moving.js`,
+  `moveover.js`, `tribecopy.js`; on a computer `server/soloimport.js` and `server/tribecopy.js`). A move keeps the names of
+  things, so links between them work, and can be asked for again after it broke off. An opened copy gets new names: it may
+  stand beside the original. What somebody else wrote has their name in front.
+
+A file in `both/`:
+
+- reads no files and has no `window`. What it needs is handed in. Another shared file it uses is named in its first line, as
+  the others do it (`merge.js` in `board.js`);
+- gets `store`, the folder of one project: `readMd`, `writeMd`, `listMd`, `readJSON`, `writeJSON`, and `own(name)`, the name
+  a new record gets;
+- has `pack(me)` and `bring(was, me, h)` when it keeps something with a project. What comes in is a file from somebody:
+  take the fields you know, checked, and leave alone what is there already;
+- is named in `PARTS` (`offline.js`) and `SHELL` (`sw.js`).
+
 ## When both sides changed something
 
 Each design remembers the last few versions it started from (`setBase`/`getBase`, by `rev`). When a save meets a newer
@@ -153,6 +179,11 @@ More detail in GITHUB-AND-FOLDERS.md and GITHUB-CONNECT.md.
 `app/test/merge_test.js` compares `lines` with git itself on random texts. `app/test/same_file_test.js` and
 `app/test/e2e_code_edit.py` have two people and an AI in one code file, `app/test/two_people_test.js` and
 `app/test/e2e_two_people.py` do the same with notes, the Launch kit, Motion Studio, a website's words and the vision.
+
+For a tribe in a browser: `app/test/solo_store_test.js` and `app/test/e2e_solo_tabs.py` (two tabs, a full browser),
+`app/test/e2e_solo_server.py` (what a tribe's computer does, also with two tabs and in the evening), `app/test/moving_test.js`,
+`app/test/e2e_move_all.py`, `app/test/e2e_move_work.py` and `app/test/e2e_move_to_cloud.py` (everything comes along, once,
+also after a break, and an odd file does no harm).
 
 `app/test/e2e_chat_at_once.py` and `app/test/e2e_away_work.py` play the chat and an evening of tasks and pages with the
 tribe off, on a computer and a phone, with two people on one device and two windows. `app/test/e2e_page_together.py` has two

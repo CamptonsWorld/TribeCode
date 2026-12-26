@@ -379,5 +379,5 @@ module.exports = function siteDesign({ guides = null, files = null, perms = null
       run: async (a = {}, me) => { try { const r = await toTasks(cur(a), me || { id: 'agent', role: 'agent' }); return text(r.say); } catch (e) { return text(e.message, true); } },
     },
   };
-  return { form, formOn, propose, proposals: loadP, brandGet, brandSet, route, load, save: (pid, cfg, me) => save(pid, cfg, me).config, saveRev: (pid, cfg, me) => save(pid, cfg, me), template, templates, publish, facts, gitFacts, onTask, toTasks, mcpTools, comments: loadC, exists: pid => !!loadRaw(pid) };
+  return { form, formOn, propose, proposals: loadP, brandGet, brandSet, route, load, save: (pid, cfg, me) => save(pid, cfg, me).config, saveRev: (pid, cfg, me) => save(pid, cfg, me), template, templates, publish, facts, gitFacts, onTask, toTasks, mcpTools, comments: loadC, suggest, exists: pid => !!loadRaw(pid) };
 };

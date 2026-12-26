@@ -201,7 +201,7 @@
       ${canSearch ? '<input class="input gp-q" id="gp-q" placeholder="Search GIPHY" autocomplete="off" maxlength="50">' : ''}
       <div class="gp-grid" id="gp-grid"></div>
       <form class="gp-link" id="gp-link"><input class="input" id="gp-url" placeholder="Paste a GIF link (https://…)" autocomplete="off" inputmode="url"><button class="btn sm" type="submit">Send</button></form>
-      ${canSearch ? '<div class="gp-attr">Powered by GIPHY</div>' : '<div class="gp-attr">GIF search is off. The host can add a GIPHY key in Settings › Workspace.</div>'}`;
+      ${canSearch ? '<div class="gp-attr">Powered by GIPHY</div>' : (window.TribeOffline && window.TribeOffline.solo() ? '' : '<div class="gp-attr">GIF search is off. The host can add a GIPHY key in Settings › Workspace.</div>')}`;
     document.body.appendChild(p);
     if (!phone() && anchor) { const r = anchor.getBoundingClientRect(); p.style.left = Math.max(8, Math.min(innerWidth - p.offsetWidth - 8, r.right - p.offsetWidth)) + 'px'; p.style.top = Math.max(8, r.top - p.offsetHeight - 8) + 'px'; }
     const grid = p.querySelector('#gp-grid');

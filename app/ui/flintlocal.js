@@ -46,6 +46,12 @@
     posted: ['Posted in chat: “{m}”', 'Publicado en el chat: “{m}”', 'Postei no chat: “{m}”', 'Publié dans le chat : « {m} »', 'Im Chat gepostet: „{m}“', 'チャットに投稿しました:「{m}」', '已发到聊天：“{m}”', '채팅에 올렸어요: “{m}”'],
     dmOpen: ['Opened your chat with {p}.', 'Abrí tu chat con {p}.', 'Abri sua conversa com {p}.', 'Conversation avec {p} ouverte.', 'Chat mit {p} geöffnet.', '{p}さんとのチャットを開きました。', '已打开与{p}的聊天。', '{p}님과의 채팅을 열었어요.'],
     event: ['On the calendar: {w}, {d}{t}.', 'En el calendario: {w}, {d}{t}.', 'No calendário: {w}, {d}{t}.', 'Au calendrier : {w}, {d}{t}.', 'Im Kalender: {w}, {d}{t}.', 'カレンダーに追加: {w}、{d}{t}。', '已加入日历：{w}，{d}{t}。', '캘린더에 추가: {w}, {d}{t}.'],
+    remindAt: ['I’ll remind you {d}: “{w}”.', 'Te lo recordaré {d}: “{w}”.', 'Vou lembrar você {d}: “{w}”.', 'Je vous le rappellerai {d} : « {w} ».', 'Ich erinnere dich {d}: „{w}“.', '{d}にお知らせします：「{w}」。', '我会在{d}提醒你：“{w}”。', '{d}에 알려 드릴게요: “{w}”.'],
+    voteReady: ['The vote is filled in. Check it, then press Start vote.', 'La votación está lista. Revísala y pulsa Iniciar votación.', 'A votação está preenchida. Confira e toque em Iniciar votação.', 'Le vote est prêt. Vérifiez-le, puis appuyez sur Lancer le vote.', 'Die Abstimmung ist ausgefüllt. Schau sie dir an und drück dann auf Abstimmung starten.', '投票の内容を入れました。確認して「投票を始める」を押してください。', '投票已填好。检查一下，然后按“开始投票”。', '투표를 채워 두었어요. 확인한 뒤 투표 시작을 누르세요.'],
+    voteAsk: ['Type your question, then press Start vote. Everyone here gets one vote.', 'Escribe tu pregunta y pulsa Iniciar votación. Cada persona tiene un voto.', 'Escreva a pergunta e toque em Iniciar votação. Cada pessoa tem um voto.', 'Écrivez votre question, puis appuyez sur Lancer le vote. Chacun a une voix.', 'Schreib deine Frage und drück dann auf Abstimmung starten. Jeder hier hat eine Stimme.', '質問を書いて「投票を始める」を押してください。1人1票です。', '写下问题，然后按“开始投票”。每人一票。', '질문을 쓰고 투표 시작을 누르세요. 한 사람이 한 표씩이에요.'],
+    whoAmI: ['I’m Flint, the helper built into TribeCode. I work right here, without an AI: I add tasks, set reminders, start votes, open any page, build a first site or game, and answer questions about the app. Connect your own AI and I can write and code with you too.', 'Soy Flint, el ayudante integrado en TribeCode. Trabajo aquí mismo, sin IA: añado tareas, pongo recordatorios, inicio votaciones, abro cualquier página, creo un primer sitio o juego y respondo preguntas sobre la app. Conecta tu propia IA y también podré escribir y programar contigo.', 'Sou o Flint, o ajudante que já vem no TribeCode. Trabalho aqui mesmo, sem IA: adiciono tarefas, crio lembretes, inicio votações, abro qualquer página, faço um primeiro site ou jogo e respondo perguntas sobre o app. Conecte sua própria IA e também poderei escrever e programar com você.', 'Je suis Flint, l’assistant intégré à TribeCode. Je travaille ici même, sans IA : j’ajoute des tâches, je programme des rappels, je lance des votes, j’ouvre n’importe quelle page, je crée un premier site ou jeu et je réponds aux questions sur l’app. Connectez votre propre IA et je pourrai aussi écrire et coder avec vous.', 'Ich bin Flint, der Helfer, der in TribeCode steckt. Ich arbeite direkt hier, ohne KI: Ich lege Aufgaben an, erinnere dich, starte Abstimmungen, öffne jede Seite, baue eine erste Website oder ein Spiel und beantworte Fragen zur App. Verbinde deine eigene KI, dann kann ich auch mit dir schreiben und programmieren.', 'TribeCodeに入っている案内役のFlintです。AIなしで、ここだけで動きます。タスクの追加、リマインダー、投票、ページを開くこと、最初のサイトやゲーム作り、アプリについての質問への回答ができます。自分のAIをつなぐと、文章やコードも一緒に書けます。', '我是 Flint，TribeCode 自带的助手。我就在这里工作，不需要 AI：添加任务、设置提醒、发起投票、打开任何页面、做出第一个网站或游戏，并回答关于应用的问题。接入你自己的 AI 后，我还能和你一起写作和编程。', '저는 TribeCode에 들어 있는 도우미 Flint예요. AI 없이 바로 여기서 일해요. 할 일 추가, 알림, 투표 시작, 페이지 열기, 첫 사이트나 게임 만들기, 앱에 대한 질문 답하기를 해요. 본인의 AI를 연결하면 글쓰기와 코딩도 함께할 수 있어요.'],
+    calNext: ['Next: {list}', 'Lo próximo: {list}', 'A seguir: {list}', 'À venir : {list}', 'Als Nächstes: {list}', '次の予定：{list}', '接下来：{list}', '다음 일정: {list}'],
+    calNoNext: ['Nothing is planned yet.', 'Todavía no hay nada planeado.', 'Ainda não há nada planejado.', 'Rien n’est encore prévu.', 'Es ist noch nichts geplant.', '予定はまだありません。', '还没有安排。', '아직 계획된 일정이 없어요.'],
     calNone: ['Nothing on the calendar {w}.', 'Nada en el calendario {w}.', 'Nada no calendário {w}.', 'Rien au calendrier {w}.', 'Nichts im Kalender {w}.', '{w}の予定はありません。', '{w}没有安排。', '{w} 일정이 없어요.'],
     calList: ['{w}: {list}', '{w}: {list}', '{w}: {list}', '{w} : {list}', '{w}: {list}', '{w}: {list}', '{w}：{list}', '{w}: {list}'],
     theme: ['Switched to {x}.', 'Cambié a {x}.', 'Mudei para {x}.', 'Passé en {x}.', 'Auf {x} umgestellt.', '{x}に切り替えました。', '已切换到{x}。', '{x}(으)로 바꿨어요.'],
@@ -115,12 +121,17 @@
     'Who should do it?': ['¿Quién la hace?', 'Quem faz?', 'Qui s’en charge ?', 'Wer macht es?', '誰が担当？', '谁来做？', '누가 할까요?'],
     'What should I tell them?': ['¿Qué les digo?', 'O que eu digo?', 'Que dois-je dire ?', 'Was soll ich sagen?', '何と伝えますか？', '要告诉他们什么？', '뭐라고 전할까요?'],
     'What should I post?': ['¿Qué publico?', 'O que eu posto?', 'Que dois-je publier ?', 'Was soll ich posten?', '何を投稿しますか？', '发什么？', '무엇을 올릴까요?'],
+    'What should I remind you about?': ['¿Qué te recuerdo?', 'Do que devo lembrar você?', 'Que dois-je vous rappeler ?', 'Woran soll ich dich erinnern?', '何をお知らせしますか？', '要提醒你什么？', '무엇을 알려 드릴까요?'],
     'When is it due?': ['¿Para cuándo?', 'Para quando?', 'Pour quand ?', 'Bis wann?', '期限は？', '什么时候截止？', '마감은 언제예요?'],
     'Which color?': ['¿Qué color?', 'Qual cor?', 'Quelle couleur ?', 'Welche Farbe?', 'どの色？', '什么颜色？', '어떤 색요?'],
     'What should I write down?': ['¿Qué anoto?', 'O que eu anoto?', 'Que dois-je noter ?', 'Was soll ich notieren?', '何をメモしますか？', '记什么？', '무엇을 적을까요?'],
     'What should I put on the calendar?': ['¿Qué pongo en el calendario?', 'O que coloco no calendário?', 'Que mettre au calendrier ?', 'Was soll in den Kalender?', 'カレンダーに何を入れますか？', '日历上加什么？', '캘린더에 무엇을 넣을까요?'],
   };
   const Q = q => { const r = QS[q]; return r && lang() !== 'en' ? r[(LI[lang()] || 1) - 1] : q; };
+  const today = () => window.TribeUI.today(), dayFrom = n => { const d = new Date(); d.setDate(d.getDate() + n); return window.TribeUI.today(d); };   // days where this person is, not in London
+  const rel = (n, unit) => { try { return new Intl.RelativeTimeFormat(lang(), { numeric: 'auto' }).format(n, unit); } catch { return n ? 'tomorrow' : 'today'; } };   // "today", "mañana", "nächste Woche"
+  const hour = d => { try { return d.toLocaleTimeString(lang() === 'en' ? undefined : lang(), { hour: 'numeric', minute: '2-digit' }); } catch { return d.toTimeString().slice(0, 5); } };
+  const dayTime = d => { const k = window.TribeUI.today(d); return `${k === today() ? rel(0, 'day') : k === dayFrom(1) ? rel(1, 'day') : day(k)}, ${hour(d)}`; };
   const day = iso => { if (!iso) return ''; const d = new Date(iso + 'T12:00'); try { return d.toLocaleDateString(lang() === 'en' ? undefined : lang(), { weekday: 'short', month: 'short', day: 'numeric' }); } catch { return iso; } };
 
   // ---------- context ----------
@@ -138,7 +149,8 @@
     let picked = null, selection = null; try { picked = PF && PF.picked && PF.picked(); } catch {} try { const s = CV && CV.state && CV.state(); if (s && s.open && s.selected && s.selected.length) selection = s.selected; } catch {}
     let vw = view(); try { if (window.TribeMotionStudio && window.TribeMotionStudio.isOpen()) vw = 'motion'; } catch {}   // feat/motion
     try { const D = window.TribeDocs, d = D && D.current && D.current(); if (vw === 'docs' && d) vw = d.kind === 'sheet' ? 'sheet' : d.kind === 'deck' ? 'deck' : 'doc'; } catch {}   // feat/flint-max: the open editor
-    return { now: new Date(), view: vw, picked, selection, members: (st.members || []).filter(m => m.id !== (st.me && st.me.id)).map(m => ({ id: m.id, name: m.name, role: m.role })), channels: (window.TribeChannels ? window.TribeChannels.list() : []).map(c => ({ id: c.id, name: c.name })), projects: (st.projects || []).map(p => ({ id: p.id, name: p.name })), tasks: tasksCache, last, learned: learnedList() };
+    let h12 = true; try { h12 = new Intl.DateTimeFormat([], { hour: 'numeric' }).resolvedOptions().hour12 !== false; } catch {}
+    return { now: new Date(), h12, view: vw, picked, selection, members: (st.members || []).filter(m => m.id !== (st.me && st.me.id)).map(m => ({ id: m.id, name: m.name, role: m.role })), channels: (window.TribeChannels ? window.TribeChannels.list() : []).map(c => ({ id: c.id, name: c.name })), projects: (st.projects || []).map(p => ({ id: p.id, name: p.name })), tasks: tasksCache, last, learned: learnedList() };
   }
 
   // ---------- taught phrases ----------
@@ -232,10 +244,18 @@
         if (tk && tk.id) { last.task = tk; tasksAt = 0; pushUndo(`“${tk.title}”`, () => C.api('/tasks/' + encodeURIComponent(tk.id), { method: 'DELETE' })); return { text: T('taskAdded', { t: tk.title, x: (sl.due ? T('due', { d: day(sl.due) }) : '') + (sl.who && sl.who.name ? T('forP', { p: first(sl.who.name) }) : '') }), acts: [['Open Tasks', 'nav', 'tasks']], sum: `added the task “${tk.title}”${sl.due ? ' (due ' + day(sl.due) + ')' : ''}` }; }
         return { said: true };
       }
+      if (id === 'remind.add') {   // it rings at that time, also when this page is closed (app/ui/both/sched.js)
+        const at = sl.secs ? new Date(Date.now() + sl.secs * 1000) : new Date(`${sl.date}T${sl.time}:00`);
+        try {
+          const r = await C.api('/sched/remind', { method: 'POST', body: { at: at.toISOString(), text: sl.what } });
+          if (r && r.item) pushUndo(`“${sl.what}”`, () => C.api('/sched/' + encodeURIComponent(r.item.id), { method: 'DELETE' }));
+          return { text: T('remindAt', { w: sl.what, d: dayTime(at) }), sum: `set a reminder “${sl.what}” (${dayTime(at)})` };
+        } catch (e) { return { text: e.message }; }
+      }
       if (id === 'task.list') {
-        const all = await tasks(true), me = C.state().me && C.state().me.id, today = new Date().toISOString().slice(0, 10);
+        const all = await tasks(true), me = C.state().me && C.state().me.id, now = today();
         let L = all.filter(x => x.status !== 'done'); if (sl.whose === 'me') L = L.filter(x => x.assignee === me);
-        if (sl.which === 'overdue') L = L.filter(x => x.due && x.due < today); if (sl.which === 'today') L = L.filter(x => x.due === today); if (sl.which === 'week') { const wk = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10); L = L.filter(x => x.due && x.due <= wk); }
+        if (sl.which === 'overdue') L = L.filter(x => x.due && x.due < now); if (sl.which === 'today') L = L.filter(x => x.due === now); if (sl.which === 'week') { const wk = dayFrom(7); L = L.filter(x => x.due && x.due <= wk); }
         if (!L.length) return { text: T('tasksNone'), acts: [['Open Tasks', 'nav', 'tasks']] };
         const w = sl.which === 'overdue' ? T('tasksOver') : sl.which === 'today' ? T('tasksToday') : T('tasksOpen');
         return { text: T('tasksList', { n: L.length, w, list: L.slice(0, 6).map(x => `“${x.title}”`).join(', ') + (L.length > 6 ? '…' : '') }), acts: [['Open Tasks', 'nav', 'tasks']] };
@@ -317,24 +337,36 @@
     }
     if (id === 'event.add') {
       const n = needT(); if (n) return n;
-      const P = window.TribePlan; const date = sl.date || new Date().toISOString().slice(0, 10);
+      const P = window.TribePlan; const date = sl.date || today();
       try {
         const body = { title: String(sl.what || 'Event').replace(/^\w/, c => c.toUpperCase()).slice(0, 120), start: new Date(`${date}T${sl.time || '09:00'}:00`).toISOString(), duration: 30 };
         const r = await C.api('/calendar', { method: 'POST', body }); const ev = r && (r.event || r);
         if (ev && ev.id) pushUndo(`“${body.title}”`, () => C.api('/calendar/' + encodeURIComponent(ev.id), { method: 'DELETE' }));
         if (P && P.load) try { P.load(); } catch {}
-        return { text: T('event', { w: body.title, d: day(date), t: sl.time ? ' · ' + sl.time : '' }), acts: [['Open Calendar', 'nav', 'calendar']], sum: `put “${body.title}” on the calendar (${day(date)}${sl.time ? ' ' + sl.time : ''})` };
+        return { text: T('event', { w: body.title, d: day(date), t: sl.time ? ' · ' + hour(new Date(body.start)) : '' }), acts: [['Open Calendar', 'nav', 'calendar']], sum: `put “${body.title}” on the calendar (${day(date)}${sl.time ? ' ' + sl.time : ''})` };
       } catch (e) { return { text: e.message }; }
     }
     if (id === 'cal.show') {
       const n = needT(); if (n) return n;
-      const w = sl.when || 'today', now = new Date(), from = new Date(now), to = new Date(now);
-      if (w === 'tomorrow') { from.setDate(now.getDate() + 1); to.setDate(now.getDate() + 1); } else if (/week/.test(w)) { to.setDate(now.getDate() + 7); if (/next/.test(w)) { from.setDate(now.getDate() + 7); to.setDate(now.getDate() + 14); } }
-      const a = from.toISOString().slice(0, 10), b = to.toISOString().slice(0, 10);
-      let evs = []; try { const r = await C.api(`/calendar?from=${a}T00:00:00&to=${b}T23:59:59`); evs = (r.occurrences || []).map(o => ({ title: o.title, date: String(o.start).slice(0, 10), time: new Date(o.start).toTimeString().slice(0, 5) })); } catch {}
-      const dueT = (await tasks(true)).filter(x => x.status !== 'done' && x.due && x.due >= a && x.due <= b);
-      const items = evs.map(e => `${e.title}${e.time ? ' ' + e.time : ''}${e.date && a !== b ? ' (' + day(e.date) + ')' : ''}`).concat(dueT.map(x => `✓ ${x.title}`));
-      return { text: items.length ? T('calList', { w, list: items.slice(0, 8).join(' · ') }) : T('calNone', { w }), acts: [['Open Calendar', 'nav', 'calendar']] };
+      const w = sl.when || 'today', next = w === 'next', a = new Date(); a.setHours(0, 0, 0, 0); const b = new Date(a);
+      if (next) b.setDate(b.getDate() + 60); else if (w === 'tomorrow') { a.setDate(a.getDate() + 1); b.setDate(b.getDate() + 2); } else if (/week/.test(w)) { const n = /next/.test(w) ? 7 : 0; a.setDate(a.getDate() + n); b.setDate(b.getDate() + n + 8); } else b.setDate(b.getDate() + 1);
+      let evs = []; try { evs = (await C.api(`/calendar?from=${encodeURIComponent(a.toISOString())}&to=${encodeURIComponent(b.toISOString())}`)).occurrences || []; } catch {}
+      evs = evs.map(o => ({ title: o.title, at: new Date(o.start), allDay: !!o.allDay })).sort((x, y) => x.at - y.at);
+      const acts = [['Open Calendar', 'nav', 'calendar']];
+      if (next) {   // "when is the next meeting?": the first three that are still ahead
+        const L = evs.filter(o => o.at > new Date()).slice(0, 3);
+        return { text: L.length ? T('calNext', { list: L.map(o => `**${o.title}**, ${o.allDay ? day(window.TribeUI.today(o.at)) : dayTime(o.at)}`).join(' · ') }) : T('calNoNext'), acts };
+      }
+      const ka = window.TribeUI.today(a), kb = window.TribeUI.today(new Date(b - 1)), dueT = (await tasks(true)).filter(x => x.status !== 'done' && x.due && x.due >= ka && x.due <= kb);
+      const items = evs.map(o => `${o.title}${o.allDay ? '' : ' ' + hour(o.at)}${ka !== kb ? ' (' + day(window.TribeUI.today(o.at)) + ')' : ''}`).concat(dueT.map(x => `✓ ${x.title}`));
+      const said = w === 'tomorrow' ? rel(1, 'day') : w === 'next week' ? rel(1, 'week') : w === 'this week' ? rel(0, 'week') : w === 'tonight' && lang() === 'en' ? w : rel(0, 'day');
+      return { text: items.length ? T('calList', { w: said[0].toUpperCase() + said.slice(1), list: items.slice(0, 8).join(' · ') }) : T('calNone', { w: said }), acts };
+    }
+    if (id === 'vote.start') {   // the window with everything filled in: the person reads it and starts the vote (votes.js)
+      const n = needT(); if (n) return n;
+      const V = window.TribeVotes; if (!V || !V.openComposer) return { text: T('noPlace', { x: 'Votes' }) };
+      setTimeout(() => V.openComposer({ question: sl.q || '', options: sl.options || [] }), 0);
+      return { text: T(sl.q ? 'voteReady' : 'voteAsk'), sum: 'opened a new vote' };
     }
     // feat/flint-site: lessons, redo, Premium, and the website designer
     if (id === 'learn.track') { const LS = window.TribeLessons, r = LS && await LS.run(sl.track); return r ? { text: r.text, acts: r.acts || [], sum: 'lessons' } : { text: T('noPlace', { x: 'Lessons' }) }; }   // pass 4: the lesson tracks (lessons.js)
@@ -501,7 +533,7 @@
     }
     if (id === 'github.connect') {
       const solo = window.TribeOffline && window.TribeOffline.solo && window.TribeOffline.solo();
-      if (solo && window.TribeGhPhone) { window.TribeGhPhone.open(); return { text: 'Here is GitHub on this phone: paste a token once, then bring a repo in, push and pull. The token stays on this phone.' }; }
+      if (solo && window.TribeGhPhone) { window.TribeGhPhone.open(); return { text: 'Here is GitHub on this device: paste a token once, then bring a repo in, push and pull. The token stays on this device.' }; }
       const G = window.TribeGitHubConnect, on = G && await G.status();
       if (!on || on.on) { go('repo'); return { text: on ? `${on.text}. Your code is open: push and pull are here.` : 'Opened your code. Connect GitHub there to keep a copy online and share changes with friends.' }; }
       G.open(); return { text: 'Connect GitHub and it keeps a private copy of your project there. Friends can get the latest, even when your computer is off.' };
@@ -509,10 +541,10 @@
     if (id === 'brain.pick') { if (window.TribeBrain) window.TribeBrain.open(); return { text: T('opened', { x: "Flint's brain" }) }; }
     if (id === 'helper.toggle') return legacy(`turn ${sl.on ? 'on' : 'off'} the ${sl.what}`);
     if (id === 'jam.start') { const J = window.TribeJam; if (J) (J.start ? J.start() : J.open()); return { text: T('opened', { x: 'Jam' }), sum: 'started a jam' }; }
-    // a tribe that lives only on this phone has nobody to call: say so and show the next options instead of a lonely call
+    // a tribe that lives only on this device has nobody to call: say so and show the next options instead of a lonely call
     if ((id === 'huddle.start' || id === 'call.video' || id === 'call.share' || id === 'call.ring' || id === 'call.present') && window.TribeOffline && window.TribeOffline.solo && window.TribeOffline.solo()) {
       if (window.TribeNextOpts) window.TribeNextOpts.sheet(id === 'call.share' || id === 'call.present' ? 'screenshare' : 'huddle');
-      return { text: 'Calls need friends in the tribe, and this tribe is saved only on this phone. Put it online, or open TribeCode on a laptop, and then call.' };
+      return { text: 'Calls need friends in the tribe, and this tribe is only on this device. Share it first, and then call.' };
     }
     if (id === 'huddle.start') { const Hd = window.TribeHuddle; if (!Hd) return { text: T('noPlace', { x: 'Huddle' }) }; if (!Hd.inCall()) Hd.join(); pushUndo('huddle', () => Hd.leave()); return { text: T('huddleOn') }; }
     if (id.startsWith('call.') || id === 'secretary.summary') {
@@ -587,11 +619,12 @@
       return { text: show ? 'Your tribe can see where you are again.' : 'Done: your tribe no longer sees where you are. You still show as online. (Settings › Privacy & presence)', sum: show ? 'shared presence' : 'hid presence' };
     }
     if (id === 'sidebar.reset') { const Ro = window.TribeReorder; if (!Ro || !Ro.reset) return { text: T('noPlace', { x: 'Sidebar order' }) }; Ro.reset(); return { text: 'The left bar and sidebar are back in their default order.', sum: 'reset the sidebar order' }; }
+    if (id === 'flint.who') return { text: T('whoAmI'), acts: [['What can you do?', 'ask', 'what can you do']], sum: 'said who Flint is' };
     if (id === 'hello') return sl.thanks ? { text: T('thanks') } : { text: T('hello', { n: C && C.state && C.state().me ? ' ' + first(C.state().me.name) : '' }) };
     if (id === 'calc') return sl.value == null ? null : { text: sl.each ? T('each', sl.value != null ? { e: sl.expr, v: sl.value } : {}) : sl.total ? T('tip', { e: sl.expr, v: sl.value, t: sl.total }) : T('calc', { e: sl.expr, v: sl.value }) };
     if (id === 'convert') return sl.value == null ? null : { text: `${sl.n} ${sl.from} = **${sl.value}** ${sl.to}` };
     if (id === 'time.now') { const d = new Date(); let t, ds; try { t = d.toLocaleTimeString(lang(), { hour: 'numeric', minute: '2-digit' }); ds = d.toLocaleDateString(lang(), { weekday: 'long', month: 'long', day: 'numeric' }); } catch { t = d.toTimeString().slice(0, 5); ds = d.toDateString(); } return { text: T('time', { t, d: ds }) }; }
-    if (id === 'date.calc') { const w = sl.when; if (!w || !w.date) return null; const ds = (() => { try { return new Date(w.date + 'T12:00').toLocaleDateString(lang(), { weekday: 'long', month: 'long', day: 'numeric' }); } catch { return w.date; } })(); if (sl.until) { const n = Math.round((new Date(w.date + 'T12:00') - new Date(new Date().toISOString().slice(0, 10) + 'T12:00')) / 864e5); return { text: T('until', { n, d: ds }) }; } return { text: T('dateIs', { d: ds }) }; }
+    if (id === 'date.calc') { const w = sl.when; if (!w || !w.date) return null; const ds = (() => { try { return new Date(w.date + 'T12:00').toLocaleDateString(lang(), { weekday: 'long', month: 'long', day: 'numeric' }); } catch { return w.date; } })(); if (sl.until) { const n = Math.round((new Date(w.date + 'T12:00') - new Date(today() + 'T12:00')) / 864e5); return { text: T('until', { n, d: ds }) }; } return { text: T('dateIs', { d: ds }) }; }
     if (id === 'random') {
       const k = sl.kind;
       if (k === 'coin') return { text: Math.random() < 0.5 ? T('heads') : T('tails') };

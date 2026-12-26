@@ -60,7 +60,7 @@ def main():
             pg.evaluate("TribeCoord.open('changes')"); pg.wait_for_selector("#coord-body .aich .aich-row", timeout=15000)
 
             # ---------- the list ----------
-            rows = pg.evaluate("[...document.querySelectorAll('.aich-row')].map(r => ({ s: r.dataset.aichState, pill: r.querySelector('.aich-pill').textContent, t: r.querySelector('b').textContent, sub: r.querySelector('small').textContent }))")
+            rows = pg.evaluate("[...document.querySelectorAll('.aich-row')].map(r => ({ s: r.querySelector('.aich-pill').dataset.s, pill: r.querySelector('.aich-pill').textContent, t: r.querySelector('b').textContent, sub: r.querySelector('small').textContent }))")
             assert [r["s"] for r in rows] == ["waiting", "in"], rows
             assert rows[0]["pill"] == "Waiting for an OK" and rows[1]["pill"] == "Went in", rows
             assert ag["name"] in rows[0]["sub"] and "(Maya's)" in rows[0]["sub"] and "Game" in rows[0]["sub"] and "1 file" in rows[0]["sub"], rows[0]
@@ -76,7 +76,7 @@ def main():
             head = pg.inner_text(".aich-head")
             assert ag["name"] in head and "Your agent" in head and "This week: 1 went in, 1 waiting, 0 sent back" in head, head
             assert pg.get_attribute(".aich-head [data-aich-awake]", "data-aich-awake") in ("awake", "asleep")
-            pg.click(".aich-chip[data-aich-show='in']"); assert pg.locator(".aich-row").count() == 1 and pg.get_attribute(".aich-row", "data-aich-state") == "in"
+            pg.click(".aich-chip[data-aich-show='in']"); assert pg.locator(".aich-row").count() == 1 and pg.get_attribute(".aich-row .aich-pill", "data-s") == "in"
             pg.click(".aich-chip[data-aich-show='back']"); assert pg.locator(".aich-row").count() == 0 and "Nothing matches" in pg.inner_text(".aich-body")
             pg.click(".aich-chip[data-aich-show='all']"); pg.click(".aich-ai[data-aich-ai='']")
 
@@ -85,19 +85,19 @@ def main():
             tool(key, "code_write", {"path": "notes.txt", "text": "hello again\nline two\nline three\n", "message": "Even longer notes"})
             time.sleep(0.5); pg.click("[data-aich-refresh]")
             pg.wait_for_selector(".aich-mark[data-aich-mark='new']", timeout=10000)
-            order = pg.evaluate("[...document.querySelectorAll('.aich-list > li')].map(li => li.dataset.aichMark || li.querySelector('.aich-row').dataset.aichState)")
+            order = pg.evaluate("[...document.querySelectorAll('.aich-list > li')].map(li => li.dataset.aichMark || li.querySelector('.aich-pill').dataset.s)")
             assert order == ["new", "waiting", "old", "in"], order
 
             # ---------- J, K and Enter ----------
-            pg.focus(".aich-chip[data-aich-show='all']"); pg.keyboard.press("j")
-            assert pg.evaluate("document.activeElement.dataset.aichI") == "0"
-            pg.keyboard.press("j"); assert pg.evaluate("document.activeElement.dataset.aichI") == "1"
-            pg.keyboard.press("j"); assert pg.evaluate("document.activeElement.dataset.aichI") == "1", "stops at the end"
-            pg.keyboard.press("k"); assert pg.evaluate("document.activeElement.dataset.aichI") == "0"
+            on = lambda: pg.evaluate("[...document.querySelectorAll('.aich-row')].indexOf(document.activeElement)")
+            pg.focus(".aich-chip[data-aich-show='all']"); pg.keyboard.press("j"); assert on() == 0
+            pg.keyboard.press("j"); assert on() == 1
+            pg.keyboard.press("j"); assert on() == 1, "stops at the end"
+            pg.keyboard.press("k"); assert on() == 0
             pg.keyboard.press("Enter"); pg.wait_for_function("TribeVersions.isOpen()", timeout=10000)
             pg.wait_for_function("/notes\\.txt/.test(document.querySelector('.vr-scrim, .vr-sheet, #vr-sheet') ? document.body.innerText : '')", timeout=10000)
             pg.evaluate("TribeVersions.close()")
-            pg.click(".aich-row[data-aich-state='in']"); pg.wait_for_function("TribeVersions.isOpen()", timeout=10000); pg.evaluate("TribeVersions.close()")
+            pg.click(".aich-row:has(.aich-pill[data-s='in'])"); pg.wait_for_function("TribeVersions.isOpen()", timeout=10000); pg.evaluate("TribeVersions.close()")
 
             # ---------- a phone ----------
             ph = b.new_context(viewport={"width": 390, "height": 844}).new_page(); ph.on("pageerror", lambda e: errors.append(str(e))); ph.add_init_script(seed)

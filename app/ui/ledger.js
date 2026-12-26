@@ -141,7 +141,7 @@
       <div class="lg-segs" role="radiogroup" aria-label="Kind">${[['revenue', 'Revenue'], ['cost', 'Cost'], ['users', 'Users'], ['other', 'Other']].map(([v, t], i) => `<label class="lg-seg"><input type="radio" name="kind" value="${v}" ${i === 0 ? 'checked' : ''}>${t}</label>`).join('')}</div>
       <input class="input" name="label" placeholder="What is it? e.g. Pro plan, March" required maxlength="160">
       <input class="input lg-amt" name="amount" inputmode="decimal" placeholder="Amount (${esc(cur)})" required>
-      <input class="input" name="at" type="date" value="${new Date().toISOString().slice(0, 10)}" aria-label="Date">
+      <input class="input" name="at" type="date" value="${window.TribeUI.today()}" aria-label="Date">
       <select class="input lg-cat" name="category" aria-label="Category">${Object.entries(CAT).map(([k, v]) => `<option value="${k}" ${k === 'other' ? 'selected' : ''}>${v}</option>`).join('')}</select>
       <button class="btn primary">Add</button></form>`;
   }

@@ -206,7 +206,7 @@
         pick = pick && pick.n > 0 ? pick.s : cat.find(s => s.id === (/\b(game|play|level|3d|arcade)\b/.test(t) ? 'platformer' : 'todo'));
         if (pick && await window.TribeDesignFlow.fromFlint(pick.id, what)) {
           const near = /\b3d\b/.test(t) && pick.kind === 'game' ? ' 3D games need a computer for now, so I started the closest 2D one.' : '';
-          return { text: `On it: “${what}”. I started the ${pick.title || pick.id} starter on this phone; it runs right here, no AI needed.${near} Tell me what to change, or move to a host when your agents should build more.`, acts: [act('Open Design', 'nav', 'canvas')] };
+          return { text: `On it: “${what}”. I started the ${pick.title || pick.id} starter. It runs right here, no AI needed.${near} Tell me what to change, or move to a host when your agents should build more.`, acts: [act('Open Design', 'nav', 'canvas')] };
         }
       } catch {}
     }

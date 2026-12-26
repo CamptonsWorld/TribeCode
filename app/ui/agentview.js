@@ -83,8 +83,8 @@
   const plain = x => !x.key && !x.review;   // a question of its own, not a change that waits
   function needHtml(a, d) {
     const list = asksOf(d, a); if (!list.length) return '';
-    return sec('need', 'Waiting for an OK', `<div class="agv-asks">${list.map((x, i) => `<div class="agv-ask" data-i="${i}"><b>${esc(x.title)}</b>${x.sub ? `<span>${esc(x.sub)}</span>` : ''}
-      <div class="agv-acts">${!x.can ? `<em>${esc(T('Someone else decides this one'))}</em>` : `${x.clash ? '' : `<button type="button" class="btn sm primary" data-agv="ok">${esc(T('Approve'))}</button>`}${plain(x) ? `<button type="button" class="btn sm" data-agv="no">${esc(T('Deny'))}</button><button type="button" class="linkish" data-agv="note" aria-expanded="${st.note === i}">${esc(T('Ask something'))}</button>` : `<button type="button" class="btn sm" data-agv="note" aria-expanded="${st.note === i}">${esc(T('Ask for changes'))}</button>`}`}
+    return sec('need', 'Waiting for an OK', `<div class="agv-asks">${list.map(x => `<div class="agv-ask" data-key="${esc(idOf(x))}"><b>${esc(x.title)}</b>${x.sub ? `<span>${esc(x.sub)}</span>` : ''}
+      <div class="agv-acts">${!x.can ? `<em>${esc(T('Someone else decides this one'))}</em>` : `${x.clash ? '' : `<button type="button" class="btn sm primary" data-agv="ok">${esc(T('Approve'))}</button>`}${plain(x) ? `<button type="button" class="btn sm" data-agv="no">${esc(T('Deny'))}</button><button type="button" class="linkish" data-agv="note" aria-expanded="${st.note === idOf(x)}">${esc(T('Ask something'))}</button>` : `<button type="button" class="btn sm" data-agv="note" aria-expanded="${st.note === idOf(x)}">${esc(T('Ask for changes'))}</button>`}`}
       ${x.key ? `<button type="button" class="linkish" data-agv="see">${esc(T(x.clash ? 'Pick what to keep' : 'See the change'))}</button>` : ''}</div>${st.note === idOf(x) ? noteForm('', plain(x)) : ''}</div>`).join('')}</div>`);
   }
   function nextHtml(a, d) {
@@ -188,7 +188,8 @@
   }
   const refreshRest = () => { if (window.TribeCoord && window.TribeCoord.refresh && onAgents()) window.TribeCoord.refresh(); if (window.TribeOffice && window.TribeOffice.refresh) window.TribeOffice.refresh(); };
   const opt = (method, body) => ({ method, body, project: (st && st.project) || undefined });
-  function askOf(el) { const i = Number(el.closest('.agv-ask').dataset.i); return { i, x: asksOf(st.d, st.d.a)[i] }; }
+  // by its name, not by its place: a new one may have come in while you were pressing
+  function askOf(el) { const k = el.closest('.agv-ask').dataset.key, x = asksOf(st.d, st.d.a).find(y => idOf(y) === k); if (!x) { toast(T('This one is answered already')); paint(); } return x; }
   const pidOf = x => x.project || (st && st.project) || (C.project && C.project()) || (C.lastProject && C.lastProject());
   async function click(e) {
     const b = e.target.closest && e.target.closest('[data-agv]'); if (!b || !st) return;
@@ -201,10 +202,10 @@
     if (k === 'task') return openTask(id);
     if (k === 'give') return run(b, () => C.api(`/agents/fleet/${enc(a.id)}/task`, opt('POST', { task: id })), 'Task given');
     if (k === 'unassign') return run(b, () => C.api(`/tasks/${enc(id)}`, opt('PATCH', { assignee: null })), 'It’s back on the board');
-    if (k === 'ok') { const { x } = askOf(b); return run(b, () => (x.review ? C.api(`/coord/reviews/${enc(x.review)}/approve`, opt('POST', {})) : decide(x, 'approve')), DONE.approve); }
-    if (k === 'no') { const { x } = askOf(b); return run(b, () => decide(x, 'deny'), DONE.deny); }
-    if (k === 'note') { const { x } = askOf(b); st.note = st.note === idOf(x) ? null : idOf(x); paint(); const inp = st.host.querySelector('.agv-note input'); if (inp) inp.focus(); return; }
-    if (k === 'see') { const { x } = askOf(b); return W.TribeVersions && W.TribeVersions.open(pidOf(x), { waiting: x.key }); }
+    if (k === 'ok') { const x = askOf(b); return x && run(b, () => (x.review ? C.api(`/coord/reviews/${enc(x.review)}/approve`, opt('POST', {})) : decide(x, 'approve')), DONE.approve); }
+    if (k === 'no') { const x = askOf(b); return x && run(b, () => decide(x, 'deny'), DONE.deny); }
+    if (k === 'note') { const x = askOf(b); if (!x) return; st.note = st.note === idOf(x) ? null : idOf(x); paint(); const inp = st.host.querySelector('.agv-note input'); if (inp) inp.focus(); return; }
+    if (k === 'see') { const x = askOf(b); return x && W.TribeVersions && W.TribeVersions.open(pidOf(x), { waiting: x.key }); }
     if (k === 'change') { const c = (st.d.changes || []).find(x => x.id === id); if (c && W.TribeVersions) W.TribeVersions.open(c.project, c.kind === 'waiting' ? { waiting: c.key } : { sha: c.sha }); return; }
     if (k === 'undo') { const c = (st.d.changes || []).find(x => x.id === id); return c && run(b, () => undo(c)); }
     if (k === 'allchanges') return W.TribeAIChanges && W.TribeAIChanges.open({ agent: a.id });
@@ -238,7 +239,7 @@
     const inp = f.querySelector('input'), text = inp.value.trim(), btn = f.querySelector('button'), a = st.d.a;
     if (!text) return inp.focus();
     const clear = r => { inp.value = ''; return r; };
-    if (f.matches('.agv-note')) { const { x } = askOf(f); return run(btn, async () => { await (x.review ? C.api(`/coord/reviews/${enc(x.review)}/deny`, opt('POST', { note: text })) : decide(x, 'changes', text)); clear(); if (st) st.note = null; }, plain(x) ? DONE.ask : DONE.changes); }
+    if (f.matches('.agv-note')) { const x = askOf(f); return x && run(btn, async () => { await (x.review ? C.api(`/coord/reviews/${enc(x.review)}/deny`, opt('POST', { note: text })) : decide(x, 'changes', text)); clear(); if (st) st.note = null; }, plain(x) ? DONE.ask : DONE.changes); }
     if (f.dataset.agvForm === 'job') return run(btn, () => C.api(`/agents/fleet/${enc(a.id)}/task`, opt('POST', { title: text })).then(clear), 'Task given');
     if (a.yours) return run(btn, () => C.api(`/yoke/${enc(a.id)}`, opt('POST', { text })).then(clear));
     return run(btn, () => C.api('/agents/channel', opt('POST', { text, to: a.id })).then(clear), 'Sent');

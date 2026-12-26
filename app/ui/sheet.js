@@ -73,7 +73,7 @@
     IF: a => (truthy(a[0]) ? a[1] : a.length > 2 ? a[2] : false), AND: a => flat(a).every(truthy), OR: a => flat(a).some(truthy), NOT: a => !truthy(a[0]),
     ROUND: a => { const p = Math.pow(10, num(a[1] ?? 0)); return Math.round(num(a[0]) * p) / p; }, ABS: a => Math.abs(num(a[0])), SQRT: a => { const n = num(a[0]); if (n < 0) throw new FErr('#NUM!'); return Math.sqrt(n); },
     LEN: a => String(a[0] ?? '').length, UPPER: a => String(a[0] ?? '').toUpperCase(), LOWER: a => String(a[0] ?? '').toLowerCase(), CONCAT: a => flat(a).join(''),
-    TODAY: () => new Date().toISOString().slice(0, 10),
+    TODAY: () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; },   // the day where you are, not in London
     SUMIF: a => { const r = flat([a[0]]), s = a[2] !== undefined ? flat([a[2]]) : r, t = crit(a[1]); return r.reduce((acc, v, i) => acc + (t(v) && isNum(s[i]) ? num(s[i]) : 0), 0); },
     COUNTIF: a => { const t = crit(a[1]); return flat([a[0]]).filter(v => v !== '' && t(v)).length; },
   };

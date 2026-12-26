@@ -3,10 +3,10 @@
 .empty { font-size: 13px; color: var(--faint); line-height: 1.5; padding: 4px 0; }
 .empty code, .lead code { font-family: var(--code); font-size: 12.5px; color: var(--muted); }
 
-/* the page: one calm column. data-code: none (no code yet), wait (being read), ok */
+/* the page: one calm column. data-code: none (no code yet), wait (being read), ok, away (a tribe in a browser has no repository) */
 #view-repo > :is(.view-head, .repo-strip, .card) { max-width: 860px; }
 #view-repo > .card { margin-bottom: 16px; }
-#view-repo:not([data-code="ok"]) > :is(#br-card, #cm-card, #ap-card, #act-card, #ship-card), #view-repo[data-code="wait"] > #pj-repo-ws, #view-repo:not([data-code="ok"]) #repo-files { display: none; }
+#view-repo:not([data-code="ok"]) > :is(#br-card, #cm-card, #ap-card, #act-card, #ship-card), #view-repo:is([data-code="wait"], [data-code="away"]) > #pj-repo-ws, #view-repo:not([data-code="ok"]) #repo-files { display: none; }
 #view-repo .card h3 .chip { margin-left: 4px; }
 #view-repo .view-head h1 { display: flex; align-items: center; gap: 10px; }
 #view-repo .view-head h1::before { content: none; }   /* the stroke icon stands in for the title emoji */
@@ -20,6 +20,9 @@
 /* the two copies side by side: the branch open in TribeCode, the branch on GitHub */
 .repo-strip { margin-bottom: 16px; background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r); overflow: hidden; }
 .repo-strip > .faint { display: block; padding: 16px 18px; font-size: 13.5px; }
+.repo-strip > .od-not { padding: 16px 18px; }
+.repo-strip:has(> .nx-card) { border: 0; background: none; }
+.repo-strip > .nx-card { margin: 0; }
 .rp-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .rp-side { display: grid; gap: 6px; align-content: start; justify-items: start; min-width: 0; padding: 16px 18px; font-size: 13px; color: inherit; }
 .rp-side + .rp-side { border-left: 1px solid var(--edge); }

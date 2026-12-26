@@ -139,6 +139,8 @@
   //     A click is a press and a release on the same button. A part that follows the tribe live waits with its drawing until
   //     the mouse is up again, or the click would hit nothing. And the button or empty field you are on keeps the focus, so
   //     what you type next lands in it. (A field with words in it is the page's own matter: it waits with its drawing.)
+  //     A thing is known by its id and its data- values (data-id="t-1"). Its state and its place in the list belong in a class or
+  //     in what is inside of it: they change, and it is still the same thing.
   const later = new Map(); let pressed = null;
   addEventListener('pointerdown', e => { pressed = e.target; }, true);
   const released = () => { pressed = null; if (later.size) setTimeout(() => { const l = [...later.values()]; later.clear(); l.forEach(f => f()); }, 0); };   // the click comes first
@@ -146,26 +148,34 @@
   function calm(el, draw) {
     if (pressed && el.contains(pressed)) { if (!later.size) setTimeout(() => { if (later.size) released(); }, 2000); later.set(el, draw); return; }   // a release that never came
     later.delete(el);
-    const on = document.activeElement, was = on && on !== el && el.contains(on) && !(on.matches('input, textarea, select') && on.value) ? on.outerHTML : '';
+    const on = document.activeElement, field = on && on.matches('input, textarea, select'), name = x => { const l = trail(x), own = l.slice(0, l.indexOf(el)); return same(own) + place(own); };
+    const was = on && on !== el && el.contains(on) && !(field && on.value) ? name(on) : '', html = was && on.outerHTML;
     draw();
-    if (was && !on.isConnected && document.activeElement === document.body) { const n = [...el.querySelectorAll(on.localName)].find(x => x.outerHTML === was); if (n) n.focus({ preventScroll: true }); }
+    if (!was || on.isConnected || document.activeElement !== document.body) return;
+    // the same button of the same thing, also when its words or its number changed. Two that look the same are nobody's: what you
+    // press next would go to another one
+    const all = [...el.querySelectorAll(on.localName)], only = l => (l.length === 1 ? l[0] : null);
+    const n = only(all.filter(x => name(x) === was)) || (on.id || on.dataset.id || field ? only(all.filter(x => x.outerHTML === html)) : null);
+    if (n) n.focus({ preventScroll: true });
   }
   // Every other part: when a button is drawn anew between the press and the release, the browser tells nobody, and the click
   // is lost. The button's new copy gets it: the same button of the same thing (ids and data- values up to the page, or else
-  // the words), still under the pointer.
+  // the words), still under the pointer. A number says only where a thing stands in its list (data-i="2"), and something
+  // else may stand there now: then the words have to be the same too.
   const trail = el => { const l = []; for (; el && el.dataset; el = el.parentElement) l.push(el); return l; };
   const same = l => (l[0].id || Object.keys(l[0].dataset).length ? '' : l.slice(0, 2).map(x => x.textContent).join('|')) + l.map(x => `<${x.localName}#${x.id}${JSON.stringify(x.dataset)}`).join('');
+  const place = l => l.map(x => (Object.values(x.dataset).some(v => /^\d{1,3}$/.test(v)) ? x.textContent : '')).join('|');
   let held = null, clicked = null;
   addEventListener('pointerdown', e => {
     clicked = held = null; if (!e.isPrimary || e.button || !e.target.closest || e.target.closest('input:not([type=checkbox]):not([type=radio]), textarea, select, [contenteditable], canvas')) return;
-    held = { trail: trail(e.target.closest('button, a, summary, label, [tabindex="0"]') || e.target), at: e.timeStamp };
+    const l = trail(e.target.closest('button, a, summary, label, [tabindex="0"]') || e.target); held = { trail: l, place: place(l), at: e.timeStamp };
   }, true);
   addEventListener('pointercancel', () => { held = null; }, true);
   addEventListener('click', e => { clicked = e.target; }, true);
   addEventListener('pointerup', e => {
     const h = held; held = null; if (!h || !h.trail.length || h.trail[0].isConnected || e.timeStamp - h.at > 700) return;   // longer than that is a hold, not a click
     setTimeout(() => {
-      const was = same(h.trail), n = trail(document.elementFromPoint(e.clientX, e.clientY)).find((x, i, l) => x.localName === h.trail[0].localName && same(l.slice(i)) === was);
+      const was = same(h.trail), n = trail(document.elementFromPoint(e.clientX, e.clientY)).find((x, i, l) => x.localName === h.trail[0].localName && same(l.slice(i)) === was && place(l.slice(i)) === h.place);
       if (n && !(clicked && n.contains(clicked))) n.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, view: window, clientX: e.clientX, clientY: e.clientY }));
     }, e.pointerType === 'mouse' ? 0 : 350);   // a finger's own click may still be on its way
   }, true);
@@ -251,5 +261,7 @@
     }); };
   }
 
-  const TribeUI = window.TribeUI = { empty, emptyHTML, bindEmpty, typed, layers, sheet, adopt, dismiss, sure, ask, copy, calm, page, print, emptyAction: null, emptyHow: (window.TribeUI && window.TribeUI.emptyHow) || null };
+  // The day where this person is, "2026-12-25". toISOString() gives London's day: in an American evening that is tomorrow.
+  const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const TribeUI = window.TribeUI = { today, empty, emptyHTML, bindEmpty, typed, layers, sheet, adopt, dismiss, sure, ask, copy, calm, page, print, emptyAction: null, emptyHow: (window.TribeUI && window.TribeUI.emptyHow) || null };
 })();

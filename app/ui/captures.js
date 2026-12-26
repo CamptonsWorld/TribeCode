@@ -126,6 +126,7 @@
 
   // A small sheet to paste a link (the composer's + menu): posts the card in that conversation.
   function addLink({ channel, url } = {}) {
+    if (window.TribeOffline && window.TribeOffline.solo() && window.TribeNextOpts) return window.TribeNextOpts.sheet('links');   // a browser can't open other websites
     if (url) return capture(url, { channel });
     const m = document.createElement('div'); m.className = 'modal cap-recm'; m.id = 'cap-link-sheet'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'Read a link');
     m.innerHTML = `<form class="modal-card cap-rec-card"><div class="sec-head"><span class="eyebrow">📎 Captures</span><h2>Read a link</h2></div>

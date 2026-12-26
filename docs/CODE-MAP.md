@@ -33,10 +33,10 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [auth3.js](../server/auth3.js) | the second step of an account sign-in, and passkeys | [ACCOUNTS](ACCOUNTS.md) |
 | [backup.js](../server/backup.js) | Tribe backup: the whole tribe folder as one .tar.gz, streamed (zero dependencies) | [DATA](DATA.md) |
 | [betakit.js](../server/betakit.js) | Beta kit: what a small first beta needs to run safely and learn from it | [BETA-KIT](BETA-KIT.md) |
-| [board.js](../server/board.js) | Approval board: proposals, votes, milestones, VISION.md, and git tagging of milestones |  |
+| [board.js](../server/board.js) | The approval board on a tribe's computer: what a proposal goes through is app/ui/both/board.js, which a tribe that lives in a browser runs too… |  |
 | [brain.js](../server/brain.js) | Local brain: talks to Ollama on the host |  |
 | [brainhub.js](../server/brainhub.js) | p13 Files · Brain: the project's living brain, shown at the top of Files ("What we know") |  |
-| [bugs.js](../server/bugs.js) | Bug inbox: self-sorting (triage by brain or heuristics), self-healing (duplicates merge, bugs resolve when their linked task is done) |  |
+| [bugs.js](../server/bugs.js) | The bug inbox on a tribe's computer: what happens to a bug is app/ui/both/bugs.js, which a tribe that lives in a browser runs too… |  |
 | [buildkit.js](../server/buildkit.js) | Build kit: one curated open-source stack per kind of project (templates/buildkit.json): three.js + physics for 3D, Phaser/KAPLAY/PixiJS for 2D… |  |
 | [bus.js](../server/bus.js) | Shared event bus for server modules |  |
 | [buslog.js](../server/buslog.js) | Keeps the last few hundred bus.notify events for debugging (GET /api/debug/bus-log with --dev or TRIBE\_TEST=1) |  |
@@ -106,8 +106,8 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [guide.js](../server/guide.js) | The Guide (app/ui/guide.js): short how-to pages kept as Markdown in docs/guide/\*.md, served read-only |  |
 | [homescreen.js](../server/homescreen.js) | Put it on your phone: the server side of the guided path from a project to an icon on a phone's home screen | [HOMESCREEN-PATH](HOMESCREEN-PATH.md) |
 | [hub.js](../server/hub.js) | The Global Hub: what you see when no project is selected (app/ui/hub.js) |  |
-| [hubinbox.js](../server/hubinbox.js) | Home's Messages: the newest line of every conversation the person can read, across all their projects |  |
-| [hubtasks.js](../server/hubtasks.js) | Home's "Your tasks": the open tasks given to you or taken by you, across every project you can see, and how many open tasks nobody has taken yet | [HOME-AND-FLINT-PANE](HOME-AND-FLINT-PANE.md) |
+| [hubinbox.js](../server/hubinbox.js) | Home's Messages: app/ui/both/hubinbox.js, which a tribe that lives in a browser runs too (app/ui/soloserver.js) |  |
+| [hubtasks.js](../server/hubtasks.js) | Home's "Your tasks": app/ui/both/hubtasks.js, which a tribe that lives in a browser runs too (app/ui/soloserver.js) |  |
 | [huddlesum.js](../server/huddlesum.js) | After-huddle summary. A project setting, "Post a summary after each huddle" (off by default; the tribe host or the project's lead switches it in the… |  |
 | [identity.js](../server/identity.js) | Tribe ID: each person's own cryptographic ID, made on their device | [DM-WINDOW-PLAN](DM-WINDOW-PLAN.md) [TRIBE-ID-SAVED](TRIBE-ID-SAVED.md) |
 | [imgcolors.js](../server/imgcolors.js) | The main colors of a picture, on the server, with no dependencies (the inspiration board, server/inspo.js). colors(buffer, k = 6) -&gt; ['#RRGGBB', …]… |  |
@@ -117,7 +117,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [integrator.js](../server/integrator.js) | Master integrator: lets one Claude Code agent (the host's, when "Integrator agent" is on) collect everyone's branches, check them, ask the humans for… |  |
 | [inviteagent.js](../server/inviteagent.js) | Invite your agent: bring your own AI agent into the tribe as easily as inviting a friend |  |
 | [jam.js](../server/jam.js) | Jam mode (v0.27): a game jam inside your tribe | [OPEN-JAMS](OPEN-JAMS.md) |
-| [lanes.js](../server/lanes.js) | The Work board: one place that sorts what a tribe keeps track of, so nothing said in chat gets lost and the group stays true to its principles | [BOARD-RESEARCH](BOARD-RESEARCH.md) [WORK-BOARD-PLAN](WORK-BOARD-PLAN.md) |
+| [lanes.js](../server/lanes.js) | The Work board's lanes on a tribe's computer: what they hold and who may do what is app/ui/both/lanes.js, which a tribe that lives in a browser runs… |  |
 | [lanfind.js](../server/lanfind.js) | Find a tribe on this Wi-Fi from a typed sign-in code | [SIGN-IN](SIGN-IN.md) |
 | [launchkit.js](../server/launchkit.js) | Launch kit storage: one small record per project with the store text, the screenshot plan, the icon, the paywall design, the checklist ticks and… | [LAUNCH-KIT](LAUNCH-KIT.md) [COPIES](COPIES.md) |
 | [ledger.js](../server/ledger.js) | Money (v0.27 company mode, phases 3): one plain ledger per company project |  |
@@ -136,10 +136,10 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [mcp.js](../server/mcp.js) | MCP endpoint (Streamable HTTP, JSON responses) so each member's Claude Code joins the tribe: claude mcp add --transport http tribecode… |  |
 | [mcpbridge.js](../server/mcpbridge.js) | tribecode-mcp.js: a tiny stdio &lt;-&gt; HTTP bridge so ANY MCP app that only starts a program can join a tribe |  |
 | [media.js](../server/media.js) | short-lived, signed, read-only media links (pictures, voice notes, files, screenshots, PLAN.md) |  |
-| [meetings.js](../server/meetings.js) | p14: scheduled meetings. A meeting is a calendar event (server/plan.js, calendar/&lt;id&gt;.md) with kind: 'meeting' and: scope 'project' (everyone in the… |  |
+| [meetings.js](../server/meetings.js) | Scheduled meetings on a tribe's computer: app/ui/both/meetings.js, which a tribe that lives in a browser runs too (app/ui/soloserver.js) |  |
 | [moderation.js](../server/moderation.js) | Moderation: the minimum the app stores ask of any app where people post things, kept small and visible to the host. \* Report: anyone can report a… | [APP-STORE](APP-STORE.md) |
 | [motionstudio.js](../server/motionstudio.js) | Motion Studio's files: one motion graphic per JSON file in the project, at motion/&lt;key&gt;.motion.json (projects other than the first under… | [MOTION-STUDIO](MOTION-STUDIO.md) |
-| [msgsearch.js](../server/msgsearch.js) | Message search: one index over the chat messages a member can read, kept in memory and up to date as messages come in, change or go away |  |
+| [msgsearch.js](../server/msgsearch.js) | Message search on a tribe's computer: the index and its rules are app/ui/both/msgsearch.js, which a tribe that lives in a browser runs too… |  |
 | [mycopy.js](../server/mycopy.js) | A copy on your own computer, for every member | [AI-HELPERS-AND-OVERSIGHT](AI-HELPERS-AND-OVERSIGHT.md) |
 | [mysettings.js](../server/mysettings.js) | Settings that belong to a person, kept on the tribe's server | [SETTINGS-AUDIT](SETTINGS-AUDIT.md) |
 | [network.js](../server/network.js) | "How we're connected" and invites from the friends list | [ONLINE-MODES](ONLINE-MODES.md) |
@@ -158,7 +158,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [phoneapp.js](../server/phoneapp.js) | Phone app mode: a per-project switch for building an iPhone / Android app | [PHONE-APP-MODE](PHONE-APP-MODE.md) |
 | [pins.js](../server/pins.js) | Comment pins: drop a comment on a spot of the live preview, talk it through in a thread, @mention people, resolve it | [EDITOR-PARITY](EDITOR-PARITY.md) |
 | [places.js](../server/places.js) | Where everyone is: each client reports the place it is in (a doc, the website designer, a chat channel, a task, the preview, a design canvas…) as one… |  |
-| [plan.js](../server/plan.js) | Planning: calendar events (calendar/&lt;id&gt;.md), task due dates, and reminders |  |
+| [plan.js](../server/plan.js) | The calendar on a tribe's computer: app/ui/both/plan.js, which a tribe that lives in a browser runs too (app/ui/soloserver.js) |  |
 | [playshelf.js](../server/playshelf.js) | Play links that stay online, and "Remix this" for anyone. shelf(): what this tribe has published, for the relay to keep, so /play/&lt;slug&gt;/ works with… | [PLAY-LINKS](PLAY-LINKS.md) |
 | [premium.js](../server/premium.js) | Premium and AI credits, checked on the server | [REVIEW-2026-11-12](REVIEW-2026-11-12.md) [PREMIUM](PREMIUM.md) |
 | [preview.js](../server/preview.js) | App preview: the app the tribe is building, live, inside TribeCode and in any browser tab (phones too). /preview/&lt;projectId&gt;/&lt;pt&gt;/&lt;path&gt; the… |  |
@@ -171,9 +171,9 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [repo.js](../server/repo.js) | Repo autopilot: live status of the project repo (--repo), an opt-in autopilot that keeps it in sync, "needs a desktop" change requests from phones… |  |
 | [requests.js](../server/requests.js) | Requests: the GitHub mirror of "Ask to add", and "Ask Maya to change this" | [LIVING-REPO](LIVING-REPO.md) |
 | [reviews.js](../server/reviews.js) | Review copies: a safe copy of the tribe's app at its own link, played side by side with the live one, that goes live only when every member gives it… | [REVIEW-COPIES](REVIEW-COPIES.md) |
-| [rituals.js](../server/rituals.js) | Rituals: recurring company check-ins built on the calendar (server/plan.js) and the doc templates (app/ui/doctpl.js) |  |
+| [rituals.js](../server/rituals.js) | Check-ins (standup, weekly review, retro): app/ui/both/rituals.js, which a tribe that lives in a browser runs too (app/ui/soloserver.js) |  |
 | [rooms.js](../server/rooms.js) | HTTP for project rooms (server/projects.js) and the shared repo workspace (server/workspace.js): GET /api/projects visible projects with badge counts… | [TIDY-PROJECTS](TIDY-PROJECTS.md) |
-| [sched.js](../server/sched.js) | p16: scheduled messages and reminders (app/ui/sched.js) |  |
+| [sched.js](../server/sched.js) | Scheduled messages and reminders on a tribe's computer: app/ui/both/sched.js, which a tribe that lives in a browser runs too (app/ui/soloserver.js) |  |
 | [scratch.js](../server/scratch.js) | Your notes on Home: quick notes and snippets that belong to no project yet (app/ui/hub.js) | [COPIES](COPIES.md) |
 | [sealbox.js](../server/sealbox.js) | Secrets this server must be able to read back (a TOTP secret, the Stripe keys) are never written in the clear: AES-256-GCM with a key that lives in… |  |
 | [seatpilot.js](../server/seatpilot.js) | Seat autopilot (v0.27 company mode, phase 4): each seat of a company can run on a schedule |  |
@@ -194,16 +194,16 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [siteflint.js](../server/siteflint.js) | Flint edits the project website, locally (no AI needed), and the Saved shelf of website versions |  |
 | [sitegen.js](../server/sitegen.js) | Site generator: the Website builder's "Design it for me" (server/showcase.js holds the state, routes and publishing) | [WEBSITE-GENERATOR](WEBSITE-GENERATOR.md) |
 | [sitelib.js](../server/sitelib.js) | Website template library: ~16 real, distinct website templates in templates/sites/&lt;id&gt;/ (link in bio, merch shop, portfolio, café, band, wedding… |  |
-| [sitesuggest.js](../server/sitesuggest.js) | Suggested changes to a project's website, drawn from what the tribe said |  |
+| [sitesuggest.js](../server/sitesuggest.js) | What a tribe said that its website could use: app/ui/both/sitesuggest.js, which a tribe that lives in a browser runs too (app/ui/soloserver.js) |  |
 | [sitetemplates.js](../server/sitetemplates.js) | Site templates (v0.25): the host turns any project's website into a template, and new projects start from it in the setup guide ("Make the starter" →… |  |
 | [smtp.js](../server/smtp.js) | A minimal SMTP client for TribeCode's sign-in mail | [ACCOUNTS](ACCOUNTS.md) |
 | [snap.js](../server/snap.js) | Flint's camera: Agents take their own screenshots of the app they build, the live one or their own review copy, and show them in the chat, so the… | [FLINT-CAMERA](FLINT-CAMERA.md) |
 | [soloimport.js](../server/soloimport.js) | Phone tribe -&gt; real host. A tribe started "on this phone" lives only in that browser (app/ui/offline.js, solo mode) | [MOBILE](MOBILE.md) |
 | [store.js](../server/store.js) | File-backed storage: everything is Markdown / JSON / JSONL inside the tribe folder |  |
-| [storehouse.js](../server/storehouse.js) | The storehouse: the Work board's last chip | [WORK-BOARD-PLAN](WORK-BOARD-PLAN.md) |
+| [storehouse.js](../server/storehouse.js) | The storehouse on a tribe's computer: app/ui/both/storehouse.js, which a tribe that lives in a browser runs too (app/ui/soloserver.js) |  |
 | [stripe.js](../server/stripe.js) | Stripe, with no SDK: form-encoded calls over https, and the webhook's signature (HMAC-SHA256 over "&lt;t&gt;.&lt;raw body&gt;", compared in constant time, 5… | [PREMIUM](PREMIUM.md) |
 | [studios.js](../server/studios.js) | Studios (v0.27): free, open-source creative apps people use beside TribeCode (templates/studios.json) — ArtCraft, Blender, Krita, Pixelorama, Godot… |  |
-| [suggest.js](../server/suggest.js) | The tribe's suggestion engine, host side | [SUGGESTIONS](SUGGESTIONS.md) |
+| [suggest.js](../server/suggest.js) | The suggestion engine on a tribe's computer: the queue and what it learns is app/ui/both/suggest.js, which a tribe that lives in a browser runs too… |  |
 | [sync.js](../server/sync.js) | GitHub as an optional synced copy of any home |  |
 | [takeit.js](../server/takeit.js) | Take it: one button on every piece of work | [TAKE-IT](TAKE-IT.md) |
 | [talent.js](../server/talent.js) | v0.27 Company mode, the work side (Agent C "talent"): find vibecoding work, hire people into a tribe, trade time, share compute |  |
@@ -222,7 +222,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [versions.js](../server/versions.js) | Versions, in one place: a timeline of a project's saves and ships with who, when, the message and the files, and what you can do with each one: see… |  |
 | [visuals.js](../server/visuals.js) | Visual compare: screenshots tracked over time, grouped by screen name. visuals/&lt;screen&gt;/&lt;timestamp&gt;.png the image visuals/&lt;screen&gt;/&lt;timestamp&gt;.json {… |  |
 | [voice.js](../server/voice.js) | Huddle captions, meeting transcripts and meeting notes ("Notes" in the call) |  |
-| [votes.js](../server/votes.js) | Team votes in chat. A vote is a chat message with a `vote` field, so it lives in the project's chat file next to the conversation it came from, and… |  |
+| [votes.js](../server/votes.js) | Team votes in chat, on a tribe's computer |  |
 | [webpush.js](../server/webpush.js) | Web Push with node:crypto only: VAPID (RFC 8292) + aes128gcm payload encryption (RFC 8291 / RFC 8188). const wp = require('./webpush'); const keys =… |  |
 | [weekly.js](../server/weekly.js) | p16: the weekly digest. Every Monday at 9:00 in each person's own time zone (a setting, on by default) an inbox item "Your week in &lt;tribe&gt;": per… |  |
 | [whiteboard.js](../server/whiteboard.js) | Whiteboard: a persistent, shared board per project that anyone in the crew can draw on, write on and stick notes to |  |
@@ -235,7 +235,7 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 
 ## The app people see
 
-`app/ui/`, 371 files. Plain browser JavaScript, loaded by `index.html`. A file ending in `-core` or `core` has no screen: the browser, the server and the tests share it. The styles are in the `.css` file of the same name.
+`app/ui/`, 373 files. Plain browser JavaScript, loaded by `index.html`. A file ending in `-core` or `core` has no screen: the browser, the server and the tests share it. The styles are in the `.css` file of the same name.
 
 | File | What it does | Doc |
 | --- | --- | --- |
@@ -556,6 +556,8 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [sitestudio.js](../app/ui/sitestudio.js) | The website designer's whole-site tools. sitedesigner.js owns the designer; this file adds four things to its right panel and top bar, all on the… |  |
 | [sitesuggest-core.js](../app/ui/sitesuggest-core.js) | Suggested changes to the website, drawn from what the tribe already said |  |
 | [sitesuggest.js](../app/ui/sitesuggest.js) | The website designer's Suggestions: changes to the site drawn from what the tribe already said in chat, tasks, docs, updates, Board decisions and… |  |
+| [soloserver.js](../app/ui/soloserver.js) | What a tribe's computer does for it, done here for a tribe that lives in this browser: votes in the chat, the Work board with its bugs, ideas and… | [COPIES](COPIES.md) |
+| [solostore.js](../app/ui/solostore.js) | How a tribe that lives in this browser is written down. offline.js uses it. localStorage holds such a tribe as one text | [COPIES](COPIES.md) |
 | [speech.js](../app/ui/speech.js) | Speech-to-text on this device (Web Speech API: Chrome, Edge, Safari incl. iOS) |  |
 | [stage.js](../app/ui/stage.js) | How far along the current project is, so the room panel and Flint can start simple and grow with the tribe. new nothing yet (no vision, no task): the… |  |
 | [starterkit.js](../app/ui/starterkit.js) | The app and game starters' shared rules, used by the Design flow in the browser (app/ui/designflow.js) and by Flint's free builds on the server… | [STARTERS](STARTERS.md) |
@@ -610,6 +612,28 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [workfeeds.js](../app/ui/workfeeds.js) | Work Phase 2: other tribes' gig feeds in Gigs › Public |  |
 | [workloop.js](../app/ui/workloop.js) | Work, the whole loop: post a need -&gt; match people or agents -&gt; assign -&gt; track progress -&gt; review -&gt; credit (time bank hours and/or a line in Money) |  |
 | [workshop.js](../app/ui/workshop.js) | The Workshop (#/workshop): a tribe-wide library apart from projects |  |
+
+## Parts that run in both places
+
+`app/ui/both/`, 15 files. The same file runs on a tribe’s computer (`server/<name>.js` is a one-line wrapper) and in a tribe that lives in a browser (`app/ui/soloserver.js`). What such a file may use: [COPIES.md](COPIES.md).
+
+| File | What it does | Doc |
+| --- | --- | --- |
+| [board.js](../app/ui/both/board.js) | Approval board: proposals, votes, milestones and VISION.md |  |
+| [bugs.js](../app/ui/both/bugs.js) | Bug inbox: self-sorting (triage by brain or heuristics), self-healing (duplicates merge, bugs resolve when their linked task is done) |  |
+| [hubinbox.js](../app/ui/both/hubinbox.js) | Home's Messages: the newest line of every conversation the person can read, across all their projects |  |
+| [hubtasks.js](../app/ui/both/hubtasks.js) | Home's "Your tasks": the open tasks given to you or taken by you, across every project you can see, and how many open tasks nobody has taken yet | [HOME-AND-FLINT-PANE](HOME-AND-FLINT-PANE.md) |
+| [lanes.js](../app/ui/both/lanes.js) | The Work board: one place that sorts what a tribe keeps track of, so nothing said in chat gets lost and the group stays true to its principles | [BOARD-RESEARCH](BOARD-RESEARCH.md) [WORK-BOARD-PLAN](WORK-BOARD-PLAN.md) |
+| [meetings.js](../app/ui/both/meetings.js) | p14: scheduled meetings. A meeting is a calendar event (server/plan.js, calendar/&lt;id&gt;.md) with kind: 'meeting' and: scope 'project' (everyone in the… |  |
+| [moving.js](../app/ui/both/moving.js) | What a project takes along when it moves or is saved in a file, beside its tasks, pages and chat: bugs and decisions, the rest of the Work board… |  |
+| [msgsearch.js](../app/ui/both/msgsearch.js) | Message search: one index over the chat messages a member can read, kept in memory and up to date as messages come in, change or go away |  |
+| [plan.js](../app/ui/both/plan.js) | Planning: calendar events (calendar/&lt;id&gt;.md), task due dates, and reminders |  |
+| [rituals.js](../app/ui/both/rituals.js) | Rituals: recurring company check-ins built on the calendar (server/plan.js) and the doc templates (app/ui/doctpl.js) |  |
+| [sched.js](../app/ui/both/sched.js) | p16: scheduled messages and reminders (app/ui/sched.js) |  |
+| [sitesuggest.js](../app/ui/both/sitesuggest.js) | Suggested changes to a project's website, drawn from what the tribe said |  |
+| [storehouse.js](../app/ui/both/storehouse.js) | The storehouse: the Work board's last chip | [WORK-BOARD-PLAN](WORK-BOARD-PLAN.md) |
+| [suggest.js](../app/ui/both/suggest.js) | The tribe's suggestion engine, host side | [SUGGESTIONS](SUGGESTIONS.md) |
+| [votes.js](../app/ui/both/votes.js) | Team votes in chat. A vote is a chat message with a `vote` field, so it lives in the project's chat file next to the conversation it came from, and… |  |
 
 ## The design canvas
 
@@ -806,4 +830,4 @@ New here? Read the short tour in [HANDOFF.md](../HANDOFF.md) first, then look a 
 | [try-app-builds.js](../scripts/dev/try-app-builds.js) | Builds and opens, on GitHub, the apps that TribeCode makes for people (Publish &gt; Android app, Computer app, iPhone app) | [PUBLISH](PUBLISH.md) |
 | [vapid-keys.js](../scripts/dev/vapid-keys.js) | Prints a fresh Web Push (VAPID) key pair as environment variables for hosts whose files get wiped (Render's free plan): set both on the service and… |  |
 
-732 files.
+749 files.

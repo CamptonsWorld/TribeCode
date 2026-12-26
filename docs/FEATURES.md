@@ -44,7 +44,7 @@ Every tribe has one home, and you can change it later:
 | **This browser** | Start alone with nothing installed. Move it to the cloud or a computer when friends join; everything you made comes along: chat, tasks, docs, files, whiteboards, notes, and the website, app or game. |
 | **Your own server** | Render, a VPS or Docker. See [HOSTING.md](HOSTING.md) and [CLOUD.md](CLOUD.md). |
 
-**Sharing and backup** (the dot on the flame, or ask Flint) says which one you have and has every way to change it. Any **Free cloud** button there, or in **Agents › ⋯ › Where your tribe runs**, moves a tribe from a computer to the cloud: every project goes with its code, designs, docs, tasks and chat, the old place shows everyone the new address, and friends join again with the new link. More: [CLOUD-TRIBES.md](CLOUD-TRIBES.md), [ONLINE-MODES.md](ONLINE-MODES.md).
+**Sharing and backup** (the dot on the flame, or ask Flint) says which one you have and has every way to change it. Any **Free cloud** button there, or in **Agents › ⋯ › Where your tribe runs**, moves a tribe from a computer to the cloud: every project goes with its code, designs, docs, tasks, chat, bugs, ideas and dates, the old place shows everyone the new address, and friends join again with the new link. More: [CLOUD-TRIBES.md](CLOUD-TRIBES.md), [ONLINE-MODES.md](ONLINE-MODES.md).
 
 Some tribes start from an idea on World of Ideas. Those know what they're for from the first message, link back to **The idea**, and share counts only (never names or words) with its page unless the host turns that off. See [TRIBE-ORIGIN.md](TRIBE-ORIGIN.md).
 

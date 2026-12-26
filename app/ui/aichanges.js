@@ -58,14 +58,14 @@
     const rows = rowsOf(d), seen = Date.parse(d.seen) || 0;
     if (!d.agents.length) return `<div class="coord-empty"><b>No agent yet</b><span>When someone's agent changes something, it shows up here.</span></div><div class="aich-empty-acts"><button type="button" class="btn primary" data-aich-add>Add an agent</button></div>`;
     if (!rows.length) return `<div class="coord-empty"><b>${d.changes.length ? 'Nothing matches' : 'Nothing yet'}</b><span>${d.changes.length ? 'Try All, or another agent.' : 'When an agent saves a file in a project, it shows up in this list.'}</span></div>`;
-    let marked = false, i = 0;
+    let marked = false;
     const out = [];
     const anyNew = seen && rows.some(c => Date.parse(c.at) > seen);
     if (anyNew) out.push(`<li class="aich-mark" data-aich-mark="new" role="presentation">New since you last looked</li>`);
     for (const c of rows) {
       if (anyNew && !marked && !(Date.parse(c.at) > seen)) { marked = true; out.push('<li class="aich-mark" data-aich-mark="old" role="presentation">Earlier</li>'); }
       const sub = [st.agent ? '' : `${c.agentName}${c.ownerName ? ` (${c.ownerName}'s)` : ''}`, d.projects.length > 1 || !st.project ? c.projectName : '', T(c.files === 1 ? '1 file' : '{n} files', { n: c.files || 0 }), ago(c.at)].filter(Boolean).join(' · ');
-      out.push(`<li><button type="button" class="aich-row" data-aich-i="${i++}" data-aich-id="${esc(c.id)}" data-aich-state="${c.state}">
+      out.push(`<li><button type="button" class="aich-row" data-aich-id="${esc(c.id)}">
         <span class="aich-pill" data-s="${c.state}">${STATE[c.state] || c.state}</span>
         <span class="aich-row-t"><b>${esc(window.TribeAgentView ? window.TribeAgentView.titleOf(c) : c.title || 'A change')}</b><small>${esc(sub)}${c.note ? ` · “${esc(c.note)}”` : ''}</small></span>
         <span class="aich-go" aria-hidden="true">See the differences</span></button>${actsHtml(c)}</li>`);
@@ -94,7 +94,11 @@
     const rf = el.querySelector('[data-aich-refresh]'); if (rf) rf.onclick = () => render(el);
     const add = el.querySelector('[data-aich-add]'); if (add) add.onclick = () => window.TribeInviteAgent && window.TribeInviteAgent.open && window.TribeInviteAgent.open();
     const card = el.querySelector('[data-aich-card]'); if (card) card.onclick = () => window.TribeAiCan.open(card.dataset.aichCard);
-    const act = async (b, fn, done) => { b.disabled = true; try { await fn(); if (done) toast(T(done)); await render(el); } catch (e) { toast(e.message); if (b.isConnected) b.disabled = false; } };
+    const act = async (b, fn, done) => {
+      const on = el.contains(document.activeElement), at = rows().findIndex(r => r.parentElement.contains(b)); b.disabled = true;
+      try { await fn(); if (done) toast(T(done)); await render(el); } catch (e) { toast(e.message); if (b.isConnected) b.disabled = false; return; }
+      const l = rows(), r = l[Math.min(at, l.length - 1)]; if (r && on && document.activeElement === document.body) r.focus({ preventScroll: true });   // the button you pressed is gone: J goes on from this place
+    };
     el.querySelectorAll('[data-aich-do]').forEach(b => b.onclick = () => {
       const c = d.changes.find(x => x.id === b.dataset.id), V = window.TribeAgentView, k = b.dataset.aichDo; if (!c || !V) return;
       if (k === 'undo') return act(b, () => V.undo(c));

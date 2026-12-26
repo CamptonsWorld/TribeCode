@@ -176,7 +176,7 @@ module.exports = function company({ P, base, store, broadcast, postChat = () => 
   function writeDecision(pid, { title, why, kind, by, ref, file }) {
     const d = new Date(), name = file || `${day(d)}-${slug(title)}`;
     return P.inProject(pid, () => {
-      const rel = `decisions/${name}.md`;
+      const rel = store.own(`decisions/${name}.md`);
       if (file && store.readMd(rel)) return null;   // already logged (approvals broadcast more than once)
       store.writeMd(rel, { date: day(d), at: d.toISOString(), by: by || null, kind, why: s(why, 600), ...(ref ? { ref } : {}) }, `# ${s(title, 200)}\n\n${ml(why, 2000) || ''}`.trim() + '\n');
       broadcast({ type: 'company', project: pid });

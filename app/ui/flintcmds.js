@@ -86,7 +86,15 @@
     'suggest.why'() { return SG('why'); },
     async timer(s, H) {
       const secs = s.slots.secs; if (!secs) return { text: 'For how long?', acts: [['5 minutes', 'ask', 'set a timer for 5 minutes'], ['10 minutes', 'ask', 'set a timer for 10 minutes'], ['25 minutes', 'ask', 'set a timer for 25 minutes']] };
-      const what = String(s.slots.what || '').trim(), id = setTimeout(() => {
+      const what = String(s.slots.what || '').trim();
+      if (s.slots.remind && what && secs >= 60 && H.connected()) {   // "remind me in 20 minutes to check the oven": the tribe's own reminder comes even when this page is closed by then
+        try {
+          const r = await C.api('/sched/remind', { method: 'POST', body: { at: new Date(Date.now() + secs * 1000).toISOString(), text: what[0].toUpperCase() + what.slice(1) } });
+          H.pushUndo(`the reminder “${what}”`, () => C.api('/sched/' + encodeURIComponent(r.item.id), { method: 'DELETE' }));
+          return { text: `I’ll remind you in ${dur(secs)} (at ${at(secs * 1000)}) to ${what}. Say “undo” to cancel it.` };
+        } catch {}   // no tribe to keep it: the timer below, in this page
+      }
+      const id = setTimeout(() => {
         timers.delete(id); const line = `⏰ Time’s up${what ? `: ${what}` : ''}.`;
         toast(line); if (window.TribeFlint && window.TribeFlint.say) window.TribeFlint.say(line);
         try { if (window.Notification && Notification.permission === 'granted' && document.hidden) new Notification('TribeCode', { body: line }); } catch {}

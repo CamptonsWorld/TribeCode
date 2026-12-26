@@ -1342,7 +1342,9 @@
     "make a proposal",
     "decide together",
     "start a poll",
-    "ask the group to choose"
+    "ask the group to choose",
+    "how do votes work",
+    "how does voting work"
    ],
    "steps": [
     "Open Proposals and press {newvote}. Ctrl K finds it.",
@@ -2433,7 +2435,7 @@
      "text": "Open Invite, then An agent, and pick the app you use. Tell your AI gives you one sentence to paste into its chat box. No terminal.",
      "show": {
       "open": "ai",
-      "sel": "#ic-body"
+      "sel": "#ic-body, #invite-modal .io-cant"
      }
     },
     {
@@ -2442,7 +2444,7 @@
      "text": "In the same place, pick a tone and say in your own words how it should talk. Only you can change it.",
      "show": {
       "open": "ai",
-      "sel": ".ais, #ic-body"
+      "sel": ".ais, #ic-body, #invite-modal .io-cant"
      }
     },
     {

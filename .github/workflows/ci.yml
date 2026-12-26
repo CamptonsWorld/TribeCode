@@ -30,6 +30,7 @@ jobs:
         env: { TRIBE_NO_DOWNLOAD: '1', TRIBE_TEST: '1' }
         run: |
           git config --global user.name "TribeCode CI"; git config --global user.email "ci@tribecode.org"
+          node app/test/suite_whole_test.js
           node app/test/bundle_test.js
           node app/test/sidecar_boot_test.js
           node app/test/ot_test.js
@@ -38,8 +39,12 @@ jobs:
           node app/test/shell_bundle_live_test.js
           node app/test/first_visit_live_test.js
           node app/test/live_pages_test.js
+          node app/test/moving_test.js
+          node app/test/solo_store_test.js
+          node app/test/today_test.js
           node app/test/standup_test.js
           node app/test/agents_area_test.js
+          node app/test/git_busy_test.js
           node app/test/handout_test.js
           node scripts/dev/pwa-audit.js
           python3 app/test/security_test.py
@@ -59,6 +64,10 @@ jobs:
           python3 app/test/e2e_chat_at_once.py
           python3 app/test/e2e_away_work.py
           python3 app/test/e2e_page_together.py
+          python3 app/test/e2e_tabs_apart.py
+          python3 app/test/e2e_solo_tabs.py
+          python3 app/test/e2e_solo_server.py
+          python3 app/test/e2e_move_work.py
           python3 app/test/e2e_session.py
           python3 app/test/e2e_outbox.py
           python3 app/test/e2e_ai_allow.py

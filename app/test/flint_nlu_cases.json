@@ -48,10 +48,10 @@
   },
   {
    "t": "remind me to call the venue friday at 3pm",
-   "i": "task.add",
+   "i": "remind.add",
    "s": {
-    "title": "Call the venue",
-    "due": "2026-11-13",
+    "what": "Call the venue",
+    "date": "2026-11-13",
     "time": "15:00"
    }
   },
@@ -196,9 +196,10 @@
   },
   {
    "t": "remind me to stretch in 2 hours",
-   "i": "task.add",
+   "i": "remind.add",
    "s": {
-    "title": "Stretch"
+    "what": "Stretch",
+    "secs": 7200
    }
   },
   {
@@ -2699,6 +2700,198 @@
    "i": null
   },
   {
+   "t": "remind me tomorrow at 9 to call Sam",
+   "i": "remind.add",
+   "s": {
+    "what": "Call Sam",
+    "date": "2026-11-11",
+    "time": "09:00"
+   }
+  },
+  {
+   "t": "remind me at 5pm to feed the cat",
+   "i": "remind.add",
+   "s": {
+    "what": "Feed the cat",
+    "time": "17:00"
+   }
+  },
+  {
+   "t": "remind me to call Sam tomorrow at 9",
+   "i": "remind.add",
+   "s": {
+    "what": "Call Sam",
+    "date": "2026-11-11",
+    "time": "09:00"
+   }
+  },
+  {
+   "t": "tomorrow at 9 remind me to call Sam",
+   "i": "remind.add",
+   "s": {
+    "what": "Call Sam",
+    "date": "2026-11-11",
+    "time": "09:00"
+   }
+  },
+  {
+   "t": "set a reminder for 5pm to stretch",
+   "i": "remind.add",
+   "s": {
+    "what": "Stretch",
+    "time": "17:00"
+   }
+  },
+  {
+   "t": "remind me that the build is due friday 9am",
+   "i": "remind.add",
+   "s": {
+    "what": "The build is due friday 9am",
+    "date": "2026-11-13",
+    "time": "09:00"
+   }
+  },
+  {
+   "t": "remind me tomorrow morning at 7 to water the plants",
+   "i": "remind.add",
+   "s": {
+    "what": "Water the plants",
+    "date": "2026-11-11",
+    "time": "07:00"
+   }
+  },
+  {
+   "t": "remind me on friday to pay rent",
+   "i": "task.add",
+   "s": {
+    "title": "Pay rent",
+    "due": "2026-11-13"
+   }
+  },
+  {
+   "t": "remind me in 20 minutes to check the oven",
+   "i": "timer",
+   "s": {
+    "secs": 1200
+   }
+  },
+  {
+   "t": "what's left to do",
+   "i": "task.list",
+   "s": {
+    "which": "open"
+   }
+  },
+  {
+   "t": "what do we still have to do",
+   "i": "task.list",
+   "s": {
+    "which": "open"
+   }
+  },
+  {
+   "t": "anything left to do",
+   "i": "task.list"
+  },
+  {
+   "t": "what needs to be done",
+   "i": "task.list"
+  },
+  {
+   "t": "when is the next meeting",
+   "i": "cal.show",
+   "s": {
+    "when": "next"
+   }
+  },
+  {
+   "t": "any meetings coming up",
+   "i": "cal.show",
+   "s": {
+    "when": "next"
+   }
+  },
+  {
+   "t": "schedule a meeting tomorrow at 3",
+   "i": "event.add",
+   "s": {
+    "what": "meeting",
+    "date": "2026-11-11",
+    "time": "15:00"
+   }
+  },
+  {
+   "t": "schedule a call tonight",
+   "i": "event.add",
+   "s": {
+    "what": "call",
+    "date": "2026-11-10",
+    "time": "20:00"
+   }
+  },
+  {
+   "t": "start a vote",
+   "i": "vote.start"
+  },
+  {
+   "t": "make a poll: pizza or pasta",
+   "i": "vote.start",
+   "s": {
+    "q": "Pizza or pasta?"
+   }
+  },
+  {
+   "t": "make a poll about lunch: pizza, pasta or sushi",
+   "i": "vote.start",
+   "s": {
+    "q": "Lunch?"
+   }
+  },
+  {
+   "t": "let's vote on the name",
+   "i": "vote.start",
+   "s": {
+    "q": "The name?"
+   }
+  },
+  {
+   "t": "start a vote: should we add dark mode?",
+   "i": "vote.start",
+   "s": {
+    "q": "Should we add dark mode?"
+   }
+  },
+  {
+   "t": "ask everyone to vote on the new logo",
+   "i": "vote.start",
+   "s": {
+    "q": "The new logo?"
+   }
+  },
+  {
+   "t": "vote on whether we should ship today",
+   "i": "vote.start",
+   "s": {
+    "q": "Should we ship today?"
+   }
+  },
+  {
+   "t": "who are you",
+   "i": "flint.who"
+  },
+  {
+   "t": "what is Flint",
+   "i": "flint.who"
+  },
+  {
+   "t": "are you a robot",
+   "i": "flint.who"
+  },
+  {
+   "t": "who am i here",
+   "i": "me.who"
+  },
+  {
    "t": "ad a task to buy milk",
    "i": "task.add",
    "s": {
@@ -2749,20 +2942,20 @@
   },
   {
    "t": "remnd me to call the venue friday at 3pm",
-   "i": "task.add",
+   "i": "remind.add",
    "s": {
-    "title": "Call the venue",
-    "due": "2026-11-13",
+    "what": "Call the venue",
+    "date": "2026-11-13",
     "time": "15:00"
    },
    "v": "typo"
   },
   {
    "t": "remind me to call the venue friday at 3pm thanks",
-   "i": "task.add",
+   "i": "remind.add",
    "s": {
-    "title": "Call the venue",
-    "due": "2026-11-13",
+    "what": "Call the venue",
+    "date": "2026-11-13",
     "time": "15:00"
    },
    "v": "wrap"
@@ -2927,9 +3120,10 @@
   },
   {
    "t": "can you remind me to stretch in 2 hours",
-   "i": "task.add",
+   "i": "remind.add",
    "s": {
-    "title": "Stretch"
+    "what": "Stretch",
+    "secs": 7200
    },
    "v": "wrap"
   },
@@ -4966,6 +5160,207 @@
    "v": "wrap"
   },
   {
+   "t": "remnd me tomorrow at 9 to call Sam",
+   "i": "remind.add",
+   "s": {
+    "what": "Call Sam",
+    "date": "2026-11-11",
+    "time": "09:00"
+   },
+   "v": "typo"
+  },
+  {
+   "t": "could you remind me tomorrow at 9 to call Sam for me",
+   "i": "remind.add",
+   "s": {
+    "what": "Call Sam",
+    "date": "2026-11-11",
+    "time": "09:00"
+   },
+   "v": "wrap"
+  },
+  {
+   "t": "ok so remind me at 5pm to feed the cat",
+   "i": "remind.add",
+   "s": {
+    "what": "Feed the cat",
+    "time": "17:00"
+   },
+   "v": "wrap"
+  },
+  {
+   "t": "remnd me to call Sam tomorrow at 9",
+   "i": "remind.add",
+   "s": {
+    "what": "Call Sam",
+    "date": "2026-11-11",
+    "time": "09:00"
+   },
+   "v": "typo"
+  },
+  {
+   "t": "flint tomorrow at 9 remind me to call Sam",
+   "i": "remind.add",
+   "s": {
+    "what": "Call Sam",
+    "date": "2026-11-11",
+    "time": "09:00"
+   },
+   "v": "wrap"
+  },
+  {
+   "t": "hey flint, set a reminder for 5pm to stretch",
+   "i": "remind.add",
+   "s": {
+    "what": "Stretch",
+    "time": "17:00"
+   },
+   "v": "wrap"
+  },
+  {
+   "t": "remnd me tomorrow morning at 7 to water the plants",
+   "i": "remind.add",
+   "s": {
+    "what": "Water the plants",
+    "date": "2026-11-11",
+    "time": "07:00"
+   },
+   "v": "typo"
+  },
+  {
+   "t": "please remind me tomorrow morning at 7 to water the plants",
+   "i": "remind.add",
+   "s": {
+    "what": "Water the plants",
+    "date": "2026-11-11",
+    "time": "07:00"
+   },
+   "v": "wrap"
+  },
+  {
+   "t": "remind me on friday to pay rent please",
+   "i": "task.add",
+   "s": {
+    "title": "Pay rent",
+    "due": "2026-11-13"
+   },
+   "v": "wrap"
+  },
+  {
+   "t": "remnd me in 20 minutes to check the oven",
+   "i": "timer",
+   "s": {
+    "secs": 1200
+   },
+   "v": "typo"
+  },
+  {
+   "t": "ok so what's left to do",
+   "i": "task.list",
+   "s": {
+    "which": "open"
+   },
+   "v": "wrap"
+  },
+  {
+   "t": "what do we still have to do thanks",
+   "i": "task.list",
+   "s": {
+    "which": "open"
+   },
+   "v": "wrap"
+  },
+  {
+   "t": "hey flint, what needs to be done",
+   "i": "task.list",
+   "v": "wrap"
+  },
+  {
+   "t": "can you when is the next meeting",
+   "i": "cal.show",
+   "s": {
+    "when": "next"
+   },
+   "v": "wrap"
+  },
+  {
+   "t": "schedule a meeting tomorrow at 3 please",
+   "i": "event.add",
+   "s": {
+    "what": "meeting",
+    "date": "2026-11-11",
+    "time": "15:00"
+   },
+   "v": "wrap"
+  },
+  {
+   "t": "shedule a call tonight",
+   "i": "event.add",
+   "s": {
+    "what": "call",
+    "date": "2026-11-10",
+    "time": "20:00"
+   },
+   "v": "typo"
+  },
+  {
+   "t": "could you schedule a call tonight for me",
+   "i": "event.add",
+   "s": {
+    "what": "call",
+    "date": "2026-11-10",
+    "time": "20:00"
+   },
+   "v": "wrap"
+  },
+  {
+   "t": "make a poll: pizza or pasta thanks",
+   "i": "vote.start",
+   "s": {
+    "q": "Pizza or pasta?"
+   },
+   "v": "wrap"
+  },
+  {
+   "t": "flint make a poll about lunch: pizza, pasta or sushi",
+   "i": "vote.start",
+   "s": {
+    "q": "Lunch?"
+   },
+   "v": "wrap"
+  },
+  {
+   "t": "can you start a vote: should we add dark mode?",
+   "i": "vote.start",
+   "s": {
+    "q": "Should we add dark mode?"
+   },
+   "v": "wrap"
+  },
+  {
+   "t": "please ask everyone to vote on the new logo",
+   "i": "vote.start",
+   "s": {
+    "q": "The new logo?"
+   },
+   "v": "wrap"
+  },
+  {
+   "t": "could you who are you for me",
+   "i": "flint.who",
+   "v": "wrap"
+  },
+  {
+   "t": "ok so what is Flint",
+   "i": "flint.who",
+   "v": "wrap"
+  },
+  {
+   "t": "flint who am i here",
+   "i": "me.who",
+   "v": "wrap"
+  },
+  {
    "t": "could you jot that the venue wants a deposit",
    "i": "note.add",
    "v": "held"
@@ -5024,11 +5419,6 @@
    "s": {
     "due": "2026-11-16"
    },
-   "v": "held"
-  },
-  {
-   "t": "what's left to do",
-   "i": "task.list",
    "v": "held"
   },
   {
@@ -5323,6 +5713,62 @@
   {
    "t": "optimize our database queries",
    "i": null,
+   "v": "held"
+  },
+  {
+   "t": "remind me on monday at 10 to send the invoice",
+   "i": "remind.add",
+   "s": {
+    "what": "Send the invoice",
+    "date": "2026-11-16",
+    "time": "10:00"
+   },
+   "v": "held"
+  },
+  {
+   "t": "set a reminder tomorrow at 4pm to pick up the cake",
+   "i": "remind.add",
+   "s": {
+    "what": "Pick up the cake",
+    "date": "2026-11-11",
+    "time": "16:00"
+   },
+   "v": "held"
+  },
+  {
+   "t": "what tasks are left",
+   "i": "task.list",
+   "v": "held"
+  },
+  {
+   "t": "when's our next demo",
+   "i": "cal.show",
+   "s": {
+    "when": "next"
+   },
+   "v": "held"
+  },
+  {
+   "t": "let's do a poll: blue, green or grey",
+   "i": "vote.start",
+   "v": "held"
+  },
+  {
+   "t": "run a vote on the release date",
+   "i": "vote.start",
+   "s": {
+    "q": "The release date?"
+   },
+   "v": "held"
+  },
+  {
+   "t": "can everyone vote on the boss design",
+   "i": "vote.start",
+   "v": "held"
+  },
+  {
+   "t": "what should i call you",
+   "i": "flint.who",
    "v": "held"
   }
  ]

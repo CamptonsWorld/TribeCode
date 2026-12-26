@@ -167,7 +167,7 @@
       const entries = Object.entries(r.files || {});
       for (const [k, b64] of Object.entries(r.binary || {})) { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); entries.push([k, u]); }
       const who = String(S.get().name || 'me').replace(/[^\w -]+/g, '').trim() || 'me';
-      const out = await E.save(E.zip(entries, 'application/zip'), `TribeCode data ${who} ${new Date().toISOString().slice(0, 10)}.zip`, { desktop: false });
+      const out = await E.save(E.zip(entries, 'application/zip'), `TribeCode data ${who} ${window.TribeUI.today()}.zip`, { desktop: false });
       const c = r.counts || {}; toast(out && out.path ? `Saved to ${out.path}` : `Saved: ${c.messages || 0} messages, ${c.tasks || 0} tasks, ${c.docs || 0} docs, ${c.files || 0} files`);
       window.__tcMyData = { counts: c, names: entries.map(e => e[0]) };
     } catch (e) { toast(e.message || 'Could not gather your data'); }

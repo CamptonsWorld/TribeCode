@@ -106,7 +106,7 @@ def phone_only(b, errors):
 
     # 2. calendar: an event, the view draws with no crash (it used to throw on a missing list)
     r = call(pg, "POST", "/calendar", {"title": "Playtest", "start": time.strftime("%Y-%m-%dT18:00:00.000Z"), "duration": 45}); assert r["ok"], r
-    cal = call(pg, "GET", "/calendar?from=2020-01-01T00:00:00Z&to=2100-01-01T00:00:00Z"); assert cal["ok"] and len(cal["d"]["occurrences"]) == 1, cal
+    day = lambda n: time.strftime("%Y-%m-%dT00:00:00Z", time.gmtime(time.time() + n * 86400)); cal = call(pg, "GET", f"/calendar?from={day(-2)}&to={day(30)}"); assert cal["ok"] and len(cal["d"]["occurrences"]) == 1, cal
     pg.evaluate("TribeShell.go('calendar')"); pg.wait_for_selector("#view-calendar:not(.hidden)", timeout=8000); pg.wait_for_timeout(500)
 
     # 3. Money: an entry and the summary

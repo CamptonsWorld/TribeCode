@@ -75,13 +75,20 @@
     return { on: true, agentsOff: false, canSet: false, desks: [...people, ...bots].map((x, i) => ({ ...x, seat: i, look: looks[x.id] || null })), at: iso(), layout: null, set: 'office', me: 'me', myLook: looks.me || null,
       board: { todo: open.filter(t => t.status !== 'doing').length, doing: open.filter(t => t.status === 'doing').length, requests: 0, top: open.slice(0, 4).map(t => ({ id: t.id, title: t.title, who: (member(t.assignee) || {}).name || null, status: t.status })) } };
   }
-  function owners() {
-    return [
-      { id: 'claude', name: (member('claude') || {}).name || 'Claude', kind: 'agent', lanes: [{ area: 'src/levels/' }], claims: [{ path: 'src/levels/willow-marsh.js' }] },
-      { id: 'claude-maya', name: 'Maya\'s Claude', kind: 'agent', lanes: [{ area: 'src/ui/' }], claims: [{ path: 'src/ui/title-screen.js' }] },
-      { id: 'jay', name: 'Jay', kind: 'person', color: colorOf('jay'), lanes: [{ area: 'src/art/' }, { area: 'docs/art-direction.md' }], claims: [] },
-      { id: 'rio', name: 'Rio', kind: 'person', color: colorOf('rio'), lanes: [{ area: 'src/audio/' }], claims: [] },
-    ];
+  // who looks after what: areas, files somebody is in right now, and their tasks (server/coord.js, the Ownership tab)
+  function areas() {
+    const T = tourState(), at = iso(Date.now() - 42 * 60e3);
+    return T.areas || (T.areas = {
+      lanes: [['claude', 'src/levels/'], ['claude-maya', 'src/ui/'], ['jay', 'src/art/'], ['jay', 'docs/art-direction.md'], ['rio', 'src/audio/']].map(([owner, area], i) => ({ id: 'lane-' + (i + 1), area, owner, note: '' })),
+      claims: [['claude', 'src/levels/willow-marsh.js'], ['claude-maya', 'src/ui/title-screen.js']].map(([by, path], i) => ({ id: 'claim-' + (i + 1), by, path, note: '', at })),
+    });
+  }
+  function ownership() {
+    const { lanes, claims } = areas(), rows = new Map();
+    const row = id => { if (!rows.has(id)) { const m = member(id) || {}; rows.set(id, { id, name: m.name || id, kind: m.role === 'agent' ? 'agent' : 'person', owner: m.owner || null, color: m.color || '#6C7CFF', claims: [], lanes: [], tasks: [] }); } return rows.get(id); };
+    claims.forEach(c => row(c.by).claims.push(c)); lanes.forEach(l => row(l.owner).lanes.push(l));
+    (db().tasks[PID] || []).filter(t => t.assignee && t.status !== 'done').forEach(t => row(t.assignee).tasks.push({ id: t.id, title: t.title, status: t.status }));
+    return { owners: [...rows.values()].sort((a, b) => b.claims.length + b.lanes.length - a.claims.length - a.lanes.length), lanes, warnings: [] };
   }
   function siteHtml(w, d) {
     const p = (d.projects || []).find(x => x.id === PID) || {}, f = w.fields;
@@ -122,7 +129,14 @@
       const h = T.handoffs.find(x => x.id === c);
       if (h && POST && e === 'take') { h.status = 'taken'; h.to = 'me'; h.taken = iso(); K().save(); return ok({ handoff: h }); }
     }
-    if (a === 'coord' && GET && b === 'ownership') return ok({ owners: owners(), warnings: [] });
+    if (a === 'coord' && GET && b === 'ownership') return ok(ownership());
+    if (a === 'coord' && (b === 'lanes' || b === 'claims')) {
+      const T = areas(), one = c && T[b].find(x => x.id === c), area = String((body || {}).area || '').trim().slice(0, 200), who = member((body || {}).owner || (body || {}).to || 'me');
+      const done = x => { K().save(); K().push({ type: 'coord', kind: 'ownership' }); return ok(x); };
+      if (b === 'lanes' && POST && !c && area && who) { const l = { id: 'lane-' + K().rid(6), area, owner: who.id, note: '' }; T.lanes.push(l); return done({ lane: l }); }
+      if (b === 'lanes' && one && method === 'DELETE') { T.lanes = T.lanes.filter(x => x !== one); return done({ ok: true }); }
+      if (b === 'claims' && one && POST && e === 'handoff' && who) { one.by = who.id; one.at = iso(); return done({ ok: true }); }
+    }
     if (a === 'agents' && b === 'channel') {
       const T = tourState();
       if (GET) return ok({ messages: T.channel.slice(-(Number(q.get('limit')) || 20)) });

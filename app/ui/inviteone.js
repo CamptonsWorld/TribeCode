@@ -78,7 +78,7 @@
   }
 
   // p10: when an invite can't be made right now, one friendly line with the reason and the one fix, never a raw error box.
-  //   demo      "The demo can't invite real people" · Start my own tribe
+  //   demo      "The demo can't invite real people" (an agent: "can't connect a real agent") · Start my own tribe
   //   offline   "<why it can't be reached>. Invites work again when it's back." · Try again, and the tribe link from last
   //             time to copy (it works again once the tribe is back)
   //   other     "Couldn't make it just now" + the server's own sentence · Try again
@@ -91,7 +91,11 @@
     if (!el) return;
     const msg = String((err && err.message) || err || ''), D = window.TribeStatus && window.TribeStatus.now();
     let kind = 'other', title = 'Couldn’t make it just now', line = msg && !/needs the tribe online|failed to fetch|networkerror|load failed/i.test(msg) ? msg : 'Something got in the way. It usually works on a second try.', act = ['again', 'Try again'];
-    if (demoNow()) { kind = 'demo'; title = 'The demo can’t invite real people'; line = 'Everything here stays in this browser. Start your own tribe and invite friends there; it takes a minute.'; act = ['own', 'Start my own tribe']; }
+    if (demoNow()) {
+      kind = 'demo'; act = ['own', 'Start my own tribe'];
+      [title, line] = st && st.who === 'agent' ? ['The demo can’t connect a real agent', 'Everything here stays in this browser. Start your own tribe and bring your agent there; it takes a minute.']
+        : ['The demo can’t invite real people', 'Everything here stays in this browser. Start your own tribe and invite friends there; it takes a minute.'];
+    }
     else if (offNow() || /needs the tribe online|failed to fetch|networkerror|load failed/i.test(msg)) { kind = 'offline'; title = (D && D.who) || 'Your tribe can’t be reached right now'; line = 'Invites work again when it’s back. Anything you type meanwhile waits and sends by itself.'; act = ['again', 'Try again']; }
     const prev = kind === 'offline' ? lastLink() : '';
     el.innerHTML = `<div class="io-cant" data-cant="${kind}" role="status"><span class="io-cant-dot" aria-hidden="true"></span><div class="io-cant-t"><b>${esc(T(title))}</b><small>${esc(T(line))}</small>

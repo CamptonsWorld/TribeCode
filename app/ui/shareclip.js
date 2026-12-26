@@ -233,12 +233,12 @@
   }
 
   // ---------- the tribe's suggestions: a clip when screens changed today ----------
-  const today = () => new Date().toISOString().slice(0, 10);
+  const today = () => window.TribeUI.today();
   const suggestProvider = { id: 'share', title: 'Share',
     async gather(ctx) { const pid = ctx && ctx.projectId; if (!pid || !connected()) return null; return { shots: await visuals(pid) }; },
     async suggest(ctx, g) {
       if (!g || !g.shots) return [];
-      const fresh = g.shots.filter(s => String(s.latest.at || '').slice(0, 10) === today()); if (!fresh.length) return [];
+      const fresh = g.shots.filter(s => window.TribeUI.today(new Date(s.latest.at || 0)) === today()); if (!fresh.length) return [];
       const who = id => (((C.state && C.state().members) || []).find(m => m.id === id) || {}).name || '';
       return [{ id: 'share-today-' + today(), title: "Make a clip of today's changes", why: F('{n} screens got a new picture today. A short clip shows the progress.', { n: fresh.length }),
         from: fresh.slice(0, 3).map(s => ({ kind: 'visual', ref: s.slug, who: who(s.latest.by) || s.name })),

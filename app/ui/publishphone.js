@@ -75,7 +75,7 @@
   }
 
   async function pages(pid, body) {
-    const tk = await token(); if (!tk) throw err(401, 'Connect GitHub on this phone first. It takes a minute and is free.', { needGithub: true });
+    const tk = await token(); if (!tk) throw err(401, 'Connect GitHub on this device first. It takes a minute and is free.', { needGithub: true });
     guard(pid);
     const d = destOf(pid), { files, meta } = finished(pid, body);
     if (files.length > MAX_FILES) throw err(413, `${files.length} files is more than a phone can send (${MAX_FILES}). Download the zip instead.`);
@@ -89,8 +89,8 @@
     let r;
     try { r = await core().pagesPublish({ fetch: realFetch, api: API(), token: tk, name, title: meta.title, desc: meta.desc, files: out, project: pid, message: `Publish ${meta.title} (version ${meta.version}) with TribeCode` }); }
     catch (e) {
-      if (e.status === 401) throw err(401, 'GitHub didn\'t accept the token on this phone. Connect GitHub again.', { needGithub: true });
-      if (e.status === 403 || e.status === 404) throw err(403, 'GitHub refused. The token on this phone can only change the projects you picked for it. To publish, make a token for all your projects with Administration, Contents, Pages and Workflows set to Read and write.', { needGithub: true });
+      if (e.status === 401) throw err(401, 'GitHub didn\'t accept the token on this device. Connect GitHub again.', { needGithub: true });
+      if (e.status === 403 || e.status === 404) throw err(403, 'GitHub refused. The token on this device can only change the projects you picked for it. To publish, make a token for all your projects with Administration, Contents, Pages and Workflows set to Read and write.', { needGithub: true });
       if (e.taken) throw err(409, e.message, { taken: true });
       throw err(502, 'GitHub: ' + String(e.message || 'did not answer').slice(0, 200));
     }

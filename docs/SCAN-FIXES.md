@@ -48,7 +48,8 @@ cut long task lists short.
 
 ![The move, before you press it](screenshots/cloud-move.png)
 
-- **Every project goes with its code, designs, docs, tasks and chat.** Big projects go in parts (`POST /api/import/more`),
+- **Every project goes with its code, designs, docs, tasks, chat, bugs, ideas, decisions and dates**, archived ones too, and
+  everything keeps its name, so links between them work. Your own reminders come along. Big projects go in parts (`POST /api/import/more`),
   so a long task list or chat arrives whole. For each project the screen then lists what arrived and what stayed.
 - **Stopping half way is safe.** The new tribe is remembered. Pressing **Try again**, even after a reload, goes on in the
   same one, and nothing arrives twice.
@@ -59,7 +60,8 @@ cut long task lists short.
 
 ![After the move](screenshots/cloud-move-done.png)
 
-**What stays, and the screen says so.** Uploaded files, boards, other channels, direct messages and archived projects. Of
+**What stays, and the screen says so.** Pictures and other uploaded files (a bug brings its own), whiteboards, notes, money,
+other channels and direct messages. A task that was somebody's says whose, because friends join the new place again. Of
 the code: keys and secrets, hidden files, links that lead out of the project, files over 4 MB, and what is over 2,000
 files or 24 MB in one project. The history of the code stays too. A project on public GitHub is cloned again in the
 cloud, with your unsaved edits on top. A private one arrives as files, and you sign in to GitHub there to connect it.

@@ -200,7 +200,8 @@ function send(res, status, body, headers = {}) {
   res.end(isObj ? JSON.stringify(body) : body);
 }
 // feat/group-styles: a refusal says who CAN do it (when a capability check just said no), so the app can offer "Ask them".
-const fail = (res, status, error) => { let need = null; if (status === 403 && res && res._me) { try { need = perms.refused(res._me); } catch {} } return send(res, status, need ? { error, need } : { error }); };
+// A status that is no number is the name of a fault underneath (ENOENT, EACCES): that is for the log, not for the person.
+const fail = (res, status, error) => { let need = null; if (!Number.isInteger(status)) { console.error(`${status}: ${error}`); return send(res, 500, { error: 'server error' }); } if (status === 403 && res && res._me) { try { need = perms.refused(res._me); } catch {} } return send(res, status, need ? { error, need } : { error }); };
 function readBody(req, limit = 256 * 1024) {
   if (req.tribeBody !== undefined) return Promise.resolve(req.tribeBody);   // already read once on the way (the relay try in /api/share/public)
   return new Promise((resolve, reject) => {
@@ -487,7 +488,7 @@ function handleCommands(channel, member, text) {
   const d = text.match(/^\/decide\s+(.+)/i);
   if (d) {
     const day = new Date().toISOString().slice(0, 10), title = d[1].trim().slice(0, 200);
-    store.writeMd(`decisions/${day}-${slug(title)}.md`, { date: day, by: member.id, channel }, `# ${title}\n\nDecided in #${channel}.`);
+    store.writeMd(store.own(`decisions/${day}-${slug(title)}.md`), { date: day, by: member.id, channel }, `# ${title}\n\nDecided in #${channel}.`);
     postChat(channel, 'tribecode', `Logged decision: **${title}**`);
   }
 }
@@ -556,10 +557,10 @@ function brainSave(text, by) {
 }
 
 let lastTaskAt = 0;   // a tribe that moves here makes hundreds at once: each gets a moment of its own, so no two share an id (the name of its file) and the board keeps their order
-function createTask({ title, by, status = 'backlog', assignee = null, source, extra, ...more }) {   // more: the text, a date, the steps… (taskcore.js)
+function createTask({ title, by, status = 'backlog', assignee = null, source, extra, ...more }, moved = {}) {   // more: the text, a date, the steps… (taskcore.js) · moved: { id, created, updated } of a task that was somewhere else before (soloimport.js)
   const now = new Date().toISOString(), at = lastTaskAt = Math.max(Date.now(), lastTaskAt + 1);
-  const t = { id: `t-${at.toString(36)}-${id(3).toLowerCase()}`, title: str(title, 200) || 'Untitled task', status: STATUSES.includes(status) ? status : 'backlog',
-    assignee, by, created: now, updated: now, order: at, source, body: '', due: null, project: P.current() || P.defaultId() };
+  const t = { id: moved.id || `t-${at.toString(36)}-${id(3).toLowerCase()}`, title: str(title, 200) || 'Untitled task', status: STATUSES.includes(status) ? status : 'backlog',
+    assignee, by, created: moved.created || now, updated: moved.updated || now, order: at, source, body: '', due: null, project: P.current() || P.defaultId() };
   TaskCore.put(t, more);
   if (extra && extra.request && extra.request.ch && extra.request.vote) t.request = { ch: String(extra.request.ch).slice(0, 80), vote: String(extra.request.vote).slice(0, 80) };   // a request card in chat (server/votes.js)
   return saveTask(t);
@@ -590,7 +591,7 @@ function originProgress() {
   return tribeOrigin.progress(tribe.origin, { members, tasks, lastAt });
 }
 const projectRepo = () => (P.get(P.current() || P.defaultId()) || {}).repo || null;
-const board = makeBoard({ store, id, slug, str, getMembers: () => members, broadcast, postChat, createTask: (o) => createTask(o), repo: projectRepo, brain, readVision, can: (me, cap) => perms.can(me, cap), counting: () => perms.counting(), passMark: perms.passMark });
+const board = makeBoard({ store, id, slug, str, getMembers: () => members, nameOf: x => nameOf(x), broadcast, postChat, createTask: (o) => createTask(o), repo: projectRepo, brain, readVision, can: (me, cap) => perms.can(me, cap), counting: () => perms.counting(), passMark: perms.passMark });
 const docs = makeDocs({ store, slug, str, broadcast, brain, postChat, onWrite: (d, prev) => docsx.onWrite(d, prev) });
 const bugs = makeBugs({ store, id, str, broadcast, postChat, brain, createTask: o => createTask(o), getTask: tid => loadTasks().find(t => t.id === tid), saveTask: t => saveTask(t), getMembers: () => members, tellAgent: (...x) => coord.tell(...x), can: (me, cap) => perms.can(me, cap), seePrivate: me => !!me && me.role !== 'agent' && (me.role === 'host' || perms.top(me) || perms.atLeast(me, 'admin')) });
 const nameOf = mid => (members.find(x => x.id === mid) || {}).name || (() => { try { return teamHub.formerName(mid); } catch { return null; } })() || 'someone';   // p16: people who left keep their name on old messages
@@ -972,7 +973,8 @@ function connectRepo(pid, gh) {   // bind owner/name as the project's code repos
   })().finally(() => repoBinding.delete(pid));
   repoBinding.set(pid, job); return job;
 }
-const soloImport = require('./soloimport')({ P, docs, postChat, store, str, createTask, rooms, base: baseStore, company: () => company, connectRepo, chatx, docsx, board, pins: { bring: (...a) => pinsHub.bring(...a) } });   // phone tribe -> host (docs/MOBILE.md)
+const movingParts = () => ({ bugs, lanes: lanesHub, suggest: suggestEngine, site: siteDesign.suggest, plan, sched, rituals, asks: coord });   // what a project takes along beside its tasks, docs and chat (app/ui/both/moving.js)
+const soloImport = require('./soloimport')({ P, docs, postChat, store, str, createTask, loadTasks: () => loadTasks(), rooms, base: baseStore, company: () => company, connectRepo, chatx, docsx, board, pins: { bring: (...a) => pinsHub.bring(...a) }, parts: movingParts, log: m => console.error('  ' + m) });   // phone tribe -> host (docs/MOBILE.md)
 const siteTpl = require('./sitetemplates')({ P, base: baseStore, siteDir: pid => showcase.siteDir(pid), postChat, nameOf, isManager: (pid, me) => !!me && me.role !== 'agent' && (me.role === 'host' || ((P.get(pid) || {}).members || {})[me.id] === 'host') });   // v0.25: site templates
 talent = require('./talent')({ P, base: baseStore, id, getMembers: () => members, nameOf, postChat, broadcast, bus, dms, approvals, askai, workshop, perms, makeInvite, linkFor, tribeName: () => tribe.name, ledger, loadTasks: () => loadTasks(), saveTask: t => saveTask(t), createTask: o => createTask(o), taskFlow,   // v0.27 company: Work (gigs, hiring, time bank, compute)
   joinProject: (mid, pid) => { const mem = memberById(mid); if (!mem) return; if (Array.isArray(mem.projects) && !mem.projects.includes(pid)) mem.projects.push(pid); P.addMember(pid, mid, P.scoped(mem) ? 'builder' : mem.role); saveMembers(); pushPresence(); rooms.pushProjects(); } });
@@ -1035,7 +1037,7 @@ const pinsHub = require('./pins')({ P, base: baseStore, broadcast, bus, getMembe
 const designCanvas = require('./canvas')({ P, base: baseStore, broadcast, perms, nameOf, memberColor: mid => (memberById(mid) || {}).color || '#F26B1D' });   // P1-A: the design canvas (server/canvas.js)   // feat/whiteboard: the shared team board (server/whiteboard.js)
 const designPlans = require('./designplans')({ P, base: baseStore, broadcast, perms });
 const motionStudio = require('./motionstudio')({ P, base: baseStore, broadcast, perms, requests: () => changeReq });
-const tribeCopy = require('./tribecopy')({ P, W, store, docs, loadTasks: () => loadTasks(), siteDesign, appCreator, motionStudio, tribe: () => tribe, nameOf: id => nameOf(id), slug: s => slug(s), root: baseStore.root, isLocal, saveTribe: t => baseStore.writeJSON('.tribe/tribe.json', t), broadcast: m => broadcast(m), unsavedSince: () => unsavedSince });   // fix/p12-copies: the tribe in one .tribe file
+const tribeCopy = require('./tribecopy')({ P, W, store, docs, docsx, pins: () => pinsHub, board, pinIds: ch => chatx.pinIds(ch), parts: () => movingParts(), loadTasks: () => loadTasks(), siteDesign, appCreator, motionStudio, tribe: () => tribe, nameOf: id => nameOf(id), slug: s => slug(s), root: baseStore.root, isLocal, saveTribe: t => baseStore.writeJSON('.tribe/tribe.json', t), broadcast: m => broadcast(m), unsavedSince: () => unsavedSince });   // fix/p12-copies: the tribe in one .tribe file
 // feat/cowork-editors: change requests across the creator tools (server/changereq.js). A request is an approval; when it
 // passes the change is applied here as one step and can be undone.
 const changeReq = require('./changereq')({ P, store: baseStore, perms, groupStyle, approvals, bus, broadcast: m => broadcast(m), getMembers: () => members, str, id, tools: {
@@ -2057,7 +2059,7 @@ async function apiInProject(req, res, url) {
       const body = await readBody(req), to = body.assignee && members.some(x => x.id === body.assignee) ? body.assignee : null;
       const was = madeBefore('task', me, body), had = was && loadTasks().find(x => x.id === was); if (had) return send(res, 200, { task: had });
       const no = taskFlow.canAssign(me, to); if (no) return fail(res, 403, no);
-      const t = createTask({ ...body, assignee: null, by: me.id, source: 'board' }); madeBefore('task', me, body, t.id);
+      const t = createTask({ ...body, assignee: null, by: me.id, source: 'board', extra: undefined }); madeBefore('task', me, body, t.id);
       if (!to) return send(res, 200, { task: t });
       t.assignee = to; taskFlow.assigned(t, null, me); return send(res, 200, { task: saveTask(t) });
     }

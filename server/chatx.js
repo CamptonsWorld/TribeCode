@@ -72,6 +72,7 @@ module.exports = function chatx({ onUpdate = null, store, id, str, getMembers, p
   const pinIds = ch => store.readJSON(pinsFile(ch), []);
   const pins = ch => pinIds(ch).map(i => find(ch, i)).filter(m => m && !m.deleted);
   const pushPins = ch => emit(ch, { type: 'chat-pins', channel: ch, pins: pins(ch) });
+  const bringPins = (ch, ids) => store.writeJSON(pinsFile(ch), [...new Set([...pinIds(ch), ...ids.filter(i => find(ch, i))])].slice(0, MAX_PINS));   // of a project that moves (server/soloimport.js)
 
   // ---------- search: newest first, every word must appear (text, transcript, file name, vote question) ----------
   function search(ch, q, limit = 30) {
@@ -492,5 +493,5 @@ module.exports = function chatx({ onUpdate = null, store, id, str, getMembers, p
     const t = str(text, 4000);
     return images.length === 1 ? postChat(ch, me.id, t, { media: images[0], ...extra }) : postChat(ch, me.id, t, { images, ...extra });
   }
-  return { postAs, postImages, route, onPost, command, askBrain, approvalAsked, mcpTools, appendNotes, receipt, votes, search, EMOJI, moved, bring, hasMedia, MAX_FILE };
+  return { postAs, postImages, route, onPost, command, askBrain, approvalAsked, mcpTools, appendNotes, receipt, votes, search, EMOJI, moved, bring, pinIds, bringPins, hasMedia, MAX_FILE };
 };

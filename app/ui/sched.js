@@ -24,6 +24,8 @@
   const DOW = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
   const pad = n => String(n).padStart(2, '0');
   const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const onlyHere = () => { const O = window.TribeOffline; return !!(O && O.solo && O.solo()); };   // a tribe that lives in this browser: its clock runs while a page of it is open
+  const h12 = () => { try { return new Intl.DateTimeFormat([], { hour: 'numeric' }).resolvedOptions().hour12 !== false; } catch { return true; } };
   const tz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { return ''; } };
 
   // ---------- times ----------
@@ -52,7 +54,7 @@
 
   // "in 20 min", "at 5pm", "tomorrow", "friday 9am", "17:30", "noon", "2026-12-01" -> { at: Date, day: bool, text: what is left }
   function parseWhen(input, now = new Date()) {
-    let s = ' ' + String(input || '') + ' ', day = null, time = null, rel = null;
+    let s = ' ' + String(input || '') + ' ', day = null, time = null, rel = null, bare = false;
     const take = (re, fn) => { const m = s.match(re); if (!m) return false; fn(m); s = s.replace(m[0], ' '); return true; };
     take(/\s(?:in\s+)(\d+|an?|half an?)\s*(m|mins?|minutes?|h|hrs?|hours?|d|days?)\b/i, m => {
       const n = /^half/i.test(m[1]) ? 0.5 : /^an?$/i.test(m[1]) ? 1 : +m[1], u = m[2][0].toLowerCase();
@@ -60,7 +62,9 @@
     });
     take(/\s(?:at\s+)?(\d{1,2})(?::([0-5]\d))?\s*(am|pm|a\.m\.|p\.m\.)(?=\s|[.,!?])/i, m => { let h = +m[1] % 12; if (/^p/i.test(m[3])) h += 12; time = [h, +(m[2] || 0)]; })
       || take(/\s(?:at\s+)?([01]?\d|2[0-3]):([0-5]\d)(?=\s|[.,!?])/, m => { time = [+m[1], +m[2]]; })
-      || take(/\s(?:at\s+)?(noon|midday|midnight)\b/i, m => { time = /night/i.test(m[1]) ? [0, 0] : [12, 0]; });
+      || take(/\s(?:at\s+)?(noon|midday|midnight)\b/i, m => { time = /night/i.test(m[1]) ? [0, 0] : [12, 0]; })
+      // "tomorrow at 9", "at 3 to call Jay": an hour alone. Before eight it is the afternoon, and "tonight at 9" is 21:00
+      || take(/\sat\s+([1-9]|1\d|2[0-3])(?=\s+(?:to|about|that|on|today|tonight|tomorrow|tmrw|tmr|next|mon|tue|wed|thu|fri|sat|sun)|\s*$|[.,!?])/i, m => { const h = +m[1]; time = [h < 8 || (h < 12 && /\btonight\b/i.test(s)) ? h + 12 : h, 0]; bare = true; });
     take(/\s(?:on\s+)?(today|tonight|tomorrow|tmrw|tmr)\b/i, m => { const k = m[1].toLowerCase(); day = addDays(at(now, 0), k.startsWith('to') && k !== 'tomorrow' ? 0 : 1); if (k === 'tonight' && !time) time = [19, 0]; })
       || take(/\s(?:on\s+)?(next\s+)?(mon|tue|tues|wed|weds|thu|thur|thurs|fri|sat|sun)(?:day|nesday|rsday|urday|sday)?\b/i, m => {
         const want = DOW.indexOf(m[2].slice(0, 3).toLowerCase()); let n = (want - now.getDay() + 7) % 7; if (n === 0 || m[1]) n = n || 7; day = addDays(at(now, 0), n);
@@ -70,6 +74,7 @@
     if (rel != null) return { at: new Date(now.getTime() + rel), day: false, text };
     if (!day && !time) return null;
     let d = at(day || now, ...(time || [9, 0]));
+    if (!day && bare && d <= now && time[0] < 12 && h12()) d = at(now, time[0] + 12);   // "at 9", said at half past seven in the evening
     if (!day && d <= now) d = addDays(d, 1);   // "5pm" after 5pm: tomorrow
     return { at: d, day: !!day && !time, text };
   }
@@ -139,7 +144,7 @@
     if (!text) { toast(T('Write the message first, then pick when it goes.')); if (i) i.focus(); return; }
     if (!C.hasToken()) return toast(T('Join a tribe to schedule messages.'));
     const ch = cur();
-    picker({ eyebrow: T('Send later'), title: T('When should it send?'), picks: sendPicks(new Date()), anchor, note: T('It sends at that time, even if you are offline.'),
+    picker({ eyebrow: T('Send later'), title: T('When should it send?'), picks: sendPicks(new Date()), anchor, note: T(onlyHere() ? 'It goes at that time if TribeCode is open here, or as soon as you open it again.' : 'It sends at that time, even if you are offline.'),
       go: async d => {
         try {
           const body = await lock(ch, { text });
@@ -369,7 +374,7 @@
     b.addEventListener('click', e => { if (fired) { e.preventDefault(); e.stopImmediatePropagation(); fired = false; } }, true);
     b.setAttribute('title', T('Send · hold for Send later'));
   }
-  const plusItem = () => ({ k: 'later', html: ico('clock', 18), t: T('Send later'), s: T('Pick when your message goes, even if you are offline'), run: a => sendLater(a) });
+  const plusItem = () => ({ k: 'later', html: ico('clock', 18), t: T('Send later'), s: T(onlyHere() ? 'Pick when your message goes' : 'Pick when your message goes, even if you are offline'), run: a => sendLater(a) });
 
   // ---------- open a message (from a reminder) ----------
   async function openMsg(ch, mid) {

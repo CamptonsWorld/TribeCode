@@ -11,7 +11,8 @@ UI = Path(__file__).resolve().parents[1] / "ui"
 PAGE = """<!doctype html><meta charset="utf-8"><style>body{margin:0;font:16px sans-serif}#list div{height:40px}button,a,label{display:inline-block;height:30px;min-width:90px}</style>
 <main class="main" id="main"><div id="list"></div></main>"""
 DRAW = """window.got = []; const list = document.querySelector('#list');
-window.draw = (kind, items) => { list.innerHTML = items.map(x => ({
+window.draw = (kind, items) => { list.innerHTML = items.map((x, i) => ({
+  place: `<div data-i="${i}">${x} <button data-done="${i}">Done</button></div>`,
   ids: `<div data-id="${x}"><button data-take>Take it</button> ${x}</div>`,
   words: `<div><span>${x} <button>×</button></span></div>`,
   check: `<div data-id="${x}"><label><input type="checkbox"> ${x}</label></div>`,
@@ -45,6 +46,8 @@ def main():
         assert click("ids", ["ada", "bo"], ["bo", "cy"]) == [], "somebody else's button came to this place: no click"
         assert click("words", ["one", "two"], ["one", "two", "three"]) == ["one ×"], "a button without a name of its own: by its words"
         assert click("words", ["one", "two"], ["two"]) == [], "the next one slid in under the pointer: no click"
+        assert click("place", ["map", "menu"], ["map", "menu", "sound"]) == ["map Done"], "a button that knows only its place in the list: its row is the same one"
+        assert click("place", ["map", "menu"], ["logo", "map", "menu"]) == [], "a new row came in above, and the first place is somebody else's now: no click"
         assert click("check", ["ada"], ["ada", "bo"]) == ["true ada"], "a tick box"
         assert click("form", ["x"], ["x"]) == ["sent"], "a form is sent, once"
         assert click("link", ["there"], ["there"]) == ["#/there"], "a link leads there"
@@ -52,6 +55,23 @@ def main():
         # a part that waits for you (TribeUI.calm): you are in an empty field when it is drawn anew, and your words still land in it
         pg.evaluate("list.innerHTML = '<input id=\"a\">'; document.querySelector('#a').focus(); TribeUI.calm(list, () => { list.innerHTML = '<input id=\"a\"><p>news</p>'; })")
         pg.keyboard.type("We launch on Friday"); assert pg.input_value("#a") == "We launch on Friday", "the field lost the keyboard"
+        # with the keyboard on a button when its part is drawn anew: still on it, also when its number changed or it moved. A button
+        # that looks the same in another row belongs to somebody else: never there, or the next Enter would answer for the wrong one
+        def after(before, now, on):
+            return pg.evaluate("""([a, b, on]) => { list.innerHTML = a; list.querySelector(on).focus(); TribeUI.calm(list, () => { list.innerHTML = b; });
+                const n = document.activeElement; return n === document.body ? '' : (n.closest('[data-id]') || n).dataset.id || n.dataset.open || n.textContent; }""", [before, now, on])
+        row = lambda *ids: "".join(f'<li data-id="{i}"><b>{i}</b> <button data-do="yes">Approve</button><button data-do="no">Deny</button></li>' for i in ids)
+        assert after('<button data-open="changes">Changes</button>', '<h3>Needs you</h3><button data-open="changes">Changes <i>1</i></button>', "button") == "changes", "its number changed"
+        assert after(row("sky", "rain"), row("menu", "sky", "rain"), "[data-id=rain] [data-do=yes]") == "rain", "the same button of the same thing"
+        assert after(row("sky", "rain"), row("sky"), "[data-id=rain] [data-do=yes]") == "", "the thing is gone, and nobody else's button is yours"
+        assert after(row("sky"), row("menu"), "[data-do=yes]") == "", "another thing came to this place"
+        places = lambda *names: "".join(f'<li data-i="{i}">{n} <button data-done="{i}">Done</button></li>' for i, n in enumerate(names))
+        assert after(places("map", "menu"), places("map", "menu", "sound"), "[data-done='1']") == "Done", "its place, and the same words there"
+        assert after(places("map", "menu"), places("logo", "map", "menu"), "[data-done='1']") == "", "another row stands at its place now"
+        two = '<p><button data-do="yes">Approve</button></p>' * 2; assert after(two, two, "p + p button") == "", "nobody can tell these two apart"
+        col = lambda n, inner: f'<div data-col="{n}">{inner}</div>'; card = '<button data-id="t-1">Draw the map</button>'
+        assert after(col("todo", card) + col("doing", ""), col("todo", "") + col("doing", card), "[data-id=t-1]") == "t-1", "a card that moved to another column"
+        assert after("<p><button>More</button> of one</p>", "<p><button>More</button> of one</p><p><button>More</button> of two</p>", "button") == "More", "a button without a name of its own: by its words"
         b.close()
     print("ok e2e_click_kept")
 

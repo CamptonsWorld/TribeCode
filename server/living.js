@@ -81,14 +81,7 @@ module.exports = function living({ P, W, base, perms, approvals, broadcast, post
 
   // ---------- git ----------
   function where(pid) { return versions.where(pid, { plain: true }); }
-  // other parts of TribeCode read the same repo (status, the live repo); a brief index.lock of theirs is waited out
-  async function git(w, args, { env = {}, input } = {}) {
-    for (let i = 0; ; i++) {
-      const r = await run('git', [...w.pre, ...args], { cwd: w.dir, timeout: 60_000, env: { GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0', ...env }, input });
-      if (!r.code || i >= 30 || !/index\.lock.*exists|Unable to create .*\.lock/i.test(r.err)) return r;
-      await new Promise(res => setTimeout(res, 100));
-    }
-  }
+  const git = (w, args, { env = {}, input } = {}) => run('git', [...w.pre, ...args], { cwd: w.dir, env: { GIT_TERMINAL_PROMPT: '0', ...env }, input });
   async function must(w, args, o) { const r = await git(w, args, o); if (r.code) throw fail(422, (r.err || r.out || 'git failed').split('\n')[0]); return r.out; }
   const raw = (w, args) => new Promise(res => execFile('git', [...w.pre, ...args], { cwd: w.dir, encoding: 'buffer', maxBuffer: 8 << 20, windowsHide: true }, (e, out) => res(e ? null : out)));
   const gitDir = async w => (w.gd ? w.gd : path.resolve(w.dir, await must(w, ['rev-parse', '--git-dir'])));

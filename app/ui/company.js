@@ -55,7 +55,7 @@
     document.querySelectorAll('.main > section[id^="view-"]').forEach(x => { if (x !== sec) x.classList.add('hidden'); });
     sec.classList.remove('hidden');
     document.body.classList.remove('mobile-chat', 'drawer-open');
-    document.body.dataset.view = NAME; open = true;
+    window.TribeUI.page(NAME); open = true;
     document.querySelectorAll('[data-nav].on, [data-go].on').forEach(b => b.classList.remove('on'));
     try { C.sendActivity && C.sendActivity('Company'); } catch {}
     const crumb = $('#crumb-label'); if (crumb) crumb.textContent = 'Company';
@@ -234,7 +234,8 @@
       ${sec('activity', 'activity', 'Activity', 'What happened lately', activityCard(c, d))}
       ${sample || !window.TribeCompanyBoard ? '' : '</details>'}`;
   }
-  function draw() {
+  const draw = () => { const sec = section(); if (sec && open) window.TribeUI.calm(sec, paint); };   // what you typed isn't lost while you press Save
+  function paint() {
     const sec = section(); if (!sec || !open) return;
     if (busyTyping(sec)) { if (!ui.pending) { ui.pending = true; document.activeElement.addEventListener('blur', () => setTimeout(() => { ui.pending = false; draw(); }, 150), { once: true }); } return; }
     if (!C.connected()) { sec.innerHTML = `<div class="co-wrap"><div class="card co-empty"><span class="eyebrow">Company</span><h2>Join or start a tribe first</h2></div></div>`; return; }
@@ -478,7 +479,7 @@
       const results = g.results.map((r, k) => ({ ...r, current: k === Number(i) ? r.current + 1 : r.current }));
       b.disabled = true; try { await C.api(`${P}/goals/${encodeURIComponent(gid)}`, { method: 'PATCH', body: { results } }); load(); } catch (e) { toast(e.message); b.disabled = false; }
     });
-    sec.querySelectorAll('[data-gdel]').forEach(b => b.onclick = async () => { if (!confirm('Remove this goal?')) return; try { await C.api(`${P}/goals/${encodeURIComponent(b.dataset.gdel)}`, { method: 'DELETE' }); load(); } catch (e) { toast(e.message); } });
+    sec.querySelectorAll('[data-gdel]').forEach(b => b.onclick = async () => { if (!await window.TribeUI.sure('Remove this goal?', { yes: 'Remove' })) return; try { await C.api(`${P}/goals/${encodeURIComponent(b.dataset.gdel)}`, { method: 'DELETE' }); load(); } catch (e) { toast(e.message); } });
     const ga = $('#co-goal-add'); if (ga) ga.onsubmit = async e => {
       e.preventDefault(); const title = $('#co-g-title').value.trim(); if (!title) return $('#co-g-title').focus();
       const target = Number($('#co-g-target').value) || 0;
@@ -585,7 +586,7 @@
         s.close(); toast(`${roleName(x)} saved`); load();
       } catch (e) { save.disabled = false; toast(e.message); }
     };
-    const del = s.body.querySelector('#cs-del'); if (del) del.onclick = async () => { if (!confirm(`Remove the ${roleName(x)} role?`)) return; try { await C.api(P, { method: 'DELETE' }); s.close(); load(); } catch (e) { toast(e.message); } };
+    const del = s.body.querySelector('#cs-del'); if (del) del.onclick = async () => { if (!await window.TribeUI.sure('Remove the {role} role?', { role: roleName(x), yes: 'Remove' })) return; try { await C.api(P, { method: 'DELETE' }); s.close(); load(); } catch (e) { toast(e.message); } };
     try { window.dispatchEvent(new CustomEvent('tribe:company-sheet', { detail: { project: st.pid, seat: x, el: s.body } })); } catch {}
   }
   function addSeatSheet() {
@@ -622,7 +623,7 @@
       const rhythms = {}; s.body.querySelectorAll('[data-rh]').forEach(x => { rhythms[x.dataset.rh] = x.checked; });
       try { await C.api(P, { method: 'PUT', body: { name: s.body.querySelector('#cx-name').value, mission: s.body.querySelector('#cx-mission').value, rhythms } }); s.close(); load(); } catch (e) { toast(e.message); }
     };
-    s.body.querySelector('#cx-off').onclick = async () => { if (!confirm('Stop running this project as a company? Roles and goals are kept; you can set it up again any time.')) return; try { await C.api(P, { method: 'PUT', body: { on: false } }); s.close(); load(); } catch (e) { toast(e.message); } };
+    s.body.querySelector('#cx-off').onclick = async () => { if (!await window.TribeUI.sure('Stop running this project as a company? Roles and goals are kept; you can set it up again any time.', { yes: 'Stop', calm: true })) return; try { await C.api(P, { method: 'PUT', body: { on: false } }); s.close(); load(); } catch (e) { toast(e.message); } };
   }
 
   // ---------- the sidebar row ----------

@@ -37,9 +37,21 @@ def api(path, method="GET", body=None, token=None, project=None):
 def ok(r, what=""): assert r[0] in (200, 202), f"{what}: {r}"; return r[1]
 
 
+def in_preview(pg, js, what):
+    """What js says inside the website designer's preview. The preview is a frame that can be drawn anew at any moment, so: the one that is there now."""
+    end = time.time() + 15
+    while True:
+        got = None
+        try: got = next(f for f in pg.frames if f.url == "about:srcdoc").evaluate(js)
+        except Exception as e: got = None if time.time() < end else str(e)
+        if got: return got
+        assert time.time() < end, what
+        time.sleep(0.15)
+
+
 def ptr_xy(pg, sel):
-    """The translate() of a drawn pointer, in viewport pixels."""
-    t = pg.eval_on_selector(sel, "e => e.style.transform")
+    """The translate() of a drawn pointer, in viewport pixels. It is drawn again and again, so: as soon as one is there."""
+    t = pg.wait_for_function("s => { const e = document.querySelector(s); return e && e.style.transform; }", arg=sel, timeout=8000).json_value()
     m = re.search(r"translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)", t or "")
     assert m, t
     return float(m.group(1)), float(m.group(2))
@@ -133,14 +145,11 @@ def main():
             mbox = mf.locator(f'[data-e="{key}"]').first.bounding_box()
             mp.mouse.move(mbox["x"] + mbox["width"] * 0.4, mbox["y"] + mbox["height"] * 0.5)
             mp.mouse.move(mbox["x"] + mbox["width"] * 0.41, mbox["y"] + mbox["height"] * 0.5)
-            cfr = cp.frame(url="about:srcdoc") or [f for f in cp.frames if f != cp.main_frame][0]
-            cfr.wait_for_selector(f"[data-cw-ptr='{maya_id}']", timeout=15000)
-            got = cfr.evaluate(f"""(() => {{ const p = document.querySelector("[data-cw-ptr='{maya_id}']"), m = /translate\\((-?[\\d.]+)px,\\s*(-?[\\d.]+)px\\)/.exec(p.style.transform), r = document.querySelector('[data-e="{key}"]').getBoundingClientRect(); return {{ x: +m[1], y: +m[2], r: {{ x: r.left, y: r.top, width: r.width, height: r.height }} }}; }})()""")
+            got = in_preview(cp, f"""(() => {{ const p = document.querySelector("[data-cw-ptr='{maya_id}']"); if (!p) return null; const m = /translate\\((-?[\\d.]+)px,\\s*(-?[\\d.]+)px\\)/.exec(p.style.transform), r = document.querySelector('[data-e="{key}"]').getBoundingClientRect(); return {{ x: +m[1], y: +m[2], r: {{ x: r.left, y: r.top, width: r.width, height: r.height }} }}; }})()""", "Maya's pointer")
             assert inside(got["x"], got["y"], got["r"]), ("Maya's pointer lands on the same words in Camp's preview", got)
             assert abs((got["x"] - got["r"]["x"]) / got["r"]["width"] - 0.41) < 0.1, got
             mf.locator(f'[data-e="{key}"]').first.click()
-            cfr.wait_for_selector(f"[data-cw-out='{maya_id}']", timeout=10000)
-            assert "Maya" in cfr.inner_text(f"[data-cw-out='{maya_id}']")
+            assert "Maya" in in_preview(cp, f"""(document.querySelector("[data-cw-out='{maya_id}']") || {{}}).innerText""", "what Maya picked, with her name")
             if SHOTS.exists(): cp.screenshot(path=str(SHOTS / "cowork-site-1366.png"))
             mp.evaluate("TribeSiteDesigner.close()"); cp.evaluate("TribeSiteDesigner.close()")
 

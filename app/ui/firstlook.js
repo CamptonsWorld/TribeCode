@@ -246,6 +246,9 @@
     b.querySelector('[data-fpv="close"]').onclick = close;
     return () => my === seq && box === b;
   }
+  // The desktop app's window lets no page in a frame run its own scripts unless framerun.js brings them: without it a
+  // game made there stayed an empty page.
+  const fill = (f, html) => { f.removeAttribute('src'); f.srcdoc = root.TribeFrameRun ? root.TribeFrameRun.wrap(html) : html || ''; };
   // pass 9: Flint in the first preview. The creator's own Flint does the change out of sight, saves, and the preview is drawn again.
   let fshell = null;
   async function rendered(pid, kind) {
@@ -267,9 +270,9 @@
     finally { document.body.classList.remove('fpv-quiet'); if (box) box.classList.remove('fpv-working'); }
     let after = null; try { after = await rendered(pid, r.kind); } catch {}
     const changed = !!(before && after && JSON.stringify(before.config) !== JSON.stringify(after.config));
-    if (after && box && cur === r) { const f = box.querySelector('#fpv-frame'); if (f) { f.removeAttribute('src'); f.srcdoc = after.html || ''; } }
+    if (after && box && cur === r) { const f = box.querySelector('#fpv-frame'); if (f) { fill(f, after.html); } }
     const say = typeof out === 'string' ? out : (out && out.text) || '';
-    const undo = async () => { try { await C().api(`/projects/${enc(pid)}/${r.kind}-config`, { method: 'PUT', body: r.kind === 'site' ? { config: before.config, force: true } : { config: before.config } }); const x = await rendered(pid, r.kind); const f = box && box.querySelector('#fpv-frame'); if (x && f) f.srcdoc = x.html || ''; u.say(T('Undone.')); } catch (e) { u.say(e.message || String(e)); } };
+    const undo = async () => { try { await C().api(`/projects/${enc(pid)}/${r.kind}-config`, { method: 'PUT', body: r.kind === 'site' ? { config: before.config, force: true } : { config: before.config } }); const x = await rendered(pid, r.kind); const f = box && box.querySelector('#fpv-frame'); if (x && f) fill(f, x.html); u.say(T('Undone.')); } catch (e) { u.say(e.message || String(e)); } };
     u.say(say || T(changed ? 'Done.' : 'I did not catch that. Try “make it dark” or “add a settings screen”, or press Keep editing.'), changed ? [{ label: T('Undo'), fn: undo }] : []);
     return true;
   }
@@ -299,7 +302,7 @@
       <div class="fpv-keep" id="fpv-keep" hidden role="alertdialog" aria-label="${esc(T('You have changed this since it was made'))}"><span>${esc(T('You have changed this since it was made. Making it again replaces your changes.'))}</span><button type="button" class="btn" data-fpv="keep-mine">${esc(T('Keep my version'))}</button><button type="button" class="btn primary" data-fpv="keep-replace">${esc(T('Replace it'))}</button></div>
       <div class="fpv-stage fpv-${r.kind}${r.phone ? ' fpv-phone' : ''}">${frame}</div>
       ${r.saved ? '' : `<p class="fpv-note faint">${esc(T('Shown here only: the tribe could not be reached, so nothing was saved yet.'))}</p>`}`;
-    if (!r.url) b.querySelector('#fpv-frame').srcdoc = r.html || '';
+    if (!r.url) fill(b.querySelector('#fpv-frame'), r.html);
     attachFlint(b, r);
     b.querySelectorAll('[data-fpv]').forEach(x => { x.onclick = () => act(x.dataset.fpv, x); });
     b.querySelector('#fpv-change').onsubmit = e => { e.preventDefault(); const v = b.querySelector('#fpv-change-in').value.trim(); if (v) again(v, null); };

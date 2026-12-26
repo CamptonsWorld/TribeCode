@@ -119,7 +119,7 @@
       const s = await C.api('/ship/share'), link = await inviteLink();
       const text = s.text + (link ? `\n\nJoin us: ${link}` : '');
       try { await navigator.clipboard.writeText(text); toast('Copied: progress, the GitHub link and an invite. Paste it in a chat or a text.', 'ok'); }
-      catch { window.prompt('Copy this and send it:', text); }
+      catch { window.TribeUI.copy(text, 'Copy this and send it'); }
       return text;
     } catch (e) { toast(e.message, 'err'); return null; }
   }

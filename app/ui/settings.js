@@ -357,12 +357,14 @@
     const s = $('#set-search'); if (s) s.value = ''; query = '';
     showResults(); select(t, { top: true });
     if (!id) return;
+    const from = document.activeElement;
     const go = (n = 0) => {
       const el = document.getElementById(id); if (!el) { if (n < 20) setTimeout(() => go(n + 1), 100); return; }
       const r = el.closest('.set-row, .set-sec') || el;
       r.scrollIntoView({ block: 'center', behavior: P() && P().reduced() ? 'auto' : 'smooth' });
       r.classList.remove('set-hl'); void r.offsetWidth; r.classList.add('set-hl'); setTimeout(() => r.classList.remove('set-hl'), 2000);
-      const f = r.querySelector('input:not([type=hidden]):not([hidden]), select, button:not([disabled])'); if (f) try { f.focus({ preventScroll: true }); } catch {}
+      const f = r.querySelector('input:not([type=hidden]):not([hidden]), select, button:not([disabled])'), at = document.activeElement;
+      if (f && !query && (at === from || !at || at === document.body)) try { f.focus({ preventScroll: true }); } catch {}   // whoever is typing somewhere by now keeps the cursor
     };
     setTimeout(go, 30);
   }
@@ -495,7 +497,7 @@
     click('#set-export-settings', () => P().exportSettings());
     click('#set-import-settings', () => q('#set-import-file').click());
     const imf = q('#set-import-file'); if (imf) imf.onchange = async () => { const fl = imf.files[0]; if (!fl) return; try { const n = P().importSettings(JSON.parse(await fl.text())); toast(`Imported ${n} setting${n === 1 ? '' : 's'}`); draw(); saved(); } catch (err) { toast(err.message || 'That file is not a TribeCode settings file'); } imf.value = ''; };
-    click('#set-reset-settings', () => { if (!confirm('Reset every setting on this device to its default? You stay signed in.')) return; P().resetSettings(); draw(); saved(); });
+    click('#set-reset-settings', async () => { if (!await window.TribeUI.sure('Reset every setting on this device to its default? You stay signed in.', { yes: 'Reset' })) return; P().resetSettings(); draw(); saved(); });
     click('#set-copy', saveCopy);
     if (q('#set-usage')) P().usage().then(t => { const u = $('#set-usage'); if (u) u.textContent = t; });
 
@@ -592,8 +594,8 @@
       <div class="set-acts">${window.TribeDevLink ? '<button class="btn primary" id="set-signin-dev" data-sgn-open>Sign in on another device</button>' : ''}<button class="btn" id="set-signout-others">Sign out other devices</button></div>`;
     el.querySelectorAll('[data-dev]').forEach(b => b.onclick = async () => { b.disabled = true; try { await C().api('/devices/' + encodeURIComponent(b.dataset.dev), { method: 'DELETE' }); devicesRow(el); saved(); } catch (e) { toast(e.message); b.disabled = false; } });
     el.querySelector('#set-signout-others').onclick = async e => {
-      if (!confirm('Sign out every other phone and computer? This device stays signed in.')) return;
-      const b = e.currentTarget; b.disabled = true;
+      const b = e.currentTarget; if (!await window.TribeUI.sure('Sign out every other phone and computer? This device stays signed in.', { yes: 'Sign them out' })) return;
+      b.disabled = true;
       try {
         const r = await C().api('/me/signout-others', { method: 'POST' });
         if (r.token) { S.set({ server: { ...(S.get().server || {}), token: r.token } }); try { C().connect(); } catch {} }   // the server closed every connection made with the old key, this one too
@@ -672,7 +674,7 @@
   }
   async function freshStart(e) {
     const fr = e.currentTarget;
-    const typed = prompt('This moves every account, guest, message, project and doc into a backup folder and starts an empty tribe. You will be the host of the new one.\n\nType START FRESH to continue.');
+    const typed = await window.TribeUI.ask('Start an empty tribe? Every account, guest, message, project and doc moves into a backup folder, and you are the host of the new one. Type START FRESH to continue.', { hint: 'START FRESH', yes: 'Start fresh', calm: false });
     if (typed !== 'START FRESH') { if (typed !== null) toast('Nothing changed. Type START FRESH exactly to continue.'); return; }
     fr.disabled = true; fr.textContent = 'Starting fresh…';
     try {

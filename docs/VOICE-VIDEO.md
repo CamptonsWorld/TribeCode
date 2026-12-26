@@ -22,8 +22,8 @@ built in a wave: research, build, polish, close the loops, phone, tests.
   plus rules for action items, decisions, dates and names. Small, deterministic and explainable.
 
 **Choice.** Web Speech for live transcripts where the browser has it. Opt-in on-device Whisper tiny
-(transformers.js 3.0.2 from jsDelivr, model cached by the browser, about 40 MB) for recordings with no transcript;
-it asks first and says what it downloads. Our own TextRank and rules in `app/ui/secsum.js` (no third-party code),
+(transformers.js 3.0.2 from jsDelivr, checked before it runs; about 60 MB with the model, kept by the browser) for
+recordings with no transcript; it asks first and says what it downloads. Our own TextRank and rules in `app/ui/secsum.js` (no third-party code),
 shared by the browser and the server.
 
 **Built.**

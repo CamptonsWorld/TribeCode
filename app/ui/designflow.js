@@ -607,7 +607,7 @@
     document.querySelectorAll('.main > section[id^="view-"]').forEach(s => { if (s !== sec) s.classList.add('hidden'); });
     sec.classList.remove('hidden');
     document.body.classList.remove('mobile-chat', 'drawer-open');
-    document.body.dataset.view = 'designflow';
+    window.TribeUI.page('designflow');
     const crumb = $('#crumb-label'); if (crumb) crumb.textContent = 'Design Studio';
     if (!opts.quiet || !host || !sec.contains(host)) { sec.innerHTML = '<div class="dfl-page" id="dfl-page"></div>'; mount(sec.querySelector('#dfl-page'), { scope: 'project' }); }
     if (opts.kind) gallery(opts.kind);

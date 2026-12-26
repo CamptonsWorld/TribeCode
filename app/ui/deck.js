@@ -49,7 +49,7 @@
     const body = d.slides.map((s, i) => slideHtml(s, i).replace('</section>', `<span class="sd-num">${i + 1}</span></section>`)).join('');
     return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title || 'Slides')}</title><style>${CSS}
 html,body{height:100%}body.deck-page{display:grid;place-items:center;overflow:hidden}.th-${d.theme}.sd{display:none}.sd.on{display:flex}
-.stage{transform-origin:center}@media print{@page{size:960px 540px;margin:0}body.deck-page{display:block;overflow:visible;background:none}.stage{transform:none!important}.sd{display:flex!important;page-break-after:always;break-after:page}}</style></head>
+.stage{transform-origin:center}@media print{@page{size:960px 540px;margin:0}body.deck-page{display:block;overflow:visible;background:none}.stage{transform:none!important}.sd{display:flex!important;page-break-after:always;break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head>
 <body class="deck-page"><div class="stage">${body.replace(/class="sd /g, `class="sd th-${d.theme} `)}</div>
 <script>(function(){var s=[].slice.call(document.querySelectorAll('.sd')),i=0,st=document.querySelector('.stage');function go(n){i=Math.max(0,Math.min(s.length-1,n));s.forEach(function(e,k){e.classList.toggle('on',k===i)})}function fit(){var k=Math.min(innerWidth/960,innerHeight/540);st.style.transform='scale('+k+')'}addEventListener('resize',fit);fit();go(0);
 addEventListener('keydown',function(e){if(['ArrowRight','PageDown',' ','Enter'].indexOf(e.key)>=0)go(i+1);if(['ArrowLeft','PageUp','Backspace'].indexOf(e.key)>=0)go(i-1);if(e.key==='Home')go(0);if(e.key==='End')go(s.length-1)});
@@ -109,8 +109,9 @@ document.addEventListener('click',function(e){go(e.clientX<innerWidth/3?i-1:i+1)
     $('#dk-strip').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) pick(+b.dataset.i); });
     let dragFrom = null;
     $('#dk-strip').addEventListener('dragstart', e => { const b = e.target.closest('[data-i]'); if (b) dragFrom = +b.dataset.i; });
-    $('#dk-strip').addEventListener('dragover', e => e.preventDefault());
-    $('#dk-strip').addEventListener('drop', e => { e.preventDefault(); const b = e.target.closest('[data-i]'); if (b == null || dragFrom == null) return; const to = +b.dataset.i, [s] = d.slides.splice(dragFrom, 1); d.slides.splice(to, 0, s); at = to; dragFrom = null; drawAll(); queue(); });
+    $('#dk-strip').addEventListener('dragend', () => { dragFrom = null; });
+    $('#dk-strip').addEventListener('dragover', e => { if (dragFrom != null) e.preventDefault(); });
+    $('#dk-strip').addEventListener('drop', e => { if (dragFrom == null) return; e.preventDefault(); const b = e.target.closest('[data-i]'); if (b == null) return; const to = +b.dataset.i, [s] = d.slides.splice(dragFrom, 1); d.slides.splice(to, 0, s); at = to; dragFrom = null; drawAll(); queue(); });
     $('#dk-src').addEventListener('input', () => { d.slides[at].md = $('#dk-src').value; drawStage(); const th = $('#dk-strip').querySelector(`[data-i="${at}"] .dk-thv`); if (th) th.innerHTML = slideHtml(d.slides[at], at).replace('class="sd ', `class="sd th-${d.theme} `); queue(); });
     $('#dk-notes').addEventListener('input', () => { d.slides[at].notes = $('#dk-notes').value; queue(); });
     $('#dk-title').addEventListener('input', queue);
@@ -138,7 +139,7 @@ document.addEventListener('click',function(e){go(e.clientX<innerWidth/3?i-1:i+1)
         if (x === 'export') window.TribeExport.menu($('#dk-more'), { title: name, body: serialize(d), kind: 'deck' });
         else if (x === 'html') dl(html(d, name), 'text/html', '.html');
         else if (x === 'md') dl(serialize(d), 'text/markdown', '.md');
-        else { const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0'; f.srcdoc = html(d, name); document.body.appendChild(f); f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch {} setTimeout(() => f.remove(), 60000); }; }
+        else window.TribeUI.print(html(d, name));
       });
     };
     const askBox = $('#dk-ask'), askIn = $('#dk-ask-in');

@@ -265,7 +265,7 @@
         } catch (e) { toast(e.message); }
       };
       const fn = $r('#fb-r-notes'); if (fn) fn.onclick = () => { closeReader(); window.TribeCaptures.open(item.id); };
-      const rm = $r('#fb-r-rm'); if (rm) rm.onclick = async () => { if (!confirm(`Remove "${item.title}" from Files?${note ? '' : ' Its saved notes go too.'}`)) return; try { await removeItem(item); closeReader(); } catch (e) { toast(e.message); } };
+      const rm = $r('#fb-r-rm'); if (rm) rm.onclick = async () => { if (!await window.TribeUI.sure(`Remove “{name}” from Files?${note ? '' : ' Its saved notes go too.'}`, { name: item.title, yes: 'Remove' })) return; try { await removeItem(item); closeReader(); } catch (e) { toast(e.message); } };
     }
     $r('#fb-r-design').onclick = () => { closeReader(); useInDesign([item]); };
     if (!loading) setTimeout(() => { const f = $r('#fb-r-x'); if (f && !el.contains(document.activeElement)) f.focus({ preventScroll: true }); }, 30);

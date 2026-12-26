@@ -873,7 +873,7 @@
       if (t.dataset.tool) { tool = t.dataset.tool; paintEdit(); return; }
       const k = t.dataset.ed;
       if (k === 'cancel') { layout = JSON.parse(before); rebuild(); stopEdit(); return; }
-      if (k === 'reset') { if (!confirm(tr('Put back the default floor? Your layout changes go away.'))) return; await saveLayout(null); stopEdit(); return; }
+      if (k === 'reset') { if (!await window.TribeUI.sure('Put back the default floor? Your layout changes go away.', { yes: 'Put it back' })) return; await saveLayout(null); stopEdit(); return; }
       if (k === 'export') { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(layout, null, 1)], { type: 'application/json' })); a.download = 'office-space-layout.json'; document.body.appendChild(a); a.click(); a.remove(); return; }
       if (k === 'save') { await saveLayout(layout); stopEdit(); }
     });

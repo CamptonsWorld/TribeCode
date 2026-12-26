@@ -437,7 +437,7 @@ END`;
       if (c.dataset.c === 'chat') { if (window.TribePreview) try { window.TribePreview.close(); } catch {} if (window.TribeShell) window.TribeShell.go('chat'); return; }
       if (c.dataset.c === 'mine') {
         c.disabled = true;
-        try { const r = await C.api('/sessionlink/hostlink', { method: 'POST', body: {} }); const u = r.url && /^https?:/.test(r.url) ? r.url : location.origin + r.path; try { await navigator.clipboard.writeText(u); toast('Your own link is copied. It signs in as you, so keep it private.'); } catch { prompt('Your own link (keep it private)', u); } }
+        try { const r = await C.api('/sessionlink/hostlink', { method: 'POST', body: {} }); const u = r.url && /^https?:/.test(r.url) ? r.url : location.origin + r.path; try { await navigator.clipboard.writeText(u); toast('Your own link is copied. It signs in as you, so keep it private.'); } catch { window.TribeUI.copy(u, 'Your own link. Keep it private.'); } }
         catch (x) { toast(x.message); }
         c.disabled = false; return;
       }

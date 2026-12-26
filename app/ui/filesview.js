@@ -194,7 +194,7 @@
     // a website: the page itself, live and scaled down in a sandboxed frame, under a tiny browser bar (feat/live-preview:
     // scripts run so animated sections show, with no origin of its own; a url loads a signed preview address instead)
     site(html, title, url) {
-      if (html) return `<div class="fg-th fx-th-site"><span class="fx-bar"><i></i><i></i><i></i></span><iframe sandbox="allow-scripts" tabindex="-1" aria-hidden="true" loading="lazy" srcdoc="${esc(html)}"></iframe></div>`;
+      if (html) return `<div class="fg-th fx-th-site"><span class="fx-bar"><i></i><i></i><i></i></span><iframe sandbox="allow-scripts" tabindex="-1" aria-hidden="true" loading="lazy" srcdoc="${esc(window.TribeFrameRun ? window.TribeFrameRun.wrap(html) : html)}"></iframe></div>`;
       if (url) return `<div class="fg-th fx-th-site"><span class="fx-bar"><i></i><i></i><i></i></span><iframe sandbox="allow-scripts" referrerpolicy="no-referrer" tabindex="-1" aria-hidden="true" loading="lazy" src="${esc(url)}"></iframe></div>`;
       return `<div class="fg-th fx-th-site"><span class="fx-bar"><i></i><i></i><i></i></span><div class="fx-site-mock"><b>${esc(title || 'Website')}</b><span></span><span class="s"></span><em></em></div></div>`;
     },
@@ -437,9 +437,9 @@
       const f = m.querySelector('button'); if (f) f.focus({ preventScroll: true });
     }
     // rename in place: the card's name becomes an input
-    function rename(it) {
+    async function rename(it) {
       const el = [...root.querySelectorAll('.fx-card')].find(c => shown[+c.dataset.fx] === it), nm = el && el.querySelector('.fx-name');
-      if (!nm) { const t = prompt('New name', it.title); if (t && t.trim()) o.act('rename', it, null, t.trim()); return; }
+      if (!nm) { const t = await window.TribeUI.ask('New name', { value: it.title, yes: 'Rename' }); if (t && t.trim()) o.act('rename', it, null, t.trim()); return; }
       const inp = document.createElement('input'); inp.className = 'fx-rename'; inp.id = 'fx-rename'; inp.value = it.title; inp.maxLength = 120; inp.setAttribute('aria-label', 'New name');
       nm.replaceWith(inp); inp.focus(); inp.select();
       let done = false;

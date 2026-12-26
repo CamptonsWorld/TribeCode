@@ -60,9 +60,11 @@
 
   const currentView = () => (document.querySelector('#crumb-label') || {}).textContent || '';
 
+  let told = 0;   // how often the tribe told us of a changed bug
   async function load() {
     if (!C.connected()) { window.TribeUI.empty($('#bug-list'), { kind: 'needs-tribe', bare: true, title: 'Bugs are shared with your tribe', line: 'Start a tribe or join one to collect bug reports here. Ctrl Shift B reports a bug any time.', action: { label: 'Start a tribe', run: () => (window.TribeNew ? window.TribeNew.open() : window.TribeApp.openInvite()) } }); return; }
-    try { bugs = (await C.api('/bugs')).bugs; loaded = true; render(); } catch (e) { window.TribeApp.toast(e.message); }
+    const n = told;
+    try { const l = (await C.api('/bugs')).bugs; if (n !== told) return load(); bugs = l; loaded = true; render(); } catch (e) { window.TribeApp.toast(e.message); }   // a bug changed while the list was on its way: this list is old already
   }
 
   // ---------- the board: New / Confirmed / In progress / Fixed, filters, one ⋯ menu per bug ----------
@@ -115,8 +117,8 @@
     const cm = $('#bug-list [data-crit-me]'); if (cm) cm.onclick = () => patch(cm.dataset.critMe, { assignee: 'me' });
     // drag between columns
     $('#bug-list').querySelectorAll('.bug-board .bug').forEach(el => { el.draggable = true; el.ondragstart = e => e.dataTransfer.setData('text/bug', el.dataset.bid); });
-    $('#bug-list').querySelectorAll('.bug-col').forEach(col => { col.ondragover = e => { e.preventDefault(); col.classList.add('over'); }; col.ondragleave = () => col.classList.remove('over');
-      col.ondrop = e => { e.preventDefault(); col.classList.remove('over'); const bid = e.dataTransfer.getData('text/bug'); if (bid) patch(bid, { status: col.dataset.bcol }); }; });
+    $('#bug-list').querySelectorAll('.bug-col').forEach(col => { col.ondragover = e => { if (!e.dataTransfer.types.includes('text/bug')) return; e.preventDefault(); col.classList.add('over'); }; col.ondragleave = () => col.classList.remove('over');
+      col.ondrop = e => { col.classList.remove('over'); const bid = e.dataTransfer.getData('text/bug'); if (bid) { e.preventDefault(); patch(bid, { status: col.dataset.bcol }); } }; });
   }
   async function toTask(bid) { try { await C.api(`/bugs/${bid}/task`, { method: 'POST' }); window.TribeApp.toast('Task created in Backlog'); load(); } catch (e) { window.TribeApp.toast(e.message); } }
   async function patch(bid, body) { try { await C.api('/bugs/' + bid, { method: 'PATCH', body }); } catch (e) { window.TribeApp.toast(e.message); } }
@@ -230,7 +232,7 @@
   }
 
   function upsert(b) { const i = bugs.findIndex(x => x.id === b.id); if (i >= 0) bugs[i] = b; else bugs.unshift(b); render(); }
-  C.on('bug', b => { if (loaded) upsert(b); });
+  C.on('bug', b => { told++; if (loaded) upsert(b); });
   document.addEventListener('keydown', e => { if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'b') { e.preventDefault(); capture(); } });
   document.addEventListener('click', e => { if (!e.target.closest) return; const f = e.target.closest('[data-bf]'); if (f) { filter = f.dataset.bf; render(); } const sv = e.target.closest('[data-sevf]'); if (sv) { sev = sv.dataset.sevf; render(); } const w = e.target.closest('[data-whof]'); if (w) { who = w.dataset.whof; render(); } if (e.target.closest('#bug-new')) capture(); });
 

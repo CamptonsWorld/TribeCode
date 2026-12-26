@@ -1219,8 +1219,8 @@
     menu(a, [
       ...files.map(f => ({ label: f.name, on: f.id === fileId, run: () => { if (f.id !== fileId) { commitEdit(); C.send({ type: 'cnv-leave', file: fileId }); fileId = f.id; loadedFor = ''; load(); } } })),
       '-',
-      { label: T('New design file'), run: async () => { const name = prompt(T('Name the new design file'), T('Untitled')); if (name == null) return; try { const r = await C.api('/canvas', { method: 'POST', body: { name } }); C.send({ type: 'cnv-leave', file: fileId }); fileId = r.file.id; loadedFor = ''; load(); } catch (e) { toast(e.message); } } },
-      ...(canEdit ? [{ label: T('Rename this file'), run: async () => { const name = prompt(T('Rename the design file'), fileName); if (!name) return; try { await C.api('/canvas/' + encodeURIComponent(fileId), { method: 'PATCH', body: { name } }); fileName = name; $('#cv-file-t').textContent = name; } catch (e) { toast(e.message); } } }] : []),
+      { label: T('New design file'), run: async () => { const name = await window.TribeUI.ask('Name the new design file', { value: T('Untitled'), yes: 'Create' }); if (name == null) return; try { const r = await C.api('/canvas', { method: 'POST', body: { name } }); C.send({ type: 'cnv-leave', file: fileId }); fileId = r.file.id; loadedFor = ''; load(); } catch (e) { toast(e.message); } } },
+      ...(canEdit ? [{ label: T('Rename this file'), run: async () => { const name = await window.TribeUI.ask('Rename the design file', { value: fileName, yes: 'Rename' }); if (!name) return; try { await C.api('/canvas/' + encodeURIComponent(fileId), { method: 'PATCH', body: { name } }); fileName = name; $('#cv-file-t').textContent = name; } catch (e) { toast(e.message); } } }] : []),
       ...(S.live().length && canEdit ? [{ label: T('Add the sample screen'), run: () => insertSample() }] : []),
     ]);
   }

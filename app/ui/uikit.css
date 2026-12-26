@@ -58,7 +58,16 @@ html:not(.ui-still) .modal:not(.hidden) { transition: none; }
   .ui-card.ui-steps { left: 0; right: 0; top: auto; bottom: 0; transform: none; width: 100%; max-height: 92dvh; border-radius: var(--r-lg, 12px) var(--r-lg, 12px) 0 0; border-bottom: 0;
     padding-bottom: env(safe-area-inset-bottom); animation-name: ui-in-bottom; }
 }
-@media (prefers-reduced-motion: reduce) { .ui-scrim, .ui-veil, .ui-card, .ui-sheet { animation: none; } .ui-out { transition: none; } }
+/* a question (TribeUI.sure, .ask, .copy): a real dialog, so it lies above every sheet, whatever its z-index */
+.ui-ask { width: min(420px, calc(100vw - 32px)); max-height: 86dvh; margin: auto; padding: 0; overflow: visible; border: 1px solid var(--edge); border-radius: var(--r-lg, 12px); background: var(--surface); color: var(--text); animation: tm-rise var(--dur-quick) var(--ease-out); }
+.ui-ask::backdrop { background: var(--scrim, rgba(11, 13, 16, .6)); }
+.ui-ask form { display: grid; gap: 12px; padding: 20px; }
+.ui-ask h3 { margin: 0; font: 650 17px/1.35 var(--font, inherit); overflow-wrap: anywhere; }
+.ui-ask p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.ui-ask .input { width: 100%; box-sizing: border-box; }
+.ui-ask textarea.input { height: auto; resize: none; font: 13px/1.5 var(--code); }
+.ui-ask .ui-foot { padding: 6px 0 0; justify-content: flex-end; }
+@media (prefers-reduced-motion: reduce) { .ui-scrim, .ui-veil, .ui-card, .ui-sheet, .ui-ask { animation: none; } .ui-out { transition: none; } }
 
 /* ---------- 2. type floors ---------- */
 /* mono uppercase labels: 11px */
@@ -104,6 +113,16 @@ li.ui-empty { list-style: none; }
 /* places that kept their old class as a hook: the shared look wins */
 .ui-empty.mk-empty, .ui-empty.co-none, .ui-empty.nf-empty, .ui-empty.fg-empty { grid-column: 1 / -1; align-items: initial; color: inherit; }
 .ui-empty.center.mk-empty, .ui-empty.center.nf-empty, .ui-empty.center.fg-empty { justify-items: center; text-align: center; }
+
+/* ---------- the page keeps its place while a part is drawn anew (holdPlace in uikit.js) ---------- */
+.ui-ruler { position: relative; height: 0; overflow-anchor: none; }   /* Chrome and Firefox hold on to what you read when something arrives above it: never to the ruler */
+.ui-ruler i { position: absolute; top: 0; left: 0; width: 1px; visibility: hidden; pointer-events: none; }
+
+/* ---------- printing (TribeUI.print): the printer sees that one page, from edge to edge, and nothing of the app ---------- */
+@media print {
+  html.ui-paper, html.ui-paper body { display: block !important; position: static !important; width: auto !important; height: auto !important; min-height: 0; margin: 0; padding: 0; overflow: visible !important; background: #fff; color-scheme: light; }
+  html.ui-paper.ui-paper body > :not(.ui-print), html.ui-paper body::before, html.ui-paper body::after { display: none !important; }   /* twice: stronger than the closed windows' own rule above */
+}
 
 /* ---------- the language picker (feat/languages): one control, from TribeI18n.picker() ----------
    Settings, the ? menu and the first screen show the same thing. Flat: one border, no shadow. The label is the

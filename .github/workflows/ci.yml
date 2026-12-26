@@ -53,6 +53,9 @@ jobs:
           python3 app/test/e2e_first_visit.py
           python3 app/test/e2e_make_share_join.py
           python3 app/test/e2e_dead_ends.py
+          python3 app/test/e2e_questions.py
+          python3 app/test/e2e_desktop_window.py
+          python3 app/test/e2e_click_kept.py
           python3 app/test/e2e_chat_at_once.py
           python3 app/test/e2e_away_work.py
           python3 app/test/e2e_page_together.py

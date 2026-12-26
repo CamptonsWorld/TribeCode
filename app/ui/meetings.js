@@ -196,7 +196,7 @@
     q('#mtg-close').onclick = close;
     q('#mtg-title').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); q('#mtg-save').click(); } };
     if (q('#mtg-cancel-m')) q('#mtg-cancel-m').onclick = async () => {
-      if (!confirm(t('Cancel this meeting? Everyone invited is told.'))) return;
+      if (!await window.TribeUI.sure('Cancel this meeting? Everyone invited is told.', { yes: 'Cancel the meeting', no: 'Keep it' })) return;
       try { const r = await C.api(`/meetings/${encodeURIComponent(ev.id)}/cancel`, { method: 'POST' }); put(r.meeting); paint(); close(); toast(t('Meeting cancelled')); } catch (e) { toast(e.message); }
     };
     q('#mtg-save').onclick = async () => {

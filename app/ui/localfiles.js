@@ -218,7 +218,7 @@
       doc: { title: it.title, body: it.body, version: it.version || 1 },
       save: async ({ body: b, title }) => { const cur = get(it.id); if (!cur) return null; const v = (cur.version || 1) + 1; await save(it.id, { body: b, title, version: v }); return { doc: { title, body: b, version: v } }; },
       close: () => { closePane(); emit(); },
-      del: async () => { if (!confirm(`Delete “${get(it.id) ? get(it.id).title : it.title}” from this device?`)) return; closePane(); await remove(it.id); toast('Deleted'); },
+      del: async () => { if (!await window.TribeUI.sure('Delete “{name}” from this device?', { name: (get(it.id) || it).title, yes: 'Delete' })) return; closePane(); await remove(it.id); toast('Deleted'); },
       nameOf: () => 'you',
     });
     w._destroy = async () => { try { if (h && h.flush) await h.flush(); } catch {} try { h && h.destroy && h.destroy(); } catch {} };
@@ -232,7 +232,7 @@
       doc: { title: it.title, body: it.body, version: it.version || 1, kind: 'deck' },
       save: async ({ body: b, title }) => { const cur = get(it.id); if (!cur) return null; const v = (cur.version || 1) + 1; await save(it.id, { body: b, title: title || cur.title, version: v }); return { doc: { title: title || cur.title, body: b, version: v, kind: 'deck' } }; },
       close: () => { closePane(); emit(); },
-      del: async () => { if (!confirm(`Delete “${get(it.id) ? get(it.id).title : it.title}” from this device?`)) return; closePane(); await remove(it.id); toast('Deleted'); },
+      del: async () => { if (!await window.TribeUI.sure('Delete “{name}” from this device?', { name: (get(it.id) || it).title, yes: 'Delete' })) return; closePane(); await remove(it.id); toast('Deleted'); },
       nameOf: () => 'you',
       askFlint: () => { toast('Ask Flint from Files › Create › Ask Flint for a new draft.'); return null; },
     });
@@ -268,7 +268,7 @@
     w._destroy = () => { if (t) { clearTimeout(t); return write(); } };
     body.querySelector('#lf-done').onclick = () => closePane();
     body.querySelector('#lf-dl').onclick = async () => { const u = URL.createObjectURL(await blob(it.id)); const a = document.createElement('a'); a.href = u; a.download = get(it.id).title; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); };
-    body.querySelector('#lf-del').onclick = async () => { if (!confirm(`Delete ${it.title} from this device?`)) return; clearTimeout(t); t = null; closePane(); await remove(it.id); toast('Deleted'); };
+    body.querySelector('#lf-del').onclick = async () => { if (!await window.TribeUI.sure('Delete “{name}” from this device?', { name: it.title, yes: 'Delete' })) return; clearTimeout(t); t = null; closePane(); await remove(it.id); toast('Deleted'); };
     src.focus();
   }
   // whiteboard and design: no floating bar over the editor (it sat under the search like a stray pill). Where the file lives

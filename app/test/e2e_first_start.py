@@ -1,7 +1,7 @@
 """End-to-end: the desktop app's very first launch, while its own tribe is still starting (app.js autoStartFirst).
 
 That start can take up to a minute, and nobody waits for it. What somebody opens meanwhile stays:
-  1. their first idea, made on this device: the tribe that comes up later doesn't take its place, and stops again
+  1. their first idea, made on this device: it plays; the tribe that comes up later doesn't take its place, and stops again
   2. a friend's link: they stay in the friend's tribe, now and at the next launch
   3. a sentence they are typing when the tribe opens keeps its words and the cursor, and is made in that tribe
   4. "Start building" pressed in the second it opens: made in that tribe, and no second, empty project
@@ -52,6 +52,13 @@ def main():
             # 1. an idea, while the tribe needs three more seconds
             pg = launch(b, URL[0], 3000); es.until(pg, "window.__inv.some(x => x[0] === 'host_start')", 15, "the tribe starts by itself")
             pg.fill("#hub-idea", "A snake game for our group"); pg.click("#hub-idea-go"); pg.wait_for_selector("#fpv .fpv-acts", timeout=40000); assert pg.evaluate("TribeOffline.solo()") and names(pg) == ["Snake Game"], names(pg)
+            # and it plays: the desktop window lets no page in a frame run its scripts unless the app brings them (framerun.js), and the first game stayed an empty box
+            for _ in range(75):
+                try: said = pg.query_selector("#fpv-frame").content_frame().evaluate("document.body.innerText")
+                except Exception: said = ""   # the frame is on its way in
+                if "Play Game" in said: break
+                time.sleep(0.2)
+            else: raise AssertionError("the game in the first version is empty")
             es.until(pg, "window.__inv.at(-1)[0] === 'host_stop'", 15, "the tribe that came up late stops again"); time.sleep(0.8)
             assert pg.evaluate("TribeOffline.solo()") and names(pg) == ["Snake Game"], ("the first project was replaced by an empty tribe", names(pg), server(pg))
             assert pg.is_visible("#fpv .fpv-acts"), "and the first version is still on the screen"

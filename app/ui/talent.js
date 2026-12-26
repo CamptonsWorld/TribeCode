@@ -70,7 +70,7 @@
       document.querySelectorAll('.main > section[id^="view-"]').forEach(s => { if (s !== sec) s.classList.add('hidden'); });
       sec.classList.remove('hidden');
       document.body.classList.remove('mobile-chat', 'drawer-open');
-      document.body.dataset.view = NAME; open_ = true;
+      window.TribeUI.page(NAME); open_ = true;
       document.querySelectorAll('[data-nav].on, [data-go].on').forEach(b => b.classList.remove('on'));
       // Work is part of your dashboard (router.js): the global sidebar stays, the crumb and the link say Work
       const cl = $('#crumb-label'); if (cl) cl.textContent = 'Work';
@@ -455,7 +455,7 @@
           }
           if (t.dataset.copy) { const i = el.querySelector('#tl-inv-link'); i.select(); try { await navigator.clipboard.writeText(i.value); } catch {} toast('Link copied'); return; }
           if (t.dataset.gclose || t.dataset.gopen) { await C.api(`/talent/gigs/${encodeURIComponent(gid)}`, { method: 'PATCH', body: { status: t.dataset.gclose ? 'closed' : 'open' } }); closeSheet(); load(); return; }
-          if (t.dataset.gdel) { if (!confirm('Delete this gig?')) return; await C.api(`/talent/gigs/${encodeURIComponent(gid)}`, { method: 'DELETE' }); closeSheet(); load(); }
+          if (t.dataset.gdel) { if (!await window.TribeUI.sure('Delete this gig?', { yes: 'Delete' })) return; await C.api(`/talent/gigs/${encodeURIComponent(gid)}`, { method: 'DELETE' }); closeSheet(); load(); }
         } catch (er) { toast(er.message); }
       });
       const ext = el.querySelector('#tl-ext'); if (ext) ext.onsubmit = async e => { e.preventDefault(); try { await C.api(`/talent/gigs/${encodeURIComponent(gid)}/apply`, { method: 'POST', body: { name: el.querySelector('#tl-ext-n').value, contact: el.querySelector('#tl-ext-c').value } }); await load(); gigSheet(gid); } catch (er) { toast(er.message); } };

@@ -32,10 +32,10 @@
   const fmt = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
   const tok = () => ((window.TribeStore && window.TribeStore.get().server) || {}).token || '';
   const authH = () => ({ ...(tok() ? { Authorization: 'Bearer ' + tok() } : {}), ...(pid ? { 'X-Project': pid } : {}) });
-  const MEDIABUNNY = 'https://cdn.jsdelivr.net/npm/mediabunny@1.62.1/+esm';
-  // MP4 needs the browser's video encoder (WebCodecs) and Mediabunny, fetched once from a CDN. mp4State says which of
-  // those is missing so the Export pane can tell the truth before anyone presses the button.
-  let mp4Loader = () => import(MEDIABUNNY), mp4Mod = null, mp4Err = '';
+  const MEDIABUNNY = { url: 'https://cdn.jsdelivr.net/npm/mediabunny@1.62.1/dist/bundles/mediabunny.min.mjs', sri: 'sha384-vdT6TEHY5X5SiaXSkSZoDEUI8Znue8JJG10x7jRJ+7yLUks+h3Rl/54Upk0MnA7x' };
+  // MP4 needs the browser's video encoder (WebCodecs) and Mediabunny, fetched once from a CDN and checked (checkedcode.js).
+  // mp4State says which of those is missing so the Export pane can tell the truth before anyone presses the button.
+  let mp4Loader = () => window.TribeChecked.load(MEDIABUNNY), mp4Mod = null, mp4Err = '';
   const mp4State = () => !('VideoEncoder' in window) ? 'no-encoder' : mp4Mod ? 'ready' : mp4Err ? 'failed' : 'untried';
   async function loadMp4() { if (mp4Mod) return mp4Mod; try { mp4Mod = await mp4Loader(); mp4Err = ''; return mp4Mod; } catch (e) { mp4Err = String((e && e.message) || e || 'failed'); throw e; } }
 
@@ -516,12 +516,19 @@
     const M = await loadMp4();
     const c = offscreen(scale), out = new M.Output({ format: new M.Mp4OutputFormat({ fastStart: 'in-memory' }), target: new M.BufferTarget() });
     const vs = new M.CanvasSource(c, { codec: 'avc', bitrate: M.QUALITY_HIGH }); out.addVideoTrack(vs, { frameRate: fps });
-    let as = null, abuf = null;
-    if (doc.sounds || doc.music || doc.clickTrack !== false) { try { await songFromDoc(); const OAC = window.OfflineAudioContext; const oc = new OAC(2, Math.ceil(dur * 48000), 48000); schedule(oc, oc.destination, 0, 0, dur); abuf = await oc.startRendering(); as = new M.AudioBufferSource({ codec: 'aac', bitrate: M.QUALITY_HIGH }); out.addAudioTrack(as); } catch { as = null; } }
+    let as = null, abuf = null, mute = false;
+    if (doc.sounds || doc.music || doc.clickTrack !== false) {
+      try {
+        // the first sound format this browser can make: Chrome on Linux has no AAC, and an MP4 takes Opus too
+        const codec = await M.getFirstEncodableAudioCodec(['aac', 'opus'], { numberOfChannels: 2, sampleRate: 48000, bitrate: M.QUALITY_HIGH });
+        if (codec) { await songFromDoc(); const OAC = window.OfflineAudioContext, oc = new OAC(2, Math.ceil(dur * 48000), 48000); schedule(oc, oc.destination, 0, 0, dur); abuf = await oc.startRendering(); as = new M.AudioBufferSource({ codec, bitrate: M.QUALITY_HIGH }); out.addAudioTrack(as); }
+      } catch { as = null; }
+      mute = !as;
+    }
     await out.start();
     for (let i = 0; i < N; i++) { paint(c, i / fps, fps); await vs.add(i / fps, 1 / fps); if (i % fps === 0) say(`${tr('Rendering')} ${Math.round(i / N * 100)}%`); }
     if (as && abuf) await as.add(abuf);
-    await out.finalize(); say(tr('Done.'));
+    await out.finalize(); say(tr(mute ? 'Done, without the sound: this browser can’t put it in an MP4.' : 'Done.'));
     return new Blob([out.target.buffer], { type: 'video/mp4' });
   }
   async function htmlPage() {

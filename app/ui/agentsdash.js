@@ -285,7 +285,9 @@
     const can = window.TribeHandOut && d.fleet && d.fleet.you && d.fleet.you.canAct && (d.fleet.agents || []).some(a => a.everSeen || a.online);
     return `<section class="ofl-sec" id="fl-agents"><div class="ofl-hr"><h3 class="ofl-h">${esc(T('The team'))}</h3>${can ? `<button type="button" class="linkish" id="ad-hand">${esc(T('Hand out work'))}</button>` : ''}</div>${rows ? `<div class="fl-lrows">${rows}</div>` : `<p class="ofl-empty">No one’s working right now · <button type="button" class="linkish" data-ao-give>Give someone a task</button></p>`}${L.spare || ''}</section>`;
   }
-  function paint(el, d) {
+  // agents at work make this page draw itself again and again: never under a press (TribeUI.calm), never over another tab
+  function paint(el, d) { const at = C.project(); window.TribeUI.calm(el, () => { if (el.isConnected && onView() && C.project() === at) draw(el, d); }); }
+  function draw(el, d) {
     const F = window.TribeFleet, AO = window.TribeAgentsOffice, FU = window.TribeOfficeFull;
     if (F) F.setData(d.fleet);
     const waits = (d.pulse || []).filter(x => x.kind === 'wait' || x.kind === 'ship');

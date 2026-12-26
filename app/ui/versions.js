@@ -138,7 +138,7 @@
         ${diffHtml(v.diff)}`;
       box.querySelectorAll('[data-wact]').forEach(b => b.onclick = async () => {
         const act = b.dataset.wact, note = ($('#vr-wnote', box) || {}).value || '';
-        if (act === 'discard' && !confirm('Put these changes aside? They won’t join the main version.')) return;
+        if (act === 'discard' && !await window.TribeUI.sure('Put these changes aside? They won’t join the main version.', { yes: 'Put aside', calm: true })) return;
         b.disabled = true;
         try { const r = await api(`${lsub()}/waiting/${encodeURIComponent(k)}/${act}`, { method: 'POST', body: { note } });
           toast(act === 'approve' ? (r.conflict ? 'They changed the same lines. Pick how to put them together.' : 'Added to the main version.') : act === 'changes' ? 'Asked for changes.' : 'Put aside.');
@@ -172,11 +172,11 @@
       box.querySelectorAll('[data-diff]').forEach(b => b.onclick = async () => { try { diffBox.innerHTML = diffHtml((await api(`${sub()}/${sha}/diff?path=${encodeURIComponent(b.dataset.diff)}`)).diff); } catch (e) { toast(e.message); } });
       $('#vr-diff-all', box).onclick = async () => { try { diffBox.innerHTML = diffHtml((await api(`${sub()}/${sha}/diff`)).diff); } catch (e) { toast(e.message); } };
       box.querySelectorAll('[data-restore-file]').forEach(b => b.onclick = async () => {
-        if (!confirm(`Put ${b.dataset.restoreFile} back as it was in this version? What's there now stays in the history.`)) return;
+        if (!await window.TribeUI.sure('Put {file} back as it was in this version? What’s there now stays in the history.', { file: b.dataset.restoreFile, yes: 'Put it back', calm: true })) return;
         try { await api(`${sub()}/${sha}/restore-file`, { method: 'POST', body: { path: b.dataset.restoreFile } }); toast(`${b.dataset.restoreFile} is back as it was.`); load(true); } catch (e) { toast(e.message); }
       });
       if ($('#vr-restore', box)) $('#vr-restore', box).onclick = async () => {
-        if (!confirm('Restore the whole project to this version? It becomes a new version on top; everything after it stays in the history.')) return;
+        if (!await window.TribeUI.sure('Restore the whole project to this version? It becomes a new version on top; everything after it stays in the history.', { yes: 'Restore', calm: true })) return;
         try { await api(`${sub()}/${sha}/restore`, { method: 'POST' }); toast('Restored, as a new version.'); load(); } catch (e) { toast(e.message); }
       };
       $('#vr-tagf', box).onsubmit = async e => { e.preventDefault(); try { await api(`${sub()}/${sha}/tag`, { method: 'POST', body: { name: $('#vr-tag', box).value } }); toast('Named.'); await load(true); show(sha); } catch (x) { toast(x.message); } };

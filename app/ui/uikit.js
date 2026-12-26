@@ -102,6 +102,112 @@
     return { el, scrim, body, foot, close, setTitle: t => { el.querySelector('h3').textContent = tr(t); } };
   }
 
+  // ---------- questions ----------
+  //   if (!await TribeUI.sure('Delete “{name}”? It goes for everyone.', { name: doc.title, yes: 'Delete' })) return;
+  //   const name = await TribeUI.ask('Rename the board', { value: 'Ideas', yes: 'Rename' });      // null: never mind
+  //   TribeUI.copy(text, 'Copy this link');      // where the clipboard is closed: the text, selected, to copy by hand
+  //     The app's own "Are you sure?". The browser's confirm() and prompt() are not to be used: in the desktop app
+  //     confirm() answers later, so `if (!confirm(…)) return` went on before anybody had said a word, and the Mac app
+  //     shows neither. What stands after the question mark is the small print. { calm: true }: a yes loses nothing.
+  function question(text, o, field) {
+    return new Promise(done => {
+      const whole = tr(text), [, title, line] = /^(.*?[?？])\s*(\S.*)$/s.exec(whole) || ['', whole, o.line || ''], say = s => esc(tr(s).replace(/\{(\w+)\}/g, (gap, k) => o[k] ?? gap));
+      const d = document.createElement('dialog'), id = 'ui-ask-' + Math.random().toString(36).slice(2, 8); let down = null;
+      d.className = 'ui-ask'; d.setAttribute('aria-labelledby', id); if (!field) d.setAttribute('role', 'alertdialog'); if (line) d.setAttribute('aria-describedby', id + 'p');
+      d.innerHTML = `<form method="dialog"><h3 id="${id}">${say(title)}</h3>${line ? `<p id="${id}p">${say(line)}</p>` : ''}${field || ''}
+        <div class="ui-foot">${o.only ? '' : `<button type="button" class="btn" data-ask="no">${esc(tr(o.no || 'Cancel'))}</button>`}<button class="btn ${o.calm ? 'primary' : 'danger'}" data-ask="yes" value="yes">${esc(tr(o.yes || 'OK'))}</button></div></form>`;
+      const box = d.querySelector('input, textarea'), no = d.querySelector('[data-ask="no"]'), HEARD = ['keydown', 'keyup', 'pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'];
+      // the page below hears nothing of it: no shortcut goes off, and no menu shuts because of a tap beside it
+      const hold = e => {
+        if (d !== [...document.querySelectorAll('.ui-ask')].pop()) return;
+        e.stopImmediatePropagation(); if (e.type === 'pointerdown') down = e.target;
+        if (e.type === 'click' ? (no && no.contains(e.target)) || (e.target === d && down === d) : e.type === 'keydown' && e.key === 'Escape') { e.preventDefault(); d.close(); }
+      };
+      HEARD.forEach(t => addEventListener(t, hold, true));
+      d.onclose = () => { HEARD.forEach(t => removeEventListener(t, hold, true)); d.remove(); done(!d.returnValue ? null : box ? box.value : true); };
+      document.body.append(d); d.showModal();
+      if (box) { box.setAttribute('aria-labelledby', id); box.select(); } (box || (o.calm ? d.querySelector('[data-ask="yes"]') : no)).focus();
+    });
+  }
+  const sure = async (text, o = {}) => !!await question(text, o);
+  const ask = (text, o = {}) => question(text, { calm: true, yes: 'Save', ...o }, `<input class="input" maxlength="${o.max || 200}" value="${esc(o.value)}" placeholder="${esc(tr(o.hint || ''))}" autocomplete="off">`);
+  const copy = (text, title = 'Copy this') => question(title, { calm: true, yes: 'Done', only: true }, `<textarea class="input" rows="${text.length > 90 || text.includes('\n') ? 8 : 2}" readonly>${esc(text)}</textarea>`);
+
+  // ---------- drawing a part anew while somebody uses it ----------
+  //   TribeUI.calm(el, draw)
+  //     A click is a press and a release on the same button. A part that follows the tribe live waits with its drawing until
+  //     the mouse is up again, or the click would hit nothing. And the button or empty field you are on keeps the focus, so
+  //     what you type next lands in it. (A field with words in it is the page's own matter: it waits with its drawing.)
+  const later = new Map(); let pressed = null;
+  addEventListener('pointerdown', e => { pressed = e.target; }, true);
+  const released = () => { pressed = null; if (later.size) setTimeout(() => { const l = [...later.values()]; later.clear(); l.forEach(f => f()); }, 0); };   // the click comes first
+  ['pointerup', 'pointercancel'].forEach(t => addEventListener(t, released, true));
+  function calm(el, draw) {
+    if (pressed && el.contains(pressed)) { if (!later.size) setTimeout(() => { if (later.size) released(); }, 2000); later.set(el, draw); return; }   // a release that never came
+    later.delete(el);
+    const on = document.activeElement, was = on && on !== el && el.contains(on) && !(on.matches('input, textarea, select') && on.value) ? on.outerHTML : '';
+    draw();
+    if (was && !on.isConnected && document.activeElement === document.body) { const n = [...el.querySelectorAll(on.localName)].find(x => x.outerHTML === was); if (n) n.focus({ preventScroll: true }); }
+  }
+  // Every other part: when a button is drawn anew between the press and the release, the browser tells nobody, and the click
+  // is lost. The button's new copy gets it: the same button of the same thing (ids and data- values up to the page, or else
+  // the words), still under the pointer.
+  const trail = el => { const l = []; for (; el && el.dataset; el = el.parentElement) l.push(el); return l; };
+  const same = l => (l[0].id || Object.keys(l[0].dataset).length ? '' : l.slice(0, 2).map(x => x.textContent).join('|')) + l.map(x => `<${x.localName}#${x.id}${JSON.stringify(x.dataset)}`).join('');
+  let held = null, clicked = null;
+  addEventListener('pointerdown', e => {
+    clicked = held = null; if (!e.isPrimary || e.button || !e.target.closest || e.target.closest('input:not([type=checkbox]):not([type=radio]), textarea, select, [contenteditable], canvas')) return;
+    held = { trail: trail(e.target.closest('button, a, summary, label, [tabindex="0"]') || e.target), at: e.timeStamp };
+  }, true);
+  addEventListener('pointercancel', () => { held = null; }, true);
+  addEventListener('click', e => { clicked = e.target; }, true);
+  addEventListener('pointerup', e => {
+    const h = held; held = null; if (!h || !h.trail.length || h.trail[0].isConnected || e.timeStamp - h.at > 700) return;   // longer than that is a hold, not a click
+    setTimeout(() => {
+      const was = same(h.trail), n = trail(document.elementFromPoint(e.clientX, e.clientY)).find((x, i, l) => x.localName === h.trail[0].localName && same(l.slice(i)) === was);
+      if (n && !(clicked && n.contains(clicked))) n.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, view: window, clientX: e.clientX, clientY: e.clientY }));
+    }, e.pointerType === 'mouse' ? 0 : 350);   // a finger's own click may still be on its way
+  }, true);
+  // The page keeps its place. Safari's engine (an iPhone too, and the app on a Mac and on Linux) first lays a part with
+  // container-type out without what is new in it. For that moment the page is short, and it jumped up whenever a card moved
+  // on the Work board. A ruler beside the views holds the height until the new one is known.
+  function holdPlace(main) {
+    const box = document.createElement('div'), ruler = document.createElement('i'); box.className = 'ui-ruler'; box.setAttribute('aria-hidden', 'true'); box.append(ruler); main.prepend(box);
+    const fit = () => { ruler.style.height = 0; const h = main.scrollHeight; if (h > main.clientHeight) ruler.style.height = h - (box.offsetTop - main.offsetTop - main.clientTop) + 'px'; };
+    const sizes = new ResizeObserver(fit), follow = l => l.forEach(x => x.nodeType === 1 && x !== box && sizes.observe(x));
+    follow([main, ...main.children]); new MutationObserver(l => l.forEach(m => follow([...m.addedNodes]))).observe(main, { childList: true });
+  }
+  { const main = document.getElementById('main'); if (main && window.ResizeObserver) holdPlace(main); }
+  //   TribeUI.page(name)      which page is open. A new one opens at its top, not where the one before it was scrolled to.
+  function page(name) {
+    const main = document.getElementById('main'), b = document.body; if (b.dataset.view === name) return;
+    b.dataset.view = name; if (main) main.scrollTop = 0;
+  }
+
+  // ---------- printing ----------
+  //   TribeUI.print(html)      html: a whole page as text. Its own styles and @page rules count, its scripts don't run.
+  //     The page waits in a layer that only the printer sees, and the printer sees nothing else of the app. A second window
+  //     would do in most browsers, but the desktop app opens none, and the Mac app prints no frame.
+  let paper = null;
+  async function print(html) {
+    if (paper) paper();
+    const page = new DOMParser().parseFromString(html, 'text/html'), name = page.title, was = document.title, root = document.documentElement;
+    page.querySelectorAll('script, link, iframe, object, embed').forEach(x => x.remove());
+    const rules = [...page.querySelectorAll('style')].map(s => s.textContent.match(/@page[^{]*\{[^}]*\}/g) || []).flat();   // the paper's size counts only in the page itself
+    const layer = document.createElement('div'), size = document.createElement('style'), own = document.createElement('style');
+    layer.className = 'ui-print'; size.textContent = `@media print { ${rules.join(' ')} }`; own.textContent = ':host { all: initial; display: none; } @media print { :host { display: block; } }';
+    layer.attachShadow({ mode: 'open' }).append(own, page.documentElement); document.body.append(layer, size);
+    const pics = [...layer.shadowRoot.querySelectorAll('img')]; pics.forEach(i => { i.loading = 'eager'; });
+    await Promise.race([Promise.all(pics.map(i => i.decode().catch(() => {}))), new Promise(go => setTimeout(go, 8000))]);
+    root.classList.add('ui-paper'); if (name) document.title = name;   // the name of a saved PDF
+    const now = document.title, mine = paper = () => { if (paper === mine) paper = null; layer.remove(); size.remove(); root.classList.remove('ui-paper'); if (document.title === now) document.title = was; };
+    // The print window may still be open when print() is back, and draws the page again when its settings change. A press or
+    // a key in the app says that it is gone.
+    const over = () => { ['pointerdown', 'keydown'].forEach(t => removeEventListener(t, over, true)); setTimeout(() => { if (paper === mine) mine(); }, 5000); };
+    setTimeout(() => ['pointerdown', 'keydown'].forEach(t => addEventListener(t, over, true)), 500);
+    window.print();
+  }
+
   // ---------- one Esc rule ----------
   // Layers Esc should close when their own code did not. Each entry: a selector, and how to close it.
   const click = sel => el => { const b = el.querySelector(sel); if (b) { b.click(); return true; } return false; };
@@ -139,5 +245,5 @@
     return () => { if (had.size) all().forEach(x => { const h = had.get(name(x)); if (!h) return; if (tick(x)) x.checked = h.v; else x.value = h.v; if (h.on && x !== document.activeElement) { x.focus({ preventScroll: true }); try { x.setSelectionRange(h.s, h.e); } catch {} } }); };
   }
 
-  const TribeUI = window.TribeUI = { empty, emptyHTML, bindEmpty, typed, layers, sheet, adopt, dismiss, emptyAction: null, emptyHow: (window.TribeUI && window.TribeUI.emptyHow) || null };
+  const TribeUI = window.TribeUI = { empty, emptyHTML, bindEmpty, typed, layers, sheet, adopt, dismiss, sure, ask, copy, calm, page, print, emptyAction: null, emptyHow: (window.TribeUI && window.TribeUI.emptyHow) || null };
 })();

@@ -114,6 +114,14 @@ async def main():
             api("/docs/" + sheet["slug"], "PUT", {"body": disk["body"].replace("| Chips | 2 |", "| Chips | 5 |"), "baseVersion": disk["version"]}, token=maya_tok)
             await host.wait_for_function("document.querySelector(\"td[data-r='1'][data-c='3']\").textContent === '15'", timeout=8000)
 
+            # typing in the very moment a sheet opens: every key stays in the cell
+            quick = api("/docs", "POST", {"title": "Quick", "kind": "sheet", "body": "| Name | Amount |\n| --- | --- |\n| Sound | 3 |\n"}, token=host_tok)["doc"]["slug"]
+            await host.evaluate("""async slug => { await TribeDocs.open(slug); const td = document.querySelector("td[data-r='1'][data-c='1']");
+                td.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true })); dispatchEvent(new MouseEvent('mouseup'));
+                document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: '4', bubbles: true, cancelable: true })); }""", quick)
+            await host.wait_for_timeout(200); await host.keyboard.type("2"); await host.keyboard.press("Enter")
+            assert await host.inner_text("td[data-r='1'][data-c='1']") == "42", await host.inner_text("td[data-r='1'][data-c='1']")
+
             # ---- slides ----
             await host.click("#sx-close")
             await host.wait_for_selector(".fg-card[data-type='deck']")

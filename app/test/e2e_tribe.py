@@ -148,6 +148,7 @@ def main():
             # tasks board: friend sees the task, drags it to In progress; host sees the move live
             host.click('[data-nav="tasks"]:visible'); friend.click('[data-nav="tasks"]:visible')
             friend.wait_for_selector('[data-col="backlog"] .task')
+            friend.locator('[data-col="doing"]').scroll_into_view_if_needed()   # both in sight first: where the page scrolls between the press and the drag, Chrome starts no drag
             friend.drag_and_drop('[data-col="backlog"] .task', '[data-col="doing"]')
             host.wait_for_selector('[data-col="doing"] .task', timeout=5000)
             assert "Controller support" in host.inner_text('[data-col="doing"]')

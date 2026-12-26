@@ -313,7 +313,9 @@
       } finally { b.disabled = false; b.textContent = 'Ask'; }
     };
     $('#sx-ask-go').onclick = ask; askIn.onkeydown = e => { if (e.key === 'Enter') ask(); };
-    draw(); setTimeout(() => wrap.focus(), 30);
+    draw();
+    // the arrow keys work at once, but never away from somebody who is typing already: here, or in a chat beside it
+    setTimeout(() => { const a = document.activeElement; if (!(a && (pane.contains(a) || a.matches('input, textarea, [contenteditable]')))) wrap.focus(); }, 30);
     return {
       update(d) { if (saveT || editing || !d || d.version <= doc.version) return; doc = d; sh = parse(d.body); draw(); status(`Updated by ${o.nameOf ? o.nameOf(d.updatedBy) : 'a teammate'} · v${d.version}`); },
       flush: () => (saveT ? flush() : null), destroy() { clearTimeout(saveT); }, sel: () => ({ r: sel.r, c: sel.c }),

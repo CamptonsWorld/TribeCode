@@ -13,7 +13,7 @@
 //     Only the picture brings it: a typed code has no secret to open the bundle with. A device that already has another
 //     Tribe ID is asked which one to keep.
 // Nothing here logs a code, a key or a secret, and none of them ever goes in a URL path or query.
-//   window.TribeDevLink = { open(), close(), code(), haveCode(), landing(), pure: { fmtCode, normCode, parseSi, b64u, unb64u } }
+//   window.TribeDevLink = { open(), close(), inBrowser(), haveCode(), landing(), pure: { fmtCode, normCode, parseSi, b64u, unb64u } }
 (function () {
   'use strict';
   const C = window.TribeClient, S = window.TribeStore, A = () => window.TribeAddr;
@@ -414,6 +414,11 @@
       const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'Close'; b.onclick = () => cover.remove(); cover.querySelector('.sgn-card').appendChild(b);
     }
   }
+  // From the desktop app into the person's own browser, signed in as them: the picture's one-time link, opened on this computer.
+  async function inBrowser() {
+    const r = await C.api('/signin', { method: 'POST' });
+    window.open(`${norm(C.base())}/#si=${r.key}`, '_blank', 'noopener');
+  }
   function after() {
     let a = null; try { a = JSON.parse(sessionStorage.getItem('tribecode.dl.after') || 'null'); sessionStorage.removeItem('tribecode.dl.after'); } catch {}
     if (!a) return;
@@ -437,5 +442,5 @@
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
-  window.TribeDevLink = { open: openSheet, close, haveCode, closeCode, landing, pure: { fmtCode, normCode, parseSi, b64u, unb64u, secureBase } };
+  window.TribeDevLink = { open: openSheet, close, inBrowser, haveCode, closeCode, landing, pure: { fmtCode, normCode, parseSi, b64u, unb64u, secureBase } };
 })();

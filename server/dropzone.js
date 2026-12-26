@@ -1,5 +1,6 @@
-// feat/dropzone: the desktop app's drops. Tauri hands the page real paths (tauri://drag-drop), not File objects, so the
-// page asks the host (this computer, the same machine) to list and read them. Host only, and only from this computer
+// feat/dropzone: the desktop app's drops on Linux. Its page gets no File objects there: the app says the real paths
+// (tauri://drag-drop), so the page asks the host (this computer, the same machine) to list and read them. (On Windows and a
+// Mac the page takes a drop like in a browser, app/src-tauri/src/window.rs.) Host only, and only from this computer
 // (127.0.0.1 with no proxy headers): it is the host's own disk, the same power "Create a project from a folder" has.
 //   POST /api/dropzone/scan  { paths: [abs] }        -> { roots: [{ path, name, dir }], files: [{ root, path, size }], truncated }
 //   GET  /api/dropzone/file?root=<abs>&path=<rel>    -> the bytes (octet-stream)

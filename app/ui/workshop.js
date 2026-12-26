@@ -297,7 +297,7 @@
     on('[data-use]', () => useDialog(it));
     on('[data-bump]', () => addDialog(it));
     on('[data-donate]', () => donateDialog(it));
-    on('[data-remove]', async () => { if (!confirm(`Remove ${it.title} from the Workshop? Projects keep the copies they already have.`)) return; await C.api('/workshop/items/' + it.id, { method: 'DELETE' }); toast('Removed'); closeDetail(); load(); });
+    on('[data-remove]', async () => { if (!await window.TribeUI.sure('Remove “{name}” from the Workshop? Projects keep the copies they already have.', { name: it.title, yes: 'Remove' })) return; await C.api('/workshop/items/' + it.id, { method: 'DELETE' }); toast('Removed'); closeDetail(); load(); });
     on('[data-get]', async () => { const r = await C.api(`/workshop/community/${it.id}/get`, { method: 'POST', body: {} }); toast(`${r.item.title} is in the tribe library`); closeDetail(); tab = 'library'; load(); });
     on('[data-approve]', async () => { await C.api(`/workshop/pending/${it._pending}/approve`, { method: 'POST', body: {} }); toast('Approved'); closeDetail(); load(); });
     on('[data-deny]', async () => { await C.api(`/workshop/pending/${it._pending}/deny`, { method: 'POST', body: {} }); toast('Declined'); closeDetail(); load(); });
@@ -501,7 +501,7 @@
       </section>`;
     body.querySelector('#wc-refresh').onclick = async () => { comm = await C.api('/workshop/community?refresh=1'); drawCommunity(body); };
     const rb = body.querySelector('#wc-repo');
-    if (rb) rb.onclick = async () => { const r = prompt('Community repo (owner/repo) on GitHub', c.repo); if (!r) return; try { await C.api('/workshop/config', { method: 'PUT', body: { repo: r.trim() } }); comm = await C.api('/workshop/community?refresh=1'); drawCommunity(body); } catch (e) { toast(e.message); } };
+    if (rb) rb.onclick = async () => { const r = await window.TribeUI.ask('Community repo on GitHub', { value: c.repo, hint: 'owner/repo' }); if (!r) return; try { await C.api('/workshop/config', { method: 'PUT', body: { repo: r.trim() } }); comm = await C.api('/workshop/community?refresh=1'); drawCommunity(body); } catch (e) { toast(e.message); } };
     body.querySelectorAll('.ws-item').forEach(el => el.onclick = () => { const it = list.find(x => x.id === el.dataset.id); openDetail({ ...it, _community: true }); });
     hydrate(body);
   }

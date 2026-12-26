@@ -193,7 +193,7 @@ def main():
             rem = ok(api("/sched", token=maya))["reminders"]
             assert any(r["by"] == milo_id and r["for"] == maya_id and r["text"] == "" for r in rem), ("hers, words hidden until then", rem)
             assert any(r["by"] == maya_id and r["text"] == "stretch" for r in rem), rem
-            tick(maya, datetime.now() + timedelta(days=1, hours=3))
+            tick(maya, datetime.now() + timedelta(days=2))   # past tomorrow morning, whatever the hour is now
             inbox = ok(api("/notify/inbox", token=maya))["items"]
             assert any(x["title"] == "Reminder from Milo" and "send the tiles" in x["body"] for x in inbox), [(x["title"], x["body"]) for x in inbox[:5]]
             assert any(x["title"] == "Reminder" and x["body"] == "stretch" for x in inbox)

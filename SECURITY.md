@@ -86,8 +86,8 @@ TribeCode is young and moves fast. Security fixes go into the latest release onl
   Telegram reads and writes in the group you add it to. A tribe started from an idea on World of Ideas can show that page
   its progress as counts only, with a switch to turn it off.
   Link previews make the host's server visit the linked site. GIF search goes to GIPHY.
-  The Workshop's community shelf comes from GitHub through jsDelivr. The in-browser AI model and the 3D viewer download
-  pinned code from jsDelivr when you first use them; it is checked against a SHA-384 hash before it runs (a changed file
+  The Workshop's community shelf comes from GitHub through jsDelivr. The in-browser AI model, the 3D viewer, MP4 export and
+  speech to text download pinned code from jsDelivr when you first use them; it is checked against a SHA-384 hash before it runs (a changed file
   is refused), and the AI model's code runs in a worker that can't see your sign-in key. ntfy notifications (off until you set them up) go through the ntfy
   server you pick. Web Push goes through your browser maker's push service, encrypted. Live captions and voice-note
   transcripts use your browser's speech recognition, which in Chrome and Edge runs on Google's or Microsoft's servers.

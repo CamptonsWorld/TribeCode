@@ -130,9 +130,14 @@
     emit('video', { id });
   }
 
-  async function onSignal({ from, data }) {
+  // One after the other, in the order they came. An offer right behind an answer that was still being taken in looked like
+  // two offers that cross, and was put away for good: the camera or screen of whoever had just joined stayed dark for some.
+  function onSignal({ from, data }) {
     if (!inCall) return;
-    const p = peer(from), pc = p.pc;
+    const p = peer(from); p.line = (p.line || Promise.resolve()).then(() => take(p, from, data));
+  }
+  async function take(p, from, data) {
+    const pc = p.pc; if (peers.get(from) !== p) return;   // hung up meanwhile
     try {
       if (data.description) {
         const collision = data.description.type === 'offer' && (p.makingOffer || pc.signalingState !== 'stable');
@@ -174,12 +179,20 @@
   async function micStream(deviceId) {
     return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, ...(deviceId ? { deviceId: { exact: deviceId } } : {}) }, video: false });
   }
+  // A call needs a microphone and WebRTC. A plain http:// address has neither, and the desktop app on Linux has no WebRTC:
+  // there the call is made in the person's own browser, where their tribe opens signed in as them.
+  const canCall = () => !!(window.isSecureContext && navigator.mediaDevices && window.RTCPeerConnection);
+  async function elsewhere() {
+    const D = window.TribeDevLink, desk = window.TribeHost && window.TribeHost.isDesktop;
+    if (!desk) return toast(window.isSecureContext ? 'This browser can’t make calls. Chrome, Edge, Firefox and Safari can.' : 'Calls need a secure link (https) or the desktop app. Browsers keep the microphone off on this address.', 'warn');
+    if (!D || !D.pure.secureBase(C.base())) return toast('This app can’t make calls on this computer, and in a browser this tribe needs a secure link (https) for them.', 'warn');
+    if (!await window.TribeUI.sure('Make the call in your browser? This app can’t make calls on this computer. Your tribe opens in the browser, signed in as you. Press the call button there.', { yes: 'Open my browser', calm: true })) return;
+    try { await D.inBrowser(); } catch (e) { toast(e.message, 'warn'); }
+  }
   async function join(opts = {}) {
     if (inCall) return;
     if (!C.connected()) return window.TribeApp.openInvite();
-    if (!window.isSecureContext || !navigator.mediaDevices) {
-      return toast('Voice needs the desktop app or an https:// link (e.g. Tailscale Serve). Browsers block the mic on plain http:// LAN addresses.');
-    }
+    if (!canCall()) return elsewhere();
     if (roster.length >= MESH_MAX && !roster.some(m => m.id === meId())) {
       return toast(`Calls connect everyone to everyone, which works up to ${MESH_MAX} people. This one is full; use chat or a voice note for now.`, 'warn');
     }

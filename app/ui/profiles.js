@@ -508,7 +508,7 @@
     if (k === 'activity') { close(); return window.TribePeople && window.TribePeople.open(id); }
     if (k === 'character') { close(); return window.TribeOfficeLooks && window.TribeOfficeLooks.openMine(); }   // feat/p13-office
     if (k === 'work') { close(); return window.TribeAbilities && window.TribeAbilities.profile(id); }   // feat/company-gigs: the work profile page
-    if (k === 'copy') { try { await navigator.clipboard.writeText(id); toast('User ID copied'); } catch { prompt('User ID', id); } return; }
+    if (k === 'copy') { try { await navigator.clipboard.writeText(id); toast('User ID copied'); } catch { window.TribeUI.copy(id, 'User ID'); } return; }
     if (k === 'mute') {
       const on = !d.muted;
       try { await C.api(`/profile/${encodeURIComponent(id)}/mute`, { method: 'PUT', body: { on } }); d.muted = on; on ? mine.muted.add(id) : mine.muted.delete(id); decorate(true); toast(on ? `Muted ${displayName(d.member)} for you` : `Unmuted ${displayName(d.member)}`); } catch (err) { toast(err.message); }
@@ -516,7 +516,7 @@
     }
     if (k === 'ask') {
       const agentId = d.member.agent ? id : (d.agents[0] || {}).id; if (!agentId) return;
-      const q = window.prompt(`Ask ${d.member.agent ? d.member.name : 'their AI'}`); if (!q || !q.trim()) return;
+      const q = await window.TribeUI.ask(d.member.agent ? 'Ask {name}' : 'Ask their AI', { name: d.member.name, max: 1000, yes: 'Ask' }); if (!q || !q.trim()) return;
       try { await C.api('/agents/channel', { method: 'POST', body: { text: `@${agentId} ${q.trim()}` } }); toast('Asked. The reply shows in #agents.'); } catch (err) { toast(err.message); }
     }
   });

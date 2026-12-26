@@ -16,6 +16,7 @@ Building UI:
 - Use `var(--token)` from the tokens file. Never hardcode a palette hex or a raw duration.
 - Flat matte: 1px borders, depth from luminance steps only. No glows, shadows, blur or gradients.
 - Motion: `--dur-*` and `--ease-*` from `app/ui/motion.css`, named properties only, and respect `prefers-reduced-motion`. Wrap section changes in `TribeMotion.swap(fn)`.
+- The installed app's window is stricter than a browser: `confirm()`, `prompt()` and `alert()` don't work there (use `TribeUI.sure`, `TribeUI.ask`), a page in a frame needs `TribeFrameRun.wrap(html)` to run its scripts, code from a CDN goes through `TribeChecked.load({ url, sri })`, and printing goes through `TribeUI.print(html)`.
 - Add new shell files to `SHELL` in `app/ui/sw.js` and bump `const CACHE`.
 - The server joins `index.html`'s neighbouring `<script src>` and stylesheet tags into a few bundles (`server/shellbundle.js`, docs/ONE-LINK-TRIBE.md). Keep new tags next to the others (comments between are fine). A script that reads its own address (`document.currentScript`, `script[src*=…]`) goes in `KEEP` there. `?bundle=0` or `TRIBE_NO_BUNDLE=1` shows the page unbundled.
 - Every feature gets a Playwright test in `app/test/` and a line in `package.json` `test`.

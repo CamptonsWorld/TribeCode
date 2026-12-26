@@ -147,16 +147,17 @@ def main():
             shot(pg, "drop-overlay")
             pg.evaluate("""() => { const dt = new DataTransfer(); dt.items.add(new File(['x'], 'x.txt')); document.body.dispatchEvent(new DragEvent('dragleave', { bubbles: true, dataTransfer: dt })); }""")
             pg.wait_for_function("!document.querySelector('#dz-ov.on')")
-            # "Make it the project's folder" is wired to the folder-home API (TribeHome.folder, livingrepo.js). A browser has no
-            # real path, so the choice is not offered there, even on a page that can browse folders
+            # "Make it the project's folder" is wired to the folder-home API (TribeHome.folder, livingrepo.js). Only the desktop
+            # app has it: a browser doesn't get the choice, even on a page that can browse folders
             assert pg.evaluate("typeof TribeHome.folder === 'function' && typeof TribeHome.canPickFolder === 'function'") and pg.evaluate("typeof window.TribeFolderHome") == "undefined"
-            # the desktop app (native picker, real paths): the choice shows, and one dropped folder opens the folder picker on its path
+            # the desktop app (native picker): the choice shows, and one dropped folder opens the folder picker
             pg.evaluate("window.__realHome = { can: TribeHome.canPickFolder, folder: TribeHome.folder }; TribeHome.canPickFolder = () => ({ ok: true, how: 'native' }); TribeHome.folder = o => { window.__home = o; }; 0")
             pg.evaluate("""() => { const dt = new DataTransfer(); dt.items.add(new File(['x'], 'x.txt')); document.body.dispatchEvent(new DragEvent('dragenter', { bubbles: true, cancelable: true, dataTransfer: dt })); }""")
             assert pg.eval_on_selector_all("#dz-ov [data-dz-choice]", "l => l.map(x => x.dataset.dzChoice)") == ["files", "read", "inspo", "home", "newproj"]
-            # dropping on an overlay choice does it: "Make it the project's folder" calls the folder-homes API
-            pg.evaluate("__dropTree('#dz-ov [data-dz-choice=home]', 'weather-py')"); pg.wait_for_timeout(700)
-            assert pg.evaluate("window.__home === undefined"), "a browser drop has no path: nothing is sent to the folder-home API"
+            # dropping on an overlay choice does it. On Windows and a Mac the drop says no path, so the picker asks which folder;
+            # on Linux the app says the real path, and the picker opens on it
+            pg.evaluate("__dropTree('#dz-ov [data-dz-choice=home]', 'weather-py')"); pg.wait_for_function("window.__home")
+            assert pg.evaluate("window.__home.pid") == pid and not pg.evaluate("window.__home.path"), pg.evaluate("window.__home")
             assert not pg.evaluate("TribeDropZone.state().overlay")
             pg.evaluate("TribeDropZone.take({ id: 'd1', name: 'weather-py', items: [{ path: 'weather-py/app.py', name: 'app.py', size: 3 }], skipped: [], folder: true, source: 'desktop', paths: ['/home/me/code/weather-py'] }, { k: 'choice', v: 'home' })")
             pg.wait_for_function("window.__home && window.__home.path === '/home/me/code/weather-py'")
@@ -167,6 +168,23 @@ def main():
             assert "home" not in pg.eval_on_selector_all("#dz-ov [data-dz-choice]", "l => l.map(x => x.dataset.dzChoice)"), "a browser: no folder-home choice"
             pg.evaluate("() => { const dt = new DataTransfer(); dt.items.add(new File(['x'], 'x.txt')); document.body.dispatchEvent(new DragEvent('dragleave', { bubbles: true, dataTransfer: dt })); }")
             pg.wait_for_function("!document.querySelector('#dz-ov.on')")
+
+            # a board looks only for its own cards: files dropped on a column get the choices, and nothing on the board moves
+            pg.evaluate("TribeClient.api('/bugs', { method: 'POST', body: { title: 'The snake eats itself' } })")
+            for view, col in (("tasks", "#board .col"), ("bugs", ".bug-col")):
+                pg.evaluate("v => TribeApp.show(v)", view); pg.wait_for_selector(col); pg.evaluate("c => __dropFiles(c, [['notes.txt', 'hello']])", col)
+                pg.wait_for_selector("#dz-sheet.dz-choose"); assert "notes.txt" in pg.inner_text("#dz-title") and not pg.locator(col + ".over").count(), view; pg.wait_for_function("document.activeElement.closest('#dz-sheet') !== null"); pg.keyboard.press("Escape"); pg.wait_for_selector("#dz-sheet", state="detached")
+            pg.evaluate("TribeApp.show('home')")
+            # over a page inside the app (the Preview on a dashboard) the files still belong to the app: a real drag, so that
+            # the browser itself decides who gets the drop
+            f = tmp / "over the preview.txt"; f.write_text("hi"); mouse = pg.context.new_cdp_session(pg)
+            pg.evaluate("() => new Promise(r => { const f = document.createElement('iframe'); f.id = 'inner'; f.srcdoc = '<h1>shop</h1>'; f.style.cssText = 'position:fixed;left:420px;top:200px;width:500px;height:300px;z-index:50'; f.onload = () => r(); document.body.append(f); })")
+            for kind, x in (("dragEnter", 380), ("dragOver", 380), ("dragOver", 600), ("dragOver", 610), ("drop", 610)):
+                mouse.send("Input.dispatchDragEvent", {"type": kind, "x": x, "y": 350, "data": {"items": [], "files": [str(f)], "dragOperationsMask": 1}}); pg.wait_for_timeout(60)
+            pg.wait_for_selector("#dz-sheet.dz-choose", timeout=5000); assert "over the preview.txt" in pg.inner_text("#dz-title"); pg.keyboard.press("Escape"); pg.evaluate("document.querySelector('#inner').remove()")
+            # files that went elsewhere without a word: the overlay doesn't stay on the screen
+            for kind in ("dragEnter", "dragOver"): mouse.send("Input.dispatchDragEvent", {"type": kind, "x": 380, "y": 350, "data": {"items": [], "files": [str(f)], "dragOperationsMask": 1}})
+            assert pg.evaluate("TribeDropZone.state().overlay"); pg.wait_for_function("!TribeDropZone.state().overlay", timeout=4000)
 
             # ---- 2. dropping anywhere: the sheet with Flint's read, the walk skipped node_modules + dist (.gitignore)
             pg.evaluate("__dropTree(document.body, 'recipe-site', 700, 400)")

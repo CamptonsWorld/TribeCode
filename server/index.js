@@ -53,6 +53,10 @@ const VERSION = process.env.TRIBE_VERSION || (() => { try { return require('../a
 // a mismatch (docs/UPDATES.md). TRIBE_BUILD_ID overrides it (tests); the desktop bundle sets globalThis.__TRIBE_BUILD.
 const BUILD = String(process.env.TRIBE_BUILD_ID || globalThis.__TRIBE_BUILD || (() => { try { return require('../app/package.json').tribeBuild || ''; } catch { return ''; } })()).slice(0, 64);
 const BOOT = Date.now();   // fix/dev-refresh: --dev sends it in hello, so open tabs reload once after scripts/live.js restarts the server
+// Windows has a second, long way to write a folder (\\?\C:\Users\…), and the desktop app knows its own folder by that one.
+// Node can't load a file from such a name ("EISDIR: illegal operation on a directory, lstat 'C:'"), so the app's tribe
+// stopped before it began. Every folder gets its everyday name back before anything reads it.
+process.argv = process.argv.map(a => a.replace(/^\\\\\?\\UNC\\/i, '\\\\').replace(/^\\\\\?\\(?=[a-z]:\\)/i, ''));
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => (v.startsWith('--') ? [...a, [v.slice(2), arr[i + 1] && !arr[i + 1].startsWith('--') ? arr[i + 1] : true]] : a), []));
 const PORT = Number(args.port || process.env.TRIBE_PORT || process.env.PORT || 4747);   // PORT: cloud hosts (Render, Koyeb, Railway) set it
 // Cloud mode (docs/CLOUD.md): a tribe server on a free cloud host. Nobody there is "the host machine", so the first
@@ -765,7 +769,7 @@ const ship = shipHub = require('./ship')({ styleOf: pid => perms.styleOf(pid), c
 syncHub = require('./sync')({ serial: (pid, fn) => (livingHub ? livingHub.serial(pid, fn) : fn()), loose: (pid, me) => (livingHub ? livingHub.savedNow(pid, null, []) : null), onShipped: (pid, me, entry) => checksHub && checksHub.onShipped(pid, me, entry), onPulled: (pid, me) => requestsHub && requestsHub.onPulled(pid, me), onRepo: () => ghCollab && ghCollab.sweep().catch(() => {}), P, W, base: baseStore, getMembers: () => members, approvals, broadcast, postChat, nameOf, perms, pushAuth: () => githubAuth.pushAuth(), brain, resetHub,
   checkShared: sharedHost.shared() ? null : (p, pid) => folderHome.checkShared(p, pid), display: p => folderHome.display(p), tribeName: () => tribe.name, log: m => console.error('  ' + m) });
 folderHome = require('./folderhome')({ P, W, baseStore, isLocal, broadcast, perms, resetHub, postChat, nameOf, str, appRoot: path.join(__dirname, '..'), onSave: (pid, files) => { syncHub.onSave(pid); versionsHub.onSave(pid, files); }, log: m => console.error('  ' + m) });
-versionsHub = require('./versions')({ P, W, perms, broadcast, nameOf, syncLog: pid => syncHub.load(pid).log, plainDir: pid => baseStore.p('projects', String(pid).replace(/[^\w-]/g, '')), canRestore: (me, pid) => !livingHub || livingHub.canMain(me, pid), canUndo: (me, pid) => !livingHub || livingHub.canMain(me, pid) || livingHub.isLead(me, pid),   // where everything waits for an OK, whoever gives the OK may take it back
+versionsHub = require('./versions')({ serial: (pid, fn) => (livingHub ? livingHub.serial(pid, fn) : fn()), P, W, perms, broadcast, nameOf, syncLog: pid => syncHub.load(pid).log, plainDir: pid => baseStore.p('projects', String(pid).replace(/[^\w-]/g, '')), canRestore: (me, pid) => !livingHub || livingHub.canMain(me, pid), canUndo: (me, pid) => !livingHub || livingHub.canMain(me, pid) || livingHub.isLead(me, pid),   // where everything waits for an OK, whoever gives the OK may take it back
   // an agent whose change was taken back hears about it, so it doesn't put the same thing in again
   onUndo: (pid, v, me) => { const ag = v.by && livingHub ? members.find(m => m.role === 'agent' && !m.removed && livingHub.keyOf(m) === v.by) : null; if (ag && me && ag.id !== me.id) P.inProject(pid, () => coord.tell(ag.id, 'undone', `${me.name} took back your change "${v.title}". Don't put it in again; ask what should be different.`, me.id)); },
   log: m => console.error('  ' + m) });

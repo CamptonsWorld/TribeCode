@@ -39,7 +39,7 @@
     document.querySelectorAll('.main > section[id^="view-"]').forEach(s => { if (s !== sec) s.classList.add('hidden'); });
     sec.classList.remove('hidden');
     document.body.classList.remove('mobile-chat', 'drawer-open');
-    document.body.dataset.view = NAME; open = true;
+    window.TribeUI.page(NAME); open = true;
     document.querySelectorAll('[data-nav].on, [data-go].on').forEach(b => b.classList.remove('on'));
     try { C.sendActivity && C.sendActivity('Files · Captures'); } catch {}
     if (id) openNotes(id); else { state.cur = null; draw(); load(); }
@@ -362,6 +362,7 @@
       if (!keep) return toast('Discarded');
       if (r.interim) r.lines.push({ t: Math.max(0, dur - 2), text: r.interim });
       const blob = new Blob(r.chunks, { type: (mr.mimeType || 'audio/webm').split(';')[0] });
+      if (!blob.size && !r.lines.length) return toast('Nothing was recorded. This app or browser can’t save sound here.', 'warn');   // Linux without the sound codecs
       toast('Making notes…');
       try {
         const data = blob.size ? await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1] || ''); fr.onerror = rej; fr.readAsDataURL(blob); }) : '';

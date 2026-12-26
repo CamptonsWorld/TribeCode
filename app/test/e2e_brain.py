@@ -262,7 +262,7 @@ def main():
             # remove from the reader (a person)
             pg.evaluate("TribeApp.show('docs')"); pg.wait_for_selector("#fb-hero")
             pg.evaluate(f"TribeFilesBrain.openItem({json.dumps(note['id'])})"); pg.wait_for_selector("#fb-reader #fb-r-rm")
-            pg.once("dialog", lambda d: d.accept()); pg.click("#fb-r-rm")
+            pg.click("#fb-r-rm"); pg.click(".ui-ask [data-ask='yes']")
             until(lambda: not any(n["id"] == note["id"] for n in ok(api("/brain", token=kai))["notes"]), "note removed")
 
             # phone 390

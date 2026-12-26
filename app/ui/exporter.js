@@ -236,12 +236,18 @@ ${H('Heading1', 'heading 1', 36, 360)}${H('Heading2', 'heading 2', 28, 280)}${H(
   const tsv = (grid, values) => grid.map((r, ri) => r.map((c, ci) => { const v = String(c ?? '').startsWith('=') && values ? values(ri, ci) : c; return String(v && v.err ? v.err : v ?? '').replace(/[\t\n]/g, ' '); }).join('\t')).join('\n');
   const mdHtml = md => (window.TribeMD ? window.TribeMD.render(md) : `<pre>${esc(md)}</pre>`);
 
+  // a document as a page of its own: the file somebody downloads, and what the printer gets
+  const webPage = (title, body) => `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>
+body{font:16px/1.6 Arial,sans-serif;max-width:720px;margin:40px auto;padding:0 16px}img{max-width:100%;height:auto}table{border-collapse:collapse}th,td{border:1px solid #bbb;padding:6px 10px;text-align:left}
+pre{padding:12px;background:#f3f3f3;white-space:pre-wrap;overflow-wrap:anywhere}blockquote{margin:1em 0;padding-left:12px;border-left:3px solid #bbb}
+@page{margin:16mm}@media print{body{font-size:15px;max-width:none;margin:0;padding:0}h1,h2,h3{break-after:avoid}img,pre,tr{break-inside:avoid}}</style></head><body>${mdHtml(body)}</body></html>`;
+
   function options(doc) {
     const t = safe(doc.title), kind = doc.kind === 'sheet' ? 'sheet' : doc.kind === 'deck' ? 'deck' : 'doc';
     const desk = !!(window.TribeHost && window.TribeHost.isDesktop);
     const fileOpts = kind === 'sheet' ? [['xlsx', 'Excel (.xlsx)', () => { const s = sheetOf(doc.body); return [xlsx(t, s.grid, s.values), `${t}.xlsx`]; }], ['csv', 'CSV', () => { const s = sheetOf(doc.body); return [new Blob([s.grid.map(r => r.map(c => /[",\n]/.test(c) ? `"${String(c).replace(/"/g, '""')}"` : c).join(',')).join('\n')], { type: 'text/csv' }), `${t}.csv`]; }]]
       : kind === 'deck' ? [['pptx', 'PowerPoint (.pptx)', () => [pptx(t, deckOf(doc.body)), `${t}.pptx`]], ['html', 'One web page (.html)', () => [new Blob([window.TribeDeck ? window.TribeDeck.html(window.TribeDeck.parse(doc.body), t) : doc.body], { type: 'text/html' }), `${t}.html`]]]
-      : [['docx', 'Word (.docx)', () => [docx(t, doc.body), `${t}.docx`]], ['md', 'Markdown (.md)', () => [new Blob([doc.body], { type: 'text/markdown' }), `${t}.md`]], ['html', 'Web page (.html)', () => [new Blob([`<!doctype html><meta charset="utf-8"><title>${esc(t)}</title><body style="font:16px/1.6 Arial,sans-serif;max-width:720px;margin:40px auto;padding:0 16px">${mdHtml(doc.body)}</body>`], { type: 'text/html' }), `${t}.html`]]];
+      : [['docx', 'Word (.docx)', () => [docx(t, doc.body), `${t}.docx`]], ['md', 'Markdown (.md)', () => [new Blob([doc.body], { type: 'text/markdown' }), `${t}.md`]], ['html', 'Web page (.html)', () => [new Blob([webPage(t, doc.body)], { type: 'text/html' }), `${t}.html`]]];
     const google = kind === 'sheet' ? { label: 'Copy for Google Sheets', open: 'https://sheets.new', how: 'Copied. Paste into the new sheet (Ctrl+V).', run: () => { const s = sheetOf(doc.body); const text = tsv(s.grid, s.values); return copyRich(`<table>${text.split('\n').map(r => `<tr>${r.split('\t').map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>`, text); } }
       : kind === 'deck' ? { label: 'Open in Google Slides', open: 'https://slides.new', how: 'Saved the .pptx. In the new deck: File › Import slides › Upload.', run: async () => { await save(pptx(t, deckOf(doc.body)), `${t}.pptx`, { desktop: false }); return true; } }
       : { label: 'Copy for Google Docs', open: 'https://docs.new', how: 'Copied with formatting. Paste into the new doc (Ctrl+V).', run: () => copyRich(`<h1>${esc(doc.title)}</h1>${mdHtml(doc.body)}`, doc.body) };
@@ -253,7 +259,7 @@ ${H('Heading1', 'heading 1', 36, 360)}${H('Heading2', 'heading 2', 28, 280)}${H(
     const items = o.fileOpts.map(([k, label, make]) => ({ label: `Download ${label}`, run: async () => { const [b, n] = make(); const r = await save(b, n, { desktop: false }); toast(r.path ? `Saved to ${r.path}` : `Downloaded ${n}`); } }));
     if (o.desk) items.push({ label: 'Save to Desktop', run: async () => { const [b, n] = o.fileOpts[0][2](); const r = await save(b, n, { desktop: true, reveal: true }); toast(r.path ? `Saved to ${r.path}` : `Downloaded ${n}`); } });
     items.push({ label: o.google.label, run: async () => { const okd = await o.google.run(); window.open(o.google.open, '_blank', 'noopener'); toast(okd ? o.google.how : 'Copy did not work here. Download the file and upload it instead.'); } });
-    if (o.kind === 'doc') items.push({ label: 'Print or save as PDF', run: () => { const w = window.open('', '_blank'); if (!w) return; w.document.write(`<!doctype html><meta charset="utf-8"><title>${esc(o.t)}</title><body style="font:15px/1.6 Arial,sans-serif;max-width:720px;margin:32px auto;padding:0 16px">${mdHtml(doc.body)}<script>setTimeout(()=>print(),300)<\/script>`); w.document.close(); } });
+    if (o.kind === 'doc') items.push({ label: 'Print or save as PDF', run: () => window.TribeUI.print(webPage(o.t, doc.body)) });
     items.push({ label: 'Google Drive (coming soon)', disabled: true, run: () => {} });
     let pop = document.getElementById('ex-pop'); if (pop) pop.remove();
     pop = document.createElement('div'); pop.id = 'ex-pop'; pop.className = 'ex-pop'; pop.setAttribute('role', 'menu');

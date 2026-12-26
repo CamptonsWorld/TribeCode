@@ -69,7 +69,6 @@ def open_as(b, name, token, phone=False):
     ctx = b.new_context(viewport={"width": 390, "height": 844} if phone else {"width": 1440, "height": 900}, is_mobile=phone, has_touch=phone, permissions=["microphone"], accept_downloads=True)
     page = ctx.new_page()
     page.on("pageerror", lambda e: errors.append(f"{name}: {e} {(e.stack or '')[:300]}"))
-    page.on("dialog", lambda d: d.accept())
     settings = {"onboarded": True, "name": name, "server": {"url": BASE, "token": token}, "tour": {"done": True}, "checklist": {"setup": True, "tour": True}}
     page.add_init_script(f"localStorage.setItem('tribecode.settings.v1', {json.dumps(json.dumps(settings))})")
     page.add_init_script(FAKE_SPEECH)
@@ -210,7 +209,7 @@ def main():
             o.evaluate("TribeApp.show('chat')")
             o.wait_for_selector(card_sel(mid) + " [data-mt-edit]", timeout=8000)
             o.click(card_sel(mid) + " [data-mt-edit]")
-            o.wait_for_selector("#mtg-cancel-m"); o.click("#mtg-cancel-m")
+            o.wait_for_selector("#mtg-cancel-m"); o.click("#mtg-cancel-m"); o.click(".ui-ask [data-ask='yes']")
             m.wait_for_selector(card_sel(mid) + ".st-cancelled", timeout=8000)
             wait_text(m, card_sel(mid), "Cancelled")
             assert ok(api(f"/meetings/{mid}", token=maya))["meeting"]["cancelled"] is True

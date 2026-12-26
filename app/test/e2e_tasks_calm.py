@@ -256,6 +256,37 @@ def main():
             fx = task(host, "Fix the totals rounding on the receipt")
             pg.drag_and_drop(f'#board .task[data-id="{fx["id"]}"]', '#board [data-sec="review"]')
             wait(lambda: task(host, "Fix the totals rounding on the receipt")["status"] == "review", what="dragged to review")
+            # 9b. the board follows the tribe live, but never under your hand: a press is still a click, and a card in the air lands
+            mid = lambda s: (lambda r: (r["x"] + r["width"] / 2, r["y"] + r["height"] / 2))(pg.locator(s).bounding_box())
+            row = lambda t: f'#board .task[data-id="{t}"]'
+            def meanwhile(title): api("/api/tasks", "POST", {"title": title}, maya); pg.wait_for_function("t => TribeTasks.all().some(x => x.title === t)", arg=title, timeout=5000); pg.wait_for_timeout(300)
+            pg.mouse.move(*mid(row(fx["id"]) + " .t")); pg.mouse.down(); meanwhile("Maya adds this while you press"); pg.mouse.up()
+            pg.wait_for_selector("#tk-drawer:not([hidden])", timeout=4000); pg.keyboard.press("Escape"); pg.wait_for_selector("#tk-drawer", state="hidden", timeout=4000)
+            pg.wait_for_selector("#board .task:has-text('Maya adds this while you press')", timeout=4000)
+            x, y = mid(row(fx["id"]) + " .t"); pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x + 8, y + 8, steps=3); pg.wait_for_selector("#board.is-dragging", timeout=4000)
+            meanwhile("Maya adds this while you drag"); pg.mouse.move(*mid('#board [data-sec="doing"]'), steps=6); pg.mouse.up()
+            wait(lambda: task(host, "Fix the totals rounding on the receipt")["status"] == "doing", what="the card that was in the air landed")
+            pg.wait_for_selector("#board .task:has-text('Maya adds this while you drag')", timeout=4000); assert not pg.locator("#board.is-dragging, #board .dragging").count(), "the drag is over"
+            x, y = mid(row(fx["id"]) + " .t"); pg.mouse.move(x, y); pg.mouse.down(); meanwhile("Maya adds this as you pick the card up"); pg.mouse.move(x + 8, y + 8, steps=3); pg.wait_for_selector("#board.is-dragging", timeout=4000); pg.wait_for_timeout(200)
+            pg.mouse.move(*mid('#board [data-sec="review"]'), steps=6); pg.mouse.up(); wait(lambda: task(host, "Fix the totals rounding on the receipt")["status"] == "review", what="a card picked up while there was news lands too")
+
+            # 9c. the page keeps its place while a part is drawn anew. Safari's engine sees such a part empty for a moment (the
+            # page jumped up at every card that moved on an iPhone and in the Mac app); here it is empty on purpose
+            pg.set_viewport_size({"width": 1024, "height": 600}); pg.wait_for_timeout(300)
+            place = pg.evaluate("""() => { const m = document.querySelector('#main'), c = document.querySelector('#board .tk-cols'), h = c.innerHTML; m.scrollTop = 1e6; const was = m.scrollTop;
+              c.innerHTML = ''; const between = m.scrollHeight - m.clientHeight; c.innerHTML = h; return { was, between, now: m.scrollTop }; }""")
+            assert place["was"] > 300 and place["now"] == place["was"], ("the page jumped", place)
+            # what arrives above what you read doesn't push it away (the browser holds on to it; the ruler must not get in its way)
+            pg.evaluate("document.querySelector('#main').scrollTop -= 100"); pg.wait_for_timeout(150); was = pg.evaluate("document.querySelector('#main').scrollTop")
+            pg.evaluate("const d = document.createElement('div'); d.id = 'zz-news'; d.style.height = '60px'; document.querySelector('#view-tasks').prepend(d)"); pg.wait_for_timeout(200)
+            assert pg.evaluate("document.querySelector('#main').scrollTop") == was + 60, ("news above pushed the page away", was); pg.evaluate("document.querySelector('#zz-news').remove()")
+            pg.evaluate("document.querySelector('#board .tk-cols').firstElementChild.style.display = 'none'"); pg.wait_for_timeout(300)
+            room = pg.evaluate("() => { const m = document.querySelector('#main'), r = document.querySelector('.ui-ruler'), a = m.scrollHeight; r.style.display = 'none'; const b = m.scrollHeight; r.style.display = ''; return [a, b]; }")
+            assert room[0] == room[1], ("and no empty room is left below when the page gets shorter", room)
+            # another page opens at its top, not as far down as this one was
+            pg.evaluate("document.querySelector('#main').scrollTop = 1e6"); pg.evaluate("TribeApp.show('home')"); pg.wait_for_timeout(300); at = pg.evaluate("(() => { const m = document.querySelector('#main'); return [m.scrollTop, m.scrollHeight - m.clientHeight]; })()")
+            assert at[0] == 0 and at[1] > 50, ("the dashboard opened further down", at); pg.evaluate("TribeApp.show('tasks')"); pg.wait_for_selector("#board .tk-cols")
+            pg.set_viewport_size({"width": 1280, "height": 900}); pg.evaluate("document.querySelector('#board .tk-cols').firstElementChild.style.display = ''")
 
             # 10. Board view: four columns (two by two on a narrow board), wide enough for titles; the choice sticks
             pg.click('#view-tasks .view-head [data-view="board"]')   # List | Board sits in the page header, beside New task

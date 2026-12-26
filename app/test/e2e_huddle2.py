@@ -132,8 +132,7 @@ def main():
             o.click("#call-stage .cs-bar [data-c='notes']"); wait_text(o, "#call-stage .cs-notes", "title screen", timeout=8000)
 
             # recording: everyone told, saved to Files
-            o.on("dialog", lambda d: d.accept())
-            o.click("#call-stage [data-c='more']"); o.click("#call-stage .cs-pm [data-c='rec']")
+            o.click("#call-stage [data-c='more']"); o.click("#call-stage .cs-pm [data-c='rec']"); o.click(".ui-ask [data-ask='yes']")
             m.wait_for_selector("#call-stage .cs-rec:not(.hidden)", timeout=5000)
             m.evaluate("TribeApp.show('chat')"); wait_text(m, "#chat-list", "started recording", timeout=8000)
             o.wait_for_timeout(1500)

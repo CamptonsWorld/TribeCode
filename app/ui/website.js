@@ -35,7 +35,7 @@
     document.querySelectorAll('.main > section[id^="view-"]').forEach(s => { if (s !== sec) s.classList.add('hidden'); });
     sec.classList.remove('hidden');
     document.body.classList.remove('mobile-chat', 'drawer-open');
-    document.body.dataset.view = NAME; open = true;
+    window.TribeUI.page(NAME); open = true;
     document.querySelectorAll('[data-nav].on, [data-go].on').forEach(b => b.classList.remove('on'));
     try { C.sendActivity && C.sendActivity('Website'); } catch {}
     load();
@@ -138,7 +138,7 @@
     const l = cur.link;
     box.innerHTML = l ? `<span class="wb1-live">${esc(T('Online'))}</span><a href="${esc(l)}" target="_blank" rel="noopener" id="wb-link">${esc(l.replace(/^https?:\/\//, ''))}</a><button type="button" class="btn sm" id="wb-copy">${esc(T('Copy'))}</button>` : `<span class="faint">${esc(T('Not online yet. Put it online to get a link to your site.'))}</span>`;
     if (put) put.textContent = T(l ? 'Update it' : 'Put it online');
-    const cp = $('#wb-copy'); if (cp) cp.onclick = async () => { try { await navigator.clipboard.writeText(l); toast(T('Link copied')); } catch { prompt(T('Copy this link'), l); } };
+    const cp = $('#wb-copy'); if (cp) cp.onclick = async () => { try { await navigator.clipboard.writeText(l); toast(T('Link copied')); } catch { window.TribeUI.copy(l, 'Copy this link'); } };
   }
 
   // ---------- an older site into the designer ----------

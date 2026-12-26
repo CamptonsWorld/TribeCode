@@ -7,18 +7,18 @@ from the npm registry tarball (page.route), and skips the 3D render checks with 
 Usage: python app/test/e2e_viewers.py [--shots]
 """
 import os; os.environ.setdefault("TRIBE_FEATURES_OFF", "look")   # written for the classic look (docs/BATCH-TESTING.md)
-import base64, json, os, subprocess, sys, tarfile, tempfile, time, urllib.request, urllib.error
+import base64, json, os, subprocess, sys, tempfile, time, urllib.request, urllib.error
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "app" / "test" / "fixtures"))
 import make_viewer_fixtures as fx   # noqa: E402
+import cdnpackage   # noqa: E402
 
 PORT = 4929 + int(os.environ.get("TRIBE_PORT_OFFSET", "0"))
 BASE = f"http://localhost:{PORT}"
 THREE_VER = "0.170.0"
-THREE_CDN = f"https://cdn.jsdelivr.net/npm/three@{THREE_VER}/"
 SHOTS = "--shots" in sys.argv
 errors = []
 
@@ -56,25 +56,6 @@ def make_repo(path, files):
         f.write_bytes(data) if isinstance(data, bytes) else f.write_text(data)
     g = lambda *a: subprocess.run(["git", "-C", str(path), "-c", "user.email=t@t", "-c", "user.name=T", *a], check=True, capture_output=True)
     g("init", "-q", "-b", "main"); g("add", "-A"); g("commit", "-q", "-m", "fixtures")
-
-
-def three_package(cache):
-    """The pinned three package (build/ + examples/jsm/): the CDN if reachable, else the npm registry tarball."""
-    pkg = Path(cache) / f"three-{THREE_VER}" / "package"
-    if (pkg / "build" / "three.module.js").exists(): return pkg, "cache"
-    try:
-        with urllib.request.urlopen(THREE_CDN + "build/three.module.js", timeout=6) as r: r.read(64)
-        return None, "cdn"   # reachable: let the page load it from the CDN itself
-    except Exception: pass
-    try:
-        out = subprocess.run(["npm", "pack", f"three@{THREE_VER}", "--silent"], cwd=cache, capture_output=True, text=True, timeout=180)
-        tgz = Path(cache) / (out.stdout.strip().splitlines() or [""])[-1]
-        if tgz.is_file():
-            with tarfile.open(tgz) as t:
-                t.extractall(pkg.parent, filter="data", members=[m for m in t.getmembers() if m.name.startswith(("package/build/", "package/examples/jsm/")) and ".." not in m.name])
-            return pkg, "npm"
-    except Exception: pass
-    return None, "unreachable"
 
 
 # count pixels on a canvas that aren't the background; works for 2D and (preserveDrawingBuffer) WebGL canvases
@@ -128,19 +109,11 @@ def main():
         # a chat attachment for the chat View button
         ok(api("/chat/general/file", "POST", {"data": base64.b64encode(blob["walk.png"]).decode(), "name": "walk-cycle.png", "mime": "image/png"}, token=milo, project=pid), "chat file")
 
-        three, how = three_package(tempfile.gettempdir())
+        three, how = cdnpackage.get("three", THREE_VER, "build/three.module.js", only=("build", "examples/jsm"))
         with sync_playwright() as p:
             b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-proxy-server", "--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--ignore-gpu-blocklist"])
 
-            def route_three(ctx):
-                if not three: return
-                def serve(route):
-                    rel = route.request.url.split(f"three@{THREE_VER}/", 1)[1].split("?")[0]
-                    f = (three / rel).resolve()
-                    if not str(f).startswith(str(three.resolve())) or not f.is_file(): return route.fulfill(status=404, body="nope")
-                    route.fulfill(status=200, body=f.read_bytes(), headers={"Content-Type": "text/javascript; charset=utf-8", "Access-Control-Allow-Origin": "*"})
-                ctx.route(THREE_CDN + "**", serve)
-
+            route_three = lambda ctx: cdnpackage.serve(ctx, "three", THREE_VER, three)
             ctx = b.new_context(viewport={"width": 1440, "height": 900}); ctx.add_init_script(settings_js("Milo", milo, pid)); route_three(ctx)
             host = ctx.new_page(); watch(host, "host")
             host.goto(BASE + "/?skipIntro=1")

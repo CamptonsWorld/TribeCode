@@ -279,7 +279,7 @@
     b.disabled = true;
     try { await fn(); if (done) toast(done); setTimeout(() => reload(root), 120); } catch (e) { toast(e.message); b.disabled = false; }
   }
-  function click(root, e) {
+  async function click(root, e) {
     const t = e.target; if (!t.closest) return;
     const b = t.closest('button');
     if (b && b.id === 'ad-tools') { if (st.scope === 'project' && window.TribeShell) window.TribeShell.go('mcp-directory'); else if (window.TribeMcpDir) window.TribeMcpDir.open(); return; }
@@ -307,7 +307,7 @@
       const a = find(b.dataset.id), mode = b.dataset.flAct; if (!a) return;
       if (mode === 'pause' || mode === 'resume') return act(root, b, () => C.api(`/coord/agents/${encodeURIComponent(a.id)}/control`, { method: 'POST', body: { action: mode }, project: pj(a) }), mode === 'pause' ? `Asked ${a.name} to pause` : `${a.name} can carry on`);
       if (mode === 'remove') {
-        if (!confirm(`Remove ${a.name}? Its key stops working at once.`)) return;
+        if (!await window.TribeUI.sure('Remove {name}? Its key stops working at once.', { name: a.name, yes: 'Remove' })) return;
         return act(root, b, async () => { const o = await C.api('/agents/mine?id=' + encodeURIComponent(a.id), { method: 'DELETE', project: pj(a) }); toast(`Removed. ${o.remove || ''}`); });
       }
       st.open[a.id] = st.open[a.id] === mode ? null : mode;

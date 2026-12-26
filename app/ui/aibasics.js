@@ -130,7 +130,7 @@
       show: r => `<dl class="aib2-dl"><dt>Goal</dt><dd>${esc(r.goal)}</dd><dt>Owns</dt><dd>${esc(r.owns.join(', '))}</dd><dt>May do</dt><dd>${esc(r.mayDo.join(', '))}</dd><dt>Needs a yes</dt><dd>${esc(r.needsApproval.join(', '))}</dd><dt>Done means</dt><dd>${esc(r.done)}</dd></dl>`,
       refined: t => core().parse('seat.charter', t), acts: (r, c) => [['Fill it in', () => { c.fill(r); toast('Filled in: check it, then Save'); closePop(); }, true]] },
   };
-  function copy(t) { try { navigator.clipboard.writeText(t); toast('Copied'); } catch { window.prompt('Copy this:', t); } }
+  function copy(t) { try { navigator.clipboard.writeText(t); toast('Copied'); } catch { window.TribeUI.copy(t); } }
   async function saveNote(title, body) { try { if (window.TribeDocs && window.TribeDocs.create) { await window.TribeDocs.create(title, `# ${title}\n\n${body}\n`); toast('Saved to Files'); closePop(); } } catch (e) { toast(e.message); } }
 
   async function run(kind, ctx, anchor) {

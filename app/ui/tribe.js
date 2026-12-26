@@ -179,7 +179,7 @@
   }
   async function waitForTribe() {   // the tribe woke up empty and this device has no copy: wait for a friend's copy
     if (waiting) return; waiting = true;
-    note('😴 The tribe is waking up. Waiting for a friend whose device has the saved copy…', { stay: true, action: ['Start fresh', () => { if (confirm('Start a fresh tribe? You will need the setup code, and old messages come back only when a friend with a saved copy opens TribeCode.')) { S.set({ server: { url: base(), token: '' } }); location.reload(); } }] });
+    note('😴 The tribe is waking up. Waiting for a friend whose device has the saved copy…', { stay: true, action: ['Start fresh', async () => { if (await window.TribeUI.sure('Start a fresh tribe? You will need the setup code, and old messages come back only when a friend with a saved copy opens TribeCode.', { yes: 'Start fresh' })) { S.set({ server: { url: base(), token: '' } }); location.reload(); } }] });
     for (let i = 0; i < 360; i++) {
       await new Promise(r => setTimeout(r, 5000));
       try { const h = await api('/health'); if (h.members > 0) break; } catch {}
@@ -370,10 +370,10 @@
         window.__tribeFresh = false;
         const body = { name, color };
         if (h.cloud) {   // a new cloud tribe server: the first person claims it with its setup code (docs/CLOUD.md)
-          const sc = window.prompt('This is a new TribeCode cloud server. Enter its setup code to become the host.\n\nIt is TRIBE_SETUP_CODE in your hosting dashboard (or in the server log).');
+          const sc = await window.TribeUI.ask('Enter the setup code to become the host', { line: 'This is a new TribeCode cloud server. The code is TRIBE_SETUP_CODE in your hosting dashboard, or in the server log.', yes: 'Continue' });
           if (!sc) return false;
           body.setupCode = sc.trim();
-          if (!body.name || /^(me|you|host)$/i.test(body.name)) body.name = (window.prompt('Your name? Friends see it in chat.', '') || 'Host').trim().slice(0, 32) || 'Host';
+          if (!body.name || /^(me|you|host)$/i.test(body.name)) body.name = (await window.TribeUI.ask('What’s your name? Friends see it in chat.', { yes: 'Continue', max: 32 }) || 'Host').trim().slice(0, 32) || 'Host';
         }
         const r = await api('/bootstrap', { method: 'POST', body });
         S.set({ server: { url: base(), token: r.token }, ...(h.cloud ? { name: r.member.name, color: r.member.color } : {}) });

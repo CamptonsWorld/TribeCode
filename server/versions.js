@@ -30,7 +30,7 @@ const SAVE_MS = Number(process.env.TRIBE_VERSIONS_SAVE_MS) || 3000;
 const fail = (status, msg) => Object.assign(new Error(msg), { status });
 const SHA = /^[0-9a-f]{4,40}$/;
 
-module.exports = function versions({ P, W, perms, broadcast, nameOf, syncLog = () => [], plainDir = () => null, canRestore = () => true, canUndo = canRestore, onUndo = () => {}, log = () => {} }) {
+module.exports = function versions({ P, W, perms, broadcast, nameOf, syncLog = () => [], plainDir = () => null, canRestore = () => true, canUndo = canRestore, onUndo = () => {}, serial = (pid, fn) => fn(), log = () => {} }) {
   const writer = (me, pid) => !!me && !['spectator', 'guest'].includes(me.role) && P.canSee(me, pid);
   // which git, and how to call it
   // p15: a project with no folder and no code still keeps a private history where its design files are written
@@ -70,12 +70,13 @@ module.exports = function versions({ P, W, perms, broadcast, nameOf, syncLog = (
     broadcast({ type: 'versions', project: pid });
     return (await must(w, ['rev-parse', 'HEAD'])).slice(0, 40);
   }
-  // plain folders: every save (TribeCode's or another editor's) becomes a version a few seconds later
+  // plain folders: every save (TribeCode's or another editor's) becomes a version a few seconds later. It waits its turn
+  // (serial, living.js), or it would take the files of a restore that is half done as a save of its own.
   const timers = new Map();
   function onSave(pid, files) {
     const w = where(pid); if (!w || w.kind !== 'history') return;
     clearTimeout(timers.get(pid));
-    timers.set(pid, setTimeout(() => { timers.delete(pid); snapshot(pid, null, files && files.length === 1 ? `Saved ${files[0]}` : `Saved ${files ? files.length : ''} files`.replace('  ', ' ')).catch(e => log('versions: ' + e.message)); }, SAVE_MS));
+    timers.set(pid, setTimeout(() => { timers.delete(pid); serial(pid, () => snapshot(pid, null, files && files.length === 1 ? `Saved ${files[0]}` : `Saved ${files ? files.length : ''} files`.replace('  ', ' '))).catch(e => log('versions: ' + e.message)); }, SAVE_MS));
   }
 
   async function list(pid, rel) {
@@ -186,7 +187,7 @@ module.exports = function versions({ P, W, perms, broadcast, nameOf, syncLog = (
       const w = where(b); if (!w) return f(res, 400, 'This project has no folder or code repository yet, so there is no history to keep.');
       await ensure(w);
       const needW = () => { if (!writer(me, b)) throw fail(403, 'read-only'); };
-      if (!sub && m === 'POST') { needW(); if (!canRestore(me, b)) throw fail(403, 'Only a lead saves a version of the main copy here.'); const body = await readBody(req); const v = await snapshot(b, me, body.message || `Saved by ${me.name}`); return send(res, 200, { version: v, note: v ? null : 'Nothing changed since the last version.' }); }
+      if (!sub && m === 'POST') { needW(); if (!canRestore(me, b)) throw fail(403, 'Only a lead saves a version of the main copy here.'); const body = await readBody(req); const v = await serial(b, () => snapshot(b, me, body.message || `Saved by ${me.name}`)); return send(res, 200, { version: v, note: v ? null : 'Nothing changed since the last version.' }); }
       if (sub === 'compare' && m === 'GET') {
         const a = await resolveSha(w, url.searchParams.get('a')), bb = url.searchParams.get('b') ? await resolveSha(w, url.searchParams.get('b')) : null;
         if (bb) return send(res, 200, { a, b: bb, files: await filesOf(w, bb, a), diff: await diff(w, bb, url.searchParams.get('path'), a) });
@@ -200,9 +201,9 @@ module.exports = function versions({ P, W, perms, broadcast, nameOf, syncLog = (
       if (act === 'tar' && m === 'GET') return tar(w, sha, res, String(p.name || p.id).replace(/[^\w.-]+/g, '-'));
       if (act === 'zip' && m === 'GET') return zip(w, sha, res, String(p.name || p.id).replace(/[^\w.-]+/g, '-'));
       const needMain = () => { if (!canRestore(me, b)) throw fail(403, 'Only a lead can put back an earlier version here. Ask one of them.'); };
-      if (act === 'restore-file' && m === 'POST') { needW(); needMain(); return send(res, 200, await restoreFile(b, sha, (await readBody(req)).path, me)); }
-      if (act === 'restore' && m === 'POST') { needW(); needMain(); return send(res, 200, await restoreAll(b, sha, me)); }
-      if (act === 'undo' && m === 'POST') { needW(); if (me.role === 'agent') throw fail(403, 'A person undoes a change. Ask yours.'); if (!canUndo(me, b)) throw fail(403, 'Only a lead can undo a change here. Ask one of them.'); return send(res, 200, await undo(b, sha, me)); }
+      if (act === 'restore-file' && m === 'POST') { needW(); needMain(); const rel = (await readBody(req)).path; return send(res, 200, await serial(b, () => restoreFile(b, sha, rel, me))); }
+      if (act === 'restore' && m === 'POST') { needW(); needMain(); return send(res, 200, await serial(b, () => restoreAll(b, sha, me))); }
+      if (act === 'undo' && m === 'POST') { needW(); if (me.role === 'agent') throw fail(403, 'A person undoes a change. Ask yours.'); if (!canUndo(me, b)) throw fail(403, 'Only a lead can undo a change here. Ask one of them.'); return send(res, 200, await serial(b, () => undo(b, sha, me))); }
       if (act === 'tag' && m === 'POST') { needW(); return send(res, 200, await tag(b, sha, (await readBody(req)).name, me)); }
       return f(res, 404, 'not found');
     } catch (e) { return f(res, e.status || 500, e.message); }

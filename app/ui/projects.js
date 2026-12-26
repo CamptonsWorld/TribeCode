@@ -132,6 +132,7 @@
   C.on('project', () => {
     pulses[cur()] = 0;
     const v = App().view() === 'hub' ? 'home' : App().view();   // picking a project from the Global Hub opens it
+    const main = $('#main'); if (main) main.scrollTop = 0;   // the other project's page, from its top
     App().reloadChat();
     // Lists other views keep in memory belong to the old project: reload them so live events land in the right list.
     for (const k of ['TribeTasks', 'TribeBoard', 'TribeBugs']) { const m = window[k]; if (m && m.load && !['tasks', 'board', 'bugs'].includes(v)) try { m.load(); } catch {} }
@@ -680,7 +681,7 @@ ${canEdit ? `        <section class="pj-context pj-files-slim${filesOpen ? ' ope
     act('#pj-gitinit', async () => { await C.api(`/projects/${pid}/git-init`, { method: 'POST' }); toast('It’s a code repository now, with its first saved version.'); refresh(); });
     act('#pj-mkrepo', async () => { await createRepo(p); if (window.TribeRepo && window.TribeRepo.load) window.TribeRepo.load(); });   // feat/tasks-company
     act('#pj-mybranch', async () => { const r2 = await C.api(`/projects/${pid}/branch`, { method: 'POST' }); toast(`Your branch ${r2.branch.branch} is ready`); });
-    act('#pj-commit', async () => { const msg = prompt('Commit message', 'Work in progress'); if (msg === null) return; await C.api(`/projects/${pid}/branch/commit`, { method: 'POST', body: { message: msg } }); toast('Committed as you'); });
+    act('#pj-commit', async () => { const msg = await window.TribeUI.ask('Commit message', { value: 'Work in progress', yes: 'Commit' }); if (msg === null) return; await C.api(`/projects/${pid}/branch/commit`, { method: 'POST', body: { message: msg } }); toast('Committed as you'); });
     act('#pj-push', async () => { const r2 = await C.api(`/projects/${pid}/branch/push`, { method: 'POST' }); toast(`Pushed ${r2.branch} with ${r2.as}`); });
     const idb = box.querySelector('#pj-ident'); if (idb) idb.onclick = () => box.querySelector('#pj-ident-form').classList.toggle('hidden');
     act('#pj-ident-save', async () => { const body = { email: box.querySelector('#pj-email').value.trim() }; const t = box.querySelector('#pj-token').value.trim(); if (t) body.githubToken = t; await C.api('/me/git', { method: 'PUT', body }); toast('Saved'); });
@@ -902,7 +903,7 @@ ${canEdit ? `        <section class="pj-context pj-files-slim${filesOpen ? ' ope
     inp.value = /^https?:/.test(repo) ? repo : 'https://github.com/' + repo; inp.dataset.touched = '1';
     inp.dispatchEvent(new Event('input')); inp.focus();
   }
-  const toastMsg = t => { if (App() && App().toast) App().toast(t); else alert(t); };
+  const toastMsg = t => { if (App() && App().toast) App().toast(t); };
   const joinFoot = () => `<div class="ns-foot"><b>Have an invite already?</b><div class="np-row"><input class="input" id="np-link" placeholder="https://…/join/k7Qx2" autocomplete="off" spellcheck="false" aria-label="Invite link"><button class="btn" id="np-join-go">Join</button></div></div>`;
   function wireStart() {
     const x = body().querySelector('[data-close]'); if (x) x.onclick = close;
@@ -1044,7 +1045,7 @@ ${canEdit ? `        <section class="pj-context pj-files-slim${filesOpen ? ' ope
     } catch (e) { status(`<div class="np-err">${esc(e.message)}</div>`); if (!$('#np-status')) toast(e.message); throw e; }
   }
   function askGit(p) {
-    modal().classList.remove('hidden');
+    modal().classList.remove('hidden'); body().classList.remove('np-setup');
     body().innerHTML = `<h2>${label(p)} is not a code repository yet</h2>
       <p class="lead">Make it one so everyone gets their own branch and every change is attributed. TribeCode runs <code>git init</code>, adds a .gitignore for node_modules, build folders and .env, and saves a first version. Nothing leaves this computer.</p>
       <div class="modal-foot"><button class="btn" id="np-later">Not now</button><button class="btn primary" id="np-git">Make it a code repository</button></div>`;
@@ -1077,9 +1078,11 @@ ${canEdit ? `        <section class="pj-context pj-files-slim${filesOpen ? ' ope
   async function fromDataTransfer(dt) {
     const it = [...(dt.items || [])].find(i => i.kind === 'file');
     const entry = it && it.webkitGetAsEntry ? it.webkitGetAsEntry() : null;
-    const uri = dt.getData && dt.getData('text/uri-list');
+    const uri = dt.getData && dt.getData('text/uri-list'), files = [...(dt.files || [])];
     if (!entry && uri && /^https?:\/\//.test(uri)) { if (!$('#np-input') || $('#invite-body').classList.contains('np-setup')) { $('#invite-body').classList.remove('np-setup'); openAdvanced(); } $('#np-input').value = uri.trim(); hint(); return; }
     if (!entry || !entry.isDirectory) throw new Error('Drop a folder (or a code folder). Single files go into Docs.');
+    const [at] = window.TribeDropZone ? await window.TribeDropZone.realPaths(files) : [];   // the desktop app: the project works in the folder itself, not in a copy
+    if (at) return fromPath(at);
     if (!$('#np-status') || $('#invite-body').classList.contains('np-setup')) { $('#invite-body').classList.remove('np-setup'); openAdvanced(); }
     status('<div class="faint">Reading the folder…</div>');
     return analyze(entry.name, await readEntry(entry));
@@ -1137,7 +1140,7 @@ ${canEdit ? `        <section class="pj-context pj-files-slim${filesOpen ? ' ope
     return create({ name, files: payload }, 'Committing…');
   }
 
-  // Home and sidebar "+" drop zones; desktop app drops give a real path.
+  // Home and sidebar "+" drop zones.
   const homeDz = $('#pj-dropzone');
   if (homeDz) {
     homeDz.addEventListener('dragover', e => { e.preventDefault(); homeDz.classList.add('over'); });
@@ -1150,10 +1153,6 @@ ${canEdit ? `        <section class="pj-context pj-files-slim${filesOpen ? ' ope
   document.addEventListener('dragover', e => { if (e.target.closest && e.target.closest(DROP) && isHost()) { e.preventDefault(); $('#pj-plus').classList.add('over'); } });
   document.addEventListener('dragleave', e => { if (e.target.closest && e.target.closest(DROP)) $('#pj-plus').classList.remove('over'); });
   document.addEventListener('drop', async e => { if (!(e.target.closest && e.target.closest(DROP)) || !isHost()) return; e.preventDefault(); $('#pj-plus').classList.remove('over'); gallery(); try { await fromDataTransfer(e.dataTransfer); } catch (err) { status(`<div class="np-err">${esc(err.message)}</div>`); } });
-  (async () => {   // Tauri v2: a dropped folder comes with its real path (guarded: the desktop shell only)
-    const ev = window.__TAURI__ && window.__TAURI__.event; if (!ev || !ev.listen) return;
-    try { await ev.listen('tauri://drag-drop', e => { if (window.TribeDropZone) return; const paths = e.payload && e.payload.paths; if (paths && paths[0] && C.connected() && isHost()) fromPath(paths[0]); }); } catch {}
-  })();
 
   // ---------- mobile: project switcher sheet ----------
   function sheet() {

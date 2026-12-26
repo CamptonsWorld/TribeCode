@@ -312,7 +312,7 @@
   // ---------- recording: everyone's voices mixed on this device, saved to Files ----------
   async function startRec() {
     if (rec || !window.MediaRecorder) return toast('This browser can’t record.', 'warn');
-    if (!confirm('Record this call? Everyone in it sees a red dot and chat says so. The recording goes to the project\'s Files.')) return;
+    if (!await window.TribeUI.sure('Record this call? Everyone in it sees a red dot and chat says so. The recording goes to the project’s Files.', { yes: 'Record', calm: true })) return;
     const ctx = new (window.AudioContext || window.webkitAudioContext)(), dest = ctx.createMediaStreamDestination();
     const srcs = [H().localAudio(), ...H().remoteAudio()].filter(Boolean).map(s => { try { const n = ctx.createMediaStreamSource(s); n.connect(dest); return n; } catch { return null; } });
     const mime = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm'].find(t => MediaRecorder.isTypeSupported(t)) || '';
@@ -369,7 +369,7 @@
   async function onClick(e) {
     const t = e.target; const c = t.closest('[data-c]'); const h = H();
     const em = t.closest('[data-emoji]'); if (em) { C.send({ type: 'call-react', emoji: em.dataset.emoji }); closePop(); return; }
-    const rn = t.closest('[data-rename]'); if (rn) { const l = (CAP() ? CAP().lines() : []).find(x => String(x.n) === rn.dataset.rename); const name = prompt('Who said this?', l && l.name !== 'Speaker' ? l.name : ''); if (name && name.trim()) CAP().rename(Number(rn.dataset.rename), name.trim()); return; }
+    const rn = t.closest('[data-rename]'); if (rn) { const l = (CAP() ? CAP().lines() : []).find(x => String(x.n) === rn.dataset.rename); const name = await window.TribeUI.ask('Who said this?', { value: l && l.name !== 'Speaker' ? l.name : '' }); if (name && name.trim()) CAP().rename(Number(rn.dataset.rename), name.trim()); return; }
     const ring = t.closest('[data-ring]'); if (ring) { C.send({ type: 'call-ring', to: ring.dataset.ring }); ring.textContent = 'Ringing…'; ring.disabled = true; return; }
     const ad = t.closest('[data-admit]'); if (ad) { C.send({ type: 'call-admit', id: ad.dataset.admit }); knocks = knocks.filter(k => k.id !== ad.dataset.admit); renderKnock(); return; }
     const dn = t.closest('[data-deny]'); if (dn) { knocks = knocks.filter(k => k.id !== dn.dataset.deny); renderKnock(); return; }

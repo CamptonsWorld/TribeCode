@@ -78,7 +78,7 @@
     const d = card.querySelector('#fld-desk'); if (d) d.onclick = shortcut;
     card.querySelector('#fld-copy').onclick = async () => { const ok = await copy(phoneUrl); toast(ok ? (link.share && isPhone() ? 'Link copied' : 'Link copied: paste it in your phone\'s browser') : phoneUrl); };
     card.querySelector('#fld-off').onclick = async () => {
-      if (!confirm('Turn off this app link? Home Screen icons made from it stop working. You can make a new one anytime.')) return;
+      if (!await window.TribeUI.sure('Turn off this app link? Home Screen icons made from it stop working. You can make a new one anytime.', { yes: 'Turn it off' })) return;
       try { await C.api('/applink', { method: 'DELETE' }); toast('Link turned off'); close(); } catch (e) { toast(e.message); }
     };
   }

@@ -1555,7 +1555,7 @@
       odOn('#od-sync', () => window.TribeLocalSetup.choose('github'));   // this device: GitHub is a mirror; ship settings come with a host
       odOn('#od-share', () => window.TribeHome.share());
       pop.querySelector('#od-move').onclick = () => { closePop(); if (window.TribeLocalSetup && !phoneLike()) window.TribeLocalSetup.where(); else if (window.TribeShare) window.TribeShare.online('friends'); else if (window.TribePhoneHost) window.TribePhoneHost.move(); };
-      pop.querySelector('#od-del').onclick = () => { if (confirm(`Delete ${db.tribe.name} from ${dev}? Its tasks, notes and chat are gone for good unless you moved it to a host first.`)) leave(); };
+      pop.querySelector('#od-del').onclick = async () => { if (await window.TribeUI.sure(`Delete “{name}” from ${dev}? Its tasks, notes and chat are gone for good unless you moved it to a host first.`, { name: db.tribe.name, yes: 'Delete' })) leave(); };
       placePop(); return;
     }
     pop = document.createElement('div'); pop.className = 'od-pop'; pop.id = 'demo-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Offline demo');

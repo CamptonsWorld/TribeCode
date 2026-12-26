@@ -98,7 +98,7 @@ Checked 2026-11-15 on branch `feat/site-demos` (wave 1 merged in `integ9`).
 | One shape that never cuts; the last frame is the first, so it loops | create | `motionkit_test`, `e2e_motion_studio`, `e2e_share_clip` (share clips loop) | Proven | |
 | 54 motion feels; "snappier" and "make it 9:16" change it through Flint | create | `motionkit_test`, `flint_eval_test` (motion cases) | Proven | |
 | Your own song: the tempo is found in the browser and changes land on the beat | create | `e2e_motion_studio`, `motionkit_test` (analyze) | Proven | |
-| Export a video, a GIF, a picture, one web page, or a section of your website | create | `e2e_motion_studio` (WebM, GIF, PNG, HTML, site section); MP4 needs a CDN library this sandbox cannot load | Partly | |
+| Export a video, a GIF, a picture, one web page, or a section of your website | create | `e2e_motion_studio` (WebM, GIF, PNG, HTML, site section), `e2e_motion_mp4` (a real MP4 that plays) | Proven | |
 | A clip of your project from app screens, a screenshot, a timelapse or your pictures, in 9:16, square or wide | create, index | `e2e_share_clip` | Proven | |
 | Captions for X, TikTok and Instagram with each limit counted | create | `e2e_share_clip`, `shareclip-core.js` | Proven | |
 | A "Made with TribeCode · Remix" end card you can turn off | create | `e2e_share_clip` | Proven | |

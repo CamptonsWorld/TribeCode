@@ -707,6 +707,7 @@
     if (!sendIt) return toast('Voice note discarded');
     if (secs < 0.7) return toast('Hold the mic a little longer to record a voice note.');
     const blob = new Blob(st.chunks, { type: st.r.mimeType || pickMime() || 'audio/webm' });
+    if (!blob.size) return toast('Nothing was recorded. This app or browser can’t save sound here.', 'warn');   // Linux without the sound codecs
     if (blob.size > 3 * 1024 * 1024) return toast('Voice note too long (max about 2 minutes).');
     const n = 32, L = st.levels, max = Math.max(0.02, ...L);
     const wave = Array.from({ length: n }, (_, i) => { const seg = L.slice(Math.floor(i * L.length / n), Math.floor((i + 1) * L.length / n)); const v = seg.length ? Math.max(...seg) : 0; return Math.round(1 + 8 * v / max); });
@@ -846,14 +847,13 @@
       if (b.dataset.cb === 'pins') return pinsPanel(b);   // feat/chat2
       if (b.dataset.cb === 'huddle') {
         if (!H) return toast('Voice calls are loading. Try again in a moment.', 'warn');
-        if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) return toast('This browser can’t do voice calls here. Open TribeCode over https or in the desktop app.', 'warn');
         if (!H.inCall() && peer && peer.role !== 'agent' && window.TribeCall && window.TribeCall.callPerson) return window.TribeCall.callPerson(peer.id);   // p13b: in a DM, call that person (private, rings them)
         return H.inCall() ? H.leave() : H.join();
       }
       if (b.dataset.cb === 'share') {
         if (!H) return toast('Voice calls are loading. Try again in a moment.', 'warn');
         if (!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia)) return toast('Screen sharing works on a computer (Chrome, Edge, Firefox or the desktop app). Phones can join and watch.', 'info');
-        if (!H.inCall()) await H.join(); return H.share();
+        return H.share();   // joins the call first
       }
       if (b.dataset.cb === 'info') {
         if (peer && window.TribePeople) return window.TribePeople.open(peer.id);
